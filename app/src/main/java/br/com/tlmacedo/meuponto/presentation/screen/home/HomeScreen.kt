@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
@@ -57,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -104,6 +106,7 @@ import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
@@ -133,6 +136,26 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    // ── Duplo toque no botão Voltar para sair ──────────────────────────────
+    var backPressedOnce by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = true) {
+        if (backPressedOnce) {
+            context.findActivity()?.finish()
+        } else {
+            backPressedOnce = true
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar("Pressione voltar novamente para sair")
+            }
+        }
+    }
+    LaunchedEffect(backPressedOnce) {
+        if (backPressedOnce) {
+            kotlinx.coroutines.delay(2_000)
+            backPressedOnce = false
+        }
+    }
 
     val scannerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()

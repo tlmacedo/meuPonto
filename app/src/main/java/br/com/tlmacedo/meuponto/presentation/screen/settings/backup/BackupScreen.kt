@@ -800,6 +800,15 @@ fun BackupScreen(
                                         trailingContent = {
                                             Row {
                                                 IconButton(onClick = {
+                                                    viewModel.onAction(BackupAction.TestarIntegridadeLocal(backup.nome))
+                                                }) {
+                                                    Icon(
+                                                        Icons.Outlined.Info,
+                                                        contentDescription = "Testar Integridade",
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                IconButton(onClick = {
                                                     backupLocalParaRestaurar = backup
                                                 }) {
                                                     Icon(

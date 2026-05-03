@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -49,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -205,6 +207,32 @@ fun RegistrarPontoModal(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    // Exibição de Confiança do OCR
+                    if (state.ocrSucesso) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(top = 8.dp)
+                        ) {
+                            val corConfianca = when {
+                                state.confianca > 0.8f -> Color(0xFF22C55E)
+                                state.confianca > 0.5f -> Color(0xFFE67E22)
+                                else -> Color(0xFFFF4D67)
+                            }
+                            LinearProgressIndicator(
+                                progress = { state.confianca },
+                                modifier = Modifier.width(64.dp).height(4.dp).clip(CircleShape),
+                                color = corConfianca,
+                                trackColor = corConfianca.copy(alpha = 0.2f)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Confiança: ${(state.confianca * 100).toInt()}%",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = corConfianca
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))

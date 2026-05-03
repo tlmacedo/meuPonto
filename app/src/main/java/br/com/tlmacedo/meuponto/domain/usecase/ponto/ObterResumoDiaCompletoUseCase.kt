@@ -104,7 +104,7 @@ data class ResumoDiaCompleto(
             ?: resumoDia.jornadaConsideradaMinutos
 
     val minutosComputaveisJornada: Int
-        get() = (horasTrabalhadasMinutos + tempoAbonadoMinutos) - cargaHorariaEfetivaMinutos
+        get() = horasTrabalhadasMinutos + tempoAbonadoMinutos
 
     val saldoDiaMinutos: Int
         get() = saldoDiaMinutosCalculado

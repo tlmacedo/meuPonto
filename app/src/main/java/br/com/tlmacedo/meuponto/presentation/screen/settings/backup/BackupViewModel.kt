@@ -19,7 +19,9 @@ import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.backup.RestaurarBackupComIntegridadeUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.backup.SincronizarBackupNuvemUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TestarIntegridadeBackupUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.preferencias.SalvarPreferenciasGlobaisUseCase
 import br.com.tlmacedo.meuponto.util.formatarTamanho
@@ -85,6 +87,7 @@ sealed interface BackupAction {
     data object DeslogarGoogle : BackupAction
     data class RestaurarBackupNuvem(val fileId: String) : BackupAction
     data class RestaurarBackupLocal(val nomeArquivo: String) : BackupAction
+    data class TestarIntegridadeLocal(val nomeArquivo: String) : BackupAction
     data class ExcluirBackupLocal(val nomeArquivo: String) : BackupAction
     data object ExcluirTodosBackupsLocais : BackupAction
     data class ExcluirBackupNuvem(val fileId: String) : BackupAction
@@ -110,7 +113,7 @@ sealed interface BackupEvent {
  *
  * @author Thiago
  * @since 9.1.0
- * @updated 14.2.0 - Adicionado SincronizarBackupNuvemUseCase para integridade de status
+ * @updated 14.2.0 - Adicionado suporte a integridade e restauração assistida
  */
 @HiltViewModel
 @Suppress("DEPRECATION") // observarTodos é usado intencionalmente para backup completo
@@ -125,7 +128,9 @@ class BackupViewModel @Inject constructor(
     private val preferencesDataStore: PreferenciasGlobaisDataStore,
     private val salvarPreferenciasGlobaisUseCase: SalvarPreferenciasGlobaisUseCase,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
-    private val sincronizarBackupNuvemUseCase: SincronizarBackupNuvemUseCase
+    private val sincronizarBackupNuvemUseCase: SincronizarBackupNuvemUseCase,
+    private val restaurarBackupComIntegridadeUseCase: RestaurarBackupComIntegridadeUseCase,
+    private val testarIntegridadeBackupUseCase: TestarIntegridadeBackupUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BackupUiState())
@@ -156,11 +161,10 @@ class BackupViewModel @Inject constructor(
 
     private fun observarPreferencias() {
         viewModelScope.launch {
-            // Sincroniza status real da nuvem logo ao abrir para garantir integridade
+            // Sincroniza status real da nuvem logo ao abrir
             sincronizarBackupNuvemUseCase()
 
             preferencesDataStore.preferenciasGlobais.collectLatest { prefs ->
-                // 1. Resposta rápida com dados persistidos
                 _uiState.update {
                     it.copy(
                         backupNuvemAtivo = prefs.backupNuvemAtivo,
@@ -171,7 +175,6 @@ class BackupViewModel @Inject constructor(
                     )
                 }
 
-                // 2. Validação em background da conexão real
                 val contaLogada = cloudBackupRepository.getContaConectada()
                 val isAutenticadoReal = if (contaLogada != null) {
                     cloudBackupRepository.testarConexao().isSuccess
@@ -179,10 +182,8 @@ class BackupViewModel @Inject constructor(
                     false
                 }
 
-                // 3. Verificação de backups locais
                 val ultimoLocalReal = backupRepository.obterDataUltimoBackupLocal() ?: 0L
 
-                // 4. Sincronizar DataStore se houver mudança na conta ou desconexão
                 if (isAutenticadoReal && contaLogada != prefs.contaGoogleConectada) {
                     preferencesDataStore.salvarBackup(
                         backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
@@ -190,16 +191,14 @@ class BackupViewModel @Inject constructor(
                         contaGoogle = contaLogada
                     )
                 } else if (!isAutenticadoReal && prefs.contaGoogleConectada != null && contaLogada == null) {
-                    // Perda de conexão ou deslogado externamente: limpa persistência da nuvem
                     preferencesDataStore.salvarBackup(
                         backupAutomaticoAtivo = false,
                         backupNuvemAtivo = false,
-                        contaGoogle = "" // "" sinaliza remoção no DataStore
+                        contaGoogle = ""
                     )
                     cancelarBackupNuvem()
                 }
 
-                // 5. Sincronizar data de backup local se arquivos foram removidos
                 if (ultimoLocalReal == 0L && prefs.ultimoBackupLocal != 0L) {
                     preferencesDataStore.salvarBackup(
                         backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
@@ -207,17 +206,15 @@ class BackupViewModel @Inject constructor(
                     )
                 }
 
-                // 6. Atualizar UI com o estado real validado
                 _uiState.update {
                     it.copy(
                         isGoogleAutenticado = isAutenticadoReal,
-                        contaGoogle = if (isAutenticadoReal) contaLogada else (if (isAutenticadoReal) null else prefs.contaGoogleConectada),
+                        contaGoogle = if (isAutenticadoReal) contaLogada else prefs.contaGoogleConectada,
                         backupNuvemAtivo = if (isAutenticadoReal) prefs.backupNuvemAtivo else false,
                         ultimoBackupLocal = if (ultimoLocalReal > 0) ultimoLocalReal else null
                     )
                 }
 
-                // 7. Carregar lista da nuvem e validar data do último backup na nuvem
                 if (isAutenticadoReal) {
                     cloudBackupRepository.listarBackupsNuvem().onSuccess { backups ->
                         val ultimoNuvemReal =
@@ -265,12 +262,7 @@ class BackupViewModel @Inject constructor(
             BackupAction.BackupNuvemAgora -> backupNuvemAgora()
             is BackupAction.ToggleBackupNuvem -> toggleBackupNuvem(action.ativo)
             BackupAction.AutenticarGoogle -> {
-                _uiState.update {
-                    it.copy(
-                        isProcessando = true,
-                        operacaoAtual = "autenticar_google"
-                    )
-                }
+                _uiState.update { it.copy(isProcessando = true, operacaoAtual = "autenticar_google") }
                 viewModelScope.launch {
                     try {
                         _eventos.emit(BackupEvent.SolicitarAutenticacaoGoogle)
@@ -284,6 +276,7 @@ class BackupViewModel @Inject constructor(
             BackupAction.DeslogarGoogle -> deslogarGoogle()
             is BackupAction.RestaurarBackupNuvem -> restaurarBackupNuvem(action.fileId)
             is BackupAction.RestaurarBackupLocal -> restaurarBackupLocal(action.nomeArquivo)
+            is BackupAction.TestarIntegridadeLocal -> testarIntegridadeLocal(action.nomeArquivo)
             is BackupAction.ExcluirBackupLocal -> excluirBackupLocal(action.nomeArquivo)
             BackupAction.ExcluirTodosBackupsLocais -> excluirTodosBackupsLocais()
             is BackupAction.ExcluirBackupNuvem -> excluirBackupNuvem(action.fileId)
@@ -294,14 +287,9 @@ class BackupViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Chamado pelo fragmento/activity quando o launcher de autenticação retorna.
-     */
     fun onGoogleAuthResult() {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_conexao") }
-
-            // Aguarda um pouco para o Google Play Services atualizar o estado da conta
             kotlinx.coroutines.delay(1000)
 
             val contaLogada = cloudBackupRepository.getContaConectada()
@@ -347,28 +335,20 @@ class BackupViewModel @Inject constructor(
 
             try {
                 val totalEmpregos = empregoRepository.contarTodos()
-
-                // Conta pontos usando o flow (primeiro valor)
                 val pontos = pontoRepository.observarTodos().first()
                 val totalPontos = pontos.size
-
-                // Conta feriados usando a lista
                 val feriados = feriadoRepository.buscarTodos()
                 val totalFeriados = feriados.size
-
                 val backupsLocais = backupRepository.obterBackupsLocais()
 
-                // Cálculo real do tamanho dos arquivos (Banco + Fotos)
                 val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
                 var tamanhoBancoBytes = if (dbFile.exists()) dbFile.length() else 0L
 
-                // Incluir arquivos auxiliares do SQLite (WAL e SHM) no tamanho do banco
                 val walFile = java.io.File(dbFile.path + "-wal")
                 val shmFile = java.io.File(dbFile.path + "-shm")
                 if (walFile.exists()) tamanhoBancoBytes += walFile.length()
                 if (shmFile.exists()) tamanhoBancoBytes += shmFile.length()
 
-                // Medir tamanho real da pasta de comprovantes
                 val baseDirImagens = java.io.File(context.filesDir, "comprovantes")
                 var totalImagens = 0
                 val tamanhoFotosBytes = if (baseDirImagens.exists()) {
@@ -379,10 +359,6 @@ class BackupViewModel @Inject constructor(
 
                 val tamanhoTotalBytes = tamanhoBancoBytes + tamanhoFotosBytes
 
-                val tamanhoBanco = tamanhoBancoBytes.formatarTamanho()
-                val tamanhoImagens = tamanhoFotosBytes.formatarTamanho()
-                val tamanhoEstimado = tamanhoTotalBytes.formatarTamanho()
-
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -391,9 +367,9 @@ class BackupViewModel @Inject constructor(
                         totalFeriados = totalFeriados,
                         totalImagens = totalImagens,
                         backupsLocais = backupsLocais,
-                        tamanhoEstimado = tamanhoEstimado,
-                        tamanhoBanco = tamanhoBanco,
-                        tamanhoImagens = tamanhoImagens
+                        tamanhoEstimado = tamanhoTotalBytes.formatarTamanho(),
+                        tamanhoBanco = tamanhoBancoBytes.formatarTamanho(),
+                        tamanhoImagens = tamanhoFotosBytes.formatarTamanho()
                     )
                 }
             } catch (e: Exception) {
@@ -408,20 +384,10 @@ class BackupViewModel @Inject constructor(
     private fun exportarBackup(outputStream: OutputStream) {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "exportar") }
-
-            // Primeiro cria um backup local padronizado
             backupRepository.realizarBackupLocal()
-
-            // Depois exporta para o destino solicitado pelo usuário
             backupRepository.exportarBanco(outputStream)
-                .onSuccess {
-                    _eventos.emit(BackupEvent.ExportacaoConcluida)
-                }
-                .onFailure { e ->
-                    Timber.e(e, "Erro ao exportar backup")
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao exportar: ${e.message}"))
-                }
-
+                .onSuccess { _eventos.emit(BackupEvent.ExportacaoConcluida) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao exportar: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -429,17 +395,12 @@ class BackupViewModel @Inject constructor(
     private fun importarBackup(inputStream: InputStream) {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "importar") }
-
             backupRepository.importarBanco(inputStream)
                 .onSuccess {
                     _eventos.emit(BackupEvent.ImportacaoConcluida)
                     carregarEstatisticas()
                 }
-                .onFailure { e ->
-                    Timber.e(e, "Erro ao importar backup")
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar: ${e.message}"))
-                }
-
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -447,16 +408,13 @@ class BackupViewModel @Inject constructor(
     private fun limparDadosAntigos() {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "limpar") }
-
             try {
                 val meses = _uiState.value.mesesParaLimpeza
                 val dataLimite = LocalDate.now().minus(meses.toLong(), ChronoUnit.MONTHS)
                 val registrosRemovidos = pontoRepository.excluirPontosAnterioresA(dataLimite)
-
                 _eventos.emit(BackupEvent.LimpezaConcluida(registrosRemovidos))
                 carregarEstatisticas()
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao limpar dados")
                 _eventos.emit(BackupEvent.MostrarMensagem("Erro ao limpar: ${e.message}"))
             } finally {
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
@@ -467,17 +425,12 @@ class BackupViewModel @Inject constructor(
     private fun backupNuvemAgora() {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "backup_nuvem") }
-
             cloudBackupRepository.uploadBackup()
                 .onSuccess {
-                    _eventos.emit(BackupEvent.MostrarMensagem("Backup na nuvem (com imagens) concluído!"))
-                    carregarBackupsNuvem() // Atualiza a lista de backups
+                    _eventos.emit(BackupEvent.MostrarMensagem("Backup na nuvem concluído!"))
+                    carregarBackupsNuvem()
                 }
-                .onFailure { e ->
-                    Timber.e(e, "Erro no backup em nuvem")
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro no backup: ${e.message}"))
-                }
-
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro no backup: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -492,31 +445,45 @@ class BackupViewModel @Inject constructor(
         }
         if (ativo) {
             agendarBackupNuvem()
+            agendarBackupLocal()
         } else {
             cancelarBackupNuvem()
+            cancelarBackupLocal()
         }
+    }
+
+    private fun agendarBackupLocal() {
+        val constraints = Constraints.Builder()
+            .setRequiresBatteryNotLow(true)
+            .build()
+
+        val request = PeriodicWorkRequestBuilder<br.com.tlmacedo.meuponto.worker.LocalBackupWorker>(24, TimeUnit.HOURS)
+            .setConstraints(constraints)
+            .build()
+
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            br.com.tlmacedo.meuponto.worker.LocalBackupWorker.WORK_NAME,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            request
+        )
+    }
+
+    private fun cancelarBackupLocal() {
+        WorkManager.getInstance(context).cancelUniqueWork(br.com.tlmacedo.meuponto.worker.LocalBackupWorker.WORK_NAME)
     }
 
     private fun agendarBackupNuvem() {
         val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED) // Qualquer conexão para maior chance
-            .setRequiresBatteryNotLow(true) // Não precisa estar carregando, mas não pode estar em economia
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiresBatteryNotLow(true)
             .build()
 
         val request = PeriodicWorkRequestBuilder<CloudBackupWorker>(24, TimeUnit.HOURS)
             .setConstraints(constraints)
-            .setBackoffCriteria(
-                BackoffPolicy.EXPONENTIAL,
-                WorkRequest.MIN_BACKOFF_MILLIS,
-                TimeUnit.MILLISECONDS
-            )
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
             .build()
 
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            CloudBackupWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            request
-        )
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(CloudBackupWorker.WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     private fun cancelarBackupNuvem() {
@@ -526,17 +493,15 @@ class BackupViewModel @Inject constructor(
     private fun restaurarBackupNuvem(fileId: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_nuvem") }
-
-            cloudBackupRepository.downloadERestaurarBackup(fileId)
-                .onSuccess {
+            when (val res = restaurarBackupComIntegridadeUseCase(fileId = fileId)) {
+                is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso -> {
                     _eventos.emit(BackupEvent.MostrarMensagem("Backup restaurado com sucesso!"))
                     carregarEstatisticas()
                 }
-                .onFailure { e ->
-                    Timber.e(e, "Erro ao restaurar backup da nuvem")
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao restaurar: ${e.message}"))
+                is RestaurarBackupComIntegridadeUseCase.Resultado.Erro -> {
+                    _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração: ${res.mensagem}"))
                 }
-
+            }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -544,18 +509,32 @@ class BackupViewModel @Inject constructor(
     private fun restaurarBackupLocal(nomeArquivo: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_local") }
-
-            backupRepository.restaurarBackupLocal(nomeArquivo)
-                .onSuccess {
+            when (val res = restaurarBackupComIntegridadeUseCase(localFileName = nomeArquivo)) {
+                is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso -> {
                     _eventos.emit(BackupEvent.MostrarMensagem("Backup restaurado com sucesso!"))
                     carregarEstatisticas()
                 }
-                .onFailure { e ->
-                    Timber.e(e, "Erro ao restaurar backup local")
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao restaurar: ${e.message}"))
+                is RestaurarBackupComIntegridadeUseCase.Resultado.Erro -> {
+                    _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração: ${res.mensagem}"))
                 }
-
+            }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+        }
+    }
+
+    private fun testarIntegridadeLocal(nomeArquivo: String) {
+        viewModelScope.launch {
+            val backup = _uiState.value.backupsLocais.find { it.nome == nomeArquivo }
+            if (backup == null) {
+                _eventos.emit(BackupEvent.MostrarMensagem("Arquivo não encontrado"))
+                return@launch
+            }
+            val result = testarIntegridadeBackupUseCase(backup.caminho)
+            if (result.isSuccess) {
+                _eventos.emit(BackupEvent.MostrarMensagem("Backup íntegro! Pronto para uso."))
+            } else {
+                _eventos.emit(BackupEvent.MostrarMensagem("Atenção: Este arquivo parece estar corrompido."))
+            }
         }
     }
 
@@ -564,25 +543,12 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "deslogar_google") }
             cloudBackupRepository.desconectarConta()
                 .onSuccess {
-                    preferencesDataStore.salvarBackup(
-                        backupAutomaticoAtivo = false,
-                        backupNuvemAtivo = false,
-                        contaGoogle = ""
-                    )
+                    preferencesDataStore.salvarBackup(backupAutomaticoAtivo = false, backupNuvemAtivo = false, contaGoogle = "")
                     cancelarBackupNuvem()
-                    _uiState.update {
-                        it.copy(
-                            isGoogleAutenticado = false,
-                            contaGoogle = null,
-                            backupNuvemAtivo = false,
-                            backupsNuvem = emptyList()
-                        )
-                    }
+                    _uiState.update { it.copy(isGoogleAutenticado = false, contaGoogle = null, backupNuvemAtivo = false, backupsNuvem = emptyList()) }
                     _eventos.emit(BackupEvent.MostrarMensagem("Conta Google desconectada"))
                 }
-                .onFailure { e ->
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao desconectar: ${e.message}"))
-                }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao desconectar: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -594,28 +560,19 @@ class BackupViewModel @Inject constructor(
                     _eventos.emit(BackupEvent.MostrarMensagem("Backup excluído"))
                     carregarEstatisticas()
                 }
-                .onFailure { e ->
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao excluir: ${e.message}"))
-                }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao excluir: ${e.message}")) }
         }
     }
 
     private fun excluirTodosBackupsLocais() {
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isProcessando = true,
-                    operacaoAtual = "excluir_todos_locais"
-                )
-            }
+            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_todos_locais") }
             backupRepository.excluirTodosBackupsLocais()
                 .onSuccess {
                     _eventos.emit(BackupEvent.MostrarMensagem("Todos os backups locais foram excluídos"))
                     carregarEstatisticas()
                 }
-                .onFailure { e ->
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao excluir todos: ${e.message}"))
-                }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao excluir todos: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -628,9 +585,7 @@ class BackupViewModel @Inject constructor(
                     _eventos.emit(BackupEvent.MostrarMensagem("Backup removido da nuvem"))
                     carregarBackupsNuvem()
                 }
-                .onFailure { e ->
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao excluir da nuvem: ${e.message}"))
-                }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao excluir da nuvem: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -643,9 +598,7 @@ class BackupViewModel @Inject constructor(
                     _eventos.emit(BackupEvent.MostrarMensagem("Todos os backups da nuvem foram excluídos"))
                     carregarBackupsNuvem()
                 }
-                .onFailure { e ->
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao excluir todos da nuvem: ${e.message}"))
-                }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao excluir todos da nuvem: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }

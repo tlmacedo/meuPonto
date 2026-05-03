@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.PontoDao
 import br.com.tlmacedo.meuponto.domain.model.PontoOcrResult
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.util.ImageProcessor
+import br.com.tlmacedo.meuponto.util.ValidationUtils
 import br.com.tlmacedo.meuponto.util.foto.ImageOrientationCorrector
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
@@ -102,12 +103,20 @@ class OcrService @Inject constructor(
                     bottom - top
                 )
 
-                // 2) Preparar duas versões do recorte:
-                //    - displayBitmap: grayscale + contraste (para OCR principal + exibição)
-                //    - binaryBitmap: grayscale + contraste + blur + binarização (fallback)
+                // 2) Preparar três versões do recorte para passes de OCR:
+                //    - displayBitmap: grayscale + contraste moderado (exibição + pass 1)
+                //    - sharpBitmap: grayscale + contraste alto (pass 2)
+                //    - binaryBitmap: binarizado com blur (pass 3, último recurso)
                 val displayBitmap = ImageProcessor.applyOcrFilters(
                     src = cropped,
                     contrast = 1.4f,
+                    binarize = false,
+                    blurBeforeBinary = false
+                )
+
+                val sharpBitmap = ImageProcessor.applyOcrFilters(
+                    src = cropped,
+                    contrast = 1.8f,
                     binarize = false,
                     blurBeforeBinary = false
                 )
@@ -119,7 +128,7 @@ class OcrService @Inject constructor(
                     blurBeforeBinary = true
                 )
 
-                // 3) Tentativa 1: OCR em grayscale/contraste
+                // 3) Pass 1: grayscale/contraste moderado
                 var mlText = recognizer
                     .process(InputImage.fromBitmap(displayBitmap, 0))
                     .await()
@@ -128,7 +137,18 @@ class OcrService @Inject constructor(
 
                 Timber.d("OCR_TEXT (GRAY):\n$fullText")
 
-                // 4) Se não parece comprovante, tentar fallback binário
+                // 4) Pass 2: contraste alto
+                if (!isComprovantePonto(fullText)) {
+                    mlText = recognizer
+                        .process(InputImage.fromBitmap(sharpBitmap, 0))
+                        .await()
+                    fullTextRaw = mlText.text
+                    fullText = normalizarTextoOcr(fullTextRaw)
+
+                    Timber.d("OCR_TEXT (SHARP_FALLBACK):\n$fullText")
+                }
+
+                // 5) Pass 3: binário
                 if (!isComprovantePonto(fullText)) {
                     mlText = recognizer
                         .process(InputImage.fromBitmap(binaryBitmap, 0))
@@ -139,25 +159,41 @@ class OcrService @Inject constructor(
                     Timber.d("OCR_TEXT (BINARY_FALLBACK):\n$fullText")
                 }
 
-                // 5) Mesmo após fallback, se não parecer comprovante, descarta
+                // 6) Após todos os passes, se não parecer comprovante, descarta
                 if (!isComprovantePonto(fullText)) {
                     displayBitmap.recycle()
+                    sharpBitmap.recycle()
                     binaryBitmap.recycle()
                     cropped.recycle()
                     continue
                 }
 
-                // 6) Extração de campos
+                // 7) Extração de campos principais
                 val nsr = extrairNsr(fullText)
                 val data = extrairData(fullText)
                 val hora = extrairHoraMelhorada(fullText, horariosHabituais)
                 val nome = extrairNomeTrabalhador(fullText)
                 val pis = extrairPis(fullText)
                 val cnpj = extrairCnpj(fullText)
+                val nomeEmpresaOcr = extrairNomeEmpresa(fullText)
 
-                // 7) Destaques de linhas importantes
+                Timber.d("OCR campos — NSR=$nsr | data=$data | hora=$hora | nome=$nome | empresa=$nomeEmpresaOcr | cnpj=$cnpj")
+
+                // 8) Validações de integridade e confiança
+                val camposValidados = mutableSetOf<String>()
+                if (ValidationUtils.validarPis(pis)) camposValidados.add("pis")
+                if (ValidationUtils.validarCnpj(cnpj)) camposValidados.add("cnpj")
+                if (nsr != null && nsr.length in 1..9) camposValidados.add("nsr")
+                if (data != null) camposValidados.add("data")
+                if (hora != null) camposValidados.add("hora")
+                if (!nome.isNullOrBlank()) camposValidados.add("nome")
+                if (!nomeEmpresaOcr.isNullOrBlank()) camposValidados.add("empresa")
+
+                val totalCamposEsperados = 7f
+                val confianca = (camposValidados.size.toFloat() / totalCamposEsperados).coerceIn(0f, 1f)
+
+                // 9) Destaques de linhas importantes
                 val rects = coletarRetangulosRelevantes(mlText, nsr, data, hora, nome)
-
                 val finalBitmap = if (rects.isNotEmpty()) {
                     ImageProcessor.drawHighlights(displayBitmap, rects)
                 } else {
@@ -166,17 +202,17 @@ class OcrService @Inject constructor(
 
                 val isDuplicado = nsr?.let { pontoDao.existeNsr(it, empregoId) } ?: false
 
-                // 8) Salvar imagem recortada em cache
+                // 10) Salvar imagem recortada em cache
                 val tempFile = salvarBitmapEmCache(finalBitmap)
 
-                // 9) Se houver CNPJ, buscar razão social
+                // 11) Razão social: preferir lookup por CNPJ; fallback para OCR direto
                 var razaoSocial: String? = null
                 if (cnpj != null) {
                     val empregador = empregoRepository.buscarPorCnpj(cnpj)
                     razaoSocial = empregador?.razaoSocial ?: empregador?.nome
                 }
 
-                // Apenas adiciona resultado se tiver alguma informação útil
+                // Apenas adiciona resultado se tiver pelo menos data, hora ou NSR
                 if (nsr != null || data != null || hora != null) {
                     resultados.add(
                         PontoOcrResult(
@@ -187,13 +223,17 @@ class OcrService @Inject constructor(
                             pis = pis,
                             cnpj = cnpj,
                             razaoSocial = razaoSocial,
+                            nomeEmpresaOcr = nomeEmpresaOcr,
                             imagemRecortadaPath = tempFile.absolutePath,
-                            isDuplicado = isDuplicado
+                            isDuplicado = isDuplicado,
+                            confianca = confianca,
+                            camposValidados = camposValidados
                         )
                     )
                 }
 
                 if (finalBitmap !== displayBitmap) finalBitmap.recycle()
+                sharpBitmap.recycle()
                 binaryBitmap.recycle()
                 displayBitmap.recycle()
                 cropped.recycle()
@@ -219,19 +259,38 @@ class OcrService @Inject constructor(
      */
     private fun normalizarTextoOcr(text: String): String {
         var t = text
-            .replace('\u00A0', ' ')  // non‑breaking space
-            .replace(Regex("\\s+"), " ")
+            .replace('\u00A0', ' ')  // non-breaking space
+            .replace(Regex("[\\r\\f]+"), "\n")
+            .replace(Regex("[ \\t]+"), " ")
             .replace(Regex("[|]+"), "|")
 
-        // erros frequentes em COMPROVANTE / REGISTRO / TRABALHADOR
-        t = t.replace(Regex("\\bCONPROVANTE\\b", RegexOption.IGNORE_CASE), "COMPROVANTE")
+        // variações de COMPROVANTE
+        t = t.replace(Regex("\\bCON[PF]ROVANTE\\b", RegexOption.IGNORE_CASE), "COMPROVANTE")
             .replace(Regex("\\bCOMPROVANE\\b", RegexOption.IGNORE_CASE), "COMPROVANTE")
-            .replace(Regex("\\bTRABALHADOR[:-]", RegexOption.IGNORE_CASE), "TRABALHADOR:")
-            .replace(Regex("N[5S]\\s*R", RegexOption.IGNORE_CASE), "NSR")
-            .replace(Regex("N\\.S\\.R\\.", RegexOption.IGNORE_CASE), "NSR")
 
-        // limpar zeros e letras grudadas em numerações longas
-        t = t.replace(Regex("([0-9])O"), "$1 0")
+        // variações de NSR (N5R, N8R, N.S.R., N° prefixando número)
+        t = t.replace(Regex("N[5S8B]\\s*R(?=[:\\s\\d])", RegexOption.IGNORE_CASE), "NSR")
+            .replace(Regex("N\\.\\s*S\\.\\s*R\\.", RegexOption.IGNORE_CASE), "NSR")
+            .replace(Regex("N[°o]\\s*(?=\\d{4,9})", RegexOption.IGNORE_CASE), "NSR ")
+            .replace(Regex("NSR\\s*[.=]\\s*(?=\\d)", RegexOption.IGNORE_CASE), "NSR:")
+
+        // label TRABALHADOR
+        t = t.replace(Regex("\\bTRABALHADOR[.=\\-:]", RegexOption.IGNORE_CASE), "TRABALHADOR:")
+
+        // confusão OCR letra O → 0 e I/l → 1 dentro de sequências numéricas
+        t = t.replace(Regex("(?<=[0-9])O(?=[0-9])"), "0")
+        t = t.replace(Regex("(?<=[0-9])[Il](?=[0-9])"), "1")
+
+        // formato de hora "08 h 30" ou "8h30" → "08:30"
+        t = t.replace(Regex("\\b(\\d{1,2})\\s*[hH]\\s*(\\d{2})\\b")) {
+            "${it.groupValues[1].padStart(2, '0')}:${it.groupValues[2]}"
+        }
+
+        // unificar variantes de bullet "•" (usado em comprovantes de ponto eletrônico)
+        t = t.replace("·", "•")   // U+00B7 middle dot
+            .replace("‧", "•")   // U+2027 hyphenation point
+            .replace("●", "•")
+            .replace("·", "•")
 
         return t.trim()
     }
@@ -252,19 +311,29 @@ class OcrService @Inject constructor(
                     t.contains("CONPROVANTE") ||
                     t.contains("COMPROVANE") ||
                     t.contains("COMPROVANTE DE REGISTRO") ||
-                    t.contains("REGISTRO DE PONTO")
+                    t.contains("REGISTRO DE PONTO") ||
+                    t.contains("REGISTRO DE FREQUENCIA") ||
+                    t.contains("FREQUÊNCIA")
 
         val temPalavrasChave =
             t.contains("REGISTRO") ||
                     t.contains("PONTO") ||
                     t.contains("NSR") ||
                     t.contains("TRABALHADOR") ||
-                    t.contains("PIS")
+                    t.contains("PIS") ||
+                    t.contains("REP")
 
-        // exige pelo menos uma data
         val temData = Regex("\\b\\d{2}[/\\-]\\d{2}[/\\-]\\d{2,4}\\b").containsMatchIn(t)
+        val temHora = Regex("\\b([01]?[0-9]|2[0-3]):[0-5][0-9]\\b").containsMatchIn(t)
+        val temNsr = Regex("NSR[:\\s.]?\\d{1,9}").containsMatchIn(t)
 
-        return temLabelComprovante && temPalavrasChave && temData
+        // Caminho principal: label + palavras-chave + data
+        if (temLabelComprovante && temPalavrasChave && temData) return true
+
+        // Caminho alternativo: NSR + data + hora (comprovante sem label claro)
+        if (temNsr && temData && temHora) return true
+
+        return false
     }
 
     // =====================================================================
@@ -272,41 +341,45 @@ class OcrService @Inject constructor(
     // =====================================================================
 
     /**
-     * Extrai NSR tentando evitar confusão com o número do REP (17 dígitos).
+     * Extrai NSR exigindo label explícito no texto (NSR:, NSR., etc.).
+     * Converte os dígitos para Long antes de retornar como String, eliminando
+     * zeros à esquerda de forma natural (ex: "000126392" → "126392").
+     * NSR válido: inteiro positivo de até 9 dígitos (≤ 999.999.999).
      */
     private fun extrairNsr(text: String): String? {
-        val textNormalizado = text.replace(
-            Regex("N[S\\s]R|MSR|N5R|N\\s*S\\s*R|N\\.S\\.R\\.", RegexOption.IGNORE_CASE),
-            "NSR"
-        )
-
-        // números de 17 dígitos (REP) para excluir
-        val repPattern = Pattern.compile("\\b(\\d{17})\\b")
-        val repMatcher = repPattern.matcher(textNormalizado)
-        val repsEncontrados = mutableListOf<String>()
-        while (repMatcher.find()) {
-            repMatcher.group(1)?.let { repsEncontrados.add(it) }
+        // Coletar sequências que sabidamente não são NSR para excluir da busca
+        val excluirPattern = Pattern.compile("\\b(\\d{17}|\\d{14}|\\d{11}|\\d{8})\\b")
+        val excluirMatcher = excluirPattern.matcher(text)
+        val sequenciasExcluir = mutableSetOf<String>()
+        while (excluirMatcher.find()) {
+            excluirMatcher.group(1)?.let { sequenciasExcluir.add(it) }
         }
 
         val patterns = listOf(
-            Pattern.compile("NSR[:\\s.]*(\\d{9})", Pattern.CASE_INSENSITIVE),
-            Pattern.compile("NSR[:\\s.]*(\\d{1,17})", Pattern.CASE_INSENSITIVE),
-            Pattern.compile("\\b(\\d{9})\\b"),
-            Pattern.compile("NSR:(\\d{1,9})", Pattern.CASE_INSENSITIVE)
+            // NSR: label + dígitos contíguos (ex: "NSR:000126392")
+            Pattern.compile("NSR[:\\s.]*(\\d{1,9})(?!\\d)", Pattern.CASE_INSENSITIVE),
+            // NSR: label + dígitos com espaços (OCR às vezes separa os dígitos)
+            Pattern.compile("NSR[:\\s.]*((\\d\\s*){1,9})(?!\\d)", Pattern.CASE_INSENSITIVE),
         )
 
         for (pattern in patterns) {
-            val matcher = pattern.matcher(textNormalizado)
+            val matcher = pattern.matcher(text)
             while (matcher.find()) {
-                val match = matcher.group(1) ?: matcher.group()
-                if (repsEncontrados.any { it.contains(match) }) continue
-                return match.replaceFirst(Regex("^0+"), "").ifEmpty { "0" }
+                val rawDigitos = (matcher.group(1) ?: continue).replace(Regex("\\s"), "")
+                if (rawDigitos.length > 9) continue
+                if (sequenciasExcluir.any { it.contains(rawDigitos) }) continue
+                val valor = rawDigitos.toLongOrNull() ?: continue
+                if (valor <= 0L || valor > 999_999_999L) continue
+                return valor.toString()
             }
         }
         return null
     }
 
     private fun extrairData(text: String): LocalDate? {
+        val hoje = LocalDate.now()
+        val limitePassado = hoje.minusYears(5)
+
         val patterns = listOf(
             Pattern.compile("\\b(\\d{2}/\\d{2}/\\d{4})\\b"),
             Pattern.compile("\\b(\\d{2}-\\d{2}-\\d{4})\\b"),
@@ -320,10 +393,12 @@ class OcrService @Inject constructor(
 
         for (i in patterns.indices) {
             val matcher = patterns[i].matcher(text)
-            if (matcher.find()) {
+            while (matcher.find()) {
                 val dateStr = matcher.group(1) ?: continue
                 try {
-                    return LocalDate.parse(dateStr, formatters[i])
+                    val data = LocalDate.parse(dateStr, formatters[i])
+                    // rejeita datas futuras ou muito antigas (>5 anos)
+                    if (!data.isAfter(hoje) && !data.isBefore(limitePassado)) return data
                 } catch (_: Exception) {
                 }
             }
@@ -360,7 +435,22 @@ class OcrService @Inject constructor(
             }
         }
 
-        // 2) fallback: linha que pareça nome
+        // 2) Padrão "NOME • EMPRESA •" (comprovantes de REP tipo INNER REP PLUS)
+        for (line in lines) {
+            if (!line.contains("•")) continue
+            val partes = line.split("•").map { it.trim() }.filter { it.isNotBlank() }
+            if (partes.isNotEmpty()) {
+                val candidato = partes[0]
+                if (candidato.length in 5..60 &&
+                    candidato.count { it.isDigit() } == 0 &&
+                    candidato.matches(Regex("^[A-ZÁÉÍÓÚÀÈÌÒÙÂÊÎÔÛÃÕÇ\\s]+$", RegexOption.IGNORE_CASE))
+                ) {
+                    return candidato.trim().uppercase()
+                }
+            }
+        }
+
+        // 3) fallback: linha que pareça nome (sem separadores especiais)
         for (line in lines) {
             val cleaned = line.trim()
             if (cleaned.isEmpty()) continue
@@ -374,12 +464,9 @@ class OcrService @Inject constructor(
                 cleaned.count { it.isDigit() } > 5
             ) continue
 
-            val possivelNome = cleaned.split(Regex("[-|]")).first().trim()
+            val possivelNome = cleaned.split(Regex("[-|•]")).first().trim()
             if (possivelNome.matches(
-                    Regex(
-                        "^[A-Z\\sÁÉÍÓÚÂÊÎÔÛÃÕÇ]{8,50}$",
-                        RegexOption.IGNORE_CASE
-                    )
+                    Regex("^[A-ZÁÉÍÓÚÂÊÎÔÛÃÕÇ\\s]{8,50}$", RegexOption.IGNORE_CASE)
                 )
             ) {
                 return possivelNome.uppercase()
@@ -389,9 +476,21 @@ class OcrService @Inject constructor(
     }
 
     private fun extrairPis(text: String): String? {
-        val pattern = Pattern.compile("PIS[:\\s]*(\\d{11,12})", Pattern.CASE_INSENSITIVE)
+        // aceita PIS com espaços entre dígitos (OCR às vezes espaça)
+        val pattern = Pattern.compile(
+            "PIS[/NF]*[:\\s.]*((?:\\d\\s*){10,12})",
+            Pattern.CASE_INSENSITIVE
+        )
         val matcher = pattern.matcher(text)
-        return if (matcher.find()) matcher.group(1) else null
+        if (matcher.find()) {
+            val digits = matcher.group(1)?.replace("\\s".toRegex(), "") ?: return null
+            if (digits.length == 11) {
+                // formata como NNN.NNNNN.NN-N
+                return "${digits.substring(0,3)}.${digits.substring(3,8)}.${digits.substring(8,10)}-${digits.substring(10)}"
+            }
+            return digits.take(11)
+        }
+        return null
     }
 
     private fun extrairCnpj(text: String): String? {
@@ -401,6 +500,86 @@ class OcrService @Inject constructor(
             return matcher.group(1)?.replace(Regex("[^0-9]"), "")
         }
         return null
+    }
+
+    /**
+     * Extrai o nome da empresa diretamente do texto OCR.
+     * Estratégias em ordem de confiança:
+     *  1. Label explícito (EMPREGADOR:, EMPRESA:, RAZÃO SOCIAL:)
+     *  2. Linha imediatamente antes do CNPJ
+     *  3. Primeira linha com texto longo antes de palavras-chave do comprovante
+     */
+    private fun extrairNomeEmpresa(text: String): String? {
+        val lines = text.lines().map { it.trim() }.filter { it.isNotBlank() }
+
+        // 1) Labels explícitos
+        val labelsEmpresa = listOf(
+            "EMPREGADOR", "EMPRESA", "RAZÃO SOCIAL", "RAZAO SOCIAL",
+            "NOME DA EMPRESA", "NOME DO EMPREGADOR", "EMPREGADORA"
+        )
+        for (line in lines) {
+            val upper = line.uppercase()
+            for (label in labelsEmpresa) {
+                if (upper.contains("$label:")) {
+                    val extraido = line.substringAfter(":").trim()
+                    if (extraido.length >= 3) return limparNomeEmpresa(extraido)
+                }
+            }
+        }
+
+        // 2) Linha antes do CNPJ
+        for (i in lines.indices) {
+            if (lines[i].uppercase().contains("CNPJ")) {
+                val candidata = lines.getOrNull(i - 1) ?: continue
+                if (candidata.length >= 4 && candidata.count { it.isDigit() } <= 2) {
+                    return limparNomeEmpresa(candidata)
+                }
+            }
+        }
+
+        // 2b) Padrão "NOME • EMPRESA •" (INNER REP PLUS BIO PROX)
+        for (line in lines) {
+            if (!line.contains("•")) continue
+            val partes = line.split("•").map { it.trim() }.filter { it.isNotBlank() }
+            if (partes.size >= 2) {
+                val candidato = partes[1]
+                if (candidato.length in 3..80 && candidato.count { it.isDigit() } <= 2) {
+                    return limparNomeEmpresa(candidato)
+                }
+            }
+        }
+
+        // 3) Primeira linha significativa antes de palavras-chave do comprovante
+        val palavrasChaveInicio = setOf(
+            "COMPROVANTE", "NSR", "DATA", "HORA", "REGISTRO", "TRABALHADOR", "PIS", "CNPJ"
+        )
+        for (line in lines) {
+            val upper = line.uppercase()
+            if (palavrasChaveInicio.any { upper.startsWith(it) }) break
+            // linha longa sem muitos dígitos → provável cabeçalho com nome da empresa
+            if (line.length >= 5 && line.count { it.isDigit() } <= 3) {
+                return limparNomeEmpresa(line)
+            }
+        }
+
+        return null
+    }
+
+    private fun limparNomeEmpresa(raw: String): String {
+        val semDelimitadores = raw.substringBefore("|").substringBefore("\n").trim()
+        val semEspacosDuplos = buildString {
+            var lastWasSpace = false
+            for (ch in semDelimitadores.uppercase()) {
+                if (ch == ' ') {
+                    if (!lastWasSpace) append(ch)
+                    lastWasSpace = true
+                } else {
+                    append(ch)
+                    lastWasSpace = false
+                }
+            }
+        }
+        return semEspacosDuplos.take(80)
     }
 
     /**

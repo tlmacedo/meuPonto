@@ -124,10 +124,8 @@ fun NavGraphBuilder.meuPontoNavGraph(
     ) { backStackEntry ->
         val pontoId = backStackEntry.arguments?.getLong(MeuPontoDestinations.ARG_PONTO_ID) ?: -1L
 
-        br.com.tlmacedo.meuponto.presentation.screen.comprovante.ComprovanteVisualizacaoScreen(
+        br.com.tlmacedo.meuponto.presentation.screen.comprovante.ImagemEditorScreen(
             pontoId = pontoId,
-            sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = this@composable,
             onNavigateBack = { navController.popBackStack() }
         )
     }

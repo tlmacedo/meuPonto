@@ -175,6 +175,7 @@ data class RegistrarPontoModalState(
     val isCapturingLocation: Boolean = false,
     val isProcessingOcr: Boolean = false,
     val ocrSucesso: Boolean = false,
+    val confianca: Float = 0f,
     val nsrAutoFilled: Boolean = false,
     val horaAutoFilled: Boolean = false,
     val dataAutoFilled: Boolean = false,

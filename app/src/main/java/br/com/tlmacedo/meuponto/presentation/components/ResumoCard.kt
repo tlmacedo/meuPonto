@@ -71,9 +71,12 @@ fun ResumoCard(
     val bancoTotalMinutos =
         bancoHoras.saldoTotalMinutos + saldoDiaMinutos - resumoDia.saldoDiaMinutos
 
+    val temAbono = tempoAbonadoMinutos > 0
+    val minutosComputados = if (temAbono) minutosTrabalhados + tempoAbonadoMinutos else minutosTrabalhados
+
     val jornadaMinutos = resumoDia.cargaHorariaEfetivaMinutos
     val progressoTrabalhado = if (jornadaMinutos > 0) {
-        (minutosTrabalhados.toFloat() / jornadaMinutos.toFloat()).coerceIn(0f, 1.15f)
+        (minutosComputados.toFloat() / jornadaMinutos.toFloat()).coerceIn(0f, 1.15f)
     } else {
         0f
     }
@@ -111,12 +114,13 @@ fun ResumoCard(
             ) {
                 ResumoMetricItem(
                     modifier = Modifier.weight(1f),
-                    title = status.tituloTrabalhado,
-                    value = status.valorTrabalhado ?: formatarMinutos(minutosTrabalhados),
-                    subtitle = if (jornadaMinutos > 0) {
-                        "${(progressoTrabalhado * 100f).roundToInt()}% da meta"
-                    } else {
-                        status.subtituloTrabalhado
+                    title = if (temAbono) "Total computado" else status.tituloTrabalhado,
+                    value = status.valorTrabalhado ?: formatarMinutos(minutosComputados),
+                    subtitle = when {
+                        status.valorTrabalhado != null -> status.subtituloTrabalhado
+                        temAbono -> "${formatarMinutos(minutosTrabalhados)} + ${formatarMinutos(tempoAbonadoMinutos)} abono"
+                        jornadaMinutos > 0 -> "${(progressoTrabalhado * 100f).roundToInt()}% da meta"
+                        else -> status.subtituloTrabalhado
                     },
                     icon = status.iconeTrabalhado,
                     color = status.corTrabalhado,
@@ -191,15 +195,6 @@ private fun ResumoHeader(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PremiumGlowIcon(
-                    icon = Icons.Default.Timer,
-                    color = MaterialTheme.colorScheme.primary,
-                    size = 34,
-                    iconSize = 18
-                )
-
-                Spacer(Modifier.width(8.dp))
-
                 Text(
                     text = "Resumo do Dia",
                     style = MaterialTheme.typography.titleMedium,

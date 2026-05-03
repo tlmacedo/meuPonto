@@ -875,8 +875,25 @@ class HomeViewModel @Inject constructor(
 
                                 if (cnpjComprovante != cnpjEmprego) {
                                     limparFotoOcrInvalida()
-                                    val empresaNome = resultado.razaoSocial ?: "outra empresa"
+                                    val empresaNome = resultado.razaoSocial
+                                        ?: resultado.nomeEmpresaOcr
+                                        ?: "outra empresa"
                                     _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE INVÁLIDO\n\nEste comprovante pertence a $empresaNome (CNPJ: ${resultado.cnpj})."))
+                                    return@launch
+                                }
+                            }
+
+                            // 4. Validação por nome da empresa (quando CNPJ não disponível)
+                            if (resultado.cnpj.isNullOrBlank() && !resultado.nomeEmpresaOcr.isNullOrBlank()) {
+                                val nomeEmpresaAtual = (empregoAtivo.razaoSocial
+                                    ?: empregoAtivo.nome).uppercase()
+                                val nomeEmpresaOcr = resultado.nomeEmpresaOcr.uppercase()
+                                val empresaValida = nomeEmpresaOcr.contains(nomeEmpresaAtual.take(8), ignoreCase = true) ||
+                                        nomeEmpresaAtual.contains(nomeEmpresaOcr.take(8), ignoreCase = true)
+
+                                if (!empresaValida) {
+                                    limparFotoOcrInvalida()
+                                    _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE INVÁLIDO\n\nEste comprovante é da empresa \"${resultado.nomeEmpresaOcr}\", mas o emprego atual é \"${empregoAtivo.nomeExibicao}\"."))
                                     return@launch
                                 }
                             }
@@ -907,11 +924,13 @@ class HomeViewModel @Inject constructor(
                                     dataAutoFilled = resultado.data != null,
                                     fotoUri = finalUri,
                                     isProcessingOcr = false,
-                                    ocrSucesso = true
+                                    ocrSucesso = true,
+                                    confianca = resultado.confianca
                                 )
                             )
                         }
-                        _uiEvent.emit(HomeUiEvent.MostrarMensagem("Dados extraídos com sucesso!"))
+                        val resumo = construirResumoOcr(resultado)
+                        _uiEvent.emit(HomeUiEvent.MostrarMensagem(resumo))
                     } else {
                         // Múltiplos comprovantes (o processarMultiplosComprovantes também deve respeitar a flag)
                         _uiState.update { it.copy(registrarPontoModal = null) }
@@ -967,20 +986,23 @@ class HomeViewModel @Inject constructor(
             val dataValida =
                 !validarComprovante || resultado.data == null || resultado.data == dataSelecionada
             val nomeValido = !validarComprovante || resultado.nomeTrabalhador?.let {
-                it.contains(
-                    nomeUsuario,
-                    ignoreCase = true
-                ) || nomeUsuario.contains(it, ignoreCase = true)
+                it.contains(nomeUsuario, ignoreCase = true) ||
+                        nomeUsuario.contains(it, ignoreCase = true)
             } ?: true
             val cnpjValido =
                 if (validarComprovante && resultado.cnpj != null && !empregoAtivo?.cnpj.isNullOrBlank()) {
-                    resultado.cnpj.replace(
-                        Regex("[^0-9]"),
-                        ""
-                    ) == empregoAtivo?.cnpj?.replace(Regex("[^0-9]"), "")
+                    resultado.cnpj.replace(Regex("[^0-9]"), "") ==
+                            empregoAtivo?.cnpj?.replace(Regex("[^0-9]"), "")
+                } else true
+            val empresaValida =
+                if (validarComprovante && resultado.cnpj.isNullOrBlank() && !resultado.nomeEmpresaOcr.isNullOrBlank()) {
+                    val nomeAtual = (empregoAtivo?.razaoSocial ?: empregoAtivo?.nome ?: "").uppercase()
+                    val nomeOcr = resultado.nomeEmpresaOcr.uppercase()
+                    nomeOcr.contains(nomeAtual.take(8), ignoreCase = true) ||
+                            nomeAtual.contains(nomeOcr.take(8), ignoreCase = true)
                 } else true
 
-            if (dataValida && nomeValido && cnpjValido) {
+            if (dataValida && nomeValido && cnpjValido && empresaValida) {
                 val dataHora = LocalDateTime.of(dataSelecionada, resultado.hora ?: LocalTime.now())
                 val nsr =
                     resultado.nsr?.replace(Regex("[^0-9]"), "")?.replaceFirst("^0+".toRegex(), "")
@@ -2105,6 +2127,22 @@ class HomeViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             _uiEvent.emit(HomeUiEvent.MostrarMensagem("Exclusão de ausência ainda será implementada."))
+        }
+    }
+
+    private fun construirResumoOcr(resultado: br.com.tlmacedo.meuponto.domain.model.PontoOcrResult): String {
+        val partes = mutableListOf<String>()
+        resultado.hora?.let { partes.add("Hora: ${it.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))}") }
+        resultado.data?.let { partes.add("Data: ${it.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))}") }
+        resultado.nsr?.let { partes.add("NSR: $it") }
+        resultado.nomeTrabalhador?.let { partes.add("Trabalhador: $it") }
+        val empresa = resultado.razaoSocial ?: resultado.nomeEmpresaOcr
+        empresa?.let { partes.add("Empresa: $it") }
+
+        return if (partes.isEmpty()) {
+            "Dados extraídos com sucesso!"
+        } else {
+            partes.joinToString(" • ")
         }
     }
 }

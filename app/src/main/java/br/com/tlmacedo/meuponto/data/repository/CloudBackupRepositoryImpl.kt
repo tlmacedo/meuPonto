@@ -87,18 +87,25 @@ class CloudBackupRepositoryImpl @Inject constructor(
     override suspend fun sincronizarStatusUltimoBackup(): Result<Long> = withContext(Dispatchers.IO) {
         try {
             val backups = listarBackupsNuvem().getOrNull() ?: emptyList()
-            val ultimoTimestamp = backups.maxByOrNull { it.modifiedTime }?.modifiedTime ?: 0L
+            // Filtra apenas arquivos de banco de dados válidos
+            val ultimoBackup = backups.filter { it.name.contains("meuponto_db") }
+                .maxByOrNull { it.modifiedTime }
+            
+            val ultimoTimestamp = ultimoBackup?.modifiedTime ?: 0L
             
             if (ultimoTimestamp > 0) {
                 val prefs = preferencesDataStore.preferenciasGlobais.first()
+                // Garante que o DataStore reflita a realidade da nuvem
                 preferencesDataStore.salvarBackup(
                     backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
                     backupNuvemAtivo = prefs.backupNuvemAtivo,
                     ultimoBackupNuvem = ultimoTimestamp
                 )
+                Timber.d("Status de backup na nuvem sincronizado: $ultimoTimestamp")
             }
             Result.success(ultimoTimestamp)
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao sincronizar status de backup na nuvem")
             Result.failure(e)
         }
     }
@@ -220,6 +227,9 @@ class CloudBackupRepositoryImpl @Inject constructor(
                     }
                     
                     if (backupDeSeguranca.exists()) backupDeSeguranca.delete()
+                    
+                    // Sincroniza o status do backup após a restauração bem-sucedida
+                    sincronizarStatusUltimoBackup()
                     
                     Result.success(Unit)
                 } catch (e: Exception) {

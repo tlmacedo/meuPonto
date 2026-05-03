@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.comprovante
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
@@ -30,6 +31,13 @@ class ComprovanteVisualizacaoViewModel @Inject constructor(
     private fun carregarPonto() {
         viewModelScope.launch {
             _ponto.value = pontoRepository.buscarPorId(pontoId)
+        }
+    }
+
+    fun salvarFoto(id: Long, path: String) {
+        viewModelScope.launch {
+            pontoRepository.atualizarFotoComprovante(id, path, FotoOrigem.GALERIA)
+            _ponto.value = _ponto.value?.copy(fotoComprovantePath = path)
         }
     }
 }
