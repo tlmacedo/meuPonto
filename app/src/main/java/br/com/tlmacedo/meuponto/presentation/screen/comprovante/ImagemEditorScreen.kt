@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -85,7 +86,7 @@ fun ImagemEditorScreen(
         }
     }
 
-    Scaffold(
+    ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = "Editor de Imagem",

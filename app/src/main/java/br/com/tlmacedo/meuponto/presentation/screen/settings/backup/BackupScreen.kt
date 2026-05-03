@@ -40,7 +40,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Scaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -451,7 +451,7 @@ fun BackupScreen(
         )
     }
 
-    Scaffold(
+    ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = "Backup e Dados",

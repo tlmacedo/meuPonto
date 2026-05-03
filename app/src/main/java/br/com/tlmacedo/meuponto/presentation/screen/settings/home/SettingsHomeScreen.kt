@@ -10,7 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.Scaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -25,7 +25,7 @@ fun SettingsHomeScreen(
     onNavigateToEmpregos: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Scaffold(
+    ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = "Configurações",

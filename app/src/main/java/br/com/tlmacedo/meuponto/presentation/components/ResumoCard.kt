@@ -8,13 +8,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -25,13 +26,13 @@ import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingFlat
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
@@ -76,7 +78,7 @@ fun ResumoCard(
 
     val jornadaMinutos = resumoDia.cargaHorariaEfetivaMinutos
     val progressoTrabalhado = if (jornadaMinutos > 0) {
-        (minutosComputados.toFloat() / jornadaMinutos.toFloat()).coerceIn(0f, 1.15f)
+        minutosComputados.toFloat() / jornadaMinutos.toFloat()
     } else {
         0f
     }
@@ -98,7 +100,7 @@ fun ResumoCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(if (theme.isPremium) 18.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             ResumoHeader(
                 resumoDia = resumoDia,
@@ -107,6 +109,7 @@ fun ResumoCard(
                 onEditarJornada = onEditarJornada
             )
 
+            // Três métricas em linha (sem barra de progresso individual)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -123,8 +126,7 @@ fun ResumoCard(
                         else -> status.subtituloTrabalhado
                     },
                     icon = status.iconeTrabalhado,
-                    color = status.corTrabalhado,
-                    progress = if (jornadaMinutos > 0) progressoTrabalhado.coerceIn(0f, 1f) else null
+                    color = status.corTrabalhado
                 )
 
                 ResumoMetricItem(
@@ -145,8 +147,7 @@ fun ResumoCard(
                         saldoDiaMinutos > 0 -> Color(0xFF22C55E)
                         saldoDiaMinutos < 0 -> Color(0xFFFF4D67)
                         else -> MaterialTheme.colorScheme.primary
-                    },
-                    progress = saldoProgress(saldoDiaMinutos)
+                    }
                 )
 
                 ResumoMetricItem(
@@ -159,8 +160,16 @@ fun ResumoCard(
                         bancoTotalMinutos > 0 -> Color(0xFFA855F7)
                         bancoTotalMinutos < 0 -> Color(0xFFFF4D67)
                         else -> MaterialTheme.colorScheme.primary
-                    },
-                    progress = saldoProgress(bancoTotalMinutos)
+                    }
+                )
+            }
+
+            // Barra de progresso única com escala de horas
+            if (jornadaMinutos > 0) {
+                ResumoProgressBar(
+                    minutosComputados = minutosComputados,
+                    jornadaMinutos = jornadaMinutos,
+                    corProgresso = status.corTrabalhado
                 )
             }
 
@@ -173,6 +182,217 @@ fun ResumoCard(
             }
         }
     }
+}
+
+/**
+ * Barra de progresso única com múltiplos segmentos para mostrar tempo trabalhado,
+ * saldo positivo (extra) e tempo faltante em cores distintas.
+ */
+@Composable
+private fun ResumoProgressBar(
+    minutosComputados: Int,
+    jornadaMinutos: Int,
+    corProgresso: Color
+) {
+    val totalMinutosBarra = maxOf(minutosComputados, jornadaMinutos)
+    if (totalMinutosBarra <= 0) return
+
+    val minutosTrabalhadosNormal = minOf(minutosComputados, jornadaMinutos)
+    val minutosExtra = maxOf(0, minutosComputados - jornadaMinutos)
+    val minutosFaltantes = maxOf(0, jornadaMinutos - minutosComputados)
+
+    val porcentagemJornada = if (jornadaMinutos > 0) {
+        (minutosComputados.toFloat() / jornadaMinutos.toFloat() * 100).roundToInt()
+    } else 0
+
+    val corSaldoPositivo = Color(0xFF22C55E) // Verde
+    val corFaltante = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        // Linha de info: Trabalhado, Porcentagem e Jornada
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Column {
+                Text(
+                    text = "Trabalhado",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = formatarMinutos(minutosComputados),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (minutosExtra > 0) corSaldoPositivo else corProgresso,
+                    fontWeight = FontWeight.Black
+                )
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "$porcentagemJornada%",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (minutosExtra > 0) corSaldoPositivo else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = "da jornada",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 10.sp
+                )
+            }
+
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "Jornada",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = formatarMinutos(jornadaMinutos),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // Barra de progresso multi-segmento
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(12.dp)
+        ) {
+            // Track (fundo)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+            )
+
+            // Segmentos reais (Usando Row com weights para precisão)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(4.dp))
+            ) {
+                if (minutosTrabalhadosNormal > 0) {
+                    Box(
+                        modifier = Modifier
+                            .weight(minutosTrabalhadosNormal.toFloat())
+                            .fillMaxHeight()
+                            .background(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(
+                                        corProgresso.copy(alpha = 0.85f),
+                                        corProgresso
+                                    )
+                                )
+                            )
+                    )
+                }
+
+                if (minutosExtra > 0) {
+                    Box(
+                        modifier = Modifier
+                            .weight(minutosExtra.toFloat())
+                            .fillMaxHeight()
+                            .background(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(
+                                        corSaldoPositivo.copy(alpha = 0.8f),
+                                        corSaldoPositivo
+                                    )
+                                )
+                            )
+                    )
+                }
+
+                if (minutosFaltantes > 0) {
+                    Box(
+                        modifier = Modifier
+                            .weight(minutosFaltantes.toFloat())
+                            .fillMaxHeight()
+                            .background(corFaltante)
+                    )
+                }
+            }
+
+            // Marcadores de hora (linhas verticais)
+            val totalHoras = totalMinutosBarra / 60
+            (1..totalHoras).forEach { hora ->
+                val posicao = (hora * 60).toFloat() / totalMinutosBarra.toFloat()
+                if (posicao < 0.99f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(posicao)
+                            .align(Alignment.CenterStart)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .width(1.dp)
+                                .height(8.dp)
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.45f))
+                        )
+                    }
+                }
+            }
+        }
+
+        // Escala de horas abaixo da barra
+        val horasParaMostrar = totalMinutosBarra / 60
+        if (horasParaMostrar >= 2) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "0h",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    fontSize = 9.sp
+                )
+
+                // Marcadores intermediários (a cada hora ou 2h se for muito longo)
+                val passo = if (horasParaMostrar > 10) 2 else 1
+                (passo until horasParaMostrar step passo).forEach { hora ->
+                    Text(
+                        text = "${hora}h",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        fontSize = 9.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                Text(
+                    text = if (totalMinutosBarra % 60 == 0) "${horasParaMostrar}h" else formatarMinutosSimplificado(totalMinutosBarra),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    fontSize = 9.sp
+                )
+            }
+        }
+    }
+}
+
+private fun formatarMinutosSimplificado(totalMinutos: Int): String {
+    val h = totalMinutos / 60
+    val m = totalMinutos % 60
+    return if (m == 0) "${h}h" else "${h}h${m}m"
 }
 
 @Composable
@@ -246,26 +466,25 @@ private fun ResumoMetricItem(
     value: String,
     subtitle: String?,
     icon: ImageVector,
-    color: Color,
-    progress: Float?
+    color: Color
 ) {
     val theme = LocalAppThemeController.current
 
     Column(
-        modifier = modifier.defaultMinSize(minHeight = if (theme.isPremium) 144.dp else 128.dp),
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         PremiumGlowIcon(
             icon = icon,
             color = color,
-            size = if (theme.isPremium) 62 else 54,
-            iconSize = if (theme.isPremium) 30 else 26
+            size = if (theme.isPremium) 54 else 46,
+            iconSize = if (theme.isPremium) 26 else 22
         )
 
         Text(
             text = title,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -274,23 +493,12 @@ private fun ResumoMetricItem(
 
         Text(
             text = value,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
             color = color,
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1
         )
-
-        if (progress != null) {
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth(0.78f)
-                    .height(5.dp),
-                color = color,
-                trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-            )
-        }
 
         if (!subtitle.isNullOrBlank()) {
             Text(
@@ -450,11 +658,6 @@ private fun resumoDiaStatus(resumoDia: ResumoDia): ResumoVisualStatus {
             corStatus = Color(0xFF3B82F6)
         )
     }
-}
-
-private fun saldoProgress(minutos: Int): Float {
-    if (minutos == 0) return 0f
-    return (abs(minutos).coerceAtMost(480).toFloat() / 480f).coerceIn(0f, 1f)
 }
 
 private fun formatarSaldo(minutos: Int): String {

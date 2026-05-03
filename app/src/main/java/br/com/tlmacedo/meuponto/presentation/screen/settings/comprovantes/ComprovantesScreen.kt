@@ -37,7 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,7 +76,7 @@ fun ComprovantesScreen(
     LocalContext.current
     var showDatePicker by remember { mutableStateOf(false) }
 
-    Scaffold(
+    ThemedScaffold(
         topBar = {
             if (uiState.isSelectionMode) {
                 TopAppBar(

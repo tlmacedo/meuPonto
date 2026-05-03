@@ -36,6 +36,7 @@ import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import java.time.LocalDate
 import java.time.YearMonth
@@ -71,7 +72,7 @@ fun PendenciasScreen(
         }
     }
 
-    Scaffold(
+    ThemedScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             MeuPontoTopBar(

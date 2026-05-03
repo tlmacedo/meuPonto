@@ -57,7 +57,7 @@ import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -154,7 +154,7 @@ fun AusenciaFormScreen(
         }
     }
 
-    Scaffold(
+    ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = uiState.tituloTela,

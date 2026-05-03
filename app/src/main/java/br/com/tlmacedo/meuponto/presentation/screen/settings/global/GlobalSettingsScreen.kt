@@ -11,7 +11,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material3.Scaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -23,7 +23,7 @@ fun GlobalSettingsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Scaffold(
+    ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = "Configurações Globais",

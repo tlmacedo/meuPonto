@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.components.TrocarEmpregoBottomSheet
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaBlue
@@ -186,7 +187,7 @@ fun SettingsMainContent(
         )
     }
 
-    Scaffold(
+    ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = "Configurações",
@@ -786,43 +787,3 @@ private fun SettingsNavigationItem(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════════════════
-// PREVIEWS
-// ════════════════════════════════════════════════════════════════════════════════
-
-@Preview(showBackground = true)
-@Composable
-private fun SettingsMainContentPreview() {
-    MeuPontoTheme {
-        SettingsMainContent(
-            uiState = SettingsMainUiState(
-                empregoAtual = Emprego(id = 1, nome = "Empresa de Exemplo"),
-                versaoVigenteDescricao = "Regra Geral 2024",
-                secoesExpandidas = setOf("Empregos", "Calendario")
-            ),
-            onNavigateBack = {},
-            onNavigateToEmpregoEdit = { _ -> },
-            onNavigateToGerenciarEmpregos = {},
-            onNavigateToEmpregoSettings = { _ -> },
-            onNavigateToAusencias = { _ -> },
-            onNavigateToCalendario = {},
-            onNavigateToAparencia = {},
-            onNavigateToNotificacoes = {},
-            onNavigateToPrivacidade = {},
-            onNavigateToBackup = {},
-            onNavigateToSobre = {},
-            onNavigateToAjuda = {},
-            onNavigateToLixeira = {},
-            onNavigateToAuditoria = {},
-            onNavigateToComprovantes = {},
-            onNavigateToOpcoesRegistro = { _ -> },
-            onNavigateToJornada = {},
-            onNavigateToChamados = {},
-            onNavigateToHistoryCalendar = {},
-            onNavigateToPendencias = {},
-            onNavigateToRelatorios = {},
-            onTrocarEmprego = { _ -> },
-            onAlternarSecao = { _ -> }
-        )
-    }
-}

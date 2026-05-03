@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -60,6 +61,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.Error
 import br.com.tlmacedo.meuponto.presentation.theme.ErrorLight
 import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.InfoLight
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaDarkGreen
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaSoftGreen
 import br.com.tlmacedo.meuponto.util.helper.dateFormatterCompleto
@@ -84,8 +86,13 @@ fun AusenciaBanner(
     onRemoverImagem: (() -> Unit)? = null,
     onExcluir: (() -> Unit)? = null
 ) {
-    val backgroundColor = ausencia.tipo.getBackgroundColor()
-    val contentColor = ausencia.tipo.getContentColor()
+    val theme = LocalAppThemeController.current
+    val systemInDark = isSystemInDarkTheme()
+    val isDark = theme.themeKey == "dark" || theme.themeKey == "dark_premium" ||
+            theme.themeKey == "darkula" ||
+            (theme.themeKey == "system" && systemInDark)
+    val backgroundColor = ausencia.tipo.getBackgroundColor(isDark)
+    val contentColor = ausencia.tipo.getContentColor(isDark)
 
     val isDeclaracao = ausencia.tipo == TipoAusencia.Declaracao
     val possuiImagem = !ausencia.imagemUri.isNullOrBlank()
@@ -785,22 +792,30 @@ private fun AusenciaStatusBadge(
 // UI Helper Extensions for TipoAusencia
 // ============================================================================
 
+// Dark mode colors for ausência banners
+private val DarkGreenBg = Color(0xFF0D2B1A)
+private val DarkGreenContent = Color(0xFF4ADE80)
+private val DarkBlueBg = Color(0xFF0D1F3C)
+private val DarkBlueContent = Color(0xFF60A5FA)
+private val DarkRedBg = Color(0xFF2D0A0A)
+private val DarkRedContent = Color(0xFFF87171)
+
 /**
- * Retorna a cor de fundo apropriada para cada tipo de ausência.
+ * Retorna a cor de fundo apropriada para cada tipo de ausência, respeitando o tema.
  */
-private fun TipoAusencia.getBackgroundColor(): Color = when (this.toTipoAusenciaCor()) {
-    TipoAusenciaCor.VERDE -> SidiaSoftGreen
-    TipoAusenciaCor.AZUL -> InfoLight
-    TipoAusenciaCor.VERMELHO -> ErrorLight
+private fun TipoAusencia.getBackgroundColor(isDark: Boolean): Color = when (this.toTipoAusenciaCor()) {
+    TipoAusenciaCor.VERDE -> if (isDark) DarkGreenBg else SidiaSoftGreen
+    TipoAusenciaCor.AZUL -> if (isDark) DarkBlueBg else InfoLight
+    TipoAusenciaCor.VERMELHO -> if (isDark) DarkRedBg else ErrorLight
 }
 
 /**
- * Retorna a cor de conteúdo apropriada para cada tipo de ausência.
+ * Retorna a cor de conteúdo apropriada para cada tipo de ausência, respeitando o tema.
  */
-private fun TipoAusencia.getContentColor(): Color = when (this.toTipoAusenciaCor()) {
-    TipoAusenciaCor.VERDE -> SidiaDarkGreen
-    TipoAusenciaCor.AZUL -> Info
-    TipoAusenciaCor.VERMELHO -> Error
+private fun TipoAusencia.getContentColor(isDark: Boolean): Color = when (this.toTipoAusenciaCor()) {
+    TipoAusenciaCor.VERDE -> if (isDark) DarkGreenContent else SidiaDarkGreen
+    TipoAusenciaCor.AZUL -> if (isDark) DarkBlueContent else Info
+    TipoAusenciaCor.VERMELHO -> if (isDark) DarkRedContent else Error
 }
 
 /**

@@ -48,7 +48,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -150,7 +150,7 @@ private fun LixeiraContent(
     snackbarHostState: SnackbarHostState,
     onAction: (LixeiraAction) -> Unit
 ) {
-    Scaffold(
+    ThemedScaffold(
         topBar = {
             if (uiState.modoSelecao) {
                 SelectionTopBar(

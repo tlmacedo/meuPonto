@@ -33,7 +33,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -78,7 +78,7 @@ fun OnboardingScreen(
         }
     }
 
-    Scaffold(
+    ThemedScaffold(
         bottomBar = {
             OnboardingBottomBar(
                 currentPage = pagerState.currentPage,
