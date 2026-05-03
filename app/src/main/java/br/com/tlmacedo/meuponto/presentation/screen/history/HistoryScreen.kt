@@ -540,7 +540,7 @@ private fun SecaoFiltros(
             }
             if (resumoPeriodo.diasDescanso > 0) {
                 ResumoSecundarioChip(
-                    emoji = "🛋️", label = "Descanso", valor = resumoPeriodo.diasDescanso,
+                    emoji = "🛋️", label = "Folgas", valor = resumoPeriodo.diasDescanso,
                     isSelected = filtrosAtivos.contains(FiltroHistorico.DESCANSO),
                     onClick = { onFiltroClick(FiltroHistorico.DESCANSO) }
                 )

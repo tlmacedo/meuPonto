@@ -163,8 +163,11 @@ data class ResumoDiaCompleto(
     val isAtestado: Boolean
         get() = tipoAusencia.isAtestadoOrFalse
 
+    val isFolgaSemanal: Boolean
+        get() = !temFeriado && !isFerias && (horarioDiaSemana?.cargaHorariaMinutos ?: 0) == 0
+
     val isFolga: Boolean
-        get() = tipoAusencia.isFolgaOrFalse || tipoAusencia.isDayOffOrFalse
+        get() = isFolgaSemanal || tipoAusencia.isDayOffOrFalse
 
     val isDayOff: Boolean
         get() = tipoAusencia.isDayOffOrFalse
@@ -174,6 +177,12 @@ data class ResumoDiaCompleto(
 
     val isFaltaInjustificada: Boolean
         get() = tipoAusencia.isFaltaInjustificadaOrFalse
+
+    val isFalta: Boolean
+        get() = isFaltaJustificada || isFaltaInjustificada
+
+    val isDiaUtil: Boolean
+        get() = !temFeriado && !isFerias && (horarioDiaSemana?.cargaHorariaMinutos ?: 0) > 0
 
     val temToleranciaIntervaloAplicada: Boolean
         get() = intervalos.any { it.toleranciaAplicada }

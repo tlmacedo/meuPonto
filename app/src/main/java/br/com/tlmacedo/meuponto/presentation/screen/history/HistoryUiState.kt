@@ -32,7 +32,7 @@ enum class FiltroHistorico(
 
     // Filtros secundários (acionados pelo resumo)
     FUTUROS("Futuros", "🔮", true),
-    DESCANSO("Descanso", "🛋️", true),
+    DESCANSO("Folga semanal", "🛋️", true),
     FERIADOS("Feriados", "🎉", true),
     FERIAS("Férias", "🏖️", true),
     FOLGAS("Folgas", "😴", true),
@@ -312,7 +312,7 @@ data class InfoDiaHistorico(
         get() = when {
             temFeriado -> feriado?.nome ?: descricaoDiaEspecial ?: "Feriado"
             ausenciaPrincipal != null -> ausenciaPrincipal?.tipoDescricaoCompleta
-            isSemJornada -> "Descanso"
+            isSemJornada -> "Folga semanal"
             else -> null
         }
 }

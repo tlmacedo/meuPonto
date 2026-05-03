@@ -303,17 +303,16 @@ class GerarResumoPeriodoUseCase @Inject constructor(
         }
 
         private fun ResumoDiaCompleto.isDiaUtilParaRelatorio(): Boolean {
-            val temJornadaSemanal = (horarioDiaSemana?.cargaHorariaMinutos ?: 0) > 0
+            val jornadaTotal = resumoDia.jornadaPrevistaMinutos
 
-            return temJornadaSemanal &&
+            return jornadaTotal > 0 &&
                     !temFeriado &&
                     !isFerias &&
                     !temFaltaOuAtestado()
         }
 
         private fun ResumoDiaCompleto.jornadaPlanejadaMinutos(): Int {
-            return horarioDiaSemana?.cargaHorariaMinutos
-                ?: resumoDia.jornadaPrevistaMinutos
+            return resumoDia.jornadaPrevistaMinutos
         }
     }
 }

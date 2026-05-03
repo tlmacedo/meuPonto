@@ -56,7 +56,7 @@ sealed class TipoAusencia(
         }
 
     object Folga : TipoAusencia(
-        descricao = "Folga",
+        descricao = "Folga semanal",
         emoji = "😴",
         classificacaoDia = ClassificacaoDia.FOLGA,
         isPlanejada = true,

@@ -30,4 +30,14 @@ data class AssinaturaUsuario(
             RecursoPremium.SUPORTE_PRIORITARIO -> plano.permiteSuportePrioritario
         }
     }
+
+    //meuponto_premium_monthly
+    //meuponto_premium_yearly
+    fun mapearPlano(productId: String): PlanoAssinatura {
+        return when (productId) {
+            "meuponto_premium_monthly" -> PlanoAssinatura.PREMIUM
+            "meuponto_premium_yearly" -> PlanoAssinatura.PREMIUM
+            else -> PlanoAssinatura.FREE
+        }
+    }
 }

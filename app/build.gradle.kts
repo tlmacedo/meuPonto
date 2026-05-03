@@ -91,6 +91,7 @@ secrets {
 dependencies {
     // Firebase
     implementation(platform(libs.firebase.bom))
+    implementation(libs.billing.ktx)
     implementation(libs.firebase.auth)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.analytics)

@@ -228,11 +228,14 @@ data class ResumoDia(
     val subtituloResumo: String
         get() {
             return when {
-                isNormal && !possuiAlgumPonto -> "Nenhum ponto registrado"
+                isNormal && !possuiAlgumPonto -> {
+                    if (jornadaConsideradaMinutos == 0) "Folga semanal"
+                    else "Nenhum ponto registrado"
+                }
                 isNormal -> "Jornada registrada"
-                isFolga -> "Dia sem jornada prevista"
+                isFolga -> "Folga semanal"
                 isFerias -> "Período de férias"
-                isFeriado -> "Descanso por feriado"
+                isFeriado -> "Feriado"
                 isAtestado -> "Ausência por atestado médico"
                 isDeclaracao -> "Ausência parcial por declaração"
                 isDayOff -> "Day off abonado"
