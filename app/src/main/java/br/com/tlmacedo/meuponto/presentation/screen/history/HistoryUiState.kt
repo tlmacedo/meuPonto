@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -41,7 +42,7 @@ enum class FiltroHistorico(
     DECLARACOES("Declarações", "📄", true),
     FALTAS("Faltas", "❌", true),
 
-    // Novo modo de visualização
+    // Modos de visualização (mantidos para compatibilidade se usados como filtro)
     LISTA("Lista", "📝"),
     CALENDARIO("Calendário", "📅");
 
@@ -153,120 +154,113 @@ data class PeriodoHistorico(
  * Informações extras de um dia para exibição no histórico.
  */
 data class InfoDiaHistorico(
-    val resumoDia: ResumoDia,
-    val ausencias: List<Ausencia> = emptyList(),
-    val feriado: Feriado? = null,
-    val descricaoDiaEspecial: String? = null,
-    val isSemJornada: Boolean = false,
-
-    /**
-     * Depois da refatoração, ResumoDia não deve mais ser fonte de pontos reais.
-     * Quem tiver List<Ponto> deve passar aqui.
-     */
-    val pontosDoDia: List<Ponto> = emptyList(),
-
-    /**
-     * Intervalos reais derivados dos pontos.
-     * Devem vir de ResumoDiaCompleto.intervalos quando disponível.
-     */
-    val intervalosDoDia: List<IntervaloPonto> = emptyList()
+    val resumoCompleto: ResumoDiaCompleto
 ) {
+    /** Constructor secundário para compatibilidade e criação simplificada */
+    constructor(
+        resumoDia: ResumoDia,
+        ausencias: List<Ausencia> = emptyList(),
+        feriado: Feriado? = null
+    ) : this(
+        resumoCompleto = ResumoDiaCompleto(
+            data = resumoDia.data,
+            resumoDia = resumoDia,
+            ausencias = ausencias,
+            feriado = feriado
+        )
+    )
+
     // =========================================================================
     // Delegações básicas
     // =========================================================================
 
     val data: LocalDate
-        get() = resumoDia.data
+        get() = resumoCompleto.data
+
+    val resumoDia: ResumoDia
+        get() = resumoCompleto.resumoDia
 
     val pontos: List<Ponto>
-        get() = pontosDoDia
+        get() = resumoCompleto.pontos
 
     val jornadaCompleta: Boolean
-        get() = pontos.size >= 4 || resumoDia.possuiPontoCompleto
+        get() = resumoCompleto.jornadaCompleta
 
     val horasTrabalhadasMinutos: Int
-        get() = resumoDia.horasTrabalhadasMinutos
+        get() = resumoCompleto.horasTrabalhadasMinutos
 
     val saldoDiaMinutos: Int
-        get() = resumoDia.saldoDiaMinutos
+        get() = resumoCompleto.saldoDiaMinutos
 
     val tipoAusencia: TipoAusencia?
-        get() = resumoDia.tipoAusencia
+        get() = resumoCompleto.tipoAusencia
 
     val statusDia
-        get() = resumoDia.statusDia
+        get() = resumoCompleto.resumoDia.statusDia
 
     val temProblemas: Boolean
-        get() = resumoDia.temProblemas
+        get() = resumoCompleto.temProblemas
 
     val intervalos: List<IntervaloPonto>
-        get() = intervalosDoDia
+        get() = resumoCompleto.intervalos
 
     val temIntervalo: Boolean
-        get() = intervalos.isNotEmpty() || resumoDia.temIntervalo
+        get() = resumoCompleto.temIntervalo
 
     // =========================================================================
-    // Propriedades calculadas
+    // Propriedades calculadas (Delegadas para ResumoDiaCompleto)
     // =========================================================================
 
     val temFeriado: Boolean
-        get() = feriado != null || resumoDia.tipoAusencia.isFeriadoOrFalse
+        get() = resumoCompleto.temFeriado
+
+    val feriado: Feriado?
+        get() = resumoCompleto.feriado
+
+    val ausencias: List<Ausencia>
+        get() = resumoCompleto.ausencias
 
     val temAusencia: Boolean
         get() = ausencias.isNotEmpty()
 
-    /**
-     * É dia de falta, justificada ou injustificada.
-     */
     val isFalta: Boolean
-        get() = ausencias.any {
-            it.tipo == TipoAusencia.Falta.Justificada ||
-                    it.tipo == TipoAusencia.Falta.Injustificada
-        }
+        get() = resumoCompleto.isFalta
 
-    /**
-     * É dia de descanso sem jornada.
-     */
+    val isFerias: Boolean
+        get() = resumoCompleto.isFerias
+
     val isDescanso: Boolean
-        get() = isSemJornada &&
-                pontos.isEmpty() &&
-                !temFeriado &&
-                ausencias.isEmpty()
+        get() = resumoCompleto.isDescanso
 
-    /**
-     * É dia útil: tem jornada programada e não é feriado/descanso/férias/falta/atestado.
-     */
+    val isFolgaSemanal: Boolean
+        get() = resumoCompleto.isFolgaSemanal
+
     val isDiaUtil: Boolean
-        get() = !isSemJornada &&
-                !temFeriado &&
-                tipoAusencia != TipoAusencia.Ferias &&
-                !isFalta &&
-                atestados.isEmpty()
+        get() = resumoCompleto.isDiaUtil
 
-    /**
-     * É dia completo: 2 turnos ou pelo menos 4h trabalhadas.
-     */
     val isCompleto: Boolean
-        get() = pontos.size >= 4 || horasTrabalhadasMinutos >= 240
+        get() = resumoCompleto.isCompleto
 
-    /**
-     * É dia incompleto: útil e sem registro ou com menos de 4h trabalhadas.
-     */
     val isIncompleto: Boolean
-        get() = isDiaUtil && (pontos.isEmpty() || horasTrabalhadasMinutos < 240)
+        get() = resumoCompleto.isIncompleto
+
+    val isAutoFilled: Boolean
+        get() = resumoCompleto.isAutoFilled
 
     val declaracoes: List<Ausencia>
-        get() = ausencias.filter { it.tipo == TipoAusencia.Declaracao }
+        get() = resumoCompleto.declaracoes
 
     val atestados: List<Ausencia>
         get() = ausencias.filter { it.tipo == TipoAusencia.Atestado }
 
     val ausenciaPrincipal: Ausencia?
-        get() = ausencias.firstOrNull { it.tipo != TipoAusencia.Declaracao }
-            ?: ausencias.firstOrNull()
+        get() = resumoCompleto.ausenciaPrincipal
 
     val totalMinutosDeclaracoes: Int
-        get() = declaracoes.sumOf { it.duracaoAbonoMinutos ?: 0 }
+        get() = resumoCompleto.totalMinutosDeclaracoes
+
+    val isSemJornada: Boolean
+        get() = isFolgaSemanal
 
     /**
      * Emoji do dia baseado na prioridade visual.
@@ -276,13 +270,13 @@ data class InfoDiaHistorico(
             temFeriado && pontos.isNotEmpty() -> "⭐"
             temFeriado -> "🎉"
             ausenciaPrincipal != null -> getEmojiAusencia(ausenciaPrincipal!!)
-            isSemJornada -> "🛋️"
-            resumoDia.isFuturo -> "🔮"
+            isFolgaSemanal -> "🛋️"
+            resumoCompleto.isFuturo -> "🔮"
             jornadaCompleta -> "✅"
             pontos.isNotEmpty() && !jornadaCompleta -> {
-                if (resumoDia.isHoje) "🔄" else "⚠️"
+                if (resumoCompleto.isHoje) "🔄" else "⚠️"
             }
-            pontos.isEmpty() && !isSemJornada -> "⬜"
+            pontos.isEmpty() && !isFolgaSemanal -> "⬜"
             else -> "📅"
         }
 
@@ -310,9 +304,9 @@ data class InfoDiaHistorico(
 
     val descricaoCurta: String?
         get() = when {
-            temFeriado -> feriado?.nome ?: descricaoDiaEspecial ?: "Feriado"
+            temFeriado -> feriado?.nome ?: resumoCompleto.descricaoDiaEspecial ?: "Feriado"
             ausenciaPrincipal != null -> ausenciaPrincipal?.tipoDescricaoCompleta
-            isSemJornada -> "Folga semanal"
+            isFolgaSemanal -> "Folga semanal"
             else -> null
         }
 }
@@ -452,7 +446,7 @@ data class HistoryUiState(
     val saldoInicialPeriodo: Int = 0,
     val resumoPeriodo: ResumoPeriodo = ResumoPeriodo(),
     val todasAusencias: List<Ausencia> = emptyList(),
-    val todosFeriados: List<Feriado> = emptyList()
+    val todosFeriados: List<Feriado> = emptyList<Feriado>()
 ) {
     val hasRegistros: Boolean get() = diasHistorico.isNotEmpty()
 
@@ -471,25 +465,26 @@ data class HistoryUiState(
                 }
             }
 
-            if (filtrosAtivos.isEmpty()) return base
-
             return base.filter { dia ->
+                if (filtrosAtivos.isEmpty()) return@filter true
                 filtrosAtivos.any { filtro ->
                     when (filtro) {
-                        FiltroHistorico.TODOS, FiltroHistorico.LISTA, FiltroHistorico.CALENDARIO -> true
-                        FiltroHistorico.UTEIS -> dia.isDiaUtil
-                        FiltroHistorico.COMPLETOS -> dia.isCompleto
-                        FiltroHistorico.INCOMPLETOS -> dia.isIncompleto
-                        FiltroHistorico.COM_PROBLEMAS -> dia.temProblemas
-                        FiltroHistorico.FUTUROS -> dia.resumoDia.isFuturo
-                        FiltroHistorico.DESCANSO -> dia.isDescanso && !dia.temFeriado && !(dia.ausencias.any { it.tipo == TipoAusencia.Ferias }) && !dia.isFalta
-                        FiltroHistorico.FERIADOS -> dia.temFeriado && !(dia.ausencias.any { it.tipo == TipoAusencia.Ferias }) && !dia.isFalta
-                        FiltroHistorico.FERIAS -> dia.ausencias.any { it.tipo == TipoAusencia.Ferias } && !dia.isFalta
-                        FiltroHistorico.FOLGAS -> dia.ausencias.any { it.tipo == TipoAusencia.DayOff && it.tipoFolga != TipoFolga.DAY_OFF }
-                        FiltroHistorico.DAY_OFF -> dia.ausencias.any { it.tipo == TipoAusencia.DayOff && it.tipoFolga == TipoFolga.DAY_OFF }
-                        FiltroHistorico.ATESTADOS -> dia.ausencias.any { it.tipo == TipoAusencia.Atestado }
-                        FiltroHistorico.DECLARACOES -> dia.declaracoes.isNotEmpty()
-                        FiltroHistorico.FALTAS -> dia.isFalta
+                        FiltroHistorico.TODOS -> true
+                        FiltroHistorico.UTEIS -> dia.resumoCompleto.isDiaUtil
+                        FiltroHistorico.COMPLETOS -> dia.resumoCompleto.isCompleto
+                        FiltroHistorico.INCOMPLETOS -> dia.resumoCompleto.isIncompleto
+                        FiltroHistorico.COM_PROBLEMAS -> dia.resumoCompleto.temProblemas
+                        FiltroHistorico.FUTUROS -> dia.resumoCompleto.isFuturo
+                        FiltroHistorico.DESCANSO -> dia.resumoCompleto.isFolgaSemanal
+                        FiltroHistorico.FERIADOS -> dia.resumoCompleto.temFeriado && !dia.resumoCompleto.isFerias
+                        FiltroHistorico.FERIAS -> dia.resumoCompleto.isFerias
+                        FiltroHistorico.FOLGAS -> dia.resumoCompleto.isFolga
+                        FiltroHistorico.DAY_OFF -> dia.resumoCompleto.isDayOff
+                        FiltroHistorico.ATESTADOS -> dia.resumoCompleto.isAtestado
+                        FiltroHistorico.DECLARACOES -> dia.resumoCompleto.temDeclaracao
+                        FiltroHistorico.FALTAS -> dia.resumoCompleto.isFalta
+                        FiltroHistorico.LISTA,
+                        FiltroHistorico.CALENDARIO -> true
                     }
                 }
             }

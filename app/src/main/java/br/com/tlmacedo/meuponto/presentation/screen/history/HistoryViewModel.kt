@@ -180,13 +180,18 @@ class HistoryViewModel @Inject constructor(
                     return@launch
                 }
 
-                // Para garantir que o calendário mostre os meses inteiros, carregamos do primeiro ao último dia de todos os meses envolvidos
-                val dataInicioTotal = periodos.minOf { it.dataInicio }.withDayOfMonth(1)
-                val dataFimTotal =
+                // Boundaries para exibição no calendário (mês inteiro)
+                val dataInicioCalendario = periodos.minOf { it.dataInicio }.withDayOfMonth(1)
+                val dataFimCalendario =
                     periodos.maxOf { it.dataFim }.let { it.withDayOfMonth(it.lengthOfMonth()) }
+
+                // Boundaries reais para o cálculo do resumo (exatamente o que foi selecionado)
+                val dataInicioReal = periodos.minOf { it.dataInicio }
+                val dataFimReal = periodos.maxOf { it.dataFim }
+
                 val hoje = LocalDate.now()
 
-                val saldoInicialPeriodo = if (dataInicioTotal.isAfter(hoje)) {
+                val saldoInicialPeriodo = if (dataInicioReal.isAfter(hoje)) {
                     if (periodos.any { !it.isFuturo }) {
                         val ref = periodos.filter { !it.isFuturo }.minOf { it.dataInicio }
                         calcularSaldoInicialDoPeriodo(empregoId, ref)
@@ -194,14 +199,14 @@ class HistoryViewModel @Inject constructor(
                         calcularSaldoInicialDoPeriodo(empregoId, hoje.plusDays(1))
                     }
                 } else {
-                    calcularSaldoInicialDoPeriodo(empregoId, dataInicioTotal)
+                    calcularSaldoInicialDoPeriodo(empregoId, dataInicioReal)
                 }
 
                 combine(
                     pontoRepository.observarPorEmpregoEPeriodo(
                         empregoId,
-                        dataInicioTotal,
-                        dataFimTotal
+                        dataInicioCalendario,
+                        dataFimCalendario
                     ),
                     ausenciaRepository.observarAtivasPorEmprego(empregoId),
                     feriadoRepository.observarTodosAtivos(),
@@ -209,8 +214,8 @@ class HistoryViewModel @Inject constructor(
                 ) { pontos, ausencias, feriados, ajustes ->
                     processarDadosPeriodos(
                         empregoId = empregoId,
-                        dataInicio = dataInicioTotal,
-                        dataFim = dataFimTotal,
+                        dataInicio = dataInicioCalendario,
+                        dataFim = dataFimCalendario,
                         periodosSelecionados = periodos,
                         pontos = pontos,
                         ausencias = ausencias,
@@ -330,29 +335,8 @@ class HistoryViewModel @Inject constructor(
                 toleranciaIntervaloGlobal = toleranciaGlobal
             )
 
-            val resumoDia = resumoCompleto.resumoDia
-            val jornadaEsperada = horarioDia?.cargaHorariaMinutos ?: 0
-            val isSemJornada = jornadaEsperada == 0
-
-            val descricaoDiaEspecial = when {
-                feriadoDoDia != null -> feriadoDoDia.nome
-                resumoCompleto.ausenciaPrincipal != null -> {
-                    val ausencia = resumoCompleto.ausenciaPrincipal!!
-                    buildString {
-                        append(ausencia.tipoDescricaoCompleta)
-                        ausencia.observacao?.let { append(" - $it") }
-                    }
-                }
-
-                else -> null
-            }
-
             val infoDia = InfoDiaHistorico(
-                resumoDia = resumoDia,
-                ausencias = ausenciasDoDia,
-                feriado = feriadoDoDia,
-                descricaoDiaEspecial = descricaoDiaEspecial,
-                isSemJornada = isSemJornada && pontosNoDia.isEmpty()
+                resumoCompleto = resumoCompleto
             )
             diasHistorico.add(infoDia)
 
@@ -361,7 +345,7 @@ class HistoryViewModel @Inject constructor(
             }
 
             if (!isFuturo) {
-                saldoAcumulado += resumoDia.saldoDiaMinutos
+                saldoAcumulado += resumoCompleto.saldoDiaMinutos
                 saldoAcumulado += ajustesPorData[dataAtual] ?: 0
             }
 

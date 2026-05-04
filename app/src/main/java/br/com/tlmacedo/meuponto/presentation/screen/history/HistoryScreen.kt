@@ -1,9 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
-import br.com.tlmacedo.meuponto.domain.model.ResumoDia
-import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
@@ -76,7 +73,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -110,15 +106,19 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
+import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
 import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.Error
 import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -312,8 +312,8 @@ fun HistoryContent(
                     item {
                         ResumoMes(
                             resumoPeriodo = uiState.resumoPeriodo,
-                            saldoInicialPeriodo = uiState.saldoDiaMaisAntigo,
-                            saldoAcumuladoTotal = uiState.saldoDiaMaisRecente,
+                            saldoInicialPeriodo = uiState.saldoInicialPeriodo,
+                            saldoAcumuladoTotal = uiState.saldoAcumuladoTotal,
                             isPeriodoFuturo = uiState.periodosSelecionados.any { it.isFuturo },
                             isExpandido = uiState.resumoExpandido,
                             onToggle = onToggleResumoExpandido
@@ -540,9 +540,16 @@ private fun SecaoFiltros(
             }
             if (resumoPeriodo.diasDescanso > 0) {
                 ResumoSecundarioChip(
-                    emoji = "🛋️", label = "Folgas", valor = resumoPeriodo.diasDescanso,
+                    emoji = "🛋️", label = "Folga semanal", valor = resumoPeriodo.diasDescanso,
                     isSelected = filtrosAtivos.contains(FiltroHistorico.DESCANSO),
                     onClick = { onFiltroClick(FiltroHistorico.DESCANSO) }
+                )
+            }
+            if (resumoPeriodo.diasFolgaDayOff > 0) {
+                ResumoSecundarioChip(
+                    emoji = "🎁", label = "Day-off", valor = resumoPeriodo.diasFolgaDayOff,
+                    isSelected = filtrosAtivos.contains(FiltroHistorico.DAY_OFF),
+                    onClick = { onFiltroClick(FiltroHistorico.DAY_OFF) }
                 )
             }
             if (resumoPeriodo.diasFeriado > 0) {
@@ -740,6 +747,7 @@ private fun ResumoMes(
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = RoundedCornerShape(18.dp),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -752,20 +760,18 @@ private fun ResumoMes(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = if (isPeriodoFuturo) "Previsão do Período" else "Resumo do Período",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isPeriodoFuturo) Color(0xFF9C27B0) else MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    Text(
+                        text = if (isPeriodoFuturo) "Previsão do Período" else "Resumo do Período",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Black,
+                        color = if (isPeriodoFuturo) Color(0xFF9C27B0) else MaterialTheme.colorScheme.primary
+                    )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = CircleShape,
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         Row(
@@ -775,20 +781,21 @@ private fun ResumoMes(
                             Icon(
                                 Icons.Default.CalendarMonth,
                                 null,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(12.dp),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 "${resumoPeriodo.totalDiasPeriodo} dias",
-                                style = MaterialTheme.typography.labelSmall
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
                     Icon(
                         imageVector = if (isExpandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                         contentDescription = if (isExpandido) "Recolher" else "Expandir",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )
                 }
             }
@@ -799,238 +806,171 @@ private fun ResumoMes(
                 exit = shrinkVertically()
             ) {
                 Column {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
-                    // Row with 5 columns
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ResumoPrincipalItemV2(
                             label = "Dias úteis",
                             valor = "${resumoPeriodo.diasUteis}d",
-                            sublabel = "(${resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta()})",
+                            sublabel = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.CalendarMonth,
                             iconColor = Color(0xFF4285F4),
                             modifier = Modifier.weight(1f)
                         )
 
-                        Spacer(modifier = Modifier.width(6.dp))
-
                         ResumoPrincipalItemV2(
                             label = "Trabalhado",
                             valor = "${resumoPeriodo.diasTrabalhados}d",
-                            sublabel = "(${resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta()})",
+                            sublabel = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.Check,
                             iconColor = Color(0xFF34A853),
                             modifier = Modifier.weight(1f)
                         )
 
-                        Spacer(modifier = Modifier.width(6.dp))
-
                         ProgressoMeta(
                             progresso = resumoPeriodo.progressoMeta,
                             percentualTexto = resumoPeriodo.porcentagemMeta,
-                            descricao = "Progresso",
+                            descricao = "Atingido",
                             realizado = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
                             meta = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
                             tipoInicial = TipoProgresso.CIRCULAR,
                             modifier = Modifier.weight(1f)
                         )
-
-//                        val faltaAbonada =
-//                            if (resumoPeriodo.totalMinutosAusenciaAbonada != 0) resumoPeriodo.totalMinutosAusenciaAbonada.toLong()
-//                                .minutosParaSaldoFormatado() else ""
-//                        val faltaNaoAbonada =
-//                            if (resumoPeriodo.totalMinutosAusenciaNaoAbonada != 0) resumoPeriodo.totalMinutosAusenciaNaoAbonada.toLong()
-//                                .minutosParaSaldoFormatado() else ""
-//                        val temBarraParaFaltas =
-//                            if (faltaAbonada != "" && faltaNaoAbonada != "") " / " else ""
-//                        ResumoPrincipalItemV2(
-//                            label = "Ausências",
-//                            valor = "${resumoPeriodo.diasAusenciaTotal}d",
-//                            sublabel = "(${resumoPeriodo.ausenciasDescricao})",
-//                            sublabel2 = if (resumoPeriodo.diasAusenciaTotal != 0)
-//                                "(${faltaAbonada}${temBarraParaFaltas}${faltaNaoAbonada})"
-//                            else null,
-//                            icon = Icons.Default.PersonRemove, // Assuming this exists or similar
-//                            iconColor = Color(0xFFEA4335),
-//                            modifier = Modifier.weight(1f)
-//                        )
-//                        ResumoPrincipalItemV2(
-//                            label = "Descanso",
-//                            valor = "${resumoPeriodo.diasDescansoTotal}d",
-//                            sublabel = "(${resumoPeriodo.descansoDescricao})",
-//                            icon = Icons.Default.Luggage,
-//                            iconColor = Color(0xFF9C27B0),
-//                            modifier = Modifier.weight(1f)
-//                        )
-//                        ResumoPrincipalItemV2(
-//                            label = "Folgas",
-//                            valor = "${resumoPeriodo.diasFolgasSemanaisTotal}d",
-//                            sublabel = "(Descanso)",
-//                            icon = Icons.Default.BeachAccess,
-//                            iconColor = Color(0xFFFBBC05),
-//                            modifier = Modifier.weight(1f)
-//                        )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
-                    // Meta and Saldo
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Spacer(Modifier.width(16.dp))
+                        ResumoSecundarioItem(
+                            label = "Saldo período",
+                            valor = resumoPeriodo.saldoPeriodoMinutos.toLong().minutosParaSaldoFormatado(),
+                            icon = Icons.AutoMirrored.Filled.CompareArrows,
+                            color = if (resumoPeriodo.saldoPeriodoMinutos >= 0) Success else Error
+                        )
+                        ResumoSecundarioItem(
+                            label = "Declarações",
+                            valor = resumoPeriodo.totalMinutosDeclaracoes.minutosParaDuracaoCompacta(),
+                            icon = Icons.Default.Description,
+                            color = Color(0xFF2196F3)
+                        )
+                        ResumoSecundarioItem(
+                            label = "Tolerâncias",
+                            valor = resumoPeriodo.totalMinutosTolerancia.minutosParaDuracaoCompacta(),
+                            icon = Icons.Default.HistoryToggleOff,
+                            color = Color(0xFFFF9800)
+                        )
+                    }
 
+                    if (!isPeriodoFuturo) {
+                        Spacer(modifier = Modifier.height(24.dp))
                         Row(
-                            modifier = Modifier.weight(3f),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            ResumoSecundarioItem(
-                                label = "Saldo do período",
-                                valor = resumoPeriodo.saldoPeriodoMinutos.toLong()
-                                    .minutosParaSaldoFormatado(),
-                                icon = Icons.AutoMirrored.Filled.CompareArrows,
-                                color = if (resumoPeriodo.saldoPeriodoMinutos >= 0) Success else Error
+                            SaldoCardInfo(
+                                modifier = Modifier.weight(1f),
+                                label = "SALDO INICIAL",
+                                valor = saldoInicialPeriodo,
+                                icon = Icons.Default.AccountBalanceWallet,
+                                color = Color(0xFF34A853)
                             )
-                            ResumoSecundarioItem(
-                                label = "Declaração",
-                                valor = resumoPeriodo.totalMinutosDeclaracoes.minutosParaDuracaoCompacta(),
-                                icon = Icons.Default.Description,
-                                color = Color(0xFF2196F3)
-                            )
-                            ResumoSecundarioItem(
-                                label = "Tolerância",
-                                valor = resumoPeriodo.totalMinutosTolerancia.minutosParaDuracaoCompacta(),
-                                icon = Icons.Default.HistoryToggleOff,
-                                color = Color(0xFFFF9800)
+                            SaldoCardInfo(
+                                modifier = Modifier.weight(1f),
+                                label = "BANCO TOTAL",
+                                valor = saldoAcumuladoTotal,
+                                icon = Icons.Default.AccountBalance,
+                                color = Color(0xFFEA4335)
                             )
                         }
                     }
                 }
             }
 
-            if (!isPeriodoFuturo) {
-                Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(modifier = Modifier.height(12.dp))
+            if (!isExpandido) {
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { /* Navigate to Initial Balance Adjustment? */ }
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            color = Color(0xFF34A853).copy(alpha = 0.1f),
-                            shape = CircleShape,
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.AccountBalanceWallet,
-                                null,
-                                modifier = Modifier.padding(8.dp),
-                                tint = Color(0xFF34A853)
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
+                    Column {
                         Text(
-                            "Saldo inicial",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
+                            text = "Saldo final acumulado",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium
                         )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            saldoInicialPeriodo.toLong().minutosParaSaldoFormatado(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (saldoInicialPeriodo >= 0) Success else Error
-                        )
-                        Icon(
-                            Icons.Default.ChevronRight,
-                            null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { /* Navigate to History Cycles? */ }
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            color = Color(0xFFEA4335).copy(alpha = 0.1f),
-                            shape = CircleShape,
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.AccountBalance,
-                                null,
-                                modifier = Modifier.padding(8.dp),
-                                tint = Color(0xFFEA4335)
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            "Banco de horas",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            saldoAcumuladoTotal.toLong().minutosParaSaldoFormatado(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (saldoAcumuladoTotal >= 0) Success else Error
-                        )
-                        Icon(
-                            Icons.Default.ChevronRight,
-                            null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            } else {
-                Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🏦", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            "Saldo atual",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
+                            text = "Considerando saldo inicial",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            fontSize = 9.sp
                         )
                     }
                     Text(
-                        saldoInicialPeriodo.toLong().minutosParaSaldoFormatado(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (saldoInicialPeriodo >= 0) Success else Error
+                        text = saldoAcumuladoTotal.toLong().minutosParaSaldoFormatado(),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        color = if (saldoAcumuladoTotal >= 0) Success else Error
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SaldoCardInfo(
+    label: String,
+    valor: Int,
+    icon: ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.sp
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = valor.toLong().minutosParaSaldoFormatado(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Black,
+                color = if (valor >= 0) Success else Error
+            )
         }
     }
 }
@@ -1591,14 +1531,25 @@ private fun DiaCard(
                 Row(verticalAlignment = Alignment.Top) {
                     Column(horizontalAlignment = Alignment.End) {
                         if (infoDia.pontos.isNotEmpty()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (infoDia.isAutoFilled) {
+                                    Icon(
+                                        imageVector = Icons.Default.HistoryToggleOff,
+                                        contentDescription = "Ponto automático",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                }
+                                Text(
+                                    resumo.horasTrabalhadasFormatadas,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = statusColor
+                                )
+                            }
                             Text(
-                                resumo.horasTrabalhadasFormatadas,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = statusColor
-                            )
-                            Text(
-                                "${resumo.quantidadePontos} ponto(s)",
+                                "${infoDia.intervalos.size} turno(s)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -2017,26 +1968,3 @@ private fun getStatusColor(status: StatusDiaResumo): Color {
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-private fun HistoryContentPreview() {
-    MeuPontoTheme {
-        HistoryContent(
-            uiState = HistoryUiState(),
-            onNavigateBack = {},
-            onNavigateToDay = {},
-            onNovaAusencia = {},
-            onNovoFeriado = {},
-            onPeriodoAnterior = {},
-            onProximoPeriodo = {},
-            onIrParaAtual = {},
-            onFiltroSelecionado = {},
-            onToggleDiaExpandido = {},
-            onToggleResumoExpandido = {},
-            onToggleVisualizacao = {},
-            onLimparFiltros = {},
-            onExportar = {},
-            onTogglePeriodoSelection = {},
-            onShowPeriodoSelector = {})
-    }
-}

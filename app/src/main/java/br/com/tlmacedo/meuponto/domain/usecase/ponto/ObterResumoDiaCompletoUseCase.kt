@@ -11,7 +11,6 @@ import br.com.tlmacedo.meuponto.domain.extensions.isDescansoOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFaltaInjustificadaOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFaltaJustificadaOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFeriasOrFalse
-import br.com.tlmacedo.meuponto.domain.extensions.isFolgaOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.prioridade
 import br.com.tlmacedo.meuponto.domain.extensions.zeraJornadaOrFalse
 import br.com.tlmacedo.meuponto.domain.mapper.toIntervalosPonto
@@ -40,13 +39,13 @@ import javax.inject.Inject
 data class ResumoDiaCompleto(
     val data: LocalDate,
     val resumoDia: ResumoDia,
-    val pontos: List<Ponto>,
-    val ausencias: List<Ausencia>,
-    val feriado: Feriado?,
+    val pontos: List<Ponto> = emptyList(),
+    val ausencias: List<Ausencia> = emptyList(),
+    val feriado: Feriado? = null,
     val feriadosDoDia: List<Feriado> = listOfNotNull(feriado),
-    val horarioDiaSemana: HorarioDiaSemana?,
-    val tipoAusencia: TipoAusencia?,
-    val descricaoDiaEspecial: String?,
+    val horarioDiaSemana: HorarioDiaSemana? = null,
+    val tipoAusencia: TipoAusencia? = resumoDia.tipoAusencia,
+    val descricaoDiaEspecial: String? = null,
     val contextoJornadaDia: ContextoJornadaDia? = null,
     val metadataFerias: MetadataFerias? = null,
 
@@ -163,11 +162,13 @@ data class ResumoDiaCompleto(
     val isAtestado: Boolean
         get() = tipoAusencia.isAtestadoOrFalse
 
+    /** Dia sem jornada na escala, que não seja feriado nem férias. */
     val isFolgaSemanal: Boolean
         get() = !temFeriado && !isFerias && (horarioDiaSemana?.cargaHorariaMinutos ?: 0) == 0
 
+    /** Folga semanal ou DayOff abonado. */
     val isFolga: Boolean
-        get() = isFolgaSemanal || tipoAusencia.isDayOffOrFalse
+        get() = isFolgaSemanal || isDayOff
 
     val isDayOff: Boolean
         get() = tipoAusencia.isDayOffOrFalse
@@ -178,11 +179,24 @@ data class ResumoDiaCompleto(
     val isFaltaInjustificada: Boolean
         get() = tipoAusencia.isFaltaInjustificadaOrFalse
 
+    /** Qualquer tipo de falta (justificada ou não). */
     val isFalta: Boolean
         get() = isFaltaJustificada || isFaltaInjustificada
 
+    /** Dia com jornada prevista > 0, que não seja feriado nem férias. */
     val isDiaUtil: Boolean
         get() = !temFeriado && !isFerias && (horarioDiaSemana?.cargaHorariaMinutos ?: 0) > 0
+
+    /** Dia com jornada completa (pelo menos 2 turnos (4 pontos) e sem inconsistências). */
+    val isCompleto: Boolean
+        get() = pontos.size >= 4 && !temProblemas
+
+    /** Dia útil sem registro ou com jornada incompleta (< 6h). Não pode ser dia futuro. */
+    val isIncompleto: Boolean
+        get() = isDiaUtil && !isFuturo && (pontos.isEmpty() || horasTrabalhadasMinutos < 360)
+
+    val isAutoFilled: Boolean
+        get() = pontos.any { it.dataAutoFilled }
 
     val temToleranciaIntervaloAplicada: Boolean
         get() = intervalos.any { it.toleranciaAplicada }

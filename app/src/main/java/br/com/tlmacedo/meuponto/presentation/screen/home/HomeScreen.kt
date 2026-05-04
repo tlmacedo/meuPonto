@@ -130,7 +130,8 @@ fun HomeScreen(
     onNavigateToEditarEmprego: (Long) -> Unit = {},
     onNavigateToEditarJornada: (Long) -> Unit = {},
     onNavigateToHistoricoCiclos: () -> Unit = {},
-    onNavigateToFotoVisualizacao: (Long) -> Unit = {}
+    onNavigateToFotoVisualizacao: (Long) -> Unit = {},
+    onBack: (() -> Unit)? = null
 ) {
     var fabMenuExpandido by rememberSaveable { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -140,7 +141,7 @@ fun HomeScreen(
 
     // ── Duplo toque no botão Voltar para sair ──────────────────────────────
     var backPressedOnce by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = true) {
+    BackHandler(enabled = onBack == null) {
         if (backPressedOnce) {
             context.findActivity()?.finish()
         } else {
@@ -305,6 +306,8 @@ fun HomeScreen(
                         showTodayButton = !uiState.isHoje,
                         showHistoryButton = true,
                         showSettingsButton = true,
+                        showBackButton = onBack != null,
+                        onBackClick = { onBack?.invoke() },
                         onTodayClick = { viewModel.onAction(HomeAction.IrParaHoje) },
                         onHistoryClick = { viewModel.onAction(HomeAction.NavegarParaHistorico) },
                         onSettingsClick = { viewModel.onAction(HomeAction.NavegarParaConfiguracoes) }

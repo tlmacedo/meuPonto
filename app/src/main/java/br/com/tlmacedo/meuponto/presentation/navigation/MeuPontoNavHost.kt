@@ -110,7 +110,10 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToFotoVisualizacao = { pontoId ->
                 navController.navigate(MeuPontoDestinations.fotoVisualizacao(pontoId))
-            }
+            },
+            onBack = if (navController.previousBackStackEntry != null) {
+                { navController.popBackStack() }
+            } else null
         )
     }
 

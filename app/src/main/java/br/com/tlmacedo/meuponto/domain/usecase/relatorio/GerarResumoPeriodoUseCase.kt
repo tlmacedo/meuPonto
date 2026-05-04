@@ -138,81 +138,40 @@ class GerarResumoPeriodoUseCase @Inject constructor(
 
             val totalDiasCorridos = resumos.size
 
-            val resumosFaltas = resumosPassados.filter { resumo ->
-                resumo.isFaltaJustificada || resumo.isFaltaInjustificada
-            }
-
-            val resumosAtestados = resumosPassados.filter { resumo ->
-                resumo.isAtestado
-            }
+            val resumosFaltas = resumos.filter { it.isFalta }
+            val resumosAtestados = resumos.filter { it.isAtestado }
 
             val diasAtestados = resumosAtestados.size
             val diasFaltas = resumosFaltas.size
             val diasFaltasAtestados = diasFaltas + diasAtestados
 
-            val resumosFerias = resumosPassados.filter { resumo ->
-                resumo.isFerias && !resumo.temFaltaOuAtestado()
-            }
-
+            val resumosFerias = resumos.filter { it.isFerias }
             val diasFeriasCount = resumosFerias.size
 
-            val resumosFeriado = resumosPassados.filter { resumo ->
-                resumo.temFeriado &&
-                        !resumo.isFerias &&
-                        !resumo.temFaltaOuAtestado()
-            }
-
+            val resumosFeriado = resumos.filter { it.temFeriado && !it.isFerias }
             val diasFeriadoCount = resumosFeriado.size
 
-            val resumosFolgaSemanal = resumosPassados.filter { resumo ->
-                resumo.isFolgaSemanal() &&
-                        !resumo.temFeriado &&
-                        !resumo.isFerias &&
-                        !resumo.temFaltaOuAtestado()
-            }
-
+            val resumosFolgaSemanal = resumos.filter { it.isFolgaSemanal }
             val diasFolgaSemanalCount = resumosFolgaSemanal.size
 
-            val diasUteisCount = resumos.count { resumo ->
-                resumo.isDiaUtilParaRelatorio()
-            }
+            val diasUteisCount = resumos.count { it.isDiaUtil }
 
             val totalHorasUteisMinutos = resumos.sumOf { resumo ->
-                if (resumo.isDiaUtilParaRelatorio()) {
-                    resumo.jornadaPlanejadaMinutos()
-                } else {
-                    0
-                }
+                if (resumo.isDiaUtil) resumo.resumoDia.jornadaPrevistaMinutos else 0
             }
 
-            val diasTrabalhados = resumosPassados.count { resumo ->
-                resumo.temPontos
-            }
+            val diasTrabalhados = resumosPassados.count { it.temPontos }
 
             val totalMinutosAusenciaAbonada = resumosPassados.sumOf { resumo ->
-                if (resumo.isFaltaJustificada || resumo.isAtestado) {
-                    resumo.jornadaPlanejadaMinutos()
-                } else {
-                    0
-                }
+                if (resumo.isFaltaJustificada || resumo.isAtestado) resumo.resumoDia.jornadaPrevistaMinutos else 0
             }
 
             val totalMinutosAusenciaNaoAbonada = resumosPassados.sumOf { resumo ->
-                if (resumo.isFaltaInjustificada) {
-                    -resumo.jornadaPlanejadaMinutos()
-                } else {
-                    0
-                }
+                if (resumo.isFaltaInjustificada) -resumo.resumoDia.jornadaPrevistaMinutos else 0
             }
 
-            val diasCompletosCount = resumosPassados.count { resumo ->
-                resumo.pontos.size >= 4 || resumo.horasTrabalhadasMinutos >= 240
-            }
-
-            val diasIncompletosCount = resumosPassados.count { resumo ->
-                resumo.isDiaUtilParaRelatorio() &&
-                        (resumo.pontos.isEmpty() || resumo.horasTrabalhadasMinutos < 240)
-            }
+            val diasCompletosCount = resumosPassados.count { it.isCompleto }
+            val diasIncompletosCount = resumosPassados.count { it.isIncompleto }
 
             val diasComProblemas = resumosPassados.count { resumo ->
                 resumo.temProblemas
@@ -224,10 +183,10 @@ class GerarResumoPeriodoUseCase @Inject constructor(
                 .distinct()
 
             val diasFuturos = resumosFuturos.size
-            val diasDescansoFuturo = resumosFuturos.count { resumo -> resumo.isDescanso }
-            val diasFeriadoFuturo = resumosFuturos.count { resumo -> resumo.temFeriado }
-            val diasFeriasFuturo = resumosFuturos.count { resumo -> resumo.isFerias }
-            val diasFolgaFuturo = resumosFuturos.count { resumo -> resumo.isFolga }
+            val diasDescansoFuturo = resumosFuturos.count { it.isFolgaSemanal }
+            val diasFeriadoFuturo = resumosFuturos.count { it.temFeriado }
+            val diasFeriasFuturo = resumosFuturos.count { it.isFerias }
+            val diasFolgaFuturo = resumosFuturos.count { it.isFolga }
 
             return ResumoPeriodo(
                 dataInicio = dataInicio,
@@ -260,20 +219,20 @@ class GerarResumoPeriodoUseCase @Inject constructor(
                 quantidadeFeriados = diasFeriadoCount,
                 diasFolgasSemanaisTotal = diasFolgaSemanalCount,
 
-                diasDescanso = resumosPassados.count { resumo -> resumo.isDescanso },
-                diasFeriado = resumosPassados.count { resumo -> resumo.temFeriado },
-                diasFerias = resumosPassados.count { resumo -> resumo.isFerias },
-                diasFolga = resumosPassados.count { resumo -> resumo.isFolga },
-                diasFolgaDayOff = resumosPassados.count { resumo -> resumo.isDayOff },
-                diasFolgaCompensacao = resumosPassados.count { resumo ->
+                diasDescanso = resumos.count { it.isFolgaSemanal },
+                diasFeriado = resumos.count { it.temFeriado },
+                diasFerias = resumos.count { it.isFerias },
+                diasFolga = resumos.count { it.isFolga },
+                diasFolgaDayOff = resumos.count { resumo -> resumo.isDayOff },
+                diasFolgaCompensacao = resumos.count { resumo ->
                     resumo.isFolga && !resumo.isDayOff
                 },
 
-                diasAtestado = resumosPassados.count { resumo -> resumo.isAtestado },
-                diasFaltaJustificada = resumosPassados.count { resumo -> resumo.isFaltaJustificada },
-                diasFaltaInjustificada = resumosPassados.count { resumo -> resumo.isFaltaInjustificada },
-                diasFaltas = resumosPassados.count { resumo ->
-                    resumo.isFaltaJustificada || resumo.isFaltaInjustificada
+                diasAtestado = resumos.count { resumo -> resumo.isAtestado },
+                diasFaltaJustificada = resumos.count { resumo -> resumo.isFaltaJustificada },
+                diasFaltaInjustificada = resumos.count { resumo -> resumo.isFaltaInjustificada },
+                diasFaltas = resumos.count { resumo ->
+                    resumo.isFalta
                 },
 
                 diasFeriasFeriadosDescanso = diasFeriasCount + diasFeriadoCount + diasFolgaSemanalCount,
@@ -294,25 +253,5 @@ class GerarResumoPeriodoUseCase @Inject constructor(
             )
         }
 
-        private fun ResumoDiaCompleto.temFaltaOuAtestado(): Boolean {
-            return isFaltaJustificada || isFaltaInjustificada || isAtestado
-        }
-
-        private fun ResumoDiaCompleto.isFolgaSemanal(): Boolean {
-            return (horarioDiaSemana?.cargaHorariaMinutos ?: 0) == 0
-        }
-
-        private fun ResumoDiaCompleto.isDiaUtilParaRelatorio(): Boolean {
-            val jornadaTotal = resumoDia.jornadaPrevistaMinutos
-
-            return jornadaTotal > 0 &&
-                    !temFeriado &&
-                    !isFerias &&
-                    !temFaltaOuAtestado()
-        }
-
-        private fun ResumoDiaCompleto.jornadaPlanejadaMinutos(): Int {
-            return resumoDia.jornadaPrevistaMinutos
-        }
     }
 }
