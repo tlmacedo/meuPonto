@@ -324,16 +324,23 @@ class HistoryViewModel @Inject constructor(
                 }
             }
 
-            val resumoCompleto = obterResumoDiaCompletoUseCase.invokeComDados(
-                data = dataAtual,
-                pontos = pontosNoDia,
-                ausencias = ausenciasDoDia,
-                feriado = feriadoDoDia,
-                horarioDia = horarioDia,
-                cargaHorariaBasePadrao = cargaBasePadrao,
-                acrescimoPontes = acrescimoPontes,
-                toleranciaIntervaloGlobal = toleranciaGlobal
-            )
+            val resumoCompleto = if (isFuturo) {
+                obterResumoDiaCompletoUseCase.invokeComDados(
+                    data = dataAtual,
+                    pontos = emptyList(),
+                    ausencias = ausenciasDoDia,
+                    feriado = feriadoDoDia,
+                    horarioDia = horarioDia,
+                    cargaHorariaBasePadrao = cargaBasePadrao,
+                    acrescimoPontes = acrescimoPontes,
+                    toleranciaIntervaloGlobal = toleranciaGlobal
+                )
+            } else {
+                obterResumoDiaCompletoUseCase(
+                    empregoId = empregoId,
+                    data = dataAtual
+                )
+            }
 
             val infoDia = InfoDiaHistorico(
                 resumoCompleto = resumoCompleto
@@ -345,8 +352,10 @@ class HistoryViewModel @Inject constructor(
             }
 
             if (!isFuturo) {
-                saldoAcumulado += resumoCompleto.saldoDiaMinutos
-                saldoAcumulado += ajustesPorData[dataAtual] ?: 0
+                saldoAcumulado = calcularSaldoBancoRealAteData(
+                    empregoId = empregoId,
+                    data = dataAtual
+                )
             }
 
             saldosAcumulados[dataAtual] = saldoAcumulado
@@ -414,6 +423,29 @@ class HistoryViewModel @Inject constructor(
         )
     }
 
+
+    /**
+     * Fonte única para o saldo acumulado do banco de horas no Histórico.
+     *
+     * Deve bater com o saldo exibido na Home/Dia, pois usa o mesmo use case central
+     * de cálculo do banco de horas em vez de somar saldo diário manualmente.
+     */
+    private suspend fun calcularSaldoBancoRealAteData(
+        empregoId: Long,
+        data: LocalDate
+    ): Int {
+        return try {
+            calcularBancoHorasUseCase
+                .calcularAteData(empregoId, data)
+                .saldoTotal
+                .toMinutes()
+                .toInt()
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao calcular banco real até $data")
+            0
+        }
+    }
+
     private suspend fun calcularSaldoInicialDoPeriodo(
         empregoId: Long,
         dataInicioPeriodo: LocalDate
@@ -424,13 +456,10 @@ class HistoryViewModel @Inject constructor(
 
         if (dataReferencia.isBefore(LocalDate.of(2020, 1, 1))) return 0
 
-        return try {
-            val resultado = calcularBancoHorasUseCase.calcularAteData(empregoId, dataReferencia)
-            resultado.saldoTotal.toMinutes().toInt()
-        } catch (e: Exception) {
-            Timber.e(e, "Erro ao calcular saldo inicial do período para $dataReferencia")
-            0
-        }
+        return calcularSaldoBancoRealAteData(
+            empregoId = empregoId,
+            data = dataReferencia
+        )
     }
 
     fun togglePeriodoSelection(periodo: PeriodoHistorico) {

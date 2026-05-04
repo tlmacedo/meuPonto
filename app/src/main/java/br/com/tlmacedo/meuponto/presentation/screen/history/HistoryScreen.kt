@@ -1493,7 +1493,8 @@ private fun DiaCard(
     onNavigateToDay: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val resumo = infoDia.resumoDia
+    val resumoCompleto = infoDia.resumoCompleto
+    val resumo = resumoCompleto.resumoDia
     val statusColor = getStatusColor(resumo.status)
 
     Card(
@@ -1558,7 +1559,7 @@ private fun DiaCard(
                                     Spacer(modifier = Modifier.width(4.dp))
                                 }
                                 Text(
-                                    resumo.horasTrabalhadasFormatadas,
+                                    resumoCompleto.horasTrabalhadasMinutos.minutosParaDuracaoCompacta(),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = statusColor
@@ -1611,11 +1612,11 @@ private fun DiaCard(
                     if (infoDia.intervalos.isNotEmpty()) TurnosSection(infoDia.intervalos)
                     if (infoDia.temIntervalo) {
                         Spacer(Modifier.height(8.dp))
-                        IntervaloSection(resumo)
+                        IntervaloSection(resumoCompleto)
                     }
                     if (infoDia.jornadaCompleta || resumo.isJornadaZerada || infoDia.isSemJornada) {
                         Spacer(Modifier.height(8.dp)); SaldosSection(
-                            resumo,
+                            resumoCompleto,
                             saldoBancoAcumulado
                         )
                     }
@@ -1857,7 +1858,11 @@ private fun TurnosSection(intervalos: List<IntervaloPonto>) {
 }
 
 @Composable
-private fun IntervaloSection(resumo: ResumoDia) {
+private fun IntervaloSection(
+    resumoCompleto: br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+) {
+    val resumo = resumoCompleto.resumoDia
+
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -1916,7 +1921,7 @@ private fun IntervaloSection(resumo: ResumoDia) {
 
 @Composable
 private fun SaldosSection(
-    resumo: ResumoDia,
+    resumoCompleto: br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto,
     saldoBancoAcumulado: Int? = null
 ) {
     Surface(
@@ -1931,10 +1936,10 @@ private fun SaldosSection(
             ) {
                 Text("Saldo do dia", style = MaterialTheme.typography.bodySmall)
                 Text(
-                    resumo.saldoDiaFormatado,
+                    resumoCompleto.saldoDiaFormatado,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (resumo.saldoDiaMinutos >= 0) Success else Error
+                    color = if (resumoCompleto.saldoDiaMinutos >= 0) Success else Error
                 )
             }
             if (saldoBancoAcumulado != null) {

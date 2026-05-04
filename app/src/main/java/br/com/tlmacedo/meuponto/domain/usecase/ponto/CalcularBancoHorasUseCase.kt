@@ -318,15 +318,9 @@ class CalcularBancoHorasUseCase @Inject constructor(
             val acrescimoPontes = versaoJornada?.acrescimoMinutosDiasPontes ?: 0
             val toleranciaGlobal = versaoJornada?.toleranciaIntervaloMaisMinutos ?: 0
 
-            val resumoCompleto = obterResumoDiaCompletoUseCase.invokeComDados(
-                data = dataAtual,
-                pontos = pontosNoDia,
-                ausencias = ausenciasDoDia,
-                feriado = feriadoDoDia,
-                horarioDia = horarioDia,
-                cargaHorariaBasePadrao = cargaBasePadrao,
-                acrescimoPontes = acrescimoPontes,
-                toleranciaIntervaloGlobal = toleranciaGlobal
+            val resumoCompleto = obterResumoDiaCompletoUseCase(
+                empregoId = empregoId,
+                data = dataAtual
             )
 
             // Falta injustificada não gera pontos, mas debita a jornada completa do banco

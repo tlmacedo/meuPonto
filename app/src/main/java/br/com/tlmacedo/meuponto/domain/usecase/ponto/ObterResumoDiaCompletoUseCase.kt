@@ -274,9 +274,10 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
         /**
          * Compatibilidade temporária com chamadas antigas.
          *
-         * CalcularBancoHorasUseCase e HistoryViewModel ainda chamam este método
-         * passando horário/jornada manualmente. Vamos manter por enquanto para
-         * destravar o build.
+         * IMPORTANTE:
+         * Telas e cálculos principais não devem chamar este caminho manual.
+         * A fonte confiável é operator invoke(empregoId, data), pois ela busca
+         * ContextoJornadaDia e mantém paridade com Home/Dia.
          */
         horarioDia: HorarioDiaSemana? = null,
         cargaHorariaBasePadrao: Int = 480,
