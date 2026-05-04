@@ -23,9 +23,11 @@ object MeuPontoDestinations {
     const val HISTORY_BASE = "history"
     const val HISTORY = "history?filtro={filtro}"
     const val HISTORICO_CICLOS = "historico_ciclos"
+    const val GRAFICOS = "graficos"
     const val SETTINGS = "settings"
     const val COMPROVANTES_MANAGER = "comprovantes_manager"
     const val ONBOARDING = "onboarding"
+    const val ASSINATURA = "assinatura"
 
     // Argumentos
     const val ARG_DATA = "data"
@@ -159,6 +161,11 @@ object MeuPontoDestinations {
     fun localizacaoTrabalho(empregoId: Long) = "emprego/$empregoId/localizacao_trabalho"
 
     fun chamadoDetail(chamadoId: Long) = "chamado_detail/$chamadoId"
+
+    /**
+     * Rota da tela MeuPonto Premium / assinatura.
+     */
+    fun assinatura() = ASSINATURA
 
     fun novaAusencia(tipo: String? = null, data: String? = null): String {
         return buildString {

@@ -83,6 +83,7 @@ fun SettingsMainScreen(
     onNavigateToPendencias: () -> Unit,
     onNavigateToRelatorios: () -> Unit,
     onNavigateToComprovantes: () -> Unit,
+    onNavigateToAssinatura: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToJornada: () -> Unit,
     onNavigateToChamados: () -> Unit,
@@ -126,6 +127,7 @@ fun SettingsMainScreen(
         onNavigateToPendencias = onNavigateToPendencias,
         onNavigateToRelatorios = onNavigateToRelatorios,
         onNavigateToComprovantes = onNavigateToComprovantes,
+        onNavigateToAssinatura = onNavigateToAssinatura,
         onNavigateToOpcoesRegistro = onNavigateToOpcoesRegistro,
         onNavigateToJornada = onNavigateToJornada,
         onNavigateToChamados = onNavigateToChamados,
@@ -158,6 +160,7 @@ fun SettingsMainContent(
     onNavigateToPendencias: () -> Unit,
     onNavigateToRelatorios: () -> Unit,
     onNavigateToComprovantes: () -> Unit,
+    onNavigateToAssinatura: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToJornada: () -> Unit,
     onNavigateToChamados: () -> Unit,
@@ -323,6 +326,12 @@ fun SettingsMainContent(
                     onToggle = { onAlternarSecao("ConfiguracoesGerais") }
                 ) {
                     SettingsItemsLayout {
+                        SettingsNavigationItem(
+                            title = "MeuPonto Premium",
+                            subtitle = "Assinatura, OCR, backup, relatórios e temas premium",
+                            icon = Icons.Outlined.AutoAwesome,
+                            onClick = onNavigateToAssinatura
+                        )
                         SettingsNavigationItem(
                             title = "Aparência",
                             subtitle = "Tema, cores e densidade visual",

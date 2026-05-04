@@ -140,6 +140,7 @@ fun HistoryScreen(
     onNavigateToDay: (LocalDate) -> Unit = {},
     onNovaAusenciaComData: (String) -> Unit = {},
     onNovoFeriadoComData: (String) -> Unit = {},
+    onNavigateToGraficos: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -188,6 +189,7 @@ fun HistoryScreen(
         onNavigateToDay = onNavigateToDay,
         onNovaAusencia = { onNovaAusenciaComData(it.toString()) },
         onNovoFeriado = { onNovoFeriadoComData(it.toString()) },
+        onNavigateToGraficos = onNavigateToGraficos,
         onPeriodoAnterior = viewModel::periodoAnterior,
         onProximoPeriodo = viewModel::proximoPeriodo,
         onIrParaAtual = viewModel::irParaPeriodoAtual,
@@ -210,6 +212,7 @@ fun HistoryContent(
     onNavigateToDay: (LocalDate) -> Unit,
     onNovaAusencia: (LocalDate) -> Unit,
     onNovoFeriado: (LocalDate) -> Unit,
+    onNavigateToGraficos: () -> Unit,
     onPeriodoAnterior: () -> Unit,
     onProximoPeriodo: () -> Unit,
     onIrParaAtual: () -> Unit,
@@ -316,7 +319,8 @@ fun HistoryContent(
                             saldoAcumuladoTotal = uiState.saldoAcumuladoTotal,
                             isPeriodoFuturo = uiState.periodosSelecionados.any { it.isFuturo },
                             isExpandido = uiState.resumoExpandido,
-                            onToggle = onToggleResumoExpandido
+                            onToggle = onToggleResumoExpandido,
+                            onNavigateToGraficos = onNavigateToGraficos
                         )
                     }
 
@@ -742,6 +746,7 @@ private fun ResumoMes(
     isPeriodoFuturo: Boolean,
     isExpandido: Boolean,
     onToggle: () -> Unit,
+    onNavigateToGraficos: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -818,7 +823,8 @@ private fun ResumoMes(
                             sublabel = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.CalendarMonth,
                             iconColor = Color(0xFF4285F4),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            onClick = onNavigateToGraficos
                         )
 
                         ResumoPrincipalItemV2(
@@ -827,7 +833,8 @@ private fun ResumoMes(
                             sublabel = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.Check,
                             iconColor = Color(0xFF34A853),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            onClick = onNavigateToGraficos
                         )
 
                         ProgressoMeta(
@@ -984,11 +991,20 @@ private fun ResumoPrincipalItemV2(
     sublabel3: String? = null,
     icon: ImageVector,
     iconColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
 ) {
+    val surfaceModifier = if (onClick != null) {
+        modifier
+            .defaultMinSize(0.dp, DEFAULT_MIN_SIZE)
+            .clickable { onClick() }
+    } else {
+        modifier
+            .defaultMinSize(0.dp, DEFAULT_MIN_SIZE)
+    }
+
     Surface(
-        modifier = modifier
-            .defaultMinSize(0.dp, DEFAULT_MIN_SIZE),
+        modifier = surfaceModifier,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.4f),
         tonalElevation = 2.dp,

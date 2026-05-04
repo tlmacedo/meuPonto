@@ -58,6 +58,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.SobreScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.EditarVersaoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.VersoesJornadaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar.CompararVersoesScreen
+import br.com.tlmacedo.meuponto.presentation.screen.assinatura.AssinaturaScreen
+import br.com.tlmacedo.meuponto.presentation.screen.graficos.GraficosRoute
 
 /**
  * Extensão para definir as rotas principais da aplicação MeuPonto.
@@ -153,6 +155,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNovoFeriadoComData = { data ->
                 navController.navigate(MeuPontoDestinations.novoFeriado(data = data))
+            },
+            onNavigateToGraficos = {
+                navController.navigate(MeuPontoDestinations.GRAFICOS)
             }
         )
     }
@@ -263,6 +268,15 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     }
 
+
+    // ===== ASSINATURA / PAYWALL =====
+
+    composable(MeuPontoDestinations.ASSINATURA) {
+        AssinaturaScreen(
+            onNavigateBack = { navController.popBackStack() }
+        )
+    }
+
     // ===== CONFIGURAÇÕES PRINCIPAIS =====
 
     composable(MeuPontoDestinations.SETTINGS) {
@@ -320,6 +334,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToComprovantes = {
                 navController.navigate(MeuPontoDestinations.COMPROVANTES_MANAGER)
+            },
+            onNavigateToAssinatura = {
+                navController.navigate(MeuPontoDestinations.assinatura())
             },
             onNavigateToOpcoesRegistro = { empregoId ->
                 navController.navigate(MeuPontoDestinations.opcoesRegistro(empregoId))
@@ -795,9 +812,19 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     }
 
+
+    composable(MeuPontoDestinations.GRAFICOS) {
+        GraficosRoute(
+            onNavigateBack = { navController.popBackStack() }
+        )
+    }
+
     composable(MeuPontoDestinations.RELATORIOS) {
         RelatoriosScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToGraficos = {
+                navController.navigate(MeuPontoDestinations.GRAFICOS)
+            }
         )
     }
 

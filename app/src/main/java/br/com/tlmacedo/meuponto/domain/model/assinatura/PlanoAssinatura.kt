@@ -14,7 +14,7 @@ enum class PlanoAssinatura(
     FREE(
         descricao = "Gratuito",
         limiteEmpregos = 1,
-        limiteRegistrosMes = 120,
+        limiteRegistrosMes = null,
         permiteSyncNuvem = false,
         permiteRelatoriosAvancados = false,
         permiteInsights = false,
