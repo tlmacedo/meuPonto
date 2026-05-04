@@ -3,12 +3,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.graficos
 
 import java.time.LocalDate
 
-/**
- * Define qual informação será exibida no gráfico.
- *
- * Nesta primeira etapa, o gráfico é visual/conceitual e preparado para receber
- * os dados reais do domínio no próximo script.
- */
 enum class TipoGraficoUi(
     val titulo: String,
     val descricao: String
@@ -23,27 +17,18 @@ enum class TipoGraficoUi(
     ),
     TRABALHADO_NO_DIA(
         titulo = "Trabalhado no dia",
-        descricao = "Total de horas trabalhadas por dia."
+        descricao = "Total real trabalhado por dia, considerando regras da jornada."
     ),
     SALDO_DO_DIA(
         titulo = "Saldo do dia",
-        descricao = "Diferença diária entre jornada prevista e realizada."
+        descricao = "Diferença real diária entre jornada prevista, abonos e trabalho."
     ),
     BANCO_DE_HORAS(
         titulo = "Banco de horas",
-        descricao = "Evolução acumulada do banco de horas no período."
+        descricao = "Saldo real acumulado do banco de horas ao longo do período."
     )
 }
 
-/**
- * Define o recorte usado no gráfico.
- *
- * MES_RH:
- * Usa o primeiro dia do mês configurado pelo RH do emprego atual.
- *
- * CICLO_BANCO:
- * Usa o ciclo configurado para banco de horas do emprego atual.
- */
 enum class ModoPeriodoGraficoUi(
     val titulo: String,
     val descricao: String
@@ -90,19 +75,31 @@ data class ResumoGraficoUi(
 
 data class GraficosUiState(
     val carregando: Boolean = false,
-    val apelidoEmprego: String = "Emprego atual",
+    val nomeEmprego: String? = null,
+    val apelidoEmprego: String? = null,
+    val logoEmprego: String? = null,
+
     val dataReferencia: LocalDate = LocalDate.now(),
-    val primeiroDiaMesRh: Int = 11,
-    val bancoHorasHabilitado: Boolean = true,
-    val inicioCicloBancoHoras: LocalDate = LocalDate.of(2026, 2, 11),
-    val duracaoCicloBancoHorasMeses: Int = 6,
+    val primeiroDiaMesRh: Int = 1,
+
+    val bancoHorasHabilitado: Boolean = false,
+    val inicioCicloBancoHoras: LocalDate? = null,
+    val periodoBancoDias: Int = 0,
+    val periodoBancoSemanas: Int = 0,
+    val periodoBancoMeses: Int = 0,
+    val periodoBancoAnos: Int = 0,
+
     val modoPeriodo: ModoPeriodoGraficoUi = ModoPeriodoGraficoUi.MES_RH,
     val tipoGrafico: TipoGraficoUi = TipoGraficoUi.BANCO_DE_HORAS,
+
     val periodo: PeriodoGraficoUi? = null,
     val serie: SerieGraficoUi? = null,
-    val resumoTrabalhado: ResumoGraficoUi = ResumoGraficoUi("Trab. no dia", "08h 30m"),
-    val resumoSaldoDia: ResumoGraficoUi = ResumoGraficoUi("Saldo do dia", "+ 00h 18m", positivo = true),
-    val resumoBancoHoras: ResumoGraficoUi = ResumoGraficoUi("Banco de horas", "+ 01h 28m", positivo = true),
+
+    val resumoTrabalhado: ResumoGraficoUi = ResumoGraficoUi("Trab. período", "--"),
+    val resumoSaldoDia: ResumoGraficoUi = ResumoGraficoUi("Saldo período", "--"),
+    val resumoBancoHoras: ResumoGraficoUi = ResumoGraficoUi("Banco de horas", "--"),
+
+    val dadosReais: Boolean = false,
     val pontoSelecionado: PontoGraficoUi? = null,
     val erro: String? = null
 )

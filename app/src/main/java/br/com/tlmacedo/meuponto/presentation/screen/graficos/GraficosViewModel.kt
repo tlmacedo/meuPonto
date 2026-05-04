@@ -2,36 +2,94 @@
 package br.com.tlmacedo.meuponto.presentation.screen.graficos
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.time.LocalDate
 import java.time.YearMonth
-import kotlin.math.roundToInt
-import kotlin.random.Random
+import javax.inject.Inject
+import kotlin.math.abs
 
-/**
- * ViewModel inicial da tela de gráficos.
- *
- * Nesta etapa a fonte de dados é mockada e determinística, apenas para validar:
- * - fluxo visual;
- * - navegação;
- * - tema;
- * - alternância de tipo de gráfico;
- * - cálculo de Mês RH;
- * - cálculo de Ciclo do Banco de Horas.
- *
- * O próximo script deve substituir a geração mockada por dados reais vindos
- * dos use cases de ponto, resumo diário, emprego ativo e configuração.
- */
-class GraficosViewModel : ViewModel() {
+@HiltViewModel
+class GraficosViewModel @Inject constructor(
+    private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
+    private val versaoJornadaRepository: VersaoJornadaRepository,
+    private val gerarResumoPeriodoUseCase: GerarResumoPeriodoUseCase,
+    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(GraficosUiState())
+    private val _uiState = MutableStateFlow(GraficosUiState(carregando = true))
     val uiState: StateFlow<GraficosUiState> = _uiState.asStateFlow()
 
+    private var empregoAtual: Emprego? = null
+    private var versaoAtual: VersaoJornada? = null
+    private var carregarJob: Job? = null
+
     init {
-        recalcular()
+        observarEmpregoAtivo()
+    }
+
+    private fun observarEmpregoAtivo() {
+        viewModelScope.launch {
+            obterEmpregoAtivoUseCase.observar().collect { emprego ->
+                empregoAtual = emprego
+                versaoAtual = emprego?.let { versaoJornadaRepository.buscarVigente(it.id) }
+
+                val versao = versaoAtual
+
+                _uiState.update { state ->
+                    state.copy(
+                        carregando = emprego != null,
+                        nomeEmprego = emprego?.nome,
+                        apelidoEmprego = emprego?.apelido,
+                        logoEmprego = emprego?.logo,
+                        primeiroDiaMesRh = versao?.diaInicioFechamentoRH ?: 1,
+                        bancoHorasHabilitado = versao?.temBancoHoras == true,
+                        inicioCicloBancoHoras = versao?.dataInicioCicloBancoAtual,
+                        periodoBancoDias = versao?.periodoBancoDias ?: 0,
+                        periodoBancoSemanas = versao?.periodoBancoSemanas ?: 0,
+                        periodoBancoMeses = versao?.periodoBancoMeses ?: 0,
+                        periodoBancoAnos = versao?.periodoBancoAnos ?: 0,
+                        modoPeriodo = if (
+                            state.modoPeriodo == ModoPeriodoGraficoUi.CICLO_BANCO &&
+                            versao?.temBancoHoras != true
+                        ) {
+                            ModoPeriodoGraficoUi.MES_RH
+                        } else {
+                            state.modoPeriodo
+                        },
+                        erro = if (emprego == null) "Nenhum emprego ativo encontrado" else null
+                    )
+                }
+
+                if (emprego != null) {
+                    carregarDadosReais()
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            carregando = false,
+                            dadosReais = false,
+                            serie = null,
+                            periodo = null
+                        )
+                    }
+                }
+            }
+        }
     }
 
     fun selecionarTipo(tipo: TipoGraficoUi) {
@@ -41,7 +99,7 @@ class GraficosViewModel : ViewModel() {
                 pontoSelecionado = null
             )
         }
-        recalcular()
+        carregarDadosReais()
     }
 
     fun selecionarModoPeriodo(modo: ModoPeriodoGraficoUi) {
@@ -56,7 +114,7 @@ class GraficosViewModel : ViewModel() {
                 pontoSelecionado = null
             )
         }
-        recalcular()
+        carregarDadosReais()
     }
 
     fun selecionarPonto(ponto: PontoGraficoUi?) {
@@ -65,11 +123,13 @@ class GraficosViewModel : ViewModel() {
 
     fun periodoAnterior() {
         val state = _uiState.value
-        val novaData = when (state.modoPeriodo) {
-            ModoPeriodoGraficoUi.MES_RH -> state.dataReferencia.minusMonths(1)
-            ModoPeriodoGraficoUi.CICLO_BANCO -> state.dataReferencia.minusMonths(
-                state.duracaoCicloBancoHorasMeses.toLong().coerceAtLeast(1L)
-            )
+        val periodo = state.periodo
+
+        val novaData = when {
+            state.modoPeriodo == ModoPeriodoGraficoUi.CICLO_BANCO && periodo != null ->
+                periodo.inicio.minusDays(1)
+
+            else -> state.dataReferencia.minusMonths(1)
         }
 
         _uiState.update {
@@ -78,16 +138,18 @@ class GraficosViewModel : ViewModel() {
                 pontoSelecionado = null
             )
         }
-        recalcular()
+        carregarDadosReais()
     }
 
     fun proximoPeriodo() {
         val state = _uiState.value
-        val novaData = when (state.modoPeriodo) {
-            ModoPeriodoGraficoUi.MES_RH -> state.dataReferencia.plusMonths(1)
-            ModoPeriodoGraficoUi.CICLO_BANCO -> state.dataReferencia.plusMonths(
-                state.duracaoCicloBancoHorasMeses.toLong().coerceAtLeast(1L)
-            )
+        val periodo = state.periodo
+
+        val novaData = when {
+            state.modoPeriodo == ModoPeriodoGraficoUi.CICLO_BANCO && periodo != null ->
+                periodo.fim.plusDays(1)
+
+            else -> state.dataReferencia.plusMonths(1)
         }
 
         _uiState.update {
@@ -96,7 +158,7 @@ class GraficosViewModel : ViewModel() {
                 pontoSelecionado = null
             )
         }
-        recalcular()
+        carregarDadosReais()
     }
 
     fun irParaHoje() {
@@ -106,38 +168,120 @@ class GraficosViewModel : ViewModel() {
                 pontoSelecionado = null
             )
         }
-        recalcular()
+        carregarDadosReais()
     }
 
-    private fun recalcular() {
-        val state = _uiState.value
+    private fun carregarDadosReais() {
+        carregarJob?.cancel()
+        carregarJob = viewModelScope.launch {
+            val emprego = empregoAtual
+            val versao = versaoAtual
 
-        val periodo = when (state.modoPeriodo) {
-            ModoPeriodoGraficoUi.MES_RH -> calcularPeriodoRh(
-                dataReferencia = state.dataReferencia,
-                primeiroDiaMesRh = state.primeiroDiaMesRh
-            )
+            if (emprego == null) {
+                _uiState.update {
+                    it.copy(
+                        carregando = false,
+                        erro = "Nenhum emprego ativo encontrado",
+                        dadosReais = false
+                    )
+                }
+                return@launch
+            }
 
-            ModoPeriodoGraficoUi.CICLO_BANCO -> calcularPeriodoCicloBanco(
-                dataReferencia = state.dataReferencia,
-                inicioCiclo = state.inicioCicloBancoHoras,
-                duracaoMeses = state.duracaoCicloBancoHorasMeses
-            )
+            _uiState.update { it.copy(carregando = true, erro = null) }
+
+            try {
+                val state = _uiState.value
+                val periodo = calcularPeriodo(
+                    dataReferencia = state.dataReferencia,
+                    modo = state.modoPeriodo,
+                    versao = versao
+                )
+
+                val resumoPeriodo = gerarResumoPeriodoUseCase(
+                    emprego.id,
+                    periodo.inicio,
+                    periodo.fim
+                )
+
+                val saldosAcumuladosPorDia = calcularSaldosAcumuladosPorDia(
+                    empregoId = emprego.id,
+                    dias = resumoPeriodo.resumos
+                )
+
+                val serie = construirSerie(
+                    tipo = state.tipoGrafico,
+                    resumos = resumoPeriodo.resumos,
+                    saldosAcumuladosPorDia = saldosAcumuladosPorDia
+                )
+
+                val bancoFimPeriodo = saldosAcumuladosPorDia[periodo.fim]
+                    ?: saldosAcumuladosPorDia.values.lastOrNull()
+                    ?: calcularBancoHorasUseCase.calcularAteData(emprego.id, minOf(periodo.fim, LocalDate.now()))
+                        .saldoTotal
+                        .toMinutes()
+                        .toInt()
+
+                _uiState.update {
+                    it.copy(
+                        carregando = false,
+                        periodo = periodo,
+                        serie = serie,
+                        resumoTrabalhado = ResumoGraficoUi(
+                            label = "Trab. período",
+                            valor = resumoPeriodo.totalTrabalhadoMinutos.formatarDuracao()
+                        ),
+                        resumoSaldoDia = ResumoGraficoUi(
+                            label = "Saldo período",
+                            valor = resumoPeriodo.saldoPeriodoMinutos.formatarSaldo(),
+                            positivo = resumoPeriodo.saldoPeriodoMinutos >= 0
+                        ),
+                        resumoBancoHoras = ResumoGraficoUi(
+                            label = "Banco de horas",
+                            valor = bancoFimPeriodo.formatarSaldo(),
+                            positivo = bancoFimPeriodo >= 0
+                        ),
+                        dadosReais = true,
+                        erro = null
+                    )
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao carregar dados reais dos gráficos")
+                _uiState.update {
+                    it.copy(
+                        carregando = false,
+                        dadosReais = false,
+                        erro = e.message ?: "Erro ao carregar gráficos"
+                    )
+                }
+            }
         }
+    }
 
-        val serie = gerarSerieMockada(
-            tipo = state.tipoGrafico,
-            periodo = periodo
-        )
-
-        _uiState.update {
-            it.copy(
-                periodo = periodo,
-                serie = serie,
-                resumoTrabalhado = ResumoGraficoUi("Trab. no dia", "08h 30m"),
-                resumoSaldoDia = ResumoGraficoUi("Saldo do dia", "+ 00h 18m", positivo = true),
-                resumoBancoHoras = ResumoGraficoUi("Banco de horas", "+ 01h 28m", positivo = true)
+    private fun calcularPeriodo(
+        dataReferencia: LocalDate,
+        modo: ModoPeriodoGraficoUi,
+        versao: VersaoJornada?
+    ): PeriodoGraficoUi {
+        return when (modo) {
+            ModoPeriodoGraficoUi.MES_RH -> calcularPeriodoRh(
+                dataReferencia = dataReferencia,
+                primeiroDiaMesRh = versao?.diaInicioFechamentoRH ?: 1
             )
+
+            ModoPeriodoGraficoUi.CICLO_BANCO -> {
+                if (versao?.temBancoHoras == true && versao.dataInicioCicloBancoAtual != null) {
+                    calcularPeriodoCicloBanco(
+                        dataReferencia = dataReferencia,
+                        versao = versao
+                    )
+                } else {
+                    calcularPeriodoRh(
+                        dataReferencia = dataReferencia,
+                        primeiroDiaMesRh = versao?.diaInicioFechamentoRH ?: 1
+                    )
+                }
+            }
         }
     }
 
@@ -163,21 +307,41 @@ class GraficosViewModel : ViewModel() {
 
     private fun calcularPeriodoCicloBanco(
         dataReferencia: LocalDate,
-        inicioCiclo: LocalDate,
-        duracaoMeses: Int
+        versao: VersaoJornada
     ): PeriodoGraficoUi {
-        val meses = duracaoMeses.coerceAtLeast(1)
-        var inicio = inicioCiclo
-        var fim = inicio.plusMonths(meses.toLong()).minusDays(1)
+        var inicio = versao.dataInicioCicloBancoAtual
+            ?: return calcularPeriodoRh(dataReferencia, versao.diaInicioFechamentoRH)
+
+        fun proximoInicio(data: LocalDate): LocalDate {
+            return when {
+                versao.periodoBancoAnos > 0 -> data.plusYears(versao.periodoBancoAnos.toLong())
+                versao.periodoBancoMeses > 0 -> data.plusMonths(versao.periodoBancoMeses.toLong())
+                versao.periodoBancoSemanas > 0 -> data.plusWeeks(versao.periodoBancoSemanas.toLong())
+                versao.periodoBancoDias > 0 -> data.plusDays(versao.periodoBancoDias.toLong())
+                else -> data.plusMonths(1)
+            }
+        }
+
+        fun inicioAnterior(data: LocalDate): LocalDate {
+            return when {
+                versao.periodoBancoAnos > 0 -> data.minusYears(versao.periodoBancoAnos.toLong())
+                versao.periodoBancoMeses > 0 -> data.minusMonths(versao.periodoBancoMeses.toLong())
+                versao.periodoBancoSemanas > 0 -> data.minusWeeks(versao.periodoBancoSemanas.toLong())
+                versao.periodoBancoDias > 0 -> data.minusDays(versao.periodoBancoDias.toLong())
+                else -> data.minusMonths(1)
+            }
+        }
+
+        var fim = proximoInicio(inicio).minusDays(1)
 
         while (dataReferencia.isBefore(inicio)) {
-            inicio = inicio.minusMonths(meses.toLong())
-            fim = inicio.plusMonths(meses.toLong()).minusDays(1)
+            inicio = inicioAnterior(inicio)
+            fim = proximoInicio(inicio).minusDays(1)
         }
 
         while (dataReferencia.isAfter(fim)) {
-            inicio = inicio.plusMonths(meses.toLong())
-            fim = inicio.plusMonths(meses.toLong()).minusDays(1)
+            inicio = proximoInicio(inicio)
+            fim = proximoInicio(inicio).minusDays(1)
         }
 
         return PeriodoGraficoUi(
@@ -187,76 +351,124 @@ class GraficosViewModel : ViewModel() {
         )
     }
 
-    private fun gerarSerieMockada(
+    private suspend fun calcularSaldosAcumuladosPorDia(
+        empregoId: Long,
+        dias: List<ResumoDiaCompleto>
+    ): Map<LocalDate, Int> {
+        if (dias.isEmpty()) return emptyMap()
+
+        val hoje = LocalDate.now()
+        val datas = dias
+            .map { it.data }
+            .filter { !it.isAfter(hoje) }
+            .distinct()
+            .sorted()
+
+        return datas.associateWith { data ->
+            calcularBancoHorasUseCase
+                .calcularAteData(empregoId, data)
+                .saldoTotal
+                .toMinutes()
+                .toInt()
+        }
+    }
+
+    private fun construirSerie(
         tipo: TipoGraficoUi,
-        periodo: PeriodoGraficoUi
+        resumos: List<ResumoDiaCompleto>,
+        saldosAcumuladosPorDia: Map<LocalDate, Int>
     ): SerieGraficoUi {
-        val dias = generateSequence(periodo.inicio) { it.plusDays(1) }
-            .takeWhile { !it.isAfter(periodo.fim) }
-            .toList()
+        val hoje = LocalDate.now()
 
-        val seed = tipo.ordinal * 1000 + periodo.inicio.dayOfYear + periodo.inicio.year
-        val random = Random(seed)
+        val pontos = resumos
+            .filter { !it.data.isAfter(hoje) }
+            .sortedBy { it.data }
+            .mapNotNull { resumo ->
+                val pontosDia = resumo.pontos.sortedBy { it.dataHora }
 
-        var banco = if (periodo.modo == ModoPeriodoGraficoUi.CICLO_BANCO) 0 else 80
-
-        val pontos = dias.mapIndexed { index, data ->
-            val fimDeSemana = data.dayOfWeek.value >= 6
-            val oscilacao = kotlin.math.sin(index / 3.0) * 22
-            val ruido = random.nextInt(-18, 19)
-
-            val valor = when (tipo) {
-                TipoGraficoUi.PRIMEIRO_PONTO -> {
-                    if (fimDeSemana && random.nextFloat() < 0.85f) null
-                    else 8 * 60 + oscilacao.roundToInt() + ruido
-                }
-
-                TipoGraficoUi.ULTIMO_PONTO -> {
-                    if (fimDeSemana && random.nextFloat() < 0.85f) null
-                    else 17 * 60 + 12 + oscilacao.roundToInt() + ruido
-                }
-
-                TipoGraficoUi.TRABALHADO_NO_DIA -> {
-                    if (fimDeSemana && random.nextFloat() < 0.85f) 0
-                    else 8 * 60 + 12 + oscilacao.roundToInt() + ruido
-                }
-
-                TipoGraficoUi.SALDO_DO_DIA -> {
-                    if (fimDeSemana && random.nextFloat() < 0.85f) 0
-                    else 12 + oscilacao.roundToInt() + ruido
-                }
-
-                TipoGraficoUi.BANCO_DE_HORAS -> {
-                    if (!(fimDeSemana && random.nextFloat() < 0.85f)) {
-                        banco += 12 + (oscilacao / 2).roundToInt() + random.nextInt(-12, 13)
+                when (tipo) {
+                    TipoGraficoUi.PRIMEIRO_PONTO -> {
+                        pontosDia.firstOrNull()?.let { ponto ->
+                            PontoGraficoUi(
+                                data = resumo.data,
+                                valorMinutos = ponto.dataHora.toLocalTime().toSecondOfDay() / 60,
+                                referenciaMinutos = resumo.horarioDiaSemana?.entradaIdeal?.toSecondOfDay()?.div(60)
+                            )
+                        }
                     }
-                    banco
+
+                    TipoGraficoUi.ULTIMO_PONTO -> {
+                        pontosDia.lastOrNull()?.let { ponto ->
+                            PontoGraficoUi(
+                                data = resumo.data,
+                                valorMinutos = ponto.dataHora.toLocalTime().toSecondOfDay() / 60,
+                                referenciaMinutos = resumo.horarioDiaSemana?.saidaIdeal?.toSecondOfDay()?.div(60)
+                            )
+                        }
+                    }
+
+                    TipoGraficoUi.TRABALHADO_NO_DIA -> {
+                        PontoGraficoUi(
+                            data = resumo.data,
+                            valorMinutos = resumo.horasTrabalhadasMinutos,
+                            referenciaMinutos = resumo.cargaHorariaEfetivaMinutos
+                        )
+                    }
+
+                    TipoGraficoUi.SALDO_DO_DIA -> {
+                        PontoGraficoUi(
+                            data = resumo.data,
+                            valorMinutos = resumo.saldoDiaMinutos,
+                            referenciaMinutos = 0
+                        )
+                    }
+
+                    TipoGraficoUi.BANCO_DE_HORAS -> {
+                        saldosAcumuladosPorDia[resumo.data]?.let { saldo ->
+                            PontoGraficoUi(
+                                data = resumo.data,
+                                valorMinutos = saldo,
+                                referenciaMinutos = 0
+                            )
+                        }
+                    }
                 }
             }
 
-            valor?.let {
-                PontoGraficoUi(
-                    data = data,
-                    valorMinutos = it,
-                    referenciaMinutos = referenciaPara(tipo)
-                )
-            }
-        }.filterNotNull()
+        val referencia = when (tipo) {
+            TipoGraficoUi.PRIMEIRO_PONTO,
+            TipoGraficoUi.ULTIMO_PONTO -> null
+
+            TipoGraficoUi.TRABALHADO_NO_DIA -> pontos
+                .mapNotNull { it.referenciaMinutos }
+                .takeIf { it.isNotEmpty() }
+                ?.average()
+                ?.toInt()
+
+            TipoGraficoUi.SALDO_DO_DIA,
+            TipoGraficoUi.BANCO_DE_HORAS -> 0
+        }
 
         return SerieGraficoUi(
             tipo = tipo,
             pontos = pontos,
-            referenciaPadraoMinutos = referenciaPara(tipo)
+            referenciaPadraoMinutos = referencia
         )
     }
 
-    private fun referenciaPara(tipo: TipoGraficoUi): Int? {
-        return when (tipo) {
-            TipoGraficoUi.PRIMEIRO_PONTO -> 8 * 60
-            TipoGraficoUi.ULTIMO_PONTO -> 17 * 60 + 12
-            TipoGraficoUi.TRABALHADO_NO_DIA -> 8 * 60 + 12
-            TipoGraficoUi.SALDO_DO_DIA -> 0
-            TipoGraficoUi.BANCO_DE_HORAS -> 0
-        }
+    private fun Int.formatarDuracao(): String {
+        val sinal = if (this < 0) "-" else ""
+        val total = abs(this)
+        val horas = total / 60
+        val minutos = total % 60
+        return "$sinal%02dh %02dm".format(horas, minutos)
+    }
+
+    private fun Int.formatarSaldo(): String {
+        val sinal = if (this >= 0) "+" else "-"
+        val total = abs(this)
+        val horas = total / 60
+        val minutos = total % 60
+        return "$sinal %02dh %02dm".format(horas, minutos)
     }
 }

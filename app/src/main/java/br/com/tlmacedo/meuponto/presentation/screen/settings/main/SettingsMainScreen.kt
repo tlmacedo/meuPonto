@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -82,6 +83,7 @@ fun SettingsMainScreen(
     onNavigateToAuditoria: () -> Unit,
     onNavigateToPendencias: () -> Unit,
     onNavigateToRelatorios: () -> Unit,
+    onNavigateToGraficos: () -> Unit,
     onNavigateToComprovantes: () -> Unit,
     onNavigateToAssinatura: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
@@ -126,6 +128,7 @@ fun SettingsMainScreen(
         onNavigateToAuditoria = onNavigateToAuditoria,
         onNavigateToPendencias = onNavigateToPendencias,
         onNavigateToRelatorios = onNavigateToRelatorios,
+        onNavigateToGraficos = onNavigateToGraficos,
         onNavigateToComprovantes = onNavigateToComprovantes,
         onNavigateToAssinatura = onNavigateToAssinatura,
         onNavigateToOpcoesRegistro = onNavigateToOpcoesRegistro,
@@ -159,6 +162,7 @@ fun SettingsMainContent(
     onNavigateToAuditoria: () -> Unit,
     onNavigateToPendencias: () -> Unit,
     onNavigateToRelatorios: () -> Unit,
+    onNavigateToGraficos: () -> Unit,
     onNavigateToComprovantes: () -> Unit,
     onNavigateToAssinatura: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
@@ -307,6 +311,12 @@ fun SettingsMainContent(
                             subtitle = "Gerar PDF ou CSV mensal",
                             icon = Icons.Outlined.History,
                             onClick = onNavigateToRelatorios
+                        )
+                        SettingsNavigationItem(
+                            title = "Gráficos do Ponto",
+                            subtitle = "Visualizar mês RH, ciclo do banco, saldo e horários",
+                            icon = Icons.Outlined.Analytics,
+                            onClick = onNavigateToGraficos
                         )
                         SettingsNavigationItem(
                             title = "Painel de Pendências",

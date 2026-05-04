@@ -2,9 +2,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.graficos
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,34 +17,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 
-/**
- * Rota da tela de gráficos.
- *
- * Mantém o padrão visual do projeto:
- * - ThemedScaffold;
- * - MeuPontoTopBar;
- * - MaterialTheme;
- * - componentes desacoplados.
- */
 @Composable
 fun GraficosRoute(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: GraficosViewModel = viewModel()
+    viewModel: GraficosViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -73,23 +60,12 @@ fun GraficosScreen(
     onIrParaHoje: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var mostrarTipoSheet by remember { mutableStateOf(false) }
-
-    if (mostrarTipoSheet) {
-        TipoGraficoBottomSheet(
-            selecionado = state.tipoGrafico,
-            onDismiss = { mostrarTipoSheet = false },
-            onSelecionar = {
-                onSelecionarTipo(it)
-                mostrarTipoSheet = false
-            }
-        )
-    }
-
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = "Gráficos",
+                subtitle = (state.apelidoEmprego ?: state.nomeEmprego)?.uppercase(),
+                logo = state.logoEmprego,
                 showBackButton = true,
                 onBackClick = onNavigateBack,
                 actions = {
@@ -111,10 +87,6 @@ fun GraficosScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
-                GraficosResumoHeader(state = state)
-            }
-
             item {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -170,18 +142,8 @@ fun GraficosScreen(
             item {
                 GraficoPrincipalCard(
                     state = state,
-                    onSelecionarPonto = onSelecionarPonto,
-                    onAbrirTipo = { mostrarTipoSheet = true }
+                    onSelecionarPonto = onSelecionarPonto
                 )
-            }
-
-            item {
-                FilledTonalButton(
-                    onClick = { mostrarTipoSheet = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Escolher outro gráfico")
-                }
             }
         }
     }

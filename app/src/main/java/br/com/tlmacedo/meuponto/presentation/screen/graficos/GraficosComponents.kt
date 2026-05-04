@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/graficos/GraficosComponents.kt
 package br.com.tlmacedo.meuponto.presentation.screen.graficos
 
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,27 +16,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Timeline
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -43,22 +38,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -71,9 +64,7 @@ private data class ChartColors(
     val fill: androidx.compose.ui.graphics.Color,
     val reference: androidx.compose.ui.graphics.Color,
     val grid: androidx.compose.ui.graphics.Color,
-    val marker: androidx.compose.ui.graphics.Color,
-    val positive: androidx.compose.ui.graphics.Color,
-    val negative: androidx.compose.ui.graphics.Color
+    val marker: androidx.compose.ui.graphics.Color
 )
 
 @Composable
@@ -84,88 +75,8 @@ private fun chartColors(): ChartColors {
         fill = scheme.primary.copy(alpha = 0.16f),
         reference = scheme.error,
         grid = scheme.outlineVariant.copy(alpha = 0.45f),
-        marker = scheme.onSurface,
-        positive = scheme.tertiary,
-        negative = scheme.error
+        marker = scheme.onSurface
     )
-}
-
-@Composable
-fun GraficosResumoHeader(
-    state: GraficosUiState,
-    modifier: Modifier = Modifier
-) {
-    ElevatedCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = state.apelidoEmprego,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                ResumoMiniCard(
-                    resumo = state.resumoTrabalhado,
-                    modifier = Modifier.weight(1f)
-                )
-                ResumoMiniCard(
-                    resumo = state.resumoSaldoDia,
-                    modifier = Modifier.weight(1f)
-                )
-                ResumoMiniCard(
-                    resumo = state.resumoBancoHoras,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResumoMiniCard(
-    resumo: ResumoGraficoUi,
-    modifier: Modifier = Modifier
-) {
-    val color = when (resumo.positivo) {
-        true -> MaterialTheme.colorScheme.tertiary
-        false -> MaterialTheme.colorScheme.error
-        null -> MaterialTheme.colorScheme.onSurface
-    }
-
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = resumo.label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = resumo.valor,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Black,
-                color = color
-            )
-        }
-    }
 }
 
 @Composable
@@ -248,55 +159,9 @@ fun GraficosTipoChips(
 }
 
 @Composable
-fun TipoGraficoBottomSheet(
-    selecionado: TipoGraficoUi,
-    onDismiss: () -> Unit,
-    onSelecionar: (TipoGraficoUi) -> Unit
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier.padding(bottom = 32.dp)
-        ) {
-            Text(
-                text = "Tipo de gráfico",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-            )
-
-            TipoGraficoUi.entries.forEach { tipo ->
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            text = tipo.titulo,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    },
-                    supportingContent = { Text(tipo.descricao) },
-                    leadingContent = {
-                        RadioButton(
-                            selected = selecionado == tipo,
-                            onClick = { onSelecionar(tipo) }
-                        )
-                    },
-                    trailingContent = {
-                        Icon(
-                            imageVector = tipo.icon(),
-                            contentDescription = null
-                        )
-                    },
-                    modifier = Modifier.clickable { onSelecionar(tipo) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun GraficoPrincipalCard(
     state: GraficosUiState,
     onSelecionarPonto: (PontoGraficoUi?) -> Unit,
-    onAbrirTipo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val serie = state.serie
@@ -312,49 +177,47 @@ fun GraficoPrincipalCard(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Text(
+                    text = state.tipoGrafico.titulo,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = state.tipoGrafico.descricao,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (!state.dadosReais) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
                 ) {
                     Text(
-                        text = state.tipoGrafico.titulo,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text(
-                        text = state.tipoGrafico.descricao,
+                        text = "Não foi possível carregar dados reais. Verifique os registros e tente novamente.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     )
                 }
-
-                AssistChip(
-                    onClick = onAbrirTipo,
-                    label = { Text("Alterar") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.FilterAlt,
-                            contentDescription = null
-                        )
-                    }
-                )
             }
 
             if (serie == null || serie.pontos.isEmpty()) {
                 EmptyGrafico()
             } else {
+                ChartAxisLegend(serie = serie)
+
                 MeuPontoLineChart(
                     serie = serie,
                     pontoSelecionado = state.pontoSelecionado,
                     onSelecionarPonto = onSelecionarPonto,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(300.dp)
+                        .height(320.dp)
                 )
 
                 HorizontalDivider(
@@ -391,6 +254,33 @@ private fun EmptyGrafico() {
 }
 
 @Composable
+private fun ChartAxisLegend(
+    serie: SerieGraficoUi
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = "Eixo X: dias do período selecionado",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = "Eixo Y: ${eixoYDescricao(serie.tipo)}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        serie.referenciaPadraoMinutos?.let {
+            Text(
+                text = "Linha de referência: ${formatarValorGrafico(serie.tipo, it)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
+
+@Composable
 private fun MeuPontoLineChart(
     serie: SerieGraficoUi,
     pontoSelecionado: PontoGraficoUi?,
@@ -411,8 +301,8 @@ private fun MeuPontoLineChart(
                             return@detectTapGestures
                         }
 
-                        val horizontalPadding = 28.dp.toPx()
-                        val chartWidth = size.width - horizontalPadding * 2
+                        val horizontalPadding = 72.dp.toPx()
+                        val chartWidth = size.width - horizontalPadding - 24.dp.toPx()
                         val index = (((tap.x - horizontalPadding) / chartWidth) * (pontos.size - 1))
                             .roundToInt()
                             .coerceIn(0, pontos.lastIndex)
@@ -424,16 +314,15 @@ private fun MeuPontoLineChart(
             val pontos = serie.pontos
             if (pontos.isEmpty()) return@Canvas
 
-            val leftPad = 36.dp.toPx()
-            val rightPad = 18.dp.toPx()
-            val topPad = 18.dp.toPx()
-            val bottomPad = 34.dp.toPx()
+            val leftPad = 72.dp.toPx()
+            val rightPad = 24.dp.toPx()
+            val topPad = 22.dp.toPx()
+            val bottomPad = 52.dp.toPx()
 
             val chartWidth = size.width - leftPad - rightPad
             val chartHeight = size.height - topPad - bottomPad
 
-            val valores = pontos.map { it.valorMinutos } +
-                listOfNotNull(serie.referenciaPadraoMinutos)
+            val valores = pontos.map { it.valorMinutos } + listOfNotNull(serie.referenciaPadraoMinutos)
 
             val minBase = valores.minOrNull() ?: 0
             val maxBase = valores.maxOrNull() ?: 1
@@ -453,24 +342,65 @@ private fun MeuPontoLineChart(
                 return topPad + chartHeight * (1f - progress)
             }
 
+            val eixoYPaint = Paint().apply {
+                isAntiAlias = true
+                color = colors.marker.copy(alpha = 0.72f).toArgb()
+                textSize = 10.sp.toPx()
+                textAlign = Paint.Align.RIGHT
+            }
+
+            val eixoXPaint = Paint().apply {
+                isAntiAlias = true
+                color = colors.marker.copy(alpha = 0.72f).toArgb()
+                textSize = 10.sp.toPx()
+                textAlign = Paint.Align.CENTER
+            }
+
             repeat(5) { index ->
                 val y = topPad + chartHeight * (index / 4f)
+                val valorMarcador = maxY - ((range * index) / 4f).roundToInt()
+
                 drawLine(
                     color = colors.grid,
                     start = Offset(leftPad, y),
                     end = Offset(size.width - rightPad, y),
                     strokeWidth = 1.dp.toPx()
                 )
+
+                drawIntoCanvas { canvas ->
+                    canvas.nativeCanvas.drawText(
+                        formatarValorGrafico(serie.tipo, valorMarcador),
+                        leftPad - 8.dp.toPx(),
+                        y + 4.dp.toPx(),
+                        eixoYPaint
+                    )
+                }
             }
 
-            repeat(4) { index ->
-                val x = leftPad + chartWidth * (index / 3f)
+            val indicesEixoX = when {
+                pontos.size <= 1 -> listOf(0)
+                pontos.size == 2 -> listOf(0, 1)
+                else -> listOf(0, pontos.lastIndex / 2, pontos.lastIndex).distinct()
+            }
+
+            indicesEixoX.forEach { pontoIndex ->
+                val x = xOf(pontoIndex)
+
                 drawLine(
                     color = colors.grid.copy(alpha = 0.55f),
                     start = Offset(x, topPad),
                     end = Offset(x, topPad + chartHeight),
                     strokeWidth = 1.dp.toPx()
                 )
+
+                drawIntoCanvas { canvas ->
+                    canvas.nativeCanvas.drawText(
+                        pontos[pontoIndex].data.format(DateTimeFormatter.ofPattern("dd/MM")),
+                        x,
+                        topPad + chartHeight + 24.dp.toPx(),
+                        eixoXPaint
+                    )
+                }
             }
 
             serie.referenciaPadraoMinutos?.let { ref ->
@@ -656,6 +586,16 @@ fun formatarValorGrafico(
 
         TipoGraficoUi.SALDO_DO_DIA,
         TipoGraficoUi.BANCO_DE_HORAS -> minutosParaSaldo(minutos)
+    }
+}
+
+private fun eixoYDescricao(tipo: TipoGraficoUi): String {
+    return when (tipo) {
+        TipoGraficoUi.PRIMEIRO_PONTO -> "horário do primeiro ponto"
+        TipoGraficoUi.ULTIMO_PONTO -> "horário do último ponto"
+        TipoGraficoUi.TRABALHADO_NO_DIA -> "tempo trabalhado no dia"
+        TipoGraficoUi.SALDO_DO_DIA -> "saldo diário em horas"
+        TipoGraficoUi.BANCO_DE_HORAS -> "saldo acumulado do banco de horas"
     }
 }
 

@@ -332,6 +332,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToRelatorios = {
                 navController.navigate(MeuPontoDestinations.RELATORIOS)
             },
+            onNavigateToGraficos = {
+                navController.navigate(MeuPontoDestinations.GRAFICOS)
+            },
             onNavigateToComprovantes = {
                 navController.navigate(MeuPontoDestinations.COMPROVANTES_MANAGER)
             },
@@ -821,10 +824,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     composable(MeuPontoDestinations.RELATORIOS) {
         RelatoriosScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToGraficos = {
-                navController.navigate(MeuPontoDestinations.GRAFICOS)
-            }
+            onNavigateBack = { navController.popBackStack() }
         )
     }
 

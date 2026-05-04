@@ -45,7 +45,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 private val DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-private val MONTH_YEAR_FORMATTER = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale("pt", "BR"))
+private val MONTH_YEAR_FORMATTER = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -776,6 +776,6 @@ private fun iconeDoStatus(status: StatusDiaPonto): ImageVector {
 }
 
 private fun diaSemanaFormatado(data: LocalDate): String {
-    val diaSemana = data.dayOfWeek.getDisplayName(TextStyle.FULL, Locale("pt", "BR"))
+    val diaSemana = data.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("pt-BR"))
     return diaSemana.replaceFirstChar { it.uppercase() }
 }

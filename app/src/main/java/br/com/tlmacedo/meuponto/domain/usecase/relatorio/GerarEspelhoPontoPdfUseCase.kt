@@ -29,7 +29,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
 ) {
     private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-    private val localePtBR = Locale("pt", "BR")
+    private val localePtBR = Locale.forLanguageTag("pt-BR")
 
     fun execute(
         relatorio: GerarRelatorioMensalUseCase.RelatorioMensal,
