@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -61,11 +62,14 @@ fun JornadaScreen(
         }
     }
 
+    val topBarState = rememberEmpregoTopBarState()
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = "Configurações de Jornada",
-                subtitle = "PADRÕES PARA NOVOS REGISTROS",
+                subtitle = topBarState.subtitle,
+                logo = topBarState.logo,
                 showBackButton = true,
                 onBackClick = onNavigateBack
             )

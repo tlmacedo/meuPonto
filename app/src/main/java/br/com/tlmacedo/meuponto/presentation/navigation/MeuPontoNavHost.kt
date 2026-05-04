@@ -26,6 +26,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.screen.auditoria.AuditoriaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.pendencias.PendenciasScreen
 import br.com.tlmacedo.meuponto.presentation.screen.relatorios.RelatoriosScreen
@@ -840,10 +841,14 @@ private fun PlaceholderScreen(
     titulo: String,
     onNavigateBack: () -> Unit
 ) {
+    val topBarState = rememberEmpregoTopBarState()
+
     Scaffold(
         topBar = {
             MeuPontoTopBar(
                 title = titulo,
+                subtitle = topBarState.subtitle,
+                logo = topBarState.logo,
                 showBackButton = true,
                 onBackClick = onNavigateBack
             )

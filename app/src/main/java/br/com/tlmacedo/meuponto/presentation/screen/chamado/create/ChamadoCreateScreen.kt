@@ -55,6 +55,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.ChamadoUiState
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.ChamadoViewModel
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -113,10 +114,14 @@ fun ChamadoCreateContent(
 
     val scrollState = rememberScrollState()
 
+    val topBarState = rememberEmpregoTopBarState()
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = "Novo Chamado",
+                subtitle = topBarState.subtitle,
+                logo = topBarState.logo,
                 showBackButton = true,
                 onBackClick = onBackClick
             )

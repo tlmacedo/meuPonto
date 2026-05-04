@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 
 /**
  * Tela placeholder para funcionalidades em desenvolvimento.
@@ -35,10 +36,14 @@ fun PlaceholderScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val topBarState = rememberEmpregoTopBarState()
+
     Scaffold(
         topBar = {
             MeuPontoTopBar(
                 title = title,
+                subtitle = topBarState.subtitle,
+                logo = topBarState.logo,
                 showBackButton = true,
                 onBackClick = onNavigateBack
             )

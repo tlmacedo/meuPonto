@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import coil.compose.AsyncImage
@@ -86,11 +87,14 @@ fun ImagemEditorScreen(
         }
     }
 
+    val topBarState = rememberEmpregoTopBarState()
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = "Editor de Imagem",
-                subtitle = ponto?.dataHoraFormatada,
+                subtitle = topBarState.subtitle,
+                logo = topBarState.logo,
                 showBackButton = true,
                 onBackClick = onNavigateBack,
                 actions = {

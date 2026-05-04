@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.Circle
@@ -59,11 +60,14 @@ fun LocalizacaoTrabalhoScreen(
         }
     }
 
+    val topBarState = rememberEmpregoTopBarState()
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = "Local de Trabalho",
-                subtitle = uiState.nomeEmprego.uppercase(),
+                subtitle = topBarState.subtitle,
+                logo = topBarState.logo,
                 showBackButton = true,
                 onBackClick = { viewModel.onAction(LocalizacaoTrabalhoAction.Voltar) }
             )

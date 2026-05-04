@@ -46,6 +46,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.StatusChip
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.getStatusColor
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -70,11 +71,14 @@ fun ChamadoDetailContent(
     uiState: ChamadoDetailUiState,
     onBackClick: () -> Unit
 ) {
+    val topBarState = rememberEmpregoTopBarState()
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
                 title = "Detalhes",
-                subtitle = "CHAMADO",
+                subtitle = topBarState.subtitle,
+                logo = topBarState.logo,
                 showBackButton = true,
                 onBackClick = onBackClick
             )

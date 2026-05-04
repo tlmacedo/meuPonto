@@ -36,6 +36,7 @@ import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import java.time.LocalDate
@@ -57,6 +58,7 @@ fun PendenciasScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val topBarState = rememberEmpregoTopBarState()
 
     LaunchedEffect(uiState.mensagemErro) {
         uiState.mensagemErro?.let {
@@ -73,13 +75,11 @@ fun PendenciasScreen(
     }
 
     ThemedScaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),        topBar = {
             MeuPontoTopBar(
                 title = "Pendências",
-                subtitle = if (uiState.resultado != null) {
-                    "${uiState.resultado!!.total} pendência(s) no período"
-                } else null,
+                subtitle = topBarState.subtitle,
+                logo = topBarState.logo,
                 showBackButton = true,
                 onBackClick = onNavigateBack,
                 scrollBehavior = scrollBehavior
