@@ -339,9 +339,6 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToComprovantes = {
                 navController.navigate(MeuPontoDestinations.COMPROVANTES_MANAGER)
             },
-            onNavigateToAssinatura = {
-                navController.navigate(MeuPontoDestinations.assinatura())
-            },
             onNavigateToOpcoesRegistro = { empregoId ->
                 navController.navigate(MeuPontoDestinations.opcoesRegistro(empregoId))
             },
@@ -785,7 +782,10 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     composable(MeuPontoDestinations.SOBRE) {
         SobreScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToAssinatura = {
+                navController.navigate(MeuPontoDestinations.assinatura())
+            }
         )
     }
 

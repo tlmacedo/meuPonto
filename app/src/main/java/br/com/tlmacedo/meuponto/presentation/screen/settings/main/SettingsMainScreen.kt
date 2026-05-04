@@ -85,7 +85,6 @@ fun SettingsMainScreen(
     onNavigateToRelatorios: () -> Unit,
     onNavigateToGraficos: () -> Unit,
     onNavigateToComprovantes: () -> Unit,
-    onNavigateToAssinatura: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToJornada: () -> Unit,
     onNavigateToChamados: () -> Unit,
@@ -130,7 +129,6 @@ fun SettingsMainScreen(
         onNavigateToRelatorios = onNavigateToRelatorios,
         onNavigateToGraficos = onNavigateToGraficos,
         onNavigateToComprovantes = onNavigateToComprovantes,
-        onNavigateToAssinatura = onNavigateToAssinatura,
         onNavigateToOpcoesRegistro = onNavigateToOpcoesRegistro,
         onNavigateToJornada = onNavigateToJornada,
         onNavigateToChamados = onNavigateToChamados,
@@ -164,7 +162,6 @@ fun SettingsMainContent(
     onNavigateToRelatorios: () -> Unit,
     onNavigateToGraficos: () -> Unit,
     onNavigateToComprovantes: () -> Unit,
-    onNavigateToAssinatura: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToJornada: () -> Unit,
     onNavigateToChamados: () -> Unit,
@@ -245,103 +242,6 @@ fun SettingsMainContent(
                     onToggle = { onAlternarSecao("Empregos") }
                 ) {
                     SettingsItemsLayout {
-                        SettingsNavigationItem(
-                            title = "Meus Empregos",
-                            subtitle = "Adicionar, editar ou arquivar",
-                            icon = Icons.Outlined.Business,
-                            onClick = onNavigateToGerenciarEmpregos
-                        )
-
-                        if (uiState.empregosDisponiveis.size > 1) {
-                            SettingsNavigationItem(
-                                title = "Trocar Emprego Ativo",
-                                subtitle = "Alternar rapidamente entre empregos",
-                                icon = Icons.Outlined.SwapHoriz,
-                                onClick = { showTrocarEmpregoSheet = true }
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                CollapsibleSettingsSection(
-                    title = "Calendário",
-                    icon = Icons.Outlined.CalendarMonth,
-                    isExpanded = uiState.secoesExpandidas.contains("Calendario"),
-                    onToggle = { onAlternarSecao("Calendario") }
-                ) {
-                    SettingsItemsLayout {
-                        SettingsNavigationItem(
-                            title = "Visualizar Calendário",
-                            subtitle = "Visão mensal completa de registros",
-                            icon = Icons.Outlined.CalendarMonth,
-                            onClick = onNavigateToHistoryCalendar
-                        )
-                        SettingsNavigationItem(
-                            title = "Feriados",
-                            subtitle = "Nacionais, Estaduais e Municipais",
-                            icon = Icons.AutoMirrored.Outlined.EventNote,
-                            onClick = onNavigateToCalendario
-                        )
-                        SettingsNavigationItem(
-                            title = "Ausências",
-                            subtitle = "Gerenciar faltas e afastamentos",
-                            icon = Icons.Outlined.Add,
-                            onClick = {
-                                uiState.empregoAtualId?.let {
-                                    onNavigateToAusencias(it)
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-
-            item {
-                CollapsibleSettingsSection(
-                    title = "Relatórios",
-                    icon = Icons.AutoMirrored.Outlined.EventNote,
-                    isExpanded = uiState.secoesExpandidas.contains("Relatorios"),
-                    onToggle = { onAlternarSecao("Relatorios") }
-                ) {
-                    SettingsItemsLayout {
-                        SettingsNavigationItem(
-                            title = "Espelho de Ponto",
-                            subtitle = "Gerar PDF ou CSV mensal",
-                            icon = Icons.Outlined.History,
-                            onClick = onNavigateToRelatorios
-                        )
-                        SettingsNavigationItem(
-                            title = "Gráficos do Ponto",
-                            subtitle = "Visualizar mês RH, ciclo do banco, saldo e horários",
-                            icon = Icons.Outlined.Analytics,
-                            onClick = onNavigateToGraficos
-                        )
-                        SettingsNavigationItem(
-                            title = "Painel de Pendências",
-                            subtitle = "Saúde e inconsistências do ponto",
-                            icon = Icons.Outlined.Notifications,
-                            onClick = onNavigateToPendencias
-                        )
-                    }
-                }
-            }
-
-            item {
-                CollapsibleSettingsSection(
-                    title = "Configurações Gerais",
-                    icon = Icons.Outlined.Palette,
-                    isExpanded = uiState.secoesExpandidas.contains("ConfiguracoesGerais"),
-                    onToggle = { onAlternarSecao("ConfiguracoesGerais") }
-                ) {
-                    SettingsItemsLayout {
-                        SettingsNavigationItem(
-                            title = "MeuPonto Premium",
-                            subtitle = "Assinatura, OCR, backup, relatórios e temas premium",
-                            icon = Icons.Outlined.AutoAwesome,
-                            onClick = onNavigateToAssinatura
-                        )
                         SettingsNavigationItem(
                             title = "Aparência",
                             subtitle = "Tema, cores e densidade visual",
