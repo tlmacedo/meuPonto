@@ -352,10 +352,13 @@ class HistoryViewModel @Inject constructor(
             }
 
             if (!isFuturo) {
-                saldoAcumulado = calcularSaldoBancoRealAteData(
-                    empregoId = empregoId,
-                    data = dataAtual
-                )
+                // Performance:
+                // O saldo inicial do período já vem do CalcularBancoHorasUseCase,
+                // que é a fonte confiável até a véspera/início do período.
+                // A partir dele, acumulamos os ResumoDiaCompleto do próprio período
+                // em uma passada, evitando calcularAteData(...) para cada dia.
+                saldoAcumulado += resumoCompleto.saldoDiaMinutos
+                saldoAcumulado += ajustesPorData[dataAtual] ?: 0
             }
 
             saldosAcumulados[dataAtual] = saldoAcumulado
@@ -532,18 +535,39 @@ class HistoryViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true) }
             try {
-                val empregoId = empregoIdAtual ?: return@launch
                 val periodos = _uiState.value.periodosSelecionados
                 if (periodos.isEmpty()) return@launch
 
                 val dataInicio = periodos.minOf { it.dataInicio }
                 val dataFim = periodos.maxOf { it.dataFim }
 
-                val resumoPeriodo = gerarResumoPeriodoUseCase(
-                    empregoId,
-                    dataInicio,
-                    dataFim
-                )
+                val stateAtual = _uiState.value
+                val ajustesPorData = emptyMap<LocalDate, Int>()
+
+                val resumosDoPeriodo = stateAtual.diasHistorico
+                    .asSequence()
+                    .filter { info ->
+                        info.data >= dataInicio && info.data <= dataFim
+                    }
+                    .map { it.resumoCompleto }
+                    .sortedBy { it.data }
+                    .toList()
+
+                val resumoPeriodo = if (resumosDoPeriodo.isNotEmpty()) {
+                    GerarResumoPeriodoUseCase.calcular(
+                        dataInicio = dataInicio,
+                        dataFim = dataFim,
+                        resumos = resumosDoPeriodo,
+                        ajustes = ajustesPorData
+                    )
+                } else {
+                    val empregoId = empregoIdAtual ?: return@launch
+                    gerarResumoPeriodoUseCase(
+                        empregoId,
+                        dataInicio,
+                        dataFim
+                    )
+                }
 
                 val csv = exportarRelatorioCsvUseCase(resumoPeriodo)
                 _uiState.update { it.copy(csvParaExportar = csv, isExporting = false) }

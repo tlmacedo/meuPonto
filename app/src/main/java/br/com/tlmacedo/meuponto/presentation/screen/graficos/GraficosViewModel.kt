@@ -6,16 +6,17 @@ import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ObterResumoPeriodoCompletoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -24,11 +25,27 @@ import java.time.YearMonth
 import javax.inject.Inject
 import kotlin.math.abs
 
+
+private data class PeriodoCacheKey(
+    val empregoId: Long,
+    val modo: ModoPeriodoGraficoUi,
+    val inicio: LocalDate,
+    val fim: LocalDate
+)
+
+private data class PeriodoCacheValue(
+    val periodo: PeriodoGraficoUi,
+    val resumoPeriodo: GerarResumoPeriodoUseCase.ResumoPeriodo,
+    val saldosAcumuladosPorDia: Map<LocalDate, Int>,
+    val bancoFimPeriodo: Int
+)
+
 @HiltViewModel
 class GraficosViewModel @Inject constructor(
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val versaoJornadaRepository: VersaoJornadaRepository,
-    private val gerarResumoPeriodoUseCase: GerarResumoPeriodoUseCase,
+    private val ajusteSaldoRepository: AjusteSaldoRepository,
+    private val obterResumoPeriodoCompletoUseCase: ObterResumoPeriodoCompletoUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
 ) : ViewModel() {
 
@@ -39,6 +56,11 @@ class GraficosViewModel @Inject constructor(
     private var versaoAtual: VersaoJornada? = null
     private var carregarJob: Job? = null
 
+    private var periodoCache: PeriodoGraficoUi? = null
+    private var resumoPeriodoCache: GerarResumoPeriodoUseCase.ResumoPeriodo? = null
+    private var saldosAcumuladosCache: Map<LocalDate, Int> = emptyMap()
+    private val periodosCarregadosCache = linkedMapOf<PeriodoCacheKey, PeriodoCacheValue>()
+
     init {
         observarEmpregoAtivo()
     }
@@ -46,8 +68,13 @@ class GraficosViewModel @Inject constructor(
     private fun observarEmpregoAtivo() {
         viewModelScope.launch {
             obterEmpregoAtivoUseCase.observar().collect { emprego ->
+                val mudouEmprego = empregoAtual?.id != emprego?.id
                 empregoAtual = emprego
                 versaoAtual = emprego?.let { versaoJornadaRepository.buscarVigente(it.id) }
+
+                if (mudouEmprego) {
+                    limparTodosCachesPeriodo()
+                }
 
                 val versao = versaoAtual
 
@@ -99,7 +126,7 @@ class GraficosViewModel @Inject constructor(
                 pontoSelecionado = null
             )
         }
-        carregarDadosReais()
+        reconstruirSerieDoCacheOuRecarregar()
     }
 
     fun selecionarModoPeriodo(modo: ModoPeriodoGraficoUi) {
@@ -114,6 +141,7 @@ class GraficosViewModel @Inject constructor(
                 pontoSelecionado = null
             )
         }
+        limparCachePeriodo()
         carregarDadosReais()
     }
 
@@ -138,6 +166,7 @@ class GraficosViewModel @Inject constructor(
                 pontoSelecionado = null
             )
         }
+        limparCachePeriodo()
         carregarDadosReais()
     }
 
@@ -158,6 +187,7 @@ class GraficosViewModel @Inject constructor(
                 pontoSelecionado = null
             )
         }
+        limparCachePeriodo()
         carregarDadosReais()
     }
 
@@ -168,6 +198,7 @@ class GraficosViewModel @Inject constructor(
                 pontoSelecionado = null
             )
         }
+        limparCachePeriodo()
         carregarDadosReais()
     }
 
@@ -198,29 +229,62 @@ class GraficosViewModel @Inject constructor(
                     versao = versao
                 )
 
-                val resumoPeriodo = gerarResumoPeriodoUseCase(
-                    emprego.id,
-                    periodo.inicio,
-                    periodo.fim
-                )
-
-                val saldosAcumuladosPorDia = calcularSaldosAcumuladosPorDia(
+                val cacheKey = PeriodoCacheKey(
                     empregoId = emprego.id,
-                    dias = resumoPeriodo.resumos
+                    modo = periodo.modo,
+                    inicio = periodo.inicio,
+                    fim = periodo.fim
                 )
 
+                val cacheValue = periodosCarregadosCache[cacheKey] ?: run {
+                    val resumoPeriodoCalculado = obterResumoPeriodoCompletoUseCase(
+                        emprego.id,
+                        periodo.inicio,
+                        periodo.fim
+                    )
+
+                    val saldosCalculados = calcularSaldosAcumuladosPorDia(
+                        empregoId = emprego.id,
+                        periodo = periodo,
+                        dias = resumoPeriodoCalculado.resumos
+                    )
+
+                    val bancoFimCalculado = saldosCalculados[periodo.fim]
+                        ?: saldosCalculados.values.lastOrNull()
+                        ?: 0
+
+                    PeriodoCacheValue(
+                        periodo = periodo,
+                        resumoPeriodo = resumoPeriodoCalculado,
+                        saldosAcumuladosPorDia = saldosCalculados,
+                        bancoFimPeriodo = bancoFimCalculado
+                    ).also { value ->
+                        periodosCarregadosCache[cacheKey] = value
+
+                        // Evita crescimento indefinido. Mantém os últimos 4 períodos visitados.
+                        while (periodosCarregadosCache.size > 4) {
+                            val primeiraChave = periodosCarregadosCache.keys.firstOrNull()
+                            if (primeiraChave != null) {
+                                periodosCarregadosCache.remove(primeiraChave)
+                            } else {
+                                break
+                            }
+                        }
+                    }
+                }
+
+                val resumoPeriodo = cacheValue.resumoPeriodo
+                val saldosAcumuladosPorDia = cacheValue.saldosAcumuladosPorDia
                 val serie = construirSerie(
                     tipo = state.tipoGrafico,
                     resumos = resumoPeriodo.resumos,
                     saldosAcumuladosPorDia = saldosAcumuladosPorDia
                 )
+                val bancoFimPeriodo = cacheValue.bancoFimPeriodo
 
-                val bancoFimPeriodo = saldosAcumuladosPorDia[periodo.fim]
-                    ?: saldosAcumuladosPorDia.values.lastOrNull()
-                    ?: calcularBancoHorasUseCase.calcularAteData(emprego.id, minOf(periodo.fim, LocalDate.now()))
-                        .saldoTotal
-                        .toMinutes()
-                        .toInt()
+                periodoCache = cacheValue.periodo
+                resumoPeriodoCache = resumoPeriodo
+                saldosAcumuladosCache = saldosAcumuladosPorDia
 
                 _uiState.update {
                     it.copy(
@@ -353,23 +417,83 @@ class GraficosViewModel @Inject constructor(
 
     private suspend fun calcularSaldosAcumuladosPorDia(
         empregoId: Long,
+        periodo: PeriodoGraficoUi,
         dias: List<ResumoDiaCompleto>
     ): Map<LocalDate, Int> {
         if (dias.isEmpty()) return emptyMap()
 
         val hoje = LocalDate.now()
-        val datas = dias
-            .map { it.data }
-            .filter { !it.isAfter(hoje) }
-            .distinct()
-            .sorted()
+        val diasValidos = dias
+            .filter { !it.data.isAfter(hoje) }
+            .sortedBy { it.data }
 
-        return datas.associateWith { data ->
-            calcularBancoHorasUseCase
-                .calcularAteData(empregoId, data)
-                .saldoTotal
-                .toMinutes()
-                .toInt()
+        if (diasValidos.isEmpty()) return emptyMap()
+
+        val primeiraData = diasValidos.first().data
+        val ultimaData = diasValidos.last().data
+
+        val saldoInicial = calcularBancoHorasUseCase
+            .calcularAteData(empregoId, primeiraData.minusDays(1))
+            .saldoTotal
+            .toMinutes()
+            .toInt()
+
+        val ajustesPorData = ajusteSaldoRepository
+            .buscarPorPeriodo(
+                empregoId = empregoId,
+                dataInicio = primeiraData,
+                dataFim = ultimaData
+            )
+            .groupBy { it.data }
+            .mapValues { (_, ajustes) -> ajustes.sumOf { it.minutos } }
+
+        var saldoAcumulado = saldoInicial
+
+        return buildMap {
+            diasValidos.forEach { resumo ->
+                saldoAcumulado += resumo.saldoDiaMinutos
+                saldoAcumulado += ajustesPorData[resumo.data] ?: 0
+                put(resumo.data, saldoAcumulado)
+            }
+        }
+    }
+
+
+    private fun limparCachePeriodo() {
+        periodoCache = null
+        resumoPeriodoCache = null
+        saldosAcumuladosCache = emptyMap()
+    }
+
+    private fun limparTodosCachesPeriodo() {
+        limparCachePeriodo()
+        periodosCarregadosCache.clear()
+    }
+
+    private fun reconstruirSerieDoCacheOuRecarregar() {
+        val resumoPeriodo = resumoPeriodoCache
+        val periodo = periodoCache
+
+        if (resumoPeriodo == null || periodo == null) {
+            carregarDadosReais()
+            return
+        }
+
+        val state = _uiState.value
+        val serie = construirSerie(
+            tipo = state.tipoGrafico,
+            resumos = resumoPeriodo.resumos,
+            saldosAcumuladosPorDia = saldosAcumuladosCache
+        )
+
+        _uiState.update {
+            it.copy(
+                periodo = periodo,
+                serie = serie,
+                pontoSelecionado = null,
+                carregando = false,
+                dadosReais = true
+            )
         }
     }
 

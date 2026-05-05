@@ -3,33 +3,12 @@ package br.com.tlmacedo.meuponto.presentation.navigation
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Construction
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
-import br.com.tlmacedo.meuponto.presentation.screen.auditoria.AuditoriaScreen
-import br.com.tlmacedo.meuponto.presentation.screen.pendencias.PendenciasScreen
-import br.com.tlmacedo.meuponto.presentation.screen.relatorios.RelatoriosScreen
+import br.com.tlmacedo.meuponto.presentation.screen.assinatura.AssinaturaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.form.AusenciaFormScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciasScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.create.ChamadoCreateScreen
@@ -39,8 +18,6 @@ import br.com.tlmacedo.meuponto.presentation.screen.editponto.EditPontoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.historicociclos.HistoricoCiclosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeScreen
-import br.com.tlmacedo.meuponto.presentation.screen.lixeira.LixeiraScreen
-import br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes.ComprovantesScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.EmpregoSettingsDetailScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.GerenciarEmpregosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos.CargosScreen
@@ -54,13 +31,10 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.global.GlobalSettin
 import br.com.tlmacedo.meuponto.presentation.screen.settings.horarios.HorariosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.jornada.JornadaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.SettingsMainScreen
-import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.AjudaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.SobreScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.EditarVersaoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.VersoesJornadaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar.CompararVersoesScreen
-import br.com.tlmacedo.meuponto.presentation.screen.assinatura.AssinaturaScreen
-import br.com.tlmacedo.meuponto.presentation.screen.graficos.GraficosRoute
 
 /**
  * Extensão para definir as rotas principais da aplicação MeuPonto.
@@ -132,8 +106,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
         br.com.tlmacedo.meuponto.presentation.screen.comprovante.ImagemEditorScreen(
             pontoId = pontoId,
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     composable(
@@ -159,8 +132,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToGraficos = {
                 navController.navigate(MeuPontoDestinations.GRAFICOS)
-            }
-        )
+            })
     }
 
     // ===== CHAMADOS =====
@@ -172,8 +144,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToCreate = {
                 navController.navigate(MeuPontoDestinations.CHAMADO_CREATE)
-            }
-        )
+            })
     }
 
     composable(
@@ -185,23 +156,19 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     ) {
         ChamadoDetailScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     composable(MeuPontoDestinations.CHAMADO_CREATE) {
         ChamadoCreateScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     // ===== HISTÓRICO DE CICLOS =====
     composable(MeuPontoDestinations.HISTORICO_CICLOS) {
         HistoricoCiclosScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
-
 
     composable(
         route = MeuPontoDestinations.EDIT_PONTO,
@@ -213,8 +180,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     ) {
         EditPontoScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     // ===== AUSÊNCIAS =====
@@ -230,8 +196,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onEditarAusencia = { ausenciaId ->
                 navController.navigate(MeuPontoDestinations.editarAusencia(ausenciaId))
-            }
-        )
+            })
     }
 
     composable(
@@ -251,8 +216,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
     ) {
         AusenciaFormScreen(
             onVoltar = { navController.popBackStack() },
-            onSalvo = { navController.popBackStack() }
-        )
+            onSalvo = { navController.popBackStack() })
     }
 
     composable(
@@ -265,8 +229,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
     ) {
         AusenciaFormScreen(
             onVoltar = { navController.popBackStack() },
-            onSalvo = { navController.popBackStack() }
-        )
+            onSalvo = { navController.popBackStack() })
     }
 
 
@@ -274,8 +237,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     composable(MeuPontoDestinations.ASSINATURA) {
         AssinaturaScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     // ===== CONFIGURAÇÕES PRINCIPAIS =====
@@ -347,8 +309,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToChamados = {
                 navController.navigate(MeuPontoDestinations.CHAMADOS_LIST)
-            }
-        )
+            })
     }
 
     composable(
@@ -378,8 +339,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToOpcoesRegistro = { id ->
                 navController.navigate(MeuPontoDestinations.opcoesRegistro(id))
-            }
-        )
+            })
     }
 
     // ===== OPÇÕES DE REGISTRO =====
@@ -396,8 +356,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateBack = { navController.popBackStack() },
             onNavigateToLocalizacao = { id ->
                 navController.navigate(MeuPontoDestinations.localizacaoTrabalho(id))
-            }
-        )
+            })
     }
 
     composable(
@@ -415,8 +374,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
                 // Por simplicidade aqui, vamos salvar via ViewModel de OpcoesRegistro se possível
                 // ou apenas voltar e deixar a tela anterior recarregar se o ViewModel salvou.
                 navController.popBackStack()
-            }
-        )
+            })
     }
 
     // ===== CARGOS E SALÁRIOS =====
@@ -436,8 +394,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToNovoCargo = { empId ->
                 navController.navigate(MeuPontoDestinations.novoCargoEmprego(empId))
-            }
-        )
+            })
     }
 
     composable(
@@ -449,8 +406,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     ) {
         EditarCargoScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     composable(
@@ -466,8 +422,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     ) {
         EditarCargoScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     // ===== VERSÕES DE JORNADA =====
@@ -488,8 +443,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToComparar = { empId, v1, v2 ->
                 navController.navigate(MeuPontoDestinations.compararVersoes(empId, v1, v2))
-            }
-        )
+            })
     }
 
     // Editar versão (com emprego)
@@ -510,8 +464,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateBack = { navController.popBackStack() },
             onNavigateToHorarios = { versaoId ->
                 navController.navigate(MeuPontoDestinations.horariosVersao(empId, versaoId))
-            }
-        )
+            })
     }
 
     // Horários da versão
@@ -527,8 +480,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     ) {
         HorariosScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     // Comparar versões
@@ -547,8 +499,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     ) {
         CompararVersoesScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     // Lista de versões (legacy - sem emprego específico)
@@ -565,8 +516,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToComparar = { empId, v1, v2 ->
                 navController.navigate(MeuPontoDestinations.compararVersoes(empId, v1, v2))
-            }
-        )
+            })
     }
 
     // Editar versão (legacy)
@@ -582,42 +532,36 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateBack = { navController.popBackStack() },
             onNavigateToHorarios = { _ ->
                 // TODO: Implementar navegação para horários
-            }
-        )
+            })
     }
 
     // ===== CONFIGURAÇÕES GLOBAIS =====
 
     composable(MeuPontoDestinations.CONFIGURACOES_GLOBAIS) {
         GlobalSettingsScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     // ===== APARÊNCIA, NOTIFICAÇÕES, PRIVACIDADE E BACKUP =====
 
     composable(MeuPontoDestinations.APARENCIA) {
         br.com.tlmacedo.meuponto.presentation.screen.settings.design.AparenciaScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     composable(MeuPontoDestinations.NOTIFICACOES) {
         br.com.tlmacedo.meuponto.presentation.screen.settings.design.NotificacoesScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     composable(MeuPontoDestinations.PRIVACIDADE) {
         br.com.tlmacedo.meuponto.presentation.screen.settings.design.PrivacidadeScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     composable(MeuPontoDestinations.BACKUP) {
         br.com.tlmacedo.meuponto.presentation.screen.settings.backup.BackupScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     // ===== EMPREGOS =====
@@ -630,8 +574,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToNovoEmprego = {
                 navController.navigate(MeuPontoDestinations.editarEmprego(-1L))
-            }
-        )
+            })
     }
 
     composable(
@@ -657,8 +600,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
                 if (empregoId > 0) {
                     navController.navigate(MeuPontoDestinations.cargosEmprego(empregoId))
                 }
-            }
-        )
+            })
     }
 
     // ===== AJUSTES DE SALDO =====
@@ -672,16 +614,14 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     ) {
         PlaceholderScreen(
-            titulo = "Ajustes de Saldo",
-            onNavigateBack = { navController.popBackStack() }
-        )
+            title = "Ajustes de Saldo",
+            onNavigateBack = { navController.popBackStack() })
     }
 
     composable(MeuPontoDestinations.AJUSTES_BANCO_HORAS) {
         PlaceholderScreen(
-            titulo = "Ajustes de Saldo",
-            onNavigateBack = { navController.popBackStack() }
-        )
+            title = "Ajustes de Saldo",
+            onNavigateBack = { navController.popBackStack() })
     }
 
     // ===== AUSÊNCIAS POR EMPREGO =====
@@ -704,8 +644,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onEditarAusencia = { ausenciaId ->
                 navController.navigate(MeuPontoDestinations.editarAusencia(ausenciaId))
-            }
-        )
+            })
     }
 
     // ===== FERIADOS =====
@@ -721,8 +660,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToNovoComData = { data ->
                 navController.navigate(MeuPontoDestinations.novoFeriado(data = data))
-            }
-        )
+            })
     }
 
     composable(
@@ -738,8 +676,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
         EditarFeriadoScreen(
             feriadoId = null,
             onNavigateBack = { navController.popBackStack() },
-            onSalvoComSucesso = { navController.popBackStack() }
-        )
+            onSalvoComSucesso = { navController.popBackStack() })
     }
 
     composable(
@@ -754,30 +691,26 @@ fun NavGraphBuilder.meuPontoNavGraph(
         EditarFeriadoScreen(
             feriadoId = feriadoId,
             onNavigateBack = { navController.popBackStack() },
-            onSalvoComSucesso = { navController.popBackStack() }
-        )
+            onSalvoComSucesso = { navController.popBackStack() })
     }
 
     // ===== OUTRAS CONFIGURAÇÕES (Legacy/Placeholder) =====
 
     composable(MeuPontoDestinations.CONFIGURACAO_JORNADA) {
         JornadaScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+            onNavigateBack = { navController.popBackStack() })
     }
 
     composable(MeuPontoDestinations.HORARIOS_TRABALHO) {
         PlaceholderScreen(
-            titulo = "Horários por Dia",
-            onNavigateBack = { navController.popBackStack() }
-        )
+            title = "Horários por Dia",
+            onNavigateBack = { navController.popBackStack() })
     }
 
     composable(MeuPontoDestinations.MARCADORES) {
         PlaceholderScreen(
-            titulo = "Marcadores",
-            onNavigateBack = { navController.popBackStack() }
-        )
+            title = "Marcadores",
+            onNavigateBack = { navController.popBackStack() })
     }
 
     composable(MeuPontoDestinations.SOBRE) {
@@ -788,92 +721,5 @@ fun NavGraphBuilder.meuPontoNavGraph(
             }
         )
     }
-
-    composable(MeuPontoDestinations.AJUDA) {
-        AjudaScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
-    }
-
-    composable(MeuPontoDestinations.LIXEIRA) {
-        LixeiraScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
-    }
-
-    composable(MeuPontoDestinations.AUDITORIA) {
-        AuditoriaScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
-    }
-
-    composable(MeuPontoDestinations.PENDENCIAS) {
-        PendenciasScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToDia = { data: java.time.LocalDate ->
-                navController.navigate(MeuPontoDestinations.homeComData(data.toString()))
-            }
-        )
-    }
-
-
-    composable(MeuPontoDestinations.GRAFICOS) {
-        GraficosRoute(
-            onNavigateBack = { navController.popBackStack() }
-        )
-    }
-
-    composable(MeuPontoDestinations.RELATORIOS) {
-        RelatoriosScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
-    }
-
-    composable(MeuPontoDestinations.COMPROVANTES_MANAGER) {
-        ComprovantesScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
-    }
 }
 
-@Composable
-private fun PlaceholderScreen(
-    titulo: String,
-    onNavigateBack: () -> Unit
-) {
-    val topBarState = rememberEmpregoTopBarState()
-
-    Scaffold(
-        topBar = {
-            MeuPontoTopBar(
-                title = titulo,
-                subtitle = topBarState.subtitle,
-                logo = topBarState.logo,
-                showBackButton = true,
-                onBackClick = onNavigateBack
-            )
-        }
-    ) { paddingValues ->
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Default.Construction,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(64.dp)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Em desenvolvimento",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-        }
-    }
-}

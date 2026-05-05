@@ -54,8 +54,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 @Composable
 fun SobreScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToAssinatura: () -> Unit,
-    modifier: Modifier = Modifier,
+    onNavigateToAssinatura: () -> Unit,    modifier: Modifier = Modifier,
     viewModel: SobreViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -205,10 +204,12 @@ fun SobreScreen(
                 }
             }
 
-            
+
             Spacer(modifier = Modifier.height(24.dp))
 
-            // PREMIUM
+            // ══════════════════════════════════════════════════════════════
+            // ASSINATURA PREMIUM
+            // ══════════════════════════════════════════════════════════════
             OutlinedCard(
                 onClick = onNavigateToAssinatura,
                 shape = MaterialTheme.shapes.extraLarge,
@@ -227,7 +228,7 @@ fun SobreScreen(
                         modifier = Modifier.size(32.dp)
                     )
                     Spacer(Modifier.width(16.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "MeuPonto Premium",
                             style = MaterialTheme.typography.bodyLarge,

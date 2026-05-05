@@ -93,7 +93,8 @@ class SettingsMainViewModel @Inject constructor(
     private val cloudBackupRepository: br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(SettingsMainUiState())
+    private val _uiState = MutableStateFlow(SettingsMainUiState(
+            secoesExpandidas = setOf("Configurações Gerais"),))
     val uiState: StateFlow<SettingsMainUiState> = _uiState.asStateFlow()
 
     private val _eventos = MutableSharedFlow<SettingsMainEvent>()
