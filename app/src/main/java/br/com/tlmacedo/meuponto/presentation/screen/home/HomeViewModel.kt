@@ -11,6 +11,7 @@ import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.data.service.OcrService
 import br.com.tlmacedo.meuponto.domain.extensions.toTipoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
+import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
@@ -44,6 +45,7 @@ import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import timber.log.Timber
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -56,6 +58,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Instant
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -1620,6 +1623,19 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+
+    private fun Throwable.isCancelamentoCoroutine(): Boolean {
+        if (this is CancellationException) return true
+        return generateSequence(this) { it.cause }
+            .any { throwable ->
+                throwable is CancellationException ||
+                    throwable::class.qualifiedName?.contains("JobCancellationException") == true ||
+                    throwable.message?.contains("StandaloneCoroutine was cancelled", ignoreCase = true) == true ||
+                    throwable.message?.contains("Job was cancelled", ignoreCase = true) == true ||
+                    throwable.message?.contains("was cancelled", ignoreCase = true) == true
+            }
+    }
+
     private fun carregarBancoHoras() {
         bancoHorasCollectionJob?.cancel()
 
@@ -1627,29 +1643,83 @@ class HomeViewModel @Inject constructor(
         val dataSelecionada = _uiState.value.dataSelecionada
 
         bancoHorasCollectionJob = viewModelScope.launch {
-            calcularBancoHorasUseCase(
-                empregoId = empregoId,
-                ateData = dataSelecionada
-            ).collect { resultado ->
-                val saldoBancoAteOntem = try {
-                    val dataReferenciaBanco = _uiState.value.dataSelecionada
-                    calcularBancoHorasUseCase
-                        .calcularAteData(empregoId, dataReferenciaBanco.minusDays(1))
-                        .bancoHoras
-                        .saldoTotalMinutos
-                } catch (e: Exception) {
-                    Timber.e(e, "Erro ao calcular banco até a véspera da data selecionada")
-                    null
-                }
+            try {
+                val saldoBancoCicloAteData = calcularBancoHorasDoCicloAteData(
+                    empregoId = empregoId,
+                    dataReferencia = dataSelecionada
+                )
+
+                val saldoBancoCicloAteOntem = calcularBancoHorasDoCicloAteData(
+                    empregoId = empregoId,
+                    dataReferencia = dataSelecionada.minusDays(1)
+                )
 
                 _uiState.update {
                     it.copy(
-                        bancoHoras = resultado.bancoHoras,
-                        bancoHorasDiaAnteriorMinutos = saldoBancoAteOntem
+                        bancoHoras = BancoHoras(
+                            saldoTotal = Duration.ofMinutes(saldoBancoCicloAteData.toLong())
+                        ),
+                        // Regra da Home:
+                        // banco visual com turno aberto = soma do ciclo até ontem + saldo visual de hoje.
+                        bancoHorasDiaAnteriorMinutos = saldoBancoCicloAteOntem
+                    )
+                }
+            } catch (e: CancellationException) {
+                // Cancelamento de coroutine é esperado quando a Home recarrega/troca de data.
+                // Não deve virar erro fatal nem poluir o Logcat como crash.
+                throw e
+            } catch (e: Exception) {
+                if (e.isCancelamentoCoroutine()) {
+                    Timber.d("Cálculo do banco de horas do ciclo cancelado pela navegação/recarga da Home.")
+                    return@launch
+                }
+
+                Timber.e(e, "Erro ao calcular banco de horas do ciclo atual")
+                _uiState.update {
+                    it.copy(
+                        bancoHorasDiaAnteriorMinutos = null
                     )
                 }
             }
         }
+    }
+
+    private suspend fun calcularBancoHorasDoCicloAteData(
+        empregoId: Long,
+        dataReferencia: LocalDate
+    ): Int {
+        val versao = versaoJornadaRepository.buscarVigente(empregoId)
+            ?: return 0
+
+        if (!versao.temBancoHoras) {
+            return 0
+        }
+
+        val dataInicioCiclo = versao.dataInicioCicloBancoAtual
+            ?: return 0
+
+        val dataFimCiclo = versao.calcularDataFimCicloAtual()
+            ?: return 0
+
+        if (dataReferencia.isBefore(dataInicioCiclo)) {
+            return 0
+        }
+
+        val hoje = LocalDate.now()
+        val dataFimCalculo = minOf(dataReferencia, dataFimCiclo, hoje)
+
+        if (dataFimCalculo.isBefore(dataInicioCiclo)) {
+            return 0
+        }
+
+        return calcularBancoHorasUseCase
+            .calcularParaPeriodo(
+                empregoId = empregoId,
+                dataInicio = dataInicioCiclo,
+                dataFim = dataFimCalculo
+            )
+            .bancoHoras
+            .saldoTotalMinutos
     }
 
     private fun carregarFechamentoCicloAnterior() {

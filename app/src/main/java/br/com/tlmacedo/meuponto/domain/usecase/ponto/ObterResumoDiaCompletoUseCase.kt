@@ -30,6 +30,7 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.MetadataFerias
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.Duration
@@ -402,6 +403,25 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
         }
     }
 
+
+    private fun Throwable.isCancelamentoCoroutine(): Boolean {
+        if (this is CancellationException) return true
+        return generateSequence(this) { it.cause }
+            .any { throwable ->
+                throwable is CancellationException ||
+                    throwable::class.qualifiedName?.contains("JobCancellationException") == true ||
+                    throwable.message?.contains("StandaloneCoroutine was cancelled", ignoreCase = true) == true ||
+                    throwable.message?.contains("Job was cancelled", ignoreCase = true) == true ||
+                    throwable.message?.contains("was cancelled", ignoreCase = true) == true
+            }
+    }
+
+    private fun String.isMensagemCancelamentoCoroutine(): Boolean {
+        return contains("StandaloneCoroutine was cancelled", ignoreCase = true) ||
+            contains("Job was cancelled", ignoreCase = true) ||
+            contains("was cancelled", ignoreCase = true)
+    }
+
     private suspend fun obterContextoOuFalhar(
         empregoId: Long,
         data: LocalDate
@@ -430,6 +450,9 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
             }
 
             is ObterContextoJornadaDiaUseCase.Resultado.Erro -> {
+                if (resultado.mensagem.isMensagemCancelamentoCoroutine()) {
+                    throw CancellationException(resultado.mensagem)
+                }
                 throw IllegalStateException(resultado.mensagem)
             }
         }

@@ -207,6 +207,12 @@ data class HomeUiState(
     val pontosHoje: List<Ponto> = emptyList(),
     val resumoDia: ResumoDia = ResumoDia(data = LocalDate.now()),
     val bancoHoras: BancoHoras = BancoHoras(),
+    /**
+     * Saldo do banco dentro do ciclo atual até a véspera da data selecionada.
+     *
+     * Usado para banco visual em dia atual com turno aberto:
+     * banco visual = ciclo até ontem + saldo visual de hoje.
+     */
     val bancoHorasDiaAnteriorMinutos: Int? = null,
     val proximoTipo: ProximoPonto = ProximoPonto(
         isEntrada = true,
@@ -660,11 +666,14 @@ data class HomeUiState(
     /**
      * Banco visual da Home.
      *
+     * Regra:
+     * banco de horas = soma dos saldos do dia dentro do ciclo atual.
+     *
      * Para hoje com turno aberto:
-     * banco até ontem + saldo visual de hoje.
+     * banco do ciclo até ontem + saldo visual de hoje.
      *
      * Exemplo:
-     * banco ontem -04h01 + saldo hoje +00h09 = -03h52.
+     * ciclo até ontem -04h01 + saldo hoje +04h30 = +00h29.
      */
     val bancoHorasVisualMinutos: Int
         get() {

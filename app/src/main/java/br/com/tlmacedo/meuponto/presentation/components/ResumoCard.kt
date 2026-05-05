@@ -230,16 +230,16 @@ private fun ResumoProgressBar(
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "$porcentagemJornada% da jornada",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (minutosExtra > 0) corSaldoPositivo else MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Black
-                )
-                Text(
                     text = "Trabalhado ${formatarMinutos(minutosComputados)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 10.sp
+                )
+                Text(
+                    text = "$porcentagemJornada% da jornada",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (minutosExtra > 0) corSaldoPositivo else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Black
                 )
             }
         }
