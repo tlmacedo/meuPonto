@@ -700,18 +700,20 @@ internal fun HomeContent(
                 horaAtual = uiState.horaAtual,
                 versaoJornada = uiState.versaoJornadaAtual,
                 onEditarJornada = { onAction(HomeAction.NavegarParaEditarJornada) },
-                horasTrabalhadasCalculadasMinutos = uiState.resumoDiaCompleto?.horasTrabalhadasMinutos,
+                horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
                 tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos ?: 0,
-                saldoDiaCalculadoMinutos = uiState.resumoDiaCompleto?.saldoDiaMinutos,
+                saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
+                bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
+                classificacaoDia = uiState.classificacaoResumoDia,
                 modifier = Modifier.fillMaxWidth()
             )
 
             ProximoPontoCard(
                 uiState.proximoTipo,
                 uiState.horaAtual,
-                { if (!uiState.isFuturo) onAction(HomeAction.RegistrarPontoAgora) },
+                { if (uiState.isHoje) onAction(HomeAction.RegistrarPontoAgora) },
                 modifier = Modifier.fillMaxWidth(),
-                habilitado = !uiState.isFuturo && uiState.empregoAtivo != null
+                habilitado = uiState.isHoje && uiState.empregoAtivo != null
             )
         }
 

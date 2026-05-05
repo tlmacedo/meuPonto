@@ -39,6 +39,15 @@ import javax.inject.Singleton
  * - Máximo de 2 passes de OCR por recorte; reciclagem explícita de bitmaps.
  */
 @Singleton
+
+/*
+ * REGRA DO OCR:
+ * O OCR deve preencher somente Hora e NSR.
+ * Não deve validar comprovante como bloqueio.
+ * Não deve bloquear por NSR duplicado.
+ * Não deve extrair, retornar ou alterar a data do ponto.
+ */
+
 class OcrService @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val orientationCorrector: ImageOrientationCorrector,
@@ -54,7 +63,7 @@ class OcrService @Inject constructor(
     // =====================================================================
 
     /**
-     * Extrai NSR, Data, Hora, Nome, PIS e CNPJ de uma imagem que pode conter
+     * Extrai somente NSR e Hora de uma imagem que pode conter
      * um ou mais comprovantes de ponto.
      *
      * Fluxo:
@@ -159,13 +168,11 @@ class OcrService @Inject constructor(
                     Timber.d("OCR_TEXT (BINARY_FALLBACK):\n$fullText")
                 }
 
-                // 6) Após todos os passes, se não parecer comprovante, descarta
+                // 6) Validação bloqueante desativada.
+                // O OCR deve apenas preencher os campos extraídos (Hora/NSR quando houver),
+                // sem impedir o fluxo por heurística de "parece comprovante".
                 if (!isComprovantePonto(fullText)) {
-                    displayBitmap.recycle()
-                    sharpBitmap.recycle()
-                    binaryBitmap.recycle()
-                    cropped.recycle()
-                    continue
+                    Timber.w("OCR: texto não reconhecido como comprovante, mas Hora/NSR serão extraídos mesmo assim.")
                 }
 
                 // 7) Extração de campos principais
@@ -184,8 +191,7 @@ class OcrService @Inject constructor(
                 if (ValidationUtils.validarPis(pis)) camposValidados.add("pis")
                 if (ValidationUtils.validarCnpj(cnpj)) camposValidados.add("cnpj")
                 if (nsr != null && nsr.length in 1..9) camposValidados.add("nsr")
-                if (data != null) camposValidados.add("data")
-                if (hora != null) camposValidados.add("hora")
+                                if (hora != null) camposValidados.add("hora")
                 if (!nome.isNullOrBlank()) camposValidados.add("nome")
                 if (!nomeEmpresaOcr.isNullOrBlank()) camposValidados.add("empresa")
 
@@ -200,7 +206,7 @@ class OcrService @Inject constructor(
                     displayBitmap
                 }
 
-                val isDuplicado = nsr?.let { pontoDao.existeNsr(it, empregoId) } ?: false
+                val isDuplicado = false
 
                 // 10) Salvar imagem recortada em cache
                 val tempFile = salvarBitmapEmCache(finalBitmap)
@@ -212,12 +218,12 @@ class OcrService @Inject constructor(
                     razaoSocial = empregador?.razaoSocial ?: empregador?.nome
                 }
 
-                // Apenas adiciona resultado se tiver pelo menos data, hora ou NSR
-                if (nsr != null || data != null || hora != null) {
+                // Apenas adiciona resultado se tiver pelo menos hora ou NSR
+                if (nsr != null || hora != null) {
                     resultados.add(
                         PontoOcrResult(
                             nsr = nsr,
-                            data = data,
+                            data = null,
                             hora = hora,
                             nomeTrabalhador = nome,
                             pis = pis,

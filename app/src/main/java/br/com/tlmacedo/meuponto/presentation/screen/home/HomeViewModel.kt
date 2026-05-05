@@ -1631,7 +1631,23 @@ class HomeViewModel @Inject constructor(
                 empregoId = empregoId,
                 ateData = dataSelecionada
             ).collect { resultado ->
-                _uiState.update { it.copy(bancoHoras = resultado.bancoHoras) }
+                val saldoBancoAteOntem = try {
+                    val dataReferenciaBanco = _uiState.value.dataSelecionada
+                    calcularBancoHorasUseCase
+                        .calcularAteData(empregoId, dataReferenciaBanco.minusDays(1))
+                        .bancoHoras
+                        .saldoTotalMinutos
+                } catch (e: Exception) {
+                    Timber.e(e, "Erro ao calcular banco até a véspera da data selecionada")
+                    null
+                }
+
+                _uiState.update {
+                    it.copy(
+                        bancoHoras = resultado.bancoHoras,
+                        bancoHorasDiaAnteriorMinutos = saldoBancoAteOntem
+                    )
+                }
             }
         }
     }
@@ -1789,8 +1805,12 @@ class HomeViewModel @Inject constructor(
 
         fecharTimePicker()
 
-        val data = _uiState.value.dataSelecionada
+        val data = LocalDate.now()
         val dataHora = LocalDateTime.of(data, hora)
+
+        if (_uiState.value.dataSelecionada != data) {
+            _uiState.update { it.copy(dataSelecionada = data) }
+        }
 
         abrirRegistrarPontoModal(dataHora)
     }

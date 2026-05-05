@@ -45,11 +45,8 @@ class ValidarComprovantePontoUseCase @Inject constructor() {
         }
         
         // 2. Validar Data
-        if (ocrResult.data != null && ocrResult.data != ponto.data) {
-            divergencias.add("Data divergente: Comprovante (${ocrResult.data}) vs Registro (${ponto.data}).")
-        }
-        
-        // 3. Validar Hora (tolerância de 2 minutos para delay de impressão/foto)
+        // OCR não valida data: por regra, OCR preenche somente Hora e NSR.
+// 3. Validar Hora (tolerância de 2 minutos para delay de impressão/foto)
         if (ocrResult.hora != null) {
             val diff = abs(Duration.between(ocrResult.hora, ponto.hora).toMinutes())
             if (diff > 2) {

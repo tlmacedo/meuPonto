@@ -207,6 +207,7 @@ data class HomeUiState(
     val pontosHoje: List<Ponto> = emptyList(),
     val resumoDia: ResumoDia = ResumoDia(data = LocalDate.now()),
     val bancoHoras: BancoHoras = BancoHoras(),
+    val bancoHorasDiaAnteriorMinutos: Int? = null,
     val proximoTipo: ProximoPonto = ProximoPonto(
         isEntrada = true,
         descricao = "Entrada",
@@ -566,6 +567,138 @@ data class HomeUiState(
             isFeriadoEfetivo -> "🎉"
             else -> ""
         }
+
+
+    /**
+     * true somente quando a data selecionada é hoje e existe entrada sem saída.
+     *
+     * Regra:
+     * - ponto aberto em tempo real só é projetado para a data atual real;
+     * - dias anteriores com quantidade ímpar continuam como inconsistência,
+     *   sem contador correndo e sem ponto virtual persistido.
+     */
+    val temTurnoAbertoHoje: Boolean
+        get() = isHoje && ((resumoDiaCompleto?.pontos?.size ?: pontosHoje.size) % 2 != 0)
+
+    /**
+     * Total trabalhado visual para a Home.
+     *
+     * Para hoje com turno aberto, inclui o tempo corrido até horaAtual.
+     * Para dias passados/futuros, usa o valor consolidado do ResumoDiaCompleto.
+     */
+    val horasTrabalhadasDiaVisualMinutos: Int
+        get() {
+            val resumo = resumoDiaCompleto ?: return resumoDia.horasTrabalhadasMinutos
+            val pontosOrdenados = resumo.pontos.sortedBy { it.dataHora }
+
+            if (pontosOrdenados.isEmpty()) {
+                return resumo.horasTrabalhadasMinutos
+            }
+
+            var totalMinutos = 0
+            var index = 0
+
+            // Soma turnos completos: pares entrada/saída.
+            while (index + 1 < pontosOrdenados.size) {
+                val entrada = pontosOrdenados[index]
+                val saida = pontosOrdenados[index + 1]
+
+                val horaEntrada = entrada.horaConsiderada ?: entrada.hora
+                val horaSaida = saida.horaConsiderada ?: saida.hora
+
+                totalMinutos += java.time.Duration
+                    .between(horaEntrada, horaSaida)
+                    .toMinutes()
+                    .coerceAtLeast(0)
+                    .toInt()
+
+                index += 2
+            }
+
+            // Se sobrou um ponto aberto:
+            // - só projeta em tempo real se for hoje/data atual real;
+            // - dias anteriores continuam inconsistência e não ganham contador correndo.
+            val temPontoAberto = index < pontosOrdenados.size
+            if (temPontoAberto && isHoje && dataSelecionada == java.time.LocalDate.now()) {
+                val pontoAberto = pontosOrdenados.last()
+                val inicioTurnoAberto = pontoAberto.horaConsiderada ?: pontoAberto.hora
+
+                totalMinutos += java.time.Duration
+                    .between(inicioTurnoAberto, horaAtual)
+                    .toMinutes()
+                    .coerceAtLeast(0)
+                    .toInt()
+            }
+
+            return totalMinutos
+        }
+
+    /**
+     * Saldo visual da Home.
+     *
+     * Para hoje com turno aberto, usa o mesmo cálculo visual do trabalhado:
+     * trabalhado até agora + abonos - jornada do dia.
+     */
+    val saldoDiaVisualMinutos: Int
+        get() {
+            val resumo = resumoDiaCompleto ?: return resumoDia.saldoDiaMinutos
+
+            // Regra:
+            // saldo do dia = horas trabalhadas - jornada do dia (+ abonos, se houver).
+            // Para hoje com turno aberto, usa o trabalhado visual calculado pelos pontos do dia.
+            return if (temTurnoAbertoHoje) {
+                horasTrabalhadasDiaVisualMinutos +
+                    resumo.tempoAbonadoMinutos -
+                    resumo.cargaHorariaEfetivaMinutos
+            } else {
+                resumo.horasTrabalhadasMinutos +
+                    resumo.tempoAbonadoMinutos -
+                    resumo.cargaHorariaEfetivaMinutos
+            }
+        }
+
+    /**
+     * Banco visual da Home.
+     *
+     * Para hoje com turno aberto:
+     * banco até ontem + saldo visual de hoje.
+     *
+     * Exemplo:
+     * banco ontem -04h01 + saldo hoje +00h09 = -03h52.
+     */
+    val bancoHorasVisualMinutos: Int
+        get() {
+            if (!temTurnoAbertoHoje) return bancoHoras.saldoTotalMinutos
+
+            val saldoAnterior = bancoHorasDiaAnteriorMinutos
+                ?: (bancoHoras.saldoTotalMinutos - (resumoDiaCompleto?.saldoDiaMinutos ?: 0))
+
+            return saldoAnterior + saldoDiaVisualMinutos
+        }
+
+    /**
+     * Texto de classificação do dia exibido no topo do Resumo do Dia.
+     */
+    val classificacaoResumoDia: String
+        get() {
+            feriadosDoDia.firstOrNull()?.let { feriado ->
+                return "Feriado (${feriado.nome})"
+            }
+
+            ausenciaDoDia?.let { ausencia ->
+                return ausencia.tipoDescricao.ifBlank { "Ausência" }
+            }
+
+            return when {
+                isFerias -> "Férias"
+                isAtestado -> "Atestado"
+                isLicenca -> "Licença"
+                isFolga -> "Folga"
+                resumoDia.jornadaPrevistaMinutos <= 0 -> "Folga Semanal"
+                else -> "Dia Útil"
+            }
+        }
+
 
     // ========================================================================
     // VERSÃO DE JORNADA

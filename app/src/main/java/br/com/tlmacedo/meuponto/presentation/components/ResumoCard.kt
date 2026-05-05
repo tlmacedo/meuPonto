@@ -64,14 +64,16 @@ fun ResumoCard(
     horasTrabalhadasCalculadasMinutos: Int? = null,
     tempoAbonadoMinutos: Int = 0,
     saldoDiaCalculadoMinutos: Int? = null,
+    bancoHorasCalculadoMinutos: Int? = null,
+    classificacaoDia: String? = null,
     modifier: Modifier = Modifier
 ) {
     val theme = LocalAppThemeController.current
 
     val minutosTrabalhados = horasTrabalhadasCalculadasMinutos ?: resumoDia.horasTrabalhadasComAndamentoMinutos
     val saldoDiaMinutos = saldoDiaCalculadoMinutos ?: resumoDia.saldoDiaComAndamentoMinutos
-    val bancoTotalMinutos =
-        bancoHoras.saldoTotalMinutos + saldoDiaMinutos - resumoDia.saldoDiaMinutos
+    val bancoTotalMinutos = bancoHorasCalculadoMinutos
+        ?: (bancoHoras.saldoTotalMinutos + saldoDiaMinutos - resumoDia.saldoDiaMinutos)
 
     val temAbono = tempoAbonadoMinutos > 0
     val minutosComputados = if (temAbono) minutosTrabalhados + tempoAbonadoMinutos else minutosTrabalhados
@@ -106,6 +108,7 @@ fun ResumoCard(
                 resumoDia = resumoDia,
                 status = status,
                 jornadaMinutos = jornadaMinutos,
+                classificacaoDia = classificacaoDia,
                 onEditarJornada = onEditarJornada
             )
 
@@ -173,13 +176,6 @@ fun ResumoCard(
                 )
             }
 
-            if (mostrarContador || versaoJornada != null) {
-                ResumoFooter(
-                    jornadaMinutos = jornadaMinutos,
-                    mostrarContador = mostrarContador,
-                    dataHoraInicioContador = dataHoraInicioContador
-                )
-            }
         }
     }
 }
@@ -212,7 +208,7 @@ private fun ResumoProgressBar(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Linha de info: Trabalhado, Porcentagem e Jornada
+        // Linha de info: Jornada do dia à esquerda e percentual da jornada à direita.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -220,36 +216,7 @@ private fun ResumoProgressBar(
         ) {
             Column {
                 Text(
-                    text = "Trabalhado",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = formatarMinutos(minutosComputados),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (minutosExtra > 0) corSaldoPositivo else corProgresso,
-                    fontWeight = FontWeight.Black
-                )
-            }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "$porcentagemJornada%",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (minutosExtra > 0) corSaldoPositivo else MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Black
-                )
-                Text(
-                    text = "da jornada",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 10.sp
-                )
-            }
-
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "Jornada",
+                    text = "Jornada do Dia",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -258,6 +225,21 @@ private fun ResumoProgressBar(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
+                )
+            }
+
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "$porcentagemJornada% da jornada",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (minutosExtra > 0) corSaldoPositivo else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = "Trabalhado ${formatarMinutos(minutosComputados)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 10.sp
                 )
             }
         }
@@ -400,6 +382,7 @@ private fun ResumoHeader(
     resumoDia: ResumoDia,
     status: ResumoVisualStatus,
     jornadaMinutos: Int,
+    classificacaoDia: String?,
     onEditarJornada: (() -> Unit)?
 ) {
     val textPrimary = MaterialTheme.colorScheme.onSurface
@@ -435,7 +418,7 @@ private fun ResumoHeader(
 
                 Text(
                     text = if (resumoDia.isNormal) {
-                        "Jornada esperada • ${formatarMinutos(jornadaMinutos)}"
+                        classificacaoDia ?: "Dia Útil"
                     } else {
                         "${resumoDia.tipoAusencia?.descricao} • Sem jornada obrigatória"
                     },
@@ -570,47 +553,6 @@ private fun PremiumGlowIcon(
             contentDescription = null,
             tint = color,
             modifier = Modifier.size(iconSize.dp)
-        )
-    }
-}
-
-@Composable
-private fun ResumoFooter(
-    jornadaMinutos: Int,
-    mostrarContador: Boolean,
-    dataHoraInicioContador: LocalDateTime?
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
-                shape = MaterialTheme.shapes.large
-            )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Default.Schedule,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp)
-        )
-
-        Spacer(Modifier.width(8.dp))
-
-        Text(
-            text = "Jornada esperada",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-
-        Text(
-            text = formatarMinutos(jornadaMinutos),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold
         )
     }
 }
