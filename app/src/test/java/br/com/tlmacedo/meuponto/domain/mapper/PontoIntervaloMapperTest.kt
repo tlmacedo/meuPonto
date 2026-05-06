@@ -22,12 +22,16 @@ class PontoIntervaloMapperTest {
 
     private val DATA = LocalDate.of(2026, 5, 5)
 
-    private fun ponto(hora: String): Ponto {
+    private fun ponto(
+        hora: String,
+        horaConsiderada: String? = null
+    ): Ponto {
         val horaParsed = LocalTime.parse(hora)
+        val horaConsideradaParsed = horaConsiderada?.let { LocalTime.parse(it) } ?: horaParsed
         return Ponto(
             empregoId = 1L,
             dataHora = LocalDateTime.of(DATA, horaParsed),
-            horaConsiderada = horaParsed
+            horaConsiderada = horaConsideradaParsed
         )
     }
 
@@ -247,4 +251,63 @@ class PontoIntervaloMapperTest {
 
         assertEquals(TipoPausa.SAIDA_RAPIDA, resultado[1].tipoPausa)
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 4. Hora considerada como fonte de cálculo
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `duracao do turno deve usar hora considerada e nao hora real`() {
+        // Entrada real 08:05, mas tolerância considerou 08:00.
+        // Saída real/considerada 12:00.
+        //
+        // Correto: 240min.
+        // Errado se usar hora real: 235min.
+        val resultado = listOf(
+            ponto("08:05", horaConsiderada = "08:00"),
+            ponto("12:00")
+        ).toIntervalosPonto()
+
+        assertEquals(1, resultado.size)
+        assertEquals(240, resultado[0].duracaoTurnoMinutos)
+    }
+
+    @Test
+    fun `pausa entre turnos deve usar hora considerada`() {
+        // Saída real 12:00.
+        // Retorno real 13:05, mas já considerado 13:00.
+        //
+        // Correto: pausa real de cálculo = 60min pela hora considerada.
+        // Errado se usar hora real: 65min.
+        val resultado = listOf(
+            ponto("08:00"),
+            ponto("12:00"),
+            ponto("13:05", horaConsiderada = "13:00"),
+            ponto("17:00")
+        ).toIntervalosPonto(intervaloMinimoMinutos = 60)
+
+        assertEquals(2, resultado.size)
+        assertEquals(60, resultado[1].pausaAntesMinutosReal)
+        assertEquals(240, resultado[1].duracaoTurnoMinutos)
+        assertEquals(480, resultado.sumOf { it.duracaoTurnoMinutos })
+    }
+
+    @Test
+    fun `turno aberto de dia passado nao deve projetar ate agora`() {
+        // Dia passado com ponto ímpar é inconsistência, não turno em andamento.
+        // Portanto, o turno aberto deve contribuir 0min no mapper.
+        val ontem = LocalDate.now().minusDays(1)
+        val pontoOntem = Ponto(
+            empregoId = 1L,
+            dataHora = ontem.atTime(8, 0),
+            horaConsiderada = LocalTime.of(8, 0)
+        )
+
+        val resultado = listOf(pontoOntem).toIntervalosPonto()
+
+        assertEquals(1, resultado.size)
+        assertTrue(resultado[0].aberto)
+        assertEquals(0, resultado[0].duracaoTurnoMinutos)
+    }
+
 }

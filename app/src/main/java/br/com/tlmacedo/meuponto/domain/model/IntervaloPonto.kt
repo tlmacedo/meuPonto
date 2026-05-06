@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.model
 
 
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -20,6 +21,13 @@ import java.time.format.DateTimeFormatter
  * A tolerância de volta do intervalo, quando aplicada, altera somente a hora
  * considerada da entrada deste turno. A hora real nunca é perdida.
  */
+/**
+ * Fase 2.1C:
+ * Durações de turno devem usar hora considerada.
+ *
+ * A hora real permanece para auditoria no Ponto.dataHora.
+ * Para cálculo, usamos Ponto.dataHoraEfetiva, que aplica horaConsiderada.
+ */
 data class IntervaloPonto(
     val entrada: Ponto,
     val saida: Ponto?,
@@ -34,10 +42,10 @@ data class IntervaloPonto(
     val horaEntradaConsiderada: LocalDateTime? = null
 ) {
     private val dataHoraEntradaReal: LocalDateTime
-        get() = LocalDateTime.of(entrada.data, entrada.hora)
+        get() = entrada.dataHoraEfetiva
 
     private val dataHoraSaidaReal: LocalDateTime?
-        get() = saida?.let { LocalDateTime.of(it.data, it.hora) }
+        get() = saida?.dataHoraEfetiva
 
     val aberto: Boolean
         get() = saida == null
@@ -60,7 +68,11 @@ data class IntervaloPonto(
         get() = horaEntradaConsiderada ?: dataHoraEntradaReal
 
     val saidaParaCalculo: LocalDateTime
-        get() = dataHoraSaidaReal ?: LocalDateTime.now()
+        get() = dataHoraSaidaReal ?: if (dataHoraEntradaReal.toLocalDate() == LocalDate.now()) {
+            LocalDateTime.now()
+        } else {
+            dataHoraEntradaReal
+        }
 
     val temHoraEntradaConsideradaDiferenteDaReal: Boolean
         get() = horaEntradaConsiderada != null &&

@@ -14,19 +14,14 @@ import java.time.LocalTime
  * Testes de regressão das regras de ausência.
  *
  * Fase 2.1B:
- * a regra de negócio de ausência precisa ser testada diretamente,
- * porque ela afeta resumo diário, saldo do dia, banco de horas,
- * status do dia e permissões de registro de ponto.
+ * a regra de negócio de ausência afeta resumo diário, saldo do dia,
+ * banco de horas, status do dia e permissões de registro de ponto.
  */
 class AusenciaRegrasTest {
 
     private val empregoId = 1L
     private val data = LocalDate.of(2026, 5, 5)
     private val jornada = 480
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Folga / descanso
-    // ─────────────────────────────────────────────────────────────────────
 
     @Test
     fun `folga sem subtipo deve zerar jornada e permitir ponto como extra`() {
@@ -133,10 +128,6 @@ class AusenciaRegrasTest {
         assertEquals(0, ausencia.calcularJornadaConsideradaMinutos(jornada))
     }
 
-    // ─────────────────────────────────────────────────────────────────────
-    // Abonos
-    // ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `atestado deve manter jornada normal e abonar restante`() {
         val ausencia = ausencia(TipoAusencia.Atestado)
@@ -221,10 +212,6 @@ class AusenciaRegrasTest {
         assertEquals(0, ausencia.calcularTempoAbonadoMinutos(jornada, minutosTrabalhados = 0))
     }
 
-    // ─────────────────────────────────────────────────────────────────────
-    // Faltas e débito
-    // ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `falta justificada deve zerar jornada bloquear ponto e exigir documento`() {
         val ausencia = ausencia(TipoAusencia.Falta.Justificada)
@@ -274,10 +261,6 @@ class AusenciaRegrasTest {
         assertEquals(jornada, ausencia.calcularJornadaConsideradaMinutos(jornada))
         assertEquals(-jornada, ausencia.calcularDebitoIntegralMinutos(jornada))
     }
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Helpers
-    // ─────────────────────────────────────────────────────────────────────
 
     private fun ausencia(
         tipo: TipoAusencia,

@@ -535,21 +535,28 @@ private fun PausaEntreTurnos(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    if (deveMostrarAjuste) {
-                        Text(
-                            text = textoReal,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.60f),
-                            textDecoration = TextDecoration.LineThrough,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-
+                    // Regra visual:
+                    // - intervalo real = tempo bruto entre saída e retorno;
+                    // - intervalo considerado = tempo ajustado após tolerância;
+                    // - se houver ajuste, exibimos o real riscado e o considerado normal.
+                    //
+                    // Exemplo:
+                    // ~~01h 16min~~ Almoço 01h 00min
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        if (deveMostrarAjuste) {
+                            Text(
+                                text = textoReal,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.60f),
+                                textDecoration = TextDecoration.LineThrough,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
                         Text(
                             text = tipoPausa.descricao,
                             style = MaterialTheme.typography.bodyMedium,
@@ -569,14 +576,14 @@ private fun PausaEntreTurnos(
                         )
                     }
 
-//                    if (deveMostrarAjuste) {
-//                        Text(
-//                            text = "considerado para cálculo",
-//                            style = MaterialTheme.typography.labelSmall,
-//                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
-//                            textAlign = TextAlign.Center
-//                        )
-//                    }
+                    if (deveMostrarAjuste) {
+                        Text(
+                            text = "tolerância aplicada no cálculo",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }

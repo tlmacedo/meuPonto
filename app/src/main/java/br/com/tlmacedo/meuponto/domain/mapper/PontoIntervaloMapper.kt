@@ -32,7 +32,12 @@ fun List<Ponto>.toIntervalosPonto(
     toleranciaVoltaIntervaloMinutos: Int = 0,
     saidaIntervaloIdeal: LocalTime? = null
 ): List<IntervaloPonto> {
-    val pontosOrdenados = sortedBy { it.dataHora }
+    // Ordem efetiva de cálculo.
+    //
+    // dataHora é o registro bruto/auditável.
+    // dataHoraEfetiva usa horaConsiderada, que já inclui tolerâncias aplicadas.
+    // Portanto, cálculos de turno, saldo e banco devem usar dataHoraEfetiva.
+    val pontosOrdenados = sortedBy { it.dataHoraEfetiva }
 
     if (pontosOrdenados.isEmpty()) return emptyList()
 
@@ -117,15 +122,8 @@ private fun calcularPausasEntreTurnos(
         val saidaAnterior = turnoAnterior.saida ?: continue
         val entradaAtual = turnoAtual.entrada
 
-        val saidaAnteriorDataHora = LocalDateTime.of(
-            saidaAnterior.data,
-            saidaAnterior.hora
-        )
-
-        val entradaAtualDataHora = LocalDateTime.of(
-            entradaAtual.data,
-            entradaAtual.hora
-        )
+        val saidaAnteriorDataHora = saidaAnterior.dataHoraEfetiva
+        val entradaAtualDataHora = entradaAtual.dataHoraEfetiva
 
         val minutosReais = Duration.between(
             saidaAnteriorDataHora,

@@ -28,3 +28,18 @@ Antes de carregar a nova data, limpar no HomeViewModel:
 - Resumo mais claro.
 - Ausências corretas por data.
 - Exportação pronta para LGPD.
+
+---
+
+## Ajuste visual registrado — intervalo real x considerado
+
+Status: ✅ Implementado no componente visual de intervalo.
+
+Regra de exibição:
+
+| Situação | Exibição |
+|---|---|
+| Sem tolerância aplicada | Almoço 01h 00min |
+| Com tolerância aplicada | ~~01h 16min~~ Almoço 01h 00min |
+
+A UI deve preservar o tempo real para auditoria visual, mas destacar o tempo considerado usado no cálculo.

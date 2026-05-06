@@ -1,495 +1,215 @@
-# 📱 MeuPonto
+# MeuPonto
 
-### Aplicativo Android para Controle de Banco de Horas
+MeuPonto é um aplicativo Android para controle pessoal de jornada, registros de ponto, banco de horas, ausências, comprovantes e regras de trabalho.
 
-[![Android](https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com/)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Latest-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
-
-**Controle seu banco de horas de forma simples e eficiente, sem depender do RH.**
-
-[Funcionalidades](#-funcionalidades) •
-[Tecnologias](#-tecnologias) •
-[Instalação](#-instalação) •
-[Arquitetura](#-arquitetura) •
-[Contribuição](#-contribuição)
-
-</div>
+O objetivo do app é ajudar o usuário a acompanhar sua rotina de trabalho com clareza, segurança e confiabilidade, mantendo o cálculo de horas consistente com as configurações de jornada, tolerâncias, ausências e feriados.
 
 ---
 
-## 📋 Sobre o Projeto
+## Visão geral
 
-O **MeuPonto** é um aplicativo Android desenvolvido para trabalhadores que desejam ter controle pessoal sobre seu banco de horas. Com ele, você pode registrar suas batidas de ponto diárias, acompanhar saldos de horas (positivas ou negativas), gerenciar faltas, feriados, férias e horas extras — tudo isso de forma independente e sem depender do RH da sua empresa.
+O MeuPonto foi pensado para quem precisa registrar e acompanhar a própria jornada de forma prática, mas sem abrir mão de regras detalhadas.
 
-### 🎯 Problema que Resolve
+Ele permite controlar:
 
-- ❌ Trabalhadores não têm acesso fácil ao seu saldo de banco de horas
-- ❌ Dependência do RH para obter relatórios de ponto
-- ❌ Dificuldade em acompanhar horas extras e compensações
-- ❌ Falta de controle sobre a própria jornada de trabalho
-
-### ✅ Solução
-
-- ✔️ App pessoal para registro e acompanhamento de ponto
-- ✔️ Cálculo automático de saldo de horas
-- ✔️ Geração de relatórios para conferência
-- ✔️ Sincronização em nuvem para backup e múltiplos dispositivos
-
----
-
-## ✨ Funcionalidades
-
-### 📍 Registro de Ponto
-- [x] Bater ponto com um toque
-- [x] Suporte a múltiplas batidas por dia (entrada, almoço, retorno, saída)
-- [x] Edição e exclusão de registros
-- [  ] Captura de foto do comprovante
-- [  ] Registro de localização (GPS)
-- [x] Observações em cada registro
-
-### ⏰ Configuração de Jornada
-- [x] Definição de horários de trabalho
-- [x] Configuração de carga horária diária/semanal
-- [x] Tolerância para batidas
-- [x] Dias de trabalho personalizáveis
-- [x] Intervalo de almoço configurável
-
-### 📊 Lançamentos Especiais
-- [x] Faltas (justificadas/injustificadas)
-- [x] Feriados nacionais e locais
-- [x] Férias
-- [x] Horas extras pagas
-- [x] Horas compensadas
-- [x] Abonos e atestados médicos
-- [x] Folgas programadas
-
-### 💰 Saldo e Histórico
-- [x] Saldo diário, semanal e mensal
-- [x] Saldo total acumulado
-- [x] Histórico navegável por período
-- [x] Visualização em formato calendário
-- [  ] Opção de reset mensal
-
-### 📄 Relatórios e Exportação
-- [  ] Extrato em PDF
-- [  ] Exportação para Excel/CSV
-- [  ] Compartilhamento via e-mail/WhatsApp
-- [  ] Filtros por período
-
-### ☁️ Sincronização
-- [  ] Backup automático na nuvem (Firebase)
-- [  ] Sincronização entre dispositivos
-- [  ] Autenticação segura
-
-### 🔔 Notificações
-- [  ] Lembretes para bater ponto
-- [  ] Alertas de saldo negativo
-- [  ] Notificações personalizáveis
+- registros de entrada e saída;
+- intervalos de almoço;
+- turnos fechados e em andamento;
+- saldo diário;
+- banco de horas;
+- ausências;
+- feriados;
+- comprovantes;
+- inconsistências;
+- múltiplos empregos;
+- versões de jornada;
+- regras de tolerância;
+- comentários obrigatórios em hora extra;
+- recursos premium em evolução.
 
 ---
 
-## 🛠️ Tecnologias
+## Principais recursos
 
-### Stack Principal
+### Registro de ponto
 
-| Tecnologia | Versão | Descrição |
-|------------|--------|-----------|
-| **Kotlin** | 2.1.0 | Linguagem de programação |
-| **Jetpack Compose** | BOM 2024.12.01 | UI declarativa moderna |
-| **Material 3** | Latest | Design System |
-| **Hilt** | 2.54 | Injeção de dependências |
-| **Room** | 2.6.1 | Persistência local (SQLite) |
-| **Coroutines** | 1.9.0 | Programação assíncrona |
-| **Flow** | - | Streams reativos |
-| **Navigation Compose** | 2.8.5 | Navegação entre telas |
-| **DataStore** | 1.1.1 | Preferências do usuário |
+- Registro manual de ponto.
+- Suporte a hora real e hora considerada.
+- Cálculo com base na hora considerada.
+- Comentário no ponto.
+- Validação de hora extra quando configurada.
+- Preparação para OCR de comprovantes.
 
-### Backend & Cloud
+### Jornada diária
 
-| Tecnologia | Descrição |
-|------------|-----------|
-| **Firebase Auth** | Autenticação de usuários |
-| **Firebase Firestore** | Banco de dados na nuvem |
+- Cálculo de horas trabalhadas.
+- Soma de turnos fechados.
+- Consideração de turno em andamento no dia atual.
+- Respeito à hora considerada.
+- Tolerâncias aplicadas ao cálculo.
+- Saldo diário positivo, neutro ou negativo.
 
----
+### Intervalo de almoço
 
-## 🏗️ Arquitetura
+O intervalo de almoço diferencia o tempo real do tempo considerado.
 
-O projeto segue os princípios da **Clean Architecture** combinada com o padrão **MVVM**.
-```
-══════════════════════════════════════════════════════════════════════════════════════════════════
-ARQUITETURA E ESTRUTURA DO PROJETO
-══════════════════════════════════════════════════════════════════════════════════════════════════
-┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ DIAGRAMA DA ARQUITETURA                                                                        │
-├────────────────────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                                │
-│   ┌────────────────────────────────────────────────────────────────────────────────────────┐   │
-│   │                              PRESENTATION LAYER                                        │   │
-│   │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐    │   │
-│   │  │     Screens     │  │   ViewModels    │  │    UI States    │  │   Components    │    │   │
-│   │  │   (Composable)  │  │  (@HiltViewModel│  │  (data class)   │  │  (Composable)   │    │   │
-│   │  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘  └─────────────────┘    │   │
-│   │           │                    │                    │                                  │   │
-│   │           └────────────────────┼────────────────────┘                                  │   │
-│   │                                │                                                       │   │
-│   │                          observa/coleta                                                │   │
-│   │                                │                                                       │   │
-│   └────────────────────────────────┼───────────────────────────────────────────────────────┘   │
-│                                    │                                                           │
-│                                    ▼                                                           │
-│   ┌────────────────────────────────────────────────────────────────────────────────────────┐   │
-│   │                                DOMAIN LAYER                                            │   │
-│   │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────────────────────────┐     │   │
-│   │  │    Use Cases    │  │     Models      │  │      Repository Interfaces          │     │   │
-│   │  │  (classes com   │  │   (Entities/    │  │      (interface XxxRepository)      │     │   │
-│   │  │  operator invoke│  │   data class)   │  │                                     │     │   │
-│   │  └────────┬────────┘  └─────────────────┘  └──────────────────┬──────────────────┘     │   │
-│   │           │                                                   │                        │   │
-│   │           └───────────────────────────────────────────────────┘                        │   │
-│   │                                    │                                                   │   │
-│   │                             usa interface                                              │   │
-│   │                                    │                                                   │   │
-│   └────────────────────────────────────┼───────────────────────────────────────────────────┘   │
-│                                        │                                                       │
-│                                        ▼                                                       │
-│   ┌────────────────────────────────────────────────────────────────────────────────────────┐   │
-│   │                                 DATA LAYER                                             │   │
-│   │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐    │   │
-│   │  │   Repository    │  │   Local Source  │  │  Remote Source  │  │   DTOs/Mappers  │    │   │
-│   │  │      Impl       │  │   (Room DAOs)   │  │   (Firebase)    │  │                 │    │   │
-│   │  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘  └─────────────────┘    │   │
-│   │           │                    │                    │                                  │   │
-│   │           └────────────────────┼────────────────────┘                                  │   │
-│   │                                │                                                       │   │
-│   │                                ▼                                                       │   │
-│   │                    ┌─────────────────────┐                                             │   │
-│   │                    │  SQLite / Firebase  │                                             │   │
-│   │                    └─────────────────────┘                                             │   │
-│   └────────────────────────────────────────────────────────────────────────────────────────┘   │
-│                                                                                                │
-└────────────────────────────────────────────────────────────────────────────────────────────────┘
-```
----
+- Tempo real: intervalo bruto entre saída e retorno.
+- Tempo considerado: intervalo ajustado pela regra de tolerância.
+- Quando houver tolerância aplicada, o app mostra o tempo real riscado e o tempo considerado em destaque.
 
-### 📁 Estrutura de Pacotes
-```
-┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ ESTRUTURA COMPLETA DE DIRETÓRIOS                                                               │
-├────────────────────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                                │
-│  br.com.tlmacedo.meuponto/                                                                     │
-│  │                                                                                             │
-│  ├── MeuPontoApplication.kt              # Application class com Hilt                          │
-│  │                                                                                             │
-│  ├── di/                                 # INJEÇÃO DE DEPENDÊNCIA                              │
-│  │   ├── AppModule.kt                    # Módulo geral do app                                 │
-│  │   ├── DatabaseModule.kt               # Provê Room Database e DAOs                          │
-│  │   ├── FirebaseModule.kt               # Provê Firebase Auth e Firestore                     │
-│  │   └── RepositoryModule.kt             # Binds de Repository interfaces                      │
-│  │                                                                                             │
-│  ├── data/                               # CAMADA DE DADOS                                     │
-│  │   ├── local/                          # Fontes de dados locais                              │
-│  │   │   ├── database/                   # Room Database                                       │
-│  │   │   │   ├── AppDatabase.kt          # Database principal                                  │
-│  │   │   │   ├── dao/                    # Data Access Objects                                 │
-│  │   │   │   │   ├── PontoDao.kt                                                               │
-│  │   │   │   │   ├── ConfiguracaoDao.kt                                                        │
-│  │   │   │   │   ├── LancamentoDao.kt                                                          │
-│  │   │   │   │   └── FeriadoDao.kt                                                             │
-│  │   │   │   ├── entity/                 # Entidades do Room                                   │
-│  │   │   │   │   ├── PontoEntity.kt                                                            │
-│  │   │   │   │   ├── ConfiguracaoEntity.kt                                                     │
-│  │   │   │   │   ├── LancamentoEntity.kt                                                       │
-│  │   │   │   │   └── FeriadoEntity.kt                                                          │
-│  │   │   │   └── converter/              # Type Converters para Room                           │
-│  │   │   │       └── DateConverter.kt                                                          │
-│  │   │   └── preferences/                # DataStore Preferences                               │
-│  │   │       └── UserPreferencesDataStore.kt                                                   │
-│  │   │                                                                                         │
-│  │   ├── remote/                         # Fontes de dados remotas                             │
-│  │   │   ├── firebase/                   # Serviços Firebase                                   │
-│  │   │   │   ├── FirebaseAuthService.kt                                                        │
-│  │   │   │   └── FirestoreService.kt                                                           │
-│  │   │   └── dto/                        # Data Transfer Objects                               │
-│  │   │       ├── PontoDto.kt                                                                   │
-│  │   │       ├── ConfiguracaoDto.kt                                                            │
-│  │   │       └── UserDto.kt                                                                    │
-│  │   │                                                                                         │
-│  │   ├── repository/                     # Implementações dos Repositories                     │
-│  │   │   ├── PontoRepositoryImpl.kt                                                            │
-│  │   │   ├── ConfiguracaoRepositoryImpl.kt                                                     │
-│  │   │   ├── LancamentoRepositoryImpl.kt                                                       │
-│  │   │   ├── FeriadoRepositoryImpl.kt                                                          │
-│  │   │   ├── AuthRepositoryImpl.kt                                                             │
-│  │   │   └── SyncRepositoryImpl.kt                                                             │
-│  │   │                                                                                         │
-│  │   └── mapper/                         # Mappers Entity <-> Domain <-> DTO                   │
-│  │       ├── PontoMapper.kt                                                                    │
-│  │       ├── ConfiguracaoMapper.kt                                                             │
-│  │       └── LancamentoMapper.kt                                                               │
-│  │                                                                                             │
-│  ├── domain/                             # CAMADA DE DOMÍNIO                                   │
-│  │   ├── model/                          # Modelos de domínio                                  │
-│  │   │   ├── Ponto.kt                                                                          │
-│  │   │   ├── TipoPonto.kt                # enum class                                          │
-│  │   │   ├── Configuracao.kt                                                                   │
-│  │   │   ├── HorarioTrabalho.kt                                                                │
-│  │   │   ├── Lancamento.kt                                                                     │
-│  │   │   ├── TipoLancamento.kt           # enum class                                          │
-│  │   │   ├── Feriado.kt                                                                        │
-│  │   │   ├── Saldo.kt                                                                          │
-│  │   │   ├── RegistroDia.kt                                                                    │
-│  │   │   ├── StatusDia.kt                # enum class                                          │
-│  │   │   ├── User.kt                                                                           │
-│  │   │   └── DataResult.kt               # sealed class para resultados                        │
-│  │   │                                                                                         │
-│  │   ├── repository/                     # Interfaces dos Repositories                         │
-│  │   │   ├── PontoRepository.kt                                                                │
-│  │   │   ├── ConfiguracaoRepository.kt                                                         │
-│  │   │   ├── LancamentoRepository.kt                                                           │
-│  │   │   ├── FeriadoRepository.kt                                                              │
-│  │   │   ├── AuthRepository.kt                                                                 │
-│  │   │   └── SyncRepository.kt                                                                 │
-│  │   │                                                                                         │
-│  │   └── usecase/                        # Casos de uso                                        │
-│  │       ├── ponto/                                                                            │
-│  │       │   ├── RegistrarPontoUseCase.kt                                                      │
-│  │       │   ├── ObterPontosDoDiaUseCase.kt                                                    │
-│  │       │   ├── ObterPontosPorPeriodoUseCase.kt                                               │
-│  │       │   ├── EditarPontoUseCase.kt                                                         │
-│  │       │   └── ExcluirPontoUseCase.kt                                                        │
-│  │       ├── saldo/                                                                            │
-│  │       │   ├── CalcularSaldoDiarioUseCase.kt                                                 │
-│  │       │   ├── CalcularSaldoSemanalUseCase.kt                                                │
-│  │       │   ├── CalcularSaldoMensalUseCase.kt                                                 │
-│  │       │   ├── CalcularSaldoTotalUseCase.kt                                                  │
-│  │       │   └── ObterHistoricoSaldoUseCase.kt                                                 │
-│  │       ├── lancamento/                                                                       │
-│  │       │   ├── RegistrarLancamentoUseCase.kt                                                 │
-│  │       │   ├── ObterLancamentosUseCase.kt                                                    │
-│  │       │   ├── EditarLancamentoUseCase.kt                                                    │
-│  │       │   └── ExcluirLancamentoUseCase.kt                                                   │
-│  │       ├── configuracao/                                                                     │
-│  │       │   ├── ObterConfiguracaoUseCase.kt                                                   │
-│  │       │   ├── SalvarConfiguracaoUseCase.kt                                                  │
-│  │       │   └── ObterHorariosTrabalhoUseCase.kt                                               │
-│  │       ├── feriado/                                                                          │
-│  │       │   ├── ObterFeriadosUseCase.kt                                                       │
-│  │       │   ├── AdicionarFeriadoUseCase.kt                                                    │
-│  │       │   └── RemoverFeriadoUseCase.kt                                                      │
-│  │       ├── relatorio/                                                                        │
-│  │       │   ├── GerarRelatorioPdfUseCase.kt                                                   │
-│  │       │   └── GerarRelatorioExcelUseCase.kt                                                 │
-│  │       ├── auth/                                                                             │
-│  │       │   ├── LoginEmailUseCase.kt                                                          │
-│  │       │   ├── LoginGoogleUseCase.kt                                                         │
-│  │       │   ├── CadastrarUsuarioUseCase.kt                                                    │
-│  │       │   ├── LogoutUseCase.kt                                                              │
-│  │       │   ├── ObterUsuarioAtualUseCase.kt                                                   │
-│  │       │   └── RecuperarSenhaUseCase.kt                                                      │
-│  │       └── sync/                                                                             │
-│  │           ├── SincronizarDadosUseCase.kt                                                    │
-│  │           └── RestaurarBackupUseCase.kt                                                     │
-│  │                                                                                             │
-│  ├── presentation/                       # CAMADA DE APRESENTAÇÃO                              │
-│  │   ├── navigation/                     # Navegação                                           │
-│  │   │   ├── AppNavigation.kt            # NavHost principal                                   │
-│  │   │   ├── NavRoutes.kt                # Sealed class com rotas                              │
-│  │   │   └── BottomNavBar.kt             # Barra de navegação inferior                         │
-│  │   │                                                                                         │
-│  │   ├── theme/                          # Design System                                       │
-│  │   │   ├── Color.kt                                                                          │
-│  │   │   ├── Type.kt                                                                           │
-│  │   │   ├── Shape.kt                                                                          │
-│  │   │   └── Theme.kt                                                                          │
-│  │   │                                                                                         │
-│  │   ├── components/                     # Componentes reutilizáveis                           │
-│  │   │   ├── common/                     # Componentes genéricos                               │
-│  │   │   │   ├── LoadingIndicator.kt                                                           │
-│  │   │   │   ├── ErrorMessage.kt                                                               │
-│  │   │   │   ├── ConfirmDialog.kt                                                              │
-│  │   │   │   ├── DatePickerDialog.kt                                                           │
-│  │   │   │   ├── TimePickerDialog.kt                                                           │
-│  │   │   │   ├── EmptyStateView.kt                                                             │
-│  │   │   │   └── TopAppBarCustom.kt                                                            │
-│  │   │   ├── ponto/                      # Componentes de ponto                                │
-│  │   │   │   ├── PontoCard.kt                                                                  │
-│  │   │   │   ├── BaterPontoButton.kt                                                           │
-│  │   │   │   ├── SaldoIndicator.kt                                                             │
-│  │   │   │   ├── SaldoCard.kt                                                                  │
-│  │   │   │   └── RegistroDiaItem.kt                                                            │
-│  │   │   ├── lancamento/                 # Componentes de lançamento                           │
-│  │   │   │   ├── LancamentoCard.kt                                                             │
-│  │   │   │   └── TipoLancamentoSelector.kt                                                     │
-│  │   │   └── charts/                     # Gráficos                                            │
-│  │   │       ├── SaldoLineChart.kt                                                             │
-│  │   │       └── HorasBarChart.kt                                                              │
-│  │   │                                                                                         │
-│  │   └── screens/                        # Telas do app                                        │
-│  │       ├── splash/                                                                           │
-│  │       │   └── SplashScreen.kt                                                               │
-│  │       ├── auth/                                                                             │
-│  │       │   ├── LoginScreen.kt                                                                │
-│  │       │   ├── CadastroScreen.kt                                                             │
-│  │       │   ├── RecuperarSenhaScreen.kt                                                       │
-│  │       │   ├── AuthViewModel.kt                                                              │
-│  │       │   ├── AuthUiState.kt                                                                │
-│  │       │   └── AuthUiEvent.kt                                                                │
-│  │       ├── home/                                                                             │
-│  │       │   ├── HomeScreen.kt                                                                 │
-│  │       │   ├── HomeViewModel.kt                                                              │
-│  │       │   ├── HomeUiState.kt                                                                │
-│  │       │   └── HomeAction.kt                                                                 │
-│  │       ├── historico/                                                                        │
-│  │       │   ├── HistoricoScreen.kt                                                            │
-│  │       │   ├── HistoricoViewModel.kt                                                         │
-│  │       │   ├── HistoricoUiState.kt                                                           │
-│  │       │   ├── DetalhesDiaScreen.kt                                                          │
-│  │       │   └── DetalhesDiaViewModel.kt                                                       │
-│  │       ├── lancamentos/                                                                      │
-│  │       │   ├── LancamentosScreen.kt                                                          │
-│  │       │   ├── LancamentosViewModel.kt                                                       │
-│  │       │   ├── NovoLancamentoScreen.kt                                                       │
-│  │       │   └── NovoLancamentoViewModel.kt                                                    │
-│  │       ├── relatorios/                                                                       │
-│  │       │   ├── RelatoriosScreen.kt                                                           │
-│  │       │   └── RelatoriosViewModel.kt                                                        │
-│  │       ├── graficos/                                                                         │
-│  │       │   ├── GraficosScreen.kt                                                             │
-│  │       │   └── GraficosViewModel.kt                                                          │
-│  │       └── configuracoes/                                                                    │
-│  │           ├── ConfiguracoesScreen.kt                                                        │
-│  │           ├── ConfiguracoesViewModel.kt                                                     │
-│  │           ├── HorariosTrabalhoScreen.kt                                                     │
-│  │           ├── HorariosTrabalhoViewModel.kt                                                  │
-│  │           ├── NotificacoesScreen.kt                                                         │
-│  │           ├── NotificacoesViewModel.kt                                                      │
-│  │           ├── BackupScreen.kt                                                               │
-│  │           └── BackupViewModel.kt                                                            │
-│  │                                                                                             │
-│  ├── util/                               # UTILITÁRIOS                                         │
-│  │   ├── Constants.kt                    # Constantes do app                                   │
-│  │   ├── DateTimeUtils.kt                # Funções de data/hora                                │
-│  │   ├── FormatUtils.kt                  # Formatação de valores                               │
-│  │   ├── Extensions.kt                   # Extension functions                                 │
-│  │   └── ValidationUtils.kt              # Validações                                          │
-│  │                                                                                             │
-│  ├── worker/                             # WORKERS (Background)                                │
-│  │   ├── SyncWorker.kt                   # Sincronização em background                         │
-│  │   └── NotificationWorker.kt           # Agendamento de notificações                         │
-│  │                                                                                             │
-│  ├── receiver/                           # BROADCAST RECEIVERS                                 │
-│  │   ├── BootReceiver.kt                 # Reagendar notificações após boot                    │
-│  │   └── NotificationReceiver.kt         # Ações das notificações                              │
-│  │                                                                                             │
-│  └── widget/                             # WIDGETS                                             │
-│      ├── SaldoWidget.kt                                                                        │
-│      ├── SaldoWidgetReceiver.kt                                                                │
-│      ├── BatidaRapidaWidget.kt                                                                 │
-│      └── BatidaRapidaWidgetReceiver.kt                                                         │
-│                                                                                                │
-└────────────────────────────────────────────────────────────────────────────────────────────────┘
-```
+Exemplo:
+
+| Situação | Exibição |
+|---|---|
+| Sem tolerância aplicada | Almoço 01h 00min |
+| Com tolerância aplicada | ~~01h 16min~~ Almoço 01h 00min |
+
+Essa regra deixa claro que o intervalo real foi maior, mas que a jornada considerou o tempo ajustado pela tolerância configurada.
 
 ---
 
-## 🚀 Instalação
+## Regra central de cálculo
 
-### Pré-requisitos
+O app separa a hora registrada da hora usada para cálculo.
 
-- **Android Studio** Ladybug (2024.2.1) ou superior
-- **JDK 17** ou superior
-- **Android SDK** com API 26+ (Android 8.0)
-- **Git**
+| Conceito | Uso |
+|---|---|
+| Hora real | Auditoria, comprovante e histórico bruto. |
+| Hora considerada | Cálculo de jornada, saldo, banco e relatórios. |
 
-### Passos
+A hora considerada é a fonte oficial para cálculo.
 
-1. **Clone o repositório**
-   ```bash
-   git clone https://github.com/tlmacedo/meuponto.git
-   cd meuponto
-   ```
-2. Abra no Android Studio
-   - File > Open > selecione a pasta do projeto
-3. Sincronize o Gradle
-   - O Android Studio deve sincronizar automaticamente
-4. Configure o Firebase (opcional)
-   - Crie um projeto no Firebase Console
-   - Baixe o arquivo google-services.json
-   - Coloque em app/google-services.json
-   - Execute o app
-     ```bash
-     ./gradlew installDebug
-     ```
-
-## 📖 Uso
-### Batendo Ponto
-
-1. Abra o app
-2. Na tela inicial, toque no botão "Bater Ponto"
-3. O tipo de batida é detectado automaticamente:
-    - 1ª batida → Entrada
-    - 2ª batida → Saída Almoço
-    - 3ª batida → Retorno Almoço
-    - 4ª batida → Saída
-
-### Visualizando Saldo
-- O saldo do dia aparece na tela inicial
-- Acesse Histórico para ver saldos anteriores
-- Formato: +02:30 (crédito) ou -01:15 (débito)
-
-## 📝 Roadmap
-- Fase 1 - Setup do projeto e arquitetura base
-- Fase 2 - Registro de ponto funcional
-- Fase 3 - Configuração de jornada
-- Fase 4 - Histórico e cálculo de saldo
-- Fase 5 - Lançamentos especiais
-- Fase 6 - Relatórios e exportação
-- Fase 7 - Sincronização Firebase
-- Fase 8 - Notificações
+Isso significa que, se uma tolerância ajustou um ponto de 13:05 para 13:00, o cálculo deve considerar 13:00.
 
 ---
 
-### 🤝 Contribuição
-Contribuições são bem-vindas! Siga os passos:
+## Arquitetura
 
-1. Fork o projeto
-2. Crie uma branch (git checkout -b feature/minha-feature)
-3. Commit suas mudanças (git commit -m "feat(escopo): descrição")
-4. Push para a branch (git push origin feature/minha-feature)
-5. Crie um pull request (https://github.com/tlmacedo/meuponto/pulls)
+O projeto segue uma organização inspirada em Clean Architecture.
 
-### Padrão de Commits
+Camadas principais:
 
+| Camada | Responsabilidade |
+|---|---|
+| data | Banco local, DataStore, mappers, repositories concretos e integrações. |
+| domain | Modelos, regras de negócio, use cases e contratos. |
+| presentation | Telas, ViewModels, navegação, componentes e tema. |
+| di | Injeção de dependência. |
+| worker | Processos em background. |
 
-| Tipo     | Descrição                  |
-|----------|----------------------------|
-| feat     | Nova funcionalidade        |
-| fix      | Correção de bug            |
-| refactor | Refatoração de código      |
-| docs     | Alterações na documentação |
-| style    | Formatação                 |
-| test     | Testes                     |
-| chore    | Tarefas de build/configs   |
+Estrutura geral:
 
-
----
-
-## 📄 Licença
-Este projeto está sob a licença MIT. Veja o arquivo LICENSE [blocked] para mais detalhes.
+- app/src/main/java/br/com/tlmacedo/meuponto/data
+- app/src/main/java/br/com/tlmacedo/meuponto/domain
+- app/src/main/java/br/com/tlmacedo/meuponto/presentation
+- app/src/main/java/br/com/tlmacedo/meuponto/di
+- app/src/main/java/br/com/tlmacedo/meuponto/worker
 
 ---
 
-## 👤 Autor
-### Thiago Macedo
+## Stack técnica
 
-- GitHub: @tlmacedo
+- Kotlin
+- Android
+- Jetpack Compose
+- Material Design
+- Hilt
+- Room
+- DataStore
+- Coroutines
+- Flow
+- WorkManager
+- JUnit
+- MockK
+- kotlinx-coroutines-test
+- OCR em evolução
+- Google Play Billing em evolução
 
 ---
 
-### ⭐ Se este projeto te ajudou, considere dar uma estrela!
+## Modelo Free e Premium
 
-Made with ❤️ in Manaus, Brasil 🇧🇷
+O projeto está sendo preparado para um modelo com plano gratuito e plano premium.
+
+| Recurso | Free | Premium |
+|---|---:|---:|
+| Anúncios | Sim | Não |
+| Empregos | 1 | Ilimitado |
+| Registros de ponto | Limitado conforme regra do produto | Ilimitado |
+| OCR de comprovante | Não | Sim |
+| Auditoria avançada | Não | Sim |
+| Temas premium | Não | Sim |
+
+---
+
+## Como rodar
+
+Build debug:
+
+    ./gradlew :app:assembleDebug
+
+Testes unitários:
+
+    ./gradlew :app:testDebugUnitTest
+
+Com stacktrace:
+
+    ./gradlew :app:testDebugUnitTest --stacktrace
+    ./gradlew :app:assembleDebug --stacktrace
+
+---
+
+## Documentação do projeto
+
+A documentação do plano e checkpoints fica em:
+
+- docs/README.md
+- docs/fase-1-integridade-calculos.md
+- docs/fase-2-confiabilidade-testes.md
+- docs/fase-3-limpeza-modernizacao.md
+- docs/fase-4-completude-funcionalidades.md
+- docs/fase-5-experiencia-usuario.md
+
+---
+
+## Qualidade e manutenção
+
+Regras de trabalho do projeto:
+
+- Toda regra crítica deve estar no domínio.
+- A UI pode antecipar validações, mas o domínio é a fonte final de verdade.
+- Configurações persistidas devem controlar comportamento real.
+- Alterações importantes devem ter testes.
+- Ao finalizar uma fase ou subfase, atualizar o documento correspondente em docs.
+- Evitar código duplicado e campos sem uso.
+- Preferir refactors pequenos, testáveis e rastreáveis.
+- Preservar histórico bruto para auditoria.
+- Usar hora considerada para cálculo.
+
+---
+
+## Estado atual
+
+O MeuPonto está em fase de endurecimento técnico.
+
+A base funcional já cobre regras importantes de cálculo, banco de horas, tolerância, ausências, feriados e inconsistências. O foco atual é aumentar a confiabilidade, ampliar testes e preparar o app para recursos premium, OCR, auditoria avançada e melhor experiência visual.
+
+---
+
+## Próximos focos
+
+- Ampliar cobertura de testes dos cálculos críticos.
+- Garantir que todos os tipos de ausência estejam cobertos.
+- Melhorar exibição de intervalo real vs. intervalo considerado.
+- Auditar migrations Room.
+- Reduzir flags sem efeito.
+- Conectar OCR aos toggles de configuração.
+- Melhorar histórico e performance.
+- Modernizar tema e componentes visuais.
+- Preparar exportação completa de dados do usuário.
+
+---
+
+## Observação
+
+O MeuPonto não é apenas um app para bater ponto. Ele busca ser uma ferramenta confiável para entender a jornada real, o saldo do dia e o banco de horas sem transformar regra trabalhista em planilha mal-assombrada.
