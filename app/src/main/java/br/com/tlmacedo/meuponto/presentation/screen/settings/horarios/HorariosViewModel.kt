@@ -229,23 +229,17 @@ class HorariosViewModel @Inject constructor(
     }
 
     private fun alterarIntervaloMinimo(minutos: Int) {
-        _uiState.update { state ->
-            state.copy(
-                horarioEmEdicao = state.horarioEmEdicao?.copy(
-                    intervaloMinimoMinutos = minutos.coerceIn(0, 240)
-                )
-            )
-        }
+        // LEGADO:
+        // Intervalo mínimo não é mais editado por dia.
+        // A fonte de verdade é VersaoJornada.intervaloMinimoAlmocoMinutos.
+        Timber.d("AlterarIntervaloMinimo ignorado por regra global da VersaoJornada: %d", minutos)
     }
 
     private fun alterarToleranciaIntervalo(minutos: Int) {
-        _uiState.update { state ->
-            state.copy(
-                horarioEmEdicao = state.horarioEmEdicao?.copy(
-                    toleranciaIntervaloMaisMinutos = minutos.coerceIn(0, 60)
-                )
-            )
-        }
+        // LEGADO:
+        // Tolerância de intervalo não é mais editada por dia.
+        // A fonte de verdade é VersaoJornada.toleranciaIntervaloMaisMinutos.
+        Timber.d("AlterarToleranciaIntervalo ignorado por regra global da VersaoJornada: %d", minutos)
     }
 
     private fun abrirTimePicker(campo: CampoHorario) {
@@ -357,8 +351,6 @@ class HorariosViewModel @Inject constructor(
                             saidaIntervaloIdeal = horarioOrigem.saidaIntervaloIdeal,
                             voltaIntervaloIdeal = horarioOrigem.voltaIntervaloIdeal,
                             saidaIdeal = horarioOrigem.saidaIdeal,
-                            intervaloMinimoMinutos = horarioOrigem.intervaloMinimoMinutos,
-                            toleranciaIntervaloMaisMinutos = horarioOrigem.toleranciaIntervaloMaisMinutos,
                             atualizadoEm = LocalDateTime.now()
                         )
                     }

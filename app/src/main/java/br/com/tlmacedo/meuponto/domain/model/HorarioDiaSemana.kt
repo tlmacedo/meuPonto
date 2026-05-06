@@ -25,6 +25,13 @@ data class HorarioDiaSemana(
     val saidaIntervaloIdeal: LocalTime? = null,
     val voltaIntervaloIdeal: LocalTime? = null,
     val saidaIdeal: LocalTime? = null,
+
+    // LEGADO - mantido apenas para compatibilidade com banco/migrations antigas.
+    // A partir da Fase 1.3A, regras globais de intervalo devem vir de VersaoJornada:
+    // - VersaoJornada.intervaloMinimoAlmocoMinutos
+    // - VersaoJornada.toleranciaIntervaloMaisMinutos
+    //
+    // Não usar estes campos em novos cálculos.
     val intervaloMinimoMinutos: Int = 60,
     val toleranciaIntervaloMaisMinutos: Int = 0,
     val criadoEm: LocalDateTime = LocalDateTime.now(),

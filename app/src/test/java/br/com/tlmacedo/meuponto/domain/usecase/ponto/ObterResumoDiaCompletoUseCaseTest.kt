@@ -420,4 +420,104 @@ class ObterResumoDiaCompletoUseCaseTest {
         assertEquals(0, resultado.resumoDia.toleranciaIntervaloMinutos)
     }
 
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 9. Declaração / abono parcial
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `declaracao com ponto parcial deve somar abono ao saldo sem virar hora trabalhada`() {
+        val pontos = listOf(
+            ponto("08:00"),
+            ponto("12:00")
+        )
+
+        val declaracao = Ausencia.criarDeclaracao(
+            empregoId = 1L,
+            data = DATA,
+            horaInicio = LocalTime.of(14, 0),
+            duracaoDeclaracaoMinutos = 120,
+            duracaoAbonoMinutos = 120,
+            motivo = "Declaração de comparecimento"
+        )
+
+        val resultado = invocar(
+            pontos = pontos,
+            ausencias = listOf(declaracao)
+        )
+
+        assertEquals(
+            "Declaração não deve ser somada como hora trabalhada real.",
+            240,
+            resultado.horasTrabalhadasMinutos
+        )
+        assertEquals(
+            "Declaração deve entrar como tempo abonado.",
+            120,
+            resultado.tempoAbonadoMinutos
+        )
+        assertEquals(
+            "Horas computadas = trabalhado + abono.",
+            360,
+            resultado.horasTrabalhadasMinutos + resultado.tempoAbonadoMinutos
+        )
+        assertEquals(
+            "Saldo = 240 trabalhado + 120 abonado - 480 jornada.",
+            -120,
+            resultado.saldoDiaMinutos
+        )
+        assertTrue(resultado.temDeclaracao)
+        assertEquals(1, resultado.declaracoes.size)
+    }
+
+    @Test
+    fun `declaracao sem ponto deve abonar parte da jornada e manter saldo restante negativo`() {
+        val declaracao = Ausencia.criarDeclaracao(
+            empregoId = 1L,
+            data = DATA,
+            horaInicio = LocalTime.of(10, 0),
+            duracaoDeclaracaoMinutos = 120,
+            duracaoAbonoMinutos = 120,
+            motivo = "Declaração médica"
+        )
+
+        val resultado = invocar(
+            pontos = emptyList(),
+            ausencias = listOf(declaracao)
+        )
+
+        assertEquals(0, resultado.horasTrabalhadasMinutos)
+        assertEquals(120, resultado.tempoAbonadoMinutos)
+        assertEquals(
+            120,
+            resultado.horasTrabalhadasMinutos + resultado.tempoAbonadoMinutos
+        )
+        assertEquals(-360, resultado.saldoDiaMinutos)
+        assertTrue(resultado.temDeclaracao)
+    }
+
+    @Test
+    fun `declaracao nao deve abonar mais que a duracao real declarada`() {
+        val declaracao = Ausencia.criarDeclaracao(
+            empregoId = 1L,
+            data = DATA,
+            horaInicio = LocalTime.of(10, 0),
+            duracaoDeclaracaoMinutos = 60,
+            duracaoAbonoMinutos = 120,
+            motivo = "Declaração com abono maior que duração"
+        )
+
+        val resultado = invocar(
+            pontos = emptyList(),
+            ausencias = listOf(declaracao)
+        )
+
+        assertEquals(
+            "Abono deve ser limitado à duração real da declaração.",
+            60,
+            resultado.tempoAbonadoMinutos
+        )
+        assertEquals(-420, resultado.saldoDiaMinutos)
+    }
+
 }

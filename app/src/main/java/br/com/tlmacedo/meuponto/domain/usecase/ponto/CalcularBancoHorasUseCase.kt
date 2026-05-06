@@ -276,11 +276,19 @@ class CalcularBancoHorasUseCase @Inject constructor(
                 data = dataAtual
             )
 
-            // Ausências que debitam integralmente (falta injustificada, compensação de banco)
-            // não geram pontos, mas devem ser contabilizadas no banco mesmo sem registro.
+            // Ausências que impactam o saldo devem ser contabilizadas mesmo sem ponto.
+            //
+            // Exemplos:
+            // - Falta injustificada / compensação: debitam integralmente.
+            // - Declaração: abona parte da jornada e o restante deve impactar o banco.
+            //
+            // Importante:
+            // tempoAbonadoMinutos é computável para saldo/banco, mas não é hora trabalhada real.
             val deveContabilizarSaldo = resumoCompleto.resumoDia.temRegistro
                 || resumoCompleto.isFaltaInjustificada
                 || resumoCompleto.resumoDia.isDiminuirBanco
+                || resumoCompleto.temDeclaracao
+                || resumoCompleto.tempoAbonadoMinutos > 0
 
             if (deveContabilizarSaldo) {
                 if (resumoCompleto.jornadaCompleta) diasTrabalhados++

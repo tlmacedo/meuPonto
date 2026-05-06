@@ -1,0 +1,282 @@
+package br.com.tlmacedo.meuponto.domain.usecase.pendencias
+
+import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
+import br.com.tlmacedo.meuponto.domain.model.DiaSemana
+import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/**
+ * Testes de regressão das regras de inconsistência/status do dia.
+ *
+ * Fase 1.4:
+ * - Classificação deve respeitar BLOQUEANTE, PENDENTE_JUSTIFICATIVA e INFO.
+ * - Dia atual em andamento não deve gerar falso problema por quantidade ímpar.
+ * - Jornada planejada menor que 8h usa intervalo mínimo aplicável de 15min.
+ */
+class ValidarIntegridadeDiaUseCaseTest {
+
+    private lateinit var obterResumoDia: ObterResumoDiaCompletoUseCase
+    private lateinit var configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository
+    private lateinit var pontoRepository: PontoRepository
+    private lateinit var useCase: ValidarIntegridadeDiaUseCase
+
+    private val empregoId = 1L
+    private val dataPassada = LocalDate.now().minusDays(1)
+
+    @Before
+    fun setup() {
+        obterResumoDia = mockk()
+        configuracaoEmpregoRepository = mockk()
+        pontoRepository = mockk()
+
+        coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns null
+        coEvery { pontoRepository.buscarPorEmpregoEData(any(), any()) } returns emptyList()
+
+        useCase = ValidarIntegridadeDiaUseCase(
+            obterResumoDia = obterResumoDia,
+            configuracaoEmpregoRepository = configuracaoEmpregoRepository,
+            pontoRepository = pontoRepository
+        )
+    }
+
+    @Test
+    fun `dia passado com quantidade impar deve ser bloqueante`() = runTest {
+        val pontos = listOf(
+            ponto(dataPassada, "08:00"),
+            ponto(dataPassada, "12:00"),
+            ponto(dataPassada, "13:00")
+        )
+
+        coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+            data = dataPassada,
+            pontos = pontos,
+            jornadaMinutos = 480,
+            saldoMinutos = -240
+        )
+
+        val resultado = useCase(empregoId, dataPassada)
+
+        assertNotNull(resultado)
+        assertEquals(StatusDiaPonto.BLOQUEADO, resultado!!.status)
+        assertTrue(
+            resultado.inconsistencias.any {
+                it.inconsistencia == Inconsistencia.REGISTROS_IMPARES_PASSADO
+            }
+        )
+    }
+
+    @Test
+    fun `dia atual com quantidade impar deve ser ignorado enquanto jornada esta em andamento`() = runTest {
+        val hoje = LocalDate.now()
+        val pontos = listOf(
+            ponto(hoje, "08:00")
+        )
+
+        coEvery { obterResumoDia(empregoId, hoje) } returns resumo(
+            data = hoje,
+            pontos = pontos,
+            jornadaMinutos = 480,
+            saldoMinutos = -480
+        )
+
+        val resultado = useCase(empregoId, hoje)
+
+        assertNull(
+            "Jornada em andamento no dia atual não deve virar pendência/inconsistência.",
+            resultado
+        )
+    }
+
+    @Test
+    fun `jornada menor que oito horas com intervalo de quinze minutos nao deve gerar intervalo insuficiente`() = runTest {
+        val pontos = listOf(
+            ponto(dataPassada, "08:00"),
+            ponto(dataPassada, "14:00"),
+            ponto(dataPassada, "14:15"),
+            ponto(dataPassada, "16:15")
+        )
+
+        coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+            data = dataPassada,
+            pontos = pontos,
+            jornadaMinutos = 465,
+            saldoMinutos = 0,
+            intervaloPrevistoMinutos = 60,
+            toleranciaIntervaloMinutos = 0
+        )
+
+        val resultado = useCase(empregoId, dataPassada)
+
+        assertNotNull(resultado)
+        assertEquals(StatusDiaPonto.INFO, resultado!!.status)
+        assertTrue(
+            "Jornada planejada menor que 8h deve ser apenas INFO.",
+            resultado.inconsistencias.any {
+                it.inconsistencia == Inconsistencia.JORNADA_REDUZIDA
+            }
+        )
+        assertTrue(
+            "Intervalo de 15min em jornada menor que 8h não deve ser pendente.",
+            resultado.inconsistencias.none {
+                it.inconsistencia == Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE
+            }
+        )
+    }
+
+    @Test
+    fun `jornada de oito horas com intervalo menor que configurado deve ser pendente justificativa`() = runTest {
+        val pontos = listOf(
+            ponto(dataPassada, "08:00"),
+            ponto(dataPassada, "12:00"),
+            ponto(dataPassada, "12:30"),
+            ponto(dataPassada, "16:30")
+        )
+
+        coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+            data = dataPassada,
+            pontos = pontos,
+            jornadaMinutos = 480,
+            saldoMinutos = 0,
+            intervaloPrevistoMinutos = 60,
+            toleranciaIntervaloMinutos = 0
+        )
+
+        val resultado = useCase(empregoId, dataPassada)
+
+        assertNotNull(resultado)
+        assertEquals(StatusDiaPonto.PENDENTE_JUSTIFICATIVA, resultado!!.status)
+        assertTrue(
+            resultado.inconsistencias.any {
+                it.inconsistencia == Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE
+            }
+        )
+    }
+
+    @Test
+    fun `saldo negativo deve ser apenas informativo`() = runTest {
+        val pontos = listOf(
+            ponto(dataPassada, "08:00"),
+            ponto(dataPassada, "12:00"),
+            ponto(dataPassada, "13:00"),
+            ponto(dataPassada, "16:30")
+        )
+
+        coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+            data = dataPassada,
+            pontos = pontos,
+            jornadaMinutos = 480,
+            saldoMinutos = -30
+        )
+
+        val resultado = useCase(empregoId, dataPassada)
+
+        assertNotNull(resultado)
+        assertEquals(StatusDiaPonto.INFO, resultado!!.status)
+        assertTrue(
+            resultado.inconsistencias.any {
+                it.inconsistencia == Inconsistencia.SALDO_NEGATIVO
+            }
+        )
+    }
+
+    private fun ponto(data: LocalDate, hora: String): Ponto {
+        val localTime = LocalTime.parse(hora)
+        return Ponto(
+            empregoId = empregoId,
+            dataHora = LocalDateTime.of(data, localTime),
+            horaConsiderada = localTime
+        )
+    }
+
+    private fun resumo(
+        data: LocalDate,
+        pontos: List<Ponto>,
+        jornadaMinutos: Int,
+        saldoMinutos: Int,
+        intervaloPrevistoMinutos: Int = 60,
+        toleranciaIntervaloMinutos: Int = 0
+    ): ResumoDiaCompleto {
+        val versao = VersaoJornada(
+            id = 1L,
+            empregoId = empregoId,
+            dataInicio = data.minusDays(30),
+            cargaHorariaDiariaMinutos = jornadaMinutos,
+            intervaloMinimoAlmocoMinutos = intervaloPrevistoMinutos,
+            toleranciaIntervaloMaisMinutos = toleranciaIntervaloMinutos,
+            turnoMaximoMinutos = 360,
+            jornadaMaximaDiariaMinutos = 600,
+            intervaloMinimoInterjornadaMinutos = 660
+        )
+
+        val horario = HorarioDiaSemana(
+            id = 1L,
+            empregoId = empregoId,
+            versaoJornadaId = versao.id,
+            diaSemana = DiaSemana.fromJavaDayOfWeek(data.dayOfWeek),
+            ativo = true,
+            cargaHorariaMinutos = jornadaMinutos,
+            entradaIdeal = LocalTime.of(8, 0),
+            saidaIntervaloIdeal = LocalTime.of(12, 0),
+            voltaIntervaloIdeal = LocalTime.of(13, 0),
+            saidaIdeal = LocalTime.of(17, 0)
+        )
+
+        val contexto = ContextoJornadaDia(
+            empregoId = empregoId,
+            data = data,
+            diaSemana = DiaSemana.fromJavaDayOfWeek(data.dayOfWeek),
+            emprego = mockk<Emprego>(relaxed = true),
+            configuracaoEmprego = mockk(relaxed = true),
+            versaoJornada = versao,
+            horarioDiaSemana = horario,
+            jornadaDoDiaMinutos = jornadaMinutos,
+            acrescimoDiasPontesMinutos = 0,
+            intervaloMinimoMinutos = intervaloPrevistoMinutos,
+            toleranciaVoltaIntervaloMinutos = toleranciaIntervaloMinutos,
+            turnoMaximoMinutos = 360,
+            jornadaMaximaDiariaMinutos = 600,
+            intervaloMinimoInterjornadaMinutos = 660,
+            entradaIdeal = LocalTime.of(8, 0),
+            saidaIntervaloIdeal = LocalTime.of(12, 0),
+            voltaIntervaloIdeal = LocalTime.of(13, 0),
+            saidaIdeal = LocalTime.of(17, 0)
+        )
+
+        return ResumoDiaCompleto(
+            data = data,
+            resumoDia = ResumoDia(
+                data = data,
+                jornadaPrevistaMinutos = jornadaMinutos,
+                intervaloPrevistoMinutos = intervaloPrevistoMinutos,
+                toleranciaIntervaloMinutos = toleranciaIntervaloMinutos
+            ),
+            pontos = pontos,
+            horarioDiaSemana = horario,
+            contextoJornadaDia = contexto,
+            jornadaConsideradaMinutosCalculada = jornadaMinutos,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = saldoMinutos
+        )
+    }
+}

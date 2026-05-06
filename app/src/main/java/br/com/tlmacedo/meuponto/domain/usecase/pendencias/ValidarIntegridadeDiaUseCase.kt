@@ -51,6 +51,29 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
         val jornadaMaximaDiariaMinutos = contextoJornada?.jornadaMaximaDiariaMinutos ?: 600
         val intervaloMinimoInterjornadaMinutos = contextoJornada?.intervaloMinimoInterjornadaMinutos ?: 660
 
+        // Jornada em andamento no dia atual não deve ser tratada como problema.
+        // Ex.: usuário bateu entrada e ainda não bateu saída.
+        val jornadaEmAndamentoHoje = isHoje && pontos.size % 2 != 0
+
+        if (jornadaEmAndamentoHoje) {
+            // Regra de produto:
+            // quantidade ímpar no dia atual significa jornada em andamento.
+            // Não gera BLOQUEANTE, PENDENTE_JUSTIFICATIVA, ALERTA nem INFO.
+            return null
+        }
+
+        // Regra de produto:
+        // - Jornada planejada >= 8h: usa intervalo mínimo configurado na versão.
+        // - Jornada planejada < 8h: usa pausa mínima de 15min, desde que nenhum turno passe de 6h.
+        //
+        // A regra de turno máximo continua separada logo abaixo.
+        val intervaloMinimoAplicavelMinutos =
+            if (resumo.cargaHorariaEfetivaMinutos >= 480) {
+                intervaloMinimoDiaMinutos
+            } else {
+                15
+            }
+
         // 1. Bloqueantes (Somente dias passados)
         if (!isHoje && pontos.isNotEmpty()) {
             // Entrada sem saída ou quantidade ímpar em dia anterior
@@ -64,11 +87,11 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
             // Intervalo menor que o mínimo
             resumo.intervalos.filter { it.temPausaAntes }.forEach { intervalo ->
                 val pausaReal = intervalo.pausaAntesMinutosReal ?: 0
-                if (pausaReal < intervaloMinimoDiaMinutos) {
+                if (pausaReal < intervaloMinimoAplicavelMinutos) {
                     inconsistencias.add(
                         InconsistenciaDetectada(
                             Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE,
-                            detalhes = "Realizado: ${pausaReal}min | Mínimo: ${intervaloMinimoDiaMinutos}min"
+                            detalhes = "Realizado: ${pausaReal}min | Mínimo: ${intervaloMinimoAplicavelMinutos}min"
                         )
                     )
                 }
@@ -120,12 +143,17 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
             inconsistencias.add(InconsistenciaDetectada(Inconsistencia.TRABALHO_EM_DIA_ESPECIAL))
         }
 
-        if (resumo.saldoDiaMinutos < 0) {
+        if (!jornadaEmAndamentoHoje && resumo.saldoDiaMinutos < 0) {
             inconsistencias.add(InconsistenciaDetectada(Inconsistencia.SALDO_NEGATIVO))
         }
 
-        if (temJornadaPlanejada && resumo.horasTrabalhadasMinutos < 480 && resumo.horasTrabalhadasMinutos > 0) {
-            // Jornada menor que 8h (Informativo, não é problema)
+        if (
+            !jornadaEmAndamentoHoje &&
+            temJornadaPlanejada &&
+            resumo.cargaHorariaEfetivaMinutos in 1 until 480
+        ) {
+            // Jornada planejada menor que 8h é apenas informativa.
+            // Não representa inconsistência bloqueante nem pendente.
             inconsistencias.add(InconsistenciaDetectada(Inconsistencia.JORNADA_REDUZIDA))
         }
 

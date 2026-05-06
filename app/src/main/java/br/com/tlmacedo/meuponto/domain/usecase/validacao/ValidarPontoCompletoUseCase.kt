@@ -74,7 +74,7 @@ class ValidarPontoCompletoUseCase @Inject constructor(
             val resultadoJornada = validarJornada(
                 pontos = todosPontos,
                 jornadaMaximaMinutos = versaoJornada.jornadaMaximaDiariaMinutos.toLong(),
-                intervaloMinimoMinutos = horarioEsperado?.intervaloMinimoMinutos?.toLong() ?: 60L
+                intervaloMinimoMinutos = versaoJornada.intervaloMinimoAlmocoMinutos.toLong()
             )
             converterResultadoJornada(resultadoJornada)?.let { todasInconsistencias.add(it) }
         }
@@ -113,7 +113,7 @@ class ValidarPontoCompletoUseCase @Inject constructor(
             val resultadoJornada = validarJornada(
                 pontos = pontos,
                 jornadaMaximaMinutos = versaoJornada.jornadaMaximaDiariaMinutos.toLong(),
-                intervaloMinimoMinutos = horarioEsperado?.intervaloMinimoMinutos?.toLong() ?: 60L
+                intervaloMinimoMinutos = versaoJornada.intervaloMinimoAlmocoMinutos.toLong()
             )
             converterResultadoJornada(resultadoJornada)?.let { todasInconsistencias.add(it) }
         }

@@ -50,6 +50,10 @@ data class HorarioDiaSemanaEntity(
     val saidaIntervaloIdeal: LocalTime? = null,
     val voltaIntervaloIdeal: LocalTime? = null,
     val saidaIdeal: LocalTime? = null,
+
+    // LEGADO - colunas mantidas temporariamente para compatibilidade Room.
+    // A fonte de verdade funcional é VersaoJornadaEntity.
+    // Remoção física fica para a Fase 1.3B com migration dedicada.
     val intervaloMinimoMinutos: Int = 60,
     val toleranciaIntervaloMaisMinutos: Int = 0,
     val criadoEm: LocalDateTime = LocalDateTime.now(),

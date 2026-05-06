@@ -112,18 +112,20 @@ class ValidarHorarioPontoUseCase @Inject constructor() {
         val duracaoIntervalo =
             Duration.between(saidaIntervalo.dataHora, voltaIntervalo.dataHora).toMinutes()
 
-        if (duracaoIntervalo < horario.intervaloMinimoMinutos) {
+        val intervaloMinimoEfetivoMinutos = horario.intervaloMinimoMinutos
+        val toleranciaIntervaloEfetivaMinutos = horario.toleranciaIntervaloMaisMinutos
+        if (duracaoIntervalo < intervaloMinimoEfetivoMinutos) {
             inconsistencias.add(
                 InconsistenciaDetectada(
                     inconsistencia = Inconsistencia.INTERVALO_ALMOCO_INSUFICIENTE,
-                    detalhes = "Intervalo de $duracaoIntervalo min, mínimo: ${horario.intervaloMinimoMinutos} min"
+                    detalhes = "Intervalo de $duracaoIntervalo min, mínimo: ${intervaloMinimoEfetivoMinutos} min"
                 )
             )
         }
 
-        val toleranciaMais = horario.toleranciaIntervaloMaisMinutos
+        val toleranciaMais = toleranciaIntervaloEfetivaMinutos
         if (toleranciaMais > 0) {
-            val limiteMaximo = horario.intervaloMinimoMinutos + toleranciaMais
+            val limiteMaximo = intervaloMinimoEfetivoMinutos + toleranciaMais
             if (duracaoIntervalo > limiteMaximo) {
                 inconsistencias.add(
                     InconsistenciaDetectada(

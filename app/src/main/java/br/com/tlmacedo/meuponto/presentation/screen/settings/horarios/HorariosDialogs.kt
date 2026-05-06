@@ -58,7 +58,6 @@ fun EditarHorarioDialog(
     mostrarTimePicker: Boolean,
     campoTimePicker: CampoHorario?,
     onAlterarCargaHoraria: (Int) -> Unit,
-    onAlterarIntervaloMinimo: (Int) -> Unit,
     onAbrirTimePicker: (CampoHorario) -> Unit,
     onSelecionarHorario: (LocalTime?) -> Unit,
     onFecharTimePicker: () -> Unit,
@@ -131,11 +130,10 @@ fun EditarHorarioDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Intervalo mínimo
-                DuracaoSelector(
-                    valorMinutos = horario.intervaloMinimoMinutos,
-                    onValueChange = onAlterarIntervaloMinimo,
-                    label = "Intervalo Mínimo"
+                Text(
+                    text = "Intervalo mínimo e tolerância são definidos na versão da jornada.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))

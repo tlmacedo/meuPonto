@@ -49,7 +49,6 @@ class AplicarToleranciaIntervaloUseCase @Inject constructor(
             ?: 60
 
         val toleranciaMinutos = versaoJornada?.toleranciaIntervaloMaisMinutos
-            ?: configDia?.toleranciaIntervaloMaisMinutos
             ?: 0
 
         val saidaIntervaloIdeal = configDia?.saidaIntervaloIdeal
@@ -101,7 +100,6 @@ class AplicarToleranciaIntervaloUseCase @Inject constructor(
             ?: 60
 
         val toleranciaMinutos = versaoJornada?.toleranciaIntervaloMaisMinutos
-            ?: configDia?.toleranciaIntervaloMaisMinutos
             ?: 0
         val saidaIntervaloIdeal = configDia?.saidaIntervaloIdeal
 

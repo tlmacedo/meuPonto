@@ -79,7 +79,7 @@ data class HorariosUiState(
     val avisoIntervaloMinimo: String?
         get() {
             val h = horarioEmEdicao ?: return null
-            val min = h.intervaloMinimoMinutos
+            val min = versaoJornada?.intervaloMinimoAlmocoMinutos ?: 60
 
             val intervaloReal = if (h.saidaIntervaloIdeal != null && h.voltaIntervaloIdeal != null)
                 Duration.between(h.saidaIntervaloIdeal, h.voltaIntervaloIdeal).toMinutes().toInt()
@@ -116,6 +116,8 @@ sealed interface HorariosAction {
     data class SelecionarDia(val horario: HorarioDiaSemana) : HorariosAction
     data class ToggleAtivo(val diaSemana: DiaSemana) : HorariosAction
     data class AlterarCargaHoraria(val minutos: Int) : HorariosAction
+    // LEGADO: intervalo mínimo/tolerância de intervalo agora são editados na VersaoJornada.
+    // Estas ações ficam temporariamente para compatibilidade até a limpeza final da Fase 1.3B.
     data class AlterarIntervaloMinimo(val minutos: Int) : HorariosAction
     data class AlterarToleranciaIntervalo(val minutos: Int) : HorariosAction
     data class AbrirTimePicker(val campo: CampoHorario) : HorariosAction
