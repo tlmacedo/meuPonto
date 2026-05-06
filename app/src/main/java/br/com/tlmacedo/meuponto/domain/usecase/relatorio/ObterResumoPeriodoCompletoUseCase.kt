@@ -213,13 +213,9 @@ class ObterResumoPeriodoCompletoUseCase @Inject constructor(
             jornadaDoDiaMinutos = jornadaDoDia,
             acrescimoDiasPontesMinutos = versao.acrescimoMinutosDiasPontes,
 
-            intervaloMinimoMinutos =
-                horarioDia?.intervaloMinimoMinutos
-                    ?: versao.intervaloMinimoAlmocoMinutos,
+            intervaloMinimoMinutos = versao.intervaloMinimoAlmocoMinutos,
 
-            toleranciaVoltaIntervaloMinutos =
-                horarioDia?.toleranciaIntervaloMaisMinutos
-                    ?: versao.toleranciaIntervaloMaisMinutos,
+            toleranciaVoltaIntervaloMinutos = versao.toleranciaIntervaloMaisMinutos,
 
             turnoMaximoMinutos = versao.turnoMaximoMinutos,
             jornadaMaximaDiariaMinutos = versao.jornadaMaximaDiariaMinutos,

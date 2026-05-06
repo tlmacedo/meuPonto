@@ -115,22 +115,16 @@ class ObterContextoJornadaDiaUseCase @Inject constructor(
                     jornadaDoDiaMinutos = jornadaDoDia,
                     acrescimoDiasPontesMinutos = versao.acrescimoMinutosDiasPontes,
 
-                    // HorarioDiaSemana tem defaults não-nulos (intervaloMinimo=60, tolerancia=0).
-                    // O Elvis simples nunca ativa porque os campos nunca são null.
-                    // Verificamos se o valor está acima do default antes de usá-lo,
-                    // garantindo que VersaoJornada seja a fonte de verdade quando HorarioDiaSemana
-                    // está no padrão. Em 1.3 esses campos serão removidos de HorarioDiaSemana.
-                    intervaloMinimoMinutos =
-                        if (horarioDia != null && horarioDia.intervaloMinimoMinutos > 0)
-                            horarioDia.intervaloMinimoMinutos
-                        else
-                            versao.intervaloMinimoAlmocoMinutos,
+                    // Fonte de verdade das regras globais do dia.
+                    //
+                    // Importante:
+                    // HorarioDiaSemana ainda possui campos duplicados de intervalo por legado,
+                    // mas esses campos têm defaults não-nulos e podem mascarar a configuração
+                    // real definida na versão da jornada. Até a Fase 1.3 remover essa duplicidade,
+                    // a VersaoJornada governa intervalo mínimo e tolerância de retorno.
+                    intervaloMinimoMinutos = versao.intervaloMinimoAlmocoMinutos,
 
-                    toleranciaVoltaIntervaloMinutos =
-                        if (horarioDia != null && horarioDia.toleranciaIntervaloMaisMinutos > 0)
-                            horarioDia.toleranciaIntervaloMaisMinutos
-                        else
-                            versao.toleranciaIntervaloMaisMinutos,
+                    toleranciaVoltaIntervaloMinutos = versao.toleranciaIntervaloMaisMinutos,
 
                     turnoMaximoMinutos = versao.turnoMaximoMinutos,
                     jornadaMaximaDiariaMinutos = versao.jornadaMaximaDiariaMinutos,

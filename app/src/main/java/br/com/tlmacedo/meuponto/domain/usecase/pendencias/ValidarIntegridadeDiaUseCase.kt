@@ -43,6 +43,14 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
         val pontos = resumo.pontos
         val isHoje = resumo.isHoje
 
+        // Regras vigentes na data, vindas da versão de jornada.
+        // Fallbacks preservam compatibilidade caso o contexto não seja encontrado.
+        val contextoJornada = resumo.contextoJornadaDia
+        val intervaloMinimoDiaMinutos = resumo.resumoDia.intervaloPrevistoMinutos
+        val turnoMaximoMinutos = contextoJornada?.turnoMaximoMinutos ?: 360
+        val jornadaMaximaDiariaMinutos = contextoJornada?.jornadaMaximaDiariaMinutos ?: 600
+        val intervaloMinimoInterjornadaMinutos = contextoJornada?.intervaloMinimoInterjornadaMinutos ?: 660
+
         // 1. Bloqueantes (Somente dias passados)
         if (!isHoje && pontos.isNotEmpty()) {
             // Entrada sem saída ou quantidade ímpar em dia anterior
@@ -56,11 +64,11 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
             // Intervalo menor que o mínimo
             resumo.intervalos.filter { it.temPausaAntes }.forEach { intervalo ->
                 val pausaReal = intervalo.pausaAntesMinutosReal ?: 0
-                if (pausaReal < resumo.resumoDia.intervaloPrevistoMinutos) {
+                if (pausaReal < intervaloMinimoDiaMinutos) {
                     inconsistencias.add(
                         InconsistenciaDetectada(
                             Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE,
-                            detalhes = "Realizado: ${pausaReal}min | Mínimo: ${resumo.resumoDia.intervaloPrevistoMinutos}min"
+                            detalhes = "Realizado: ${pausaReal}min | Mínimo: ${intervaloMinimoDiaMinutos}min"
                         )
                     )
                 }
@@ -68,22 +76,22 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
 
             // Turno maior que 6h
             resumo.intervalos.forEach { intervalo ->
-                if (intervalo.duracaoTurnoMinutos > 360) {
+                if (intervalo.duracaoTurnoMinutos > turnoMaximoMinutos) {
                     inconsistencias.add(
                         InconsistenciaDetectada(
                             Inconsistencia.TURNO_EXCEDIDO_6H,
-                            detalhes = "Turno de ${intervalo.duracaoTurnoMinutos / 60}h ${intervalo.duracaoTurnoMinutos % 60}min"
+                            detalhes = "Turno de ${intervalo.duracaoTurnoMinutos / 60}h ${intervalo.duracaoTurnoMinutos % 60}min | Máximo: ${turnoMaximoMinutos / 60}h ${turnoMaximoMinutos % 60}min"
                         )
                     )
                 }
             }
 
             // Jornada acima de 10h
-            if (resumo.horasTrabalhadasMinutos > 600) {
+            if (resumo.horasTrabalhadasMinutos > jornadaMaximaDiariaMinutos) {
                 inconsistencias.add(
                     InconsistenciaDetectada(
                         Inconsistencia.JORNADA_EXCEDIDA_10H,
-                        detalhes = "Total: ${resumo.horasTrabalhadasMinutos / 60}h ${resumo.horasTrabalhadasMinutos % 60}min"
+                        detalhes = "Total: ${resumo.horasTrabalhadasMinutos / 60}h ${resumo.horasTrabalhadasMinutos % 60}min | Máximo: ${jornadaMaximaDiariaMinutos / 60}h ${jornadaMaximaDiariaMinutos % 60}min"
                     )
                 )
             }
@@ -95,11 +103,11 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
                 val ultimoPontoAnterior = pontosAnteriores.sortedBy { it.dataHora }.lastOrNull()
                 if (ultimoPontoAnterior != null) {
                     val descansoMinutos = Duration.between(ultimoPontoAnterior.dataHora, primeiroPontoDia.dataHora).toMinutes()
-                    if (descansoMinutos < 660) { // 11h = 660min
+                    if (descansoMinutos < intervaloMinimoInterjornadaMinutos) {
                         inconsistencias.add(
                             InconsistenciaDetectada(
                                 Inconsistencia.DESCANSO_INTERJORNADA_INSUFICIENTE,
-                                detalhes = "Intervalo de ${descansoMinutos / 60}h ${descansoMinutos % 60}min entre dias"
+                                detalhes = "Intervalo de ${descansoMinutos / 60}h ${descansoMinutos % 60}min entre dias | Mínimo: ${intervaloMinimoInterjornadaMinutos / 60}h ${intervaloMinimoInterjornadaMinutos % 60}min"
                             )
                         )
                     }

@@ -42,12 +42,14 @@ class AplicarToleranciaIntervaloUseCase @Inject constructor(
             horarioDiaSemanaRepository.buscarPorVersaoEDia(it.id, diaSemana)
         } ?: horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
 
-        val intervaloMinimoMinutos = configDia?.intervaloMinimoMinutos
-            ?: versaoJornada?.intervaloMinimoInterjornadaMinutos?.let { 60 }
+        // A versão da jornada é a fonte de verdade para regra global de intervalo.
+        // HorarioDiaSemana mantém campos legados apenas até a limpeza da Fase 1.3.
+        val intervaloMinimoMinutos = versaoJornada?.intervaloMinimoAlmocoMinutos
+            ?: configDia?.intervaloMinimoMinutos
             ?: 60
 
-        val toleranciaMinutos = configDia?.toleranciaIntervaloMaisMinutos
-            ?: versaoJornada?.toleranciaIntervaloMaisMinutos
+        val toleranciaMinutos = versaoJornada?.toleranciaIntervaloMaisMinutos
+            ?: configDia?.toleranciaIntervaloMaisMinutos
             ?: 0
 
         val saidaIntervaloIdeal = configDia?.saidaIntervaloIdeal
@@ -93,9 +95,14 @@ class AplicarToleranciaIntervaloUseCase @Inject constructor(
             horarioDiaSemanaRepository.buscarPorVersaoEDia(it.id, diaSemana)
         } ?: horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
 
-        val intervaloMinimoMinutos = configDia?.intervaloMinimoMinutos ?: 60
-        val toleranciaMinutos = configDia?.toleranciaIntervaloMaisMinutos
-            ?: versaoJornada?.toleranciaIntervaloMaisMinutos ?: 0
+        // Mantém o cálculo detalhado alinhado ao cálculo principal.
+        val intervaloMinimoMinutos = versaoJornada?.intervaloMinimoAlmocoMinutos
+            ?: configDia?.intervaloMinimoMinutos
+            ?: 60
+
+        val toleranciaMinutos = versaoJornada?.toleranciaIntervaloMaisMinutos
+            ?: configDia?.toleranciaIntervaloMaisMinutos
+            ?: 0
         val saidaIntervaloIdeal = configDia?.saidaIntervaloIdeal
 
         val limiteMaximoMinutos = intervaloMinimoMinutos + toleranciaMinutos
