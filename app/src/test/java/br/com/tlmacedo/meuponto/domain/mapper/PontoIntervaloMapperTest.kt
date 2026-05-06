@@ -1,0 +1,250 @@
+package br.com.tlmacedo.meuponto.domain.mapper
+
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.TipoPausa
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/**
+ * Testes unitários de PontoIntervaloMapper.toIntervalosPonto().
+ *
+ * Cobre: pareamento de turnos, cálculo de pausas, aplicação de tolerância
+ * (incluindo regressão do bug de mascaramento de tolerância por default=0
+ * em HorarioDiaSemana — corrigido em 1.1).
+ */
+class PontoIntervaloMapperTest {
+
+    private val DATA = LocalDate.of(2026, 5, 5)
+
+    private fun ponto(hora: String): Ponto {
+        val horaParsed = LocalTime.parse(hora)
+        return Ponto(
+            empregoId = 1L,
+            dataHora = LocalDateTime.of(DATA, horaParsed),
+            horaConsiderada = horaParsed
+        )
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 1. Pareamento básico de turnos
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `lista vazia retorna lista vazia`() {
+        val resultado = emptyList<Ponto>().toIntervalosPonto()
+        assertTrue(resultado.isEmpty())
+    }
+
+    @Test
+    fun `um ponto gera turno aberto`() {
+        val resultado = listOf(ponto("08:00")).toIntervalosPonto()
+
+        assertEquals(1, resultado.size)
+        assertTrue(resultado[0].aberto)
+        assertNull(resultado[0].saida)
+    }
+
+    @Test
+    fun `dois pontos geram um turno fechado`() {
+        val resultado = listOf(ponto("08:00"), ponto("17:00")).toIntervalosPonto()
+
+        assertEquals(1, resultado.size)
+        assertFalse(resultado[0].aberto)
+        assertEquals(540, resultado[0].duracaoTurnoMinutos)
+    }
+
+    @Test
+    fun `quatro pontos geram dois turnos sem pausa de almoco classificada`() {
+        val resultado = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:00"), ponto("17:00")
+        ).toIntervalosPonto(intervaloMinimoMinutos = 60)
+
+        assertEquals(2, resultado.size)
+        // Turno 1: 08:00–12:00 = 240 min
+        assertEquals(240, resultado[0].duracaoTurnoMinutos)
+        // Turno 2: 13:00–17:00 = 240 min
+        assertEquals(240, resultado[1].duracaoTurnoMinutos)
+        // Pausa entre turnos: 60 min (exatamente o mínimo)
+        assertEquals(60, resultado[1].pausaAntesMinutosReal)
+        assertEquals(TipoPausa.ALMOCO, resultado[1].tipoPausa)
+    }
+
+    @Test
+    fun `seis pontos geram tres turnos independentes`() {
+        val resultado = listOf(
+            ponto("08:00"), ponto("10:00"),
+            ponto("10:30"), ponto("12:00"),
+            ponto("13:00"), ponto("18:00")
+        ).toIntervalosPonto(intervaloMinimoMinutos = 60)
+
+        assertEquals(3, resultado.size)
+        assertEquals(120, resultado[0].duracaoTurnoMinutos) // 08:00–10:00
+        assertEquals(90, resultado[1].duracaoTurnoMinutos)  // 10:30–12:00
+        assertEquals(300, resultado[2].duracaoTurnoMinutos) // 13:00–18:00
+        assertEquals(510, resultado.sumOf { it.duracaoTurnoMinutos })
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2. Tolerância de retorno de intervalo
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `intervalo exatamente no minimo nao recebe tolerancia`() {
+        // Intervalo = 60 min (= mínimo). Elegibilidade requer > mínimo.
+        val resultado = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:00"), ponto("17:00")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10
+        )
+
+        assertFalse(resultado[1].toleranciaAplicada)
+        assertEquals(60, resultado[1].pausaAntesMinutosReal)
+        assertEquals(60, resultado[1].pausaAntesMinutosConsiderada)
+    }
+
+    @Test
+    fun `intervalo dentro da janela de tolerancia deve ser corrigido para minimo`() {
+        // Intervalo real = 65 min (mínimo=60, tolerância=10). Deve ser considerado como 60.
+        val resultado = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:05"), ponto("17:00")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10
+        )
+
+        assertTrue(
+            "Tolerância deve ser aplicada para retorno 5 min acima do mínimo",
+            resultado[1].toleranciaAplicada
+        )
+        assertEquals(65, resultado[1].pausaAntesMinutosReal)
+        assertEquals(60, resultado[1].pausaAntesMinutosConsiderada)
+    }
+
+    @Test
+    fun `intervalo acima da janela de tolerancia nao deve ser corrigido`() {
+        // Intervalo real = 75 min (mínimo=60, tolerância=10). Fora da janela.
+        val resultado = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:15"), ponto("17:00")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10
+        )
+
+        assertFalse(resultado[1].toleranciaAplicada)
+        assertEquals(75, resultado[1].pausaAntesMinutosReal)
+        assertEquals(75, resultado[1].pausaAntesMinutosConsiderada)
+    }
+
+    @Test
+    fun `sem tolerancia configurada nenhum intervalo deve ser corrigido`() {
+        // Tolerância = 0 → nenhum intervalo é elegível
+        val resultado = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:05"), ponto("17:00")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 0
+        )
+
+        assertFalse(resultado[1].toleranciaAplicada)
+    }
+
+    @Test
+    fun `tolerancia aplicada impacta duracaoTurnoMinutos do turno seguinte`() {
+        // Sem tolerância: turno 2 = 13:05–17:00 = 235 min
+        // Com tolerância: entrada considerada = 12:00 + 60min = 13:00 → turno 2 = 240 min
+        val semTolerancia = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:05"), ponto("17:00")
+        ).toIntervalosPonto(intervaloMinimoMinutos = 60, toleranciaVoltaIntervaloMinutos = 0)
+
+        val comTolerancia = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:05"), ponto("17:00")
+        ).toIntervalosPonto(intervaloMinimoMinutos = 60, toleranciaVoltaIntervaloMinutos = 10)
+
+        assertEquals(235, semTolerancia[1].duracaoTurnoMinutos)
+        assertEquals(240, comTolerancia[1].duracaoTurnoMinutos)
+    }
+
+    @Test
+    fun `apenas um intervalo recebe tolerancia por dia mesmo com dois elegiveis`() {
+        // Dois intervalos elegíveis: 62 min e 63 min. Apenas um deve receber.
+        val resultado = listOf(
+            ponto("07:00"), ponto("10:00"),
+            ponto("11:02"), ponto("13:00"),
+            ponto("14:03"), ponto("18:00")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10
+        )
+
+        val comTolerancia = resultado.count { it.toleranciaAplicada }
+        assertEquals("Apenas um turno pode receber tolerância por dia", 1, comTolerancia)
+    }
+
+    @Test
+    fun `tolerancia seleciona intervalo cuja saida esta mais proxima da saida ideal`() {
+        // saidaIntervaloIdeal = 12:00
+        // Pausa 1: saída anterior = 10:00 → distância = 120 min da ideal
+        // Pausa 2: saída anterior = 12:00 → distância = 0 min da ideal (ganha)
+        val resultado = listOf(
+            ponto("07:00"), ponto("10:00"),
+            ponto("11:02"), ponto("12:00"), // saída do turno 2 = 12:00 (ideal)
+            ponto("13:03"), ponto("18:00")  // pausa 63 min — elegível
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
+
+        // Turno 3 (índice 2) deve receber tolerância (saída do turno 2 = 12:00)
+        assertFalse("Turno 2 não deve receber tolerância", resultado[1].toleranciaAplicada)
+        assertTrue("Turno 3 deve receber tolerância", resultado[2].toleranciaAplicada)
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 3. Tipos de pausa
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `pausa de ate 30 min classificada como CAFE`() {
+        val resultado = listOf(
+            ponto("08:00"), ponto("10:00"),
+            ponto("10:20"), ponto("17:00")
+        ).toIntervalosPonto(intervaloMinimoMinutos = 60)
+
+        assertEquals(TipoPausa.CAFE, resultado[1].tipoPausa)
+    }
+
+    @Test
+    fun `pausa maior que minimo classificada como ALMOCO`() {
+        val resultado = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:10"), ponto("17:00")
+        ).toIntervalosPonto(intervaloMinimoMinutos = 60)
+
+        assertEquals(TipoPausa.ALMOCO, resultado[1].tipoPausa)
+    }
+
+    @Test
+    fun `pausa entre 31 e 59 min classificada como SAIDA_RAPIDA`() {
+        val resultado = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("12:45"), ponto("17:00")
+        ).toIntervalosPonto(intervaloMinimoMinutos = 60)
+
+        assertEquals(TipoPausa.SAIDA_RAPIDA, resultado[1].tipoPausa)
+    }
+}

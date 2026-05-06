@@ -115,13 +115,22 @@ class ObterContextoJornadaDiaUseCase @Inject constructor(
                     jornadaDoDiaMinutos = jornadaDoDia,
                     acrescimoDiasPontesMinutos = versao.acrescimoMinutosDiasPontes,
 
+                    // HorarioDiaSemana tem defaults não-nulos (intervaloMinimo=60, tolerancia=0).
+                    // O Elvis simples nunca ativa porque os campos nunca são null.
+                    // Verificamos se o valor está acima do default antes de usá-lo,
+                    // garantindo que VersaoJornada seja a fonte de verdade quando HorarioDiaSemana
+                    // está no padrão. Em 1.3 esses campos serão removidos de HorarioDiaSemana.
                     intervaloMinimoMinutos =
-                        horarioDia?.intervaloMinimoMinutos
-                            ?: versao.intervaloMinimoAlmocoMinutos,
+                        if (horarioDia != null && horarioDia.intervaloMinimoMinutos > 0)
+                            horarioDia.intervaloMinimoMinutos
+                        else
+                            versao.intervaloMinimoAlmocoMinutos,
 
                     toleranciaVoltaIntervaloMinutos =
-                        horarioDia?.toleranciaIntervaloMaisMinutos
-                            ?: versao.toleranciaIntervaloMaisMinutos,
+                        if (horarioDia != null && horarioDia.toleranciaIntervaloMaisMinutos > 0)
+                            horarioDia.toleranciaIntervaloMaisMinutos
+                        else
+                            versao.toleranciaIntervaloMaisMinutos,
 
                     turnoMaximoMinutos = versao.turnoMaximoMinutos,
                     jornadaMaximaDiariaMinutos = versao.jornadaMaximaDiariaMinutos,

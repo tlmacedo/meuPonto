@@ -3,21 +3,16 @@ package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
-import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
-import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoFechamento
-import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
-import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
-import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.Duration
@@ -41,8 +36,6 @@ class CalcularBancoHorasUseCase @Inject constructor(
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val ausenciaRepository: AusenciaRepository,
     private val feriadoRepository: FeriadoRepository,
-    private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
-    private val versaoJornadaRepository: VersaoJornadaRepository,
     private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase
 ) {
 
@@ -67,12 +60,6 @@ class CalcularBancoHorasUseCase @Inject constructor(
         val positivo: Boolean get() = !saldoTotal.isNegative && !saldoTotal.isZero
         val negativo: Boolean get() = saldoTotal.isNegative
     }
-
-    /** Cache interno para evitar múltiplas consultas ao banco durante o loop de cálculo */
-    private data class VersaoCache(
-        val versao: VersaoJornada,
-        val horariosPorDia: Map<DiaSemana, HorarioDiaSemana>
-    )
 
     /**
      * Observa o saldo do banco de horas de forma reativa.
@@ -154,14 +141,12 @@ class CalcularBancoHorasUseCase @Inject constructor(
         dataInicio: LocalDate,
         dataFim: LocalDate
     ): ResultadoBancoHoras {
-        val pontos = pontoRepository.buscarPorEmpregoEPeriodo(empregoId, dataInicio, dataFim)
         val ajustes = ajusteSaldoRepository.buscarPorPeriodo(empregoId, dataInicio, dataFim)
         val ausencias = ausenciaRepository.buscarPorPeriodo(empregoId, dataInicio, dataFim)
         val feriados = feriadoRepository.buscarPorPeriodo(dataInicio, dataFim)
 
         return calcularBancoHorasParaPeriodo(
             empregoId,
-            pontos,
             ajustes,
             ausencias,
             feriados,
@@ -204,7 +189,6 @@ class CalcularBancoHorasUseCase @Inject constructor(
 
         val resultadoInterno = calcularBancoHorasInterno(
             empregoId,
-            pontos,
             ajustes,
             ausencias,
             feriados,
@@ -226,7 +210,6 @@ class CalcularBancoHorasUseCase @Inject constructor(
 
     private suspend fun calcularBancoHorasParaPeriodo(
         empregoId: Long,
-        pontos: List<Ponto>,
         ajustes: List<AjusteSaldo>,
         ausencias: List<Ausencia>,
         feriados: List<Feriado>,
@@ -235,7 +218,6 @@ class CalcularBancoHorasUseCase @Inject constructor(
     ): ResultadoBancoHoras {
         return calcularBancoHorasInterno(
             empregoId,
-            pontos,
             ajustes,
             ausencias,
             feriados,
@@ -247,19 +229,15 @@ class CalcularBancoHorasUseCase @Inject constructor(
 
     private suspend fun calcularBancoHorasInterno(
         empregoId: Long,
-        pontos: List<Ponto>,
         ajustes: List<AjusteSaldo>,
         ausencias: List<Ausencia>,
         feriados: List<Feriado>,
         dataInicio: LocalDate,
         dataFim: LocalDate
     ): ResultadoBancoHoras {
-        val pontosNoPeriodo = pontos.filter { it.data in dataInicio..dataFim }
         val ajustesNoPeriodo = ajustes.filter { it.data in dataInicio..dataFim }
         val ausenciasNoPeriodo =
             ausencias.filter { it.ativo && it.dataInicio <= dataFim && it.dataFim >= dataInicio }
-
-        val pontosPorDia = pontosNoPeriodo.groupBy { it.data }
 
         val feriadosPorData = mutableMapOf<LocalDate, Feriado>()
         val anosNoPeriodo = (dataInicio.year..dataFim.year).toList()
@@ -280,9 +258,6 @@ class CalcularBancoHorasUseCase @Inject constructor(
             }
         }
 
-        val versaoCache = mutableMapOf<Long, VersaoCache>()
-        val horarioSemVersaoCache = mutableMapOf<DiaSemana, HorarioDiaSemana?>()
-
         var saldoTotal = Duration.ZERO
         var trabalhadoTotal = Duration.ZERO
         var esperadoTotal = Duration.ZERO
@@ -293,39 +268,19 @@ class CalcularBancoHorasUseCase @Inject constructor(
 
         var dataAtual = dataInicio
         while (dataAtual <= dataFim) {
-            val pontosNoDia = pontosPorDia[dataAtual] ?: emptyList()
             val ausenciasDoDia = ausenciasPorData[dataAtual] ?: emptyList()
             val feriadoDoDia = feriadosPorData[dataAtual]
-
-            val diaSemana = DiaSemana.fromJavaDayOfWeek(dataAtual.dayOfWeek)
-            val versaoJornada = versaoJornadaRepository.buscarPorEmpregoEData(empregoId, dataAtual)
-
-            val horarioDia = if (versaoJornada != null) {
-                val cached = versaoCache[versaoJornada.id] ?: run {
-                    val horarios =
-                        horarioDiaSemanaRepository.buscarPorVersaoJornada(versaoJornada.id)
-                            .associateBy { it.diaSemana }
-                    VersaoCache(versaoJornada, horarios).also { versaoCache[versaoJornada.id] = it }
-                }
-                cached.horariosPorDia[diaSemana]
-            } else {
-                horarioSemVersaoCache.getOrPut(diaSemana) {
-                    horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
-                }
-            }
-
-            val cargaBasePadrao = versaoJornada?.cargaHorariaDiariaMinutos ?: 480
-            val acrescimoPontes = versaoJornada?.acrescimoMinutosDiasPontes ?: 0
-            val toleranciaGlobal = versaoJornada?.toleranciaIntervaloMaisMinutos ?: 0
 
             val resumoCompleto = obterResumoDiaCompletoUseCase(
                 empregoId = empregoId,
                 data = dataAtual
             )
 
-            // Falta injustificada não gera pontos, mas debita a jornada completa do banco
+            // Ausências que debitam integralmente (falta injustificada, compensação de banco)
+            // não geram pontos, mas devem ser contabilizadas no banco mesmo sem registro.
             val deveContabilizarSaldo = resumoCompleto.resumoDia.temRegistro
                 || resumoCompleto.isFaltaInjustificada
+                || resumoCompleto.resumoDia.isDiminuirBanco
 
             if (deveContabilizarSaldo) {
                 if (resumoCompleto.jornadaCompleta) diasTrabalhados++

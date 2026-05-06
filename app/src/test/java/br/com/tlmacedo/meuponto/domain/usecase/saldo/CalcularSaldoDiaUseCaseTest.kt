@@ -1,7 +1,9 @@
 package br.com.tlmacedo.meuponto.domain.usecase.saldo
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,7 +24,11 @@ class CalcularSaldoDiaUseCaseTest {
     @Before
     fun setup() {
         repository = mockk()
-        useCase = CalcularSaldoDiaUseCase(repository)
+        useCase = CalcularSaldoDiaUseCase(
+            pontoRepository = repository,
+            versaoJornadaRepository = mockk(),
+            horarioDiaSemanaRepository = mockk()
+        )
     }
 
     private fun criarPonto(hora: String, horaConsiderada: String? = null): Ponto {

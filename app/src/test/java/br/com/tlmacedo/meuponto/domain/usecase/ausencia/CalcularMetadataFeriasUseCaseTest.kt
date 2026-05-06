@@ -28,7 +28,7 @@ class CalcularMetadataFeriasUseCaseTest {
         val ausencia = Ausencia(
             id = 1,
             empregoId = 1,
-            tipo = TipoAusencia.ATESTADO,
+            tipo = TipoAusencia.Atestado,
             dataInicio = LocalDate.now(),
             dataFim = LocalDate.now()
         )
@@ -46,7 +46,7 @@ class CalcularMetadataFeriasUseCaseTest {
         val ausencia = Ausencia(
             id = 1,
             empregoId = 1,
-            tipo = TipoAusencia.FERIAS,
+            tipo = TipoAusencia.Ferias,
             dataInicio = LocalDate.of(2024, 1, 10),
             dataFim = LocalDate.of(2024, 1, 19), // 10 dias
             dataInicioPeriodoAquisitivo = inicioPA,
@@ -60,7 +60,7 @@ class CalcularMetadataFeriasUseCaseTest {
         val resultado = useCase(ausencia)
 
         assertEquals(1, resultado?.sequenciaPeriodo)
-        assertEquals(20, resultado?.diasRestantes)
+        assertEquals(20, resultado?.diasRestantesParaMarcar)
     }
 
     @Test
@@ -71,7 +71,7 @@ class CalcularMetadataFeriasUseCaseTest {
         val ferias1 = Ausencia(
             id = 1,
             empregoId = 1,
-            tipo = TipoAusencia.FERIAS,
+            tipo = TipoAusencia.Ferias,
             dataInicio = LocalDate.of(2024, 1, 10),
             dataFim = LocalDate.of(2024, 1, 19), // 10 dias
             dataInicioPeriodoAquisitivo = inicioPA,
@@ -81,7 +81,7 @@ class CalcularMetadataFeriasUseCaseTest {
         val ferias2 = Ausencia(
             id = 2,
             empregoId = 1,
-            tipo = TipoAusencia.FERIAS,
+            tipo = TipoAusencia.Ferias,
             dataInicio = LocalDate.of(2024, 6, 1),
             dataFim = LocalDate.of(2024, 6, 15), // 15 dias
             dataInicioPeriodoAquisitivo = inicioPA,
@@ -95,6 +95,6 @@ class CalcularMetadataFeriasUseCaseTest {
         val resultado = useCase(ferias2)
 
         assertEquals(2, resultado?.sequenciaPeriodo)
-        assertEquals(5, resultado?.diasRestantes)
+        assertEquals(5, resultado?.diasRestantesParaMarcar)
     }
 }

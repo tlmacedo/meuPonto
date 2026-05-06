@@ -859,19 +859,3 @@ internal fun HomeContent(
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-private fun HomeScreenPreview() {
-    val hoje = LocalDate.now()
-    val uiState =
-        HomeUiState(dataSelecionada = hoje, resumoDia = ResumoDia(data = hoje), isLoading = false)
-    MeuPontoTheme {
-        HomeContent(
-            uiState = uiState,
-            onAction = {},
-            onNavigateToFotoVisualizacao = {},
-            verificarDiaEspecialUseCase = null,
-            ausenciaRepository = null
-        )
-    }
-}

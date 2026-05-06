@@ -610,9 +610,9 @@ private fun EditarVersaoForm(
             Spacer(modifier = Modifier.height(8.dp))
 
             SliderComLabel(
-                label = "Tolerância Atraso/Extra (Geral)",
+                label = "Tolerância para hora Extra (Geral)",
                 valor = uiState.toleranciaIntervaloMaisMinutos,
-                range = 0f..15f,
+                range = 0f..30f,
                 onValorChange = { onAction(EditarVersaoAction.AlterarToleranciaIntervalo(it.toInt())) },
                 formatar = { uiState.toleranciaIntervaloFormatada }
             )
