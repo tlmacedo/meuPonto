@@ -1,6 +1,12 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
+import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
+import br.com.tlmacedo.meuponto.domain.model.DiaSemana
+import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataFeriasUseCase
@@ -72,6 +78,62 @@ class ObterResumoDiaCompletoUseCaseTest {
         ausencias = ausencias,
         cargaHorariaBasePadrao = jornada
     )
+
+    private fun contextoJornada(
+        intervaloMinimoMinutos: Int = 60,
+        toleranciaVoltaIntervaloMinutos: Int = 10,
+        jornadaMinutos: Int = JORNADA_MINUTOS
+    ): ContextoJornadaDia {
+        val versao = VersaoJornada(
+            id = 1L,
+            empregoId = 1L,
+            dataInicio = DATA.minusDays(30),
+            intervaloMinimoAlmocoMinutos = intervaloMinimoMinutos,
+            toleranciaIntervaloMaisMinutos = toleranciaVoltaIntervaloMinutos,
+            cargaHorariaDiariaMinutos = jornadaMinutos
+        )
+
+        val horarioDiaLegado = HorarioDiaSemana(
+            id = 1L,
+            empregoId = 1L,
+            versaoJornadaId = versao.id,
+            diaSemana = DiaSemana.TERCA,
+            ativo = true,
+            cargaHorariaMinutos = jornadaMinutos,
+            entradaIdeal = LocalTime.of(8, 0),
+            saidaIntervaloIdeal = LocalTime.of(12, 0),
+            voltaIntervaloIdeal = LocalTime.of(13, 0),
+            saidaIdeal = LocalTime.of(17, 0),
+
+            // Campos legados de HorarioDiaSemana.
+            // Eles ficam propositalmente diferentes da versão para garantir
+            // que o cálculo esteja usando ContextoJornadaDia/VersaoJornada
+            // como fonte de verdade.
+            intervaloMinimoMinutos = 15,
+            toleranciaIntervaloMaisMinutos = 0
+        )
+
+        return ContextoJornadaDia(
+            empregoId = 1L,
+            data = DATA,
+            diaSemana = DiaSemana.TERCA,
+            emprego = mockk<Emprego>(relaxed = true),
+            configuracaoEmprego = mockk<ConfiguracaoEmprego>(relaxed = true),
+            versaoJornada = versao,
+            horarioDiaSemana = horarioDiaLegado,
+            jornadaDoDiaMinutos = jornadaMinutos,
+            acrescimoDiasPontesMinutos = 0,
+            intervaloMinimoMinutos = intervaloMinimoMinutos,
+            toleranciaVoltaIntervaloMinutos = toleranciaVoltaIntervaloMinutos,
+            turnoMaximoMinutos = 360,
+            jornadaMaximaDiariaMinutos = 600,
+            intervaloMinimoInterjornadaMinutos = 660,
+            entradaIdeal = LocalTime.of(8, 0),
+            saidaIntervaloIdeal = LocalTime.of(12, 0),
+            voltaIntervaloIdeal = LocalTime.of(13, 0),
+            saidaIdeal = LocalTime.of(17, 0)
+        )
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // 1. Dia normal
@@ -299,4 +361,63 @@ class ObterResumoDiaCompletoUseCaseTest {
             resultado.saldoDiaMinutos == 30
         )
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 8. Tolerância de intervalo via ContextoJornadaDia
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `contexto jornada deve aplicar tolerancia de volta do intervalo no resumo`() {
+        // Pausa real: 12:00 até 13:05 = 65min.
+        // Regra da versão: mínimo 60min + tolerância 10min.
+        // Resultado esperado: considerar 13:00 e recuperar 5min no segundo turno.
+        val pontos = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:05"), ponto("17:00")
+        )
+
+        val resultado = useCase.invokeComDados(
+            data = DATA,
+            pontos = pontos,
+            ausencias = emptyList(),
+            cargaHorariaBasePadrao = JORNADA_MINUTOS,
+            contextoJornadaDia = contextoJornada(
+                intervaloMinimoMinutos = 60,
+                toleranciaVoltaIntervaloMinutos = 10
+            )
+        )
+        // A tolerância é validada pelo efeito no cálculo:
+        // sem descontar os 5min de retorno dentro da tolerância,
+        // as horas trabalhadas seriam 475 e o saldo seria -5.
+        assertEquals(480, resultado.horasTrabalhadasMinutos)
+        assertEquals(0, resultado.saldoDiaMinutos)
+        assertEquals(60, resultado.resumoDia.intervaloPrevistoMinutos)
+        assertEquals(10, resultado.resumoDia.toleranciaIntervaloMinutos)
+    }
+
+    @Test
+    fun `contexto jornada sem tolerancia nao deve corrigir retorno do intervalo`() {
+        val pontos = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:05"), ponto("17:00")
+        )
+
+        val resultado = useCase.invokeComDados(
+            data = DATA,
+            pontos = pontos,
+            ausencias = emptyList(),
+            cargaHorariaBasePadrao = JORNADA_MINUTOS,
+            contextoJornadaDia = contextoJornada(
+                intervaloMinimoMinutos = 60,
+                toleranciaVoltaIntervaloMinutos = 0
+            )
+        )
+        // Sem tolerância configurada, os 5min excedentes continuam reduzindo
+        // o tempo trabalhado e impactam o saldo do dia.
+        assertEquals(475, resultado.horasTrabalhadasMinutos)
+        assertEquals(-5, resultado.saldoDiaMinutos)
+        assertEquals(60, resultado.resumoDia.intervaloPrevistoMinutos)
+        assertEquals(0, resultado.resumoDia.toleranciaIntervaloMinutos)
+    }
+
 }
