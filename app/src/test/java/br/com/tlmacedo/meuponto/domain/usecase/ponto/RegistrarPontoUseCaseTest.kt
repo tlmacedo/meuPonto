@@ -1,0 +1,277 @@
+package br.com.tlmacedo.meuponto.domain.usecase.ponto
+
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/**
+ * Testes de regressão para RegistrarPontoUseCase.
+ *
+ * Fase 1.4:
+ * comentário obrigatório para hora extra precisa ser validado no domínio,
+ * não apenas na HomeViewModel/UI.
+ */
+class RegistrarPontoUseCaseTest {
+
+    private lateinit var pontoRepository: PontoRepository
+    private lateinit var preferenciasRepository: PreferenciasRepository
+    private lateinit var configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository
+    private lateinit var versaoJornadaRepository: VersaoJornadaRepository
+    private lateinit var calcularHoraConsideradaUseCase: CalcularHoraConsideradaUseCase
+
+    private lateinit var useCase: RegistrarPontoUseCase
+
+    private val empregoId = 1L
+    private val data = LocalDate.of(2026, 5, 5)
+
+    @Before
+    fun setup() {
+        pontoRepository = mockk(relaxed = true)
+        preferenciasRepository = mockk(relaxed = true)
+        configuracaoEmpregoRepository = mockk(relaxed = true)
+        versaoJornadaRepository = mockk(relaxed = true)
+        calcularHoraConsideradaUseCase = mockk()
+
+        useCase = RegistrarPontoUseCase(
+            pontoRepository = pontoRepository,
+            preferenciasRepository = preferenciasRepository,
+            configuracaoEmpregoRepository = configuracaoEmpregoRepository,
+            versaoJornadaRepository = versaoJornadaRepository,
+            calcularHoraConsideradaUseCase = calcularHoraConsideradaUseCase
+        )
+
+        coEvery {
+            preferenciasRepository.obterEmpregoAtivoId()
+        } returns empregoId
+
+        coEvery {
+            versaoJornadaRepository.buscarPorEmpregoEData(empregoId, data)
+        } returns versao(jornadaMinutos = 480)
+
+        coEvery {
+            calcularHoraConsideradaUseCase(
+                empregoId = empregoId,
+                dataHora = any(),
+                indicePonto = any()
+            )
+        } answers {
+            val dataHora = arg<LocalDateTime>(1)
+            dataHora.toLocalTime()
+        }
+
+        coEvery {
+            pontoRepository.inserir(any())
+        } returns 99L
+    }
+
+    @Test
+    fun `deve bloquear hora extra acima do limite quando comentario obrigatorio estiver ativo e observacao vazia`() = runTest {
+        configurarComentarioObrigatorio(
+            obrigatorio = true,
+            limiteMinutos = 30
+        )
+
+        coEvery {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        } returns listOf(
+            ponto("08:00"),
+            ponto("12:00"),
+            ponto("13:00")
+        )
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                empregoId = empregoId,
+                dataHora = data.atTime(18, 0),
+                observacao = null
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Validacao)
+        val validacao = resultado as RegistrarPontoUseCase.Resultado.Validacao
+        assertTrue(validacao.erros.first().contains("observação", ignoreCase = true))
+
+        coVerify(exactly = 0) {
+            pontoRepository.inserir(any())
+        }
+    }
+
+    @Test
+    fun `deve permitir hora extra acima do limite quando comentario for informado`() = runTest {
+        configurarComentarioObrigatorio(
+            obrigatorio = true,
+            limiteMinutos = 30
+        )
+
+        coEvery {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        } returns listOf(
+            ponto("08:00"),
+            ponto("12:00"),
+            ponto("13:00")
+        )
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                empregoId = empregoId,
+                dataHora = data.atTime(18, 0),
+                observacao = "Atendimento excepcional ao cliente"
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+        coVerify(exactly = 1) {
+            pontoRepository.inserir(match { it.observacao == "Atendimento excepcional ao cliente" })
+        }
+    }
+
+    @Test
+    fun `deve permitir hora extra abaixo ou igual ao limite sem comentario`() = runTest {
+        configurarComentarioObrigatorio(
+            obrigatorio = true,
+            limiteMinutos = 30
+        )
+
+        coEvery {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        } returns listOf(
+            ponto("08:00"),
+            ponto("12:00"),
+            ponto("13:00")
+        )
+
+        // Total trabalhado: 08-12 = 240min, 13-17:30 = 270min.
+        // Total: 510min. Hora extra: 30min. Como o limite é 30, não bloqueia.
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                empregoId = empregoId,
+                dataHora = data.atTime(17, 30),
+                observacao = null
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+        coVerify(exactly = 1) {
+            pontoRepository.inserir(any())
+        }
+    }
+
+    @Test
+    fun `deve permitir hora extra sem comentario quando regra estiver desativada`() = runTest {
+        configurarComentarioObrigatorio(
+            obrigatorio = false,
+            limiteMinutos = 0
+        )
+
+        coEvery {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        } returns listOf(
+            ponto("08:00"),
+            ponto("12:00"),
+            ponto("13:00")
+        )
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                empregoId = empregoId,
+                dataHora = data.atTime(18, 0),
+                observacao = null
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+    }
+
+    @Test
+    fun `nao deve exigir comentario ao registrar entrada de turno ainda em andamento`() = runTest {
+        configurarComentarioObrigatorio(
+            obrigatorio = true,
+            limiteMinutos = 0
+        )
+
+        coEvery {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        } returns emptyList()
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                empregoId = empregoId,
+                dataHora = data.atTime(8, 0),
+                observacao = null
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+    }
+
+    @Test
+    fun `deve usar emprego ativo quando empregoId nao for informado`() = runTest {
+        configurarComentarioObrigatorio(
+            obrigatorio = false,
+            limiteMinutos = 0
+        )
+
+        coEvery {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        } returns emptyList()
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                dataHora = data.atTime(8, 0)
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+
+        coVerify {
+            preferenciasRepository.obterEmpregoAtivoId()
+        }
+    }
+
+    private fun configurarComentarioObrigatorio(
+        obrigatorio: Boolean,
+        limiteMinutos: Int
+    ) {
+        coEvery {
+            configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
+        } returns ConfiguracaoEmprego(
+            empregoId = empregoId,
+            comentarioHabilitado = true,
+            comentarioObrigatorioHoraExtra = obrigatorio,
+            limiteHoraExtraSemComentario = limiteMinutos
+        )
+    }
+
+    private fun versao(jornadaMinutos: Int): VersaoJornada {
+        return VersaoJornada(
+            id = 1L,
+            empregoId = empregoId,
+            dataInicio = data.minusDays(30),
+            cargaHorariaDiariaMinutos = jornadaMinutos
+        )
+    }
+
+    private fun ponto(hora: String): Ponto {
+        val localTime = LocalTime.parse(hora)
+        return Ponto(
+            empregoId = empregoId,
+            dataHora = data.atTime(localTime),
+            horaConsiderada = localTime
+        )
+    }
+}

@@ -49,9 +49,25 @@ class VerificarDiaEspecialUseCase @Inject constructor(
         // 1. Verificar se é fim de semana
         val isFimDeSemana = data.dayOfWeek in listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
 
-        // 2. Buscar feriados aplicáveis à data
+        // 2. Buscar feriados aplicáveis à data.
+        //
+        // A filtragem geográfica final fica centralizada em Feriado.aplicavelPara().
+        // Regra:
+        // - Nacional/facultativo: aplica para todos.
+        // - Estadual: exige UF compatível.
+        // - Municipal: exige UF e município compatíveis.
+        // - Ponte: respeita abrangência global ou emprego específico.
+        val ufNormalizada = ufEmprego?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
+        val municipioNormalizado = municipioEmprego?.trim()?.takeIf { it.isNotBlank() }
+
         val feriadosNaData = feriadoRepository.buscarPorData(data)
-            .filter { it.ativo && it.aplicavelPara(empregoId, ufEmprego, municipioEmprego) }
+            .filter {
+                it.ativo && it.aplicavelPara(
+                    empregoIdVerificar = empregoId,
+                    ufEmprego = ufNormalizada,
+                    municipioEmprego = municipioNormalizado
+                )
+            }
 
         // 3. Determinar o feriado mais relevante (prioridade: específico > nacional)
         val feriado = determinarFeriadoPrioritario(feriadosNaData, empregoId)

@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -73,7 +74,7 @@ class RegistrarPontoUseCase @Inject constructor(
             val data = dataHora.toLocalDate()
 
             // 1. Buscar Versão da Jornada para a data do ponto
-            versaoJornadaRepository.buscarPorEmpregoEData(empregoId, data)
+            val versaoJornada = versaoJornadaRepository.buscarPorEmpregoEData(empregoId, data)
                 ?: return Resultado.VersaoNaoEncontrada
 
             // 2. Buscar configurações fixas do emprego
@@ -108,6 +109,32 @@ class RegistrarPontoUseCase @Inject constructor(
                 dataHora = dataHora,
                 indicePonto = indicePonto
             )
+
+            // Regra de integridade:
+            // se a configuração exige comentário para hora extra acima do limite,
+            // o bloqueio precisa acontecer no domínio, não apenas na UI.
+            //
+            // Isso protege também chamadas vindas de Wear OS, OCR, integrações
+            // ou qualquer outro fluxo que use RegistrarPontoUseCase diretamente.
+            if (
+                deveExigirComentarioHoraExtra(
+                    configuracaoObrigatoria = configuracao?.comentarioObrigatorioHoraExtra == true,
+                    limiteHoraExtraSemComentario = configuracao?.limiteHoraExtraSemComentario ?: 0,
+                    jornadaPrevistaMinutos = versaoJornada.cargaHorariaDiariaMinutos,
+                    pontosNoDia = pontosNoDia,
+                    data = data,
+                    dataHoraNovoPonto = dataHora,
+                    horaConsideradaNovoPonto = horaConsiderada,
+                    observacao = parametros.observacao
+                )
+            ) {
+                return Resultado.Validacao(
+                    listOf(
+                        "A observação é obrigatória quando há horas extras acima de " +
+                            "${configuracao?.limiteHoraExtraSemComentario ?: 0} min."
+                    )
+                )
+            }
 
             val agora = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
             val ponto = Ponto(
@@ -167,4 +194,74 @@ class RegistrarPontoUseCase @Inject constructor(
             )
         )
     }
+
+    /**
+     * Verifica se o novo ponto gera hora extra acima do limite configurado
+     * e se a observação está ausente.
+     *
+     * A validação só bloqueia quando o novo ponto fecha um par de entrada/saída.
+     * Se o usuário está apenas registrando uma entrada, ainda não existe jornada
+     * completa suficiente para decidir sobre hora extra.
+     */
+    private fun deveExigirComentarioHoraExtra(
+        configuracaoObrigatoria: Boolean,
+        limiteHoraExtraSemComentario: Int,
+        jornadaPrevistaMinutos: Int,
+        pontosNoDia: List<Ponto>,
+        data: LocalDate,
+        dataHoraNovoPonto: LocalDateTime,
+        horaConsideradaNovoPonto: LocalTime,
+        observacao: String?
+    ): Boolean {
+        if (!configuracaoObrigatoria) return false
+        if (!observacao.isNullOrBlank()) return false
+
+        val quantidadeAposRegistro = pontosNoDia.size + 1
+
+        // Quantidade ímpar significa jornada/turno em andamento.
+        if (quantidadeAposRegistro % 2 != 0) return false
+
+        val minutosTrabalhados = calcularMinutosTrabalhadosComNovoPonto(
+            pontosNoDia = pontosNoDia,
+            data = data,
+            dataHoraNovoPonto = dataHoraNovoPonto,
+            horaConsideradaNovoPonto = horaConsideradaNovoPonto
+        )
+
+        val minutosHoraExtra = minutosTrabalhados - jornadaPrevistaMinutos
+        return minutosHoraExtra > limiteHoraExtraSemComentario
+    }
+
+    /**
+     * Calcula os minutos trabalhados considerando os pontos existentes e o novo ponto.
+     *
+     * Usa hora considerada para respeitar tolerâncias já aplicadas.
+     */
+    private fun calcularMinutosTrabalhadosComNovoPonto(
+        pontosNoDia: List<Ponto>,
+        data: LocalDate,
+        dataHoraNovoPonto: LocalDateTime,
+        horaConsideradaNovoPonto: LocalTime
+    ): Int {
+        val pontosEfetivos = (
+            pontosNoDia.map { it.dataHoraEfetiva } +
+                LocalDateTime.of(data, horaConsideradaNovoPonto)
+            )
+            .filter { it.toLocalDate() == data }
+            .sorted()
+
+        var totalMinutos = 0L
+
+        for (indice in pontosEfetivos.indices step 2) {
+            val entrada = pontosEfetivos.getOrNull(indice)
+            val saida = pontosEfetivos.getOrNull(indice + 1)
+
+            if (entrada != null && saida != null && saida.isAfter(entrada)) {
+                totalMinutos += Duration.between(entrada, saida).toMinutes()
+            }
+        }
+
+        return totalMinutos.toInt()
+    }
+
 }
