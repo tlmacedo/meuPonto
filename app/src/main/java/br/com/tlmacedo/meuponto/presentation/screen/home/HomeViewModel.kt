@@ -18,7 +18,6 @@ import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
-import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -1605,16 +1604,9 @@ class HomeViewModel @Inject constructor(
 
                 val previsao = if (data == LocalDate.now()) {
                     resumoCompleto.contextoJornadaDia?.let { contexto ->
-                        val ausenciaExcluiAcrescimo = resumoCompleto.tipoAusencia.let { tipo ->
-                            tipo is TipoAusencia.Ferias || tipo is TipoAusencia.Feriado
-                        }
-                        val acrescimo = if (!ausenciaExcluiAcrescimo && contexto.jornadaDoDiaMinutos > 0) {
-                            contexto.acrescimoDiasPontesMinutos
-                        } else 0
                         calcularPrevisaoPontosUseCase(
                             pontosRegistrados = resumoCompleto.pontos,
-                            contextoJornadaDia = contexto,
-                            acrescimoMinutosSaida = acrescimo
+                            contextoJornadaDia = contexto
                         )
                     }
                 } else null
