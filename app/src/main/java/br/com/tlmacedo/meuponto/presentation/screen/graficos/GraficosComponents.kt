@@ -41,6 +41,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -61,10 +62,13 @@ import kotlin.math.roundToInt
 @Immutable
 private data class ChartColors(
     val line: androidx.compose.ui.graphics.Color,
-    val fill: androidx.compose.ui.graphics.Color,
+    val fillTop: androidx.compose.ui.graphics.Color,
+    val fillBottom: androidx.compose.ui.graphics.Color,
     val reference: androidx.compose.ui.graphics.Color,
     val grid: androidx.compose.ui.graphics.Color,
-    val marker: androidx.compose.ui.graphics.Color
+    val marker: androidx.compose.ui.graphics.Color,
+    val tooltip: androidx.compose.ui.graphics.Color,
+    val tooltipText: androidx.compose.ui.graphics.Color
 )
 
 @Composable
@@ -72,10 +76,13 @@ private fun chartColors(): ChartColors {
     val scheme = MaterialTheme.colorScheme
     return ChartColors(
         line = scheme.primary,
-        fill = scheme.primary.copy(alpha = 0.16f),
+        fillTop = scheme.primary.copy(alpha = 0.35f),
+        fillBottom = scheme.primary.copy(alpha = 0.04f),
         reference = scheme.error,
-        grid = scheme.outlineVariant.copy(alpha = 0.45f),
-        marker = scheme.onSurface
+        grid = scheme.outlineVariant.copy(alpha = 0.35f),
+        marker = scheme.onSurface,
+        tooltip = scheme.surfaceContainerHighest,
+        tooltipText = scheme.onSurface
     )
 }
 
@@ -434,20 +441,27 @@ private fun MeuPontoLineChart(
             fillPath.lineTo(xOf(pontos.lastIndex), topPad + chartHeight)
             fillPath.close()
 
+            // Gradient fill under the line
             drawPath(
                 path = fillPath,
-                color = colors.fill
+                brush = Brush.verticalGradient(
+                    colors = listOf(colors.fillTop, colors.fillBottom),
+                    startY = topPad,
+                    endY = topPad + chartHeight
+                )
             )
 
+            // Main line
             drawPath(
                 path = linePath,
                 color = colors.line,
                 style = Stroke(
-                    width = 3.dp.toPx(),
+                    width = 2.5.dp.toPx(),
                     cap = StrokeCap.Round
                 )
             )
 
+            // Selected point: vertical line + circle + tooltip
             pontoSelecionado?.let { selecionado ->
                 val selectedIndex = pontos.indexOfFirst { it.data == selecionado.data }
                     .takeIf { it >= 0 }
@@ -456,24 +470,76 @@ private fun MeuPontoLineChart(
                 val x = xOf(selectedIndex)
                 val y = yOf(selecionado.valorMinutos)
 
+                // Vertical crosshair
                 drawLine(
-                    color = colors.marker.copy(alpha = 0.45f),
+                    color = colors.marker.copy(alpha = 0.5f),
                     start = Offset(x, topPad),
                     end = Offset(x, topPad + chartHeight),
-                    strokeWidth = 1.4.dp.toPx()
+                    strokeWidth = 1.2.dp.toPx()
                 )
 
+                // Outer glow circle
                 drawCircle(
-                    color = colors.line,
-                    radius = 6.dp.toPx(),
-                    center = Offset(x, y)
-                )
-
-                drawCircle(
-                    color = colors.marker.copy(alpha = 0.18f),
+                    color = colors.line.copy(alpha = 0.20f),
                     radius = 14.dp.toPx(),
                     center = Offset(x, y)
                 )
+
+                // Inner dot
+                drawCircle(
+                    color = colors.line,
+                    radius = 5.dp.toPx(),
+                    center = Offset(x, y)
+                )
+                drawCircle(
+                    color = colors.marker,
+                    radius = 2.5.dp.toPx(),
+                    center = Offset(x, y)
+                )
+
+                // Floating tooltip label
+                val label = formatarValorGrafico(serie.tipo, selecionado.valorMinutos)
+                val tooltipPaint = Paint().apply {
+                    isAntiAlias = true
+                    color = colors.tooltipText.toArgb()
+                    textSize = 11.sp.toPx()
+                    textAlign = Paint.Align.CENTER
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                }
+                val tooltipBgPaint = Paint().apply {
+                    isAntiAlias = true
+                    color = colors.tooltip.toArgb()
+                }
+                val textWidth = tooltipPaint.measureText(label)
+                val padH = 10.dp.toPx()
+                val padV = 5.dp.toPx()
+                val tooltipW = textWidth + padH * 2
+                val tooltipH = 11.sp.toPx() + padV * 2
+                val tooltipRadius = 6.dp.toPx()
+
+                // Position tooltip above the dot, clamped to chart bounds
+                var tooltipX = x - tooltipW / 2f
+                tooltipX = tooltipX.coerceIn(leftPad, size.width - rightPad - tooltipW)
+                val tooltipY = (y - 14.dp.toPx() - tooltipH - 4.dp.toPx())
+                    .coerceAtLeast(topPad)
+
+                drawIntoCanvas { canvas ->
+                    canvas.nativeCanvas.drawRoundRect(
+                        tooltipX,
+                        tooltipY,
+                        tooltipX + tooltipW,
+                        tooltipY + tooltipH,
+                        tooltipRadius,
+                        tooltipRadius,
+                        tooltipBgPaint
+                    )
+                    canvas.nativeCanvas.drawText(
+                        label,
+                        tooltipX + tooltipW / 2f,
+                        tooltipY + padV + 11.sp.toPx() * 0.85f,
+                        tooltipPaint
+                    )
+                }
             }
         }
     }

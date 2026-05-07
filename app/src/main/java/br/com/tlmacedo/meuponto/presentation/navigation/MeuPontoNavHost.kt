@@ -34,6 +34,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.main.SettingsMainSc
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.SobreScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.EditarVersaoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.VersoesJornadaScreen
+import br.com.tlmacedo.meuponto.presentation.screen.graficos.GraficosRoute
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar.CompararVersoesScreen
 
 /**
@@ -719,6 +720,13 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToAssinatura = {
                 navController.navigate(MeuPontoDestinations.assinatura())
             }
+        )
+    }
+
+    // ===== GRÁFICOS =====
+    composable(MeuPontoDestinations.GRAFICOS) {
+        GraficosRoute(
+            onNavigateBack = { navController.popBackStack() }
         )
     }
 }

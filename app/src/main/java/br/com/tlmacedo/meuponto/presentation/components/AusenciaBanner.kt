@@ -182,7 +182,7 @@ fun AusenciaBanner(
         }
     }
 
-    var isExpanded by remember { mutableStateOf(true) }
+    var isExpanded by remember { mutableStateOf(false) }
 
     Card(
         modifier = modifier
