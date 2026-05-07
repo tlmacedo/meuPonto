@@ -1,7 +1,12 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/AusenciaBanner.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +25,8 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EventBusy
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -40,7 +47,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -171,6 +182,8 @@ fun AusenciaBanner(
         }
     }
 
+    var isExpanded by remember { mutableStateOf(true) }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -184,10 +197,10 @@ fun AusenciaBanner(
                 .fillMaxWidth()
                 .padding(12.dp)
         ) {
-            // Header com ícone, tipo e badges
+            // Header com ícone, tipo, subtítulo e toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -207,7 +220,7 @@ fun AusenciaBanner(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
                         text = textoTipo,
@@ -218,23 +231,31 @@ fun AusenciaBanner(
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    if (isDeclaracao) {
-                        Text(
-                            text = "Ausência parcial com abono de jornada",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = contentColor.copy(alpha = 0.76f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.banner_ausencia_hoje, ausencia.tipo.descricao),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = contentColor.copy(alpha = 0.76f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    val subtituloText = when {
+                        isDeclaracao -> subtituloPrincipal
+                            ?: "Ausência parcial com abono de jornada"
+                        else -> stringResource(R.string.banner_ausencia_hoje, ausencia.tipo.descricao)
                     }
+                    Text(
+                        text = subtituloText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = contentColor.copy(alpha = 0.76f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Expand/Collapse
+                IconButton(
+                    onClick = { isExpanded = !isExpanded },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = if (isExpanded) "Recolher" else "Expandir",
+                        tint = contentColor.copy(alpha = 0.7f),
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
 
                 AusenciaBannerActions(
@@ -248,26 +269,35 @@ fun AusenciaBanner(
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            // Conteúdo colapsável
+            AnimatedVisibility(
+                visible = isExpanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column {
+                    Spacer(modifier = Modifier.height(10.dp))
 
-            when (ausencia.tipo) {
-                TipoAusencia.Ferias -> FeriasContent(
-                    ausencia = ausencia,
-                    metadata = metadataFerias,
-                    contentColor = contentColor
-                )
+                    when (ausencia.tipo) {
+                        TipoAusencia.Ferias -> FeriasContent(
+                            ausencia = ausencia,
+                            metadata = metadataFerias,
+                            contentColor = contentColor
+                        )
 
-                TipoAusencia.Declaracao -> DeclaracaoContent(
-                    ausencia = ausencia,
-                    contentColor = contentColor,
-                    possuiImagem = possuiImagem,
-                    minutosAlemJornada = minutosAlemJornada
-                )
+                        TipoAusencia.Declaracao -> DeclaracaoContent(
+                            ausencia = ausencia,
+                            contentColor = contentColor,
+                            possuiImagem = possuiImagem,
+                            minutosAlemJornada = minutosAlemJornada
+                        )
 
-                else -> DefaultAusenciaContent(
-                    ausencia = ausencia,
-                    contentColor = contentColor
-                )
+                        else -> DefaultAusenciaContent(
+                            ausencia = ausencia,
+                            contentColor = contentColor
+                        )
+                    }
+                }
             }
         }
     }

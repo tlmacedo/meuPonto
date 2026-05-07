@@ -40,6 +40,9 @@ class GerarResumoPeriodoUseCase @Inject constructor(
         val quantidadeFaltas: Int = 0,
         val totalMinutosAusenciaAbonada: Int = 0,
         val totalMinutosAusenciaNaoAbonada: Int = 0,
+        val totalMinutosAtestado: Int = 0,
+        val totalMinutosFaltaJustificada: Int = 0,
+        val totalMinutosDayOff: Int = 0,
 
         val diasDescansoTotal: Int = 0,
         val quantidadeFerias: Int = 0,
@@ -162,9 +165,19 @@ class GerarResumoPeriodoUseCase @Inject constructor(
 
             val diasTrabalhados = resumosPassados.count { it.temPontos }
 
-            val totalMinutosAusenciaAbonada = resumosPassados.sumOf { resumo ->
-                if (resumo.isFaltaJustificada || resumo.isAtestado) resumo.resumoDia.jornadaPrevistaMinutos else 0
+            val totalMinutosAtestado = resumosPassados.sumOf { resumo ->
+                if (resumo.isAtestado) resumo.resumoDia.jornadaPrevistaMinutos else 0
             }
+
+            val totalMinutosFaltaJustificada = resumosPassados.sumOf { resumo ->
+                if (resumo.isFaltaJustificada) resumo.resumoDia.jornadaPrevistaMinutos else 0
+            }
+
+            val totalMinutosDayOff = resumosPassados.sumOf { resumo ->
+                if (resumo.isDayOff) resumo.resumoDia.jornadaPrevistaMinutos else 0
+            }
+
+            val totalMinutosAusenciaAbonada = totalMinutosAtestado + totalMinutosFaltaJustificada
 
             val totalMinutosAusenciaNaoAbonada = resumosPassados.sumOf { resumo ->
                 if (resumo.isFaltaInjustificada) -resumo.resumoDia.jornadaPrevistaMinutos else 0
@@ -213,6 +226,9 @@ class GerarResumoPeriodoUseCase @Inject constructor(
                 quantidadeAtestados = diasAtestados,
                 totalMinutosAusenciaAbonada = totalMinutosAusenciaAbonada,
                 totalMinutosAusenciaNaoAbonada = totalMinutosAusenciaNaoAbonada,
+                totalMinutosAtestado = totalMinutosAtestado,
+                totalMinutosFaltaJustificada = totalMinutosFaltaJustificada,
+                totalMinutosDayOff = totalMinutosDayOff,
 
                 diasDescansoTotal = diasFeriasCount + diasFeriadoCount,
                 quantidadeFerias = diasFeriasCount,

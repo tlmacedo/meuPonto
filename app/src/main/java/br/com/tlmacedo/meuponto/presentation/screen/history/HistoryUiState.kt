@@ -334,6 +334,9 @@ data class ResumoPeriodo(
     val quantidadeFaltas: Int = 0,
     val totalMinutosAusenciaAbonada: Int = 0,
     val totalMinutosAusenciaNaoAbonada: Int = 0,
+    val totalMinutosAtestado: Int = 0,
+    val totalMinutosFaltaJustificada: Int = 0,
+    val totalMinutosDayOff: Int = 0,
     val diasDescansoTotal: Int = 0,
     val quantidadeFerias: Int = 0,
     val quantidadeFeriados: Int = 0,
@@ -367,6 +370,12 @@ data class ResumoPeriodo(
 ) {
     val totalDiasAusencia: Int
         get() = diasFerias + diasFolga + diasAtestado + diasFaltaJustificada + diasFaltaInjustificada
+
+    val totalMinutosAusenciasTotal: Int
+        get() = totalMinutosDeclaracoes + totalMinutosAtestado + totalMinutosFaltaJustificada + totalMinutosDayOff
+
+    val totalDiasDescanso: Int
+        get() = diasFerias + diasFeriado + diasDescanso
 
     val temAusencias: Boolean get() = diasAusenciaTotal > 0
     val temTempoAbonado: Boolean get() = totalMinutosAbonados > 0
