@@ -308,8 +308,8 @@ private fun MeuPontoLineChart(
                             return@detectTapGestures
                         }
 
-                        val horizontalPadding = 72.dp.toPx()
-                        val chartWidth = size.width - horizontalPadding - 24.dp.toPx()
+                        val horizontalPadding = 4.dp.toPx()
+                        val chartWidth = size.width - horizontalPadding - 4.dp.toPx()
                         val index = (((tap.x - horizontalPadding) / chartWidth) * (pontos.size - 1))
                             .roundToInt()
                             .coerceIn(0, pontos.lastIndex)
@@ -321,10 +321,11 @@ private fun MeuPontoLineChart(
             val pontos = serie.pontos
             if (pontos.isEmpty()) return@Canvas
 
-            val leftPad = 72.dp.toPx()
-            val rightPad = 24.dp.toPx()
-            val topPad = 22.dp.toPx()
-            val bottomPad = 52.dp.toPx()
+            // Chart fills full width - labels drawn INSIDE the plot area
+            val leftPad = 4.dp.toPx()
+            val rightPad = 4.dp.toPx()
+            val topPad = 16.dp.toPx()
+            val bottomPad = 28.dp.toPx()
 
             val chartWidth = size.width - leftPad - rightPad
             val chartHeight = size.height - topPad - bottomPad
@@ -349,23 +350,26 @@ private fun MeuPontoLineChart(
                 return topPad + chartHeight * (1f - progress)
             }
 
+            // Y-axis labels drawn INSIDE the chart (top-left aligned)
             val eixoYPaint = Paint().apply {
                 isAntiAlias = true
-                color = colors.marker.copy(alpha = 0.72f).toArgb()
-                textSize = 10.sp.toPx()
-                textAlign = Paint.Align.RIGHT
+                color = colors.marker.copy(alpha = 0.60f).toArgb()
+                textSize = 9.sp.toPx()
+                textAlign = Paint.Align.LEFT
             }
 
+            // X-axis labels drawn INSIDE the chart bottom
             val eixoXPaint = Paint().apply {
                 isAntiAlias = true
-                color = colors.marker.copy(alpha = 0.72f).toArgb()
-                textSize = 10.sp.toPx()
+                color = colors.marker.copy(alpha = 0.60f).toArgb()
+                textSize = 9.sp.toPx()
                 textAlign = Paint.Align.CENTER
             }
 
-            repeat(5) { index ->
-                val y = topPad + chartHeight * (index / 4f)
-                val valorMarcador = maxY - ((range * index) / 4f).roundToInt()
+            // Horizontal grid lines + Y labels inside
+            repeat(5) { idx ->
+                val y = topPad + chartHeight * (idx / 4f)
+                val valorMarcador = maxY - ((range * idx) / 4f).roundToInt()
 
                 drawLine(
                     color = colors.grid,
@@ -374,16 +378,18 @@ private fun MeuPontoLineChart(
                     strokeWidth = 1.dp.toPx()
                 )
 
+                // Label inside, just below the grid line
                 drawIntoCanvas { canvas ->
                     canvas.nativeCanvas.drawText(
                         formatarValorGrafico(serie.tipo, valorMarcador),
-                        leftPad - 8.dp.toPx(),
-                        y + 4.dp.toPx(),
+                        leftPad + 4.dp.toPx(),
+                        y + 10.sp.toPx() * 0.9f + 2.dp.toPx(),
                         eixoYPaint
                     )
                 }
             }
 
+            // X-axis labels at the bottom inside the chart
             val indicesEixoX = when {
                 pontos.size <= 1 -> listOf(0)
                 pontos.size == 2 -> listOf(0, 1)
@@ -394,7 +400,7 @@ private fun MeuPontoLineChart(
                 val x = xOf(pontoIndex)
 
                 drawLine(
-                    color = colors.grid.copy(alpha = 0.55f),
+                    color = colors.grid.copy(alpha = 0.40f),
                     start = Offset(x, topPad),
                     end = Offset(x, topPad + chartHeight),
                     strokeWidth = 1.dp.toPx()
@@ -402,14 +408,17 @@ private fun MeuPontoLineChart(
 
                 drawIntoCanvas { canvas ->
                     canvas.nativeCanvas.drawText(
-                        pontos[pontoIndex].data.format(DateTimeFormatter.ofPattern("dd/MM")),
+                        pontos[pontoIndex].data.format(
+                            DateTimeFormatter.ofPattern("dd/MM", Locale.forLanguageTag("pt-BR"))
+                        ),
                         x,
-                        topPad + chartHeight + 24.dp.toPx(),
+                        topPad + chartHeight + 14.dp.toPx(),
                         eixoXPaint
                     )
                 }
             }
 
+            // Reference line (jornada / zero)
             serie.referenciaPadraoMinutos?.let { ref ->
                 val y = yOf(ref)
                 drawLine(
@@ -461,7 +470,7 @@ private fun MeuPontoLineChart(
                 )
             )
 
-            // Selected point: vertical line + circle + tooltip
+            // Selected point: vertical crosshair + circle + floating tooltip
             pontoSelecionado?.let { selecionado ->
                 val selectedIndex = pontos.indexOfFirst { it.data == selecionado.data }
                     .takeIf { it >= 0 }
@@ -478,7 +487,7 @@ private fun MeuPontoLineChart(
                     strokeWidth = 1.2.dp.toPx()
                 )
 
-                // Outer glow circle
+                // Outer glow
                 drawCircle(
                     color = colors.line.copy(alpha = 0.20f),
                     radius = 14.dp.toPx(),
@@ -486,23 +495,25 @@ private fun MeuPontoLineChart(
                 )
 
                 // Inner dot
-                drawCircle(
-                    color = colors.line,
-                    radius = 5.dp.toPx(),
-                    center = Offset(x, y)
-                )
-                drawCircle(
-                    color = colors.marker,
-                    radius = 2.5.dp.toPx(),
-                    center = Offset(x, y)
-                )
+                drawCircle(color = colors.line, radius = 5.dp.toPx(), center = Offset(x, y))
+                drawCircle(color = colors.marker, radius = 2.5.dp.toPx(), center = Offset(x, y))
 
-                // Floating tooltip label
-                val label = formatarValorGrafico(serie.tipo, selecionado.valorMinutos)
-                val tooltipPaint = Paint().apply {
+                // Tooltip: date + value on two lines
+                val dateLabel = selecionado.data.format(
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.forLanguageTag("pt-BR"))
+                )
+                val valueLabel = formatarValorGrafico(serie.tipo, selecionado.valorMinutos)
+
+                val datePaint = Paint().apply {
+                    isAntiAlias = true
+                    color = colors.tooltipText.copy(alpha = 0.75f).toArgb()
+                    textSize = 10.sp.toPx()
+                    textAlign = Paint.Align.CENTER
+                }
+                val valuePaint = Paint().apply {
                     isAntiAlias = true
                     color = colors.tooltipText.toArgb()
-                    textSize = 11.sp.toPx()
+                    textSize = 12.sp.toPx()
                     textAlign = Paint.Align.CENTER
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
                 }
@@ -510,34 +521,43 @@ private fun MeuPontoLineChart(
                     isAntiAlias = true
                     color = colors.tooltip.toArgb()
                 }
-                val textWidth = tooltipPaint.measureText(label)
-                val padH = 10.dp.toPx()
-                val padV = 5.dp.toPx()
-                val tooltipW = textWidth + padH * 2
-                val tooltipH = 11.sp.toPx() + padV * 2
-                val tooltipRadius = 6.dp.toPx()
 
-                // Position tooltip above the dot, clamped to chart bounds
+                val lineSpacing = 3.dp.toPx()
+                val dateH = 10.sp.toPx()
+                val valueH = 12.sp.toPx()
+                val contentH = dateH + lineSpacing + valueH
+                val maxTextW = maxOf(datePaint.measureText(dateLabel), valuePaint.measureText(valueLabel))
+                val padH = 10.dp.toPx()
+                val padV = 7.dp.toPx()
+                val tooltipW = maxTextW + padH * 2
+                val tooltipH = contentH + padV * 2
+                val tooltipRadius = 8.dp.toPx()
+
                 var tooltipX = x - tooltipW / 2f
                 tooltipX = tooltipX.coerceIn(leftPad, size.width - rightPad - tooltipW)
-                val tooltipY = (y - 14.dp.toPx() - tooltipH - 4.dp.toPx())
-                    .coerceAtLeast(topPad)
+                val tooltipY = (y - 14.dp.toPx() - tooltipH - 6.dp.toPx()).coerceAtLeast(topPad)
+                val centerX = tooltipX + tooltipW / 2f
 
                 drawIntoCanvas { canvas ->
                     canvas.nativeCanvas.drawRoundRect(
-                        tooltipX,
-                        tooltipY,
-                        tooltipX + tooltipW,
-                        tooltipY + tooltipH,
-                        tooltipRadius,
-                        tooltipRadius,
+                        tooltipX, tooltipY,
+                        tooltipX + tooltipW, tooltipY + tooltipH,
+                        tooltipRadius, tooltipRadius,
                         tooltipBgPaint
                     )
+                    // Date line
                     canvas.nativeCanvas.drawText(
-                        label,
-                        tooltipX + tooltipW / 2f,
-                        tooltipY + padV + 11.sp.toPx() * 0.85f,
-                        tooltipPaint
+                        dateLabel,
+                        centerX,
+                        tooltipY + padV + dateH * 0.85f,
+                        datePaint
+                    )
+                    // Value line
+                    canvas.nativeCanvas.drawText(
+                        valueLabel,
+                        centerX,
+                        tooltipY + padV + dateH + lineSpacing + valueH * 0.85f,
+                        valuePaint
                     )
                 }
             }
