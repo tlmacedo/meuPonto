@@ -202,6 +202,21 @@ data class ResumoDiaCompleto(
     val temToleranciaIntervaloAplicada: Boolean
         get() = intervalos.any { it.toleranciaAplicada }
 
+    /**
+     * Minutos do abono de declarações que excederam o necessário para completar a jornada.
+     *
+     * Exemplo: trabalhado=7h25, declaração=1h25, jornada=8h12 → faltante=0h47,
+     * abono=1h25, excesso=0h38 (+38min Além da jornada).
+     *
+     * Retorna 0 quando não há declarações ou o abono não alcança a jornada.
+     */
+    val minutosAbonadoAlemJornada: Int
+        get() {
+            if (declaracoes.isEmpty()) return 0
+            val faltante = (cargaHorariaEfetivaMinutos - horasTrabalhadasMinutos).coerceAtLeast(0)
+            return (tempoAbonadoMinutos - faltante).coerceAtLeast(0)
+        }
+
     val minutosToleranciaIntervalo: Int
         get() = intervalos.sumOf { intervalo ->
             if (intervalo.toleranciaAplicada) {
@@ -519,7 +534,6 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
                         minutosTrabalhados = minutosTrabalhados
                     )
                 }
-                .coerceAtMost((jornadaConsiderada - minutosTrabalhados).coerceAtLeast(0))
 
             return ResultadoCalculoAusenciaDia(
                 jornadaConsideradaMinutos = jornadaConsiderada,
@@ -546,20 +560,21 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
 
         /**
          * Tempo abonado:
-         * - Declaração: abono parcial considerado.
-         * - Atestado: abona o restante da jornada.
-         *
-         * O total nunca deve ultrapassar o faltante para completar a jornada.
+         * - Atestado e similares: limitados pelo faltante da jornada.
+         * - Declaração: abono pleno, sem limite; pode gerar saldo positivo.
          */
-        val tempoFaltanteParaJornada = (jornadaConsiderada - minutosTrabalhados)
-            .coerceAtLeast(0)
+        val tempoFaltanteParaJornada = (jornadaConsiderada - minutosTrabalhados).coerceAtLeast(0)
 
-        val tempoAbonado = ausencias.sumOf { ausencia ->
-            ausencia.calcularTempoAbonadoMinutos(
-                jornadaDoDiaMinutos = jornadaConsiderada,
-                minutosTrabalhados = minutosTrabalhados
-            )
-        }.coerceAtMost(tempoFaltanteParaJornada)
+        val abonoNaoDeclaracao = ausencias
+            .filter { it.tipo != TipoAusencia.Declaracao }
+            .sumOf { it.calcularTempoAbonadoMinutos(jornadaConsiderada, minutosTrabalhados) }
+            .coerceAtMost(tempoFaltanteParaJornada)
+
+        val abonoDeclaracoes = ausencias
+            .filter { it.tipo == TipoAusencia.Declaracao }
+            .sumOf { it.calcularTempoAbonadoMinutos(jornadaConsiderada, minutosTrabalhados) }
+
+        val tempoAbonado = abonoNaoDeclaracao + abonoDeclaracoes
 
         return ResultadoCalculoAusenciaDia(
             jornadaConsideradaMinutos = jornadaConsiderada,

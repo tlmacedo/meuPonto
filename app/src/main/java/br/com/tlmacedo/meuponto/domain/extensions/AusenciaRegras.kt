@@ -260,13 +260,8 @@ fun Ausencia.calcularTempoAbonadoMinutos(
         regra.abonaParcial -> {
             val tempoRealDeclaracao = duracaoDeclaracaoMinutos ?: 0
             val tempoConsideradoInformado = duracaoAbonoMinutos ?: 0
-            val tempoFaltanteParaJornada = (jornadaDoDiaMinutos - minutosTrabalhados)
-                .coerceAtLeast(0)
-
-            min(
-                tempoConsideradoInformado,
-                min(tempoRealDeclaracao, tempoFaltanteParaJornada)
-            ).coerceAtLeast(0)
+            // Não limita pelo faltante da jornada: declaração pode gerar saldo positivo.
+            min(tempoConsideradoInformado, tempoRealDeclaracao).coerceAtLeast(0)
         }
 
         regra.abonaRestante -> {

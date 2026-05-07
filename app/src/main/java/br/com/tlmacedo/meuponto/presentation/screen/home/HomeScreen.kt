@@ -753,6 +753,11 @@ internal fun HomeContent(
                     } else {
                         null
                     },
+                    minutosAlemJornada = if (ausencia.tipo == TipoAusencia.Declaracao) {
+                        uiState.resumoDiaCompleto?.minutosAbonadoAlemJornada ?: 0
+                    } else {
+                        0
+                    },
                     verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
                     ausenciaRepository = ausenciaRepository,
                     modifier = Modifier.fillMaxWidth(),

@@ -1607,7 +1607,11 @@ private fun DiaCard(
                     )
                     }
                     if (infoDia.declaracoes.isNotEmpty()) {
-                        DeclaracoesSection(infoDia.declaracoes); Spacer(Modifier.height(8.dp))
+                        DeclaracoesSection(
+                            declaracoes = infoDia.declaracoes,
+                            minutosAlemJornada = resumoCompleto.minutosAbonadoAlemJornada
+                        )
+                        Spacer(Modifier.height(8.dp))
                     }
                     if (infoDia.intervalos.isNotEmpty()) TurnosSection(infoDia.intervalos)
                     if (infoDia.temIntervalo) {
@@ -1756,7 +1760,10 @@ private fun AusenciaInfoSection(ausencia: Ausencia) {
 }
 
 @Composable
-private fun DeclaracoesSection(declaracoes: List<Ausencia>) {
+private fun DeclaracoesSection(
+    declaracoes: List<Ausencia>,
+    minutosAlemJornada: Int = 0
+) {
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
     Surface(
         shape = RoundedCornerShape(8.dp),
@@ -1764,14 +1771,34 @@ private fun DeclaracoesSection(declaracoes: List<Ausencia>) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("📄", style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    "Declarações (${declaracoes.size})",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("📄", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        "Declarações (${declaracoes.size})",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (minutosAlemJornada > 0) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = Success.copy(alpha = 0.15f)
+                    ) {
+                        Text(
+                            "+${minutosAlemJornada.minutosParaDuracaoCompacta()} Além da jornada",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Success,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(4.dp))
             declaracoes.forEachIndexed { index, decl ->

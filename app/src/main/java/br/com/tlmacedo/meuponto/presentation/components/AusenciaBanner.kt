@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -77,6 +78,7 @@ import java.time.LocalDate
 fun AusenciaBanner(
     ausencia: Ausencia,
     metadataFerias: MetadataFerias? = null,
+    minutosAlemJornada: Int = 0,
     verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase? = null,
     ausenciaRepository: AusenciaRepository? = null,
     modifier: Modifier = Modifier,
@@ -258,7 +260,8 @@ fun AusenciaBanner(
                 TipoAusencia.Declaracao -> DeclaracaoContent(
                     ausencia = ausencia,
                     contentColor = contentColor,
-                    possuiImagem = possuiImagem
+                    possuiImagem = possuiImagem,
+                    minutosAlemJornada = minutosAlemJornada
                 )
 
                 else -> DefaultAusenciaContent(
@@ -415,7 +418,8 @@ private fun SaldoItem(
 private fun DeclaracaoContent(
     ausencia: Ausencia,
     contentColor: Color,
-    possuiImagem: Boolean
+    possuiImagem: Boolean,
+    minutosAlemJornada: Int = 0
 ) {
     val inicio = ausencia.horaInicio
     val fim = ausencia.horaFimDeclaracao
@@ -456,6 +460,14 @@ private fun DeclaracaoContent(
                 DestaqueChip(
                     icon = Icons.Default.AccessTime,
                     text = "Abonado ${tempoAbonado.formatarComoDuracaoCurta()}",
+                    contentColor = contentColor
+                )
+            }
+
+            if (minutosAlemJornada > 0) {
+                DestaqueChip(
+                    icon = Icons.Default.TrendingUp,
+                    text = "+${minutosAlemJornada.formatarComoDuracaoCurta()} Além da jornada",
                     contentColor = contentColor
                 )
             }
