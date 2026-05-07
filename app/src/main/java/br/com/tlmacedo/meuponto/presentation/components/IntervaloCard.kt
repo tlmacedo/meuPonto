@@ -57,6 +57,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.SaidaBg
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import br.com.tlmacedo.meuponto.presentation.theme.Warning
 import br.com.tlmacedo.meuponto.presentation.theme.WarningLight
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -66,6 +67,7 @@ fun IntervaloCard(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     mostrarContadorTempoReal: Boolean = true,
     mostrarNsr: Boolean = false,
+    horaPrevisaoSaida: LocalTime? = null,
     onEditar: (Ponto) -> Unit = {},
     onExcluir: (Ponto) -> Unit = {},
     onVerFoto: (Ponto) -> Unit = {},
@@ -153,6 +155,7 @@ fun IntervaloCard(
                         }
                     } else {
                         PontoAguardando(
+                            horaPrevisao = horaPrevisaoSaida,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                         )
                     }
@@ -419,8 +422,12 @@ private fun PontoContent(
 
 @Composable
 private fun PontoAguardando(
+    horaPrevisao: LocalTime? = null,
     modifier: Modifier = Modifier
 ) {
+    val formatadorHora = DateTimeFormatter.ofPattern("HH:mm")
+    val temPrevisao = horaPrevisao != null
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
@@ -433,8 +440,8 @@ private fun PontoAguardando(
                 .background(WarningLight)
         ) {
             Icon(
-                imageVector = Icons.Default.Schedule,
-                contentDescription = "Aguardando saída",
+                imageVector = if (temPrevisao) Icons.Default.Schedule else Icons.Default.Schedule,
+                contentDescription = if (temPrevisao) "Previsão de saída" else "Aguardando saída",
                 tint = Warning,
                 modifier = Modifier.size(18.dp)
             )
@@ -446,25 +453,25 @@ private fun PontoAguardando(
             text = "Saída",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Medium,
-            color = Warning
+            color = if (temPrevisao) Warning.copy(alpha = 0.6f) else Warning
         )
 
         Spacer(modifier = Modifier.height(2.dp))
 
         Text(
-            text = "--:--",
+            text = if (temPrevisao) horaPrevisao!!.format(formatadorHora) else "--:--",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            color = Warning
+            color = if (temPrevisao) Warning.copy(alpha = 0.5f) else Warning
         )
 
         Spacer(modifier = Modifier.height(2.dp))
 
         Text(
-            text = "Aguardando",
+            text = if (temPrevisao) "Previsão" else "Aguardando",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Medium,
-            color = Warning.copy(alpha = 0.8f)
+            color = Warning.copy(alpha = if (temPrevisao) 0.5f else 0.8f)
         )
     }
 }

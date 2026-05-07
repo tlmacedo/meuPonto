@@ -35,6 +35,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.TrocarEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularResumoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.DeterminarProximoTipoPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
@@ -84,6 +85,7 @@ class HomeViewModel @Inject constructor(
     private val obterPontosDoDiaUseCase: ObterPontosDoDiaUseCase,
     private val calcularResumoDiaUseCase: CalcularResumoDiaUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
+    private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase,
     private val determinarProximoTipoPontoUseCase: DeterminarProximoTipoPontoUseCase,
     private val excluirPontoUseCase: ExcluirPontoUseCase,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
@@ -1600,6 +1602,15 @@ class HomeViewModel @Inject constructor(
             obterResumoDiaCompletoUseCase.observar(empregoId, data).collect { resumoCompleto ->
                 val proximoTipo = determinarProximoTipoPontoUseCase(resumoCompleto.pontos)
 
+                val previsao = if (data == LocalDate.now()) {
+                    resumoCompleto.contextoJornadaDia?.let { contexto ->
+                        calcularPrevisaoPontosUseCase(
+                            pontosRegistrados = resumoCompleto.pontos,
+                            contextoJornadaDia = contexto
+                        )
+                    }
+                } else null
+
                 _uiState.update {
                     it.copy(
                         pontosHoje = resumoCompleto.pontos,
@@ -1611,6 +1622,7 @@ class HomeViewModel @Inject constructor(
                         metadataFerias = resumoCompleto.metadataFerias,
                         versaoJornadaAtual = null,
                         proximoTipo = proximoTipo,
+                        previsaoPontos = previsao,
                         isLoading = false
                     )
                 }
