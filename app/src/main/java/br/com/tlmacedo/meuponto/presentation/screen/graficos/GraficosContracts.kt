@@ -101,5 +101,6 @@ data class GraficosUiState(
 
     val dadosReais: Boolean = false,
     val pontoSelecionado: PontoGraficoUi? = null,
+    val carregandoTipo: Boolean = false,
     val erro: String? = null
 )

@@ -123,7 +123,8 @@ class GraficosViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 tipoGrafico = tipo,
-                pontoSelecionado = null
+                pontoSelecionado = null,
+                carregandoTipo = true
             )
         }
         reconstruirSerieDoCacheOuRecarregar()
@@ -289,6 +290,7 @@ class GraficosViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         carregando = false,
+                        carregandoTipo = false,
                         periodo = periodo,
                         serie = serie,
                         resumoTrabalhado = ResumoGraficoUi(
@@ -492,6 +494,7 @@ class GraficosViewModel @Inject constructor(
                 serie = serie,
                 pontoSelecionado = null,
                 carregando = false,
+                carregandoTipo = false,
                 dadosReais = true
             )
         }

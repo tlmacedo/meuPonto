@@ -5,6 +5,7 @@ import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -301,21 +302,45 @@ private fun MeuPontoLineChart(
             modifier = Modifier
                 .matchParentSize()
                 .pointerInput(serie.pontos) {
-                    detectTapGestures { tap ->
+                    // Helper: convert X pixel to nearest data point
+                    fun xToPonto(x: Float): PontoGraficoUi? {
                         val pontos = serie.pontos
-                        if (pontos.isEmpty()) {
-                            onSelecionarPonto(null)
-                            return@detectTapGestures
-                        }
-
-                        val horizontalPadding = 4.dp.toPx()
-                        val chartWidth = size.width - horizontalPadding - 4.dp.toPx()
-                        val index = (((tap.x - horizontalPadding) / chartWidth) * (pontos.size - 1))
+                        if (pontos.isEmpty()) return null
+                        val hPad = 4.dp.toPx()
+                        val chartW = size.width - hPad * 2
+                        val index = (((x - hPad) / chartW) * (pontos.size - 1))
                             .roundToInt()
                             .coerceIn(0, pontos.lastIndex)
-
-                        onSelecionarPonto(pontos[index])
+                        return pontos[index]
                     }
+
+                    detectTapGestures { tap ->
+                        onSelecionarPonto(xToPonto(tap.x))
+                    }
+                }
+                .pointerInput(serie.pontos) {
+                    detectDragGestures(
+                        onDragStart = { offset ->
+                            val pontos = serie.pontos
+                            if (pontos.isEmpty()) return@detectDragGestures
+                            val hPad = 4.dp.toPx()
+                            val chartW = size.width - hPad * 2
+                            val index = (((offset.x - hPad) / chartW) * (pontos.size - 1))
+                                .roundToInt()
+                                .coerceIn(0, pontos.lastIndex)
+                            onSelecionarPonto(pontos[index])
+                        },
+                        onDrag = { change, _ ->
+                            val pontos = serie.pontos
+                            if (pontos.isEmpty()) return@detectDragGestures
+                            val hPad = 4.dp.toPx()
+                            val chartW = size.width - hPad * 2
+                            val index = (((change.position.x - hPad) / chartW) * (pontos.size - 1))
+                                .roundToInt()
+                                .coerceIn(0, pontos.lastIndex)
+                            onSelecionarPonto(pontos[index])
+                        }
+                    )
                 }
         ) {
             val pontos = serie.pontos

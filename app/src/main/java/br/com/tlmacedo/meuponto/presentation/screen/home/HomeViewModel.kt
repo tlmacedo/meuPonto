@@ -1797,7 +1797,23 @@ class HomeViewModel @Inject constructor(
             }
         }
 
-        _uiState.update { it.copy(dataSelecionada = data) }
+        // Zera os dados do dia imediatamente para evitar exibir valores da data anterior
+        // enquanto os dados da nova data ainda estão carregando.
+        _uiState.update {
+            it.copy(
+                dataSelecionada = data,
+                pontosHoje = emptyList(),
+                resumoDia = br.com.tlmacedo.meuponto.domain.model.ResumoDia(data = data),
+                resumoDiaCompleto = null,
+                bancoHoras = br.com.tlmacedo.meuponto.domain.model.BancoHoras(),
+                bancoHorasDiaAnteriorMinutos = null,
+                feriadosDoDia = emptyList(),
+                ausenciasDoDia = emptyList(),
+                ausenciaDoDia = null,
+                metadataFerias = null,
+                isLoading = true
+            )
+        }
         carregarPontosDoDia()
         carregarBancoHoras()
         carregarFechamentoCicloAnterior()
