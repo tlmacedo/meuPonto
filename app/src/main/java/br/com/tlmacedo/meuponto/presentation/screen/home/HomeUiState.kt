@@ -28,6 +28,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.MetadataFerias
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.PrevisaoPontos
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import java.time.LocalDate
@@ -258,7 +259,9 @@ data class HomeUiState(
     val localizacaoModal: LocalizacaoModalState? = null,
     val fotoModal: FotoModalState? = null,
     // NOVO MODAL DE REGISTRO
-    val registrarPontoModal: RegistrarPontoModalState? = null
+    val registrarPontoModal: RegistrarPontoModalState? = null,
+    // PREVISÃO DE PRÓXIMOS PONTOS
+    val previsaoPontos: PrevisaoPontos? = null
 ) {
     companion object {
         private val localeBR = Locale.forLanguageTag("pt-BR")
@@ -492,7 +495,8 @@ data class HomeUiState(
     val podeNavegarProximo: Boolean
         get() = dataSelecionada.isBefore(LocalDate.now().plusMonths(1))
 
-    val horarioDiaSemanaAtual: HorarioDiaSemana? = null
+    val horarioDiaSemanaAtual: HorarioDiaSemana?
+        get() = resumoDiaCompleto?.horarioDiaSemana
 
     val intervalos: List<IntervaloPonto>
         get() = pontosHoje

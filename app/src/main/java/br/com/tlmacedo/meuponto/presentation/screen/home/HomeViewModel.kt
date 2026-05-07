@@ -18,6 +18,7 @@ import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -35,6 +36,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.TrocarEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularResumoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.DeterminarProximoTipoPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
@@ -84,6 +86,7 @@ class HomeViewModel @Inject constructor(
     private val obterPontosDoDiaUseCase: ObterPontosDoDiaUseCase,
     private val calcularResumoDiaUseCase: CalcularResumoDiaUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
+    private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase,
     private val determinarProximoTipoPontoUseCase: DeterminarProximoTipoPontoUseCase,
     private val excluirPontoUseCase: ExcluirPontoUseCase,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
@@ -1600,6 +1603,22 @@ class HomeViewModel @Inject constructor(
             obterResumoDiaCompletoUseCase.observar(empregoId, data).collect { resumoCompleto ->
                 val proximoTipo = determinarProximoTipoPontoUseCase(resumoCompleto.pontos)
 
+                val previsao = if (data == LocalDate.now()) {
+                    resumoCompleto.contextoJornadaDia?.let { contexto ->
+                        val ausenciaExcluiAcrescimo = resumoCompleto.tipoAusencia.let { tipo ->
+                            tipo is TipoAusencia.Ferias || tipo is TipoAusencia.Feriado
+                        }
+                        val acrescimo = if (!ausenciaExcluiAcrescimo && contexto.jornadaDoDiaMinutos > 0) {
+                            contexto.acrescimoDiasPontesMinutos
+                        } else 0
+                        calcularPrevisaoPontosUseCase(
+                            pontosRegistrados = resumoCompleto.pontos,
+                            contextoJornadaDia = contexto,
+                            acrescimoMinutosSaida = acrescimo
+                        )
+                    }
+                } else null
+
                 _uiState.update {
                     it.copy(
                         pontosHoje = resumoCompleto.pontos,
@@ -1611,6 +1630,7 @@ class HomeViewModel @Inject constructor(
                         metadataFerias = resumoCompleto.metadataFerias,
                         versaoJornadaAtual = null,
                         proximoTipo = proximoTipo,
+                        previsaoPontos = previsao,
                         isLoading = false
                     )
                 }

@@ -92,6 +92,7 @@ import br.com.tlmacedo.meuponto.presentation.components.FeriadoBanner
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.IntervaloCard
 import br.com.tlmacedo.meuponto.presentation.components.LocalizacaoModal
+import br.com.tlmacedo.meuponto.presentation.components.PrevisaoIntervaloCard
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
@@ -842,6 +843,8 @@ internal fun HomeContent(
                 }
             }
 
+            val ultimoIntervaloAberto = uiState.intervalos.lastOrNull { it.saida == null }
+
             items(
                 items = uiState.intervalos,
                 key = { intervalo -> "intervalo-${intervalo.entrada.id}" }
@@ -852,6 +855,9 @@ internal fun HomeContent(
                     animatedVisibilityScope = animatedVisibilityScope,
                     mostrarContadorTempoReal = uiState.isHoje,
                     mostrarNsr = uiState.nsrHabilitado,
+                    horaPrevisaoSaida = if (intervalo == ultimoIntervaloAberto) {
+                        uiState.previsaoPontos?.saidaShiftAtual
+                    } else null,
                     onEditar = { ponto -> onAction(HomeAction.AbrirEdicaoModal(ponto)) },
                     onExcluir = { ponto -> onAction(HomeAction.AbrirExclusaoModal(ponto)) },
                     onVerFoto = { ponto -> onNavigateToFotoVisualizacao(ponto.id) },
@@ -859,6 +865,18 @@ internal fun HomeContent(
                         onAction(HomeAction.AbrirLocalizacaoModal(ponto))
                     }
                 )
+            }
+
+            uiState.previsaoPontos?.proximosShifts?.let { shifts ->
+                items(
+                    items = shifts,
+                    key = { shift -> "previsao-${shift.horaEntrada}" }
+                ) { shift ->
+                    PrevisaoIntervaloCard(
+                        previsaoShift = shift,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }
