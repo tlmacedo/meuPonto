@@ -307,6 +307,11 @@ data class InfoDiaHistorico(
             temFeriado -> feriado?.nome ?: resumoCompleto.descricaoDiaEspecial ?: "Feriado"
             ausenciaPrincipal != null -> ausenciaPrincipal?.tipoDescricaoCompleta
             isFolgaSemanal -> "Folga semanal"
+            temProblemas -> {
+                val inconsistencia = resumoDia.listaInconsistencias.firstOrNull()
+                inconsistencia ?: if (resumoCompleto.isFalta) "Falta injustificada"
+                else "Jornada incompleta"
+            }
             else -> null
         }
 }

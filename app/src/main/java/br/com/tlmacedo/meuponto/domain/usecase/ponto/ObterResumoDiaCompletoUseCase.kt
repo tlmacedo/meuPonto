@@ -265,6 +265,32 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
         )
     }
 
+    /**
+     * Versão otimizada para uso em lote: usa dados já carregados em memória
+     * e um ContextoJornadaDia pré-construído, evitando consultas ao banco por dia.
+     *
+     * Equivale a invoke(empregoId, data), mas sem nenhuma leitura de repositório.
+     */
+    suspend fun invokeComPrecarregados(
+        data: LocalDate,
+        pontos: List<Ponto>,
+        ausencias: List<Ausencia>,
+        feriados: List<Feriado>,
+        contextoJornadaDia: ContextoJornadaDia
+    ): ResumoDiaCompleto {
+        val ausenciasAtivas = ausencias.filter { it.ativo }
+        val metadataFerias = ausenciasAtivas.firstOrNull { it.tipo == TipoAusencia.Ferias }
+            ?.let { calcularMetadataFeriasUseCase(it, data) }
+        return invokeComDados(
+            data = data,
+            pontos = pontos,
+            ausencias = ausenciasAtivas,
+            feriados = feriados,
+            contextoJornadaDia = contextoJornadaDia,
+            metadataFerias = metadataFerias
+        )
+    }
+
     fun invokeComDados(
         data: LocalDate,
         pontos: List<Ponto>,

@@ -5,7 +5,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
+import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
+import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
@@ -13,6 +16,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
@@ -45,6 +49,7 @@ class HistoryViewModel @Inject constructor(
     private val feriadoRepository: FeriadoRepository,
     private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
+    private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
     private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
@@ -59,6 +64,8 @@ class HistoryViewModel @Inject constructor(
 
     private var carregarJob: Job? = null
     private var empregoIdAtual: Long? = null
+    private var empregoAtual: Emprego? = null
+    private var configuracaoAtual: ConfiguracaoEmprego? = null
 
     private data class VersaoCache(
         val versao: VersaoJornada,
@@ -121,6 +128,8 @@ class HistoryViewModel @Inject constructor(
                     }
 
                     empregoIdAtual = empregoId
+                    empregoAtual = emprego
+                    configuracaoAtual = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
                     val versaoVigente = versaoJornadaRepository.buscarVigente(empregoId)
 
                     val diaInicio = versaoVigente?.diaInicioFechamentoRH ?: 1
@@ -202,6 +211,9 @@ class HistoryViewModel @Inject constructor(
                     calcularSaldoInicialDoPeriodo(empregoId, dataInicioReal)
                 }
 
+                val empregoSnapshot = empregoAtual ?: return@launch
+                val configuracaoSnapshot = configuracaoAtual
+
                 combine(
                     pontoRepository.observarPorEmpregoEPeriodo(
                         empregoId,
@@ -214,6 +226,8 @@ class HistoryViewModel @Inject constructor(
                 ) { pontos, ausencias, feriados, ajustes ->
                     processarDadosPeriodos(
                         empregoId = empregoId,
+                        emprego = empregoSnapshot,
+                        configuracaoEmprego = configuracaoSnapshot,
                         dataInicio = dataInicioCalendario,
                         dataFim = dataFimCalendario,
                         periodosSelecionados = periodos,
@@ -246,6 +260,8 @@ class HistoryViewModel @Inject constructor(
 
     private suspend fun processarDadosPeriodos(
         empregoId: Long,
+        emprego: Emprego,
+        configuracaoEmprego: ConfiguracaoEmprego?,
         dataInicio: LocalDate,
         dataFim: LocalDate,
         periodosSelecionados: List<PeriodoHistorico>,
@@ -301,14 +317,10 @@ class HistoryViewModel @Inject constructor(
             val pontosNoDia =
                 if (isFuturo) emptyList() else (pontosPorDia[dataAtual] ?: emptyList())
             val ausenciasDoDia = ausenciasPorData[dataAtual] ?: emptyList()
-            val feriadoDoDia = feriadosPorData[dataAtual]
+            val feriadosDoDia = feriadosPorData[dataAtual]?.let { listOf(it) } ?: emptyList()
 
             val diaSemana = DiaSemana.fromJavaDayOfWeek(dataAtual.dayOfWeek)
             val versaoJornada = versaoJornadaRepository.buscarPorEmpregoEData(empregoId, dataAtual)
-
-            val cargaBasePadrao = versaoJornada?.cargaHorariaDiariaMinutos ?: 480
-            val acrescimoPontes = versaoJornada?.acrescimoMinutosDiasPontes ?: 0
-            val toleranciaGlobal = versaoJornada?.toleranciaIntervaloMaisMinutos ?: 0
 
             val horarioDia = if (versaoJornada != null) {
                 val cached = versaoCache[versaoJornada.id] ?: run {
@@ -324,21 +336,38 @@ class HistoryViewModel @Inject constructor(
                 }
             }
 
-            val resumoCompleto = if (isFuturo) {
+            // Otimização: usa dados já carregados no combine flow, evitando
+            // consultas individuais ao banco por dia (pontos, ausências, feriados e contexto).
+            val resumoCompleto = if (versaoJornada != null && configuracaoEmprego != null) {
+                val contexto = buildContextoJornadaDia(
+                    empregoId = empregoId,
+                    emprego = emprego,
+                    configuracao = configuracaoEmprego,
+                    versaoJornada = versaoJornada,
+                    horarioDia = horarioDia,
+                    data = dataAtual,
+                    diaSemana = diaSemana
+                )
+                obterResumoDiaCompletoUseCase.invokeComPrecarregados(
+                    data = dataAtual,
+                    pontos = pontosNoDia,
+                    ausencias = ausenciasDoDia,
+                    feriados = feriadosDoDia,
+                    contextoJornadaDia = contexto
+                )
+            } else {
+                val cargaBasePadrao = versaoJornada?.cargaHorariaDiariaMinutos ?: 480
+                val acrescimoPontes = versaoJornada?.acrescimoMinutosDiasPontes ?: 0
+                val toleranciaGlobal = versaoJornada?.toleranciaIntervaloMaisMinutos ?: 0
                 obterResumoDiaCompletoUseCase.invokeComDados(
                     data = dataAtual,
-                    pontos = emptyList(),
+                    pontos = pontosNoDia,
                     ausencias = ausenciasDoDia,
-                    feriado = feriadoDoDia,
+                    feriados = feriadosDoDia,
                     horarioDia = horarioDia,
                     cargaHorariaBasePadrao = cargaBasePadrao,
                     acrescimoPontes = acrescimoPontes,
                     toleranciaIntervaloGlobal = toleranciaGlobal
-                )
-            } else {
-                obterResumoDiaCompletoUseCase(
-                    empregoId = empregoId,
-                    data = dataAtual
                 )
             }
 
@@ -426,6 +455,43 @@ class HistoryViewModel @Inject constructor(
         )
     }
 
+
+    private fun buildContextoJornadaDia(
+        empregoId: Long,
+        emprego: Emprego,
+        configuracao: ConfiguracaoEmprego,
+        versaoJornada: VersaoJornada,
+        horarioDia: HorarioDiaSemana?,
+        data: LocalDate,
+        diaSemana: DiaSemana
+    ): ContextoJornadaDia {
+        val cargaHorarioDia = if (horarioDia?.ativo == true) horarioDia.cargaHorariaMinutos else 0
+        val jornadaDoDia = if (cargaHorarioDia > 0) {
+            cargaHorarioDia + versaoJornada.acrescimoMinutosDiasPontes
+        } else {
+            0
+        }
+        return ContextoJornadaDia(
+            empregoId = empregoId,
+            data = data,
+            diaSemana = diaSemana,
+            emprego = emprego,
+            configuracaoEmprego = configuracao,
+            versaoJornada = versaoJornada,
+            horarioDiaSemana = horarioDia,
+            jornadaDoDiaMinutos = jornadaDoDia,
+            acrescimoDiasPontesMinutos = versaoJornada.acrescimoMinutosDiasPontes,
+            intervaloMinimoMinutos = versaoJornada.intervaloMinimoAlmocoMinutos,
+            toleranciaVoltaIntervaloMinutos = versaoJornada.toleranciaIntervaloMaisMinutos,
+            turnoMaximoMinutos = versaoJornada.turnoMaximoMinutos,
+            jornadaMaximaDiariaMinutos = versaoJornada.jornadaMaximaDiariaMinutos,
+            intervaloMinimoInterjornadaMinutos = versaoJornada.intervaloMinimoInterjornadaMinutos,
+            entradaIdeal = horarioDia?.entradaIdeal,
+            saidaIntervaloIdeal = horarioDia?.saidaIntervaloIdeal,
+            voltaIntervaloIdeal = horarioDia?.voltaIntervaloIdeal,
+            saidaIdeal = horarioDia?.saidaIdeal
+        )
+    }
 
     /**
      * Fonte única para o saldo acumulado do banco de horas no Histórico.
