@@ -199,8 +199,8 @@ class PontoIntervaloMapperTest {
     }
 
     @Test
-    fun `tolerancia seleciona intervalo cuja saida esta mais proxima da saida ideal`() {
-        // saidaIntervaloIdeal = 12:00
+    fun `tolerancia seleciona intervalo cuja saida esta mais proxima do horario de almoco`() {
+        // saidaIntervaloIdeal = 12:00 (horário de saída para o almoço configurado na jornada)
         // Pausa 1: saída anterior = 10:00 → distância = 120 min da ideal
         // Pausa 2: saída anterior = 12:00 → distância = 0 min da ideal (ganha)
         val resultado = listOf(
@@ -213,7 +213,8 @@ class PontoIntervaloMapperTest {
             saidaIntervaloIdeal = LocalTime.of(12, 0)
         )
 
-        // Turno 3 (índice 2) deve receber tolerância (saída do turno 2 = 12:00)
+        // Turno 2 (índice 1): saída=10:00, distância=120 min de 12:00 — perde
+        // Turno 3 (índice 2): saída=12:00, distância=0 min de 12:00 — ganha
         assertFalse("Turno 2 não deve receber tolerância", resultado[1].toleranciaAplicada)
         assertTrue("Turno 3 deve receber tolerância", resultado[2].toleranciaAplicada)
     }
@@ -273,12 +274,10 @@ class PontoIntervaloMapperTest {
     }
 
     @Test
-    fun `pausa entre turnos deve usar hora considerada`() {
-        // Saída real 12:00.
-        // Retorno real 13:05, mas já considerado 13:00.
-        //
-        // Correto: pausa real de cálculo = 60min pela hora considerada.
-        // Errado se usar hora real: 65min.
+    fun `pausa exibe real bruto e considerado quando horaConsiderada ja armazenada`() {
+        // Retorno real 13:05, horaConsiderada=13:00 já salvo no banco.
+        // Real bruto = 65 min (12:00→13:05). Considerado = 60 min (12:00→13:00).
+        // Duração do turno usa horaConsiderada: 13:00→17:00 = 240 min.
         val resultado = listOf(
             ponto("08:00"),
             ponto("12:00"),
@@ -287,7 +286,9 @@ class PontoIntervaloMapperTest {
         ).toIntervalosPonto(intervaloMinimoMinutos = 60)
 
         assertEquals(2, resultado.size)
-        assertEquals(60, resultado[1].pausaAntesMinutosReal)
+        assertEquals(65, resultado[1].pausaAntesMinutosReal)
+        assertEquals(60, resultado[1].pausaAntesMinutosConsiderada)
+        assertTrue(resultado[1].toleranciaAplicada)
         assertEquals(240, resultado[1].duracaoTurnoMinutos)
         assertEquals(480, resultado.sumOf { it.duracaoTurnoMinutos })
     }

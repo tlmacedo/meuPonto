@@ -42,7 +42,7 @@ data class IntervaloPonto(
     val horaEntradaConsiderada: LocalDateTime? = null
 ) {
     private val dataHoraEntradaReal: LocalDateTime
-        get() = entrada.dataHoraEfetiva
+        get() = entrada.dataHora
 
     private val dataHoraSaidaReal: LocalDateTime?
         get() = saida?.dataHoraEfetiva
