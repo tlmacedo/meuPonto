@@ -80,6 +80,8 @@ import br.com.tlmacedo.meuponto.util.findActivity
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialGreen
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialRed
 import kotlinx.coroutines.suspendCancellableCoroutine
 import timber.log.Timber
 import java.io.File
@@ -252,7 +254,7 @@ fun CameraCaptureScreen(
             Box(
                 modifier = Modifier
                     .background(
-                        if (isDetected) Color(0xFF4CAF50).copy(alpha = 0.8f)
+                        if (isDetected) MaterialGreen.copy(alpha = 0.8f)
                         else Color.Black.copy(alpha = 0.5f),
                         MaterialTheme.shapes.medium
                     )
@@ -306,7 +308,7 @@ fun CameraCaptureScreen(
                         .background(Color.White.copy(alpha = 0.2f), CircleShape)
                         .border(
                             4.dp,
-                            if (isDetected) Color(0xFF4CAF50) else Color.White,
+                            if (isDetected) MaterialGreen else Color.White,
                             CircleShape
                         )
                         .padding(4.dp)
@@ -362,7 +364,7 @@ fun ReceiptOverlay(isDetected: Boolean) {
     )
 
     val borderColor by animateColorAsState(
-        targetValue = if (isDetected) Color(0xFF4CAF50) else Color(0xFFD32F2F),
+        targetValue = if (isDetected) MaterialGreen else MaterialRed,
         animationSpec = tween(300),
         label = "borderColor"
     )

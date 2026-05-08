@@ -8,11 +8,11 @@ Status geral: ⏳ Pendente
 |---|---:|---|
 | 4.1 — Chamados/Suporte | ⏳ Pendente | Métodos com TODO precisam implementação real. |
 | 4.2 — Biometria | ⏳ Pendente | Campo existe, falta fluxo completo. |
-| 4.3 — OCR automático conectado ao toggle | ⏳ Pendente | OCR existe, falta governança pelo toggle. |
-| 4.4 — Validação de comprovante por OCR | ⏳ Pendente | Falta comparar OCR com ponto associado. |
+| 4.3 — OCR automático conectado ao toggle | ✅ OK | OCR existe e respeita fotoRegistrarPontoOcr. |
+| 4.4 — Validação de comprovante por OCR | ✅ OK | Implementado com triplo-check (Data, Nome, CNPJ) via fotoValidarComprovante. |
 | 4.5 — Sincronização em nuvem com fila | ⏳ Pendente | Falta worker drenando fila. |
 | 4.6 — Notificações de ciclo e banco negativo | ⏳ Pendente | Persistência/worker pendentes. |
-| 4.7 — Zeramento semanal/período RH | ⏳ Pendente | Campos existem, falta regra. |
+| 4.7 — Zeramento semanal/período RH | ✅ OK | `CalcularBancoHorasUseCase` aplica zeramento semanal (por `primeiroDiaSemana`) e por período RH (`diaInicioFechamentoRH`) a cada virada de limite. |
 
 ## Critério de sucesso
 

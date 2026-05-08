@@ -47,6 +47,12 @@ import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
+import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumBlue
+import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumGreen
+import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumOrange
+import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumPurple
+import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumRed
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlin.math.abs
@@ -147,8 +153,8 @@ fun ResumoCard(
                         else -> Icons.Default.TrendingFlat
                     },
                     color = when {
-                        saldoDiaMinutos > 0 -> Color(0xFF22C55E)
-                        saldoDiaMinutos < 0 -> Color(0xFFFF4D67)
+                        saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
+                        saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
                         else -> MaterialTheme.colorScheme.primary
                     }
                 )
@@ -160,8 +166,8 @@ fun ResumoCard(
                     subtitle = "Acumulado",
                     icon = Icons.Default.AccountBalance,
                     color = when {
-                        bancoTotalMinutos > 0 -> Color(0xFFA855F7)
-                        bancoTotalMinutos < 0 -> Color(0xFFFF4D67)
+                        bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
+                        bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
                         else -> MaterialTheme.colorScheme.primary
                     }
                 )
@@ -201,7 +207,7 @@ private fun ResumoProgressBar(
         (minutosComputados.toFloat() / jornadaMinutos.toFloat() * 100).roundToInt()
     } else 0
 
-    val corSaldoPositivo = Color(0xFF22C55E) // Verde
+    val corSaldoPositivo = MaterialTheme.appColors.positive
     val corFaltante = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
 
     Column(
@@ -575,9 +581,9 @@ private fun resumoDiaStatus(resumoDia: ResumoDia): ResumoVisualStatus {
             valorTrabalhado = "—",
             subtituloTrabalhado = "Sem meta",
             iconeTrabalhado = Icons.Default.CalendarMonth,
-            corTrabalhado = Color(0xFF22C55E),
+            corTrabalhado = SidiaPremiumGreen,
             iconeStatus = Icons.Default.CalendarMonth,
-            corStatus = Color(0xFF22C55E)
+            corStatus = SidiaPremiumGreen
         )
 
         resumoDia.temProblemas -> ResumoVisualStatus(
@@ -585,9 +591,9 @@ private fun resumoDiaStatus(resumoDia: ResumoDia): ResumoVisualStatus {
             valorTrabalhado = null,
             subtituloTrabalhado = "Atenção",
             iconeTrabalhado = Icons.Default.Timer,
-            corTrabalhado = Color(0xFFF59E0B),
+            corTrabalhado = SidiaPremiumOrange,
             iconeStatus = Icons.Default.TrendingDown,
-            corStatus = Color(0xFFF59E0B)
+            corStatus = SidiaPremiumOrange
         )
 
         else -> ResumoVisualStatus(
@@ -595,9 +601,9 @@ private fun resumoDiaStatus(resumoDia: ResumoDia): ResumoVisualStatus {
             valorTrabalhado = null,
             subtituloTrabalhado = null,
             iconeTrabalhado = Icons.Default.Schedule,
-            corTrabalhado = Color(0xFF3B82F6),
+            corTrabalhado = SidiaPremiumBlue,
             iconeStatus = Icons.Default.Timer,
-            corStatus = Color(0xFF3B82F6)
+            corStatus = SidiaPremiumBlue
         )
     }
 }

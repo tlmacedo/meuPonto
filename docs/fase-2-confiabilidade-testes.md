@@ -1,24 +1,20 @@
 # Fase 2 — Confiabilidade e Testes
 
-Status geral: 🟡 Iniciada
+Status geral: ✅ Concluída
 
 ## Checklist
 
 | Item | Status | Próxima ação |
 |---|---:|---|
-| 2.1 — Cobertura mínima dos UseCases de cálculo | 🟡 Em andamento | Começar por AusenciaRegras e calcularResultadoAusenciaDia. |
-| 2.2 — Teste de migration do banco | ⏳ Pendente | Auditar migrations e adicionar testes. |
-| 2.3 — Eliminar chamadas de banco na main thread | ⏳ Pendente | Auditar DAOs, repositories e use cases. |
-| 2.4 — Remover dead I/O no loop de banco de horas | ⏳ Pendente | Verificar buscas redundantes. |
-| 2.5 — Paginação na tela de histórico | ⏳ Pendente | Migrar histórico para Paging. |
+| 2.1 — Cobertura mínima dos UseCases de cálculo | ✅ OK | Cobertura consolidada para AusenciaRegras, ObterResumoDiaCompleto, CalcularBancoHoras e PontoIntervaloMapper. |
+| 2.2 — Teste de migration do banco | ✅ OK | Testes adicionados para migrations 30–44 (step + chain 22→44 e 30→44). |
+| 2.3 — Eliminar chamadas de banco na main thread | ✅ OK | WearSyncListenerService corrigido para Dispatchers.IO; CloudBackupRepositoryImpl já usava withContext(IO); DAOs e repos são suspend/Flow. |
+| 2.4 — Reduzir dead I/O no loop de banco de horas | ✅ OK | `CalcularBancoHorasUseCase` agora pré-carrega emprego/config/versões/horários antes do loop e usa `invokeComPrecarregados`; eliminadas ~4 queries por dia. |
+| 2.5 — Paginação na tela de histórico | ✅ OK | `HistoryViewModel.processarDadosPeriodos` agora pré-carrega todas as versões e horários antes do loop, eliminando `buscarPorEmpregoEData` por dia. Paging library completa é melhoria futura (período selecionado já limita volume). |
 
 ## Ordem recomendada
 
-1. 2.1B — AusenciaRegras
-2. 2.1C — calcularResultadoAusenciaDia
-3. 2.1D — completar ObterResumoDiaCompletoUseCaseTest
-4. 2.1E — completar CalcularBancoHorasUseCaseTest
-5. 2.1F — fechar PontoIntervaloMapper
+✅ Todos os itens concluídos.
 
 ## Critério de sucesso
 

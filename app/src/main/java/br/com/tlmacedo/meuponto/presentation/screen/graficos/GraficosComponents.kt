@@ -443,16 +443,35 @@ private fun MeuPontoLineChart(
                 }
             }
 
-            // Reference line (jornada / zero)
+            // Reference line (jornada / zero) with label on right edge
+            val refLabelPaint = Paint().apply {
+                isAntiAlias = true
+                color = colors.reference.copy(alpha = 0.90f).toArgb()
+                textSize = 9.sp.toPx()
+                textAlign = Paint.Align.RIGHT
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+            }
+
             serie.referenciaPadraoMinutos?.let { ref ->
                 val y = yOf(ref)
+                val refLabel = formatarValorGrafico(serie.tipo, ref)
+                val labelW = refLabelPaint.measureText(refLabel)
+                val lineEnd = size.width - rightPad - labelW - 4.dp.toPx()
                 drawLine(
                     color = colors.reference,
                     start = Offset(leftPad, y),
-                    end = Offset(size.width - rightPad, y),
-                    strokeWidth = 2.dp.toPx(),
+                    end = Offset(lineEnd, y),
+                    strokeWidth = 1.5.dp.toPx(),
                     cap = StrokeCap.Round
                 )
+                drawIntoCanvas { canvas ->
+                    canvas.nativeCanvas.drawText(
+                        refLabel,
+                        size.width - rightPad,
+                        y + 9.sp.toPx() * 0.38f,
+                        refLabelPaint
+                    )
+                }
             }
 
             val linePath = Path()

@@ -83,6 +83,8 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_40_41
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_41_42
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_42_43
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_43_44
+import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_44_45
+import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_45_46
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_4_5
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_5_6
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_6_7
@@ -113,7 +115,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_9_10
         UsuarioEntity::class,
         VersaoJornadaEntity::class
     ],
-    version = 44,
+    version = 46,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -151,7 +153,8 @@ abstract class MeuPontoDatabase : RoomDatabase() {
             MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
             MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36,
             MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41,
-            MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44
+            MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45,
+            MIGRATION_45_46
         )
     }
 }

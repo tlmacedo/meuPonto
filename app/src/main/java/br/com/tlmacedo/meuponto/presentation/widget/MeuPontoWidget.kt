@@ -33,7 +33,6 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -46,7 +45,7 @@ import br.com.tlmacedo.meuponto.presentation.MainActivity
  * até 5 layouts diferentes conforme o tamanho configurado no provider XML.
  *
  * Todas as keys são definidas no companion object [Keys] e lidas via
- * `prefs[Keys.X]` — nunca passando a Key diretamente onde String é esperada.
+ * `prefs[Keys.KEY_APELIDO]` — nunca passando a Key diretamente onde String é esperada.
  */
 class MeuPontoWidget : GlanceAppWidget() {
 
@@ -113,14 +112,6 @@ private fun WidgetContent(prefs: Preferences, context: Context) {
     val saldoDiaNeg = prefs[keys.KEY_SALDO_DIA_NEG] == "true"
     val saldoTotal = prefs[keys.KEY_SALDO_TOTAL] ?: "+00h 00min"
     val saldoTotalNeg = prefs[keys.KEY_SALDO_TOTAL_NEG] == "true"
-    prefs[keys.KEY_SALDO_SEMANA] ?: "+00h 00min"
-    prefs[keys.KEY_SALDO_SEMANA_NEG] == "true"
-    prefs[keys.KEY_SALDO_MES] ?: "+00h 00min"
-    prefs[keys.KEY_SALDO_MES_NEG] == "true"
-    prefs[keys.KEY_REG1] ?: "--:--"
-    prefs[keys.KEY_REG2] ?: "--:--"
-    prefs[keys.KEY_REG3] ?: "--:--"
-    prefs[keys.KEY_REG4] ?: "--:--"
     val previsao = prefs[keys.KEY_PREVISAO] ?: "--:--"
     val atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
 
@@ -491,7 +482,7 @@ private fun InfoColuna(
     modifier: GlanceModifier = GlanceModifier
 ) {
     val corValor = if (isNegativo) {
-        ColorProvider(androidx.compose.ui.graphics.Color(0xFFD32F2F))
+        GlanceTheme.colors.error
     } else {
         GlanceTheme.colors.primary
     }

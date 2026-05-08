@@ -299,8 +299,17 @@ class HistoryViewModel @Inject constructor(
             .groupBy { it.data }
             .mapValues { (_, list) -> list.sumOf { it.minutos } }
 
-        val versaoCache = mutableMapOf<Long, VersaoCache>()
-        val horarioSemVersaoCache = mutableMapOf<DiaSemana, HorarioDiaSemana?>()
+        // Pre-carrega todas as versões e seus horários antes do loop,
+        // eliminando a query por-dia em buscarPorEmpregoEData.
+        val todasVersoesJornada = versaoJornadaRepository.buscarPorEmprego(empregoId)
+            .sortedByDescending { it.dataInicio }
+        val versaoCache = todasVersoesJornada.associate { versao ->
+            versao.id to VersaoCache(
+                versao,
+                horarioDiaSemanaRepository.buscarPorVersaoJornada(versao.id)
+                    .associateBy { it.diaSemana }
+            )
+        }.toMutableMap()
 
         val resumosDiaCompletoParaAgregacao =
             mutableListOf<br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto>()
@@ -320,20 +329,12 @@ class HistoryViewModel @Inject constructor(
             val feriadosDoDia = feriadosPorData[dataAtual]?.let { listOf(it) } ?: emptyList()
 
             val diaSemana = DiaSemana.fromJavaDayOfWeek(dataAtual.dayOfWeek)
-            val versaoJornada = versaoJornadaRepository.buscarPorEmpregoEData(empregoId, dataAtual)
+            val versaoJornada = todasVersoesJornada.firstOrNull { it.dataInicio <= dataAtual }
 
             val horarioDia = if (versaoJornada != null) {
-                val cached = versaoCache[versaoJornada.id] ?: run {
-                    val horarios =
-                        horarioDiaSemanaRepository.buscarPorVersaoJornada(versaoJornada.id)
-                            .associateBy { it.diaSemana }
-                    VersaoCache(versaoJornada, horarios).also { versaoCache[versaoJornada.id] = it }
-                }
-                cached.horariosPorDia[diaSemana]
+                versaoCache[versaoJornada.id]?.horariosPorDia?.get(diaSemana)
             } else {
-                horarioSemVersaoCache.getOrPut(diaSemana) {
-                    horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
-                }
+                null
             }
 
             // Otimização: usa dados já carregados no combine flow, evitando

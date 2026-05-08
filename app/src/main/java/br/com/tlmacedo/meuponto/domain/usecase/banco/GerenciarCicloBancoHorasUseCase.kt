@@ -168,11 +168,17 @@ class GerenciarCicloBancoHorasUseCase @Inject constructor(
         dataInicio: LocalDate,
         versaoJornada: VersaoJornada
     ): LocalDate = when {
+        versaoJornada.periodoBancoDias > 0 ->
+            dataInicio.plusDays(versaoJornada.periodoBancoDias.toLong())
+
         versaoJornada.periodoBancoSemanas > 0 ->
             dataInicio.plusWeeks(versaoJornada.periodoBancoSemanas.toLong())
 
         versaoJornada.periodoBancoMeses > 0 ->
             dataInicio.plusMonths(versaoJornada.periodoBancoMeses.toLong())
+
+        versaoJornada.periodoBancoAnos > 0 ->
+            dataInicio.plusYears(versaoJornada.periodoBancoAnos.toLong())
 
         else -> dataInicio
     }
