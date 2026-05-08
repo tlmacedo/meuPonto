@@ -144,6 +144,29 @@ class CalcularBancoHorasUseCase @Inject constructor(
         calcular(empregoId, ateData)
 
     /**
+     * Calcula o banco acumulado do ciclo até [ateData], sem aplicar resets de período RH.
+     *
+     * Fonte única de verdade compartilhada entre Home e Histórico:
+     * acumula de [VersaoJornada.dataInicioCicloBancoAtual] até min([ateData], fim do ciclo, hoje).
+     * Retorna 0 se o banco não estiver habilitado ou a data estiver fora do ciclo.
+     */
+    suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
+        val versao = versaoJornadaRepository.buscarVigente(empregoId) ?: return 0
+        if (!versao.temBancoHoras) return 0
+        val dataInicioCiclo = versao.dataInicioCicloBancoAtual ?: return 0
+        val dataFimCiclo = versao.calcularDataFimCicloAtual() ?: return 0
+        if (ateData.isBefore(dataInicioCiclo)) return 0
+        val hoje = LocalDate.now()
+        val dataFimCalculo = minOf(ateData, dataFimCiclo, hoje)
+        if (dataFimCalculo.isBefore(dataInicioCiclo)) return 0
+        return calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = dataInicioCiclo,
+            dataFim = dataFimCalculo
+        ).bancoHoras.saldoTotalMinutos
+    }
+
+    /**
      * Calcula o banco de horas para um período específico, ignorando fechamentos.
      */
     suspend fun calcularParaPeriodo(

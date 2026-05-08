@@ -1699,40 +1699,7 @@ class HomeViewModel @Inject constructor(
     private suspend fun calcularBancoHorasDoCicloAteData(
         empregoId: Long,
         dataReferencia: LocalDate
-    ): Int {
-        val versao = versaoJornadaRepository.buscarVigente(empregoId)
-            ?: return 0
-
-        if (!versao.temBancoHoras) {
-            return 0
-        }
-
-        val dataInicioCiclo = versao.dataInicioCicloBancoAtual
-            ?: return 0
-
-        val dataFimCiclo = versao.calcularDataFimCicloAtual()
-            ?: return 0
-
-        if (dataReferencia.isBefore(dataInicioCiclo)) {
-            return 0
-        }
-
-        val hoje = LocalDate.now()
-        val dataFimCalculo = minOf(dataReferencia, dataFimCiclo, hoje)
-
-        if (dataFimCalculo.isBefore(dataInicioCiclo)) {
-            return 0
-        }
-
-        return calcularBancoHorasUseCase
-            .calcularParaPeriodo(
-                empregoId = empregoId,
-                dataInicio = dataInicioCiclo,
-                dataFim = dataFimCalculo
-            )
-            .bancoHoras
-            .saldoTotalMinutos
-    }
+    ): Int = calcularBancoHorasUseCase.calcularCicloAteData(empregoId, dataReferencia)
 
     private fun carregarFechamentoCicloAnterior() {
         viewModelScope.launch {

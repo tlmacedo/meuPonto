@@ -200,6 +200,8 @@ class HistoryViewModel @Inject constructor(
 
                 val hoje = LocalDate.now()
 
+                // Banco exibido como "Saldo Inicial" no Resumo do Período:
+                // acumulado até a véspera do primeiro dia do período RH selecionado.
                 val saldoInicialPeriodo = if (dataInicioReal.isAfter(hoje)) {
                     if (periodos.any { !it.isFuturo }) {
                         val ref = periodos.filter { !it.isFuturo }.minOf { it.dataInicio }
@@ -210,6 +212,11 @@ class HistoryViewModel @Inject constructor(
                 } else {
                     calcularSaldoInicialDoPeriodo(empregoId, dataInicioReal)
                 }
+
+                // Banco usado como base do loop de acumulação diária:
+                // acumulado até a véspera do primeiro dia do CALENDÁRIO (início do mês),
+                // não do período RH — evita double-counting dos dias anteriores ao período.
+                val saldoInicialCalendario = calcularSaldoInicialDoPeriodo(empregoId, dataInicioCalendario)
 
                 val empregoSnapshot = empregoAtual ?: return@launch
                 val configuracaoSnapshot = configuracaoAtual
@@ -235,7 +242,8 @@ class HistoryViewModel @Inject constructor(
                         ausencias = ausencias,
                         feriados = feriados,
                         ajustes = ajustes,
-                        saldoInicialPeriodo = saldoInicialPeriodo
+                        saldoInicialPeriodo = saldoInicialPeriodo,
+                        saldoInicialCalendario = saldoInicialCalendario
                     )
                 }.collect { resultado ->
                     _uiState.update { state ->
@@ -269,7 +277,8 @@ class HistoryViewModel @Inject constructor(
         ausencias: List<Ausencia>,
         feriados: List<Feriado>,
         ajustes: List<AjusteSaldo>,
-        saldoInicialPeriodo: Int
+        saldoInicialPeriodo: Int,
+        saldoInicialCalendario: Int = saldoInicialPeriodo
     ): ResultadoProcessamento {
         val hoje = LocalDate.now()
         val pontosPorDia = pontos.groupBy { it.data }
@@ -315,7 +324,9 @@ class HistoryViewModel @Inject constructor(
             mutableListOf<br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto>()
         val diasHistorico = mutableListOf<InfoDiaHistorico>()
         val saldosAcumulados = mutableMapOf<LocalDate, Int>()
-        var saldoAcumulado = saldoInicialPeriodo
+        // Inicia com o banco até a véspera do calendário (não do período RH),
+        // para que cada dia acumule exatamente um saldo e sem double-counting.
+        var saldoAcumulado = saldoInicialCalendario
 
         var dataAtual = dataInicio
         while (dataAtual <= dataFim) {
@@ -500,19 +511,15 @@ class HistoryViewModel @Inject constructor(
     /**
      * Fonte única para o saldo acumulado do banco de horas no Histórico.
      *
-     * Deve bater com o saldo exibido na Home/Dia, pois usa o mesmo use case central
-     * de cálculo do banco de horas em vez de somar saldo diário manualmente.
+     * Usa [CalcularBancoHorasUseCase.calcularCicloAteData] para garantir paridade
+     * com o valor exibido na Home: acumulado desde o início do ciclo sem resets mensais.
      */
     private suspend fun calcularSaldoBancoRealAteData(
         empregoId: Long,
         data: LocalDate
     ): Int {
         return try {
-            calcularBancoHorasUseCase
-                .calcularAteData(empregoId, data)
-                .saldoTotal
-                .toMinutes()
-                .toInt()
+            calcularBancoHorasUseCase.calcularCicloAteData(empregoId, data)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao calcular banco real até $data")
             0

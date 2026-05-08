@@ -7,8 +7,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,13 +51,16 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -63,7 +74,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -252,46 +266,59 @@ fun HomeScreen(
         ) {
             Scaffold(
                 floatingActionButton = {
-                    Box {
+                    val fabRotacao by animateFloatAsState(
+                        targetValue = if (fabMenuExpandido) 45f else 0f,
+                        animationSpec = tween(durationMillis = 300),
+                        label = "fab_rotation"
+                    )
+
+                    if (fabMenuExpandido) {
+                        BackHandler { fabMenuExpandido = false }
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        AnimatedVisibility(
+                            visible = fabMenuExpandido,
+                            enter = fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 2 },
+                            exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 2 }
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                SpeedDialItem(
+                                    label = "Lançar ausência",
+                                    icon = Icons.Default.NoteAdd,
+                                    onClick = {
+                                        fabMenuExpandido = false
+                                        viewModel.onAction(HomeAction.AdicionarAusencia)
+                                    }
+                                )
+                                SpeedDialItem(
+                                    label = "Lançar feriado",
+                                    icon = Icons.Default.Event,
+                                    onClick = {
+                                        fabMenuExpandido = false
+                                        viewModel.onAction(HomeAction.AdicionarFeriado)
+                                    }
+                                )
+                            }
+                        }
+
                         FloatingActionButton(
-                            onClick = { fabMenuExpandido = true }
+                            onClick = { fabMenuExpandido = !fabMenuExpandido },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            shape = FloatingActionButtonDefaults.shape,
+                            elevation = FloatingActionButtonDefaults.elevation()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Add,
-                                contentDescription = "Adicionar"
-                            )
-                        }
-
-                        DropdownMenu(
-                            expanded = fabMenuExpandido,
-                            onDismissRequest = { fabMenuExpandido = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Lançar ausência") },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.NoteAdd,
-                                        contentDescription = null
-                                    )
-                                },
-                                onClick = {
-                                    fabMenuExpandido = false
-                                    viewModel.onAction(HomeAction.AdicionarAusencia)
-                                }
-                            )
-
-                            DropdownMenuItem(
-                                text = { Text("Lançar feriado") },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Event,
-                                        contentDescription = null
-                                    )
-                                },
-                                onClick = {
-                                    fabMenuExpandido = false
-                                    viewModel.onAction(HomeAction.AdicionarFeriado)
-                                }
+                                contentDescription = if (fabMenuExpandido) "Fechar menu" else "Adicionar",
+                                modifier = Modifier.graphicsLayer { rotationZ = fabRotacao }
                             )
                         }
                     }
@@ -878,6 +905,41 @@ internal fun HomeContent(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SpeedDialItem(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shadowElevation = 2.dp,
+            tonalElevation = 2.dp
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        SmallFloatingActionButton(
+            onClick = onClick,
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            shape = FloatingActionButtonDefaults.smallShape,
+            elevation = FloatingActionButtonDefaults.elevation(4.dp)
+        ) {
+            Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
         }
     }
 }
