@@ -63,7 +63,9 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.RegistrarPontoModalStat
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
+import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import java.time.LocalTime
 
 /**
@@ -255,7 +257,10 @@ fun RegistrarPontoModal(
                                 .clip(RoundedCornerShape(12.dp))
                         ) {
                             AsyncImage(
-                                model = state.fotoUri,
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(state.fotoUri)
+                                    .allowHardware(true)
+                                    .build(),
                                 contentDescription = "Comprovante",
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Fit

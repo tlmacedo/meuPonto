@@ -82,6 +82,7 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import br.com.tlmacedo.meuponto.presentation.theme.MaterialGreen
 import br.com.tlmacedo.meuponto.presentation.theme.MaterialRed
+import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.suspendCancellableCoroutine
 import timber.log.Timber
 import java.io.File
@@ -113,6 +114,8 @@ fun CameraCaptureScreen(
     var autoCaptureTriggered by remember { mutableStateOf(false) }
 
     val previewView = remember { PreviewView(context) }
+
+    BackHandler { onBack() }
 
     // Forçar orientação Retrato ao entrar nesta tela
     DisposableEffect(Unit) {

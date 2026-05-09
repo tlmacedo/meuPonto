@@ -472,6 +472,7 @@ fun FotoPontoModal(
                                 model = ImageRequest.Builder(context)
                                     .data(bitmapEditado)
                                     .crossfade(true)
+                                    .allowHardware(false)
                                     .build(),
                                 contentDescription = "Foto",
                                 contentScale = ContentScale.Fit,
