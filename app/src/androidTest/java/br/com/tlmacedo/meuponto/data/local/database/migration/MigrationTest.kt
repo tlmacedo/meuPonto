@@ -159,4 +159,235 @@ class MigrationTest {
             MIGRATION_29_30
         )
     }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate30To31() {
+        helper.createDatabase(TEST_DB, 30).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 31, true, MIGRATION_30_31)
+        val cols = db.tableColumns("versoes_jornada")
+        assert("intervaloMinimoDescansoMinutos" in cols) { "intervaloMinimoDescansoMinutos ausente em versoes_jornada" }
+        assert("toleranciaRetornoIntervaloMinutos" in cols) { "toleranciaRetornoIntervaloMinutos ausente em versoes_jornada" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate31To32() {
+        helper.createDatabase(TEST_DB, 31).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 32, true, MIGRATION_31_32)
+        assert("logo" in db.tableColumns("empregos")) { "coluna logo ausente em empregos" }
+        assert("foto_origem" in db.tableColumns("pontos")) { "coluna foto_origem ausente em pontos" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate32To33() {
+        helper.createDatabase(TEST_DB, 32).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 33, true, MIGRATION_32_33)
+        val empregosCols = db.tableColumns("empregos")
+        assert("razaoSocial" in empregosCols) { "coluna razaoSocial ausente em empregos" }
+        assert("cnpj" in empregosCols) { "coluna cnpj ausente em empregos" }
+        assert("foto_origem" in db.tableColumns("pontos")) { "coluna foto_origem ausente em pontos" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate33To34() {
+        helper.createDatabase(TEST_DB, 33).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 34, true, MIGRATION_33_34)
+        val cols = db.tableColumns("empregos")
+        assert("razaoSocial" in cols) { "coluna razaoSocial ausente em empregos após 33->34" }
+        assert("cnpj" in cols) { "coluna cnpj ausente em empregos após 33->34" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate34To35() {
+        helper.createDatabase(TEST_DB, 34).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 35, true, MIGRATION_34_35)
+        val empregCols = db.tableColumns("empregos")
+        assert("apelido" in empregCols) { "coluna apelido ausente em empregos" }
+        val configCols = db.tableColumns("configuracoes_emprego")
+        assert("fotoLocalArmazenamento" in configCols) { "coluna fotoLocalArmazenamento ausente em configuracoes_emprego" }
+        assert("fotoValidarComprovante" in configCols) { "coluna fotoValidarComprovante ausente em configuracoes_emprego" }
+        assert("exibirDuracaoTurno" in configCols) { "coluna exibirDuracaoTurno ausente em configuracoes_emprego" }
+        assert("exibirDuracaoIntervalo" in configCols) { "coluna exibirDuracaoIntervalo ausente em configuracoes_emprego" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate35To36() {
+        helper.createDatabase(TEST_DB, 35).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 36, true, MIGRATION_35_36)
+        val configCols = db.tableColumns("configuracoes_emprego")
+        assert("fotoRegistrarPontoOcr" in configCols) { "coluna fotoRegistrarPontoOcr ausente" }
+        assert("diaInicioFechamentoRH" in configCols) { "coluna diaInicioFechamentoRH ausente" }
+        assert("bancoHorasHabilitado" in configCols) { "coluna bancoHorasHabilitado ausente" }
+        assert("exigeJustificativaInconsistencia" in configCols) { "coluna exigeJustificativaInconsistencia ausente" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate36To37() {
+        helper.createDatabase(TEST_DB, 36).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 37, true, MIGRATION_36_37)
+        assert("limiteHoraExtraSemComentario" in db.tableColumns("configuracoes_emprego")) {
+            "coluna limiteHoraExtraSemComentario ausente"
+        }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate37To38() {
+        helper.createDatabase(TEST_DB, 37).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 38, true, MIGRATION_37_38)
+        val cols = db.tableColumns("ausencias")
+        assert("tipo" in cols) { "coluna tipo ausente em ausencias" }
+        assert("ativo" in cols) { "coluna ativo ausente em ausencias" }
+        assert("empregoId" in cols) { "coluna empregoId ausente em ausencias" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate38To39() {
+        helper.createDatabase(TEST_DB, 38).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 39, true, MIGRATION_38_39)
+        val cols = db.tableColumns("geocodificacao_cache")
+        assert("latitude" in cols) { "coluna latitude ausente em geocodificacao_cache" }
+        assert("longitude" in cols) { "coluna longitude ausente em geocodificacao_cache" }
+        assert("endereco" in cols) { "coluna endereco ausente em geocodificacao_cache" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate39To40() {
+        helper.createDatabase(TEST_DB, 39).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 40, true, MIGRATION_39_40)
+        val cols = db.tableColumns("configuracoes_emprego")
+        assert("latitude" in cols) { "coluna latitude ausente em configuracoes_emprego" }
+        assert("longitude" in cols) { "coluna longitude ausente em configuracoes_emprego" }
+        assert("raioGeofencing" in cols) { "coluna raioGeofencing ausente em configuracoes_emprego" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate40To41() {
+        helper.createDatabase(TEST_DB, 40).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 41, true, MIGRATION_40_41)
+        assert("observacao" in db.tableColumns("fotos_comprovante")) {
+            "coluna observacao ausente em fotos_comprovante"
+        }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate41To42() {
+        helper.createDatabase(TEST_DB, 41).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 42, true, MIGRATION_41_42)
+        val cols = db.tableColumns("pontos")
+        assert("nsr_auto_filled" in cols) { "coluna nsr_auto_filled ausente em pontos" }
+        assert("hora_auto_filled" in cols) { "coluna hora_auto_filled ausente em pontos" }
+        assert("data_auto_filled" in cols) { "coluna data_auto_filled ausente em pontos" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate42To43() {
+        helper.createDatabase(TEST_DB, 42).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 43, true, MIGRATION_42_43)
+        assert("id" in db.tableColumns("cloud_sync_queue")) { "tabela cloud_sync_queue não criada" }
+        assert("id" in db.tableColumns("chamados")) { "tabela chamados não criada" }
+        val histCols = db.tableColumns("historico_chamados")
+        assert("chamadoId" in histCols) { "coluna chamadoId ausente em historico_chamados" }
+        assert("statusNovo" in histCols) { "coluna statusNovo ausente em historico_chamados" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate43To44() {
+        helper.createDatabase(TEST_DB, 43).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 44, true, MIGRATION_43_44)
+        val chamadosCols = db.tableColumns("chamados")
+        assert("passosParaReproduzir" in chamadosCols) { "coluna passosParaReproduzir ausente em chamados" }
+        assert("deviceInfo" in chamadosCols) { "coluna deviceInfo ausente em chamados" }
+        assert("usuarioId" in chamadosCols) { "coluna usuarioId ausente em chamados" }
+        assert("chamadoIdentificador" in db.tableColumns("historico_chamados")) {
+            "coluna chamadoIdentificador ausente em historico_chamados"
+        }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate44To45() {
+        helper.createDatabase(TEST_DB, 44).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 45, true, MIGRATION_44_45)
+        val cols = db.tableColumns("ausencias")
+        assert("subTipoFolga" !in cols) { "coluna subTipoFolga deveria ter sido removida em 44->45" }
+        assert("tipo" in cols) { "coluna tipo ausente em ausencias após 44->45" }
+        assert("ativo" in cols) { "coluna ativo ausente em ausencias após 44->45" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate45To46() {
+        helper.createDatabase(TEST_DB, 45).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 46, true, MIGRATION_45_46)
+        val cols = db.tableColumns("horarios_dia_semana")
+        assert("intervaloMinimoMinutos" !in cols) { "coluna intervaloMinimoMinutos deveria ter sido removida em 45->46" }
+        assert("toleranciaIntervaloMaisMinutos" !in cols) { "coluna toleranciaIntervaloMaisMinutos deveria ter sido removida em 45->46" }
+        assert("cargaHorariaMinutos" in cols) { "coluna cargaHorariaMinutos ausente após 45->46" }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate30To46() {
+        helper.createDatabase(TEST_DB, 30).close()
+        helper.runMigrationsAndValidate(
+            TEST_DB, 46, true,
+            MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34,
+            MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38,
+            MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42,
+            MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46
+        )
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate22To46() {
+        helper.createDatabase(TEST_DB, 22).close()
+        helper.runMigrationsAndValidate(
+            TEST_DB, 46, true,
+            MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
+            MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30,
+            MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34,
+            MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38,
+            MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42,
+            MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46
+        )
+    }
+
+    private fun androidx.sqlite.db.SupportSQLiteDatabase.tableColumns(table: String): Set<String> {
+        val cursor = query("PRAGMA table_info(`$table`)")
+        val cols = mutableSetOf<String>()
+        val nameIndex = cursor.getColumnIndexOrThrow("name")
+        while (cursor.moveToNext()) cols.add(cursor.getString(nameIndex))
+        cursor.close()
+        return cols
+    }
 }

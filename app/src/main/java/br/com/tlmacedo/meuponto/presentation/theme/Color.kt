@@ -62,6 +62,31 @@ val Info = Color(0xFF3B82F6)
 val InfoLight = Color(0xFFDBEAFE)
 val OnInfo = Color.White
 
+val PurpleFeriado = Color(0xFF9C27B0)
+val Teal = Color(0xFF00897B)
+val Cyan = Color(0xFF00BCD4)
+val Rose = Color(0xFFE91E63)
+val Amber = Color(0xFFFF9800)
+val AmberDark = Color(0xFFFFA000)
+val OrangeWarning = Color(0xFFE67E22)
+val Indigo = Color(0xFF3949AB)
+val IndigoContainer = Color(0xFFE8EAF6)
+val MaterialBlue = Color(0xFF1976D2)
+val MaterialGreen = Color(0xFF4CAF50)
+val MaterialGreenDark = Color(0xFF388E3C)
+val MaterialRed = Color(0xFFF44336)
+val MaterialPurple = Color(0xFF7B1FA2)
+val DeepPurple = Color(0xFF673AB7)
+val MediumGray = Color(0xFF616161)
+
+// Dark-mode semantic backgrounds for banners
+val DarkGreenBg = Color(0xFF0D2B1A)
+val DarkGreenContent = Color(0xFF4ADE80)
+val DarkBlueBg = Color(0xFF0D1F3C)
+val DarkBlueContent = Color(0xFF60A5FA)
+val DarkRedBg = Color(0xFF2D0A0A)
+val DarkRedContent = Color(0xFFF87171)
+
 // ============================================================================
 // Cores de Ponto
 // ============================================================================

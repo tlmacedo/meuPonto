@@ -31,6 +31,8 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.presentation.theme.Amber
+import br.com.tlmacedo.meuponto.presentation.theme.DeepPurple
 import br.com.tlmacedo.meuponto.presentation.theme.Error
 import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.Success
@@ -151,9 +153,9 @@ fun getStatusColor(status: StatusChamado): Color {
     return when (status) {
         StatusChamado.ABERTO -> Info
         StatusChamado.EM_PROGRESSO -> Warning
-        StatusChamado.EM_ANALISE -> Color(0xFF673AB7) // Roxo (Especial)
+        StatusChamado.EM_ANALISE -> DeepPurple // Roxo (Especial)
         StatusChamado.RESOLVIDO -> Success
-        StatusChamado.AGUARDANDO_USUARIO -> Color(0xFFFF9800) // Laranja
+        StatusChamado.AGUARDANDO_USUARIO -> Amber // Laranja
         StatusChamado.FECHADO -> MaterialTheme.colorScheme.outline
         StatusChamado.CANCELADO -> Error
     }

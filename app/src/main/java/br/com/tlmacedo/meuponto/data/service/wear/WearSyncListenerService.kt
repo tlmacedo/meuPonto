@@ -17,7 +17,7 @@ class WearSyncListenerService : WearableListenerService() {
     @Inject
     lateinit var registrarPontoUseCase: RegistrarPontoUseCase
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
         super.onMessageReceived(messageEvent)

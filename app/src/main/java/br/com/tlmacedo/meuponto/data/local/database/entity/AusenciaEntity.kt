@@ -61,10 +61,6 @@ data class AusenciaEntity(
     val duracaoDeclaracaoMinutos: Int? = null,
     val duracaoAbonoMinutos: Int? = null,
 
-    // Para FOLGA (mantido para compatibilidade de migração, mas não mais usado)
-    @Deprecated("SubTipoFolga removido na v5.5.0")
-    val subTipoFolga: String? = null,
-
     // Para FERIAS
     val dataInicioPeriodoAquisitivo: LocalDate? = null,
     val dataFimPeriodoAquisitivo: LocalDate? = null,
@@ -123,7 +119,6 @@ data class AusenciaEntity(
                 horaInicio = ausencia.horaInicio,
                 duracaoDeclaracaoMinutos = ausencia.duracaoDeclaracaoMinutos,
                 duracaoAbonoMinutos = ausencia.duracaoAbonoMinutos,
-                subTipoFolga = null, // Deprecated
                 dataInicioPeriodoAquisitivo = ausencia.dataInicioPeriodoAquisitivo,
                 dataFimPeriodoAquisitivo = ausencia.dataFimPeriodoAquisitivo,
                 periodoAquisitivo = ausencia.periodoAquisitivo,

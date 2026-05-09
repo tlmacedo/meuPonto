@@ -3,6 +3,8 @@ package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
+import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
+import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoFechamento
@@ -10,9 +12,13 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.Duration
@@ -36,6 +42,10 @@ class CalcularBancoHorasUseCase @Inject constructor(
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val ausenciaRepository: AusenciaRepository,
     private val feriadoRepository: FeriadoRepository,
+    private val versaoJornadaRepository: VersaoJornadaRepository,
+    private val empregoRepository: EmpregoRepository,
+    private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
+    private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
     private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase
 ) {
 
@@ -134,6 +144,29 @@ class CalcularBancoHorasUseCase @Inject constructor(
         calcular(empregoId, ateData)
 
     /**
+     * Calcula o banco acumulado do ciclo até [ateData], sem aplicar resets de período RH.
+     *
+     * Fonte única de verdade compartilhada entre Home e Histórico:
+     * acumula de [VersaoJornada.dataInicioCicloBancoAtual] até min([ateData], fim do ciclo, hoje).
+     * Retorna 0 se o banco não estiver habilitado ou a data estiver fora do ciclo.
+     */
+    suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
+        val versao = versaoJornadaRepository.buscarVigente(empregoId) ?: return 0
+        if (!versao.temBancoHoras) return 0
+        val dataInicioCiclo = versao.dataInicioCicloBancoAtual ?: return 0
+        val dataFimCiclo = versao.calcularDataFimCicloAtual() ?: return 0
+        if (ateData.isBefore(dataInicioCiclo)) return 0
+        val hoje = LocalDate.now()
+        val dataFimCalculo = minOf(ateData, dataFimCiclo, hoje)
+        if (dataFimCalculo.isBefore(dataInicioCiclo)) return 0
+        return calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = dataInicioCiclo,
+            dataFim = dataFimCalculo
+        ).bancoHoras.saldoTotalMinutos
+    }
+
+    /**
      * Calcula o banco de horas para um período específico, ignorando fechamentos.
      */
     suspend fun calcularParaPeriodo(
@@ -189,6 +222,7 @@ class CalcularBancoHorasUseCase @Inject constructor(
 
         val resultadoInterno = calcularBancoHorasInterno(
             empregoId,
+            pontos,
             ajustes,
             ausencias,
             feriados,
@@ -216,25 +250,31 @@ class CalcularBancoHorasUseCase @Inject constructor(
         dataInicio: LocalDate,
         dataFim: LocalDate
     ): ResultadoBancoHoras {
+        val pontos = pontoRepository.buscarPorEmpregoEPeriodo(empregoId, dataInicio, dataFim)
         return calcularBancoHorasInterno(
             empregoId,
+            pontos,
             ajustes,
             ausencias,
             feriados,
             dataInicio,
-            dataFim
+            dataFim,
+            aplicarResets = false
         )
             .copy(ultimoFechamento = null)
     }
 
     private suspend fun calcularBancoHorasInterno(
         empregoId: Long,
+        pontos: List<Ponto>,
         ajustes: List<AjusteSaldo>,
         ausencias: List<Ausencia>,
         feriados: List<Feriado>,
         dataInicio: LocalDate,
-        dataFim: LocalDate
+        dataFim: LocalDate,
+        aplicarResets: Boolean = true
     ): ResultadoBancoHoras {
+        val versaoVigente = versaoJornadaRepository.buscarVigente(empregoId)
         val ajustesNoPeriodo = ajustes.filter { it.data in dataInicio..dataFim }
         val ausenciasNoPeriodo =
             ausencias.filter { it.ativo && it.dataInicio <= dataFim && it.dataFim >= dataInicio }
@@ -258,6 +298,17 @@ class CalcularBancoHorasUseCase @Inject constructor(
             }
         }
 
+        // Pre-carrega todos os dados necessários para construir ContextoJornadaDia em memória,
+        // evitando N queries por dia no loop (era ~4 queries/dia, agora são 0).
+        val pontosPorData = pontos.groupBy { it.data }
+        val emprego = empregoRepository.buscarPorId(empregoId)
+        val configuracaoEmprego = emprego?.let { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) }
+        val versoesJornada = versaoJornadaRepository.buscarPorEmprego(empregoId)
+            .sortedByDescending { it.dataInicio }
+        val horariosPorVersaoId = versoesJornada.associate { versao ->
+            versao.id to horarioDiaSemanaRepository.buscarPorVersaoJornada(versao.id)
+        }
+
         var saldoTotal = Duration.ZERO
         var trabalhadoTotal = Duration.ZERO
         var esperadoTotal = Duration.ZERO
@@ -268,13 +319,67 @@ class CalcularBancoHorasUseCase @Inject constructor(
 
         var dataAtual = dataInicio
         while (dataAtual <= dataFim) {
+            // Zeramento de saldo em limites de semana/período RH.
+            // Aplicado apenas quando o período de cálculo pode cruzar múltiplos ciclos RH
+            // (caminho `calcular`/`invoke`). No caminho `calcularParaPeriodo`, o período já é
+            // delimitado pelo início do ciclo e não deve sofrer resets intermediários.
+            if (aplicarResets && dataAtual > dataInicio && versaoVigente != null) {
+                if (versaoVigente.zerarSaldoSemanal &&
+                    dataAtual.dayOfWeek == versaoVigente.primeiroDiaSemana.javaDayOfWeek
+                ) {
+                    saldoTotal = Duration.ZERO
+                }
+                if (versaoVigente.zerarSaldoPeriodoRH &&
+                    dataAtual.dayOfMonth == versaoVigente.diaInicioFechamentoRH.coerceIn(1, 28)
+                ) {
+                    saldoTotal = Duration.ZERO
+                }
+            }
+
             val ausenciasDoDia = ausenciasPorData[dataAtual] ?: emptyList()
             val feriadoDoDia = feriadosPorData[dataAtual]
 
-            val resumoCompleto = obterResumoDiaCompletoUseCase(
-                empregoId = empregoId,
-                data = dataAtual
-            )
+            val contextoJornadaDia = if (emprego != null && configuracaoEmprego != null) {
+                val versao = versoesJornada.firstOrNull { it.dataInicio <= dataAtual }
+                if (versao != null) {
+                    val diaSemana = DiaSemana.fromJavaDayOfWeek(dataAtual.dayOfWeek)
+                    val horarioDia = horariosPorVersaoId[versao.id]?.find { it.diaSemana == diaSemana }
+                    val cargaHorarioDia = if (horarioDia?.ativo == true) horarioDia.cargaHorariaMinutos else 0
+                    val jornadaDoDia = if (cargaHorarioDia > 0) cargaHorarioDia + versao.acrescimoMinutosDiasPontes else 0
+                    ContextoJornadaDia(
+                        empregoId = empregoId,
+                        data = dataAtual,
+                        diaSemana = diaSemana,
+                        emprego = emprego,
+                        configuracaoEmprego = configuracaoEmprego,
+                        versaoJornada = versao,
+                        horarioDiaSemana = horarioDia,
+                        jornadaDoDiaMinutos = jornadaDoDia,
+                        acrescimoDiasPontesMinutos = versao.acrescimoMinutosDiasPontes,
+                        intervaloMinimoMinutos = versao.intervaloMinimoAlmocoMinutos,
+                        toleranciaVoltaIntervaloMinutos = versao.toleranciaIntervaloMaisMinutos,
+                        turnoMaximoMinutos = versao.turnoMaximoMinutos,
+                        jornadaMaximaDiariaMinutos = versao.jornadaMaximaDiariaMinutos,
+                        intervaloMinimoInterjornadaMinutos = versao.intervaloMinimoInterjornadaMinutos,
+                        entradaIdeal = horarioDia?.entradaIdeal,
+                        saidaIntervaloIdeal = horarioDia?.saidaIntervaloIdeal,
+                        voltaIntervaloIdeal = horarioDia?.voltaIntervaloIdeal,
+                        saidaIdeal = horarioDia?.saidaIdeal
+                    )
+                } else null
+            } else null
+
+            val resumoCompleto = if (contextoJornadaDia != null) {
+                obterResumoDiaCompletoUseCase.invokeComPrecarregados(
+                    data = dataAtual,
+                    pontos = pontosPorData[dataAtual] ?: emptyList(),
+                    ausencias = ausenciasDoDia,
+                    feriados = listOfNotNull(feriadoDoDia),
+                    contextoJornadaDia = contextoJornadaDia
+                )
+            } else {
+                obterResumoDiaCompletoUseCase(empregoId = empregoId, data = dataAtual)
+            }
 
             // Ausências que impactam o saldo devem ser contabilizadas mesmo sem ponto.
             //

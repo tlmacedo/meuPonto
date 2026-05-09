@@ -47,6 +47,12 @@ import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
+import br.com.tlmacedo.meuponto.presentation.theme.AmberDark
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialBlue
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialGreenDark
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialPurple
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialRed
+import br.com.tlmacedo.meuponto.presentation.theme.MediumGray
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -389,11 +395,11 @@ private fun formatarMinutosString(minutos: Int): String {
  */
 private val TipoAusencia.cor: Color
     get() = when (this) {
-        TipoAusencia.Ferias -> Color(0xFF1976D2)            // Azul
-        TipoAusencia.Atestado -> Color(0xFFD32F2F)          // Vermelho
-        TipoAusencia.Declaracao -> Color(0xFF7B1FA2)        // Roxo
-        TipoAusencia.Falta.Justificada -> Color(0xFFFFA000) // Âmbar
-        TipoAusencia.DayOff -> Color(0xFF388E3C)             // Verde
-        TipoAusencia.Falta.Injustificada -> Color(0xFF616161) // Cinza
+        TipoAusencia.Ferias -> MaterialBlue            // Azul
+        TipoAusencia.Atestado -> MaterialRed          // Vermelho
+        TipoAusencia.Declaracao -> MaterialPurple        // Roxo
+        TipoAusencia.Falta.Justificada -> AmberDark // Âmbar
+        TipoAusencia.DayOff -> MaterialGreenDark             // Verde
+        TipoAusencia.Falta.Injustificada -> MediumGray // Cinza
         else -> Color.Gray
     }

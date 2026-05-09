@@ -1,14 +1,22 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
+import br.com.tlmacedo.meuponto.domain.model.DiaSemana
+import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -32,6 +40,10 @@ class CalcularBancoHorasUseCaseTest {
     private lateinit var ajusteSaldoRepository: AjusteSaldoRepository
     private lateinit var ausenciaRepository: AusenciaRepository
     private lateinit var feriadoRepository: FeriadoRepository
+    private lateinit var versaoJornadaRepository: VersaoJornadaRepository
+    private lateinit var empregoRepository: EmpregoRepository
+    private lateinit var configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository
+    private lateinit var horarioDiaSemanaRepository: HorarioDiaSemanaRepository
     private lateinit var obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase
 
     private lateinit var useCase: CalcularBancoHorasUseCase
@@ -47,6 +59,10 @@ class CalcularBancoHorasUseCaseTest {
         ajusteSaldoRepository = mockk(relaxed = true)
         ausenciaRepository = mockk(relaxed = true)
         feriadoRepository = mockk(relaxed = true)
+        versaoJornadaRepository = mockk(relaxed = true)
+        empregoRepository = mockk(relaxed = true)
+        configuracaoEmpregoRepository = mockk(relaxed = true)
+        horarioDiaSemanaRepository = mockk(relaxed = true)
         obterResumoDiaCompletoUseCase = mockk()
 
         useCase = CalcularBancoHorasUseCase(
@@ -55,6 +71,10 @@ class CalcularBancoHorasUseCaseTest {
             ajusteSaldoRepository = ajusteSaldoRepository,
             ausenciaRepository = ausenciaRepository,
             feriadoRepository = feriadoRepository,
+            versaoJornadaRepository = versaoJornadaRepository,
+            empregoRepository = empregoRepository,
+            configuracaoEmpregoRepository = configuracaoEmpregoRepository,
+            horarioDiaSemanaRepository = horarioDiaSemanaRepository,
             obterResumoDiaCompletoUseCase = obterResumoDiaCompletoUseCase
         )
     }
@@ -308,5 +328,110 @@ class CalcularBancoHorasUseCaseTest {
         assertEquals(120, resultado.totalAbonosMinutos)
         assertEquals(1, resultado.diasComAusencia)
     }
+
+    /**
+     * Regressão: banco acumulado não deve ser zerado ao cruzar diaInicioFechamentoRH
+     * quando o cálculo é feito via calcularParaPeriodo (ciclo da Home).
+     *
+     * Cenário real: ciclo iniciado em 10/02, zerarSaldoPeriodoRH=true, diaInicioFechamentoRH=11.
+     * Dia 10/03 = +90 min; dia 11/03 = -216 min.
+     * Esperado até 11/03: 90 - 216 = -126 min.
+     * Antes da correção: na iteração do dia 11/03, o saldo era zerado antes de acumular,
+     * resultando em -216 min (apenas o saldo do dia 11).
+     */
+    @Test
+    fun `calcularParaPeriodo nao deve zerar saldo ao cruzar diaInicioFechamentoRH`() = runTest {
+        val dia10 = LocalDate.of(2026, 3, 10)
+        val dia11 = LocalDate.of(2026, 3, 11)
+
+        val versao = VersaoJornada(
+            id = 1L,
+            empregoId = empregoId,
+            dataInicio = LocalDate.of(2026, 2, 10),
+            bancoHorasHabilitado = true,
+            periodoBancoMeses = 6,
+            dataInicioCicloBancoAtual = LocalDate.of(2026, 2, 10),
+            zerarSaldoPeriodoRH = true,
+            diaInicioFechamentoRH = 11
+        )
+
+        val emprego = Emprego(id = empregoId, nome = "Teste")
+
+        val horario = HorarioDiaSemana(
+            id = 1L,
+            empregoId = empregoId,
+            versaoJornadaId = 1L,
+            diaSemana = DiaSemana.TERCA,
+            ativo = true,
+            cargaHorariaMinutos = jornadaMinutos
+        )
+
+        coEvery { versaoJornadaRepository.buscarVigente(empregoId) } returns versao
+        coEvery { versaoJornadaRepository.buscarPorEmprego(empregoId) } returns listOf(versao)
+        coEvery { empregoRepository.buscarPorId(empregoId) } returns emprego
+        coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns mockk(relaxed = true)
+        coEvery { horarioDiaSemanaRepository.buscarPorVersaoJornada(1L) } returns listOf(
+            horario,
+            horario.copy(diaSemana = DiaSemana.QUARTA)
+        )
+        coEvery { ajusteSaldoRepository.buscarPorPeriodo(empregoId, dia10, dia11) } returns emptyList()
+        coEvery { ausenciaRepository.buscarPorPeriodo(empregoId, dia10, dia11) } returns emptyList()
+        coEvery { feriadoRepository.buscarPorPeriodo(dia10, dia11) } returns emptyList()
+
+        val resumoDia10 = resumoSimples(dia10, saldoMinutos = 90)
+        val resumoDia11 = resumoSimples(dia11, saldoMinutos = -216)
+
+        coEvery {
+            obterResumoDiaCompletoUseCase.invokeComPrecarregados(
+                data = dia10,
+                pontos = emptyList(),
+                ausencias = emptyList(),
+                feriados = emptyList(),
+                contextoJornadaDia = any()
+            )
+        } returns resumoDia10
+
+        coEvery {
+            obterResumoDiaCompletoUseCase.invokeComPrecarregados(
+                data = dia11,
+                pontos = emptyList(),
+                ausencias = emptyList(),
+                feriados = emptyList(),
+                contextoJornadaDia = any()
+            )
+        } returns resumoDia11
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = dia10,
+            dataFim = dia11
+        )
+
+        assertEquals(
+            "Banco deve acumular sem zerar ao cruzar o diaInicioFechamentoRH dentro do ciclo.",
+            (90L - 216L),
+            resultado.saldoTotal.toMinutes()
+        )
+    }
+
+    private fun resumoSimples(data: LocalDate, saldoMinutos: Int): ResumoDiaCompleto =
+        ResumoDiaCompleto(
+            data = data,
+            resumoDia = ResumoDia(
+                data = data,
+                entrada = LocalTime.of(8, 0),
+                saida = LocalTime.of(17, 12),
+                jornadaPrevistaMinutos = jornadaMinutos,
+                intervaloPrevistoMinutos = 60,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = null
+            ),
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            tipoAusencia = null,
+            jornadaConsideradaMinutosCalculada = jornadaMinutos,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = saldoMinutos
+        )
 
 }

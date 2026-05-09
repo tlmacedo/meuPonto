@@ -137,6 +137,7 @@ class ObterContextoJornadaDiaUseCase @Inject constructor(
                 )
             )
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             Resultado.Erro(
                 mensagem = e.message ?: "Erro ao obter contexto da jornada do dia."
             )

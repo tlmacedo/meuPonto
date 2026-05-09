@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.data.local.database.entity
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Ignore
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
@@ -51,14 +52,15 @@ data class HorarioDiaSemanaEntity(
     val voltaIntervaloIdeal: LocalTime? = null,
     val saidaIdeal: LocalTime? = null,
 
-    // LEGADO - colunas mantidas temporariamente para compatibilidade Room.
-    // A fonte de verdade funcional é VersaoJornadaEntity.
-    // Remoção física fica para a Fase 1.3B com migration dedicada.
-    val intervaloMinimoMinutos: Int = 60,
-    val toleranciaIntervaloMaisMinutos: Int = 0,
     val criadoEm: LocalDateTime = LocalDateTime.now(),
     val atualizadoEm: LocalDateTime = LocalDateTime.now()
-)
+) {
+    // Removido do schema em Migration_45_46; mantido com @Ignore para compatibilidade de código.
+    // A fonte de verdade é VersaoJornada.intervaloMinimoAlmocoMinutos /
+    //   VersaoJornada.toleranciaIntervaloMaisMinutos.
+    @Ignore val intervaloMinimoMinutos: Int = 60
+    @Ignore val toleranciaIntervaloMaisMinutos: Int = 0
+}
 
 fun HorarioDiaSemanaEntity.toDomain(): br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana =
     br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana(
@@ -90,8 +92,6 @@ fun br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana.toEntity(): HorarioDi
         saidaIntervaloIdeal = saidaIntervaloIdeal,
         voltaIntervaloIdeal = voltaIntervaloIdeal,
         saidaIdeal = saidaIdeal,
-        intervaloMinimoMinutos = intervaloMinimoMinutos,
-        toleranciaIntervaloMaisMinutos = toleranciaIntervaloMaisMinutos,
         criadoEm = criadoEm,
         atualizadoEm = atualizadoEm
     )

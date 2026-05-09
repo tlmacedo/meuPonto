@@ -39,6 +39,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
+import br.com.tlmacedo.meuponto.presentation.theme.OrangeWarning
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -197,7 +198,7 @@ private fun SaudeCard(
     val theme = LocalAppThemeController.current
     val corSaude = when {
         saude.percentualSaude >= 90 -> MaterialTheme.colorScheme.tertiary
-        saude.percentualSaude >= 70 -> Color(0xFFE67E22)
+        saude.percentualSaude >= 70 -> OrangeWarning
         else -> MaterialTheme.colorScheme.error
     }
 
@@ -738,7 +739,7 @@ private fun PendenciasVazia(tab: TabPendencias) {
 private fun corDaSeveridade(inconsistencia: InconsistenciaDetectada): Color {
     return when {
         inconsistencia.isBloqueante -> MaterialTheme.colorScheme.error
-        inconsistencia.isPendente -> Color(0xFFE67E22)
+        inconsistencia.isPendente -> OrangeWarning
         else -> MaterialTheme.colorScheme.tertiary
     }
 }
@@ -747,7 +748,7 @@ private fun corDaSeveridade(inconsistencia: InconsistenciaDetectada): Color {
 private fun corDoTab(tab: TabPendencias): Color {
     return when (tab) {
         TabPendencias.BLOQUEADOS -> MaterialTheme.colorScheme.error
-        TabPendencias.PENDENTES -> Color(0xFFE67E22)
+        TabPendencias.PENDENTES -> OrangeWarning
         TabPendencias.EM_ANDAMENTO -> MaterialTheme.colorScheme.primary
         TabPendencias.INFORMATIVOS -> MaterialTheme.colorScheme.tertiary
         TabPendencias.TODOS -> MaterialTheme.colorScheme.outline
@@ -758,7 +759,7 @@ private fun corDoTab(tab: TabPendencias): Color {
 private fun corDoStatus(status: StatusDiaPonto): Color {
     return when (status) {
         StatusDiaPonto.BLOQUEADO -> MaterialTheme.colorScheme.error
-        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> Color(0xFFE67E22)
+        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> OrangeWarning
         StatusDiaPonto.EM_ANDAMENTO -> MaterialTheme.colorScheme.primary
         StatusDiaPonto.INFO -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.outline

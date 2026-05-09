@@ -43,6 +43,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
 import br.com.tlmacedo.meuponto.presentation.theme.Error
 import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaMediumGray
 import br.com.tlmacedo.meuponto.presentation.theme.Success
 import br.com.tlmacedo.meuponto.presentation.theme.Warning
@@ -263,7 +264,7 @@ private fun CalendarDay(
             MaterialTheme.colorScheme.primary.copy(alpha = baseAlpha)
 
         infoDia?.temFeriado == true ->
-            Color(0xFF9C27B0).copy(alpha = highlightedAlpha)
+            PurpleFeriado.copy(alpha = highlightedAlpha)
 
         infoDia?.ausenciaPrincipal != null ->
             getAbsenceColor(infoDia.ausenciaPrincipal!!).copy(alpha = highlightedAlpha)
@@ -389,7 +390,7 @@ private fun CalendarDay(
                                 textAlign = TextAlign.Center,
                                 lineHeight = 8.sp,
                                 fontWeight = if (highlightOnlySpecials) FontWeight.Bold else FontWeight.Normal,
-                                color = Color(0xFF9C27B0),
+                                color = PurpleFeriado,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -400,7 +401,7 @@ private fun CalendarDay(
                                 text = "Descanso",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 8.sp,
-                                color = Color(0xFF9C27B0).copy(alpha = 0.7f)
+                                color = PurpleFeriado.copy(alpha = 0.7f)
                             )
                         }
                     }
@@ -416,8 +417,8 @@ fun CalendarLegend() {
     val items = listOf(
         LegendItem("Completo", "✅", Success),
         LegendItem("Férias", "🏖️", Info),
-        LegendItem("Feriado", "🎉", Color(0xFF9C27B0)),
-        LegendItem("Descanso", "🛋️", Color(0xFF9C27B0)),
+        LegendItem("Feriado", "🎉", PurpleFeriado),
+        LegendItem("Descanso", "🛋️", PurpleFeriado),
         LegendItem("Falta", "❌", Error),
         LegendItem("F. Justificada", "📝", Warning)
     )
@@ -454,7 +455,7 @@ data class LegendItem(
 private fun getStatusColor(status: StatusDiaResumo): Color {
     return when (status) {
         StatusDiaResumo.DESCANSO,
-        StatusDiaResumo.FOLGA -> Color(0xFF9C27B0)
+        StatusDiaResumo.FOLGA -> PurpleFeriado
 
         StatusDiaResumo.POSITIVO -> Success
         StatusDiaResumo.NEUTRO -> Success
@@ -480,7 +481,7 @@ private fun getAbsenceColor(ausencia: Ausencia): Color {
 
         TipoAusencia.Feriado.Oficial,
         TipoAusencia.Feriado.DiaPonte,
-        TipoAusencia.Feriado.Facultativo -> Color(0xFF9C27B0)
+        TipoAusencia.Feriado.Facultativo -> PurpleFeriado
 
         TipoAusencia.Atestado,
         TipoAusencia.Falta.Justificada,

@@ -42,6 +42,11 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
+import br.com.tlmacedo.meuponto.presentation.theme.AmberDark
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialBlue
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialGreenDark
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialPurple
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialRed
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -269,9 +274,9 @@ private fun formatarData(feriado: Feriado): String {
  */
 private val TipoFeriado.cor: Color
     get() = when (this) {
-        TipoFeriado.NACIONAL -> Color(0xFF1976D2)      // Azul
-        TipoFeriado.ESTADUAL -> Color(0xFF388E3C)      // Verde
-        TipoFeriado.MUNICIPAL -> Color(0xFF7B1FA2)     // Roxo
-        TipoFeriado.FACULTATIVO -> Color(0xFFFFA000)   // Âmbar
-        TipoFeriado.PONTE -> Color(0xFFD32F2F)         // Vermelho
+        TipoFeriado.NACIONAL -> MaterialBlue      // Azul
+        TipoFeriado.ESTADUAL -> MaterialGreenDark      // Verde
+        TipoFeriado.MUNICIPAL -> MaterialPurple     // Roxo
+        TipoFeriado.FACULTATIVO -> AmberDark   // Âmbar
+        TipoFeriado.PONTE -> MaterialRed         // Vermelho
     }

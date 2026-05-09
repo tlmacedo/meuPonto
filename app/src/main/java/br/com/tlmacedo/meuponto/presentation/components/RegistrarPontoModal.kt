@@ -62,6 +62,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.screen.home.RegistrarPontoModalState
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import coil.compose.AsyncImage
 import java.time.LocalTime
 
@@ -215,9 +216,9 @@ fun RegistrarPontoModal(
                             modifier = Modifier.padding(top = 8.dp)
                         ) {
                             val corConfianca = when {
-                                state.confianca > 0.8f -> Color(0xFF22C55E)
-                                state.confianca > 0.5f -> Color(0xFFE67E22)
-                                else -> Color(0xFFFF4D67)
+                                state.confianca > 0.8f -> MaterialTheme.appColors.positive
+                                state.confianca > 0.5f -> MaterialTheme.appColors.amber
+                                else -> MaterialTheme.appColors.negative
                             }
                             LinearProgressIndicator(
                                 progress = { state.confianca },

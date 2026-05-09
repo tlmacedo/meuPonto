@@ -55,6 +55,10 @@ import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.LoadingIndicator
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
+import br.com.tlmacedo.meuponto.presentation.theme.Amber
+import br.com.tlmacedo.meuponto.presentation.theme.Info
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialGreen
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialRed
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -204,7 +208,7 @@ private fun ResumoGeralCiclos(
                         text = "$ciclosFechados",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF4CAF50)
+                        color = MaterialGreen
                     )
                     Text(
                         text = "Ciclos fechados",
@@ -218,7 +222,7 @@ private fun ResumoGeralCiclos(
                         text = if (totalCiclos > ciclosFechados) "1" else "0",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2196F3)
+                        color = Info
                     )
                     Text(
                         text = "Em andamento",
@@ -241,9 +245,9 @@ private fun CicloCard(
     val hoje = LocalDate.now()
 
     val corStatus = when {
-        ciclo.isCicloAtual -> Color(0xFF2196F3) // Azul - em andamento
-        ciclo.saldoAtualMinutos >= 0 -> Color(0xFF4CAF50) // Verde - positivo
-        else -> Color(0xFFF44336) // Vermelho - negativo
+        ciclo.isCicloAtual -> Info // Azul - em andamento
+        ciclo.saldoAtualMinutos >= 0 -> MaterialGreen // Verde - positivo
+        else -> MaterialRed // Vermelho - negativo
     }
 
     val emoji = when {
@@ -296,12 +300,12 @@ private fun CicloCard(
                                 Spacer(Modifier.width(8.dp))
                                 Surface(
                                     shape = RoundedCornerShape(4.dp),
-                                    color = Color(0xFF2196F3).copy(alpha = 0.2f)
+                                    color = Info.copy(alpha = 0.2f)
                                 ) {
                                     Text(
                                         text = "EM ANDAMENTO",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFF2196F3),
+                                        color = Info,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.padding(
                                             horizontal = 6.dp,
@@ -335,7 +339,7 @@ private fun CicloCard(
                                     else -> "⏰ Faltam $diasRestantes dias para fechar"
                                 },
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (diasRestantes <= 3) Color(0xFFFF9800) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (diasRestantes <= 3) Amber else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = if (diasRestantes <= 3) FontWeight.Medium else FontWeight.Normal
                             )
                         }
@@ -495,7 +499,7 @@ private fun DetalhesCiclo(
                     text = ciclo.saldoAtualFormatado,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (ciclo.saldoAtualMinutos >= 0) Color(0xFF4CAF50) else Color(
+                    color = if (ciclo.saldoAtualMinutos >= 0) MaterialGreen else Color(
                         0xFFF44336
                     )
                 )
@@ -512,7 +516,7 @@ private fun InfoFechamento(
 ) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = Color(0xFF4CAF50).copy(alpha = 0.1f),
+        color = MaterialGreen.copy(alpha = 0.1f),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -520,7 +524,7 @@ private fun InfoFechamento(
                 Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = Color(0xFF4CAF50),
+                    tint = MaterialGreen,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(8.dp))
@@ -528,7 +532,7 @@ private fun InfoFechamento(
                     text = "Ciclo Fechado",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF4CAF50)
+                    color = MaterialGreen
                 )
             }
 

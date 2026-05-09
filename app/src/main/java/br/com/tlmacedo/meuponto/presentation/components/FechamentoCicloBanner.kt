@@ -25,11 +25,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -54,8 +55,8 @@ fun FechamentoCicloBanner(
     fechamento: FechamentoPeriodo,
     modifier: Modifier = Modifier
 ) {
-    val backgroundColor = Color(0xFFE8EAF6) // Indigo claro
-    val contentColor = Color(0xFF3949AB)    // Indigo escuro
+    val backgroundColor = MaterialTheme.appColors.indigoContainer
+    val contentColor = MaterialTheme.appColors.indigo
 
     Card(
         modifier = modifier

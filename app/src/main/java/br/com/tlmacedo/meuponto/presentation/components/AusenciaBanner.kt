@@ -70,6 +70,12 @@ import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.MetadataFerias
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.presentation.mapper.toTipoAusenciaCor
 import br.com.tlmacedo.meuponto.presentation.model.TipoAusenciaCor
+import br.com.tlmacedo.meuponto.presentation.theme.DarkBlueBg
+import br.com.tlmacedo.meuponto.presentation.theme.DarkBlueContent
+import br.com.tlmacedo.meuponto.presentation.theme.DarkGreenBg
+import br.com.tlmacedo.meuponto.presentation.theme.DarkGreenContent
+import br.com.tlmacedo.meuponto.presentation.theme.DarkRedBg
+import br.com.tlmacedo.meuponto.presentation.theme.DarkRedContent
 import br.com.tlmacedo.meuponto.presentation.theme.Error
 import br.com.tlmacedo.meuponto.presentation.theme.ErrorLight
 import br.com.tlmacedo.meuponto.presentation.theme.Info
@@ -852,13 +858,7 @@ private fun AusenciaStatusBadge(
 // UI Helper Extensions for TipoAusencia
 // ============================================================================
 
-// Dark mode colors for ausência banners
-private val DarkGreenBg = Color(0xFF0D2B1A)
-private val DarkGreenContent = Color(0xFF4ADE80)
-private val DarkBlueBg = Color(0xFF0D1F3C)
-private val DarkBlueContent = Color(0xFF60A5FA)
-private val DarkRedBg = Color(0xFF2D0A0A)
-private val DarkRedContent = Color(0xFFF87171)
+// Dark mode colors for ausência banners — defined in theme/Color.kt
 
 /**
  * Retorna a cor de fundo apropriada para cada tipo de ausência, respeitando o tema.

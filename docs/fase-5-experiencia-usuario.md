@@ -7,9 +7,9 @@ Status geral: ⏳ Pendente
 | Item | Status | Observação |
 |---|---:|---|
 | 5.1 — Painel de configurações unificado | ⏳ Pendente | Reorganizar Settings em seções claras. |
-| 5.2 — Indicadores na HomeScreen | ⏳ Pendente | Sync, banco negativo, hora extra e comentários. |
-| 5.3 — ResumoCard com barra única | ⏳ Pendente | Trocar múltiplas barras por progresso único. |
-| 5.4 — Ausências exibidas no dia correto | ⏳ Pendente | Corrigir limpeza de estado em selecionarData(). |
+| 5.2 — Indicadores na HomeScreen | ✅ OK | Banners de ciclo, feriado, ausência e alertas de inconsistência implementados. |
+| 5.3 — ResumoCard com barra única | ✅ OK | ResumoProgressBar multi-segmento com escala de horas implementada. |
+| 5.4 — Ausências exibidas no dia correto | ✅ OK | Limpeza de estado em selecionarData() garante paridade visual. |
 | 5.5 — Exportação LGPD completa | ⏳ Pendente | ZIP com dados e comprovantes. |
 
 ## 5.4 — Ausências no dia correto

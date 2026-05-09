@@ -126,9 +126,17 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.Error
 import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import br.com.tlmacedo.meuponto.presentation.theme.Amber
+import br.com.tlmacedo.meuponto.presentation.theme.Cyan
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialGreen
+import br.com.tlmacedo.meuponto.presentation.theme.MaterialRed
+import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
+import br.com.tlmacedo.meuponto.presentation.theme.Rose
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaMediumGray
 import br.com.tlmacedo.meuponto.presentation.theme.Success
+import br.com.tlmacedo.meuponto.presentation.theme.Teal
 import br.com.tlmacedo.meuponto.presentation.theme.Warning
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import java.io.File
@@ -535,7 +543,7 @@ private fun SecaoFiltros(
                 ResumoSecundarioChip(
                     emoji = "🔮", label = "Futuros", valor = resumoPeriodo.diasFuturos,
                     isSelected = filtrosAtivos.contains(FiltroHistorico.FUTUROS),
-                    corFundo = Color(0xFF9C27B0).copy(alpha = 0.1f),
+                    corFundo = PurpleFeriado.copy(alpha = 0.1f),
                     onClick = { onFiltroClick(FiltroHistorico.FUTUROS) }
                 )
             }
@@ -592,7 +600,7 @@ private fun SecaoFiltros(
                 ResumoSecundarioChip(
                     emoji = "❌", label = "Faltas", valor = resumoPeriodo.diasFaltas,
                     isSelected = filtrosAtivos.contains(FiltroHistorico.FALTAS),
-                    corFundo = Color(0xFFF44336).copy(alpha = 0.1f),
+                    corFundo = MaterialRed.copy(alpha = 0.1f),
                     onClick = { onFiltroClick(FiltroHistorico.FALTAS) }
                 )
             }
@@ -600,7 +608,7 @@ private fun SecaoFiltros(
                 ResumoSecundarioChip(
                     emoji = "⚠️", label = "Problemas", valor = resumoPeriodo.diasComProblemas,
                     isSelected = filtrosAtivos.contains(FiltroHistorico.COM_PROBLEMAS),
-                    corFundo = Color(0xFFFF9800).copy(alpha = 0.1f),
+                    corFundo = Amber.copy(alpha = 0.1f),
                     onClick = { onFiltroClick(FiltroHistorico.COM_PROBLEMAS) }
                 )
             }
@@ -783,7 +791,7 @@ private fun ResumoMes(
                     text = if (isPeriodoFuturo) "Previsão do Período" else "Resumo do Período",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Black,
-                    color = if (isPeriodoFuturo) Color(0xFF9C27B0) else MaterialTheme.colorScheme.primary,
+                    color = if (isPeriodoFuturo) PurpleFeriado else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -838,7 +846,7 @@ private fun ResumoMes(
                             label = "SALDO INICIAL",
                             valor = saldoInicialPeriodo,
                             icon = Icons.Default.AccountBalanceWallet,
-                            color = Color(0xFF34A853)
+                            color = MaterialGreen
                         )
                         SaldoCardInfo(
                             modifier = Modifier.weight(1f),
@@ -870,7 +878,7 @@ private fun ResumoMes(
                             valor = "${resumoPeriodo.diasUteis}d",
                             sublabel = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.CalendarMonth,
-                            iconColor = Color(0xFF4285F4),
+                            iconColor = Info,
                             modifier = Modifier.weight(1f),
                             onClick = onNavigateToGraficos
                         )
@@ -880,7 +888,7 @@ private fun ResumoMes(
                             valor = "${resumoPeriodo.diasTrabalhados}d",
                             sublabel = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.Check,
-                            iconColor = Color(0xFF34A853),
+                            iconColor = MaterialGreen,
                             modifier = Modifier.weight(1f),
                             onClick = onNavigateToGraficos
                         )
@@ -914,7 +922,7 @@ private fun ResumoMes(
                             label = "Ausências",
                             valor = resumoPeriodo.totalMinutosAusenciasTotal.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.LocalHospital,
-                            color = Color(0xFF9C27B0),
+                            color = PurpleFeriado,
                             modifier = Modifier.weight(1f),
                             onInfoClick = { showAusenciasDialog = true }
                         )
@@ -922,7 +930,7 @@ private fun ResumoMes(
                             label = "Descanso",
                             valor = "${resumoPeriodo.totalDiasDescanso}d",
                             icon = Icons.Default.BeachAccess,
-                            color = Color(0xFF00897B),
+                            color = Teal,
                             modifier = Modifier.weight(1f),
                             onInfoClick = { showDescansoDialog = true }
                         )
@@ -930,7 +938,7 @@ private fun ResumoMes(
                             label = "Tolerâncias",
                             valor = resumoPeriodo.totalMinutosTolerancia.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.HistoryToggleOff,
-                            color = Color(0xFFFF9800),
+                            color = Amber,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -946,7 +954,7 @@ private fun ResumoMes(
                                 label = "SALDO INICIAL",
                                 valor = saldoInicialPeriodo,
                                 icon = Icons.Default.AccountBalanceWallet,
-                                color = Color(0xFF34A853)
+                                color = MaterialGreen
                             )
                             SaldoCardInfo(
                                 modifier = Modifier.weight(1f),
@@ -971,7 +979,7 @@ private fun AusenciasDetalheDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            Icon(Icons.Default.LocalHospital, null, tint = Color(0xFF9C27B0))
+            Icon(Icons.Default.LocalHospital, null, tint = PurpleFeriado)
         },
         title = {
             Text("Detalhamento de Ausências", fontWeight = FontWeight.Bold)
@@ -984,7 +992,7 @@ private fun AusenciasDetalheDialog(
                         label = "Declarações",
                         quantidade = "${resumoPeriodo.quantidadeDeclaracoes}",
                         valor = resumoPeriodo.totalMinutosDeclaracoes.minutosParaDuracaoCompacta(),
-                        color = Color(0xFF2196F3)
+                        color = Info
                     )
                 }
                 if (resumoPeriodo.diasAtestado > 0) {
@@ -993,7 +1001,7 @@ private fun AusenciasDetalheDialog(
                         label = "Atestados",
                         quantidade = "${resumoPeriodo.diasAtestado}d",
                         valor = resumoPeriodo.totalMinutosAtestado.minutosParaDuracaoCompacta(),
-                        color = Color(0xFFE91E63)
+                        color = Rose
                     )
                 }
                 if (resumoPeriodo.diasFolgaDayOff > 0) {
@@ -1002,7 +1010,7 @@ private fun AusenciasDetalheDialog(
                         label = "Day off",
                         quantidade = "${resumoPeriodo.diasFolgaDayOff}d",
                         valor = resumoPeriodo.totalMinutosDayOff.minutosParaDuracaoCompacta(),
-                        color = Color(0xFFFF9800)
+                        color = Amber
                     )
                 }
                 if (resumoPeriodo.diasFaltaJustificada > 0) {
@@ -1011,7 +1019,7 @@ private fun AusenciasDetalheDialog(
                         label = "Falta justificada",
                         quantidade = "${resumoPeriodo.diasFaltaJustificada}d",
                         valor = resumoPeriodo.totalMinutosFaltaJustificada.minutosParaDuracaoCompacta(),
-                        color = Color(0xFF4CAF50)
+                        color = MaterialGreen
                     )
                 }
                 if (resumoPeriodo.totalMinutosAusenciasTotal == 0) {
@@ -1037,7 +1045,7 @@ private fun DescansoDetalheDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            Icon(Icons.Default.BeachAccess, null, tint = Color(0xFF00897B))
+            Icon(Icons.Default.BeachAccess, null, tint = Teal)
         },
         title = {
             Text("Detalhamento de Descanso", fontWeight = FontWeight.Bold)
@@ -1050,7 +1058,7 @@ private fun DescansoDetalheDialog(
                         label = "Férias",
                         quantidade = "${resumoPeriodo.diasFerias}d",
                         valor = null,
-                        color = Color(0xFF00BCD4)
+                        color = Cyan
                     )
                 }
                 if (resumoPeriodo.diasFeriado > 0) {
@@ -1059,7 +1067,7 @@ private fun DescansoDetalheDialog(
                         label = "Feriados",
                         quantidade = "${resumoPeriodo.diasFeriado}d",
                         valor = null,
-                        color = Color(0xFF9C27B0)
+                        color = PurpleFeriado
                     )
                 }
                 if (resumoPeriodo.diasDescanso > 0) {
@@ -1068,7 +1076,7 @@ private fun DescansoDetalheDialog(
                         label = "Folgas semanais",
                         quantidade = "${resumoPeriodo.diasDescanso}d",
                         valor = null,
-                        color = Color(0xFF00897B)
+                        color = Teal
                     )
                 }
                 if (resumoPeriodo.totalDiasDescanso == 0) {
@@ -1346,8 +1354,8 @@ fun ProgressoMeta(
 
     // 🎨 Cor dinâmica
     val cor = when {
-        progresso >= 1f -> Color(0xFF4CAF50) // verde (meta batida)
-        progresso < 0.5f -> Color(0xFFF44336) // vermelho (baixo)
+        progresso >= 1f -> MaterialGreen // verde (meta batida)
+        progresso < 0.5f -> MaterialRed // vermelho (baixo)
         else -> MaterialTheme.colorScheme.primary
     }
 
@@ -1917,7 +1925,7 @@ private fun InconsistenciasSection(inconsistencias: List<String>) {
 private fun FeriadoInfoSection(feriado: Feriado) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = Color(0xFF9C27B0).copy(alpha = 0.1f),
+        color = PurpleFeriado.copy(alpha = 0.1f),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(10.dp)) {
@@ -1928,7 +1936,7 @@ private fun FeriadoInfoSection(feriado: Feriado) {
                     feriado.nome,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF9C27B0)
+                    color = PurpleFeriado
                 )
                 Text(
                     feriado.tipo.descricao,
@@ -1943,11 +1951,11 @@ private fun FeriadoInfoSection(feriado: Feriado) {
 @Composable
 private fun AusenciaInfoSection(ausencia: Ausencia) {
     val corFundo = when (ausencia.tipo) {
-        TipoAusencia.Ferias -> Color(0xFF00BCD4).copy(alpha = 0.1f)
-        TipoAusencia.Atestado -> Color(0xFFE91E63).copy(alpha = 0.1f)
-        TipoAusencia.Falta.Justificada -> Color(0xFF4CAF50).copy(alpha = 0.1f)
-        TipoAusencia.DayOff -> Color(0xFFFF9800).copy(alpha = 0.1f)
-        TipoAusencia.Falta.Injustificada -> Color(0xFFF44336).copy(alpha = 0.1f)
+        TipoAusencia.Ferias -> Cyan.copy(alpha = 0.1f)
+        TipoAusencia.Atestado -> Rose.copy(alpha = 0.1f)
+        TipoAusencia.Falta.Justificada -> MaterialGreen.copy(alpha = 0.1f)
+        TipoAusencia.DayOff -> Amber.copy(alpha = 0.1f)
+        TipoAusencia.Falta.Injustificada -> MaterialRed.copy(alpha = 0.1f)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val emoji = when (ausencia.tipo) {
@@ -2058,7 +2066,7 @@ private fun DeclaracoesSection(
                             "+${decl.duracaoAbonoMinutos?.minutosParaDuracaoCompacta() ?: "0min"}",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF4CAF50)
+                            color = MaterialGreen
                         )
                         Text(
                             "abono",
@@ -2219,7 +2227,7 @@ private fun getStatusColor(status: StatusDiaResumo): Color {
         StatusDiaResumo.SEM_REGISTRO -> SidiaMediumGray
 
         StatusDiaResumo.FOLGA,
-        StatusDiaResumo.DESCANSO -> Color(0xFF9C27B0)
+        StatusDiaResumo.DESCANSO -> PurpleFeriado
 
         StatusDiaResumo.ABONADO -> Info
 
