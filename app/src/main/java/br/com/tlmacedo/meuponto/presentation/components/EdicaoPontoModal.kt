@@ -67,7 +67,9 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
+import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import java.io.File
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -284,7 +286,20 @@ fun EdicaoModal(
                                 .clip(RoundedCornerShape(12.dp))
                         ) {
                             AsyncImage(
-                                model = if (temNovaFoto) fotoUri else File(fotoPathAbsoluto!!),
+                                model = if (temNovaFoto) {
+                                    ImageRequest.Builder(LocalContext.current)
+                                        .data(fotoUri)
+                                        .allowHardware(true)
+                                        .build()
+                                } else {
+                                    val f = File(fotoPathAbsoluto!!)
+                                    ImageRequest.Builder(LocalContext.current)
+                                        .data(f)
+                                        .diskCacheKey("${f.absolutePath}_${f.lastModified()}")
+                                        .memoryCacheKey("${f.absolutePath}_${f.lastModified()}")
+                                        .allowHardware(true)
+                                        .build()
+                                },
                                 contentDescription = "Comprovante",
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop

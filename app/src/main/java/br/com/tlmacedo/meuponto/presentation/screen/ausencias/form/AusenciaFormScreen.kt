@@ -97,6 +97,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.ModoPeriodo
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalDate
 import java.time.LocalTime
@@ -691,7 +692,10 @@ fun AusenciaFormScreen(
                             ) {
                                 Box {
                                     AsyncImage(
-                                        model = uiState.imagemUri,
+                                        model = ImageRequest.Builder(LocalContext.current)
+                                            .data(uiState.imagemUri)
+                                            .allowHardware(true)
+                                            .build(),
                                         contentDescription = "Anexo",
                                         modifier = Modifier
                                             .fillMaxWidth()

@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.components.foto
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -38,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
+import coil.memory.MemoryCache
 import coil.request.ImageRequest
 import java.io.File
 
@@ -95,6 +97,9 @@ fun FotoFullScreenViewer(
             else -> null
         }
     }
+
+    // Intercepta o botão/gesto de voltar do sistema — sem isso o usuário fica preso
+    BackHandler { onDismiss() }
 
     Scaffold(
         topBar = {
@@ -191,6 +196,7 @@ fun FotoFullScreenViewer(
                     .crossfade(300)
                     .diskCacheKey(cacheKey)
                     .memoryCacheKey(cacheKey)
+                    .placeholderMemoryCacheKey(cacheKey?.let { MemoryCache.Key(it) })
                     .allowHardware(true)
                     .build(),
                 contentDescription = "Foto em tela cheia",

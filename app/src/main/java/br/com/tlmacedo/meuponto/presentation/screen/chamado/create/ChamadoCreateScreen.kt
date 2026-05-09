@@ -59,7 +59,9 @@ import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTo
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.ChamadoUiState
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.ChamadoViewModel
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 
 @Composable
 fun ChamadoCreateScreen(
@@ -202,7 +204,10 @@ fun ChamadoCreateContent(
                 items(anexos) { uri ->
                     Box(modifier = Modifier.size(80.dp)) {
                         AsyncImage(
-                            model = uri,
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(uri)
+                                .allowHardware(true)
+                                .build(),
                             contentDescription = null,
                             modifier = Modifier
                                 .fillMaxSize()

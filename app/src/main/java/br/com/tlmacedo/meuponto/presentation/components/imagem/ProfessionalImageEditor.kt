@@ -1,7 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.components.imagem
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -35,8 +34,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import br.com.tlmacedo.meuponto.domain.model.imagem.ImagemEditAction
-import coil.compose.rememberAsyncImagePainter
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import java.io.File
 
 /**
@@ -68,9 +70,15 @@ fun ProfessionalImageEditor(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        Image(
-            painter = rememberAsyncImagePainter(imageFile),
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(imageFile)
+                .diskCacheKey("${imageFile.absolutePath}_${imageFile.lastModified()}")
+                .memoryCacheKey("${imageFile.absolutePath}_${imageFile.lastModified()}")
+                .allowHardware(false)
+                .build(),
             contentDescription = "Editor de imagem",
+            contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(drawingMode) {

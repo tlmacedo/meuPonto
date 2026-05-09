@@ -28,11 +28,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.presentation.viewmodel.ImageInfo
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 
 /**
  * Diálogo de preview da foto antes de salvar.
@@ -79,7 +81,10 @@ fun FotoPreviewDialog(
 
                 // Imagem
                 AsyncImage(
-                    model = uri,
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(uri)
+                        .allowHardware(true)
+                        .build(),
                     contentDescription = "Preview do comprovante",
                     modifier = Modifier
                         .fillMaxWidth()
