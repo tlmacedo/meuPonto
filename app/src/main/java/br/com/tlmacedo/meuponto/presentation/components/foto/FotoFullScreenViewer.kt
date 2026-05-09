@@ -85,6 +85,17 @@ fun FotoFullScreenViewer(
         }
     }
 
+    val cacheKey = remember(fotoPath, imagemUri) {
+        when {
+            imagemUri != null -> imagemUri
+            fotoPath.isNotEmpty() -> {
+                val f = File(fotoPath)
+                "${fotoPath}_${f.lastModified()}"
+            }
+            else -> null
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -177,7 +188,10 @@ fun FotoFullScreenViewer(
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(imageModel)
-                    .crossfade(true)
+                    .crossfade(300)
+                    .diskCacheKey(cacheKey)
+                    .memoryCacheKey(cacheKey)
+                    .allowHardware(true)
                     .build(),
                 contentDescription = "Foto em tela cheia",
                 modifier = Modifier
