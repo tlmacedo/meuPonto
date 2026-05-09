@@ -32,9 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import java.io.File
 
 /**
@@ -74,13 +76,16 @@ fun ComprovanteCard(
                         .clickable(onClick = onViewClick)
                 ) {
                     AsyncImage(
-                        model = File(fotoPath),
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(File(fotoPath))
+                            .diskCacheKey("${fotoPath}_${File(fotoPath).lastModified()}")
+                            .memoryCacheKey("${fotoPath}_${File(fotoPath).lastModified()}")
+                            .crossfade(true)
+                            .allowHardware(true)
+                            .build(),
                         contentDescription = "Comprovante",
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                        onState = { state ->
-                            // Pode adicionar loading state aqui se necessário
-                        }
+                        contentScale = ContentScale.Crop
                     )
                 }
 
@@ -205,7 +210,13 @@ fun ComprovanteCardCompact(
         ) {
             if (fotoPath != null) {
                 AsyncImage(
-                    model = File(fotoPath),
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(File(fotoPath))
+                        .diskCacheKey("${fotoPath}_${File(fotoPath).lastModified()}")
+                        .memoryCacheKey("${fotoPath}_${File(fotoPath).lastModified()}")
+                        .crossfade(true)
+                        .allowHardware(true)
+                        .build(),
                     contentDescription = "Comprovante",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop

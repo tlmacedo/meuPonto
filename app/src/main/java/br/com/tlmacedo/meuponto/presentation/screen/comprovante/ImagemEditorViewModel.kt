@@ -1,6 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.comprovante
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,10 +12,13 @@ import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import br.com.tlmacedo.meuponto.util.foto.AusenciaImageStorage
+import br.com.tlmacedo.meuponto.util.foto.ImageOrientationCorrector
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
@@ -30,8 +35,13 @@ class ImagemEditorViewModel @Inject constructor(
     private val pontoRepository: PontoRepository,
     private val ausenciaRepository: AusenciaRepository,
     private val ausenciaImageStorage: AusenciaImageStorage,
+    private val orientationCorrector: ImageOrientationCorrector,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    companion object {
+        private const val MAX_EDIT_DIMENSION = 1920
+    }
 
     val input: ImagemEditorInput = ImagemEditorInput.fromRoute(
         type = checkNotNull(savedStateHandle[MeuPontoDestinations.ARG_EDITOR_TYPE]),
@@ -82,6 +92,47 @@ class ImagemEditorViewModel @Inject constructor(
                 Timber.e(e, "Erro ao carregar imagem no editor")
                 _estadoImagem.value = EstadoImagem.Erro(e.message ?: "Erro desconhecido")
             }
+        }
+    }
+
+    /**
+     * Carrega o bitmap do arquivo para edição com inSampleSize correto e correção EXIF.
+     * Deve ser chamado após [estadoImagem] emitir [EstadoImagem.Carregada].
+     */
+    suspend fun carregarBitmapEditavel(): Bitmap? = withContext(Dispatchers.IO) {
+        val estado = _estadoImagem.value
+        if (estado !is EstadoImagem.Carregada) return@withContext null
+        val file = File(estado.caminhoAbsoluto)
+        if (!file.exists()) return@withContext null
+
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, options)
+
+        // Power-of-2 inSampleSize capped at MAX_EDIT_DIMENSION
+        var sampleSize = 1
+        if (options.outHeight > MAX_EDIT_DIMENSION || options.outWidth > MAX_EDIT_DIMENSION) {
+            val halfH = options.outHeight / 2
+            val halfW = options.outWidth / 2
+            while (halfH / sampleSize >= MAX_EDIT_DIMENSION &&
+                halfW / sampleSize >= MAX_EDIT_DIMENSION
+            ) {
+                sampleSize *= 2
+            }
+        }
+        options.inJustDecodeBounds = false
+        options.inSampleSize = sampleSize
+
+        val bitmap = BitmapFactory.decodeFile(file.absolutePath, options)
+            ?: return@withContext null
+
+        // Apply EXIF orientation correction (prevents rotated-image bug)
+        val orientation = orientationCorrector.getOrientation(file)
+        return@withContext if (orientation != ExifInterface.ORIENTATION_NORMAL) {
+            val corrected = orientationCorrector.correctOrientation(bitmap, orientation)
+            if (corrected !== bitmap) bitmap.recycle()
+            corrected
+        } else {
+            bitmap
         }
     }
 

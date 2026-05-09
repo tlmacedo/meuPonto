@@ -162,10 +162,15 @@ class ComprovanteImageStorage @Inject constructor(
             }
             BitmapFactory.decodeFile(file.absolutePath, options)
 
-            val scaleFactor = maxOf(
-                options.outWidth / THUMBNAIL_SIZE,
-                options.outHeight / THUMBNAIL_SIZE
-            ).coerceAtLeast(1)
+            // Calculate power-of-2 inSampleSize (Android BitmapFactory requirement)
+            var scaleFactor = 1
+            if (options.outHeight > THUMBNAIL_SIZE || options.outWidth > THUMBNAIL_SIZE) {
+                val halfH = options.outHeight / 2
+                val halfW = options.outWidth / 2
+                while (halfH / scaleFactor >= THUMBNAIL_SIZE && halfW / scaleFactor >= THUMBNAIL_SIZE) {
+                    scaleFactor *= 2
+                }
+            }
 
             options.apply {
                 inJustDecodeBounds = false

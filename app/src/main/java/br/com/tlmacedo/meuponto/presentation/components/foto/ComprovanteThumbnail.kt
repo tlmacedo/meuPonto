@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import coil.size.Scale
 import java.io.File
 
 /**
@@ -76,7 +77,8 @@ fun ComprovanteThumbnail(
                 .diskCacheKey("${imageFile.absolutePath}_${imageFile.lastModified()}")
                 .memoryCacheKey("${imageFile.absolutePath}_${imageFile.lastModified()}")
                 .crossfade(true)
-                .size(size.value.toInt() * 2) // 2x para melhor qualidade
+                .scale(Scale.FILL)
+                .allowHardware(true)
                 .build(),
             contentDescription = "Comprovante",
             modifier = Modifier.matchParentSize(),

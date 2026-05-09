@@ -7,6 +7,10 @@ import androidx.work.Configuration
 import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
 import br.com.tlmacedo.meuponto.util.logging.CrashlyticsTree
 import br.com.tlmacedo.meuponto.worker.TrashCleanupWorker
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +39,7 @@ import javax.inject.Inject
  * @updated 12.0.0 - Removido delay desnecessário no agendamento do TrashCleanupWorker
  */
 @HiltAndroidApp
-class MeuPontoApplication : Application(), Configuration.Provider {
+class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFactory {
 
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
@@ -63,6 +67,23 @@ class MeuPontoApplication : Application(), Configuration.Provider {
                 if (BuildConfig.DEBUG) android.util.Log.DEBUG
                 else android.util.Log.INFO
             )
+            .build()
+
+    override fun newImageLoader(): ImageLoader =
+        ImageLoader.Builder(this)
+            .memoryCache {
+                MemoryCache.Builder(this)
+                    .maxSizePercent(0.25)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("image_cache"))
+                    .maxSizeBytes(50L * 1024 * 1024)
+                    .build()
+            }
+            .allowHardware(true)
+            .crossfade(true)
             .build()
 
     override fun onCreate() {

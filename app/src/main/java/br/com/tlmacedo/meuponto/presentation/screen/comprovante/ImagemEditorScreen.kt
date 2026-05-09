@@ -1,7 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.comprovante
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -117,15 +116,9 @@ fun ImagemEditorScreen(
 
     LaunchedEffect(estadoImagem) {
         if (estadoImagem is ImagemEditorViewModel.EstadoImagem.Carregada) {
-            val caminho = (estadoImagem as ImagemEditorViewModel.EstadoImagem.Carregada).caminhoAbsoluto
-            withContext(Dispatchers.IO) {
-                val file = File(caminho)
-                if (file.exists()) {
-                    val bmp = BitmapFactory.decodeFile(file.absolutePath)
-                    bitmapOriginal = bmp
-                    bitmapAtual = bmp
-                }
-            }
+            val bmp = viewModel.carregarBitmapEditavel()
+            bitmapOriginal = bmp
+            bitmapAtual = bmp
         }
     }
 
@@ -193,7 +186,26 @@ fun ImagemEditorScreen(
                     }
                 }
                 is ImagemEditorViewModel.EstadoImagem.Carregada -> {
-                    if (bitmapAtual != null) {
+                    if (bitmapAtual == null) {
+                        // Mostra preview via Coil (do cache) enquanto o bitmap decodifica em background
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(File(estado.caminhoAbsoluto))
+                                    .diskCacheKey("${estado.caminhoAbsoluto}_${File(estado.caminhoAbsoluto).lastModified()}")
+                                    .memoryCacheKey("${estado.caminhoAbsoluto}_${File(estado.caminhoAbsoluto).lastModified()}")
+                                    .allowHardware(true)
+                                    .build(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            CircularProgressIndicator(
+                                color = Color.White.copy(alpha = 0.7f),
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                    } else {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -245,7 +257,10 @@ fun ImagemEditorScreen(
                                 }
                         ) {
                             AsyncImage(
-                                model = ImageRequest.Builder(context).data(bitmapAtual).build(),
+                                model = ImageRequest.Builder(context)
+                                    .data(bitmapAtual)
+                                    .allowHardware(false) // Canvas ops exigem bitmap em software
+                                    .build(),
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
                                 colorFilter = if (isImproved)
