@@ -242,6 +242,10 @@ sealed interface HomeAction {
         val ausencia: Ausencia
     ) : HomeAction
 
+    data class EditarImagemAusencia(
+        val ausencia: Ausencia
+    ) : HomeAction
+
     data class AdicionarAnexoAusencia(
         val ausencia: Ausencia
     ) : HomeAction

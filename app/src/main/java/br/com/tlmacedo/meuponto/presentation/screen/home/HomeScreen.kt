@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -83,7 +82,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -112,6 +110,7 @@ import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
+import br.com.tlmacedo.meuponto.presentation.components.foto.FotoFullScreenViewer
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedBackground
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
@@ -120,7 +119,6 @@ import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
-import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -146,6 +144,7 @@ fun HomeScreen(
     onNavigateToEditarJornada: (Long) -> Unit = {},
     onNavigateToHistoricoCiclos: () -> Unit = {},
     onNavigateToFotoVisualizacao: (Long) -> Unit = {},
+    onNavigateToEditorImagemAusencia: (Long) -> Unit = {},
     onBack: (() -> Unit)? = null
 ) {
     var fabMenuExpandido by rememberSaveable { mutableStateOf(false) }
@@ -219,6 +218,8 @@ fun HomeScreen(
                 is HomeUiEvent.NavegarParaEditarEmprego -> onNavigateToEditarEmprego(event.empregoId)
                 is HomeUiEvent.NavegarParaHistoricoCiclos -> onNavigateToHistoricoCiclos()
                 is HomeUiEvent.NavegarParaEditarJornada -> onNavigateToEditarJornada(event.empregoId)
+                is HomeUiEvent.NavegarParaEditorImagemPonto -> onNavigateToFotoVisualizacao(event.pontoId)
+                is HomeUiEvent.NavegarParaEditorImagemAusencia -> onNavigateToEditorImagemAusencia(event.ausenciaId)
                 is HomeUiEvent.SolicitarPermissaoLocalizacao -> {
                     context.findActivity()?.let { activity ->
                         ActivityCompat.requestPermissions(
@@ -252,6 +253,16 @@ fun HomeScreen(
                 viewModel.onAction(HomeAction.FecharCameraCapture)
             },
             onBack = { viewModel.onAction(HomeAction.FecharCameraCapture) }
+        )
+    } else if (uiState.ausenciaParaVisualizarAnexo != null) {
+        val ausencia = uiState.ausenciaParaVisualizarAnexo
+        FotoFullScreenViewer(
+            imagemUri = uiState.ausenciaAnexoPathResolvido ?: ausencia.imagemUri ?: "",
+            onDismiss = { viewModel.onAction(HomeAction.FecharVisualizacaoAnexoAusencia) },
+            onEdit = {
+                viewModel.onAction(HomeAction.FecharVisualizacaoAnexoAusencia)
+                viewModel.onAction(HomeAction.EditarImagemAusencia(ausencia))
+            }
         )
     } else {
         HomeDialogs(
@@ -537,49 +548,6 @@ internal fun HomeContent(
     verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase?,
     ausenciaRepository: AusenciaRepository?,
 ) {
-    // Diálogos ficam fora da lista para não dependerem do scroll
-    uiState.ausenciaParaVisualizarAnexo?.let { ausencia ->
-        Dialog(
-            onDismissRequest = {
-                onAction(HomeAction.FecharVisualizacaoAnexoAusencia)
-            }
-        ) {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "Comprovante da ausência",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    AsyncImage(
-                        model = ausencia.imagemUri,
-                        contentDescription = "Comprovante da ausência",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 240.dp, max = 520.dp),
-                        contentScale = ContentScale.Fit
-                    )
-
-                    TextButton(
-                        onClick = {
-                            onAction(HomeAction.FecharVisualizacaoAnexoAusencia)
-                        },
-                        modifier = Modifier.align(Alignment.End)
-                    ) {
-                        Text("Fechar")
-                    }
-                }
-            }
-        }
-    }
-
     uiState.ausenciaParaRemoverImagem?.let { ausencia ->
         AlertDialog(
             onDismissRequest = {
@@ -791,6 +759,9 @@ internal fun HomeContent(
                     modifier = Modifier.fillMaxWidth(),
                     onVerAnexo = {
                         onAction(HomeAction.VerAnexoAusencia(ausencia))
+                    },
+                    onEditarImagem = {
+                        onAction(HomeAction.EditarImagemAusencia(ausencia))
                     },
                     onAdicionarImagemCamera = {
                         onAction(HomeAction.AdicionarImagemAusenciaCamera(ausencia))

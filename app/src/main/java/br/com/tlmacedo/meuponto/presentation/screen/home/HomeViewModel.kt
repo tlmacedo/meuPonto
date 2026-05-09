@@ -42,6 +42,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterPontosDoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -110,7 +111,8 @@ class HomeViewModel @Inject constructor(
     private val imageHashCalculator: ImageHashCalculator,
     private val syncPontoStatusWithWearUseCase: br.com.tlmacedo.meuponto.domain.usecase.wear.SyncPontoStatusWithWearUseCase,
     val verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase,
-    val ausenciaRepository: AusenciaRepository
+    val ausenciaRepository: AusenciaRepository,
+    private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -269,6 +271,8 @@ class HomeViewModel @Inject constructor(
                         _uiState.value.cameraUri,
                         br.com.tlmacedo.meuponto.domain.model.FotoOrigem.CAMERA
                     )
+                } else if (_uiState.value.ausenciaParaAdicionarImagem != null) {
+                    _uiState.value.cameraUri?.let { salvarImagemDeAusencia(it) }
                 } else {
                     confirmarFotoCamera()
                 }
@@ -279,6 +283,8 @@ class HomeViewModel @Inject constructor(
                     atualizarFotoRegistroModal(action.uri, action.origem)
                 } else if (_uiState.value.edicaoModal != null) {
                     atualizarFotoEdicaoModal(action.uri, action.origem)
+                } else if (_uiState.value.ausenciaParaAdicionarImagem != null) {
+                    salvarImagemDeAusencia(action.uri)
                 } else {
                     selecionarFotoComprovante(action.uri)
                 }
@@ -316,6 +322,8 @@ class HomeViewModel @Inject constructor(
             is HomeAction.RemoverImagemAusencia -> removerImagemAusencia(action.ausencia)
 
             is HomeAction.VerAnexoAusencia -> verAnexoAusencia(action.ausencia)
+
+            is HomeAction.EditarImagemAusencia -> editarImagemAusencia(action.ausencia)
 
             is HomeAction.AdicionarAnexoAusencia -> adicionarAnexoAusencia(action.ausencia)
 
@@ -2013,7 +2021,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun fecharCameraCapture() {
-        _uiState.update { it.copy(showCameraCapture = false) }
+        _uiState.update { it.copy(showCameraCapture = false, ausenciaParaAdicionarImagem = null) }
     }
 
     private fun confirmarFotoCamera() {
@@ -2097,39 +2105,66 @@ class HomeViewModel @Inject constructor(
         androidx.work.WorkManager.getInstance(comprovanteImageStorage.appContext).enqueue(request)
     }
     private fun adicionarImagemAusenciaCamera(ausencia: Ausencia) {
-        viewModelScope.launch {
-            _uiEvent.emit(
-                HomeUiEvent.MostrarMensagem("Adicionar imagem pela câmera para ausência ainda será implementado.")
-            )
+        _uiState.update {
+            it.copy(ausenciaParaAdicionarImagem = ausencia, showCameraCapture = true)
         }
     }
 
     private fun adicionarImagemAusenciaGaleria(ausencia: Ausencia) {
-        viewModelScope.launch {
-            _uiEvent.emit(
-                HomeUiEvent.MostrarMensagem("Adicionar imagem da galeria para ausência ainda será implementado.")
-            )
+        _uiState.update {
+            it.copy(ausenciaParaAdicionarImagem = ausencia, showFotoSourceDialog = true)
         }
     }
 
     private fun removerImagemAusencia(ausencia: Ausencia) {
+        solicitarRemocaoImagemAusencia(ausencia)
+    }
+
+    private fun editarImagemAusencia(ausencia: Ausencia) {
         viewModelScope.launch {
-            _uiEvent.emit(
-                HomeUiEvent.MostrarMensagem("Remoção de imagem da ausência ainda será implementada.")
-            )
+            _uiEvent.emit(HomeUiEvent.NavegarParaEditorImagemAusencia(ausencia.id))
+        }
+    }
+
+    private fun salvarImagemDeAusencia(uri: Uri) {
+        val ausencia = _uiState.value.ausenciaParaAdicionarImagem ?: return
+        _uiState.update {
+            it.copy(ausenciaParaAdicionarImagem = null, showCameraCapture = false, showFotoSourceDialog = false)
+        }
+        viewModelScope.launch {
+            val relativePath = salvarImagemAusenciaUseCase(uri, ausencia)
+            if (relativePath != null) {
+                ausenciaRepository.atualizarImagemUri(
+                    ausenciaId = ausencia.id,
+                    imagemUri = relativePath,
+                    fotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.CAMERA
+                )
+                carregarPontosDoDia()
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Comprovante salvo com sucesso."))
+            } else {
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao salvar comprovante."))
+            }
         }
     }
     private fun verAnexoAusencia(ausencia: Ausencia) {
-        if (ausencia.imagemUri.isNullOrBlank()) {
+        val imagemUri = ausencia.imagemUri
+        if (imagemUri.isNullOrBlank()) {
             viewModelScope.launch {
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Esta ausência não possui comprovante."))
             }
             return
         }
 
+        val resolvedPath = resolverPathAusencia(imagemUri)
         _uiState.update {
-            it.copy(ausenciaParaVisualizarAnexo = ausencia)
+            it.copy(ausenciaParaVisualizarAnexo = ausencia, ausenciaAnexoPathResolvido = resolvedPath)
         }
+    }
+
+    private fun resolverPathAusencia(imagemUri: String): String = when {
+        imagemUri.startsWith("content://") || imagemUri.startsWith("file://") -> imagemUri
+        imagemUri.startsWith("/") -> imagemUri
+        else -> java.io.File(comprovanteImageStorage.appContext.filesDir, "comprovantes/$imagemUri").absolutePath
     }
 
     private fun solicitarRemocaoImagemAusencia(ausencia: Ausencia) {
@@ -2196,23 +2231,15 @@ class HomeViewModel @Inject constructor(
 
     private fun fecharVisualizacaoAnexoAusencia() {
         _uiState.update {
-            it.copy(ausenciaParaVisualizarAnexo = null)
+            it.copy(ausenciaParaVisualizarAnexo = null, ausenciaAnexoPathResolvido = null)
         }
     }
-    private fun adicionarAnexoAusencia(
-        ausencia: br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
-    ) {
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.MostrarMensagem("Adicionar comprovante de ausência ainda será implementado."))
-        }
+    private fun adicionarAnexoAusencia(ausencia: Ausencia) {
+        adicionarImagemAusenciaCamera(ausencia)
     }
 
-    private fun excluirAusencia(
-        ausencia: br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
-    ) {
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.MostrarMensagem("Exclusão de ausência ainda será implementada."))
-        }
+    private fun excluirAusencia(ausencia: Ausencia) {
+        solicitarExcluirAusencia(ausencia)
     }
 
     private fun construirResumoOcr(resultado: br.com.tlmacedo.meuponto.domain.model.PontoOcrResult): String {

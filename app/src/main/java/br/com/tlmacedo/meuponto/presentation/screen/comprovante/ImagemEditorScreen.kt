@@ -2,11 +2,11 @@ package br.com.tlmacedo.meuponto.presentation.screen.comprovante
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Matrix
 import android.graphics.Paint
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -25,11 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,56 +40,79 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 
 /**
- * Tela de edição moderna de imagens (comprovantes e registros).
+ * Editor universal de imagem — suporta comprovantes de ponto e de ausência.
+ *
+ * O contexto (ponto / ausência) é lido via [ImagemEditorViewModel] que recebe
+ * os argumentos de navegação (editorType, editorId) via [SavedStateHandle].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImagemEditorScreen(
-    pontoId: Long,
     onNavigateBack: () -> Unit,
-    viewModel: ComprovanteVisualizacaoViewModel = hiltViewModel()
+    viewModel: ImagemEditorViewModel = hiltViewModel()
 ) {
-    val ponto by viewModel.ponto.collectAsStateWithLifecycle()
+    val estadoImagem by viewModel.estadoImagem.collectAsStateWithLifecycle()
+    val salvando by viewModel.salvando.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var rotationVisual by remember { mutableFloatStateOf(0f) }
-    var isSaving by remember { mutableStateOf(false) }
     var isImproved by remember { mutableStateOf(false) }
-    var isCropMode by remember { mutableStateOf(false) }
     var isDrawMode by remember { mutableStateOf(false) }
+    var isCropMode by remember { mutableStateOf(false) }
 
     var bitmapOriginal by remember { mutableStateOf<Bitmap?>(null) }
-    var bitmapEditado by remember { mutableStateOf<Bitmap?>(null) }
+    var bitmapAtual by remember { mutableStateOf<Bitmap?>(null) }
 
-    val drawPaths = remember { mutableStateListOf<PathInfo>() }
-    var currentPath by remember { mutableStateOf<Path?>(null) }
+    val drawStrokes = remember { mutableStateListOf<List<Offset>>() }
+    var currentStrokePoints by remember { mutableStateOf<List<Offset>>(emptyList()) }
 
-    LaunchedEffect(ponto) {
-        ponto?.fotoComprovantePath?.let { path ->
+    var imageLayoutRect by remember { mutableStateOf(Rect.Zero) }
+    var cropRect by remember { mutableStateOf<Rect?>(null) }
+    var cropActive by remember { mutableStateOf(false) }
+
+    var doubleTapZoom by remember { mutableStateOf(false) }
+    val animatedScale by animateFloatAsState(
+        targetValue = if (doubleTapZoom) 2.5f else 1f,
+        animationSpec = tween(250),
+        label = "double_tap_zoom"
+    )
+
+    LaunchedEffect(estadoImagem) {
+        if (estadoImagem is ImagemEditorViewModel.EstadoImagem.Carregada) {
+            val caminho = (estadoImagem as ImagemEditorViewModel.EstadoImagem.Carregada).caminhoAbsoluto
             withContext(Dispatchers.IO) {
-                val file = File(path)
+                val file = File(caminho)
                 if (file.exists()) {
-                    bitmapOriginal = BitmapFactory.decodeFile(path)
-                    bitmapEditado = bitmapOriginal
+                    val bmp = BitmapFactory.decodeFile(file.absolutePath)
+                    bitmapOriginal = bmp
+                    bitmapAtual = bmp
                 }
             }
         }
     }
 
+    LaunchedEffect(animatedScale) { if (doubleTapZoom) scale = animatedScale }
+
     val topBarState = rememberEmpregoTopBarState()
+
+    fun resetarTudo() {
+        scale = 1f; offset = Offset.Zero; rotationVisual = 0f
+        isImproved = false; isCropMode = false; isDrawMode = false
+        drawStrokes.clear(); currentStrokePoints = emptyList()
+        cropRect = null; cropActive = false; doubleTapZoom = false
+        bitmapAtual = bitmapOriginal
+    }
 
     ThemedScaffold(
         topBar = {
@@ -98,17 +123,19 @@ fun ImagemEditorScreen(
                 showBackButton = true,
                 onBackClick = onNavigateBack,
                 actions = {
-                    if (bitmapEditado != null) {
+                    if (bitmapAtual != null) {
                         IconButton(onClick = {
                             scope.launch {
-                                isSaving = true
-                                val resBmp = bitmapEditado!!
-                                val resultPath = withContext(Dispatchers.IO) {
-                                    processarESalvar(resBmp, rotationVisual, isImproved, ponto?.fotoComprovantePath, drawPaths)
-                                }
-                                viewModel.salvarFoto(pontoId, resultPath)
-                                isSaving = false
-                                onNavigateBack()
+                                val bmpFinal = processarESalvar(
+                                    bitmapOriginal = bitmapAtual!!,
+                                    rotation = rotationVisual,
+                                    improved = isImproved,
+                                    cropRect = if (cropActive) cropRect else null,
+                                    imageLayoutRect = imageLayoutRect,
+                                    drawStrokes = drawStrokes
+                                )
+                                val ok = viewModel.salvarBitmapEditado(bmpFinal)
+                                if (ok) onNavigateBack()
                             }
                         }) {
                             Icon(Icons.Default.Save, "Salvar")
@@ -119,98 +146,307 @@ fun ImagemEditorScreen(
         }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding).background(Color.Black)) {
-            if (bitmapEditado != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .pointerInput(isCropMode, isDrawMode) {
-                            if (isDrawMode) {
-                                detectDragGestures(
-                                    onDragStart = { currentPath = Path().apply { moveTo(it.x, it.y) } },
-                                    onDrag = { change, _ -> currentPath?.lineTo(change.position.x, change.position.y); change.consume() },
-                                    onDragEnd = { currentPath?.let { drawPaths.add(PathInfo(it, Color.Red)) }; currentPath = null }
-                                )
-                            } else if (!isCropMode) {
-                                detectTransformGestures { _, pan, zoom, _ ->
-                                    scale = (scale * zoom).coerceIn(0.5f, 5f)
-                                    offset = Offset(offset.x + pan.x, offset.y + pan.y)
-                                }
-                            }
-                        }
-                ) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context).data(bitmapEditado).build(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        colorFilter = if (isImproved) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
-                        modifier = Modifier.fillMaxSize().graphicsLayer(
-                            scaleX = scale, scaleY = scale,
-                            translationX = offset.x, translationY = offset.y,
-                            rotationZ = rotationVisual
-                        )
-                    )
-
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawPaths.forEach { drawPath(it.path, it.color, style = Stroke(4.dp.toPx())) }
-                        currentPath?.let { drawPath(it, Color.Red, style = Stroke(4.dp.toPx())) }
+            when (val estado = estadoImagem) {
+                is ImagemEditorViewModel.EstadoImagem.Carregando -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Color.White)
                     }
                 }
+                is ImagemEditorViewModel.EstadoImagem.SemImagem -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Sem imagem disponível", color = Color.White)
+                    }
+                }
+                is ImagemEditorViewModel.EstadoImagem.Erro -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Erro: ${estado.mensagem}", color = Color.Red)
+                    }
+                }
+                is ImagemEditorViewModel.EstadoImagem.Carregada -> {
+                    if (bitmapAtual != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .pointerInput(isCropMode, isDrawMode) {
+                                    when {
+                                        isDrawMode -> detectDragGestures(
+                                            onDragStart = { currentStrokePoints = listOf(it) },
+                                            onDrag = { change, _ ->
+                                                currentStrokePoints = currentStrokePoints + change.position
+                                                change.consume()
+                                            },
+                                            onDragEnd = {
+                                                if (currentStrokePoints.size > 1) {
+                                                    drawStrokes.add(currentStrokePoints)
+                                                }
+                                                currentStrokePoints = emptyList()
+                                            }
+                                        )
+                                        !isCropMode -> detectTransformGestures { _, pan, zoom, _ ->
+                                            scale = (scale * zoom).coerceIn(0.5f, 5f)
+                                            offset = Offset(offset.x + pan.x, offset.y + pan.y)
+                                        }
+                                        else -> Unit
+                                    }
+                                }
+                                .pointerInput(Unit) {
+                                    detectTapGestures(onDoubleTap = {
+                                        if (!isDrawMode && !isCropMode) {
+                                            doubleTapZoom = !doubleTapZoom
+                                            if (!doubleTapZoom) { scale = 1f; offset = Offset.Zero }
+                                        }
+                                    })
+                                }
+                        ) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context).data(bitmapAtual).build(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                colorFilter = if (isImproved)
+                                    ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+                                else null,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer(
+                                        scaleX = scale, scaleY = scale,
+                                        translationX = offset.x, translationY = offset.y,
+                                        rotationZ = rotationVisual
+                                    )
+                                    .onGloballyPositioned { coords ->
+                                        val pos = coords.positionInRoot()
+                                        imageLayoutRect = Rect(
+                                            left = pos.x, top = pos.y,
+                                            right = pos.x + coords.size.width,
+                                            bottom = pos.y + coords.size.height
+                                        )
+                                        if (cropRect == null) cropRect = imageLayoutRect
+                                    }
+                            )
 
-                Card(
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
-                    shape = CircleShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
-                ) {
-                    Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        IconButton(onClick = { isDrawMode = !isDrawMode; isCropMode = false }) {
-                            Icon(Icons.Default.Brush, "Desenhar", tint = if (isDrawMode) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                            // Overlay de desenho livre
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val strokeStyle = Stroke(4.dp.toPx())
+                                drawStrokes.forEach { pts ->
+                                    if (pts.size > 1) {
+                                        val path = Path().apply {
+                                            moveTo(pts[0].x, pts[0].y)
+                                            pts.drop(1).forEach { lineTo(it.x, it.y) }
+                                        }
+                                        drawPath(path, Color.Red, style = strokeStyle)
+                                    }
+                                }
+                                if (currentStrokePoints.size > 1) {
+                                    val path = Path().apply {
+                                        moveTo(currentStrokePoints[0].x, currentStrokePoints[0].y)
+                                        currentStrokePoints.drop(1).forEach { lineTo(it.x, it.y) }
+                                    }
+                                    drawPath(path, Color.Red, style = strokeStyle)
+                                }
+                            }
+
+                            if (isCropMode && cropRect != null) {
+                                CropOverlay(
+                                    cropRect = cropRect!!,
+                                    onCropChange = { cropRect = it },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
-                        IconButton(onClick = { isImproved = !isImproved }) {
-                            Icon(Icons.Default.AutoAwesome, "Melhorar", tint = if (isImproved) MaterialTheme.colorScheme.primary else LocalContentColor.current)
-                        }
-                        IconButton(onClick = { rotationVisual = (rotationVisual - 90f) % 360f }) {
-                            Icon(Icons.AutoMirrored.Filled.RotateLeft, "Girar")
-                        }
-                        IconButton(onClick = {
-                            scale = 1f; offset = Offset.Zero; rotationVisual = 0f
-                            isImproved = false; isCropMode = false; isDrawMode = false
-                            drawPaths.clear(); bitmapEditado = bitmapOriginal
-                        }) {
-                            Icon(Icons.Default.Refresh, "Resetar")
+
+                        // Barra de ferramentas flutuante
+                        Card(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 24.dp),
+                            shape = RoundedCornerShape(32.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+                            ),
+                            elevation = CardDefaults.cardElevation(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                ToolButton(Icons.Default.Brush, "Desenhar", active = isDrawMode) {
+                                    isDrawMode = !isDrawMode; isCropMode = false
+                                }
+                                ToolButton(Icons.Default.Crop, "Recortar", active = isCropMode) {
+                                    isCropMode = !isCropMode; isDrawMode = false
+                                    cropActive = isCropMode
+                                    if (isCropMode) cropRect = imageLayoutRect
+                                }
+                                ToolButton(Icons.Default.AutoAwesome, "Melhorar", active = isImproved) {
+                                    isImproved = !isImproved
+                                }
+                                ToolButton(Icons.AutoMirrored.Filled.RotateLeft, "Girar") {
+                                    rotationVisual = (rotationVisual - 90f) % 360f
+                                }
+                                ToolButton(
+                                    Icons.AutoMirrored.Filled.Undo, "Desfazer",
+                                    enabled = drawStrokes.isNotEmpty()
+                                ) { drawStrokes.removeLastOrNull() }
+                                ToolButton(Icons.Default.Refresh, "Resetar") { resetarTudo() }
+                            }
                         }
                     }
                 }
             }
 
-            if (isSaving) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Color.Black.copy(alpha = 0.5f)) {
-                    Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            if (salvando) {
+                Surface(modifier = Modifier.fillMaxSize(), color = Color.Black.copy(alpha = 0.6f)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(color = Color.White)
+                            Spacer(Modifier.height(12.dp))
+                            Text("Salvando...", color = Color.White, fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ToolButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .clip(CircleShape)
+            .then(
+                if (active) Modifier.background(MaterialTheme.colorScheme.primaryContainer)
+                else Modifier
+            )
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = when {
+                !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                active -> MaterialTheme.colorScheme.primary
+                else -> LocalContentColor.current
+            }
+        )
+    }
+}
+
+@Composable
+private fun CropOverlay(
+    cropRect: Rect,
+    onCropChange: (Rect) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawRect(Color.Black.copy(alpha = 0.5f))
+            drawRect(Color.Transparent, topLeft = cropRect.topLeft, size = cropRect.size)
+            val border = Stroke(2.dp.toPx())
+            drawRect(Color.White, topLeft = cropRect.topLeft, size = cropRect.size, style = border)
+            val thirdW = cropRect.width / 3f
+            val thirdH = cropRect.height / 3f
+            repeat(2) { i ->
+                val x = cropRect.left + thirdW * (i + 1)
+                val y = cropRect.top + thirdH * (i + 1)
+                drawLine(Color.White.copy(alpha = 0.4f), Offset(x, cropRect.top), Offset(x, cropRect.bottom), strokeWidth = 0.5.dp.toPx())
+                drawLine(Color.White.copy(alpha = 0.4f), Offset(cropRect.left, y), Offset(cropRect.right, y), strokeWidth = 0.5.dp.toPx())
+            }
+        }
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .align(Alignment.Center)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.7f))
+                .pointerInput(cropRect) {
+                    detectDragGestures { _, drag ->
+                        onCropChange(
+                            Rect(
+                                cropRect.left + drag.x, cropRect.top + drag.y,
+                                cropRect.right + drag.x, cropRect.bottom + drag.y
+                            )
+                        )
+                    }
+                }
+        )
     }
 }
 
 private suspend fun processarESalvar(
-    bitmap: Bitmap,
+    bitmapOriginal: Bitmap,
     rotation: Float,
     improved: Boolean,
-    originalPath: String?,
-    drawPaths: List<PathInfo>
-): String {
-    return withContext(Dispatchers.IO) {
-        var resultBmp = bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, true)
-        if (rotation != 0f) {
-            val matrix = Matrix().apply { postRotate(rotation) }
-            val rotated = Bitmap.createBitmap(resultBmp, 0, 0, resultBmp.width, resultBmp.height, matrix, true)
-            resultBmp.recycle(); resultBmp = rotated
-        }
-        // (Nota: Aplicação real de melhoria e desenhos no bitmap requer mapeamento de coordenadas)
-        val file = File(originalPath ?: "")
-        val newFile = File(file.parentFile, "IMG_EDIT_${System.currentTimeMillis()}.jpg")
-        FileOutputStream(newFile).use { resultBmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        resultBmp.recycle(); newFile.absolutePath
-    }
-}
+    cropRect: Rect?,
+    imageLayoutRect: Rect,
+    drawStrokes: List<List<Offset>>
+): Bitmap = withContext(Dispatchers.IO) {
+    var result = bitmapOriginal.copy(bitmapOriginal.config ?: Bitmap.Config.ARGB_8888, true)
 
-private data class PathInfo(val path: Path, val color: Color)
+    // 1. Rotação
+    if (rotation != 0f) {
+        val m = Matrix().apply { postRotate(rotation) }
+        val rotated = Bitmap.createBitmap(result, 0, 0, result.width, result.height, m, true)
+        result.recycle(); result = rotated
+    }
+
+    // 2. Crop: coordenadas de tela → bitmap
+    if (cropRect != null && imageLayoutRect.width > 0f && imageLayoutRect.height > 0f) {
+        val sx = result.width / imageLayoutRect.width
+        val sy = result.height / imageLayoutRect.height
+        val left = ((cropRect.left - imageLayoutRect.left) * sx).toInt().coerceAtLeast(0)
+        val top = ((cropRect.top - imageLayoutRect.top) * sy).toInt().coerceAtLeast(0)
+        val right = ((cropRect.right - imageLayoutRect.left) * sx).toInt().coerceAtMost(result.width)
+        val bottom = ((cropRect.bottom - imageLayoutRect.top) * sy).toInt().coerceAtMost(result.height)
+        if (right > left && bottom > top) {
+            val cropped = Bitmap.createBitmap(result, left, top, right - left, bottom - top)
+            result.recycle(); result = cropped
+        }
+    }
+
+    // 3. Melhoria (escala de cinza)
+    if (improved) {
+        val dst = Bitmap.createBitmap(result.width, result.height, Bitmap.Config.ARGB_8888)
+        val canvas = AndroidCanvas(dst)
+        val cm = android.graphics.ColorMatrix().apply { setSaturation(0f) }
+        val paint = Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(cm) }
+        canvas.drawBitmap(result, 0f, 0f, paint)
+        result.recycle(); result = dst
+    }
+
+    // 4. Desenhos: coordenadas de tela → bitmap
+    if (drawStrokes.isNotEmpty() && imageLayoutRect.width > 0f) {
+        val mutable = result.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = AndroidCanvas(mutable)
+        val paint = Paint().apply {
+            color = android.graphics.Color.RED
+            strokeWidth = 8f
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            isAntiAlias = true
+        }
+        val sx = result.width / imageLayoutRect.width
+        val sy = result.height / imageLayoutRect.height
+        val ox = imageLayoutRect.left
+        val oy = imageLayoutRect.top
+        drawStrokes.forEach { pts ->
+            if (pts.size > 1) {
+                val path = android.graphics.Path()
+                path.moveTo((pts[0].x - ox) * sx, (pts[0].y - oy) * sy)
+                pts.drop(1).forEach { p -> path.lineTo((p.x - ox) * sx, (p.y - oy) * sy) }
+                canvas.drawPath(path, paint)
+            }
+        }
+        result.recycle(); result = mutable
+    }
+
+    result
+}

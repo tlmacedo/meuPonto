@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -100,6 +101,7 @@ fun AusenciaBanner(
     ausenciaRepository: AusenciaRepository? = null,
     modifier: Modifier = Modifier,
     onVerAnexo: (() -> Unit)? = null,
+    onEditarImagem: (() -> Unit)? = null,
     onAdicionarImagemCamera: (() -> Unit)? = null,
     onAdicionarImagemGaleria: (() -> Unit)? = null,
     onRemoverImagem: (() -> Unit)? = null,
@@ -268,6 +270,7 @@ fun AusenciaBanner(
                     possuiImagem = possuiImagem,
                     contentColor = contentColor,
                     onVerAnexo = onVerAnexo,
+                    onEditarImagem = onEditarImagem,
                     onAdicionarImagemCamera = onAdicionarImagemCamera,
                     onAdicionarImagemGaleria = onAdicionarImagemGaleria,
                     onRemoverImagem = onRemoverImagem,
@@ -604,6 +607,7 @@ private fun AusenciaBannerActions(
     possuiImagem: Boolean,
     contentColor: Color,
     onVerAnexo: (() -> Unit)?,
+    onEditarImagem: (() -> Unit)?,
     onAdicionarImagemCamera: (() -> Unit)?,
     onAdicionarImagemGaleria: (() -> Unit)?,
     onRemoverImagem: (() -> Unit)?,
@@ -625,6 +629,20 @@ private fun AusenciaBannerActions(
                     tint = contentColor,
                     modifier = Modifier.size(18.dp)
                 )
+            }
+
+            onEditarImagem?.let { onEdit ->
+                IconButton(
+                    onClick = onEdit,
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Editar comprovante",
+                        tint = contentColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
 
             IconButton(
