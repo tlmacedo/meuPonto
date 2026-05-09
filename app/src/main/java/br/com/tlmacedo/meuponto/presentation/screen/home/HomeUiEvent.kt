@@ -25,4 +25,8 @@ sealed interface HomeUiEvent {
     data object NavegarParaHistoricoCiclos : HomeUiEvent
     data object SolicitarPermissaoLocalizacao : HomeUiEvent
     data class NavegarParaEditarJornada(val empregoId: Long) : HomeUiEvent
+
+    /** Navega para o editor universal de imagem (ponto ou ausência) */
+    data class NavegarParaEditorImagemPonto(val pontoId: Long) : HomeUiEvent
+    data class NavegarParaEditorImagemAusencia(val ausenciaId: Long) : HomeUiEvent
 }

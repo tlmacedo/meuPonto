@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.data.repository
 import br.com.tlmacedo.meuponto.data.local.database.dao.AusenciaDao
 import br.com.tlmacedo.meuponto.data.mapper.toDomain
 import br.com.tlmacedo.meuponto.data.mapper.toEntity
+import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
@@ -248,6 +249,25 @@ class AusenciaRepositoryImpl @Inject constructor(
             motivo = "Ausências anteriores a ${dataLimite.format(dateFormatterSimples)} foram limpas"
         )
         ausenciaDao.limparAusenciasAntigas(dataLimite)
+    }
+
+    // ========================================================================
+    // COMPROVANTE DE IMAGEM
+    // ========================================================================
+
+    override suspend fun atualizarImagemUri(ausenciaId: Long, imagemUri: String?, fotoOrigem: FotoOrigem) {
+        ausenciaDao.atualizarImagemUri(ausenciaId, imagemUri, java.time.LocalDateTime.now())
+        auditService.logUpdate(
+            entidade = ENTIDADE,
+            entidadeId = ausenciaId,
+            motivo = if (imagemUri != null)
+                "Comprovante adicionado/editado (${fotoOrigem.descricao})"
+            else
+                "Comprovante removido",
+            valorAntigo = null,
+            valorNovo = imagemUri ?: "",
+            serializer = { it }
+        )
     }
 
     companion object {

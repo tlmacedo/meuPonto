@@ -232,6 +232,8 @@ data class HomeUiState(
     val resumoDiaCompleto: ResumoDiaCompleto? = null,
     val ausenciasDoDia: List<Ausencia> = emptyList(),
     val ausenciaParaVisualizarAnexo: Ausencia? = null,
+    val ausenciaAnexoPathResolvido: String? = null,
+    val ausenciaParaAdicionarImagem: Ausencia? = null,
     val ausenciaParaRemoverImagem: Ausencia? = null,
     val ausenciaParaExcluir: Ausencia? = null,
 

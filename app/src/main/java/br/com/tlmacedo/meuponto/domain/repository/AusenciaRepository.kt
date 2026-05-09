@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/repository/AusenciaRepository.kt
 package br.com.tlmacedo.meuponto.domain.repository
 
+import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import kotlinx.coroutines.flow.Flow
@@ -149,4 +150,15 @@ interface AusenciaRepository {
 
     suspend fun desativarPorEmprego(empregoId: Long)
     suspend fun limparAusenciasAntigas(dataLimite: LocalDate)
+
+    // ========================================================================
+    // Comprovante de imagem
+    // ========================================================================
+
+    /**
+     * Atualiza a URI da imagem de comprovante de uma ausência.
+     *
+     * Passa pelo mesmo log de auditoria dos demais campos.
+     */
+    suspend fun atualizarImagemUri(ausenciaId: Long, imagemUri: String?, fotoOrigem: FotoOrigem)
 }

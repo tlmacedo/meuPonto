@@ -89,25 +89,39 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToFotoVisualizacao = { pontoId ->
                 navController.navigate(MeuPontoDestinations.fotoVisualizacao(pontoId))
             },
+            onNavigateToEditorImagemAusencia = { ausenciaId ->
+                navController.navigate(MeuPontoDestinations.imagemEditorAusencia(ausenciaId))
+            },
             onBack = if (navController.previousBackStackEntry != null) {
                 { navController.popBackStack() }
             } else null
         )
     }
 
+    // Rota legada: redireciona para o editor universal
     composable(
         route = MeuPontoDestinations.FOTO_VISUALIZACAO,
         arguments = listOf(
-            navArgument(MeuPontoDestinations.ARG_PONTO_ID) {
-                type = NavType.LongType
-            }
+            navArgument(MeuPontoDestinations.ARG_PONTO_ID) { type = NavType.LongType }
         )
     ) { backStackEntry ->
         val pontoId = backStackEntry.arguments?.getLong(MeuPontoDestinations.ARG_PONTO_ID) ?: -1L
+        navController.navigate(MeuPontoDestinations.imagemEditorPonto(pontoId)) {
+            popUpTo(MeuPontoDestinations.FOTO_VISUALIZACAO) { inclusive = true }
+        }
+    }
 
+    // Editor universal de imagem (ponto ou ausência)
+    composable(
+        route = MeuPontoDestinations.IMAGEM_EDITOR,
+        arguments = listOf(
+            navArgument(MeuPontoDestinations.ARG_EDITOR_TYPE) { type = NavType.StringType },
+            navArgument(MeuPontoDestinations.ARG_EDITOR_ID) { type = NavType.LongType }
+        )
+    ) {
         br.com.tlmacedo.meuponto.presentation.screen.comprovante.ImagemEditorScreen(
-            pontoId = pontoId,
-            onNavigateBack = { navController.popBackStack() })
+            onNavigateBack = { navController.popBackStack() }
+        )
     }
 
     composable(
