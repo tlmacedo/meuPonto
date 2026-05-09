@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -107,15 +108,30 @@ class NotificacoesViewModel @Inject constructor(
 
     private fun carregarPreferencias() {
         viewModelScope.launch {
-            preferenciasRepository.observarNotificacoesHabilitadas()
-                .collectLatest { habilitadas ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            notificacoesHabilitadas = habilitadas
-                        )
-                    }
+            combine(
+                preferenciasRepository.observarNotificacoesHabilitadas(),
+                preferenciasRepository.observarLembreteEntrada(),
+                preferenciasRepository.observarLembreteSaida(),
+                preferenciasRepository.observarLembreteIntervalo(),
+                preferenciasRepository.observarAlertaHoraExtra(),
+                preferenciasRepository.observarAlertaJornadaMaxima(),
+                preferenciasRepository.observarVibracao(),
+                preferenciasRepository.observarSom()
+            ) { values ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        notificacoesHabilitadas = values[0] as Boolean,
+                        lembreteEntrada = values[1] as Boolean,
+                        lembreteSaida = values[2] as Boolean,
+                        lembreteIntervalo = values[3] as Boolean,
+                        alertaHoraExtra = values[4] as Boolean,
+                        alertaJornadaMaxima = values[5] as Boolean,
+                        vibracaoHabilitada = values[6] as Boolean,
+                        somHabilitado = values[7] as Boolean
+                    )
                 }
+            }.collectLatest { }
         }
     }
 
@@ -123,38 +139,57 @@ class NotificacoesViewModel @Inject constructor(
         viewModelScope.launch {
             val novoValor = !_uiState.value.notificacoesHabilitadas
             preferenciasRepository.definirNotificacoesHabilitadas(novoValor)
-            _uiState.update { it.copy(notificacoesHabilitadas = novoValor) }
             val mensagem = if (novoValor) "Notificações ativadas" else "Notificações desativadas"
             _eventos.emit(NotificacoesEvent.MostrarMensagem(mensagem))
         }
     }
 
-    // TODO: Implementar persistência dessas preferências específicas
     private fun toggleLembreteEntrada() {
-        _uiState.update { it.copy(lembreteEntrada = !it.lembreteEntrada) }
+        viewModelScope.launch {
+            val novoValor = !_uiState.value.lembreteEntrada
+            preferenciasRepository.definirLembreteEntrada(novoValor)
+        }
     }
 
     private fun toggleLembreteSaida() {
-        _uiState.update { it.copy(lembreteSaida = !it.lembreteSaida) }
+        viewModelScope.launch {
+            val novoValor = !_uiState.value.lembreteSaida
+            preferenciasRepository.definirLembreteSaida(novoValor)
+        }
     }
 
     private fun toggleLembreteIntervalo() {
-        _uiState.update { it.copy(lembreteIntervalo = !it.lembreteIntervalo) }
+        viewModelScope.launch {
+            val novoValor = !_uiState.value.lembreteIntervalo
+            preferenciasRepository.definirLembreteIntervalo(novoValor)
+        }
     }
 
     private fun toggleAlertaHoraExtra() {
-        _uiState.update { it.copy(alertaHoraExtra = !it.alertaHoraExtra) }
+        viewModelScope.launch {
+            val novoValor = !_uiState.value.alertaHoraExtra
+            preferenciasRepository.definirAlertaHoraExtra(novoValor)
+        }
     }
 
     private fun toggleAlertaJornadaMaxima() {
-        _uiState.update { it.copy(alertaJornadaMaxima = !it.alertaJornadaMaxima) }
+        viewModelScope.launch {
+            val novoValor = !_uiState.value.alertaJornadaMaxima
+            preferenciasRepository.definirAlertaJornadaMaxima(novoValor)
+        }
     }
 
     private fun toggleVibracao() {
-        _uiState.update { it.copy(vibracaoHabilitada = !it.vibracaoHabilitada) }
+        viewModelScope.launch {
+            val novoValor = !_uiState.value.vibracaoHabilitada
+            preferenciasRepository.definirVibracao(novoValor)
+        }
     }
 
     private fun toggleSom() {
-        _uiState.update { it.copy(somHabilitado = !it.somHabilitado) }
+        viewModelScope.launch {
+            val novoValor = !_uiState.value.somHabilitado
+            preferenciasRepository.definirSom(novoValor)
+        }
     }
 }

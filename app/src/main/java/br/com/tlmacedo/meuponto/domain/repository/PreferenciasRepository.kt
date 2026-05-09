@@ -217,6 +217,36 @@ interface PreferenciasRepository {
      */
     fun observarNotificacoesHabilitadas(): Flow<Boolean>
 
+    // ---- Preferências granulares de notificação ----
+
+    suspend fun isLembreteEntradaHabilitado(): Boolean
+    suspend fun definirLembreteEntrada(habilitado: Boolean)
+    fun observarLembreteEntrada(): Flow<Boolean>
+
+    suspend fun isLembreteSaidaHabilitado(): Boolean
+    suspend fun definirLembreteSaida(habilitado: Boolean)
+    fun observarLembreteSaida(): Flow<Boolean>
+
+    suspend fun isLembreteIntervaloHabilitado(): Boolean
+    suspend fun definirLembreteIntervalo(habilitado: Boolean)
+    fun observarLembreteIntervalo(): Flow<Boolean>
+
+    suspend fun isAlertaHoraExtraHabilitado(): Boolean
+    suspend fun definirAlertaHoraExtra(habilitado: Boolean)
+    fun observarAlertaHoraExtra(): Flow<Boolean>
+
+    suspend fun isAlertaJornadaMaximaHabilitado(): Boolean
+    suspend fun definirAlertaJornadaMaxima(habilitado: Boolean)
+    fun observarAlertaJornadaMaxima(): Flow<Boolean>
+
+    suspend fun isVibracaoHabilitada(): Boolean
+    suspend fun definirVibracao(habilitado: Boolean)
+    fun observarVibracao(): Flow<Boolean>
+
+    suspend fun isSomHabilitado(): Boolean
+    suspend fun definirSom(habilitado: Boolean)
+    fun observarSom(): Flow<Boolean>
+
     // ========================================================================
     // Configurações de Jornada (Padrões Globais)
     // ========================================================================

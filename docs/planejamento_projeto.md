@@ -138,6 +138,10 @@ Polimento estético, dashboards de análise e preparação técnica para a Play 
     *   *Esperado:* Botão "Como esse saldo foi calculado?" detalhando cada minuto somado ou subtraído.
     *   *Conclusão:* [ ]
     *   *Evolução:* 0%
+*   **Passo 3: Persistência de Configurações**
+    *   *Esperado:* Garantir que todas as preferências do usuário (notificações, tema, biometria) sejam persistidas e sincronizadas com a UI.
+    *   *Conclusão:* [x]
+    *   *Evolução:* 100%
 
 ### Etapa 5.2: Monetização e Publicação
 *   **Passo 1: Gates Free/Premium e Temas**

@@ -49,6 +49,15 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val BLOQUEIO_AUTOMATICO_HABILITADO = booleanPreferencesKey("bloqueio_automatico_habilitada")
         val OCULTAR_PREVIEW_HABILITADO = booleanPreferencesKey("ocultar_preview_habilitada")
 
+        // Notificações granulares
+        val LEMBRETE_ENTRADA      = booleanPreferencesKey("notif_lembrete_entrada")
+        val LEMBRETE_SAIDA        = booleanPreferencesKey("notif_lembrete_saida")
+        val LEMBRETE_INTERVALO    = booleanPreferencesKey("notif_lembrete_intervalo")
+        val ALERTA_HORA_EXTRA     = booleanPreferencesKey("notif_alerta_hora_extra")
+        val ALERTA_JORNADA_MAXIMA = booleanPreferencesKey("notif_alerta_jornada_maxima")
+        val VIBRACAO_HABILITADA   = booleanPreferencesKey("notif_vibracao")
+        val SOM_HABILITADO        = booleanPreferencesKey("notif_som")
+
         // Jornada
         val CARGA_HORARIA_PADRAO = intPreferencesKey("carga_horaria_padrao")
         val INTERVALO_MINIMO_PADRAO = intPreferencesKey("intervalo_minimo_padrao")
@@ -63,6 +72,14 @@ class PreferenciasRepositoryImpl @Inject constructor(
         const val BIOMETRIA_HABILITADA = false
         const val BLOQUEIO_AUTOMATICO_HABILITADA = false
         const val OCULTAR_PREVIEW_HABILITADA = false
+
+        const val LEMBRETE_ENTRADA      = true
+        const val LEMBRETE_SAIDA        = true
+        const val LEMBRETE_INTERVALO    = false
+        const val ALERTA_HORA_EXTRA     = true
+        const val ALERTA_JORNADA_MAXIMA = true
+        const val VIBRACAO_HABILITADA   = true
+        const val SOM_HABILITADO        = true
 
         const val CARGA_HORARIA_PADRAO = 480 // 8 horas
         const val INTERVALO_MINIMO_PADRAO = 60 // 1 hora
@@ -236,6 +253,106 @@ class PreferenciasRepositoryImpl @Inject constructor(
         return context.dataStore.data.map { preferences ->
             preferences[PreferencesKeys.NOTIFICACOES_HABILITADAS]
                 ?: Defaults.NOTIFICACOES_HABILITADAS
+        }
+    }
+
+    // ---- Preferências granulares de notificação ----
+
+    override suspend fun isLembreteEntradaHabilitado(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.LEMBRETE_ENTRADA] ?: Defaults.LEMBRETE_ENTRADA
+    }
+
+    override suspend fun definirLembreteEntrada(habilitado: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.LEMBRETE_ENTRADA] = habilitado }
+    }
+
+    override fun observarLembreteEntrada(): Flow<Boolean> {
+        return context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.LEMBRETE_ENTRADA] ?: Defaults.LEMBRETE_ENTRADA
+        }
+    }
+
+    override suspend fun isLembreteSaidaHabilitado(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.LEMBRETE_SAIDA] ?: Defaults.LEMBRETE_SAIDA
+    }
+
+    override suspend fun definirLembreteSaida(habilitado: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.LEMBRETE_SAIDA] = habilitado }
+    }
+
+    override fun observarLembreteSaida(): Flow<Boolean> {
+        return context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.LEMBRETE_SAIDA] ?: Defaults.LEMBRETE_SAIDA
+        }
+    }
+
+    override suspend fun isLembreteIntervaloHabilitado(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.LEMBRETE_INTERVALO] ?: Defaults.LEMBRETE_INTERVALO
+    }
+
+    override suspend fun definirLembreteIntervalo(habilitado: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.LEMBRETE_INTERVALO] = habilitado }
+    }
+
+    override fun observarLembreteIntervalo(): Flow<Boolean> {
+        return context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.LEMBRETE_INTERVALO] ?: Defaults.LEMBRETE_INTERVALO
+        }
+    }
+
+    override suspend fun isAlertaHoraExtraHabilitado(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.ALERTA_HORA_EXTRA] ?: Defaults.ALERTA_HORA_EXTRA
+    }
+
+    override suspend fun definirAlertaHoraExtra(habilitado: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALERTA_HORA_EXTRA] = habilitado }
+    }
+
+    override fun observarAlertaHoraExtra(): Flow<Boolean> {
+        return context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.ALERTA_HORA_EXTRA] ?: Defaults.ALERTA_HORA_EXTRA
+        }
+    }
+
+    override suspend fun isAlertaJornadaMaximaHabilitado(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.ALERTA_JORNADA_MAXIMA] ?: Defaults.ALERTA_JORNADA_MAXIMA
+    }
+
+    override suspend fun definirAlertaJornadaMaxima(habilitado: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALERTA_JORNADA_MAXIMA] = habilitado }
+    }
+
+    override fun observarAlertaJornadaMaxima(): Flow<Boolean> {
+        return context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.ALERTA_JORNADA_MAXIMA] ?: Defaults.ALERTA_JORNADA_MAXIMA
+        }
+    }
+
+    override suspend fun isVibracaoHabilitada(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.VIBRACAO_HABILITADA] ?: Defaults.VIBRACAO_HABILITADA
+    }
+
+    override suspend fun definirVibracao(habilitado: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.VIBRACAO_HABILITADA] = habilitado }
+    }
+
+    override fun observarVibracao(): Flow<Boolean> {
+        return context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.VIBRACAO_HABILITADA] ?: Defaults.VIBRACAO_HABILITADA
+        }
+    }
+
+    override suspend fun isSomHabilitado(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.SOM_HABILITADO] ?: Defaults.SOM_HABILITADO
+    }
+
+    override suspend fun definirSom(habilitado: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.SOM_HABILITADO] = habilitado }
+    }
+
+    override fun observarSom(): Flow<Boolean> {
+        return context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.SOM_HABILITADO] ?: Defaults.SOM_HABILITADO
         }
     }
 

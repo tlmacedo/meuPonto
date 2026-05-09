@@ -37,6 +37,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.VersoesJorn
 import br.com.tlmacedo.meuponto.presentation.screen.graficos.GraficosRoute
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar.CompararVersoesScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes.ComprovantesScreen
+import br.com.tlmacedo.meuponto.presentation.screen.auditoria.AuditoriaScreen
+import br.com.tlmacedo.meuponto.presentation.screen.relatorios.RelatoriosScreen
 
 /**
  * Extensão para definir as rotas principais da aplicação MeuPonto.
@@ -531,7 +533,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
         EditarVersaoScreen(
             onNavigateBack = { navController.popBackStack() },
             onNavigateToHorarios = { _ ->
-                // TODO: Implementar navegação para horários
+                navController.navigate(MeuPontoDestinations.HORARIOS_TRABALHO)
             })
     }
 
@@ -727,6 +729,16 @@ fun NavGraphBuilder.meuPontoNavGraph(
         GraficosRoute(
             onNavigateBack = { navController.popBackStack() }
         )
+    }
+
+    // ===== AUDITORIA =====
+    composable(MeuPontoDestinations.AUDITORIA) {
+        AuditoriaScreen(onNavigateBack = { navController.popBackStack() })
+    }
+
+    // ===== RELATÓRIOS =====
+    composable(MeuPontoDestinations.RELATORIOS) {
+        RelatoriosScreen(onNavigateBack = { navController.popBackStack() })
     }
 }
 
