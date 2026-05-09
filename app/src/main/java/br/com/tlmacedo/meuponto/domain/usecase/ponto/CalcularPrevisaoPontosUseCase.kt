@@ -84,12 +84,20 @@ class CalcularPrevisaoPontosUseCase @Inject constructor() {
                     listOf(PrevisaoShift(voltaIntervaloPrevisao, saidaFinalPrevisao))
                 } else emptyList()
             )
-            2 -> PrevisaoPontos(
-                saidaShiftAtual = null,
-                proximosShifts = if (voltaIntervaloPrevisao != null) {
-                    listOf(PrevisaoShift(voltaIntervaloPrevisao, saidaFinalPrevisao))
-                } else emptyList()
-            )
+            2 -> {
+                // Quando o usuário já saiu para o intervalo, a volta é calculada a partir
+                // do horário real da saída + intervalo mínimo configurado na jornada.
+                val saidaIntervaloReal = pontosRegistrados.sortedBy { it.dataHora }[1].hora
+                val voltaIntervaloReal = saidaIntervaloReal
+                    .plusMinutes(contextoJornadaDia.intervaloMinimoMinutos.toLong())
+                PrevisaoPontos(
+                    saidaShiftAtual = null,
+                    proximosShifts = if (contextoJornadaDia.intervaloMinimoMinutos > 0 ||
+                                         contextoJornadaDia.voltaIntervaloIdeal != null) {
+                        listOf(PrevisaoShift(voltaIntervaloReal, saidaFinalPrevisao))
+                    } else emptyList()
+                )
+            }
             3 -> PrevisaoPontos(
                 saidaShiftAtual = saidaFinalPrevisao,
                 proximosShifts = emptyList()

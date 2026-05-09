@@ -29,6 +29,13 @@ Ele permite controlar:
 
 ---
 
+
+### Gerenciador de comprovantes
+
+O app possui uma área dedicada para gerenciar comprovantes de ponto. A rota `comprovantes_manager` deve permanecer registrada no grafo de navegação para evitar falhas ao acessar comprovantes pelas configurações ou atalhos internos.
+
+---
+
 ## Principais recursos
 
 ### Registro de ponto

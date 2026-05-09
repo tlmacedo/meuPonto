@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -33,6 +34,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -42,10 +44,14 @@ import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTo
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+
+// Estrutura de dados para o realçador
+private data class HighlightStroke(val color: Color, val points: List<Offset>)
 
 /**
  * Editor universal de imagem — suporta comprovantes de ponto e de ausência.
@@ -63,6 +69,9 @@ fun ImagemEditorScreen(
     val salvando by viewModel.salvando.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current // Adicionado para toPx()
+
+    BackHandler { onNavigateBack() }
 
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -70,6 +79,24 @@ fun ImagemEditorScreen(
     var isImproved by remember { mutableStateOf(false) }
     var isDrawMode by remember { mutableStateOf(false) }
     var isCropMode by remember { mutableStateOf(false) }
+
+    // REMOVIDOS: isTextMode, textAnnotations, showTextDialog, textInputPendingOffset, textInputTemp
+
+    // ADICIONADOS: Estados para o realçador
+    var isHighlightMode by remember { mutableStateOf(false) }
+    val highlightStrokes = remember { mutableStateListOf<HighlightStroke>() }
+    var currentHighlightPoints by remember { mutableStateOf<List<Offset>>(emptyList()) }
+    val highlightColors = remember {
+        listOf(
+            Color(0xFFFFFF00), // amarelo
+            Color(0xFF00FF00), // verde
+            Color(0xFFFF69B4), // rosa
+            Color(0xFF00FFFF)  // ciano
+        )
+    }
+    var highlightColorIndex by remember { mutableIntStateOf(0) }
+    val highlightColor = highlightColors[highlightColorIndex]
+
 
     var bitmapOriginal by remember { mutableStateOf<Bitmap?>(null) }
     var bitmapAtual by remember { mutableStateOf<Bitmap?>(null) }
@@ -108,8 +135,10 @@ fun ImagemEditorScreen(
 
     fun resetarTudo() {
         scale = 1f; offset = Offset.Zero; rotationVisual = 0f
-        isImproved = false; isCropMode = false; isDrawMode = false
+        isImproved = false; isCropMode = false; isDrawMode = false; isHighlightMode = false // Atualizado
         drawStrokes.clear(); currentStrokePoints = emptyList()
+        highlightStrokes.clear(); currentHighlightPoints = emptyList() // Adicionado
+        // REMOVIDO: textAnnotations = emptyList(); showTextDialog = false
         cropRect = null; cropActive = false; doubleTapZoom = false
         bitmapAtual = bitmapOriginal
     }
@@ -132,7 +161,8 @@ fun ImagemEditorScreen(
                                     improved = isImproved,
                                     cropRect = if (cropActive) cropRect else null,
                                     imageLayoutRect = imageLayoutRect,
-                                    drawStrokes = drawStrokes
+                                    drawStrokes = drawStrokes,
+                                    highlightStrokes = highlightStrokes.toList() // Passando highlights
                                 )
                                 val ok = viewModel.salvarBitmapEditado(bmpFinal)
                                 if (ok) onNavigateBack()
@@ -167,7 +197,7 @@ fun ImagemEditorScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .pointerInput(isCropMode, isDrawMode) {
+                                .pointerInput(isCropMode, isDrawMode, isHighlightMode) { // Atualizado chaves
                                     when {
                                         isDrawMode -> detectDragGestures(
                                             onDragStart = { currentStrokePoints = listOf(it) },
@@ -182,20 +212,36 @@ fun ImagemEditorScreen(
                                                 currentStrokePoints = emptyList()
                                             }
                                         )
-                                        !isCropMode -> detectTransformGestures { _, pan, zoom, _ ->
+                                        isHighlightMode -> detectDragGestures( // Adicionado
+                                            onDragStart = { currentHighlightPoints = listOf(it) },
+                                            onDrag = { change, _ ->
+                                                currentHighlightPoints = currentHighlightPoints + change.position
+                                                change.consume()
+                                            },
+                                            onDragEnd = {
+                                                if (currentHighlightPoints.size > 1) {
+                                                    highlightStrokes.add(HighlightStroke(highlightColor, currentHighlightPoints))
+                                                }
+                                                currentHighlightPoints = emptyList()
+                                            }
+                                        )
+                                        !isCropMode -> detectTransformGestures { _, pan, zoom, _ -> // Simplificado
                                             scale = (scale * zoom).coerceIn(0.5f, 5f)
                                             offset = Offset(offset.x + pan.x, offset.y + pan.y)
                                         }
                                         else -> Unit
                                     }
                                 }
-                                .pointerInput(Unit) {
-                                    detectTapGestures(onDoubleTap = {
-                                        if (!isDrawMode && !isCropMode) {
-                                            doubleTapZoom = !doubleTapZoom
-                                            if (!doubleTapZoom) { scale = 1f; offset = Offset.Zero }
+                                .pointerInput(isDrawMode, isCropMode, isHighlightMode) { // Atualizado chaves
+                                    detectTapGestures(
+                                        // REMOVIDO: onTap para texto
+                                        onDoubleTap = {
+                                            if (!isDrawMode && !isCropMode && !isHighlightMode) { // Atualizado
+                                                doubleTapZoom = !doubleTapZoom
+                                                if (!doubleTapZoom) { scale = 1f; offset = Offset.Zero }
+                                            }
                                         }
-                                    })
+                                    )
                                 }
                         ) {
                             AsyncImage(
@@ -223,25 +269,37 @@ fun ImagemEditorScreen(
                                     }
                             )
 
-                            // Overlay de desenho livre
+                            // Overlay de desenho livre e highlight
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val strokeStyle = Stroke(4.dp.toPx())
-                                drawStrokes.forEach { pts ->
-                                    if (pts.size > 1) {
-                                        val path = Path().apply {
-                                            moveTo(pts[0].x, pts[0].y)
-                                            pts.drop(1).forEach { lineTo(it.x, it.y) }
+                                // Highlights salvos e atual
+                                val highlightStrokeStyle = Stroke(width = with(density) { 36.dp.toPx() }, cap = StrokeCap.Square, join = StrokeJoin.Round)
+
+                                (highlightStrokes + if (currentHighlightPoints.size > 1)
+                                    listOf(HighlightStroke(highlightColor, currentHighlightPoints)) else emptyList()
+                                        ).forEach { (color, pts) ->
+                                        if (pts.size > 1) {
+                                            val path = Path().apply {
+                                                moveTo(pts[0].x, pts[0].y)
+                                                pts.drop(1).forEach { lineTo(it.x, it.y) }
+                                            }
+                                            drawPath(path, color.copy(alpha = 0.4f), style = highlightStrokeStyle)
                                         }
-                                        drawPath(path, Color.Red, style = strokeStyle)
                                     }
-                                }
-                                if (currentStrokePoints.size > 1) {
-                                    val path = Path().apply {
-                                        moveTo(currentStrokePoints[0].x, currentStrokePoints[0].y)
-                                        currentStrokePoints.drop(1).forEach { lineTo(it.x, it.y) }
+
+                                // Traços de pincel (existentes)
+                                val strokeStyle = Stroke(with(density) { 4.dp.toPx() })
+                                (drawStrokes + if (currentStrokePoints.size > 1)
+                                    listOf(currentStrokePoints) else emptyList()
+                                        ).forEach { pts ->
+                                        if (pts.size > 1) {
+                                            val path = Path().apply {
+                                                moveTo(pts[0].x, pts[0].y)
+                                                pts.drop(1).forEach { lineTo(it.x, it.y) }
+                                            }
+                                            drawPath(path, Color.Red, style = strokeStyle)
+                                        }
                                     }
-                                    drawPath(path, Color.Red, style = strokeStyle)
-                                }
+                                // REMOVIDO: Bloco de texto
                             }
 
                             if (isCropMode && cropRect != null) {
@@ -250,6 +308,35 @@ fun ImagemEditorScreen(
                                     onCropChange = { cropRect = it },
                                     modifier = Modifier.fillMaxSize()
                                 )
+                            }
+                        }
+
+                        // REMOVIDO: AlertDialog de texto
+
+                        // Seletor de cores para o realçador
+                        if (isHighlightMode) {
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 96.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                highlightColors.forEachIndexed { index, color ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .background(color)
+                                            .then(
+                                                if (highlightColorIndex == index)
+                                                    Modifier.border(3.dp, Color.White, CircleShape)
+                                                else Modifier
+                                            )
+                                            .pointerInput(Unit) {
+                                                detectTapGestures { highlightColorIndex = index }
+                                            }
+                                    )
+                                }
                             }
                         }
 
@@ -270,10 +357,14 @@ fun ImagemEditorScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 ToolButton(Icons.Default.Brush, "Desenhar", active = isDrawMode) {
-                                    isDrawMode = !isDrawMode; isCropMode = false
+                                    isDrawMode = !isDrawMode; isCropMode = false; isHighlightMode = false // Atualizado
+                                }
+                                // REMOVIDO: ToolButton de texto
+                                ToolButton(Icons.Default.Highlight, "Realçar", active = isHighlightMode) { // Adicionado
+                                    isHighlightMode = !isHighlightMode; isDrawMode = false; isCropMode = false
                                 }
                                 ToolButton(Icons.Default.Crop, "Recortar", active = isCropMode) {
-                                    isCropMode = !isCropMode; isDrawMode = false
+                                    isCropMode = !isCropMode; isDrawMode = false; isHighlightMode = false // Atualizado
                                     cropActive = isCropMode
                                     if (isCropMode) cropRect = imageLayoutRect
                                 }
@@ -285,8 +376,14 @@ fun ImagemEditorScreen(
                                 }
                                 ToolButton(
                                     Icons.AutoMirrored.Filled.Undo, "Desfazer",
-                                    enabled = drawStrokes.isNotEmpty()
-                                ) { drawStrokes.removeLastOrNull() }
+                                    enabled = drawStrokes.isNotEmpty() || highlightStrokes.isNotEmpty() // Atualizado
+                                ) {
+                                    if (isHighlightMode && highlightStrokes.isNotEmpty()) { // Lógica de desfazer para highlight
+                                        highlightStrokes.removeLastOrNull()
+                                    } else if (drawStrokes.isNotEmpty()) { // Lógica de desfazer para desenho
+                                        drawStrokes.removeLastOrNull()
+                                    }
+                                }
                                 ToolButton(Icons.Default.Refresh, "Resetar") { resetarTudo() }
                             }
                         }
@@ -349,7 +446,7 @@ private fun CropOverlay(
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(Color.Black.copy(alpha = 0.5f))
             drawRect(Color.Transparent, topLeft = cropRect.topLeft, size = cropRect.size)
-            val border = Stroke(2.dp.toPx())
+            val border = Stroke(2.dp.toPx()) // Usando o density do DrawScope
             drawRect(Color.White, topLeft = cropRect.topLeft, size = cropRect.size, style = border)
             val thirdW = cropRect.width / 3f
             val thirdH = cropRect.height / 3f
@@ -386,7 +483,8 @@ private suspend fun processarESalvar(
     improved: Boolean,
     cropRect: Rect?,
     imageLayoutRect: Rect,
-    drawStrokes: List<List<Offset>>
+    drawStrokes: List<List<Offset>>,
+    highlightStrokes: List<HighlightStroke>  // novo parâmetro
 ): Bitmap = withContext(Dispatchers.IO) {
     var result = bitmapOriginal.copy(bitmapOriginal.config ?: Bitmap.Config.ARGB_8888, true)
 
@@ -421,22 +519,54 @@ private suspend fun processarESalvar(
         result.recycle(); result = dst
     }
 
-    // 4. Desenhos: coordenadas de tela → bitmap
+    // 4. Highlights: coordenadas de tela → bitmap (antes do pincel)
+    if (highlightStrokes.isNotEmpty() && imageLayoutRect.width > 0f) {
+        val mutable = result.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = AndroidCanvas(mutable)
+        val sx = result.width / imageLayoutRect.width
+        val sy = result.height / imageLayoutRect.height
+        val ox = imageLayoutRect.left
+        val oy = imageLayoutRect.top
+        highlightStrokes.forEach { (color, pts) ->
+            if (pts.size > 1) {
+                val paint = Paint().apply {
+                    this.color = android.graphics.Color.argb(
+                        100, // Alpha para semi-transparente
+                        (color.red * 255).toInt(),
+                        (color.green * 255).toInt(),
+                        (color.blue * 255).toInt()
+                    )
+                    strokeWidth = 36f * sx.coerceAtLeast(1f) // Ajusta a largura do traço com base na escala
+                    style = Paint.Style.STROKE
+                    strokeCap = Paint.Cap.SQUARE
+                    strokeJoin = Paint.Join.ROUND
+                    isAntiAlias = true
+                }
+                val path = android.graphics.Path()
+                path.moveTo((pts[0].x - ox) * sx, (pts[0].y - oy) * sy)
+                pts.drop(1).forEach { p -> path.lineTo((p.x - ox) * sx, (p.y - oy) * sy) }
+                canvas.drawPath(path, paint)
+            }
+        }
+        result.recycle(); result = mutable
+    }
+
+    // 5. Desenhos: coordenadas de tela → bitmap (renumerado de 4 para 5)
     if (drawStrokes.isNotEmpty() && imageLayoutRect.width > 0f) {
         val mutable = result.copy(Bitmap.Config.ARGB_8888, true)
         val canvas = AndroidCanvas(mutable)
+        val sx = result.width / imageLayoutRect.width
+        val sy = result.height / imageLayoutRect.height
+        val ox = imageLayoutRect.left
+        val oy = imageLayoutRect.top
         val paint = Paint().apply {
             color = android.graphics.Color.RED
-            strokeWidth = 8f
+            strokeWidth = 8f * sx.coerceAtLeast(1f) // Ajusta a largura do traço com base na escala
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
             isAntiAlias = true
         }
-        val sx = result.width / imageLayoutRect.width
-        val sy = result.height / imageLayoutRect.height
-        val ox = imageLayoutRect.left
-        val oy = imageLayoutRect.top
         drawStrokes.forEach { pts ->
             if (pts.size > 1) {
                 val path = android.graphics.Path()

@@ -36,7 +36,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import java.io.File
 
 /**
@@ -173,7 +175,10 @@ fun FotoFullScreenViewer(
             contentAlignment = Alignment.Center
         ) {
             AsyncImage(
-                model = imageModel,
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(imageModel)
+                    .crossfade(true)
+                    .build(),
                 contentDescription = "Foto em tela cheia",
                 modifier = Modifier
                     .fillMaxSize()

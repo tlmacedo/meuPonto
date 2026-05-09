@@ -36,6 +36,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.EditarVersa
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.VersoesJornadaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.graficos.GraficosRoute
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar.CompararVersoesScreen
+import br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes.ComprovantesScreen
 
 /**
  * Extensão para definir as rotas principais da aplicação MeuPonto.
@@ -256,6 +257,21 @@ fun NavGraphBuilder.meuPontoNavGraph(
     }
 
     // ===== CONFIGURAÇÕES PRINCIPAIS =====
+
+
+    // Gerenciador de comprovantes.
+    //
+    // Correção:
+    // havia chamada para navegar até MeuPontoDestinations.COMPROVANTES_MANAGER,
+    // mas a rota não estava registrada no grafo ativo, causando crash:
+    // "Navigation destination that matches route comprovantes_manager cannot be found".
+    composable(MeuPontoDestinations.COMPROVANTES_MANAGER) {
+        ComprovantesScreen(
+            onNavigateBack = {
+                navController.popBackStack()
+            }
+        )
+    }
 
     composable(MeuPontoDestinations.SETTINGS) {
         SettingsMainScreen(

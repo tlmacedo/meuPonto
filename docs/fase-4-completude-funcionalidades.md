@@ -22,3 +22,14 @@ Status geral: ⏳ Pendente
 - Sync/backup têm fila e worker.
 - Notificações funcionam com persistência.
 - Zeramento de banco respeita configuração.
+
+---
+
+## Correção registrada — rota do gerenciador de comprovantes
+
+Status: ✅ Corrigido.
+
+Foi garantido que a rota `comprovantes_manager` esteja registrada no `MeuPontoNavHost`.
+
+Motivo: existia chamada de navegação para `MeuPontoDestinations.COMPROVANTES_MANAGER`, mas o destino não estava disponível no grafo ativo, causando crash ao abrir o gerenciador de comprovantes.
+

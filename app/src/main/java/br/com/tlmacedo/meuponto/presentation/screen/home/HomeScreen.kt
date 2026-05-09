@@ -257,11 +257,11 @@ fun HomeScreen(
     } else if (uiState.ausenciaParaVisualizarAnexo != null) {
         val ausencia = uiState.ausenciaParaVisualizarAnexo
         FotoFullScreenViewer(
-            imagemUri = uiState.ausenciaAnexoPathResolvido ?: ausencia.imagemUri ?: "",
+            imagemUri = uiState.ausenciaAnexoPathResolvido ?: ausencia?.imagemUri ?: "",
             onDismiss = { viewModel.onAction(HomeAction.FecharVisualizacaoAnexoAusencia) },
             onEdit = {
                 viewModel.onAction(HomeAction.FecharVisualizacaoAnexoAusencia)
-                viewModel.onAction(HomeAction.EditarImagemAusencia(ausencia))
+                viewModel.onAction(HomeAction.EditarImagemAusencia(ausencia!!))
             }
         )
     } else {

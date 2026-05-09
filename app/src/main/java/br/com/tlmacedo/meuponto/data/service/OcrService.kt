@@ -198,13 +198,7 @@ class OcrService @Inject constructor(
                 val totalCamposEsperados = 7f
                 val confianca = (camposValidados.size.toFloat() / totalCamposEsperados).coerceIn(0f, 1f)
 
-                // 9) Destaques de linhas importantes
-                val rects = coletarRetangulosRelevantes(mlText, nsr, data, hora, nome)
-                val finalBitmap = if (rects.isNotEmpty()) {
-                    ImageProcessor.drawHighlights(displayBitmap, rects)
-                } else {
-                    displayBitmap
-                }
+                val finalBitmap = displayBitmap
 
                 val isDuplicado = false
 
