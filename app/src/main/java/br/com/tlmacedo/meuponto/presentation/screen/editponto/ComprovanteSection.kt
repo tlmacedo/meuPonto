@@ -25,7 +25,6 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteCard
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
 import br.com.tlmacedo.meuponto.presentation.components.foto.DeleteConfirmationDialog
-import br.com.tlmacedo.meuponto.presentation.components.foto.FotoFullScreenViewer
 import br.com.tlmacedo.meuponto.presentation.components.foto.FotoPreviewDialog
 import br.com.tlmacedo.meuponto.presentation.viewmodel.FotoEvent
 import br.com.tlmacedo.meuponto.presentation.viewmodel.FotoViewModel
@@ -57,8 +56,6 @@ fun ComprovanteSection(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
-
-    var showFullScreen by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
@@ -95,7 +92,6 @@ fun ComprovanteSection(
         ComprovanteCard(
             fotoPath = ponto.fotoComprovantePath,
             onAddClick = { viewModel.showSourceDialog() },
-            onViewClick = { showFullScreen = true },
             onEditClick = { viewModel.showSourceDialog() },
             onDeleteClick = { viewModel.showDeleteConfirmation() },
             onShareClick = { sharePhoto(context, viewModel, ponto) }
@@ -136,18 +132,6 @@ fun ComprovanteSection(
         )
     }
 
-    // Full Screen Viewer
-    if (showFullScreen && ponto.fotoComprovantePath != null) {
-        FotoFullScreenViewer(
-            fotoPath = ponto.fotoComprovantePath!!,
-            onDismiss = { showFullScreen = false },
-            onShare = { sharePhoto(context, viewModel, ponto) },
-            onDelete = {
-                showFullScreen = false
-                viewModel.showDeleteConfirmation()
-            }
-        )
-    }
 }
 
 private fun sharePhoto(context: Context, viewModel: FotoViewModel, ponto: Ponto) {

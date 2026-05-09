@@ -1,0 +1,683 @@
+# Roadmap de Finalização e Publicação — MeuPonto
+
+> **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
+>
+> **Última atualização:** 2026-05-09
+> **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
+
+---
+
+## Legenda
+
+| Símbolo | Significado |
+|---------|-------------|
+| `[x]` | Concluído |
+| `[~]` | Em andamento / parcialmente feito |
+| `[ ]` | Pendente |
+| `🔴` | Bloqueador — impede publicação |
+| `🟡` | Importante — impacta qualidade/experiência |
+| `🟢` | Melhoria — agrega valor sem ser bloqueador |
+| `⭐` | Exclusivo Premium |
+
+---
+
+## Visão Geral por Fase
+
+| # | Fase | Prioridade | Status | Evolução |
+|---|------|-----------|--------|----------|
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~30% |
+| 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
+| 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
+| 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
+| 5 | Infraestrutura, DevOps e CI/CD | 🟡 Alta | [ ] Pendente | 0% |
+| 6 | Preparação Play Store | 🔴 Bloqueadora | [ ] Pendente | 0% |
+| 7 | Pós-lançamento e Melhorias Futuras | 🟢 Planejada | [ ] Planejada | — |
+
+---
+
+## Modelo Free vs Premium
+
+### O que é Free
+Acesso completo a todas as funcionalidades operacionais do app. O usuário pode registrar pontos, gerenciar empregos, ausências, feriados, banco de horas, comprovantes, backup, widgets e relatórios **sem nenhuma limitação funcional**. A monetização é feita por **anúncios (AdMob)** — banners no rodapé das telas principais e interstitials em momentos não intrusivos.
+
+### O que é Premium
+Tudo do Free **sem anúncios**, mais:
+- ⭐ **Temas Avançados**: paletas extras além do claro/escuro padrão (AMOLED, Darkula, paletas de alto contraste, temas sazonais)
+- ⭐ **Auditoria Avançada**: filtros por período, por tipo de ação, por emprego, exportação em CSV/JSON, histórico completo de alterações com diff visual
+
+---
+
+## Fase 1 — Estabilização e Correções Críticas
+
+### O que se espera desta fase
+Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
+
+**Evolução geral da fase:** [~] ~30%
+
+---
+
+### Etapa 1.1 — Segurança e Exposição de Chaves
+
+**Objetivo:** Nenhuma chave real deve existir no repositório ou no APK sem ofuscação.
+
+- `[x]` **1.1.1** Chave do Google Maps movida para `secrets.properties` via `secrets-gradle-plugin`
+  - *Esperado:* `local.properties` / `secrets.properties` no `.gitignore`; chave lida em `BuildConfig` sem aparecer em texto claro no código
+  - *Status:* Concluído — plugin configurado no `app/build.gradle.kts`
+
+- `[ ]` 🔴 **1.1.2** Restringir chave do Google Maps no Console Google por SHA-256 do keystore de produção
+  - *Esperado:* Chave com restrição de pacote e fingerprint; chave de desenvolvimento separada da de produção
+  - *Status:* Pendente — fazer no Google Cloud Console após gerar keystore definitivo
+
+- `[ ]` 🔴 **1.1.3** Auditoria de credenciais Firebase
+  - *Esperado:* `google-services.json` no `.gitignore` (ou usando Firebase App Distribution com secrets no CI); regras de Firestore/Realtime Database revisadas
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **1.1.4** Verificar se `BuildConfig.DEBUG` é a única forma de ativar logs sensíveis
+  - *Esperado:* `Timber.plant(DebugTree())` apenas em build debug; nenhum log de dados de usuário em release
+  - *Status:* Pendente
+
+---
+
+### Etapa 1.2 — Rotas e Navegação
+
+**Objetivo:** Nenhuma rota declarada sem destino; nenhum crash por `IllegalArgumentException` de navegação.
+
+- `[x]` **1.2.1** Remover rotas `FOTO_VISUALIZACAO` e `IMAGEM_EDITOR` do NavHost (visualizador e editor removidos)
+  - *Esperado:* Sem referências a `FotoFullScreenViewer` ou `ImagemEditorScreen` em qualquer arquivo
+  - *Status:* Concluído nesta sessão
+
+- `[ ]` 🔴 **1.2.2** Verificar crash reportado em rota `comprovantes_manager`
+  - *Esperado:* Tela abre sem exceção; se não tiver implementação completa, adicionar `TODO` com estado vazio
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **1.2.3** Auditoria completa de todos os destinos em `MeuPontoDestinations` vs `MeuPontoNavHost`
+  - *Esperado:* Todo `const val` em `Destinations` tem um `composable { }` correspondente no grafo
+  - *Status:* Pendente
+
+- `[ ]` 🟢 **1.2.4** Considerar migrar para `Type-Safe Navigation` (Compose Navigation 2.8+)
+  - *Esperado:* Rotas tipadas com `@Serializable` eliminando erros de string; melhoria de manutenção a longo prazo
+  - *Status:* Planejado (não bloqueador para v1.0)
+
+---
+
+### Etapa 1.3 — Cálculos e Regras de Negócio
+
+**Objetivo:** Os cálculos de ponto, banco de horas e saldo devem ser confiáveis e cobertos por testes.
+
+- `[x]` **1.3.1** Placeholder de volta do intervalo usa horário real de saída + intervalo configurado
+  - *Esperado:* Com 2 registros (entrada + saída intervalo), o card de previsão exibe `saída_real + intervalo_dia`
+  - *Status:* Concluído — `CalcularPrevisaoPontosUseCase.kt` caso `n==2`
+
+- `[x]` **1.3.2** Destaques amarelos do OCR removidos da tela de visualização
+  - *Esperado:* Campos preenchidos por OCR sem highlight automático persistente
+  - *Status:* Concluído — `OcrService.kt` linha 201
+
+- `[ ]` 🔴 **1.3.3** Validar cálculo de hora considerada com tolerâncias (entrada, saída, intervalo)
+  - *Esperado:* Jornada máxima (ex: 10h) aplicada corretamente; bateria de testes cobrindo casos: tolerância zero, 5min, 10min; batida fora da tolerância
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **1.3.4** Validar cálculo de banco de horas em meses com feriados e ausências sobrepostas
+  - *Esperado:* Saldo diário correto em dias com feriado + férias + ajuste manual; nenhuma duplicação de desconto
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **1.3.5** Testar comportamento com múltiplos empregos ativos no mesmo período
+  - *Esperado:* Saldo calculado por emprego; nenhuma mescla indevida entre empregos diferentes
+  - *Status:* Pendente
+
+---
+
+### Etapa 1.4 — Performance e Estabilidade de UI
+
+**Objetivo:** Nenhuma ANR nem frame drop perceptível nos fluxos principais.
+
+- `[ ]` 🔴 **1.4.1** Habilitar `minifyEnabled = true` e configurar ProGuard/R8 para release
+  - *Esperado:* APK/AAB de release com ofuscação e redução de tamanho; regras de keep para Room, Hilt, Retrofit e Gson configuradas
+  - *Status:* Pendente — atualmente `minifyEnabled = false`
+
+- `[ ]` 🟡 **1.4.2** Perfil de startup: garantir que `HomeScreen` abre em < 2s em dispositivo entry-level
+  - *Esperado:* Nenhuma query Room síncrona na thread principal; `LaunchedEffect` para carregamento inicial
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **1.4.3** Auditar uso de `remember` e `derivedStateOf` em composables grandes (HomeScreen, HistoryScreen)
+  - *Esperado:* Recomposições desnecessárias eliminadas usando Compose Stability annotations ou `@Stable`/`@Immutable` nos modelos de UI
+  - *Status:* Pendente
+
+- `[ ]` 🟢 **1.4.4** Baseline Profiles para otimização de JIT na primeira execução
+  - *Esperado:* `BaselineProfile` gerado para os composables principais; startup ~20% mais rápido em dispositivos sem cache
+  - *Status:* Planejado
+
+---
+
+## Fase 2 — Monetização: AdMob + Google Play Billing
+
+### O que se espera desta fase
+Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium. Ao final, um usuário Free vê anúncios não intrusivos e um usuário Premium tem acesso desbloqueado sem anúncios após compra validada.
+
+**Evolução geral da fase:** [ ] 0%
+
+---
+
+### Etapa 2.1 — Integração AdMob (Tier Free)
+
+**Objetivo:** Anúncios exibidos apenas para usuários sem assinatura ativa, sem comprometer a UX.
+
+- `[ ]` 🔴 **2.1.1** Adicionar dependência `play-services-ads` e inicializar `MobileAds` em `MeuPontoApplication`
+  - *Esperado:* SDK inicializado antes da primeira Activity; App ID configurado em `AndroidManifest.xml`
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **2.1.2** Implementar `AdBannerComposable` — banner adaptativo no rodapé das telas principais
+  - *Telas:* `HomeScreen`, `HistoryScreen`, `GraficosScreen`, `RelatoriosScreen`
+  - *Esperado:* Banner visível apenas quando `!isPremium`; oculto para usuários Premium sem espaço residual no layout
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **2.1.3** Implementar Interstitial em momentos não intrusivos
+  - *Momento sugerido:* Após exportar relatório, após sincronização de backup bem-sucedida
+  - *Esperado:* Máximo 1 interstitial por sessão de 30 minutos; nunca durante fluxo de registro de ponto
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **2.1.4** Criar `AdsManager` ou `AdsRepository` centralizado
+  - *Esperado:* Lógica de exibição encapsulada; fácil trocar por outro SDK no futuro; respeitando estado Premium do usuário via `AssinaturaRepository`
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **2.1.5** Testar com IDs de anúncio de teste antes de publicar
+  - *Esperado:* Usar IDs de teste do AdMob em debug; IDs reais em release via `BuildConfig`
+  - *Status:* Pendente
+
+---
+
+### Etapa 2.2 — Google Play Billing: Fluxo Completo
+
+**Objetivo:** Compra de assinatura funcional de ponta a ponta com verificação robusta.
+
+- `[~]` **2.2.1** Infraestrutura de billing já implementada (`GooglePlayBillingDataSource`, `AssinaturaRepository`)
+  - *Status:* Base existente; necessita validação e testes de fluxo real
+
+- `[ ]` 🔴 **2.2.2** Criar produto de assinatura no Google Play Console
+  - *Esperado:* SKU `premium_monthly` e `premium_annual` configurados; preços em BRL definidos
+  - *Status:* Pendente — requer conta de desenvolvedor ativa
+
+- `[ ]` 🔴 **2.2.3** Implementar verificação de assinatura server-side (ou via `PurchaseToken` + `BillingClient`)
+  - *Esperado:* `AssinaturaUsuario` atualizado corretamente após compra, renovação e cancelamento; `onPurchasesUpdated` tratado
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **2.2.4** Tratar `BillingResponseCode` de erro: `SERVICE_UNAVAILABLE`, `BILLING_UNAVAILABLE`, `USER_CANCELED`
+  - *Esperado:* Mensagem amigável ao usuário; nenhum crash; retry automático quando serviço disponível
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **2.2.5** Tela `AssinaturaScreen` com preços reais e benefícios claros
+  - *Esperado:* Preço mensal/anual buscado dinamicamente do `BillingClient`; lista de benefícios Premium visível; botão "Gerenciar assinatura" para usuários já assinantes
+  - *Status:* Pendente — tela existe, precisa de dados reais
+
+- `[ ]` 🟡 **2.2.6** Restaurar compras (`queryPurchasesAsync`) no app start e ao voltar do background
+  - *Esperado:* Usuário que reinstala o app ou troca de dispositivo recupera o status Premium automaticamente
+  - *Status:* Pendente
+
+---
+
+### Etapa 2.3 — Gates Free/Premium na UI
+
+**Objetivo:** Recursos Premium visivelmente destacados para Free; bloqueio elegante com CTA.
+
+- `[~]` **2.3.1** Infraestrutura de `GateRecurso` e `RecursoPremium` já existente no domínio
+  - *Status:* Base implementada; falta conectar na UI dos recursos específicos
+
+- `[ ]` 🟡 **2.3.2** Implementar `PremiumLockComposable` — overlay ou badge em recursos bloqueados
+  - *Esperado:* Ícone de cadeado + texto "Premium" em itens bloqueados; toque navega para `AssinaturaScreen`
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **2.3.3** Garantir que anúncios não aparecem para usuários Premium mesmo offline
+  - *Esperado:* Estado Premium persistido localmente em `AssinaturaLocalDataSource`; verificação offline funciona
+  - *Status:* Pendente
+
+---
+
+## Fase 3 — Features Premium Exclusivas
+
+### O que se espera desta fase
+Entregar os dois diferenciais Premium com qualidade suficiente para justificar a assinatura: **Temas Avançados** e **Auditoria Avançada**.
+
+**Evolução geral da fase:** [~] ~10% (infraestrutura de gating e audit log existem)
+
+---
+
+### Etapa 3.1 — ⭐ Temas Avançados (Premium)
+
+**Objetivo:** Usuários Premium têm acesso a paletas de cores além do Material You padrão.
+
+- `[~]` **3.1.1** `AparenciaScreen` já existe com seleção de tema
+  - *Status:* Tela existe; falta implementar paletas extras e o gate Premium
+
+- `[ ]` ⭐ **3.1.2** Implementar paletas de tema adicionais
+  - *Temas planejados:*
+    - **AMOLED Dark** — preto puro `#000000` para economia de bateria em OLED
+    - **Darkula** — cinzas profundos ao estilo JetBrains
+    - **Alto Contraste** — acessibilidade, textos em amarelo/branco sobre fundo escuro
+    - **Ocean Blue** — azul oceano como cor primária
+  - *Esperado:* Cada tema define `ColorScheme` completo do Material 3; sem cores hardcoded
+  - *Status:* Pendente
+
+- `[ ]` ⭐ **3.1.3** Gate Premium na seleção de temas avançados
+  - *Esperado:* Temas AMOLED, Darkula, Alto Contraste e Ocean Blue aparecem com ícone Premium; toque em Free abre `AssinaturaScreen`; temas Claro e Escuro padrão sempre acessíveis
+  - *Status:* Pendente
+
+- `[ ]` 🟢 **3.1.4** Prévia de tema em tempo real antes de confirmar
+  - *Esperado:* `Surface` de amostra mostrando cores do tema selecionado sem aplicar globalmente até confirmar
+  - *Status:* Planejado
+
+---
+
+### Etapa 3.2 — ⭐ Auditoria Avançada (Premium)
+
+**Objetivo:** Usuários Premium têm uma visão completa e exportável de todas as alterações feitas nos registros.
+
+- `[~]` **3.2.1** `AuditLogRepository` e `AuditLog` domain model já implementados
+  - *Status:* Base existente com registro de eventos; `AuditoriaScreen` básica existe
+
+- `[ ]` ⭐ **3.2.2** Auditoria com filtros avançados
+  - *Filtros:* Por período (semana, mês, personalizado), por tipo de ação (criação, edição, exclusão, OCR, backup), por emprego, por usuário (futura funcionalidade multi-usuário)
+  - *Esperado:* `AuditoriaScreen` com `FilterChip` para cada dimensão; lista paginada de eventos
+  - *Status:* Pendente
+
+- `[ ]` ⭐ **3.2.3** Diff visual de alterações
+  - *Esperado:* Para cada edição de ponto, mostrar valor anterior → valor novo com highlighting; ex: "14:05 → 14:10 (+5 min)"
+  - *Status:* Pendente
+
+- `[ ]` ⭐ **3.2.4** Exportação de auditoria em CSV e JSON
+  - *Esperado:* Botão "Exportar" na `AuditoriaScreen`; arquivo gerado em `/Documents/MeuPonto/auditoria_AAAA-MM.csv`; compartilhamento via `FileProvider`
+  - *Status:* Pendente
+
+- `[ ]` ⭐ **3.2.5** Resumo de auditoria por período (estatísticas)
+  - *Esperado:* Card no topo com: total de registros editados no mês, total de pontos registrados via OCR, total de ajustes manuais de saldo
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **3.2.6** Gate Premium na `AuditoriaScreen`
+  - *Esperado:* Usuário Free vê apenas os últimos 7 dias de auditoria; Premium vê tudo com filtros e exportação
+  - *Status:* Pendente
+
+---
+
+### Etapa 3.3 — OCR Completo (Free + Premium diferenciados)
+
+**Objetivo:** OCR funcional para captura de comprovante de ponto; versão avançada Premium.
+
+- `[~]` **3.3.1** Infraestrutura OCR com ML Kit já implementada
+  - *Status:* `OcrService`, `OcrResultado`, `OcrCampoDetectado` existem; integração com UI parcial
+
+- `[ ]` 🟡 **3.3.2** Conectar OCR ao fluxo de adição de comprovante em `EditPontoScreen`
+  - *Esperado:* Após captura de foto, OCR extrai Data, Hora, NSR automaticamente; campos pré-preenchidos no formulário; usuário confirma ou edita
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **3.3.3** Alerta de divergência comprovante vs registro manual
+  - *Esperado:* Se horário extraído pelo OCR difere em mais de X minutos do registro manual, exibir banner de alerta; X configurável (padrão: 5 min)
+  - *Status:* Pendente
+
+- `[ ]` ⭐ **3.3.4** OCR avançado com validação de autenticidade (Premium)
+  - *Esperado:* Verificação de campos adicionais (nome do empregador, CNPJ, NSR sequencial); score de confiança exibido; integra com `AuditLog` como `OcrOrigemCampos`
+  - *Status:* Pendente (Premium)
+
+---
+
+## Fase 4 — Qualidade e Cobertura de Testes
+
+### O que se espera desta fase
+Cobertura de testes suficiente para que regressões sejam capturadas automaticamente antes de publicar atualizações. Meta: 70% de cobertura nos use cases críticos.
+
+**Evolução geral da fase:** [~] ~15% (17 arquivos de teste existem para 124 use cases)
+
+---
+
+### Etapa 4.1 — Testes de Use Cases Críticos
+
+**Objetivo:** Garantir que o "motor" do app não regride.
+
+- `[x]` **4.1.1** `RegistrarPontoUseCaseTest` — básico implementado
+- `[x]` **4.1.2** `CalcularBancoHorasUseCaseTest` — básico implementado
+- `[x]` **4.1.3** `ObterResumoDiaCompletoUseCaseTest` — básico implementado
+- `[x]` **4.1.4** `CalcularSaldoDiaUseCaseTest` — básico implementado
+- `[x]` **4.1.5** `CalcularMetadataFeriasUseCaseTest` — implementado
+- `[x]` **4.1.6** `ValidarIntegridadeDiaUseCaseTest` — implementado
+
+- `[ ]` 🔴 **4.1.7** Expandir `CalcularBancoHorasUseCaseTest` com cenários de borda
+  - *Cenários:* Mês com feriado na sexta, semana com 2 ausências, saldo negativo acumulado, ajuste manual no início do período
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **4.1.8** Testes para `CalcularPrevisaoPontosUseCase` (placeholder de próximos pontos)
+  - *Cenários:* 0 pontos, 1 ponto, 2 pontos (entrada + saída intervalo), 3 pontos (+ volta intervalo), 4 pontos (completo)
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **4.1.9** Testes para regras de ausência (`AusenciaRegras`) com todos os tipos
+  - *Cenários:* Férias sobrepondo feriado, atestado em dia que já tem ponto, falta em jornada zerada
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **4.1.10** Testes para `FeriadoAplicabilidadeTest` com todos os tipos de abrangência
+  - *Cenários:* Feriado nacional, estadual, municipal, recorrente anual, em ponte
+  - *Status:* Parcial (teste base existe)
+
+---
+
+### Etapa 4.2 — Testes de ViewModels
+
+**Objetivo:** ViewModels não crasham e emitem estados corretos.
+
+- `[x]` **4.2.1** `LoginViewModelTest` — implementado
+- `[ ]` 🟡 **4.2.2** `HomeViewModelTest` — testar ações principais
+  - *Ações:* `RegistrarPonto`, `SelecionarData`, `FechamentoCiclo`, `VisualizarAnexoAusencia`
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **4.2.3** `EditPontoViewModelTest` — testar salvamento e validações
+  - *Status:* Pendente
+
+- `[ ]` 🟢 **4.2.4** `FotoViewModelTest` — testar fluxo de foto (câmera, galeria, OCR, delete)
+  - *Status:* Pendente
+
+---
+
+### Etapa 4.3 — Testes de Migração de Banco
+
+**Objetivo:** Atualizações de schema não perdem dados do usuário.
+
+- `[ ]` 🔴 **4.3.1** Habilitar exportação de schema Room (`room.schemaLocation`)
+  - *Esperado:* JSONs de schema em `app/schemas/` commitados; `MigrationTestHelper` configurado
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **4.3.2** Testes para todas as migrations existentes
+  - *Esperado:* Cada `addMigration(N, N+1)` tem um teste que verifica dados pré-existentes sobrevivem
+  - *Status:* Pendente
+
+---
+
+### Etapa 4.4 — Testes de Integração e UI
+
+**Objetivo:** Fluxos críticos do usuário cobertos por testes de integração.
+
+- `[ ]` 🟡 **4.4.1** Teste de integração: registrar ponto completo (entrada → almoço → volta → saída)
+  - *Esperado:* Saldo calculado corretamente ao final; banco de horas atualizado
+  - *Status:* Pendente
+
+- `[ ]` 🟢 **4.4.2** Testes de UI com `ComposeTestRule` para `HomeScreen`
+  - *Status:* Planejado
+
+---
+
+## Fase 5 — Infraestrutura, DevOps e CI/CD
+
+### O que se espera desta fase
+Pipeline automatizado que garante que nenhum código quebrado chegue à Play Store, e que o processo de build/release seja reproduzível.
+
+**Evolução geral da fase:** [ ] 0%
+
+---
+
+### Etapa 5.1 — CI com GitHub Actions
+
+**Objetivo:** Todo PR passa por build e testes automatizados.
+
+- `[ ]` 🟡 **5.1.1** Criar workflow `ci.yml` — PR check
+  - *Esperado:* Ao abrir PR: `./gradlew :app:testDebugUnitTest` + `./gradlew :app:lintDebug`; falha bloqueia merge
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **5.1.2** Criar workflow `release.yml` — build de release
+  - *Esperado:* Tag `v*` dispara: `assembleRelease` → assina com keystore (secrets do repo) → faz upload no GitHub Releases como artefato
+  - *Status:* Pendente
+
+- `[ ]` 🟢 **5.1.3** Badge de build status no README
+  - *Status:* Planejado (depende de 5.1.1)
+
+---
+
+### Etapa 5.2 — Keystore e Assinatura
+
+**Objetivo:** APK/AAB de produção assinados com keystore seguro e versionado.
+
+- `[ ]` 🔴 **5.2.1** Gerar keystore de produção e armazenar em local seguro (não no repositório)
+  - *Esperado:* Keystore em cofre seguro (ex: 1Password, Bitwarden); backup em local offline; dados para assinar via `signing configs` no Gradle lendo de environment variables
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **5.2.2** Configurar `signingConfigs` no `app/build.gradle.kts`
+  - *Esperado:* `release` signing config lendo `KEYSTORE_PATH`, `KEY_ALIAS`, `KEY_PASSWORD`, `STORE_PASSWORD` de environment variables ou `local.properties` (não commitado)
+  - *Status:* Pendente
+
+---
+
+### Etapa 5.3 — Monitoramento em Produção
+
+**Objetivo:** Detectar crashes e problemas antes que o usuário reporte.
+
+- `[~]` **5.3.1** Firebase Crashlytics já adicionado como dependência
+  - *Status:* Dependência existe; falta verificar se está inicializado e coletando relatórios
+
+- `[ ]` 🟡 **5.3.2** Validar Crashlytics em build release (não debug)
+  - *Esperado:* Crash de teste via `FirebaseCrashlytics.getInstance().crash()` aparece no console Firebase
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **5.3.3** Firebase Analytics — eventos personalizados básicos
+  - *Eventos:* `ponto_registrado`, `backup_realizado`, `assinatura_iniciada`, `assinatura_concluida`, `ocr_utilizado`
+  - *Status:* Pendente
+
+- `[ ]` 🟢 **5.3.4** Alertas de crash rate no Firebase Console
+  - *Status:* Planejado
+
+---
+
+## Fase 6 — Preparação para a Google Play Store
+
+### O que se espera desta fase
+Cumprir todos os requisitos técnicos e legais da Google Play para publicação. Ao final, o AAB está pronto para envio.
+
+**Evolução geral da fase:** [ ] 0%
+
+---
+
+### Etapa 6.1 — Conformidade com Políticas Google Play
+
+**Objetivo:** Aprovação na revisão do Google sem rejeições.
+
+- `[ ]` 🔴 **6.1.1** Política de Privacidade publicada em URL acessível
+  - *Esperado:* Página web com política em português cobrindo: dados coletados, finalidade, armazenamento, terceiros (Firebase, AdMob, Google Drive), direitos do usuário (LGPD), contato
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **6.1.2** Declarar uso de permissões sensíveis (CAMERA, LOCATION) com justificativa
+  - *Esperado:* Formulário de declaração de permissões preenchido no Play Console; diálogo rationale implementado no app antes de solicitar permissão
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **6.1.3** Configurar categoria do app e classificação de conteúdo (IARC)
+  - *Esperado:* Categoria "Produtividade"; classificação "Para todos"; questionário IARC preenchido
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **6.1.4** Declaração de Segurança de Dados (Data Safety)
+  - *Esperado:* Formulário no Play Console declarando quais dados são coletados (email, localização GPS, fotos), se são compartilhados com terceiros (AdMob), se são criptografados
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **6.1.5** Target API Level ≥ 34 (exigência do Google Play para novos apps em 2024+)
+  - *Esperado:* `targetSdk = 35` confirmado (já configurado no `build.gradle.kts`); testar comportamento em Android 14/15 com restrições de background, exact alarms e media permissions
+  - *Status:* Parcial — `targetSdk` declarado mas comentado; precisa descomentado e testado
+
+---
+
+### Etapa 6.2 — LGPD e Conformidade de Dados
+
+**Objetivo:** Usuário tem controle total sobre seus dados conforme exige a LGPD.
+
+- `[ ]` 🔴 **6.2.1** Tela de exportação de dados (formato JSON/CSV)
+  - *Esperado:* Em `ConfiguracoesGlobais` ou `Privacidade`: botão "Exportar meus dados" gera arquivo ZIP com pontos, ausências, empregos e configurações em JSON; compartilhamento via `FileProvider`
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **6.2.2** Exclusão de conta e dados permanentes
+  - *Esperado:* Botão "Excluir minha conta" com confirmação em 2 etapas; apaga usuário do Firebase Auth, todos os dados locais (Room + DataStore + arquivos de foto), e dados de backup no Drive
+  - *Status:* Pendente
+
+- `[ ]` 🟡 **6.2.3** Consentimento de uso de dados no Onboarding
+  - *Esperado:* Tela de onboarding com checkbox "Concordo com a Política de Privacidade" (link abrindo WebView ou browser); consentimento salvo em DataStore; app não coleta analytics antes do consentimento
+  - *Status:* Pendente
+
+---
+
+### Etapa 6.3 — Assets e Listagem na Loja
+
+**Objetivo:** Página do app na Play Store profissional e atraente.
+
+- `[ ]` 🟡 **6.3.1** Ícone adaptativo (`ic_launcher` com foreground + background layers)
+  - *Esperado:* Ícone PNG 512x512 para a loja; ícone adaptativo com safe zone de 66px configurado; testar em launcher do Android
+  - *Status:* Parcial — ícone existe (`icone_meu_ponto`); verificar se está em formato adaptativo
+
+- `[ ]` 🔴 **6.3.2** Screenshots para a Play Store (mínimo 2, recomendado 8)
+  - *Screenshots:* Home com pontos do dia, Histórico mensal, Banco de horas, Configurações de jornada, Comprovante OCR, Tela Premium, Widget na tela inicial, Modo escuro
+  - *Formatos:* 1080x1920 ou 1080x2280 (portrait); usar dispositivo real ou emulador Pixel 6+
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **6.3.3** Descrição curta (80 chars) e longa (4000 chars) em português
+  - *Curta:* "Controle seu ponto de trabalho com precisão, comprovantes e banco de horas"
+  - *Longa:* Destaque das funcionalidades, diferenciais vs concorrentes, call-to-action Premium
+  - *Status:* Pendente
+
+- `[ ]` 🟢 **6.3.4** Feature graphic (1024x500) e vídeo promocional (opcional)
+  - *Status:* Planejado
+
+---
+
+### Etapa 6.4 — Build Final e Submissão
+
+**Objetivo:** AAB aprovado e publicado na Play Store.
+
+- `[ ]` 🔴 **6.4.1** Incrementar `versionCode` e `versionName` para v1.0 de produção
+  - *Esperado:* `versionCode = 1`, `versionName = "1.0.0"` confirmados; estratégia de versioning definida (CalVer ou SemVer)
+  - *Status:* Parcial — valores definidos mas app ainda não em produção
+
+- `[ ]` 🔴 **6.4.2** Gerar AAB release assinado (`./gradlew :app:bundleRelease`)
+  - *Esperado:* Arquivo `.aab` sem warnings de ProGuard; tamanho < 150MB (Play Store limit)
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **6.4.3** Teste no Firebase Test Lab ou dispositivo físico antes de enviar
+  - *Esperado:* Fluxo completo testado em Android 12, 13, 14 e 15; nenhum crash em Robo Test
+  - *Status:* Pendente
+
+- `[ ]` 🔴 **6.4.4** Upload do AAB para o Play Console e publicação em Teste Interno primeiro
+  - *Esperado:* Teste Interno com grupo de 10-20 usuários por 1 semana; feedback coletado antes de abrir para Aberto ou Produção
+  - *Status:* Pendente
+
+---
+
+## Fase 7 — Pós-lançamento e Melhorias Futuras
+
+### O que se espera desta fase
+Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades serão redefinidas conforme métricas do Firebase Analytics e avaliações da loja.
+
+**Evolução geral da fase:** [ ] Planejada
+
+---
+
+### Etapa 7.1 — Melhorias de UX e Experiência
+
+- `[ ]` 🟢 **7.1.1** Dashboard de saúde da jornada
+  - *Esperado:* Gráfico de tendências do saldo nos últimos 30 dias; alerta proativo de risco de banco negativo; médias de entrada/saída por dia da semana
+  - *Status:* Planejado
+
+- `[ ]` 🟢 **7.1.2** Explicabilidade de cálculos ("Como esse saldo foi calculado?")
+  - *Esperado:* Toque no saldo do dia abre bottom sheet mostrando passo a passo: horas trabalhadas, tolerância aplicada, intervalo considerado, ausências, ajustes
+  - *Status:* Planejado
+
+- `[ ]` 🟢 **7.1.3** Modo de acessibilidade aprimorado (TalkBack, fontes grandes)
+  - *Esperado:* Todos os composables com `contentDescription` adequado; escalagem de fonte respeitada sem quebrar layouts
+  - *Status:* Planejado
+
+- `[ ]` 🟢 **7.1.4** Atalhos de app (App Shortcuts) expandidos
+  - *Esperado:* Shortcut "Registrar Ponto" e "Ver Hoje" na home do dispositivo; `shortcuts.xml` configurado
+  - *Status:* Planejado (base existe no Manifest)
+
+---
+
+### Etapa 7.2 — Sincronização e Offline
+
+- `[ ]` 🟡 **7.2.1** Status visual de sincronização na UI
+  - *Esperado:* Ícone de nuvem com estado (sincronizado, pendente, erro) na `HomeScreen` top bar
+  - *Status:* Planejado
+
+- `[ ]` 🟢 **7.2.2** Backup incremental por entidade
+  - *Esperado:* Upload apenas de entidades modificadas desde último backup; economiza quota do Google Drive e dados móveis
+  - *Status:* Planejado
+
+- `[ ]` 🟢 **7.2.3** Criptografia de ponta a ponta nos dados de backup em nuvem
+  - *Esperado:* Dados criptografados com chave derivada da senha do usuário antes do upload; nenhum dado legível no Drive sem a chave
+  - *Status:* Planejado
+
+---
+
+### Etapa 7.3 — Expansão de Funcionalidades
+
+- `[ ]` 🟢 **7.3.1** Relatório de folha de pagamento exportável
+  - *Esperado:* PDF com horas trabalhadas, extras, banco, ausências, feriados por período; formato compatível com RH
+  - *Status:* Planejado
+
+- `[ ]` 🟢 **7.3.2** Notificações inteligentes de ponto
+  - *Esperado:* Lembrete "Você saiu da área de trabalho e não registrou saída" (baseado em geofence); lembrete de hora aproximada de entrada baseado em histórico
+  - *Status:* Planejado
+
+- `[ ]` 🟢 **7.3.3** Wear OS — registro de ponto pelo relógio
+  - *Esperado:* Botão de registrar ponto na WearOS com sincronização imediata para o app; base de `WearSyncService` já existe
+  - *Status:* Planejado (infraestrutura parcial)
+
+- `[ ]` 🟢 **7.3.4** Múltiplos usuários por dispositivo (perfis)
+  - *Esperado:* Possibilidade de trocar de perfil sem reinstalar; útil para casais que compartilham um dispositivo
+  - *Status:* Planejado (longo prazo)
+
+- `[ ]` 🟢 **7.3.5** Integração com calendário do Google (importar feriados, exportar ausências)
+  - *Status:* Planejado (longo prazo)
+
+---
+
+### Etapa 7.4 — Internacionalização (i18n)
+
+- `[ ]` 🟢 **7.4.1** Strings em `strings.xml` (substituir textos hardcoded)
+  - *Esperado:* Todos os textos em `strings.xml`; nenhuma string em PT-BR hardcoded nos composables
+  - *Status:* Pendente — muitos textos ainda hardcoded
+
+- `[ ]` 🟢 **7.4.2** Suporte a Inglês (en) como segunda língua
+  - *Status:* Planejado (longo prazo)
+
+---
+
+## Checklist de Publicação (Go/No-Go)
+
+> Use este checklist antes de enviar o AAB para o Play Console.
+
+### Técnico
+- `[ ]` ProGuard/R8 habilitado e testado
+- `[ ]` Nenhuma chave de API no código fonte
+- `[ ]` `targetSdk = 35` confirmado e testado em Android 15
+- `[ ]` `versionCode` incrementado corretamente
+- `[ ]` Nenhum `TODO` crítico na lógica de cálculo
+- `[ ]` Crashlytics ativo e recebendo dados
+- `[ ]` Firebase Analytics configurado com consentimento
+- `[ ]` Todos os fluxos principais testados em dispositivo físico
+
+### Monetização
+- `[ ]` SKUs de assinatura configurados no Play Console
+- `[ ]` Fluxo de compra testado com conta de teste
+- `[ ]` Restauração de compras testada após reinstalação
+- `[ ]` AdMob inicializado; anúncios ocultos para Premium
+- `[ ]` Nenhum anúncio durante fluxo de registro de ponto
+
+### Legal e Conformidade
+- `[ ]` Política de Privacidade publicada em URL estável
+- `[ ]` Data Safety preenchida no Play Console
+- `[ ]` Exportação e exclusão de dados funcionais (LGPD)
+- `[ ]` Consentimento de dados no Onboarding
+- `[ ]` IARC questionnaire preenchido
+
+### Assets da Loja
+- `[ ]` Ícone 512x512 PNG enviado
+- `[ ]` Mínimo 2 screenshots em resolução correta
+- `[ ]` Descrição curta (≤ 80 chars) aprovada
+- `[ ]` Descrição longa (≤ 4000 chars) revisada
+- `[ ]` Feature graphic (1024x500) enviado
+
+### Qualidade
+- `[ ]` Nenhum crash em Robo Test (Firebase Test Lab ou local)
+- `[ ]` App funciona offline (modo avião)
+- `[ ]` Backup e restauração testados com dados reais
+- `[ ]` Testado em: Android 12, 13, 14, 15
+
+---
+
+*Última atualização: 2026-05-09*
+*Próxima revisão programada: após conclusão da Fase 2*

@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
 import br.com.tlmacedo.meuponto.data.repository.ChamadoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.service.ChamadoIdentificadorServiceImpl
 import br.com.tlmacedo.meuponto.data.service.EmailNotificacaoServiceImpl
+import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.service.ChamadoIdentificadorService
 import br.com.tlmacedo.meuponto.domain.service.EmailNotificacaoService
@@ -47,8 +48,9 @@ object ChamadoModule {
     fun provideChamadoRepository(
         @ApplicationContext context: Context,
         chamadoDao: ChamadoDao,
-        chamadoApiService: ChamadoApiService
+        chamadoApiService: ChamadoApiService,
+        authRepository: AuthRepository
     ): ChamadoRepository {
-        return ChamadoRepositoryImpl(context, chamadoDao, chamadoApiService)
+        return ChamadoRepositoryImpl(context, chamadoDao, chamadoApiService, authRepository)
     }
 }

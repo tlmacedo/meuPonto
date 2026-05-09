@@ -42,8 +42,6 @@ object MeuPontoDestinations {
     const val ARG_CARGO_ID = "cargoId"
     const val ARG_CHAMADO_ID = "chamadoId"
     const val ARG_FILTRO = "filtro"
-    const val ARG_EDITOR_TYPE = "editorType"
-    const val ARG_EDITOR_ID = "editorId"
 
     // Chamados
     const val CHAMADOS_LIST = "chamados_list"
@@ -52,10 +50,6 @@ object MeuPontoDestinations {
 
     // Pontos
     const val EDIT_PONTO = "edit_ponto/{$ARG_PONTO_ID}"
-    const val FOTO_VISUALIZACAO = "foto_visualizacao/{$ARG_PONTO_ID}"
-
-    // Editor universal de imagem  (type = "ponto" | "ausencia")
-    const val IMAGEM_EDITOR = "imagem_editor/{$ARG_EDITOR_TYPE}/{$ARG_EDITOR_ID}"
 
     // Empregos
     const val GERENCIAR_EMPREGOS = "gerenciar_empregos"
@@ -135,9 +129,6 @@ object MeuPontoDestinations {
 
     fun homeComData(data: String) = "home?data=$data"
     fun editPonto(pontoId: Long) = "edit_ponto/$pontoId"
-    fun fotoVisualizacao(pontoId: Long) = "foto_visualizacao/$pontoId"
-    fun imagemEditorPonto(pontoId: Long) = "imagem_editor/ponto/$pontoId"
-    fun imagemEditorAusencia(ausenciaId: Long) = "imagem_editor/ausencia/$ausenciaId"
     fun historicoComFiltro(filtro: String) = "history?filtro=$filtro"
     fun editarEmprego(empregoId: Long) = "editar_emprego/$empregoId"
     fun editarFeriado(feriadoId: Long) = "editar_feriado/$feriadoId"

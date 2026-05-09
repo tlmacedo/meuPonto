@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.data.repository
 import android.content.Context
 import android.net.Uri
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
+import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntity
 import br.com.tlmacedo.meuponto.data.mapper.toDomain
 import br.com.tlmacedo.meuponto.data.mapper.toEntity
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
@@ -13,11 +14,14 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.AvaliacaoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
+import java.time.LocalDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,7 +29,8 @@ import javax.inject.Singleton
 class ChamadoRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val chamadoDao: ChamadoDao,
-    private val chamadoApiService: ChamadoApiService
+    private val chamadoApiService: ChamadoApiService,
+    private val authRepository: AuthRepository
 ) : ChamadoRepository {
 
     override fun observarTodos(): Flow<List<Chamado>> =
@@ -52,18 +57,58 @@ class ChamadoRepositoryImpl @Inject constructor(
         novoStatus: StatusChamado,
         mensagem: String
     ): Result<Chamado> {
-        TODO("Not yet implemented")
+        return try {
+            val agora = LocalDateTime.now().toString()
+            val chamado = chamadoDao.buscarPorId(chamadoId) ?: return Result.failure(Exception("Chamado não encontrado"))
+            val usuario = authRepository.observarUsuarioLogado().firstOrNull()
+            
+            chamadoDao.atualizarStatus(chamadoId, novoStatus.name, agora)
+
+            // Registrar no histórico local
+            chamadoDao.inserirHistorico(
+                HistoricoChamadoEntity(
+                    id = 0,
+                    chamadoId = chamadoId,
+                    chamadoIdentificador = chamado.identificador,
+                    statusAnterior = chamado.status,
+                    statusNovo = novoStatus.name,
+                    mensagem = mensagem,
+                    autor = usuario?.nome ?: "Sistema",
+                    criadoEm = agora
+                )
+            )
+
+            val atualizado = chamadoDao.buscarPorId(chamadoId)?.toDomain()
+            if (atualizado != null) Result.success(atualizado)
+            else Result.failure(Exception("Chamado não encontrado após atualização"))
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao atualizar status do chamado $chamadoId")
+            Result.failure(e)
+        }
     }
 
     override suspend fun salvarAvaliacao(
         chamadoId: Long,
         avaliacao: AvaliacaoChamado
     ): Result<Unit> {
-        TODO("Not yet implemented")
+        return try {
+            val agora = LocalDateTime.now().toString()
+            chamadoDao.registrarAvaliacao(
+                id = chamadoId,
+                nota = avaliacao.nota.toString(),
+                comentario = avaliacao.comentario,
+                avaliadoEm = avaliacao.avaliadoEm.toString(),
+                atualizadoEm = agora
+            )
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao salvar avaliação local do chamado $chamadoId")
+            Result.failure(e)
+        }
     }
 
     override suspend fun sincronizarChamado(identificador: String): Result<Chamado> {
-        TODO("Not yet implemented")
+        return sincronizarStatus(identificador)
     }
 
     override suspend fun buscarPorId(id: Long): Chamado? =
@@ -92,8 +137,6 @@ class ChamadoRepositoryImpl @Inject constructor(
             if (response.isSuccessful) {
                 val body = response.body()!!
                 // Atualizamos com os dados retornados pela API (ID remoto e Identificador oficial)
-                // Se o seu backend usa IDs diferentes para local/remoto, você pode precisar ajustar isso.
-                // Aqui estamos assumindo que o identificador CHM-... é o que importa para o usuário.
                 val chamadoSincronizado = chamadoComId.copy(
                     identificador = body.identificador
                 )
@@ -115,7 +158,16 @@ class ChamadoRepositoryImpl @Inject constructor(
             val response = chamadoApiService.buscarChamado(id)
             if (response.isSuccessful) {
                 val chamadoRemoto = response.body()!!.toDomain()
-                chamadoDao.atualizar(chamadoRemoto.toEntity())
+                // Busca se já existe localmente para manter o ID interno
+                val existente = chamadoDao.buscarPorIdentificador(id)
+                val entityParaSalvar = chamadoRemoto.copy(id = existente?.id ?: 0).toEntity()
+
+                if (existente != null) {
+                    chamadoDao.atualizar(entityParaSalvar)
+                } else {
+                    chamadoDao.inserir(entityParaSalvar)
+                }
+
                 Result.success(chamadoRemoto)
             } else {
                 Result.failure(Exception("Erro HTTP ${response.code()}"))
@@ -135,6 +187,14 @@ class ChamadoRepositoryImpl @Inject constructor(
             val request = AvaliacaoRequest(nota = nota, comentario = comentario)
             val response = chamadoApiService.avaliarChamado(id, request)
             if (response.isSuccessful) {
+                // Se enviou para a API com sucesso, atualiza localmente se encontrar pelo identificador
+                val existente = chamadoDao.buscarPorIdentificador(id)
+                if (existente != null) {
+                    salvarAvaliacao(
+                        existente.id,
+                        AvaliacaoChamado(nota = nota, comentario = comentario, avaliadoEm = LocalDateTime.now())
+                    )
+                }
                 Result.success(Unit)
             } else {
                 Result.failure(Exception("Erro HTTP ${response.code()}"))
@@ -145,7 +205,6 @@ class ChamadoRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun listarChamadosAbertos(): Flow<List<Chamado>> {
-        TODO("Not yet implemented")
-    }
+    override fun listarChamadosAbertos(): Flow<List<Chamado>> =
+        chamadoDao.observarAbertos().map { list -> list.map { it.toDomain() } }
 }

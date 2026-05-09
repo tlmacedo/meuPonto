@@ -110,7 +110,6 @@ import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
-import br.com.tlmacedo.meuponto.presentation.components.foto.FotoFullScreenViewer
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedBackground
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
@@ -253,16 +252,6 @@ fun HomeScreen(
                 viewModel.onAction(HomeAction.FecharCameraCapture)
             },
             onBack = { viewModel.onAction(HomeAction.FecharCameraCapture) }
-        )
-    } else if (uiState.ausenciaParaVisualizarAnexo != null) {
-        val ausencia = uiState.ausenciaParaVisualizarAnexo
-        FotoFullScreenViewer(
-            imagemUri = uiState.ausenciaAnexoPathResolvido ?: ausencia?.imagemUri ?: "",
-            onDismiss = { viewModel.onAction(HomeAction.FecharVisualizacaoAnexoAusencia) },
-            onEdit = {
-                viewModel.onAction(HomeAction.FecharVisualizacaoAnexoAusencia)
-                viewModel.onAction(HomeAction.EditarImagemAusencia(ausencia!!))
-            }
         )
     } else {
         HomeDialogs(
