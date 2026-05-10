@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NoteAdd
+import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
@@ -285,7 +286,7 @@ fun HomeScreen(
                             ) {
                                 SpeedDialItem(
                                     label = "Lançar ausência",
-                                    icon = Icons.Default.NoteAdd,
+                                    icon = Icons.Default.NoteAlt,
                                     onClick = {
                                         fabMenuExpandido = false
                                         viewModel.onAction(HomeAction.AdicionarAusencia)
