@@ -130,3 +130,23 @@ Estas ações não dependem de alteração no repositório, mas devem ser execut
 | Manter `google-services.json` fora do Git | Obrigatório | Local |
 
 A Fase 1 está concluída no escopo de código/repositório. A publicação continua bloqueada até a execução destas ações externas.
+
+
+## Validação release signing 2026-05-10
+
+| Item | Status |
+|---|---|
+| Release signing Gradle | Concluído |
+| `:app:signingReport` | BUILD SUCCESSFUL |
+| `:app:testDebugUnitTest` | BUILD SUCCESSFUL |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| `:app:assembleRelease` | BUILD SUCCESSFUL |
+| Secrets versionados | Nenhum encontrado |
+| `google-services.json` versionado | Não |
+
+Fingerprints release validados:
+
+```text
+SHA1: A9:B3:4E:42:7B:DC:8D:78:7F:7B:87:FC:9D:3D:63:20:64:4A:DD:9C
+SHA-256: 73:17:BB:2D:28:05:9A:03:DB:93:7A:13:95:FA:C4:33:30:99:B4:F6:B0:62:84:2A:1E:80:56:21:35:AB:FB:46
+

@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 1 concluída localmente; pendências externas documentadas
+> **Última atualização:** 2026-05-10 — Fase 1 com Google Maps/Firebase SHA release concluído
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -64,9 +64,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* `local.properties` / `secrets.properties` no `.gitignore`; chave lida em `BuildConfig` sem aparecer em texto claro no código
   - *Status:* Concluído — plugin configurado no `app/build.gradle.kts`
 
-- `[~]` 🔴 **1.1.2** Restringir chave do Google Maps no Console Google por SHA-256 do keystore de produção
+- `[x]` **1.1.2** Restringir chave do Google Maps no Console Google por SHA-256 do keystore de produção
   - *Esperado:* Chave com restrição de pacote e fingerprint; chave de desenvolvimento separada da de produção
-  - *Status:* Bloqueado por ação externa/manual pré-release — repositório validado; `google-services.json` local confere com o package e não está versionado; SHA debug coletada; falta criar keystore de produção, cadastrar SHA-1/SHA-256 no Firebase/Google Cloud, restringir chave Maps por package + SHA-256 e baixar novo `google-services.json` local
+  - *Status:* Concluído — release signing configurado via `secrets.properties`; `signingReport` validou SHA-1/SHA-256 release; fingerprints cadastrados no Firebase/Google Cloud; chave Maps restrita por package/certificado; `google-services.json` atualizado apenas localmente e não versionado
 
 - `[x]` **1.1.3** Auditoria de credenciais Firebase
   - *Esperado:* `google-services.json` no `.gitignore` (ou usando Firebase App Distribution com secrets no CI); regras de Firestore/Realtime Database revisadas
@@ -685,6 +685,14 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 1: Google Maps/Firebase SHA release concluído
+- Item `1.1.2` marcado como concluído.
+- Release signing passou a usar keystore local via `secrets.properties`.
+- `signingReport`, testes unitários, `assembleDebug` e `assembleRelease` passaram.
+- Arquivos sensíveis continuam fora do Git.
+
+---
 
 ### 2026-05-10 — Fase 1: fechamento local concluído
 - Fase 1 marcada como concluída localmente.
