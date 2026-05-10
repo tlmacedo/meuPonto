@@ -80,3 +80,15 @@ Repetir o mesmo teste em um dispositivo/emulador mais fraco, preferencialmente c
       sleep 1
       adb shell am start -W -n br.com.tlmacedo.meuponto/.presentation.MainActivity
     done
+
+
+## Decisão de fechamento da Fase 1
+
+Para a Fase 1, a validação local disponível foi considerada suficiente para fechar o escopo de código/performance inicial:
+
+- release minificado instalado;
+- R8/shrink ativos;
+- pior cold start medido: 334 ms;
+- sem evidência de crash/ANR no dispositivo físico disponível.
+
+A validação em dispositivo/emulador entry-level permanece como pendência pré-release/pós-setup de ambiente, pois o ambiente atual não possui AVD configurado nem dispositivo entry-level disponível.

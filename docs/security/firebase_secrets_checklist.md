@@ -114,3 +114,19 @@ A revisão de console permanece como checklist operacional pré-release.
 
 Script de referência: `docs/security/diagnostico_firebase_sha_sem_build.zsh`.
 
+
+
+## Pendências externas para fechamento pré-release
+
+Estas ações não dependem de alteração no repositório, mas devem ser executadas antes da publicação:
+
+| Item | Status | Responsável |
+|---|---|---|
+| Criar keystore de produção | Pendente | Manual |
+| Gerar SHA-1/SHA-256 do keystore de produção | Pendente | Manual |
+| Cadastrar SHA-1/SHA-256 no Firebase | Pendente | Firebase Console |
+| Restringir chave Google Maps por package + SHA-256 release | Pendente | Google Cloud Console |
+| Baixar novo `google-services.json` após cadastro da SHA | Pendente | Manual/local |
+| Manter `google-services.json` fora do Git | Obrigatório | Local |
+
+A Fase 1 está concluída no escopo de código/repositório. A publicação continua bloqueada até a execução destas ações externas.

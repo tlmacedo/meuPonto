@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 1 com recomposição Home/History concluída
+> **Última atualização:** 2026-05-10 — Fase 1 concluída localmente; pendências externas documentadas
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~96% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [x] Concluída localmente | ~100% local / pendências externas |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~96%
+**Evolução geral da fase:** [x] ~100% local — pendências externas/pré-release documentadas
 
 ---
 
@@ -66,7 +66,7 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 
 - `[~]` 🔴 **1.1.2** Restringir chave do Google Maps no Console Google por SHA-256 do keystore de produção
   - *Esperado:* Chave com restrição de pacote e fingerprint; chave de desenvolvimento separada da de produção
-  - *Status:* Parcial/bloqueado por ação manual — package `br.com.tlmacedo.meuponto` validado; `google-services.json` local bate com o package e não está versionado; SHA debug coletada; release sem signing config (`Config: null`); falta keystore de produção, cadastrar SHA-1/SHA-256 no Firebase/Google Cloud, restringir chave por package + SHA-256 e baixar novo `google-services.json` local
+  - *Status:* Bloqueado por ação externa/manual pré-release — repositório validado; `google-services.json` local confere com o package e não está versionado; SHA debug coletada; falta criar keystore de produção, cadastrar SHA-1/SHA-256 no Firebase/Google Cloud, restringir chave Maps por package + SHA-256 e baixar novo `google-services.json` local
 
 - `[x]` **1.1.3** Auditoria de credenciais Firebase
   - *Esperado:* `google-services.json` no `.gitignore` (ou usando Firebase App Distribution com secrets no CI); regras de Firestore/Realtime Database revisadas
@@ -94,9 +94,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* Todo `const val` em `Destinations` tem um `composable { }` correspondente no grafo
   - *Status:* Concluído — diagnóstico de navegação validou rotas críticas e não encontrou navegação hardcoded perigosa
 
-- `[ ]` 🟢 **1.2.4** Considerar migrar para `Type-Safe Navigation` (Compose Navigation 2.8+)
+- `[→]` 🟢 **1.2.4** Considerar migrar para `Type-Safe Navigation` (Compose Navigation 2.8+)
   - *Esperado:* Rotas tipadas com `@Serializable` eliminando erros de string; melhoria de manutenção a longo prazo
-  - *Status:* Planejado (não bloqueador para v1.0)
+  - *Status:* Movido para pós-v1 — melhoria não bloqueadora; rotas atuais já foram auditadas e destinos críticos estão registrados
 
 ---
 
@@ -136,15 +136,15 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 
 - `[~]` 🟡 **1.4.2** Perfil de startup: garantir que `HomeScreen` abre em < 2s em dispositivo entry-level
   - *Esperado:* Nenhuma query Room síncrona na thread principal; `LaunchedEffect` para carregamento inicial
-  - *Status:* Parcial avançado — release minificado assinado localmente abriu em dispositivo físico com pior cold start de 334 ms em 5 medições; pendente repetir em dispositivo/emulador entry-level antes de marcar como concluído total; evidência em `docs/performance/startup_home_1_4_2.md`
+  - *Status:* Validado localmente em release minificado assinado com debug keystore, com pior cold start de 334 ms em 5 medições no dispositivo físico disponível; bloqueado para conclusão total por falta de dispositivo/emulador entry-level no ambiente atual; evidência em `docs/performance/startup_home_1_4_2.md`
 
 - `[x]` **1.4.3** Auditar uso de `remember` e `derivedStateOf` em composables grandes (HomeScreen, HistoryScreen)
   - *Esperado:* Recomposições desnecessárias eliminadas usando Compose Stability annotations ou `@Stable`/`@Immutable` nos modelos de UI
   - *Status:* Concluído — ticker global da Home otimizado; derivados simples em `HomeScreen`/`HistoryScreen` memorizados com `remember`; listas críticas usam `key`; `@Stable/@Immutable` não foi aplicado aos UiStates porque eles carregam listas/modelos de domínio ainda não auditados para estabilidade estrutural
 
-- `[ ]` 🟢 **1.4.4** Baseline Profiles para otimização de JIT na primeira execução
+- `[→]` 🟢 **1.4.4** Baseline Profiles para otimização de JIT na primeira execução
   - *Esperado:* `BaselineProfile` gerado para os composables principais; startup ~20% mais rápido em dispositivos sem cache
-  - *Status:* Planejado
+  - *Status:* Movido para pós-v1 — melhoria não bloqueadora; projeto ainda não possui módulo baseline/macrobenchmark configurado
 
 ---
 
@@ -685,6 +685,15 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 1: fechamento local concluído
+- Fase 1 marcada como concluída localmente.
+- Itens de código, rotas, logs, cálculos, múltiplos empregos, workers, R8 e recomposição foram concluídos.
+- `1.1.2` permanece bloqueado por ação externa/manual pré-release: keystore de produção + Firebase/Google Cloud Console.
+- `1.4.2` permanece validado localmente, mas bloqueado para conclusão total por falta de dispositivo/emulador entry-level.
+- `1.2.4` e `1.4.4` foram movidos para pós-v1 por serem melhorias não bloqueadoras.
+
+---
 
 ### 2026-05-10 — Fase 1: item 1.4.3 concluído
 - Item `1.4.3` marcado como concluído.
