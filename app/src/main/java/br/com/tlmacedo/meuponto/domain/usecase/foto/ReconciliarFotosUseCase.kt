@@ -79,11 +79,11 @@ class ReconciliarFotosUseCase @Inject constructor(
                             val importado = importarFoto(file, relativePath, hash, ponto, empregoId)
                             if (importado) importados++ else falhas++
                         } catch (e: Exception) {
-                            Timber.e(e, "Falha ao importar foto órfã: $relativePath")
+                            Timber.e(e, "Falha ao importar foto órfã")
                             falhas++
                         }
                     } else {
-                        Timber.w("Ponto $pontoId não encontrado para foto órfã: $relativePath")
+                        Timber.w("Ponto não encontrado para foto órfã")
                         falhas++
                     }
                 }

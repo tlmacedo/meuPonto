@@ -58,7 +58,7 @@ fun ComprovanteImagePicker(
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
-        Timber.d("galleryLauncher resultado: uri=$uri")
+        Timber.d("galleryLauncher resultado: uriPresente=${uri != null}")
         actionInProgress = false
         onGalleryResult(uri, br.com.tlmacedo.meuponto.domain.model.FotoOrigem.GALERIA)
     }

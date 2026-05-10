@@ -144,7 +144,7 @@ class OcrService @Inject constructor(
                 var fullTextRaw = mlText.text
                 var fullText = normalizarTextoOcr(fullTextRaw)
 
-                Timber.d("OCR_TEXT (GRAY):\n$fullText")
+                Timber.d("OCR_TEXT (GRAY): texto extraído com ${fullText.length} caractere(s)")
 
                 // 4) Pass 2: contraste alto
                 if (!isComprovantePonto(fullText)) {
@@ -154,7 +154,7 @@ class OcrService @Inject constructor(
                     fullTextRaw = mlText.text
                     fullText = normalizarTextoOcr(fullTextRaw)
 
-                    Timber.d("OCR_TEXT (SHARP_FALLBACK):\n$fullText")
+                    Timber.d("OCR_TEXT (SHARP_FALLBACK): texto extraído com ${fullText.length} caractere(s)")
                 }
 
                 // 5) Pass 3: binário
@@ -165,7 +165,7 @@ class OcrService @Inject constructor(
                     fullTextRaw = mlText.text
                     fullText = normalizarTextoOcr(fullTextRaw)
 
-                    Timber.d("OCR_TEXT (BINARY_FALLBACK):\n$fullText")
+                    Timber.d("OCR_TEXT (BINARY_FALLBACK): texto extraído com ${fullText.length} caractere(s)")
                 }
 
                 // 6) Validação bloqueante desativada.
@@ -184,7 +184,7 @@ class OcrService @Inject constructor(
                 val cnpj = extrairCnpj(fullText)
                 val nomeEmpresaOcr = extrairNomeEmpresa(fullText)
 
-                Timber.d("OCR campos — NSR=$nsr | data=$data | hora=$hora | nome=$nome | empresa=$nomeEmpresaOcr | cnpj=$cnpj")
+                Timber.d("OCR campos extraídos — nsr=${nsr != null} | data=${data != null} | hora=${hora != null} | nome=${nome != null} | empresa=${nomeEmpresaOcr != null} | cnpj=${cnpj != null}")
 
                 // 8) Validações de integridade e confiança
                 val camposValidados = mutableSetOf<String>()

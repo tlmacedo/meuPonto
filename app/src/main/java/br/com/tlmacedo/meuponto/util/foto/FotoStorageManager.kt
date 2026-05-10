@@ -38,7 +38,7 @@ import javax.inject.Singleton
  * - Removido [br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao]
  *   do construtor — dependência que existia mas não era usada, criando acoplamento
  *   desnecessário com a camada de dados
- * - Substituído e.printStackTrace() por Timber.e() em todos os blocos catch
+ * - Substituído Timber.e(e, ...) por Timber.e() em todos os blocos catch
  * - [getStorageStats] agora usa [Long.formatarTamanho] centralizado
  *
  * @param context Contexto da aplicação
@@ -49,7 +49,7 @@ import javax.inject.Singleton
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - Removido FotoComprovanteDao do construtor; e.printStackTrace()
+ * @updated 12.0.0 - Removido FotoComprovanteDao do construtor; Timber.e(e, ...)
  *                   substituído por Timber.e(); formatarTamanho() centralizado
  */
 @Singleton

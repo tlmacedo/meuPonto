@@ -150,7 +150,7 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             PreferenciasGlobais.RAIO_GEOFENCING_MIN,
             PreferenciasGlobais.RAIO_GEOFENCING_MAX
         )
-        Timber.d("Salvando localização: nome=$nome, raio=$raioValidado")
+        Timber.d("Salvando configuração de localização")
         context.prefsGlobaisDataStore.edit { prefs ->
             prefs[Keys.LOCALIZACAO_PADRAO_NOME] = nome
             if (latitude != null) prefs[Keys.LOCALIZACAO_PADRAO_LAT] = latitude

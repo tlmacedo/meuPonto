@@ -16,7 +16,7 @@ class EmailNotificacaoServiceImpl @Inject constructor(chamadoApiService: Chamado
     override suspend fun notificarNovoChamado(chamado: Chamado) {
         try {
             val request = chamado.toNotificacaoRequest()
-            Timber.d("Simulação: E-mail de novo chamado enviado para ${request.usuarioEmail} (ID: ${request.identificador})")
+            Timber.d("Simulação: E-mail de novo chamado enviado")
             // TODO: integrar com serviço de e-mail real (ex: SendGrid, Mailgun)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao notificar novo chamado: ${chamado.identificador}")
@@ -28,7 +28,7 @@ class EmailNotificacaoServiceImpl @Inject constructor(chamadoApiService: Chamado
         historico: HistoricoChamado
     ): Result<Unit> {
         return try {
-            Timber.d("Simulação: E-mail de mudança de status enviado para ${chamado.usuarioEmail} (Novo status: ${historico.statusNovo})")
+            Timber.d("Simulação: E-mail de mudança de status enviado")
             Result.success(Unit)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao notificar mudança de status: ${chamado.identificador}")
@@ -38,7 +38,7 @@ class EmailNotificacaoServiceImpl @Inject constructor(chamadoApiService: Chamado
 
     override suspend fun notificarChamadoResolvido(chamado: Chamado): Result<Unit> {
         return try {
-            Timber.d("Simulação: E-mail de chamado resolvido enviado para ${chamado.usuarioEmail} (ID: ${chamado.identificador})")
+            Timber.d("Simulação: E-mail de chamado resolvido enviado")
             Result.success(Unit)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao notificar chamado resolvido: ${chamado.identificador}")

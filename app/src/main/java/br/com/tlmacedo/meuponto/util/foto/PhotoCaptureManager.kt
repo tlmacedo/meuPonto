@@ -38,8 +38,8 @@ import javax.inject.Singleton
  * 3. Chamar [processAndSavePhoto] com os dados do ponto
  *
  * ## Correções aplicadas (12.0.0):
- * - [prepareForCameraCapture]: e.printStackTrace() substituído por Timber.e()
- * - [processAndSavePhoto]: e.printStackTrace() substituído por Timber.e()
+ * - [prepareForCameraCapture]: Timber.e(e, ...) substituído por Timber.e()
+ * - [processAndSavePhoto]: Timber.e(e, ...) substituído por Timber.e()
  * - [cleanupTempFile]: catch silencioso ("// Ignora erro na limpeza") substituído
  *   por Timber.w() para rastreamento de falhas de limpeza
  * - [cleanupOldTempFiles]: catch silencioso substituído por Timber.w()
@@ -51,7 +51,7 @@ import javax.inject.Singleton
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - e.printStackTrace() → Timber; catch silencioso → Timber.w();
+ * @updated 12.0.0 - Timber.e(e, ...) → Timber; catch silencioso → Timber.w();
  *                   limpeza de temporários antigos na inicialização do singleton
  */
 @Singleton
@@ -189,7 +189,7 @@ class PhotoCaptureManager @Inject constructor(
      * @param uri URI da foto selecionada pelo usuário (content://)
      */
     fun onGalleryPhotoSelected(uri: Uri) {
-        Timber.d("Foto selecionada da galeria: $uri")
+        Timber.d("Foto selecionada da galeria")
         _captureState.value = CaptureState.PhotoCaptured(
             uri = uri,
             file = null, // Galeria não usa arquivo temporário local
@@ -264,7 +264,7 @@ class PhotoCaptureManager @Inject constructor(
 
             when (result) {
                 is SavePhotoResult.Success -> {
-                    Timber.i("Foto salva com sucesso: ${result.relativePath}")
+                    Timber.i("Foto salva com sucesso")
                     _captureState.value = CaptureState.Completed(result)
                     cleanupTempFile()
                 }

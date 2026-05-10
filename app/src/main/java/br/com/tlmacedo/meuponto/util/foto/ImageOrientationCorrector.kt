@@ -20,16 +20,16 @@ import javax.inject.Singleton
  * evitando rotações indesejadas.
  *
  * ## Correções aplicadas (12.0.0):
- * - [getOrientation] (File): e.printStackTrace() substituído por Timber.e()
- * - [getOrientation] (Uri): e.printStackTrace() substituído por Timber.e()
- * - [loadBitmapWithCorrectOrientation] (File): e.printStackTrace() substituído por Timber.e()
- * - [loadBitmapWithCorrectOrientation] (Uri): e.printStackTrace() substituído por Timber.e()
+ * - [getOrientation] (File): Timber.e(e, ...) substituído por Timber.e()
+ * - [getOrientation] (Uri): Timber.e(e, ...) substituído por Timber.e()
+ * - [loadBitmapWithCorrectOrientation] (File): Timber.e(e, ...) substituído por Timber.e()
+ * - [loadBitmapWithCorrectOrientation] (Uri): Timber.e(e, ...) substituído por Timber.e()
  *
  * @param context Contexto da aplicação para acesso ao ContentResolver
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - e.printStackTrace() substituído por Timber.e()
+ * @updated 12.0.0 - Timber.e(e, ...) substituído por Timber.e()
  */
 @Singleton
 class ImageOrientationCorrector @Inject constructor(

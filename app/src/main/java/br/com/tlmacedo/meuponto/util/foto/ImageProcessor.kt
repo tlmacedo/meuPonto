@@ -29,7 +29,7 @@ import javax.inject.Singleton
  * 6. Retorno de [ImageProcessingResult.Success] com todos os metadados
  *
  * ## Correções aplicadas (12.0.0):
- * - e.printStackTrace() substituído por Timber.e() em todos os blocos catch
+ * - Timber.e(e, ...) substituído por Timber.e() em todos os blocos catch
  * - [ImageProcessingResult.Success.sizeFormatted] usa [Long.formatarTamanho] centralizado
  * - Contrato de ciclo de vida do [originalBitmap] documentado explicitamente:
  *   o bitmap original NÃO é reciclado internamente — responsabilidade do chamador.
@@ -44,7 +44,7 @@ import javax.inject.Singleton
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - e.printStackTrace() → Timber.e(); sizeFormatted centralizado;
+ * @updated 12.0.0 - Timber.e(e, ...) → Timber.e(); sizeFormatted centralizado;
  *                   contrato de ciclo de vida do bitmap documentado
  */
 @Singleton

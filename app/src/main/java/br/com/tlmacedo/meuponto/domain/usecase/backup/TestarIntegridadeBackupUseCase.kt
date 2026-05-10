@@ -50,7 +50,7 @@ class TestarIntegridadeBackupUseCase @Inject constructor(
             db.close()
             result
         } catch (e: Exception) {
-            Timber.e(e, "Falha no teste de integridade do backup: $backupFilePath")
+            Timber.e(e, "Falha no teste de integridade do backup")
             Result.failure(e)
         }
     }

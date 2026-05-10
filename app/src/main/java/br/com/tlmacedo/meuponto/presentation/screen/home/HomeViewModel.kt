@@ -1961,7 +1961,7 @@ class HomeViewModel @Inject constructor(
             else File(baseDir, relativePath)
 
             if (!file.exists()) {
-                Timber.e("Arquivo não encontrado para snapshot: ${file.absolutePath}")
+                Timber.e("Arquivo não encontrado para snapshot")
                 return
             }
 
@@ -2032,7 +2032,7 @@ class HomeViewModel @Inject constructor(
                 // 2. Criar Snapshot completo na FotoComprovanteEntity para Auditoria
                 registrarSnapshotFotoComprovante(pontoId, relativePath, fotoOrigem)
 
-                Timber.d("Foto salva e snapshot criado: $relativePath")
+                Timber.d("Foto salva e snapshot criado")
             } else {
                 Timber.w("Falha ao salvar foto")
             }

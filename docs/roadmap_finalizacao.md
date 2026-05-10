@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-09 — Fase 1 com otimização inicial de Performance/UI
+> **Última atualização:** 2026-05-09 — Fase 1 com endurecimento de logs em release
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~50% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~55% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~50%
+**Evolução geral da fase:** [~] ~55%
 
 ---
 
@@ -74,7 +74,7 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 
 - `[~]` 🟡 **1.1.4** Verificar se `BuildConfig.DEBUG` é a única forma de ativar logs sensíveis
   - *Esperado:* `Timber.plant(DebugTree())` apenas em build debug; nenhum log de dados de usuário em release
-  - *Status:* Parcial — `printStackTrace()` removido de `FotoPontoModal.kt` e `android.util.Log` trocado por `Timber` em utilitário de banco; falta auditoria final da política de logs em release
+  - *Status:* Parcial avançado — `CrashlyticsTree` agora ignora `VERBOSE/DEBUG/INFO` em release e logs sensíveis de OCR, URI/path, e-mail e localização foram sanitizados; falta varredura final dos `WARN/ERROR` restantes antes de marcar como concluído
 
 ---
 
@@ -685,6 +685,14 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-09 — Fase 1: endurecimento de logs em release
+- `CrashlyticsTree` passou a ignorar `VERBOSE`, `DEBUG` e `INFO` em release.
+- Sanitizados logs de OCR, URI/path, e-mail, localização e hash de comprovante.
+- Mantidos `WARN/ERROR` para falhas relevantes, sem remover rastreabilidade operacional.
+- Próximo passo: varredura final dos `WARN/ERROR` restantes com paths/identificadores antes de concluir `1.1.4`.
+
+---
 
 ### 2026-05-09 — Fase 1: otimização inicial de Performance/UI
 - Reduzido ticker global da Home: atualização por segundo somente quando existe turno aberto hoje.

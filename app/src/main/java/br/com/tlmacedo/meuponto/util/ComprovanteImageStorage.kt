@@ -21,7 +21,7 @@ import javax.inject.Singleton
  * Utilitário para gerenciar o armazenamento físico de fotos de comprovantes.
  *
  * ## Correções aplicadas (12.0.0):
- * - e.printStackTrace() substituído por Timber.e() em todos os blocos catch.
+ * - Timber.e(e, ...) substituído por Timber.e() em todos os blocos catch.
  * - Métodos de I/O agora são `suspend` e executam em `withContext(Dispatchers.IO)`.
  * - `cleanupOrphanImages` usa `File.relativeTo()` para cálculo robusto de caminho relativo.
  * - `getTotalStorageSizeFormatted()` usa a extensão `Long.formatarTamanho()` centralizada.
@@ -30,7 +30,7 @@ import javax.inject.Singleton
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - e.printStackTrace() → Timber.e(); I/O em Dispatchers.IO;
+ * @updated 12.0.0 - Timber.e(e, ...) → Timber.e(); I/O em Dispatchers.IO;
  *                   cleanupOrphanImages robusto; formatarTamanho centralizado.
  */
 @Singleton

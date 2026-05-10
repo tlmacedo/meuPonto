@@ -21,7 +21,7 @@ class CalcularHashComprovanteUseCase @Inject constructor() {
 
             digest.joinToString("") { "%02x".format(it) }
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao calcular hash SHA-256 do arquivo: $filePath")
+            Timber.e(e, "Erro ao calcular hash SHA-256 do arquivo")
             null
         }
     }

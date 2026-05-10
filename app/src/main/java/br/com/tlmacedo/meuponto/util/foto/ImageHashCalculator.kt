@@ -18,16 +18,16 @@ import javax.inject.Singleton
  * Usado para verificar a integridade de arquivos e detectar duplicatas.
  *
  * ## Correções aplicadas (12.0.0):
- * - [calculateMd5] (File): e.printStackTrace() substituído por Timber.e()
- * - [calculateMd5] (Uri): e.printStackTrace() substituído por Timber.e()
- * - [calculateMd5] (InputStream): e.printStackTrace() substituído por Timber.e()
- * - [calculateMd5] (ByteArray): e.printStackTrace() substituído por Timber.e()
+ * - [calculateMd5] (File): Timber.e(e, ...) substituído por Timber.e()
+ * - [calculateMd5] (Uri): Timber.e(e, ...) substituído por Timber.e()
+ * - [calculateMd5] (InputStream): Timber.e(e, ...) substituído por Timber.e()
+ * - [calculateMd5] (ByteArray): Timber.e(e, ...) substituído por Timber.e()
  *
  * @param context Contexto da aplicação para acesso ao ContentResolver
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - e.printStackTrace() substituído por Timber.e()
+ * @updated 12.0.0 - Timber.e(e, ...) substituído por Timber.e()
  */
 @Singleton
 class ImageHashCalculator @Inject constructor(
