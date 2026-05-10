@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 1 com startup Home validado em release minificado
+> **Última atualização:** 2026-05-10 — Fase 1 com recomposição Home/History otimizada
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~72% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~75% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~72%
+**Evolução geral da fase:** [~] ~75%
 
 ---
 
@@ -140,7 +140,7 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 
 - `[~]` 🟡 **1.4.3** Auditar uso de `remember` e `derivedStateOf` em composables grandes (HomeScreen, HistoryScreen)
   - *Esperado:* Recomposições desnecessárias eliminadas usando Compose Stability annotations ou `@Stable`/`@Immutable` nos modelos de UI
-  - *Status:* Parcial — ticker global da Home otimizado para atualizar por segundo somente com turno aberto; falta auditoria de estabilidade/anotações e recomposição em `HistoryScreen`
+  - *Status:* Parcial avançado — ticker global da Home já otimizado; derivados simples foram memorizados com `remember` em `HomeScreen`/`HistoryScreen`; listas críticas receberam `key`; não foram aplicadas anotações `@Immutable/@Stable` porque os UiStates carregam modelos/listas de domínio que exigem auditoria própria
 
 - `[ ]` 🟢 **1.4.4** Baseline Profiles para otimização de JIT na primeira execução
   - *Esperado:* `BaselineProfile` gerado para os composables principais; startup ~20% mais rápido em dispositivos sem cache
@@ -685,6 +685,15 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 1: recomposição Home/History otimizada
+- Item `1.4.3` avançou para parcial avançado.
+- `HomeScreen` passou a memorizar o último intervalo aberto com `remember(uiState.intervalos)`.
+- `HistoryScreen` passou a memorizar meses únicos do calendário com `remember(uiState.periodosSelecionados)`.
+- `HistoryScreen` adicionou `key` nas listas de meses do calendário e no seletor de períodos.
+- Anotações `@Immutable/@Stable` foram adiadas para auditoria própria dos modelos internos.
+
+---
 
 ### 2026-05-10 — Fase 1: startup Home validado em release minificado
 - Item `1.4.2` avançou para parcial avançado.

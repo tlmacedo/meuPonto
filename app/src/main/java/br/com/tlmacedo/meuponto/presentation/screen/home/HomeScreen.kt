@@ -703,6 +703,10 @@ internal fun HomeContent(
         )
 
         // Área rolável: feriados, ausências e pontos
+        val ultimoIntervaloAberto = remember(uiState.intervalos) {
+            uiState.intervalos.lastOrNull { it.saida == null }
+        }
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
@@ -823,8 +827,6 @@ internal fun HomeContent(
                     }
                 }
             }
-
-            val ultimoIntervaloAberto = uiState.intervalos.lastOrNull { it.saida == null }
 
             items(
                 items = uiState.intervalos,

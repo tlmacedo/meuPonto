@@ -313,6 +313,20 @@ fun HistoryContent(
                 onShowSelector = { onShowPeriodoSelector(true) }
             )
 
+            val uniqueMonths = remember(uiState.periodosSelecionados) {
+                uiState.periodosSelecionados.flatMap { periodo ->
+                    val start = YearMonth.from(periodo.dataInicio)
+                    val end = YearMonth.from(periodo.dataFim)
+                    var current = start
+                    val months = mutableListOf<YearMonth>()
+                    while (!current.isAfter(end)) {
+                        months.add(current)
+                        current = current.plusMonths(1)
+                    }
+                    months
+                }.distinct().sorted()
+            }
+
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(bottom = 16.dp)
@@ -358,19 +372,10 @@ fun HistoryContent(
                     }
 
                     uiState.visualizacaoCalendario -> {
-                        val uniqueMonths = uiState.periodosSelecionados.flatMap { periodo ->
-                            val start = YearMonth.from(periodo.dataInicio)
-                            val end = YearMonth.from(periodo.dataFim)
-                            var current = start
-                            val months = mutableListOf<YearMonth>()
-                            while (!current.isAfter(end)) {
-                                months.add(current)
-                                current = current.plusMonths(1)
-                            }
-                            months
-                        }.distinct().sorted()
-
-                        items(uniqueMonths) { yearMonth ->
+                        items(
+                            items = uniqueMonths,
+                            key = { yearMonth -> yearMonth.toString() }
+                        ) { yearMonth ->
                             val locale = Locale.forLanguageTag("pt-BR")
                             val formatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", locale)
                             val title = yearMonth.atDay(1).format(formatter)
@@ -457,7 +462,10 @@ private fun PeriodoSelectorDialog(
         title = { Text("Selecionar Períodos") },
         text = {
             LazyColumn(modifier = Modifier.height(400.dp)) {
-                items(periodos) { periodo ->
+                items(
+                    items = periodos,
+                    key = { periodo -> "${periodo.dataInicio}_${periodo.dataFim}_${periodo.descricaoFormatada}" }
+                ) { periodo ->
                     val isSelected = selecionados.contains(periodo)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
