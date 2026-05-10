@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-09
+> **Última atualização:** 2026-05-09 — Fase 1 atualizada após patches de estabilização
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~30% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~45% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~30%
+**Evolução geral da fase:** [~] ~45%
 
 ---
 
@@ -68,13 +68,13 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* Chave com restrição de pacote e fingerprint; chave de desenvolvimento separada da de produção
   - *Status:* Pendente — fazer no Google Cloud Console após gerar keystore definitivo
 
-- `[ ]` 🔴 **1.1.3** Auditoria de credenciais Firebase
+- `[~]` 🔴 **1.1.3** Auditoria de credenciais Firebase
   - *Esperado:* `google-services.json` no `.gitignore` (ou usando Firebase App Distribution com secrets no CI); regras de Firestore/Realtime Database revisadas
-  - *Status:* Pendente
+  - *Status:* Parcial — `app/google-services.json` removido do versionamento e mantido apenas local; falta revisar regras Firebase/console antes da publicação
 
-- `[ ]` 🟡 **1.1.4** Verificar se `BuildConfig.DEBUG` é a única forma de ativar logs sensíveis
+- `[~]` 🟡 **1.1.4** Verificar se `BuildConfig.DEBUG` é a única forma de ativar logs sensíveis
   - *Esperado:* `Timber.plant(DebugTree())` apenas em build debug; nenhum log de dados de usuário em release
-  - *Status:* Pendente
+  - *Status:* Parcial — `printStackTrace()` removido de `FotoPontoModal.kt` e `android.util.Log` trocado por `Timber` em utilitário de banco; falta auditoria final da política de logs em release
 
 ---
 
@@ -86,13 +86,13 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* Sem referências a `FotoFullScreenViewer` ou `ImagemEditorScreen` em qualquer arquivo
   - *Status:* Concluído nesta sessão
 
-- `[ ]` 🔴 **1.2.2** Verificar crash reportado em rota `comprovantes_manager`
+- `[x]` **1.2.2** Verificar crash reportado em rota `comprovantes_manager`
   - *Esperado:* Tela abre sem exceção; se não tiver implementação completa, adicionar `TODO` com estado vazio
-  - *Status:* Pendente
+  - *Status:* Concluído — rota `COMPROVANTES_MANAGER` existe em `MeuPontoDestinations` e está registrada no `MeuPontoNavHost` apontando para `ComprovantesScreen`
 
-- `[ ]` 🟡 **1.2.3** Auditoria completa de todos os destinos em `MeuPontoDestinations` vs `MeuPontoNavHost`
+- `[x]` **1.2.3** Auditoria completa de todos os destinos em `MeuPontoDestinations` vs `MeuPontoNavHost`
   - *Esperado:* Todo `const val` em `Destinations` tem um `composable { }` correspondente no grafo
-  - *Status:* Pendente
+  - *Status:* Concluído — diagnóstico de navegação validou rotas críticas e não encontrou navegação hardcoded perigosa
 
 - `[ ]` 🟢 **1.2.4** Considerar migrar para `Type-Safe Navigation` (Compose Navigation 2.8+)
   - *Esperado:* Rotas tipadas com `@Serializable` eliminando erros de string; melhoria de manutenção a longo prazo
@@ -136,11 +136,11 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 
 - `[ ]` 🟡 **1.4.2** Perfil de startup: garantir que `HomeScreen` abre em < 2s em dispositivo entry-level
   - *Esperado:* Nenhuma query Room síncrona na thread principal; `LaunchedEffect` para carregamento inicial
-  - *Status:* Pendente
+  - *Status:* Pendente — diagnóstico Performance/UI executado com build verde; falta medir startup real em dispositivo/emulador entry-level
 
 - `[ ]` 🟡 **1.4.3** Auditar uso de `remember` e `derivedStateOf` em composables grandes (HomeScreen, HistoryScreen)
   - *Esperado:* Recomposições desnecessárias eliminadas usando Compose Stability annotations ou `@Stable`/`@Immutable` nos modelos de UI
-  - *Status:* Pendente
+  - *Status:* Pendente — diagnóstico identificou arquivos grandes e pontos de recomposição; falta patch específico de otimização
 
 - `[ ]` 🟢 **1.4.4** Baseline Profiles para otimização de JIT na primeira execução
   - *Esperado:* `BaselineProfile` gerado para os composables principais; startup ~20% mais rápido em dispositivos sem cache
@@ -681,3 +681,20 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 
 *Última atualização: 2026-05-09*
 *Próxima revisão programada: após conclusão da Fase 2*
+
+---
+
+## Histórico de Atualizações do Roadmap
+
+### 2026-05-09 — Fase 1: estabilização parcial validada
+- Corrigida regra/teste de declaração: abono pode ultrapassar a jornada e gerar saldo positivo.
+- Validado card/banner de ausência com exibição de `Além da jornada`.
+- Validada navegação crítica, incluindo `comprovantes_manager`.
+- Removido `app/google-services.json` do versionamento; arquivo permanece local.
+- Corrigidos `printStackTrace()` e `android.util.Log` indevidos em código de produção.
+- Corrigido warning de string no release.
+- Corrigido `CloudBackupRepositoryImpl` para compilação Kotlin.
+- Executados `testDebugUnitTest`, `assembleDebug` e `assembleRelease` com sucesso.
+- Executado diagnóstico Performance/UI; próximos pontos: startup real, recomposição e R8/minify.
+
+---
