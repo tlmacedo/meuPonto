@@ -563,6 +563,23 @@ internal fun HomeContent(
         )
     }
 
+    val possuiPontoAutoFilled = remember(uiState.pontosHoje) {
+        uiState.pontosHoje.any { it.dataAutoFilled }
+    }
+
+    val inconsistencias = remember(uiState.resumoDia.listaInconsistencias) {
+        uiState.resumoDia.listaInconsistencias
+    }
+
+    val tipoAlertaInconsistencia = remember(uiState.resumoDia.status) {
+        when (uiState.resumoDia.status) {
+            StatusDiaResumo.FALTA -> TipoAlertaInline.BLOQUEANTE
+            StatusDiaResumo.PENDENTE_JUSTIFICATIVA -> TipoAlertaInline.PENDENTE
+            StatusDiaResumo.NEGATIVO -> TipoAlertaInline.ATENCAO
+            else -> TipoAlertaInline.ATENCAO
+        }
+    }
+
     uiState.ausenciaParaExcluir?.let { ausencia ->
         AlertDialog(
             onDismissRequest = {
@@ -645,7 +662,7 @@ internal fun HomeContent(
                         fontWeight = FontWeight.Bold
                     )
 
-                    if (uiState.pontosHoje.any { it.dataAutoFilled }) {
+                    if (possuiPontoAutoFilled) {
                         Spacer(modifier = Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
@@ -782,20 +799,13 @@ internal fun HomeContent(
             }
 
             // Inconsistências do dia (persistentes — derivadas do resumoDia)
-            val inconsistencias = uiState.resumoDia.listaInconsistencias
             if (inconsistencias.isNotEmpty() && !uiState.isFuturo) {
-                val tipoAlerta = when (uiState.resumoDia.status) {
-                    StatusDiaResumo.FALTA -> TipoAlertaInline.BLOQUEANTE
-                    StatusDiaResumo.PENDENTE_JUSTIFICATIVA -> TipoAlertaInline.PENDENTE
-                    StatusDiaResumo.NEGATIVO -> TipoAlertaInline.ATENCAO
-                    else -> TipoAlertaInline.ATENCAO
-                }
                 items(
                     items = inconsistencias,
                     key = { msg -> "inconsistencia_$msg" }
                 ) { msg ->
                     AlertaInlineCard(
-                        tipo = tipoAlerta,
+                        tipo = tipoAlertaInconsistencia,
                         mensagem = msg
                     )
                 }

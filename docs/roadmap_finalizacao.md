@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 1 com item 1.3.5 concluído
+> **Última atualização:** 2026-05-10 — Fase 1 com recomposição Home/History concluída
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~94% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~96% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~94%
+**Evolução geral da fase:** [~] ~96%
 
 ---
 
@@ -138,9 +138,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* Nenhuma query Room síncrona na thread principal; `LaunchedEffect` para carregamento inicial
   - *Status:* Parcial avançado — release minificado assinado localmente abriu em dispositivo físico com pior cold start de 334 ms em 5 medições; pendente repetir em dispositivo/emulador entry-level antes de marcar como concluído total; evidência em `docs/performance/startup_home_1_4_2.md`
 
-- `[~]` 🟡 **1.4.3** Auditar uso de `remember` e `derivedStateOf` em composables grandes (HomeScreen, HistoryScreen)
+- `[x]` **1.4.3** Auditar uso de `remember` e `derivedStateOf` em composables grandes (HomeScreen, HistoryScreen)
   - *Esperado:* Recomposições desnecessárias eliminadas usando Compose Stability annotations ou `@Stable`/`@Immutable` nos modelos de UI
-  - *Status:* Parcial avançado — ticker global da Home já otimizado; derivados simples foram memorizados com `remember` em `HomeScreen`/`HistoryScreen`; listas críticas receberam `key`; não foram aplicadas anotações `@Immutable/@Stable` porque os UiStates carregam modelos/listas de domínio que exigem auditoria própria
+  - *Status:* Concluído — ticker global da Home otimizado; derivados simples em `HomeScreen`/`HistoryScreen` memorizados com `remember`; listas críticas usam `key`; `@Stable/@Immutable` não foi aplicado aos UiStates porque eles carregam listas/modelos de domínio ainda não auditados para estabilidade estrutural
 
 - `[ ]` 🟢 **1.4.4** Baseline Profiles para otimização de JIT na primeira execução
   - *Esperado:* `BaselineProfile` gerado para os composables principais; startup ~20% mais rápido em dispositivos sem cache
@@ -685,6 +685,14 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 1: item 1.4.3 concluído
+- Item `1.4.3` marcado como concluído.
+- `HomeScreen` passou a memorizar derivados simples de pontos/inconsistências usados na composição.
+- `HistoryScreen` passou a memorizar registros filtrados, contagem filtrada, período futuro selecionado e formatter de mês.
+- `@Stable/@Immutable` foi deliberadamente adiado para auditoria própria dos modelos de domínio usados nos UiStates.
+
+---
 
 ### 2026-05-10 — Fase 1: item 1.3.5 concluído
 - Item `1.3.5` marcado como concluído.

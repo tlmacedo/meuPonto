@@ -235,6 +235,27 @@ fun HistoryContent(
 ) {
     var showFabMenu by remember { mutableStateOf(false) }
 
+    val registrosFiltrados = remember(
+        uiState.diasHistorico,
+        uiState.visualizacaoCalendario,
+        uiState.periodosSelecionados,
+        uiState.filtrosAtivos
+    ) {
+        uiState.registrosFiltrados
+    }
+
+    val quantidadeResultadosFiltrados = remember(registrosFiltrados) {
+        registrosFiltrados.size
+    }
+
+    val temPeriodoFuturoSelecionado = remember(uiState.periodosSelecionados) {
+        uiState.periodosSelecionados.any { it.isFuturo }
+    }
+
+    val mesFormatter = remember {
+        DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
+    }
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
@@ -337,7 +358,7 @@ fun HistoryContent(
                             resumoPeriodo = uiState.resumoPeriodo,
                             saldoInicialPeriodo = uiState.saldoInicialPeriodo,
                             saldoAcumuladoTotal = uiState.saldoAcumuladoTotal,
-                            isPeriodoFuturo = uiState.periodosSelecionados.any { it.isFuturo },
+                            isPeriodoFuturo = temPeriodoFuturoSelecionado,
                             isExpandido = uiState.resumoExpandido,
                             onToggle = onToggleResumoExpandido,
                             onNavigateToGraficos = onNavigateToGraficos
@@ -358,7 +379,7 @@ fun HistoryContent(
                     item {
                         FiltroAtivoIndicator(
                             filtros = uiState.filtrosAtivos,
-                            quantidadeResultados = uiState.registrosFiltrados.size,
+                            quantidadeResultados = quantidadeResultadosFiltrados,
                             onLimparFiltro = onLimparFiltros
                         )
                     }
@@ -376,9 +397,7 @@ fun HistoryContent(
                             items = uniqueMonths,
                             key = { yearMonth -> yearMonth.toString() }
                         ) { yearMonth ->
-                            val locale = Locale.forLanguageTag("pt-BR")
-                            val formatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", locale)
-                            val title = yearMonth.atDay(1).format(formatter)
+                            val title = yearMonth.atDay(1).format(mesFormatter)
                                 .replaceFirstChar { it.uppercase() }
 
                             Text(
@@ -410,7 +429,7 @@ fun HistoryContent(
                         }
                     }
 
-                    uiState.registrosFiltrados.isEmpty() -> {
+                    registrosFiltrados.isEmpty() -> {
                         item {
                             EmptyState(
                                 title = if (uiState.filtrosAtivos.isNotEmpty()) "Nenhum resultado" else "Sem registros",
@@ -422,7 +441,7 @@ fun HistoryContent(
 
                     else -> {
                         items(
-                            items = uiState.registrosFiltrados,
+                            items = registrosFiltrados,
                             key = { it.data.toString() }
                         ) { infoDia ->
                             DiaCard(
