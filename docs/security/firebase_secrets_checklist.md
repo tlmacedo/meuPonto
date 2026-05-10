@@ -97,3 +97,20 @@ Para o escopo da Fase 1, a auditoria de credenciais Firebase está concluída no
 - documentação de revisão manual criada.
 
 A revisão de console permanece como checklist operacional pré-release.
+
+## Diagnóstico 2026-05-10 — Firebase SHA / Google APIs
+
+- Package/applicationId validado: `br.com.tlmacedo.meuponto`.
+- `google-services.json` existe apenas localmente e corresponde ao package.
+- `google-services.json` não está versionado.
+- OAuth Android está ausente no JSON local (`oauth_client_count = 0`).
+- SHA debug foi coletada por `keytool` e `signingReport`.
+- Signing release está ausente (`release Config: null`).
+- Keystore de produção ainda está pendente.
+- Restrição da chave Google Maps por SHA-256 de produção depende de ação manual no Google Cloud Console.
+- Após cadastrar SHA-1/SHA-256, baixar novo `google-services.json` e manter apenas localmente.
+- Diagnósticos não devem executar `assembleRelease` sem necessidade, para evitar efeitos externos como upload de mapping do Crashlytics.
+- Para SHA, usar `keytool` e `./gradlew :app:signingReport`.
+
+Script de referência: `docs/security/diagnostico_firebase_sha_sem_build.zsh`.
+

@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 1 com item 1.3.3 concluído
+> **Última atualização:** 2026-05-10 — Fase 1 com diagnóstico Firebase SHA documentado
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~82% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~84% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~82%
+**Evolução geral da fase:** [~] ~84%
 
 ---
 
@@ -686,6 +686,16 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 1: diagnóstico Firebase SHA documentado
+- Item `1.1.2` avançou para parcial/bloqueado por ação manual.
+- Confirmado package `br.com.tlmacedo.meuponto`.
+- Confirmado que `google-services.json` local corresponde ao package e não está versionado.
+- SHA debug foi coletada; release segue sem signing config/keystore de produção.
+- Criado `docs/security/diagnostico_firebase_sha_sem_build.zsh`.
+- Checklist Firebase atualizado com ações manuais para Firebase/Google Cloud Console.
+
+---
 
 ### 2026-05-10 — Fase 1: item 1.3.3 concluído
 - Criado `ValidarJornadaDiariaUseCaseTest`.
