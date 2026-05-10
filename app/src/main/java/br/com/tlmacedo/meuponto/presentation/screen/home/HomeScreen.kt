@@ -690,9 +690,14 @@ internal fun HomeContent(
             ProximoPontoCard(
                 uiState.proximoTipo,
                 uiState.horaAtual,
-                { if (uiState.isHoje) onAction(HomeAction.RegistrarPontoAgora) },
+                {
+                    when {
+                        uiState.isHoje -> onAction(HomeAction.RegistrarPontoAgora)
+                        uiState.isPassado -> onAction(HomeAction.AbrirTimePickerDialog)
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
-                habilitado = uiState.isHoje && uiState.empregoAtivo != null
+                habilitado = uiState.podeRegistrarPonto
             )
         }
 

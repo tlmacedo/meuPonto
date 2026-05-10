@@ -477,16 +477,17 @@ data class HomeUiState(
         get() = empregoAtivo?.nome ?: "Nenhum emprego"
 
     val podeRegistrarPonto: Boolean
-        get() = temEmpregoAtivo &&
-                !isFuturo &&
-                !temAusencia &&
-                (empregoAtivo?.podeRegistrarPonto == true)
+        get() =
+            !isFuturo &&
+                    !isFerias &&
+                    !isFalta &&
+                    (empregoAtivo?.podeRegistrarPonto == true)
 
     val podeRegistrarPontoAutomatico: Boolean
         get() = podeRegistrarPonto && isHoje
 
     val podeRegistrarPontoManual: Boolean
-        get() = podeRegistrarPonto
+        get() = podeRegistrarPonto && isPassado
 
     val podeRegistrarEventoEspecial: Boolean
         get() = temEmpregoAtivo
