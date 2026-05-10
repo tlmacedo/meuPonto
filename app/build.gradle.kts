@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -8,6 +10,13 @@ plugins {
     alias(libs.plugins.secrets.gradle)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
+}
+
+val releaseSigningProperties = Properties().apply {
+    val secretsFile = rootProject.file("secrets.properties")
+    if (secretsFile.exists()) {
+        secretsFile.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -33,8 +42,30 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            val releaseStoreFile = releaseSigningProperties.getProperty("RELEASE_STORE_FILE")
+            val releaseStorePassword = releaseSigningProperties.getProperty("RELEASE_STORE_PASSWORD")
+            val releaseKeyAlias = releaseSigningProperties.getProperty("RELEASE_KEY_ALIAS")
+            val releaseKeyPassword = releaseSigningProperties.getProperty("RELEASE_KEY_PASSWORD")
+
+            if (
+                !releaseStoreFile.isNullOrBlank() &&
+                !releaseStorePassword.isNullOrBlank() &&
+                !releaseKeyAlias.isNullOrBlank() &&
+                !releaseKeyPassword.isNullOrBlank()
+            ) {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
