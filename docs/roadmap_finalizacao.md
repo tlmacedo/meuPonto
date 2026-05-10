@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 2 com tratamento de erros Billing
+> **Última atualização:** 2026-05-10 — Fase 2 com restauração de assinatura no app lifecycle
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -208,9 +208,9 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
   - *Esperado:* Preço mensal/anual buscado dinamicamente do `BillingClient`; lista de benefícios Premium visível; botão "Gerenciar assinatura" para usuários já assinantes
   - *Status:* Pendente — tela existe, precisa de dados reais
 
-- `[ ]` 🟡 **2.2.6** Restaurar compras (`queryPurchasesAsync`) no app start e ao voltar do background
+- `[~]` 🟡 **2.2.6** Restaurar compras (`queryPurchasesAsync`) no app start e ao voltar do background
   - *Esperado:* Usuário que reinstala o app ou troca de dispositivo recupera o status Premium automaticamente
-  - *Status:* Pendente
+  - *Status:* Parcial avançado — criado `AssinaturaSyncManager`; restauração executa no `app_start` e quando o app volta ao foreground via `ActivityLifecycleCallbacks`; chamadas protegidas por debounce; pendente validar com produto real/teste interno da Play Console
 
 ---
 
@@ -685,6 +685,14 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 2: restauração de assinatura no lifecycle
+- Criado `AssinaturaSyncManager` para centralizar restauração de compras.
+- `MeuPontoApplication` passou a restaurar assinatura no start do app.
+- Ao voltar do background, o app também solicita restauração com debounce.
+- Implementação não adiciona nova dependência de lifecycle process.
+
+---
 
 ### 2026-05-10 — Fase 2: tratamento de erros Billing
 - Criado `ResultadoCompraAssinatura` no domínio.

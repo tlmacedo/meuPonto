@@ -1,9 +1,12 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/MeuPontoApplication.kt
 package br.com.tlmacedo.meuponto
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
 import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
 import br.com.tlmacedo.meuponto.util.logging.CrashlyticsTree
 import br.com.tlmacedo.meuponto.worker.TrashCleanupWorker
@@ -46,6 +49,9 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
 
     @Inject
     lateinit var migracaoManager: MigracaoManager
+
+    @Inject
+    lateinit var assinaturaSyncManager: AssinaturaSyncManager
 
     /**
      * Escopo de coroutine vinculado ao ciclo de vida da aplicação.
@@ -91,6 +97,7 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
         inicializarLogging()
         executarMigracoes()
         agendarWorkers()
+        inicializarSincronizacaoAssinatura()
     }
 
     /**
@@ -128,6 +135,48 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
      * com [HiltWorkerFactory] antes do [onCreate] ser chamado.
      * O delay era um workaround desnecessário e frágil.
      */
+    /**
+     * Sincroniza o estado Premium no start do app e quando o app volta do background.
+     *
+     * A restauração é assíncrona e protegida por debounce no [AssinaturaSyncManager],
+     * evitando chamadas repetidas ao Billing em rotações ou trocas rápidas de tela.
+     */
+    private fun inicializarSincronizacaoAssinatura() {
+        assinaturaSyncManager.sincronizarAgora(
+            motivo = "app_start",
+            forcar = true
+        )
+
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            private var activitiesStarted = 0
+            private var estavaEmBackground = true
+
+            override fun onActivityStarted(activity: Activity) {
+                if (activitiesStarted == 0 && estavaEmBackground) {
+                    assinaturaSyncManager.sincronizarAgora(
+                        motivo = "app_foreground"
+                    )
+                }
+
+                activitiesStarted++
+                estavaEmBackground = false
+            }
+
+            override fun onActivityStopped(activity: Activity) {
+                activitiesStarted = (activitiesStarted - 1).coerceAtLeast(0)
+                if (activitiesStarted == 0) {
+                    estavaEmBackground = true
+                }
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+    }
+
     private fun agendarWorkers() {
         applicationScope.launch {
             // ✅ Correto: sem delay — WorkManager já está pronto via Configuration.Provider
