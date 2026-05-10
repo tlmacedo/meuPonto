@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 2 com restauração de assinatura no app lifecycle
+> **Última atualização:** 2026-05-10 — Fase 2 com regra central de exibição de anúncios
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -153,7 +153,7 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 ### O que se espera desta fase
 Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium. Ao final, um usuário Free vê anúncios não intrusivos e um usuário Premium tem acesso desbloqueado sem anúncios após compra validada.
 
-**Evolução geral da fase:** [~] ~10%
+**Evolução geral da fase:** [~] ~15%
 
 ---
 
@@ -175,9 +175,9 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
   - *Esperado:* Máximo 1 interstitial por sessão de 30 minutos; nunca durante fluxo de registro de ponto
   - *Status:* Pendente
 
-- `[ ]` 🟡 **2.1.4** Criar `AdsManager` ou `AdsRepository` centralizado
+- `[~]` 🟡 **2.1.4** Criar `AdsManager` ou `AdsRepository` centralizado
   - *Esperado:* Lógica de exibição encapsulada; fácil trocar por outro SDK no futuro; respeitando estado Premium do usuário via `AssinaturaRepository`
-  - *Status:* Pendente
+  - *Status:* Parcial — criada regra central `PodeExibirAnunciosUseCase`, usando `AssinaturaRepository` e cache local de assinatura; pendente integrar com SDK AdMob/AdsManager
 
 - `[ ]` 🟡 **2.1.5** Testar com IDs de anúncio de teste antes de publicar
   - *Esperado:* Usar IDs de teste do AdMob em debug; IDs reais em release via `BuildConfig`
@@ -225,9 +225,9 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
   - *Esperado:* Ícone de cadeado + texto "Premium" em itens bloqueados; toque navega para `AssinaturaScreen`
   - *Status:* Pendente
 
-- `[ ]` 🟡 **2.3.3** Garantir que anúncios não aparecem para usuários Premium mesmo offline
+- `[~]` 🟡 **2.3.3** Garantir que anúncios não aparecem para usuários Premium mesmo offline
   - *Esperado:* Estado Premium persistido localmente em `AssinaturaLocalDataSource`; verificação offline funciona
-  - *Status:* Pendente
+  - *Status:* Parcial — regra de exibição usa `AssinaturaRepository.observarAssinatura()`, que lê o estado local persistido; pendente conectar banners reais à regra
 
 ---
 
@@ -685,6 +685,15 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 2: regra central de exibição de anúncios
+- Criado `PodeExibirAnunciosUseCase`.
+- Usuário Free pode ver anúncios.
+- Usuário Premium ativo não vê anúncios.
+- Usuário Premium expirado volta a poder ver anúncios.
+- Regra usa o estado local observado pelo `AssinaturaRepository`, mantendo funcionamento offline.
+
+---
 
 ### 2026-05-10 — Fase 2: restauração de assinatura no lifecycle
 - Criado `AssinaturaSyncManager` para centralizar restauração de compras.

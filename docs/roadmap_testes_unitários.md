@@ -447,3 +447,6 @@ Sempre que uma fase ou patch criar/corrigir regra crítica:
 5. Cobrir CrashlyticsTree.
 6. Cobrir build/release com verificação automatizada de secrets/minify.
 7. Aumentar cobertura dos ViewModels críticos sem testar detalhe visual de Compose.
+
+
+| `[x]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ads/PodeExibirAnunciosUseCase.kt` | `PodeExibirAnunciosUseCaseTest` | Teste criado — valida Free, Premium ativo, Premium expirado e emissões distintas |
