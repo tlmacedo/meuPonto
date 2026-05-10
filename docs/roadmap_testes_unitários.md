@@ -38,6 +38,7 @@ Bug corrigido sem teste vira bug de estimação: volta, ganha nome e ainda pede 
 | `[ ]` | Alta | Logs release | CrashlyticsTree deve ignorar VERBOSE/DEBUG/INFO e não enviar dados sensíveis |
 | `[ ]` | Alta | Secrets | Arquivos sensíveis não podem estar versionados |
 | `[ ]` | Alta | R8/minify release | Release deve compilar com minify/shrink habilitados |
+| `[x]` | Alta | Hora considerada e tolerâncias | Entrada/saída não recebem ajuste; retorno de intervalo aplica tolerância 0/5/10min; apenas uma tolerância por dia |
 
 ## UseCases — Domain
 
@@ -439,7 +440,8 @@ Sempre que uma fase ou patch criar/corrigir regra crítica:
 
 ## Próximas ações recomendadas
 
-1. Criar testes de regressão para banco de horas por ciclo.
+1. Criar teste explícito de jornada máxima diária para fechar o item 1.3.3.
+2. Criar testes de regressão para banco de horas por ciclo.
 2. Criar testes de declaração/abono excedendo jornada.
 3. Cobrir cálculo de saldo do dia com turnos + abonos.
 4. Cobrir feriado/facultativo/ponte.
