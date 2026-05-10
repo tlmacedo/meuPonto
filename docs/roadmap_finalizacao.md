@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-09 — Fase 1 atualizada após patches de estabilização
+> **Última atualização:** 2026-05-09 — Fase 1 com otimização inicial de Performance/UI
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~45% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~50% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~45%
+**Evolução geral da fase:** [~] ~50%
 
 ---
 
@@ -138,9 +138,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* Nenhuma query Room síncrona na thread principal; `LaunchedEffect` para carregamento inicial
   - *Status:* Pendente — diagnóstico Performance/UI executado com build verde; falta medir startup real em dispositivo/emulador entry-level
 
-- `[ ]` 🟡 **1.4.3** Auditar uso de `remember` e `derivedStateOf` em composables grandes (HomeScreen, HistoryScreen)
+- `[~]` 🟡 **1.4.3** Auditar uso de `remember` e `derivedStateOf` em composables grandes (HomeScreen, HistoryScreen)
   - *Esperado:* Recomposições desnecessárias eliminadas usando Compose Stability annotations ou `@Stable`/`@Immutable` nos modelos de UI
-  - *Status:* Pendente — diagnóstico identificou arquivos grandes e pontos de recomposição; falta patch específico de otimização
+  - *Status:* Parcial — ticker global da Home otimizado para atualizar por segundo somente com turno aberto; falta auditoria de estabilidade/anotações e recomposição em `HistoryScreen`
 
 - `[ ]` 🟢 **1.4.4** Baseline Profiles para otimização de JIT na primeira execução
   - *Esperado:* `BaselineProfile` gerado para os composables principais; startup ~20% mais rápido em dispositivos sem cache
@@ -685,6 +685,13 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-09 — Fase 1: otimização inicial de Performance/UI
+- Reduzido ticker global da Home: atualização por segundo somente quando existe turno aberto hoje.
+- Mantido contador local `LiveCounterCompact` para o intervalo aberto.
+- Mantidos `testDebugUnitTest`, `assembleDebug` e `assembleRelease` como validação obrigatória do patch.
+
+---
 
 ### 2026-05-09 — Fase 1: estabilização parcial validada
 - Corrigida regra/teste de declaração: abono pode ultrapassar a jornada e gerar saldo positivo.

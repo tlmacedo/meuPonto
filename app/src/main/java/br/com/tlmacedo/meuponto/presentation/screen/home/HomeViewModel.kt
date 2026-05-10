@@ -1752,8 +1752,28 @@ class HomeViewModel @Inject constructor(
     private fun iniciarRelogioAtualizado() {
         viewModelScope.launch {
             while (true) {
-                _uiState.update { it.copy(horaAtual = LocalTime.now()) }
-                delay(1000L)
+                val agora = LocalTime.now()
+                var proximoDelayMs = 60_000L
+
+                _uiState.update { state ->
+                    val deveAtualizarEmTempoReal = state.temTurnoAbertoHoje
+                    val deveAtualizarMinuto = state.isHoje &&
+                            (state.horaAtual.hour != agora.hour || state.horaAtual.minute != agora.minute)
+
+                    proximoDelayMs = if (deveAtualizarEmTempoReal) {
+                        1_000L
+                    } else {
+                        60_000L
+                    }
+
+                    if (deveAtualizarEmTempoReal || deveAtualizarMinuto) {
+                        state.copy(horaAtual = agora)
+                    } else {
+                        state
+                    }
+                }
+
+                delay(proximoDelayMs)
             }
         }
     }
