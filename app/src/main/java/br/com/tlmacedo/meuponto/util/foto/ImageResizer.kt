@@ -27,14 +27,14 @@ import kotlin.math.roundToInt
  * - [ResizeStrategy.EXACT]: Dimensões exatas sem preservar aspect ratio
  *
  * ## Correções aplicadas (12.0.0):
- * - [loadAndResize] (File): Timber.e(e, ...) substituído por Timber.e()
- * - [loadAndResize] (Uri): Timber.e(e, ...) substituído por Timber.e()
+ * - [loadAndResize] (File): printStackTrace substituído por Timber.e()
+ * - [loadAndResize] (Uri): printStackTrace substituído por Timber.e()
  *
  * @param context Contexto da aplicação para acesso ao ContentResolver
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - Timber.e(e, ...) substituído por Timber.e()
+ * @updated 12.0.0 - printStackTrace substituído por Timber.e()
  */
 @Singleton
 class ImageResizer @Inject constructor(
@@ -250,7 +250,7 @@ class ImageResizer @Inject constructor(
                 bitmap
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao carregar e redimensionar arquivo: ${file.name}") // Correção aqui
+            Timber.e(e, "Falha ao carregar e redimensionar arquivo")
             null
         }
     }
@@ -286,7 +286,7 @@ class ImageResizer @Inject constructor(
                 bitmap
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao carregar e redimensionar URI: $uri") // Correção aqui
+            Timber.e(e, "Falha ao carregar e redimensionar URI")
             null
         }
     }
@@ -345,7 +345,7 @@ class ImageResizer @Inject constructor(
                 Pair(options.outWidth, options.outHeight)
             } else null
         } catch (e: Exception) {
-            Timber.w(e, "Falha ao obter dimensões do arquivo: ${file.name}")
+            Timber.w(e, "Falha ao obter dimensões do arquivo")
             null
         }
     }
@@ -367,7 +367,7 @@ class ImageResizer @Inject constructor(
                 Pair(options.outWidth, options.outHeight)
             } else null
         } catch (e: Exception) {
-            Timber.w(e, "Falha ao obter dimensões do URI: $uri")
+            Timber.w(e, "Falha ao obter dimensões do URI")
             null
         }
     }

@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-09 — Fase 1 com endurecimento de logs em release
+> **Última atualização:** 2026-05-09 — Fase 1 com segunda rodada de sanitização de logs
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~55% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~58% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~55%
+**Evolução geral da fase:** [~] ~58%
 
 ---
 
@@ -74,7 +74,7 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 
 - `[~]` 🟡 **1.1.4** Verificar se `BuildConfig.DEBUG` é a única forma de ativar logs sensíveis
   - *Esperado:* `Timber.plant(DebugTree())` apenas em build debug; nenhum log de dados de usuário em release
-  - *Status:* Parcial avançado — `CrashlyticsTree` agora ignora `VERBOSE/DEBUG/INFO` em release e logs sensíveis de OCR, URI/path, e-mail e localização foram sanitizados; falta varredura final dos `WARN/ERROR` restantes antes de marcar como concluído
+  - *Status:* Parcial avançado — `CrashlyticsTree` ignora `VERBOSE/DEBUG/INFO` em release; segunda rodada removeu dados sensíveis de `WARN/ERROR` com URI/path/identificadores em utilitários de foto, backup, chamados e ponto; falta uma varredura final limpa para marcar concluído
 
 ---
 
@@ -685,6 +685,13 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-09 — Fase 1: segunda sanitização de WARN/ERROR
+- Removidos URI/path/nomes de arquivo/identificadores de mensagens `WARN` e `ERROR` em utilitários de foto, logo, backup, ponto e chamados.
+- Limpada duplicidade no `CrashlyticsTree`.
+- Próximo passo: rodar nova varredura `WARN/ERROR` e, se estiver aceitável, concluir `1.1.4`.
+
+---
 
 ### 2026-05-09 — Fase 1: endurecimento de logs em release
 - `CrashlyticsTree` passou a ignorar `VERBOSE`, `DEBUG` e `INFO` em release.

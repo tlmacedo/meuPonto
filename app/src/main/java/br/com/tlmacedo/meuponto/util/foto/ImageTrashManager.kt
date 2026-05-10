@@ -87,7 +87,7 @@ class ImageTrashManager @Inject constructor(
             val sourceFile = File(getComprovantesRootDir(), relativePath)
 
             if (!sourceFile.exists()) {
-                Timber.w("Arquivo não encontrado para mover para lixeira: $relativePath")
+                Timber.w("Arquivo não encontrado para mover para lixeira")
                 return@withContext TrashResult.FileNotFound(relativePath)
             }
 
@@ -102,7 +102,7 @@ class ImageTrashManager @Inject constructor(
 
             if (!moved) {
                 // Fallback: copia e deleta (volumes diferentes ou permissões)
-                Timber.w("renameTo falhou, usando fallback cópia+delete para: ${sourceFile.name}")
+                Timber.w("renameTo falhou, usando fallback cópia+delete")
                 sourceFile.copyTo(trashFile, overwrite = true)
                 sourceFile.delete()
             }
@@ -119,7 +119,7 @@ class ImageTrashManager @Inject constructor(
                 deletedAt = LocalDateTime.now()
             )
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao mover imagem para lixeira: $relativePath")
+            Timber.e(e, "Erro ao mover imagem para lixeira")
             TrashResult.Error("Erro ao mover para lixeira: ${e.message}")
         }
     }
@@ -143,7 +143,7 @@ class ImageTrashManager @Inject constructor(
                 val trashFile = File(getOrCreateTrashDirectory(), trashFileName)
 
                 if (!trashFile.exists()) {
-                    Timber.w("Arquivo não encontrado na lixeira: $trashFileName")
+                    Timber.w("Arquivo não encontrado na lixeira")
                     return@withContext RestoreResult.FileNotFound(trashFileName)
                 }
 
@@ -158,7 +158,7 @@ class ImageTrashManager @Inject constructor(
                 val restored = trashFile.renameTo(destinationFile)
 
                 if (!restored) {
-                    Timber.w("renameTo falhou na restauração, usando fallback para: $trashFileName")
+                    Timber.w("renameTo falhou na restauração, usando fallback")
                     trashFile.copyTo(destinationFile, overwrite = true)
                     trashFile.delete()
                 }
@@ -170,7 +170,7 @@ class ImageTrashManager @Inject constructor(
                     pontoId = metadata.pontoId
                 )
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao restaurar imagem da lixeira: $trashFileName")
+                Timber.e(e, "Erro ao restaurar imagem da lixeira")
                 RestoreResult.Error("Erro ao restaurar: ${e.message}")
             }
         }
@@ -199,7 +199,7 @@ class ImageTrashManager @Inject constructor(
 
             restoreFromTrash(trashFile.name)
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao restaurar imagem pelo pontoId: $pontoId")
+            Timber.e(e, "Erro ao restaurar imagem pelo ponto")
             RestoreResult.Error("Erro ao restaurar: ${e.message}")
         }
     }
@@ -229,7 +229,7 @@ class ImageTrashManager @Inject constructor(
                         removedCount++
                         Timber.d("Arquivo expirado removido da lixeira: ${file.name}")
                     } else {
-                        Timber.w("Não foi possível remover arquivo expirado: ${file.name}")
+                        Timber.w("Não foi possível remover arquivo expirado")
                     }
                 }
             }
@@ -348,7 +348,7 @@ class ImageTrashManager @Inject constructor(
                 true // Arquivo já não existe — operação bem-sucedida
             }
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao deletar permanentemente: $trashFileName")
+            Timber.e(e, "Erro ao deletar permanentemente")
             false
         }
     }
@@ -366,7 +366,7 @@ class ImageTrashManager @Inject constructor(
                 if (file.delete()) {
                     count++
                 } else {
-                    Timber.w("Não foi possível remover da lixeira: ${file.name}")
+                    Timber.w("Não foi possível remover da lixeira")
                 }
             }
             Timber.i("Lixeira esvaziada: $count arquivo(s) removido(s)")
@@ -426,7 +426,7 @@ class ImageTrashManager @Inject constructor(
 
             TrashMetadata(timestamp, pontoId, originalPath)
         } catch (e: Exception) {
-            Timber.w("Erro ao parsear nome do arquivo da lixeira: $fileName")
+            Timber.w("Erro ao parsear nome do arquivo da lixeira")
             null
         }
     }

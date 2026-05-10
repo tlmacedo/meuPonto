@@ -20,16 +20,16 @@ import javax.inject.Singleton
  * evitando rotações indesejadas.
  *
  * ## Correções aplicadas (12.0.0):
- * - [getOrientation] (File): Timber.e(e, ...) substituído por Timber.e()
- * - [getOrientation] (Uri): Timber.e(e, ...) substituído por Timber.e()
- * - [loadBitmapWithCorrectOrientation] (File): Timber.e(e, ...) substituído por Timber.e()
- * - [loadBitmapWithCorrectOrientation] (Uri): Timber.e(e, ...) substituído por Timber.e()
+ * - [getOrientation] (File): printStackTrace substituído por Timber.e()
+ * - [getOrientation] (Uri): printStackTrace substituído por Timber.e()
+ * - [loadBitmapWithCorrectOrientation] (File): printStackTrace substituído por Timber.e()
+ * - [loadBitmapWithCorrectOrientation] (Uri): printStackTrace substituído por Timber.e()
  *
  * @param context Contexto da aplicação para acesso ao ContentResolver
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - Timber.e(e, ...) substituído por Timber.e()
+ * @updated 12.0.0 - printStackTrace substituído por Timber.e()
  */
 @Singleton
 class ImageOrientationCorrector @Inject constructor(
@@ -51,7 +51,7 @@ class ImageOrientationCorrector @Inject constructor(
                 ExifInterface.ORIENTATION_NORMAL
             )
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao ler orientação EXIF do arquivo: ${file.name}") // Correção aqui
+            Timber.e(e, "Falha ao ler orientação EXIF do arquivo")
             ExifInterface.ORIENTATION_NORMAL
         }
     }
@@ -72,7 +72,7 @@ class ImageOrientationCorrector @Inject constructor(
                 )
             } ?: ExifInterface.ORIENTATION_NORMAL
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao ler orientação EXIF do URI: $uri") // Correção aqui
+            Timber.e(e, "Falha ao ler orientação EXIF do URI")
             ExifInterface.ORIENTATION_NORMAL
         }
     }
@@ -126,7 +126,7 @@ class ImageOrientationCorrector @Inject constructor(
         return try {
             val orientation = getOrientation(file)
             val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: run {
-                Timber.w("Falha ao decodificar bitmap do arquivo: ${file.name}")
+                Timber.w("Falha ao decodificar bitmap do arquivo")
                 return null
             }
 
@@ -158,7 +158,7 @@ class ImageOrientationCorrector @Inject constructor(
             val bitmap = context.contentResolver.openInputStream(uri)?.use {
                 BitmapFactory.decodeStream(it)
             } ?: run {
-                Timber.w("Falha ao decodificar bitmap do URI: $uri")
+                Timber.w("Falha ao decodificar bitmap do URI")
                 return null
             }
 

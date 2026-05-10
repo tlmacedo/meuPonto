@@ -55,17 +55,17 @@ class RestaurarPontoUseCase @Inject constructor(
                     }
 
                     is RestoreResult.FileNotFound -> {
-                        Timber.w("Foto não encontrada na lixeira: $fotoPath")
+                        Timber.w("Foto não encontrada na lixeira")
                         fotoRestauradaPath = null // Foto perdida
                     }
 
                     is RestoreResult.InvalidMetadata -> {
-                        Timber.w("Metadados inválidos para foto: $fotoPath")
+                        Timber.w("Metadados inválidos para foto")
                         fotoRestauradaPath = null
                     }
 
                     is RestoreResult.Error -> {
-                        Timber.w("Erro ao restaurar foto: ${resultado.message}")
+                        Timber.w("Erro ao restaurar foto")
                         // Mantém o path original, pode ser que a foto ainda exista
                     }
                 }
@@ -96,7 +96,7 @@ class RestaurarPontoUseCase @Inject constructor(
             Timber.i("Ponto restaurado com sucesso: $pontoId")
             Result.success(pontoRestaurado)
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao restaurar ponto: $pontoId")
+            Timber.e(e, "Erro ao restaurar ponto")
             Result.failure(e)
         }
     }

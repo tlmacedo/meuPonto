@@ -19,7 +19,7 @@ class EmailNotificacaoServiceImpl @Inject constructor(chamadoApiService: Chamado
             Timber.d("Simulação: E-mail de novo chamado enviado")
             // TODO: integrar com serviço de e-mail real (ex: SendGrid, Mailgun)
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao notificar novo chamado: ${chamado.identificador}")
+            Timber.e(e, "Erro ao notificar novo chamado")
         }
     }
 
@@ -31,7 +31,7 @@ class EmailNotificacaoServiceImpl @Inject constructor(chamadoApiService: Chamado
             Timber.d("Simulação: E-mail de mudança de status enviado")
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao notificar mudança de status: ${chamado.identificador}")
+            Timber.e(e, "Erro ao notificar mudança de status")
             Result.failure(e)
         }
     }
@@ -41,7 +41,7 @@ class EmailNotificacaoServiceImpl @Inject constructor(chamadoApiService: Chamado
             Timber.d("Simulação: E-mail de chamado resolvido enviado")
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao notificar chamado resolvido: ${chamado.identificador}")
+            Timber.e(e, "Erro ao notificar chamado resolvido")
             Result.failure(e)
         }
     }

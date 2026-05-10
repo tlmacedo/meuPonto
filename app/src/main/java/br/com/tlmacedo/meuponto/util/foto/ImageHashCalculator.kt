@@ -18,16 +18,16 @@ import javax.inject.Singleton
  * Usado para verificar a integridade de arquivos e detectar duplicatas.
  *
  * ## Correções aplicadas (12.0.0):
- * - [calculateMd5] (File): Timber.e(e, ...) substituído por Timber.e()
- * - [calculateMd5] (Uri): Timber.e(e, ...) substituído por Timber.e()
- * - [calculateMd5] (InputStream): Timber.e(e, ...) substituído por Timber.e()
- * - [calculateMd5] (ByteArray): Timber.e(e, ...) substituído por Timber.e()
+ * - [calculateMd5] (File): printStackTrace substituído por Timber.e()
+ * - [calculateMd5] (Uri): printStackTrace substituído por Timber.e()
+ * - [calculateMd5] (InputStream): printStackTrace substituído por Timber.e()
+ * - [calculateMd5] (ByteArray): printStackTrace substituído por Timber.e()
  *
  * @param context Contexto da aplicação para acesso ao ContentResolver
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - Timber.e(e, ...) substituído por Timber.e()
+ * @updated 12.0.0 - printStackTrace substituído por Timber.e()
  */
 @Singleton
 class ImageHashCalculator @Inject constructor(
@@ -51,7 +51,7 @@ class ImageHashCalculator @Inject constructor(
                 calculateMd5(inputStream)
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao calcular MD5 do arquivo: ${file.name}") // Correção aqui
+            Timber.e(e, "Falha ao calcular MD5 do arquivo")
             null
         }
     }
@@ -68,7 +68,7 @@ class ImageHashCalculator @Inject constructor(
                 calculateMd5(inputStream)
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao calcular MD5 do URI: $uri") // Correção aqui
+            Timber.e(e, "Falha ao calcular MD5 do URI")
             null
         }
     }

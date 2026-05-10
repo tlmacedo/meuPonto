@@ -37,7 +37,7 @@ class ChamadoSyncWorker @AssistedInject constructor(
         return try {
             val chamado = chamadoRepository.observarPorId(chamadoId).firstOrNull()
                 ?: run {
-                    Timber.e("ChamadoSyncWorker: Chamado com ID $chamadoId não encontrado. Falha.")
+                    Timber.e("ChamadoSyncWorker: chamado não encontrado. Falha.")
                     return Result.failure()
                 }
 
@@ -68,7 +68,7 @@ class ChamadoSyncWorker @AssistedInject constructor(
                     }
                 )
         } catch (e: Exception) {
-            Timber.e(e, "Erro crítico no ChamadoSyncWorker para chamado ID $chamadoId")
+            Timber.e(e, "Erro crítico no ChamadoSyncWorker")
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
     }

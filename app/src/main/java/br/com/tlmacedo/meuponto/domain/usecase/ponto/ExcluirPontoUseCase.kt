@@ -88,11 +88,11 @@ class ExcluirPontoUseCase @Inject constructor(
                     }
 
                     is TrashResult.FileNotFound -> {
-                        Timber.w("Imagem não encontrada para ponto ${ponto.id}: ${ponto.fotoComprovantePath}")
+                        Timber.w("Imagem não encontrada para ponto")
                     }
 
                     is TrashResult.Error -> {
-                        Timber.e("Erro ao mover imagem para lixeira: ${trashResult.message}")
+                        Timber.e("Erro ao mover imagem para lixeira")
                         // Não falha a operação, apenas loga
                     }
                 }
@@ -126,7 +126,7 @@ class ExcluirPontoUseCase @Inject constructor(
                 trashPath = trashPath
             )
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao excluir ponto: ${parametros.pontoId}")
+            Timber.e(e, "Erro ao excluir ponto")
             Resultado.Erro("Erro ao excluir ponto: ${e.message}")
         }
     }

@@ -43,7 +43,7 @@ class ExifDataWriter @Inject constructor() {
             exif.saveAttributes()
             true
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao gravar metadados EXIF no arquivo: ${file.name}")
+            Timber.e(e, "Falha ao gravar metadados EXIF no arquivo")
             false
         }
     }
@@ -60,7 +60,7 @@ class ExifDataWriter @Inject constructor() {
             exif.saveAttributes()
             true
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao gravar dados GPS no arquivo: ${file.name}")
+            Timber.e(e, "Falha ao gravar dados GPS no arquivo")
             false
         }
     }
@@ -75,7 +75,7 @@ class ExifDataWriter @Inject constructor() {
             exif.saveAttributes()
             true
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao gravar data/hora EXIF no arquivo: ${file.name}")
+            Timber.e(e, "Falha ao gravar data/hora EXIF no arquivo")
             false
         }
     }
@@ -87,7 +87,7 @@ class ExifDataWriter @Inject constructor() {
             exif.saveAttributes()
             true
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao gravar comentário EXIF no arquivo: ${file.name}")
+            Timber.e(e, "Falha ao gravar comentário EXIF no arquivo")
             false
         }
     }
@@ -119,7 +119,7 @@ class ExifDataWriter @Inject constructor() {
                 software = exif.getAttribute(ExifInterface.TAG_SOFTWARE)
             )
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao ler metadados EXIF do arquivo: ${file.name}")
+            Timber.e(e, "Falha ao ler metadados EXIF do arquivo")
             null
         }
     }

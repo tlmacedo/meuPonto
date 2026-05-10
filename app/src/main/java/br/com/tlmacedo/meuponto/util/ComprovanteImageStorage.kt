@@ -21,7 +21,7 @@ import javax.inject.Singleton
  * Utilitário para gerenciar o armazenamento físico de fotos de comprovantes.
  *
  * ## Correções aplicadas (12.0.0):
- * - Timber.e(e, ...) substituído por Timber.e() em todos os blocos catch.
+ * - printStackTrace substituído por Timber.e() em todos os blocos catch.
  * - Métodos de I/O agora são `suspend` e executam em `withContext(Dispatchers.IO)`.
  * - `cleanupOrphanImages` usa `File.relativeTo()` para cálculo robusto de caminho relativo.
  * - `getTotalStorageSizeFormatted()` usa a extensão `Long.formatarTamanho()` centralizada.
@@ -30,7 +30,7 @@ import javax.inject.Singleton
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - Timber.e(e, ...) → Timber.e(); I/O em Dispatchers.IO;
+ * @updated 12.0.0 - printStackTrace → Timber.e(); I/O em Dispatchers.IO;
  *                   cleanupOrphanImages robusto; formatarTamanho centralizado.
  */
 @Singleton
@@ -70,7 +70,7 @@ class ComprovanteImageStorage @Inject constructor(
             inputStream.close()
 
             if (originalBitmap == null) {
-                Timber.w("Falha ao decodificar bitmap do URI: $uri")
+                Timber.w("Falha ao decodificar bitmap do URI")
                 return@withContext null
             }
 
@@ -102,7 +102,7 @@ class ComprovanteImageStorage @Inject constructor(
             if (resizedBitmap !== bitmap) resizedBitmap.recycle()
             result
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao salvar bitmap, empregoId=$empregoId, pontoId=$pontoId")
+            Timber.e(e, "Falha ao salvar bitmap")
             null
         }
     }
@@ -140,11 +140,11 @@ class ComprovanteImageStorage @Inject constructor(
             if (file.exists()) {
                 BitmapFactory.decodeFile(file.absolutePath)
             } else {
-                Timber.w("Arquivo de imagem não encontrado: $relativePath")
+                Timber.w("Arquivo de imagem não encontrado")
                 null
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao carregar bitmap: $relativePath")
+            Timber.e(e, "Falha ao carregar bitmap")
             null
         }
     }
@@ -153,7 +153,7 @@ class ComprovanteImageStorage @Inject constructor(
         try {
             val file = getFileFromRelativePath(relativePath)
             if (!file.exists()) {
-                Timber.w("Arquivo não encontrado para thumbnail: $relativePath")
+                Timber.w("Arquivo não encontrado para thumbnail")
                 return@withContext null
             }
 
@@ -179,7 +179,7 @@ class ComprovanteImageStorage @Inject constructor(
 
             BitmapFactory.decodeFile(file.absolutePath, options)
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao carregar thumbnail: $relativePath")
+            Timber.e(e, "Falha ao carregar thumbnail")
             null
         }
     }
@@ -192,7 +192,7 @@ class ComprovanteImageStorage @Inject constructor(
         return try {
             getFileFromRelativePath(relativePath).exists()
         } catch (e: Exception) {
-            Timber.w(e, "Erro ao verificar existência: $relativePath")
+            Timber.w(e, "Erro ao verificar existência do arquivo")
             false
         }
     }
@@ -202,13 +202,13 @@ class ComprovanteImageStorage @Inject constructor(
             val file = getFileFromRelativePath(relativePath)
             if (file.exists()) {
                 val deleted = file.delete()
-                if (!deleted) Timber.w("Não foi possível deletar: $relativePath")
+                if (!deleted) Timber.w("Não foi possível deletar imagem")
                 deleted
             } else {
                 true
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao deletar imagem: $relativePath")
+            Timber.e(e, "Falha ao deletar imagem")
             false
         }
     }
@@ -225,7 +225,7 @@ class ComprovanteImageStorage @Inject constructor(
                 0
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao deletar arquivos do empregoId=$empregoId")
+            Timber.e(e, "Falha ao deletar arquivos do emprego")
             0
         }
     }
@@ -268,7 +268,7 @@ class ComprovanteImageStorage @Inject constructor(
                             removedCount++
                             Timber.d("Arquivo órfão removido: $relativePath")
                         } else {
-                            Timber.w("Não foi possível remover arquivo órfão: $relativePath")
+                            Timber.w("Não foi possível remover arquivo órfão")
                         }
                     }
                 }

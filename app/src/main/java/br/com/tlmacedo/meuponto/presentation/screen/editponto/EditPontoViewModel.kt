@@ -147,7 +147,7 @@ class EditPontoViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao carregar ponto: $pontoId")
+                Timber.e(e, "Erro ao carregar ponto")
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -243,10 +243,10 @@ class EditPontoViewModel @Inject constructor(
             try {
                 val deleted = imageStorage.delete(relativePath)
                 if (!deleted) {
-                    Timber.w("Arquivo físico não removido: $relativePath")
+                    Timber.w("Arquivo físico não removido")
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao remover foto: $relativePath")
+                Timber.e(e, "Erro ao remover foto")
             }
         }
     }
@@ -302,7 +302,7 @@ class EditPontoViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao salvar ponto: $pontoId")
+                Timber.e(e, "Erro ao salvar ponto")
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -344,7 +344,7 @@ class EditPontoViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao excluir ponto: $pontoId")
+                Timber.e(e, "Erro ao excluir ponto")
                 _uiState.update {
                     it.copy(
                         isLoading = false,

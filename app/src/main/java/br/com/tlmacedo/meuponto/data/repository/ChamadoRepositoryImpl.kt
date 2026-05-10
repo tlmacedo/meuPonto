@@ -83,7 +83,7 @@ class ChamadoRepositoryImpl @Inject constructor(
             if (atualizado != null) Result.success(atualizado)
             else Result.failure(Exception("Chamado não encontrado após atualização"))
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao atualizar status do chamado $chamadoId")
+            Timber.e(e, "Erro ao atualizar status do chamado")
             Result.failure(e)
         }
     }
@@ -103,7 +103,7 @@ class ChamadoRepositoryImpl @Inject constructor(
             )
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao salvar avaliação local do chamado $chamadoId")
+            Timber.e(e, "Erro ao salvar avaliação local do chamado")
             Result.failure(e)
         }
     }
@@ -174,7 +174,7 @@ class ChamadoRepositoryImpl @Inject constructor(
                 Result.failure(Exception("Erro HTTP ${response.code()}"))
             }
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao sincronizar status do chamado $id")
+            Timber.e(e, "Erro ao sincronizar status do chamado")
             Result.failure(e)
         }
     }
@@ -205,7 +205,7 @@ class ChamadoRepositoryImpl @Inject constructor(
                 Result.failure(Exception("Erro HTTP ${response.code()}"))
             }
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao avaliar chamado $id")
+            Timber.e(e, "Erro ao avaliar chamado")
             Result.failure(e)
         }
     }

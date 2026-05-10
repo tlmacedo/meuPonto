@@ -55,7 +55,7 @@ class AusenciaImageStorage @Inject constructor(
             inputStream.close()
 
             if (originalBitmap == null) {
-                Timber.w("Falha ao decodificar bitmap da URI de ausência: $uri")
+                Timber.w("Falha ao decodificar bitmap da URI de ausência")
                 return@withContext null
             }
 
@@ -67,7 +67,7 @@ class AusenciaImageStorage @Inject constructor(
 
             result
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao salvar imagem de ausência do URI — ausenciaId=$ausenciaId")
+            Timber.e(e, "Falha ao salvar imagem de ausência do URI")
             null
         }
     }
@@ -84,7 +84,7 @@ class AusenciaImageStorage @Inject constructor(
             if (resized !== bitmap) resized.recycle()
             result
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao salvar bitmap de ausência — ausenciaId=$ausenciaId")
+            Timber.e(e, "Falha ao salvar bitmap de ausência")
             null
         }
     }
@@ -118,10 +118,10 @@ class AusenciaImageStorage @Inject constructor(
             val file = getFileFromRelativePath(relativePath)
             if (file.exists()) BitmapFactory.decodeFile(file.absolutePath)
             else {
-                Timber.w("Arquivo de ausência não encontrado: $relativePath"); null
+                Timber.w("Arquivo de ausência não encontrado"); null
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao carregar bitmap de ausência: $relativePath")
+            Timber.e(e, "Falha ao carregar bitmap de ausência")
             null
         }
     }
@@ -139,7 +139,7 @@ class AusenciaImageStorage @Inject constructor(
             val file = getFileFromRelativePath(relativePath)
             if (file.exists()) file.delete() else true
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao deletar imagem de ausência: $relativePath")
+            Timber.e(e, "Falha ao deletar imagem de ausência")
             false
         }
     }

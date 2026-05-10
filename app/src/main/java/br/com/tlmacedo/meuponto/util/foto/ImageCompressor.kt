@@ -81,7 +81,7 @@ class ImageCompressor @Inject constructor() {
             }
             true
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao salvar bitmap no arquivo: ${outputFile.name}")
+            Timber.e(e, "Falha ao salvar bitmap no arquivo")
             false
         }
     }
@@ -100,7 +100,7 @@ class ImageCompressor @Inject constructor() {
             }
             result
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao salvar bitmap com compressão adaptativa: ${outputFile.name}")
+            Timber.e(e, "Falha ao salvar bitmap com compressão adaptativa")
             null
         }
     }
@@ -124,14 +124,14 @@ class ImageCompressor @Inject constructor() {
     ): Boolean {
         return try {
             val bitmap = BitmapFactory.decodeFile(inputFile.absolutePath) ?: run {
-                Timber.w("Falha ao decodificar arquivo para recompressão: ${inputFile.name}")
+                Timber.w("Falha ao decodificar arquivo para recompressão")
                 return false
             }
             val result = saveToFile(bitmap, outputFile, Bitmap.CompressFormat.JPEG, quality)
             bitmap.recycle()
             result
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao recomprimir arquivo: ${inputFile.name}")
+            Timber.e(e, "Falha ao recomprimir arquivo")
             false
         }
     }

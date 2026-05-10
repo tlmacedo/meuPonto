@@ -38,7 +38,7 @@ import javax.inject.Singleton
  * - Removido [br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao]
  *   do construtor — dependência que existia mas não era usada, criando acoplamento
  *   desnecessário com a camada de dados
- * - Substituído Timber.e(e, ...) por Timber.e() em todos os blocos catch
+ * - Substituído printStackTrace por Timber.e() em todos os blocos catch
  * - [getStorageStats] agora usa [Long.formatarTamanho] centralizado
  *
  * @param context Contexto da aplicação
@@ -156,7 +156,7 @@ class FotoStorageManager @Inject constructor(
                 sourceFile.absolutePath != outputFile.absolutePath
             ) {
                 if (!sourceFile.delete()) {
-                    Timber.w("Não foi possível remover arquivo temporário: ${sourceFile.name}")
+                    Timber.w("Não foi possível remover arquivo temporário")
                 }
             }
 

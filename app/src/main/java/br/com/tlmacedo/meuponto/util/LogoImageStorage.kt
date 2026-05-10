@@ -42,7 +42,7 @@ class LogoImageStorage @Inject constructor(
             inputStream.close()
 
             if (originalBitmap == null) {
-                Timber.w("Falha ao decodificar bitmap do URI: $uri")
+                Timber.w("Falha ao decodificar bitmap do URI")
                 return@withContext null
             }
 
@@ -54,7 +54,7 @@ class LogoImageStorage @Inject constructor(
 
             result
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao salvar logo do URI: $uri, empregoId=$empregoId")
+            Timber.e(e, "Falha ao salvar logo do URI")
             null
         }
     }
@@ -89,13 +89,13 @@ class LogoImageStorage @Inject constructor(
             val file = getAbsoluteFile(relativePath)
             if (file.exists()) {
                 val deleted = file.delete()
-                if (!deleted) Timber.w("Não foi possível deletar logo: $relativePath")
+                if (!deleted) Timber.w("Não foi possível deletar logo")
                 deleted
             } else {
                 true
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao deletar logo: $relativePath")
+            Timber.e(e, "Falha ao deletar logo")
             false
         }
     }

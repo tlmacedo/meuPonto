@@ -10,15 +10,9 @@ import timber.log.Timber
  */
 class CrashlyticsTree : Timber.Tree() {
     override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
-        
         // Em release, não envia VERBOSE/DEBUG/INFO para o Crashlytics.
         // Esses níveis podem conter dados operacionais sensíveis, como OCR, paths, URIs e identificadores.
         if (priority < Log.WARN) return
-
-if (priority == Log.VERBOSE || priority == Log.DEBUG || priority == Log.INFO) {
-            return
-        }
-
         val crashlytics = FirebaseCrashlytics.getInstance()
         crashlytics.setCustomKey("priority", priority)
         tag?.let { crashlytics.setCustomKey("tag", it) }

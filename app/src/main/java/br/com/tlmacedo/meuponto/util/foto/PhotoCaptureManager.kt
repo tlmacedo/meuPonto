@@ -38,8 +38,8 @@ import javax.inject.Singleton
  * 3. Chamar [processAndSavePhoto] com os dados do ponto
  *
  * ## Correções aplicadas (12.0.0):
- * - [prepareForCameraCapture]: Timber.e(e, ...) substituído por Timber.e()
- * - [processAndSavePhoto]: Timber.e(e, ...) substituído por Timber.e()
+ * - [prepareForCameraCapture]: printStackTrace substituído por Timber.e()
+ * - [processAndSavePhoto]: printStackTrace substituído por Timber.e()
  * - [cleanupTempFile]: catch silencioso ("// Ignora erro na limpeza") substituído
  *   por Timber.w() para rastreamento de falhas de limpeza
  * - [cleanupOldTempFiles]: catch silencioso substituído por Timber.w()
@@ -51,7 +51,7 @@ import javax.inject.Singleton
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - Timber.e(e, ...) → Timber; catch silencioso → Timber.w();
+ * @updated 12.0.0 - printStackTrace → Timber; catch silencioso → Timber.w();
  *                   limpeza de temporários antigos na inicialização do singleton
  */
 @Singleton
@@ -154,7 +154,7 @@ class PhotoCaptureManager @Inject constructor(
         }
 
         if (!file.exists() || file.length() == 0L) {
-            Timber.w("onCameraCaptureSuccess: arquivo vazio ou inexistente: ${file.name}")
+            Timber.w("onCameraCaptureSuccess: arquivo vazio ou inexistente")
             _captureState.value = CaptureState.Error("Arquivo de captura vazio ou inexistente")
             cleanupTempFile()
             return
@@ -270,7 +270,7 @@ class PhotoCaptureManager @Inject constructor(
                 }
 
                 is SavePhotoResult.Error -> {
-                    Timber.e("Falha ao salvar foto: ${result.message}") // Correção aqui
+                    Timber.e("Falha ao salvar foto")
                     _captureState.value = CaptureState.Error(result.message)
                 }
             }
@@ -354,7 +354,7 @@ class PhotoCaptureManager @Inject constructor(
                         count++
                         Timber.d("Arquivo temporário antigo removido: ${file.name}")
                     } else {
-                        Timber.w("Não foi possível remover arquivo temporário: ${file.name}") // Correção aqui
+                        Timber.w("Não foi possível remover arquivo temporário")
                     }
                 }
             }
@@ -386,11 +386,11 @@ class PhotoCaptureManager @Inject constructor(
                 if (file.exists()) {
                     val deleted = file.delete()
                     if (!deleted) {
-                        Timber.w("Não foi possível remover arquivo temporário: ${file.name}") // Correção aqui
+                        Timber.w("Não foi possível remover arquivo temporário")
                     }
                 }
             } catch (e: Exception) {
-                Timber.w(e, "Falha ao remover arquivo temporário: ${file.name}") // Correção aqui
+                Timber.w(e, "Falha ao remover arquivo temporário")
             }
         }
         currentTempFile = null

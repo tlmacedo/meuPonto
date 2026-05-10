@@ -29,7 +29,7 @@ import javax.inject.Singleton
  * 6. Retorno de [ImageProcessingResult.Success] com todos os metadados
  *
  * ## Correções aplicadas (12.0.0):
- * - Timber.e(e, ...) substituído por Timber.e() em todos os blocos catch
+ * - printStackTrace substituído por Timber.e() em todos os blocos catch
  * - [ImageProcessingResult.Success.sizeFormatted] usa [Long.formatarTamanho] centralizado
  * - Contrato de ciclo de vida do [originalBitmap] documentado explicitamente:
  *   o bitmap original NÃO é reciclado internamente — responsabilidade do chamador.
@@ -44,7 +44,7 @@ import javax.inject.Singleton
  *
  * @author Thiago
  * @since 10.0.0
- * @updated 12.0.0 - Timber.e(e, ...) → Timber.e(); sizeFormatted centralizado;
+ * @updated 12.0.0 - printStackTrace → Timber.e(); sizeFormatted centralizado;
  *                   contrato de ciclo de vida do bitmap documentado
  */
 @Singleton
@@ -92,7 +92,7 @@ class ImageProcessor @Inject constructor(
 
             processAndSave(originalBitmap, outputFile, config, exifMetadata)
         } catch (e: Exception) {
-            Timber.e(e, "Erro no processamento da imagem do URI: $sourceUri")
+            Timber.e(e, "Erro no processamento da imagem do URI")
             ImageProcessingResult.Error("Erro no processamento: ${e.message}")
         } finally {
             // Recicla o bitmap original se ele foi criado nesta função e não foi passado para processAndSave
@@ -130,7 +130,7 @@ class ImageProcessor @Inject constructor(
 
             processAndSave(originalBitmap, outputFile, config, exifMetadata)
         } catch (e: Exception) {
-            Timber.e(e, "Erro no processamento da imagem do arquivo: ${sourceFile.name}")
+            Timber.e(e, "Erro no processamento da imagem do arquivo")
             ImageProcessingResult.Error("Erro no processamento: ${e.message}")
         } finally {
             // Recicla o bitmap original se ele foi criado nesta função e não foi passado para processAndSave
@@ -259,7 +259,7 @@ class ImageProcessor @Inject constructor(
             if (format == Bitmap.CompressFormat.JPEG && exifMetadata != null) {
                 val exifWritten = exifWriter.writeMetadata(outputFile, exifMetadata)
                 if (!exifWritten) {
-                    Timber.w("Falha ao gravar metadados EXIF em: ${outputFile.name}")
+                    Timber.w("Falha ao gravar metadados EXIF")
                 }
             }
 
@@ -326,7 +326,7 @@ class ImageProcessor @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao processar preview do URI: $sourceUri")
+            Timber.e(e, "Falha ao processar preview do URI")
             null
         } finally {
             // Não recicla loadedBitmap aqui, pois ele pode ter sido retornado ou reciclado internamente pelo resizer.
@@ -357,7 +357,7 @@ class ImageProcessor @Inject constructor(
 
             loadedBitmap?.let { resizer.createThumbnail(it, size) }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao criar thumbnail do arquivo: ${sourceFile.name}")
+            Timber.e(e, "Falha ao criar thumbnail do arquivo")
             null
         } finally {
             // Não recicla loadedBitmap aqui, pois ele pode ter sido retornado ou reciclado internamente pelo resizer.

@@ -44,7 +44,7 @@ class ExcluirPontoPermanenteUseCase @Inject constructor(
                 if (removida) {
                     Timber.d("Foto removida permanentemente: $fotoPath")
                 } else {
-                    Timber.w("Foto não encontrada na lixeira: $fotoPath")
+                    Timber.w("Foto não encontrada na lixeira")
                 }
             }
 
@@ -66,7 +66,7 @@ class ExcluirPontoPermanenteUseCase @Inject constructor(
             Timber.i("Ponto excluído permanentemente: $pontoId")
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao excluir permanentemente ponto: $pontoId")
+            Timber.e(e, "Erro ao excluir permanentemente ponto")
             Result.failure(e)
         }
     }
