@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 1 com item 1.3.5 validado em domínio
+> **Última atualização:** 2026-05-10 — Fase 1 com item 1.3.5 concluído
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~92% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~94% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~92%
+**Evolução geral da fase:** [~] ~94%
 
 ---
 
@@ -685,6 +685,14 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 1: item 1.3.5 concluído
+- Item `1.3.5` marcado como concluído.
+- `GeofenceWorker` passou a usar o emprego selecionado nas preferências antes do fallback para primeiro emprego ativo.
+- `WidgetUpdateWorker` também passou a refletir o emprego selecionado, evitando dados do emprego errado no widget.
+- Mantida a regra: múltiplos empregos podem estar ativos/visíveis, mas apenas o emprego selecionado é usado operacionalmente.
+
+---
 
 ### 2026-05-10 — Fase 1: múltiplos empregos validados no domínio
 - Item `1.3.5` avançou para parcial avançado.

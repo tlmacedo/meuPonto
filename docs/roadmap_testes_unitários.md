@@ -361,7 +361,7 @@ Casos mínimos:
 - troca de versão de jornada;
 - ciclo de banco de horas;
 - virada de mês e virada de ciclo;
-- múltiplos empregos: parcial avançado — domínio cobre seleção, fallback, troca e registro por emprego selecionado; pendente revisar worker de geofence.
+- múltiplos empregos: concluído — domínio cobre seleção, fallback, troca e registro por emprego selecionado; workers de geofence e widget usam o emprego selecionado nas preferências.
 
 ### 2. Banco de horas
 

@@ -7,10 +7,10 @@ import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import com.google.android.gms.location.Geofence
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.firstOrNull
 import timber.log.Timber
 import java.time.LocalDateTime
 
@@ -22,7 +22,8 @@ class GeofenceWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val pontoRepository: PontoRepository,
-    private val empregoRepository: EmpregoRepository
+    private val empregoRepository: EmpregoRepository,
+    private val preferenciasRepository: PreferenciasRepository
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -30,8 +31,10 @@ class GeofenceWorker @AssistedInject constructor(
         Timber.d("GeofenceWorker processando transição: $transitionType")
 
         return try {
-            // 1. Busca o emprego ativo principal
-            val empregoAtivo = empregoRepository.observarTodos().firstOrNull()?.find { it.ativo }
+            // 1. Busca o emprego selecionado nas preferências.
+            // Múltiplos empregos podem estar ativos/visíveis, mas apenas um deve ser
+            // usado operacionalmente para registro automático.
+            val empregoAtivo = obterEmpregoSelecionado()
                 ?: return Result.failure()
 
             // 2. Cria o registro de ponto
@@ -58,6 +61,13 @@ class GeofenceWorker @AssistedInject constructor(
             Result.retry()
         }
     }
+
+
+    private suspend fun obterEmpregoSelecionado() =
+        preferenciasRepository.obterEmpregoAtivoId()
+            ?.let { empregoId -> empregoRepository.buscarPorId(empregoId) }
+            ?.takeIf { it.isVisivel }
+            ?: empregoRepository.buscarAtivos().firstOrNull()
 
     companion object {
         const val KEY_TRANSITION_TYPE = "transition_type"

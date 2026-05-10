@@ -12,13 +12,13 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoDiaUseCase
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.firstOrNull
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -38,6 +38,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
     private val empregoRepository: EmpregoRepository,
+    private val preferenciasRepository: PreferenciasRepository,
     private val calcularSaldoDiaUseCase: CalcularSaldoDiaUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
 ) : CoroutineWorker(appContext, params) {
@@ -46,11 +47,10 @@ class WidgetUpdateWorker @AssistedInject constructor(
         Timber.d("WidgetUpdateWorker: iniciando atualização")
 
         return try {
-            // 1. Busca emprego ativo
-            val empregoAtivo = empregoRepository
-                .observarAtivos()
-                .firstOrNull()
-                ?.firstOrNull()
+            // 1. Busca emprego selecionado nas preferências.
+            // Múltiplos empregos podem estar ativos/visíveis; o widget deve refletir
+            // o mesmo emprego operacional usado pela Home.
+            val empregoAtivo = obterEmpregoSelecionado()
 
             if (empregoAtivo == null) {
                 Timber.w("WidgetUpdateWorker: nenhum emprego ativo")
@@ -115,6 +115,13 @@ class WidgetUpdateWorker @AssistedInject constructor(
 
     // -------------------------------------------------------------------------
     // Helpers
+
+    private suspend fun obterEmpregoSelecionado() =
+        preferenciasRepository.obterEmpregoAtivoId()
+            ?.let { empregoId -> empregoRepository.buscarPorId(empregoId) }
+            ?.takeIf { it.isVisivel }
+            ?: empregoRepository.buscarAtivos().firstOrNull()
+
     // -------------------------------------------------------------------------
 
     private suspend fun salvarPlaceholderSemEmprego() {
