@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.repository
 import android.app.Activity
 import br.com.tlmacedo.meuponto.domain.model.assinatura.AssinaturaUsuario
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ProdutoAssinatura
+import br.com.tlmacedo.meuponto.domain.model.assinatura.ResultadoCompraAssinatura
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -21,7 +22,7 @@ interface AssinaturaRepository {
 
     suspend fun carregarProdutos()
 
-    suspend fun comprar(activity: Activity, produto: ProdutoAssinatura): Boolean
+    suspend fun comprar(activity: Activity, produto: ProdutoAssinatura): ResultadoCompraAssinatura
 
     suspend fun restaurarCompras()
 }

@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.assinatura
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.assinatura.EstadoCompraAssinatura
+import br.com.tlmacedo.meuponto.domain.model.assinatura.ResultadoCompraAssinatura
 import br.com.tlmacedo.meuponto.domain.usecase.assinatura.CarregarProdutosAssinaturaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.assinatura.ComprarAssinaturaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.assinatura.ObservarAssinaturaUseCase
@@ -86,14 +87,15 @@ class AssinaturaViewModel @Inject constructor(
 
             runCatching {
                 comprarAssinaturaUseCase(action.activity, action.produto)
-            }.onSuccess { iniciado ->
+            }.onSuccess { resultado ->
                 _uiState.update {
                     it.copy(
-                        estadoCompra = if (iniciado) {
-                            EstadoCompraAssinatura.Idle
-                        } else {
-                            EstadoCompraAssinatura.Erro(
-                                "Não foi possível abrir a compra pela Google Play. Verifique sua conexão e tente novamente."
+                        estadoCompra = when (resultado) {
+                            ResultadoCompraAssinatura.Iniciada -> EstadoCompraAssinatura.Idle
+                            ResultadoCompraAssinatura.Cancelada -> EstadoCompraAssinatura.Idle
+                            else -> EstadoCompraAssinatura.Erro(
+                                resultado.mensagemUsuario
+                                    ?: "Não foi possível iniciar a compra."
                             )
                         }
                     )

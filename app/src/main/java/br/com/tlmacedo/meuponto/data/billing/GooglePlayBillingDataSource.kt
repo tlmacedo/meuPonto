@@ -5,6 +5,7 @@ import android.content.Context
 import br.com.tlmacedo.meuponto.domain.model.assinatura.AssinaturaConstantes
 import br.com.tlmacedo.meuponto.domain.model.assinatura.PeriodoAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ProdutoAssinatura
+import br.com.tlmacedo.meuponto.domain.model.assinatura.ResultadoCompraAssinatura
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -104,10 +105,13 @@ class GooglePlayBillingDataSource @Inject constructor(
         }
     }
 
-    suspend fun comprar(activity: Activity, produto: ProdutoAssinatura): Boolean {
+    suspend fun comprar(
+        activity: Activity,
+        produto: ProdutoAssinatura
+    ): ResultadoCompraAssinatura {
         if (!conectar()) {
             Timber.w("Compra não iniciada: Billing indisponível.")
-            return false
+            return ResultadoCompraAssinatura.BillingIndisponivel
         }
 
         if (productDetailsCache.none { it.productId == produto.productId }) {
@@ -117,7 +121,7 @@ class GooglePlayBillingDataSource @Inject constructor(
         val details = productDetailsCache.firstOrNull { it.productId == produto.productId }
         if (details == null) {
             Timber.w("Compra não iniciada: produto não encontrado no cache: ${produto.productId}")
-            return false
+            return ResultadoCompraAssinatura.ProdutoIndisponivel
         }
 
         val offerToken = produto.tokenOferta
@@ -127,7 +131,7 @@ class GooglePlayBillingDataSource @Inject constructor(
 
         if (offerToken.isNullOrBlank()) {
             Timber.w("Compra não iniciada: produto sem offerToken: ${produto.productId}")
-            return false
+            return ResultadoCompraAssinatura.ProdutoIndisponivel
         }
 
         val productDetailsParams = BillingFlowParams.ProductDetailsParams.newBuilder()
@@ -140,13 +144,7 @@ class GooglePlayBillingDataSource @Inject constructor(
             .build()
 
         val result = billingClient.launchBillingFlow(activity, flowParams)
-        val iniciado = result.responseCode == BillingClient.BillingResponseCode.OK
-
-        if (!iniciado) {
-            Timber.w("Compra não iniciada: ${result.responseCode} - ${result.debugMessage}")
-        }
-
-        return iniciado
+        return result.toResultadoCompraAssinatura()
     }
 
     suspend fun restaurarCompras(): List<Purchase> {
@@ -206,6 +204,54 @@ class GooglePlayBillingDataSource @Inject constructor(
 
             else -> {
                 Timber.w("Erro no fluxo de compra: ${billingResult.debugMessage}")
+            }
+        }
+    }
+
+
+    private fun BillingResult.toResultadoCompraAssinatura(): ResultadoCompraAssinatura {
+        return when (responseCode) {
+            BillingClient.BillingResponseCode.OK -> {
+                ResultadoCompraAssinatura.Iniciada
+            }
+
+            BillingClient.BillingResponseCode.USER_CANCELED -> {
+                Timber.i("Usuário cancelou compra")
+                ResultadoCompraAssinatura.Cancelada
+            }
+
+            BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE -> {
+                Timber.w("Compra não iniciada: serviço indisponível - $debugMessage")
+                ResultadoCompraAssinatura.ServicoIndisponivel
+            }
+
+            BillingClient.BillingResponseCode.BILLING_UNAVAILABLE -> {
+                Timber.w("Compra não iniciada: Billing indisponível - $debugMessage")
+                ResultadoCompraAssinatura.BillingIndisponivel
+            }
+
+            BillingClient.BillingResponseCode.ITEM_UNAVAILABLE -> {
+                Timber.w("Compra não iniciada: item indisponível - $debugMessage")
+                ResultadoCompraAssinatura.ProdutoIndisponivel
+            }
+
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
+                Timber.i("Compra não iniciada: item já comprado")
+                ResultadoCompraAssinatura.ProdutoJaComprado
+            }
+
+            BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
+            BillingClient.BillingResponseCode.SERVICE_TIMEOUT -> {
+                Timber.w("Compra não iniciada: serviço desconectado/timeout - $debugMessage")
+                ResultadoCompraAssinatura.ServicoIndisponivel
+            }
+
+            else -> {
+                Timber.w("Compra não iniciada: $responseCode - $debugMessage")
+                ResultadoCompraAssinatura.Erro(
+                    codigo = responseCode,
+                    detalhe = debugMessage
+                )
             }
         }
     }

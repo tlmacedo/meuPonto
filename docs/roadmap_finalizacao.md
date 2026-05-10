@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 2 com testes dos use cases de assinatura
+> **Última atualização:** 2026-05-10 — Fase 2 com tratamento de erros Billing
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -200,9 +200,9 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
   - *Esperado:* `AssinaturaUsuario` atualizado corretamente após compra, renovação e cancelamento; `onPurchasesUpdated` tratado
   - *Status:* Pendente
 
-- `[ ]` 🔴 **2.2.4** Tratar `BillingResponseCode` de erro: `SERVICE_UNAVAILABLE`, `BILLING_UNAVAILABLE`, `USER_CANCELED`
+- `[~]` 🔴 **2.2.4** Tratar `BillingResponseCode` de erro: `SERVICE_UNAVAILABLE`, `BILLING_UNAVAILABLE`, `USER_CANCELED`
   - *Esperado:* Mensagem amigável ao usuário; nenhum crash; retry automático quando serviço disponível
-  - *Status:* Pendente
+  - *Status:* Parcial — criado `ResultadoCompraAssinatura`; `launchBillingFlow` mapeia `USER_CANCELED`, `SERVICE_UNAVAILABLE`, `BILLING_UNAVAILABLE`, `ITEM_UNAVAILABLE`, `ITEM_ALREADY_OWNED` e erro genérico para mensagens de domínio/UI; pendente validar no teste interno da Play Console
 
 - `[ ]` 🟡 **2.2.5** Tela `AssinaturaScreen` com preços reais e benefícios claros
   - *Esperado:* Preço mensal/anual buscado dinamicamente do `BillingClient`; lista de benefícios Premium visível; botão "Gerenciar assinatura" para usuários já assinantes
@@ -685,6 +685,14 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 2: tratamento de erros Billing
+- Criado `ResultadoCompraAssinatura` no domínio.
+- Fluxo de compra deixou de usar `Boolean` e passou a retornar resultado semântico.
+- Tratados `USER_CANCELED`, `SERVICE_UNAVAILABLE`, `BILLING_UNAVAILABLE`, `ITEM_UNAVAILABLE` e `ITEM_ALREADY_OWNED`.
+- UI passou a exibir mensagens amigáveis para falhas de compra.
+
+---
 
 ### 2026-05-10 — Fase 2: testes dos use cases de assinatura
 - Criados testes unitários para os cinco use cases de assinatura.

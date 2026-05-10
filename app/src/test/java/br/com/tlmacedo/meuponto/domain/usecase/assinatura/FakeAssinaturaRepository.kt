@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.assinatura
 import android.app.Activity
 import br.com.tlmacedo.meuponto.domain.model.assinatura.AssinaturaUsuario
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ProdutoAssinatura
+import br.com.tlmacedo.meuponto.domain.model.assinatura.ResultadoCompraAssinatura
 import br.com.tlmacedo.meuponto.domain.repository.AssinaturaRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +31,7 @@ internal class FakeAssinaturaRepository : AssinaturaRepository {
     var restaurarComprasChamadas = 0
         private set
 
-    var resultadoCompra: Boolean = true
+    var resultadoCompra: ResultadoCompraAssinatura = ResultadoCompraAssinatura.Iniciada
     var ultimaActivityCompra: Activity? = null
         private set
 
@@ -59,7 +60,7 @@ internal class FakeAssinaturaRepository : AssinaturaRepository {
         ordemChamadas += "carregarProdutos"
     }
 
-    override suspend fun comprar(activity: Activity, produto: ProdutoAssinatura): Boolean {
+    override suspend fun comprar(activity: Activity, produto: ProdutoAssinatura): ResultadoCompraAssinatura {
         comprarChamadas++
         ultimaActivityCompra = activity
         ultimoProdutoCompra = produto

@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.model.assinatura.AssinaturaUsuario
 import br.com.tlmacedo.meuponto.domain.model.assinatura.OrigemAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.PlanoAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ProdutoAssinatura
+import br.com.tlmacedo.meuponto.domain.model.assinatura.ResultadoCompraAssinatura
 import br.com.tlmacedo.meuponto.domain.repository.AssinaturaRepository
 import com.android.billingclient.api.Purchase
 import kotlinx.coroutines.CoroutineScope
@@ -54,7 +55,7 @@ class AssinaturaRepositoryImpl @Inject constructor(
         produtos.value = billingDataSource.consultarProdutos()
     }
 
-    override suspend fun comprar(activity: Activity, produto: ProdutoAssinatura): Boolean {
+    override suspend fun comprar(activity: Activity, produto: ProdutoAssinatura): ResultadoCompraAssinatura {
         return billingDataSource.comprar(activity, produto)
     }
 
