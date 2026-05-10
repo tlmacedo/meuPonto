@@ -361,7 +361,7 @@ Casos mínimos:
 - troca de versão de jornada;
 - ciclo de banco de horas;
 - virada de mês e virada de ciclo;
-- múltiplos empregos.
+- múltiplos empregos: parcial avançado — domínio cobre seleção, fallback, troca e registro por emprego selecionado; pendente revisar worker de geofence.
 
 ### 2. Banco de horas
 

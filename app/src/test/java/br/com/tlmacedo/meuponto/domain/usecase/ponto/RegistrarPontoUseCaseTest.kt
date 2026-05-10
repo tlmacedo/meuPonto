@@ -243,6 +243,62 @@ class RegistrarPontoUseCaseTest {
         }
     }
 
+
+    @Test
+    fun `deve registrar ponto no emprego selecionado quando existem multiplos empregos ativos`() = runTest {
+        val empregoSelecionadoId = 2L
+        val dataHora = data.atTime(9, 0)
+
+        coEvery {
+            preferenciasRepository.obterEmpregoAtivoId()
+        } returns empregoSelecionadoId
+
+        coEvery {
+            configuracaoEmpregoRepository.buscarPorEmpregoId(empregoSelecionadoId)
+        } returns ConfiguracaoEmprego(
+            empregoId = empregoSelecionadoId,
+            comentarioHabilitado = true,
+            comentarioObrigatorioHoraExtra = false,
+            limiteHoraExtraSemComentario = 0
+        )
+
+        coEvery {
+            versaoJornadaRepository.buscarPorEmpregoEData(empregoSelecionadoId, data)
+        } returns versao(jornadaMinutos = 480)
+
+        coEvery {
+            pontoRepository.buscarPorEmpregoEData(empregoSelecionadoId, data)
+        } returns emptyList()
+
+        coEvery {
+            calcularHoraConsideradaUseCase(
+                empregoId = empregoSelecionadoId,
+                dataHora = dataHora,
+                indicePonto = any()
+            )
+        } returns LocalTime.of(9, 0)
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                dataHora = dataHora
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+
+        coVerify(exactly = 1) {
+            pontoRepository.inserir(match { ponto ->
+                ponto.empregoId == empregoSelecionadoId &&
+                        ponto.dataHora == dataHora &&
+                        ponto.horaConsiderada == LocalTime.of(9, 0)
+            })
+        }
+
+        coVerify(exactly = 0) {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        }
+    }
+
     private fun configurarComentarioObrigatorio(
         obrigatorio: Boolean,
         limiteMinutos: Int
