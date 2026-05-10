@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-09 — Fase 1 com logs sensíveis de release concluídos
+> **Última atualização:** 2026-05-09 — Fase 1 com auditoria Firebase/secrets concluída
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~60% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~63% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~60%
+**Evolução geral da fase:** [~] ~63%
 
 ---
 
@@ -68,9 +68,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* Chave com restrição de pacote e fingerprint; chave de desenvolvimento separada da de produção
   - *Status:* Pendente — fazer no Google Cloud Console após gerar keystore definitivo
 
-- `[~]` 🔴 **1.1.3** Auditoria de credenciais Firebase
+- `[x]` **1.1.3** Auditoria de credenciais Firebase
   - *Esperado:* `google-services.json` no `.gitignore` (ou usando Firebase App Distribution com secrets no CI); regras de Firestore/Realtime Database revisadas
-  - *Status:* Parcial — `app/google-services.json` removido do versionamento e mantido apenas local; falta revisar regras Firebase/console antes da publicação
+  - *Status:* Concluído — nenhum arquivo sensível está versionado; `app/google-services.json`, `local.properties` e `secrets.properties` permanecem apenas locais; `.gitignore` cobre secrets/keystores; não há regras locais Firestore/Realtime Database/Storage no app atual; checklist operacional criado em `docs/security/firebase_secrets_checklist.md`
 
 - `[x]` **1.1.4** Verificar se `BuildConfig.DEBUG` é a única forma de ativar logs sensíveis
   - *Esperado:* `Timber.plant(DebugTree())` apenas em build debug; nenhum log de dados de usuário em release
@@ -685,6 +685,15 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-09 — Fase 1: conclusão Firebase/secrets
+- Concluído item `1.1.3`.
+- Confirmado que não há `google-services.json`, `local.properties`, `secrets.properties`, keystores ou chaves versionadas.
+- Confirmado que `MAPS_API_KEY` vem de `secrets.properties`.
+- Criado `docs/security/firebase_secrets_checklist.md` com validações de repositório e checklist manual do Firebase/Google Cloud Console.
+- Builds `testDebugUnitTest`, `assembleDebug` e `assembleRelease` seguem obrigatórios como validação.
+
+---
 
 ### 2026-05-09 — Fase 1: conclusão de logs sensíveis em release
 - Concluído item `1.1.4`.
