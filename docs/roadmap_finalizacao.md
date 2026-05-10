@@ -115,7 +115,6 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 - `[x]` **1.3.3** Validar cálculo de hora considerada com tolerâncias (entrada, saída, intervalo)
   - *Esperado:* Jornada máxima (ex: 10h) aplicada corretamente; bateria de testes cobrindo casos: tolerância zero, 5min, 10min; batida fora da tolerância
   - *Status:* Concluído — bateria unitária cobre hora considerada/tolerâncias em `RecalcularHoraConsideradaPontosDiaUseCaseTest` e jornada máxima diária em `ValidarJornadaDiariaUseCaseTest`, incluindo limite exato, excedente, jornada customizada, dados insuficientes e múltiplos turnos
-  - *Status:* Pendente
 
 - `[ ]` 🟡 **1.3.4** Validar cálculo de banco de horas em meses com feriados e ausências sobrepostas
   - *Esperado:* Saldo diário correto em dias com feriado + férias + ajuste manual; nenhuma duplicação de desconto
