@@ -34,10 +34,18 @@ class FechamentoPeriodoRepositoryImpl @Inject constructor(
     // PONTE COM O DAO
     // ========================================================================
 
-    override suspend fun daoInserir(domain: FechamentoPeriodo): Long = fechamentoDao.insert(domain.toEntity())
-    override suspend fun daoBuscarPorId(id: Long): FechamentoPeriodo? = fechamentoDao.getById(id)?.toDomain()
-    override suspend fun daoAtualizar(domain: FechamentoPeriodo) = fechamentoDao.update(domain.toEntity())
-    override suspend fun daoExcluir(domain: FechamentoPeriodo) = fechamentoDao.delete(domain.toEntity())
+    override suspend fun daoInserir(domain: FechamentoPeriodo): Long =
+        fechamentoDao.insert(domain.toEntity())
+
+    override suspend fun daoBuscarPorId(id: Long): FechamentoPeriodo? =
+        fechamentoDao.getById(id)?.toDomain()
+
+    override suspend fun daoAtualizar(domain: FechamentoPeriodo) =
+        fechamentoDao.update(domain.toEntity())
+
+    override suspend fun daoExcluir(domain: FechamentoPeriodo) =
+        fechamentoDao.delete(domain.toEntity())
+
     override fun getEntityId(domain: FechamentoPeriodo): Long = domain.id
 
     override fun FechamentoPeriodo.toAuditMap(): Map<String, Any?> = mapOf(
@@ -56,21 +64,31 @@ class FechamentoPeriodoRepositoryImpl @Inject constructor(
     // ========================================================================
 
     override fun motivoInserir(domain: FechamentoPeriodo): String =
-        "Fechamento ${domain.tipo.name} criado: ${domain.dataInicioPeriodo.format(dateFormatterSimples)} a ${domain.dataFimPeriodo.format(dateFormatterSimples)}"
+        "Fechamento ${domain.tipo.name} criado: ${
+            domain.dataInicioPeriodo.format(
+                dateFormatterSimples
+            )
+        } a ${domain.dataFimPeriodo.format(dateFormatterSimples)}"
 
     override fun motivoAtualizar(domain: FechamentoPeriodo): String =
         "Fechamento ${domain.tipo.name} atualizado"
 
     override fun motivoExcluir(domain: FechamentoPeriodo): String =
-        "Fechamento ${domain.tipo.name} excluído: ${domain.dataInicioPeriodo.format(dateFormatterSimples)} a ${domain.dataFimPeriodo.format(dateFormatterSimples)}"
+        "Fechamento ${domain.tipo.name} excluído: ${
+            domain.dataInicioPeriodo.format(
+                dateFormatterSimples
+            )
+        } a ${domain.dataFimPeriodo.format(dateFormatterSimples)}"
 
     // ========================================================================
     // CRUD
     // ========================================================================
 
-    override suspend fun inserir(fechamento: FechamentoPeriodo): Long = inserirComAuditoria(fechamento)
+    override suspend fun inserir(fechamento: FechamentoPeriodo): Long =
+        inserirComAuditoria(fechamento)
 
-    override suspend fun atualizar(fechamento: FechamentoPeriodo) = atualizarComAuditoria(fechamento)
+    override suspend fun atualizar(fechamento: FechamentoPeriodo) =
+        atualizarComAuditoria(fechamento)
 
     override suspend fun excluir(fechamento: FechamentoPeriodo) = excluirComAuditoria(fechamento)
 
@@ -96,7 +114,8 @@ class FechamentoPeriodoRepositoryImpl @Inject constructor(
         fechamentoDao.getFechamentosBancoHoras(empregoId).map { it.toDomain() }
 
     override fun observarFechamentosBancoHoras(empregoId: Long): Flow<List<FechamentoPeriodo>> =
-        fechamentoDao.observeFechamentosBancoHoras(empregoId).map { list -> list.map { it.toDomain() } }
+        fechamentoDao.observeFechamentosBancoHoras(empregoId)
+            .map { list -> list.map { it.toDomain() } }
 
     override suspend fun buscarPorData(empregoId: Long, data: LocalDate): FechamentoPeriodo? =
         fechamentoDao.buscarPorData(empregoId, data)?.toDomain()

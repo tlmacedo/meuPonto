@@ -16,7 +16,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,12 +41,9 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -73,14 +69,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -89,31 +82,29 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
-import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
-import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.AusenciaBanner
 import br.com.tlmacedo.meuponto.presentation.components.CicloBanner
-import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.EdicaoModal
 import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
 import br.com.tlmacedo.meuponto.presentation.components.FeriadoBanner
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.IntervaloCard
 import br.com.tlmacedo.meuponto.presentation.components.LocalizacaoModal
-import br.com.tlmacedo.meuponto.presentation.components.PrevisaoIntervaloCard
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.PrevisaoIntervaloCard
 import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
+import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedBackground
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
-import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -218,7 +209,10 @@ fun HomeScreen(
                 is HomeUiEvent.NavegarParaHistoricoCiclos -> onNavigateToHistoricoCiclos()
                 is HomeUiEvent.NavegarParaEditarJornada -> onNavigateToEditarJornada(event.empregoId)
                 is HomeUiEvent.NavegarParaEditorImagemPonto -> onNavigateToFotoVisualizacao(event.pontoId)
-                is HomeUiEvent.NavegarParaEditorImagemAusencia -> onNavigateToEditorImagemAusencia(event.ausenciaId)
+                is HomeUiEvent.NavegarParaEditorImagemAusencia -> onNavigateToEditorImagemAusencia(
+                    event.ausenciaId
+                )
+
                 is HomeUiEvent.SolicitarPermissaoLocalizacao -> {
                     context.findActivity()?.let { activity ->
                         ActivityCompat.requestPermissions(

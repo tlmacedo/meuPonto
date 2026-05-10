@@ -58,13 +58,21 @@ class PontoRepositoryImpl @Inject constructor(
     // ========================================================================
 
     override fun motivoInserir(domain: Ponto): String =
-        "Ponto registrado em ${domain.data.format(dateFormatterSimples)} às ${domain.hora.format(horaFormatter)}"
+        "Ponto registrado em ${domain.data.format(dateFormatterSimples)} às ${
+            domain.hora.format(
+                horaFormatter
+            )
+        }"
 
     override fun motivoAtualizar(domain: Ponto): String =
         "Ponto atualizado em ${domain.data.format(dateFormatterSimples)}"
 
     override fun motivoExcluir(domain: Ponto): String =
-        "Ponto excluído permanentemente: ${domain.data.format(dateFormatterSimples)} às ${domain.hora.format(horaFormatter)}"
+        "Ponto excluído permanentemente: ${domain.data.format(dateFormatterSimples)} às ${
+            domain.hora.format(
+                horaFormatter
+            )
+        }"
 
     // ========================================================================
     // CRUD
@@ -122,14 +130,16 @@ class PontoRepositoryImpl @Inject constructor(
         pontoDao.buscarPorEmpregoEData(empregoId, data).map { it.toDomain() }
 
     override fun observarPorEmpregoEData(empregoId: Long, data: LocalDate): Flow<List<Ponto>> =
-        pontoDao.observarPorEmpregoEData(empregoId, data).map { entities -> entities.map { it.toDomain() } }
+        pontoDao.observarPorEmpregoEData(empregoId, data)
+            .map { entities -> entities.map { it.toDomain() } }
 
     // ========================================================================
     // CONSULTAS POR PERÍODO
     // ========================================================================
 
     override fun listarPorPeriodo(dataInicio: LocalDate, dataFim: LocalDate): Flow<List<Ponto>> =
-        pontoDao.listarPorPeriodo(dataInicio, dataFim).map { entities -> entities.map { it.toDomain() } }
+        pontoDao.listarPorPeriodo(dataInicio, dataFim)
+            .map { entities -> entities.map { it.toDomain() } }
 
     override fun listarPorEmpregoEPeriodo(
         empregoId: Long,
@@ -197,7 +207,11 @@ class PontoRepositoryImpl @Inject constructor(
             entidade = ENTIDADE,
             entidadeId = pontoId,
             motivo = ponto?.let {
-                "Ponto movido para lixeira: ${it.data.format(dateFormatterSimples)} às ${it.hora.format(horaFormatter)}"
+                "Ponto movido para lixeira: ${it.data.format(dateFormatterSimples)} às ${
+                    it.hora.format(
+                        horaFormatter
+                    )
+                }"
             } ?: "Ponto movido para lixeira",
             dadosAnteriores = ponto?.let { auditService.toJson(it.toAuditMap()) }
         )
@@ -210,7 +224,11 @@ class PontoRepositoryImpl @Inject constructor(
             entidade = ENTIDADE,
             entidadeId = pontoId,
             motivo = ponto?.let {
-                "Ponto excluído permanentemente: ${it.data.format(dateFormatterSimples)} às ${it.hora.format(horaFormatter)}"
+                "Ponto excluído permanentemente: ${it.data.format(dateFormatterSimples)} às ${
+                    it.hora.format(
+                        horaFormatter
+                    )
+                }"
             } ?: "Ponto excluído permanentemente"
         )
 
@@ -227,7 +245,11 @@ class PontoRepositoryImpl @Inject constructor(
             entidade = ENTIDADE,
             entidadeId = pontoId,
             motivo = ponto?.let {
-                "Ponto restaurado: ${it.data.format(dateFormatterSimples)} às ${it.hora.format(horaFormatter)}"
+                "Ponto restaurado: ${it.data.format(dateFormatterSimples)} às ${
+                    it.hora.format(
+                        horaFormatter
+                    )
+                }"
             } ?: "Ponto restaurado da lixeira"
         )
     }
@@ -242,7 +264,11 @@ class PontoRepositoryImpl @Inject constructor(
             auditService.logPermanentDelete(
                 entidade = ENTIDADE,
                 entidadeId = 0L,
-                motivo = "Exclusão em massa de $count pontos anteriores a ${data.format(dateFormatterSimples)}"
+                motivo = "Exclusão em massa de $count pontos anteriores a ${
+                    data.format(
+                        dateFormatterSimples
+                    )
+                }"
             )
         }
         return count

@@ -34,7 +34,7 @@ class TestarIntegridadeBackupUseCase @Inject constructor(
                 null,
                 SQLiteDatabase.OPEN_READONLY
             )
-            
+
             val cursor = db.rawQuery("PRAGMA integrity_check(1)", null)
             val result = if (cursor.moveToFirst()) {
                 val status = cursor.getString(0)

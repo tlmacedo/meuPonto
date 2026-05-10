@@ -302,7 +302,8 @@ class CalcularBancoHorasUseCase @Inject constructor(
         // evitando N queries por dia no loop (era ~4 queries/dia, agora são 0).
         val pontosPorData = pontos.groupBy { it.data }
         val emprego = empregoRepository.buscarPorId(empregoId)
-        val configuracaoEmprego = emprego?.let { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) }
+        val configuracaoEmprego =
+            emprego?.let { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) }
         val versoesJornada = versaoJornadaRepository.buscarPorEmprego(empregoId)
             .sortedByDescending { it.dataInicio }
         val horariosPorVersaoId = versoesJornada.associate { versao ->
@@ -343,9 +344,12 @@ class CalcularBancoHorasUseCase @Inject constructor(
                 val versao = versoesJornada.firstOrNull { it.dataInicio <= dataAtual }
                 if (versao != null) {
                     val diaSemana = DiaSemana.fromJavaDayOfWeek(dataAtual.dayOfWeek)
-                    val horarioDia = horariosPorVersaoId[versao.id]?.find { it.diaSemana == diaSemana }
-                    val cargaHorarioDia = if (horarioDia?.ativo == true) horarioDia.cargaHorariaMinutos else 0
-                    val jornadaDoDia = if (cargaHorarioDia > 0) cargaHorarioDia + versao.acrescimoMinutosDiasPontes else 0
+                    val horarioDia =
+                        horariosPorVersaoId[versao.id]?.find { it.diaSemana == diaSemana }
+                    val cargaHorarioDia =
+                        if (horarioDia?.ativo == true) horarioDia.cargaHorariaMinutos else 0
+                    val jornadaDoDia =
+                        if (cargaHorarioDia > 0) cargaHorarioDia + versao.acrescimoMinutosDiasPontes else 0
                     ContextoJornadaDia(
                         empregoId = empregoId,
                         data = dataAtual,
@@ -390,10 +394,10 @@ class CalcularBancoHorasUseCase @Inject constructor(
             // Importante:
             // tempoAbonadoMinutos é computável para saldo/banco, mas não é hora trabalhada real.
             val deveContabilizarSaldo = resumoCompleto.resumoDia.temRegistro
-                || resumoCompleto.isFaltaInjustificada
-                || resumoCompleto.resumoDia.isDiminuirBanco
-                || resumoCompleto.temDeclaracao
-                || resumoCompleto.tempoAbonadoMinutos > 0
+                    || resumoCompleto.isFaltaInjustificada
+                    || resumoCompleto.resumoDia.isDiminuirBanco
+                    || resumoCompleto.temDeclaracao
+                    || resumoCompleto.tempoAbonadoMinutos > 0
 
             if (deveContabilizarSaldo) {
                 if (resumoCompleto.jornadaCompleta) diasTrabalhados++

@@ -109,19 +109,19 @@ data class Feriado(
             // sem UF configurada seja tratado como nacional por acidente.
             TipoFeriado.ESTADUAL ->
                 !uf.isNullOrBlank() &&
-                    !ufEmprego.isNullOrBlank() &&
-                    uf.equals(ufEmprego, ignoreCase = true)
+                        !ufEmprego.isNullOrBlank() &&
+                        uf.equals(ufEmprego, ignoreCase = true)
 
             // Feriado municipal exige UF + município compatíveis.
             // Validar somente município é perigoso, pois cidades homônimas podem
             // existir em UFs diferentes.
             TipoFeriado.MUNICIPAL ->
                 !uf.isNullOrBlank() &&
-                    !municipio.isNullOrBlank() &&
-                    !ufEmprego.isNullOrBlank() &&
-                    !municipioEmprego.isNullOrBlank() &&
-                    uf.equals(ufEmprego, ignoreCase = true) &&
-                    municipio.equals(municipioEmprego, ignoreCase = true)
+                        !municipio.isNullOrBlank() &&
+                        !ufEmprego.isNullOrBlank() &&
+                        !municipioEmprego.isNullOrBlank() &&
+                        uf.equals(ufEmprego, ignoreCase = true) &&
+                        municipio.equals(municipioEmprego, ignoreCase = true)
 
             TipoFeriado.PONTE -> {
                 // Ponte pode ser global ou específico

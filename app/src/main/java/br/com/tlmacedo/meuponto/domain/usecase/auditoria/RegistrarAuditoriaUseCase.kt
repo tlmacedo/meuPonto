@@ -15,7 +15,7 @@ class RegistrarAuditoriaUseCase @Inject constructor() {
     operator fun invoke(evento: AuditoriaEvento) {
         Timber.i(
             "AUDITORIA tipo=${evento.tipo} entidade=${evento.entidade} " +
-                "id=${evento.entidadeId} descricao=${evento.descricao}"
+                    "id=${evento.entidadeId} descricao=${evento.descricao}"
         )
     }
 }

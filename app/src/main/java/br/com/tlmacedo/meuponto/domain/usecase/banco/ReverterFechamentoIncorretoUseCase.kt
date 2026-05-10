@@ -4,10 +4,10 @@ package br.com.tlmacedo.meuponto.domain.usecase.banco
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
-import timber.log.Timber
 
 /**
  * UseCase para reverter fechamentos de ciclo incorretos.

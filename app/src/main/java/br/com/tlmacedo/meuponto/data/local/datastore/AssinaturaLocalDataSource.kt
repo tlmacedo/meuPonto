@@ -7,10 +7,10 @@ import androidx.datastore.preferences.preferencesDataStore
 import br.com.tlmacedo.meuponto.domain.model.assinatura.AssinaturaUsuario
 import br.com.tlmacedo.meuponto.domain.model.assinatura.OrigemAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.PlanoAssinatura
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
-import dagger.hilt.android.qualifiers.ApplicationContext
 
 private val Context.assinaturaDataStore by preferencesDataStore("assinatura_prefs")
 

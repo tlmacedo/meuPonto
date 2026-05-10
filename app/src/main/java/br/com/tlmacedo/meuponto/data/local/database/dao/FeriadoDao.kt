@@ -20,9 +20,9 @@ import java.time.LocalDate
  */
 @Dao
 // Observação Fase 1.5:
- // Filtro geográfico UF/município é aplicado em Feriado.aplicavelPara(),
- // porque a API pública atual do repository não recebe localidade.
- // Otimização futura: criar query contextual com ufEmprego/municipioEmprego.
+// Filtro geográfico UF/município é aplicado em Feriado.aplicavelPara(),
+// porque a API pública atual do repository não recebe localidade.
+// Otimização futura: criar query contextual com ufEmprego/municipioEmprego.
 interface FeriadoDao {
 
     // ========================================================================

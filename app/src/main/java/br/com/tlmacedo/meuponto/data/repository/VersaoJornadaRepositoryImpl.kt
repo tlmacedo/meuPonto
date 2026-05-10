@@ -38,10 +38,18 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
     // PONTE COM O DAO
     // ========================================================================
 
-    override suspend fun daoInserir(domain: VersaoJornada): Long = versaoJornadaDao.inserir(domain.toEntity())
-    override suspend fun daoBuscarPorId(id: Long): VersaoJornada? = versaoJornadaDao.buscarPorId(id)?.toDomain()
-    override suspend fun daoAtualizar(domain: VersaoJornada) = versaoJornadaDao.atualizar(domain.toEntity())
-    override suspend fun daoExcluir(domain: VersaoJornada) = versaoJornadaDao.excluir(domain.toEntity())
+    override suspend fun daoInserir(domain: VersaoJornada): Long =
+        versaoJornadaDao.inserir(domain.toEntity())
+
+    override suspend fun daoBuscarPorId(id: Long): VersaoJornada? =
+        versaoJornadaDao.buscarPorId(id)?.toDomain()
+
+    override suspend fun daoAtualizar(domain: VersaoJornada) =
+        versaoJornadaDao.atualizar(domain.toEntity())
+
+    override suspend fun daoExcluir(domain: VersaoJornada) =
+        versaoJornadaDao.excluir(domain.toEntity())
+
     override fun getEntityId(domain: VersaoJornada): Long = domain.id
 
     override fun VersaoJornada.toAuditMap(): Map<String, Any?> = mapOf(
@@ -79,7 +87,11 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
     // ========================================================================
 
     override fun motivoInserir(domain: VersaoJornada): String =
-        "Versão de jornada v${domain.numeroVersao} criada (início: ${domain.dataInicio.format(dateFormatterSimples)})"
+        "Versão de jornada v${domain.numeroVersao} criada (início: ${
+            domain.dataInicio.format(
+                dateFormatterSimples
+            )
+        })"
 
     override fun motivoAtualizar(domain: VersaoJornada): String =
         "Versão de jornada v${domain.numeroVersao} atualizada"
@@ -167,7 +179,11 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
                 auditService.logUpdate(
                     entidade = ENTIDADE,
                     entidadeId = it.id,
-                    motivo = "Versão v${it.numeroVersao} ajustada para encerrar em ${dataFimAnterior.format(dateFormatterSimples)}",
+                    motivo = "Versão v${it.numeroVersao} ajustada para encerrar em ${
+                        dataFimAnterior.format(
+                            dateFormatterSimples
+                        )
+                    }",
                     valorAntigo = "dataFim=${it.dataFim?.format(dateFormatterSimples) ?: "null"}",
                     valorNovo = "dataFim=${dataFimAnterior.format(dateFormatterSimples)}",
                     serializer = { s -> s }
@@ -194,7 +210,8 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
             vigente = isVigente,
 
             jornadaMaximaDiariaMinutos = anterior?.jornadaMaximaDiariaMinutos ?: 600,
-            intervaloMinimoInterjornadaMinutos = anterior?.intervaloMinimoInterjornadaMinutos ?: 660,
+            intervaloMinimoInterjornadaMinutos = anterior?.intervaloMinimoInterjornadaMinutos
+                ?: 660,
             toleranciaIntervaloMaisMinutos = anterior?.toleranciaIntervaloMaisMinutos ?: 0,
             turnoMaximoMinutos = anterior?.turnoMaximoMinutos ?: 360,
 
@@ -230,7 +247,11 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
         auditService.logCreate(
             entidade = ENTIDADE,
             entidadeId = novaVersaoId,
-            motivo = "Nova versão v$proximoNumero criada (início: ${dataInicio.format(dateFormatterSimples)})$copiadaDe",
+            motivo = "Nova versão v$proximoNumero criada (início: ${
+                dataInicio.format(
+                    dateFormatterSimples
+                )
+            })$copiadaDe",
             novoValor = novaVersao.copy(id = novaVersaoId),
             serializer = { auditService.toJson(it.toAuditMap()) }
         )
@@ -238,12 +259,23 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
         if (copiarDaVersaoAnterior && versaoAnterior != null) {
             horarioDiaSemanaDao.buscarPorVersaoJornada(versaoAnterior.id).forEach { horarioEntity ->
                 horarioDiaSemanaDao.inserir(
-                    horarioEntity.copy(id = 0, versaoJornadaId = novaVersaoId, criadoEm = agora, atualizadoEm = agora)
+                    horarioEntity.copy(
+                        id = 0,
+                        versaoJornadaId = novaVersaoId,
+                        criadoEm = agora,
+                        atualizadoEm = agora
+                    )
                 )
             }
         } else {
             DiaSemana.entries.forEach { diaSemana ->
-                horarioDiaSemanaDao.inserir(HorarioDiaSemana.criarPadrao(empregoId, diaSemana, novaVersaoId).toEntity())
+                horarioDiaSemanaDao.inserir(
+                    HorarioDiaSemana.criarPadrao(
+                        empregoId,
+                        diaSemana,
+                        novaVersaoId
+                    ).toEntity()
+                )
             }
         }
 

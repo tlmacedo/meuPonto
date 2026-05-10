@@ -36,7 +36,9 @@ class AusenciaRepositoryImpl @Inject constructor(
     // ========================================================================
 
     override suspend fun daoInserir(domain: Ausencia): Long = ausenciaDao.inserir(domain.toEntity())
-    override suspend fun daoBuscarPorId(id: Long): Ausencia? = ausenciaDao.buscarPorId(id)?.toDomain()
+    override suspend fun daoBuscarPorId(id: Long): Ausencia? =
+        ausenciaDao.buscarPorId(id)?.toDomain()
+
     override suspend fun daoAtualizar(domain: Ausencia) = ausenciaDao.atualizar(domain.toEntity())
     override suspend fun daoExcluir(domain: Ausencia) = ausenciaDao.excluir(domain.toEntity())
     override fun getEntityId(domain: Ausencia): Long = domain.id
@@ -57,13 +59,21 @@ class AusenciaRepositoryImpl @Inject constructor(
     // ========================================================================
 
     override fun motivoInserir(domain: Ausencia): String =
-        "Ausência criada: ${domain.tipo.descricao} de ${domain.dataInicio.format(dateFormatterSimples)} a ${domain.dataFim.format(dateFormatterSimples)}"
+        "Ausência criada: ${domain.tipo.descricao} de ${
+            domain.dataInicio.format(
+                dateFormatterSimples
+            )
+        } a ${domain.dataFim.format(dateFormatterSimples)}"
 
     override fun motivoAtualizar(domain: Ausencia): String =
         "Ausência atualizada: ${domain.tipo.descricao}"
 
     override fun motivoExcluir(domain: Ausencia): String =
-        "Ausência excluída: ${domain.tipo.descricao} de ${domain.dataInicio.format(dateFormatterSimples)} a ${domain.dataFim.format(dateFormatterSimples)}"
+        "Ausência excluída: ${domain.tipo.descricao} de ${
+            domain.dataInicio.format(
+                dateFormatterSimples
+            )
+        } a ${domain.dataFim.format(dateFormatterSimples)}"
 
     // ========================================================================
     // CRUD
@@ -89,7 +99,8 @@ class AusenciaRepositoryImpl @Inject constructor(
 
     override suspend fun excluir(ausencia: Ausencia) = excluirComAuditoria(ausencia)
 
-    override suspend fun excluirPorId(id: Long) = excluirPorIdComAuditoria(id) { ausenciaDao.excluirPorId(it) }
+    override suspend fun excluirPorId(id: Long) =
+        excluirPorIdComAuditoria(id) { ausenciaDao.excluirPorId(it) }
 
     // ========================================================================
     // CONSULTAS POR ID
@@ -255,7 +266,11 @@ class AusenciaRepositoryImpl @Inject constructor(
     // COMPROVANTE DE IMAGEM
     // ========================================================================
 
-    override suspend fun atualizarImagemUri(ausenciaId: Long, imagemUri: String?, fotoOrigem: FotoOrigem) {
+    override suspend fun atualizarImagemUri(
+        ausenciaId: Long,
+        imagemUri: String?,
+        fotoOrigem: FotoOrigem
+    ) {
         ausenciaDao.atualizarImagemUri(ausenciaId, imagemUri, java.time.LocalDateTime.now())
         auditService.logUpdate(
             entidade = ENTIDADE,

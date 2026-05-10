@@ -3,7 +3,6 @@ package br.com.tlmacedo.meuponto.domain.extensions
 
 import br.com.tlmacedo.meuponto.domain.model.TipoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
-import br.com.tlmacedo.meuponto.domain.model.dia.ClassificacaoDia
 
 // ============================================================================
 // CLASSIFICAÇÃO MACRO

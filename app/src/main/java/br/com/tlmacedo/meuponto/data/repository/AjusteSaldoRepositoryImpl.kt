@@ -32,9 +32,15 @@ class AjusteSaldoRepositoryImpl @Inject constructor(
     // PONTE COM O DAO
     // ========================================================================
 
-    override suspend fun daoInserir(domain: AjusteSaldo): Long = ajusteSaldoDao.inserir(domain.toEntity())
-    override suspend fun daoBuscarPorId(id: Long): AjusteSaldo? = ajusteSaldoDao.buscarPorId(id)?.toDomain()
-    override suspend fun daoAtualizar(domain: AjusteSaldo) = ajusteSaldoDao.atualizar(domain.toEntity())
+    override suspend fun daoInserir(domain: AjusteSaldo): Long =
+        ajusteSaldoDao.inserir(domain.toEntity())
+
+    override suspend fun daoBuscarPorId(id: Long): AjusteSaldo? =
+        ajusteSaldoDao.buscarPorId(id)?.toDomain()
+
+    override suspend fun daoAtualizar(domain: AjusteSaldo) =
+        ajusteSaldoDao.atualizar(domain.toEntity())
+
     override suspend fun daoExcluir(domain: AjusteSaldo) = ajusteSaldoDao.excluir(domain.toEntity())
     override fun getEntityId(domain: AjusteSaldo): Long = domain.id
 
@@ -120,7 +126,8 @@ class AjusteSaldoRepositoryImpl @Inject constructor(
     // ========================================================================
 
     override fun observarPorEmprego(empregoId: Long): Flow<List<AjusteSaldo>> =
-        ajusteSaldoDao.listarPorEmprego(empregoId).map { entities -> entities.map { it.toDomain() } }
+        ajusteSaldoDao.listarPorEmprego(empregoId)
+            .map { entities -> entities.map { it.toDomain() } }
 
     override fun observarPorPeriodo(
         empregoId: Long,

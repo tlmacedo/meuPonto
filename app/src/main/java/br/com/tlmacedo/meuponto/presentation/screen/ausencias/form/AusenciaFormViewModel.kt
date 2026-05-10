@@ -7,10 +7,10 @@ import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.AtualizarAusenciaUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.CriarAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.ResultadoAtualizarAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.ResultadoCriarAusencia
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiEvent
@@ -174,7 +174,7 @@ class AusenciaFormViewModel @Inject constructor(
 
             if (ausencia != null) {
                 _uiState.update {
-                    AusenciaFormUiState.Companion.fromAusencia(ausencia).copy(
+                    AusenciaFormUiState.fromAusencia(ausencia).copy(
                         isLoading = false,
                         dataInicioTrabalho = dataInicioTrabalho,
                         ciclosDisponiveisPA = ciclos

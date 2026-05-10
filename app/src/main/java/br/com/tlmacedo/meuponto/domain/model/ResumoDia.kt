@@ -232,6 +232,7 @@ data class ResumoDia(
                     if (jornadaConsideradaMinutos == 0) "Folga semanal"
                     else "Nenhum ponto registrado"
                 }
+
                 isNormal -> "Jornada registrada"
                 isFolga -> "Folga semanal"
                 isFerias -> "Período de férias"

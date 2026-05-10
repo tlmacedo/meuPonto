@@ -71,7 +71,10 @@ class GerarRelatorioMensalUseCase @Inject constructor(
         val resumoPeriodo = gerarResumoPeriodoUseCase(empregoId, dataInicio, dataFim)
 
         val saldoInicial = try {
-            calcularBancoHorasUseCase.calcular(empregoId, dataInicio.minusDays(1)).saldoTotal.toMinutes().toInt()
+            calcularBancoHorasUseCase.calcular(
+                empregoId,
+                dataInicio.minusDays(1)
+            ).saldoTotal.toMinutes().toInt()
         } catch (e: Exception) {
             0
         }

@@ -73,11 +73,7 @@ fun AusenciaCard(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
-    val cardAlpha = if (ausencia.ativo) 1f else 0.6f
-    val backgroundColor by animateColorAsState(
-        targetValue = ausencia.tipo.cor.copy(alpha = 0.15f),
-        label = "cardBackground"
-    )
+    if (ausencia.ativo) 1f else 0.6f
 
     ThemedCard(
         modifier = modifier

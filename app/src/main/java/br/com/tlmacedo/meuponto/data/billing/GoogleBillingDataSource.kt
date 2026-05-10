@@ -1,9 +1,12 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/billing/GoogleBillingDataSource.kt
 package br.com.tlmacedo.meuponto.data.billing
 
-import android.app.Activity
-import com.android.billingclient.api.*
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClientStateListener
+import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
+import com.android.billingclient.api.QueryPurchasesParams
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

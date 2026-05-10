@@ -26,7 +26,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +40,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 
 /**
  * Tela "Sobre" do aplicativo.
@@ -54,7 +54,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 @Composable
 fun SobreScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToAssinatura: () -> Unit,    modifier: Modifier = Modifier,
+    onNavigateToAssinatura: () -> Unit, modifier: Modifier = Modifier,
     viewModel: SobreViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current

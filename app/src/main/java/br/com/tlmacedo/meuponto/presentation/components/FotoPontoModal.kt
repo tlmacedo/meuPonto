@@ -1,5 +1,4 @@
 // app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/FotoPontoModal.kt
-
 package br.com.tlmacedo.meuponto.presentation.components
 
 import android.graphics.Bitmap
@@ -87,6 +86,7 @@ import coil.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
 import java.time.format.DateTimeFormatter
@@ -662,16 +662,17 @@ fun FotoPontoModal(
 
                                             // 3. Persistir Desenhos
                                             if (drawPaths.isNotEmpty()) {
-                                                val canvasBitmap = android.graphics.Canvas(workingBitmap)
-                                                val paintDraw = android.graphics.Paint().apply {
+                                                android.graphics.Canvas(workingBitmap)
+                                                android.graphics.Paint().apply {
                                                     color = android.graphics.Color.RED
                                                     style = android.graphics.Paint.Style.STROKE
-                                                    strokeWidth = 10f // Ajustar conforme densidade ou tamanho bitmap
+                                                    strokeWidth =
+                                                        10f // Ajustar conforme densidade ou tamanho bitmap
                                                     strokeCap = android.graphics.Paint.Cap.ROUND
                                                     strokeJoin = android.graphics.Paint.Join.ROUND
                                                     isAntiAlias = true
                                                 }
-                                                
+
                                                 // Nota: As coordenadas dos drawPaths estão em escala da tela (Px).
                                                 // Precisamos mapear para as coordenadas do bitmap original/editado.
                                                 // Como o AsyncImage usa ContentScale.Fit, o mapeamento é complexo sem
@@ -704,7 +705,10 @@ fun FotoPontoModal(
                                         onSalvarFoto(ponto.id, resultPath)
                                         onDismiss()
                                     } catch (e: Exception) {
-                                        e.printStackTrace()
+                                        Timber.e(
+                                            e,
+                                            "Erro ao processar ação no modal de foto do ponto"
+                                        )
                                     } finally {
                                         isSaving = false
                                     }

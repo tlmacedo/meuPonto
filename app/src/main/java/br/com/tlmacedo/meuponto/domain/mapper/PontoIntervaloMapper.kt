@@ -57,8 +57,9 @@ fun List<Ponto>.toIntervalosPonto(
         saidaIntervaloIdeal = saidaIntervaloIdeal
     )
 
-    val indiceTurnoComToleranciaArmazenada = turnosBase.indexOfFirst { it.entrada.temAjusteTolerancia }
-        .takeIf { it >= 0 }
+    val indiceTurnoComToleranciaArmazenada =
+        turnosBase.indexOfFirst { it.entrada.temAjusteTolerancia }
+            .takeIf { it >= 0 }
     val indiceTurnoComToleranciaDerivada = if (indiceTurnoComToleranciaArmazenada == null) {
         selecionarTurnoQueRecebeTolerancia(pausas)
     } else {
@@ -90,6 +91,7 @@ fun List<Ponto>.toIntervalosPonto(
                     intervaloMinimoMinutos
                 }
             }
+
             toleranciaAplicadaNesteTurno -> intervaloMinimoMinutos
             else -> pausaAntes.minutosReais
         }
@@ -98,6 +100,7 @@ fun List<Ponto>.toIntervalosPonto(
             toleranciaJaArmazenada -> entrada.dataHoraEfetiva
             toleranciaAplicadaNesteTurno && pausaAntes != null ->
                 pausaAntes.saidaAnteriorDataHora.plusMinutes(intervaloMinimoMinutos.toLong())
+
             else -> null
         }
 

@@ -1,8 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
-import androidx.compose.material3.Surface
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
@@ -36,6 +34,7 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
@@ -74,7 +74,7 @@ fun IntervaloCard(
     onVerLocalizacao: (Ponto) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val formatadorHora = DateTimeFormatter.ofPattern("HH:mm")
+    DateTimeFormatter.ofPattern("HH:mm")
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (intervalo.temPausaAntes) {

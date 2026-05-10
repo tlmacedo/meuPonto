@@ -50,8 +50,6 @@ import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumBlue
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumGreen
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumOrange
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumPurple
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumRed
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -76,13 +74,15 @@ fun ResumoCard(
 ) {
     val theme = LocalAppThemeController.current
 
-    val minutosTrabalhados = horasTrabalhadasCalculadasMinutos ?: resumoDia.horasTrabalhadasComAndamentoMinutos
+    val minutosTrabalhados =
+        horasTrabalhadasCalculadasMinutos ?: resumoDia.horasTrabalhadasComAndamentoMinutos
     val saldoDiaMinutos = saldoDiaCalculadoMinutos ?: resumoDia.saldoDiaComAndamentoMinutos
     val bancoTotalMinutos = bancoHorasCalculadoMinutos
         ?: (bancoHoras.saldoTotalMinutos + saldoDiaMinutos - resumoDia.saldoDiaMinutos)
 
     val temAbono = tempoAbonadoMinutos > 0
-    val minutosComputados = if (temAbono) minutosTrabalhados + tempoAbonadoMinutos else minutosTrabalhados
+    val minutosComputados =
+        if (temAbono) minutosTrabalhados + tempoAbonadoMinutos else minutosTrabalhados
 
     val jornadaMinutos = resumoDia.cargaHorariaEfetivaMinutos
     val progressoTrabalhado = if (jornadaMinutos > 0) {
@@ -130,7 +130,12 @@ fun ResumoCard(
                     value = status.valorTrabalhado ?: formatarMinutos(minutosComputados),
                     subtitle = when {
                         status.valorTrabalhado != null -> status.subtituloTrabalhado
-                        temAbono -> "${formatarMinutos(minutosTrabalhados)} + ${formatarMinutos(tempoAbonadoMinutos)} abono"
+                        temAbono -> "${formatarMinutos(minutosTrabalhados)} + ${
+                            formatarMinutos(
+                                tempoAbonadoMinutos
+                            )
+                        } abono"
+
                         jornadaMinutos > 0 -> "${(progressoTrabalhado * 100f).roundToInt()}% da meta"
                         else -> status.subtituloTrabalhado
                     },
@@ -367,7 +372,9 @@ private fun ResumoProgressBar(
                 }
 
                 Text(
-                    text = if (totalMinutosBarra % 60 == 0) "${horasParaMostrar}h" else formatarMinutosSimplificado(totalMinutosBarra),
+                    text = if (totalMinutosBarra % 60 == 0) "${horasParaMostrar}h" else formatarMinutosSimplificado(
+                        totalMinutosBarra
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     fontSize = 9.sp

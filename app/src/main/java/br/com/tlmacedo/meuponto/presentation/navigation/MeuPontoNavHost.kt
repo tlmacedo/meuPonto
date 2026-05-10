@@ -9,15 +9,19 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import br.com.tlmacedo.meuponto.presentation.screen.assinatura.AssinaturaScreen
+import br.com.tlmacedo.meuponto.presentation.screen.auditoria.AuditoriaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.form.AusenciaFormScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciasScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.create.ChamadoCreateScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.detail.ChamadoDetailScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.ChamadoListScreen
 import br.com.tlmacedo.meuponto.presentation.screen.editponto.EditPontoScreen
+import br.com.tlmacedo.meuponto.presentation.screen.graficos.GraficosRoute
 import br.com.tlmacedo.meuponto.presentation.screen.historicociclos.HistoricoCiclosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeScreen
+import br.com.tlmacedo.meuponto.presentation.screen.relatorios.RelatoriosScreen
+import br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes.ComprovantesScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.EmpregoSettingsDetailScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.GerenciarEmpregosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos.CargosScreen
@@ -34,11 +38,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.main.SettingsMainSc
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.SobreScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.EditarVersaoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.VersoesJornadaScreen
-import br.com.tlmacedo.meuponto.presentation.screen.graficos.GraficosRoute
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar.CompararVersoesScreen
-import br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes.ComprovantesScreen
-import br.com.tlmacedo.meuponto.presentation.screen.auditoria.AuditoriaScreen
-import br.com.tlmacedo.meuponto.presentation.screen.relatorios.RelatoriosScreen
 
 /**
  * Extensão para definir as rotas principais da aplicação MeuPonto.

@@ -133,7 +133,7 @@ fun AusenciaBanner(
         else -> null
     }
 
-    val textoComprovante = when {
+    when {
         possuiImagem -> "Comprovante anexado"
         isDeclaracao -> "Comprovante obrigatório pendente"
         else -> "Sem comprovante"
@@ -242,7 +242,11 @@ fun AusenciaBanner(
                     val subtituloText = when {
                         isDeclaracao -> subtituloPrincipal
                             ?: "Ausência parcial com abono de jornada"
-                        else -> stringResource(R.string.banner_ausencia_hoje, ausencia.tipo.descricao)
+
+                        else -> stringResource(
+                            R.string.banner_ausencia_hoje,
+                            ausencia.tipo.descricao
+                        )
                     }
                     Text(
                         text = subtituloText,
@@ -863,11 +867,12 @@ private fun AusenciaStatusBadge(
 /**
  * Retorna a cor de fundo apropriada para cada tipo de ausência, respeitando o tema.
  */
-private fun TipoAusencia.getBackgroundColor(isDark: Boolean): Color = when (this.toTipoAusenciaCor()) {
-    TipoAusenciaCor.VERDE -> if (isDark) DarkGreenBg else SidiaSoftGreen
-    TipoAusenciaCor.AZUL -> if (isDark) DarkBlueBg else InfoLight
-    TipoAusenciaCor.VERMELHO -> if (isDark) DarkRedBg else ErrorLight
-}
+private fun TipoAusencia.getBackgroundColor(isDark: Boolean): Color =
+    when (this.toTipoAusenciaCor()) {
+        TipoAusenciaCor.VERDE -> if (isDark) DarkGreenBg else SidiaSoftGreen
+        TipoAusenciaCor.AZUL -> if (isDark) DarkBlueBg else InfoLight
+        TipoAusenciaCor.VERMELHO -> if (isDark) DarkRedBg else ErrorLight
+    }
 
 /**
  * Retorna a cor de conteúdo apropriada para cada tipo de ausência, respeitando o tema.

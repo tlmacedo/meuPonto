@@ -59,9 +59,10 @@ class ChamadoRepositoryImpl @Inject constructor(
     ): Result<Chamado> {
         return try {
             val agora = LocalDateTime.now().toString()
-            val chamado = chamadoDao.buscarPorId(chamadoId) ?: return Result.failure(Exception("Chamado não encontrado"))
+            val chamado = chamadoDao.buscarPorId(chamadoId)
+                ?: return Result.failure(Exception("Chamado não encontrado"))
             val usuario = authRepository.observarUsuarioLogado().firstOrNull()
-            
+
             chamadoDao.atualizarStatus(chamadoId, novoStatus.name, agora)
 
             // Registrar no histórico local
@@ -192,7 +193,11 @@ class ChamadoRepositoryImpl @Inject constructor(
                 if (existente != null) {
                     salvarAvaliacao(
                         existente.id,
-                        AvaliacaoChamado(nota = nota, comentario = comentario, avaliadoEm = LocalDateTime.now())
+                        AvaliacaoChamado(
+                            nota = nota,
+                            comentario = comentario,
+                            avaliadoEm = LocalDateTime.now()
+                        )
                     )
                 }
                 Result.success(Unit)

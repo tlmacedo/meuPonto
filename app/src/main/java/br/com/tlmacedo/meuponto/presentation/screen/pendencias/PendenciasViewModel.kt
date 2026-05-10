@@ -43,13 +43,20 @@ class PendenciasViewModel @Inject constructor(
                 _uiState.update { it.copy(mesReferencia = it.mesReferencia.plusMonths(event.delta)) }
                 carregarPendencias()
             }
+
             is PendenciasEvent.SelecionarTab -> {
                 _uiState.update { it.copy(tabSelecionada = event.tab) }
             }
+
             PendenciasEvent.LimparErro -> _uiState.update { it.copy(mensagemErro = null) }
             PendenciasEvent.LimparSucesso -> _uiState.update { it.copy(mensagemSucesso = null) }
             is PendenciasEvent.AbrirDialogoJustificativa -> abrirDialogoJustificativa(event.pendencia)
-            PendenciasEvent.FecharDialogoJustificativa -> _uiState.update { it.copy(dialogoJustificativa = null) }
+            PendenciasEvent.FecharDialogoJustificativa -> _uiState.update {
+                it.copy(
+                    dialogoJustificativa = null
+                )
+            }
+
             is PendenciasEvent.AlterarTextoJustificativa -> {
                 _uiState.update { state ->
                     state.copy(
@@ -57,6 +64,7 @@ class PendenciasViewModel @Inject constructor(
                     )
                 }
             }
+
             is PendenciasEvent.SelecionarSugestao -> {
                 _uiState.update { state ->
                     state.copy(
@@ -64,20 +72,29 @@ class PendenciasViewModel @Inject constructor(
                     )
                 }
             }
-            is PendenciasEvent.ConfirmarJustificativa -> salvarJustificativa(event.data, event.justificativa)
+
+            is PendenciasEvent.ConfirmarJustificativa -> salvarJustificativa(
+                event.data,
+                event.justificativa
+            )
         }
     }
 
     private fun carregarPendencias() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            
+
             // Sincroniza status do backup na nuvem para garantir score de saúde correto
             sincronizarBackupNuvemUseCase()
 
             val emprego = obterEmpregoAtivoUseCase.observar().first()
             if (emprego == null) {
-                _uiState.update { it.copy(isLoading = false, mensagemErro = "Nenhum emprego ativo selecionado") }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        mensagemErro = "Nenhum emprego ativo selecionado"
+                    )
+                }
                 return@launch
             }
 
@@ -90,22 +107,28 @@ class PendenciasViewModel @Inject constructor(
                 )
                 val saude = calcularSaudeDoEmpregoUseCase(emprego.id, mes)
 
-                _uiState.update { 
+                _uiState.update {
                     it.copy(
-                        isLoading = false, 
+                        isLoading = false,
                         resultado = resultado,
                         saude = saude,
                         empregoId = emprego.id
-                    ) 
+                    )
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, mensagemErro = "Erro ao carregar pendências: ${e.message}") }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        mensagemErro = "Erro ao carregar pendências: ${e.message}"
+                    )
+                }
             }
         }
     }
 
     private fun abrirDialogoJustificativa(pendencia: PendenciaDia) {
-        val sugestoes = sugerirJustificativaUseCase(pendencia.inconsistencias.map { it.inconsistencia })
+        val sugestoes =
+            sugerirJustificativaUseCase(pendencia.inconsistencias.map { it.inconsistencia })
         _uiState.update {
             it.copy(
                 dialogoJustificativa = DialogoJustificativaState(
@@ -118,13 +141,13 @@ class PendenciasViewModel @Inject constructor(
 
     private fun salvarJustificativa(data: LocalDate, justificativa: String) {
         val empregoId = _uiState.value.empregoId ?: return
-        
+
         viewModelScope.launch {
             _uiState.update { it.copy(isSalvandoJustificativa = true) }
-            
+
             when (val resultado = resolverInconsistenciaUseCase(empregoId, data, justificativa)) {
                 is ResolverInconsistenciaUseCase.Resultado.Sucesso -> {
-                    _uiState.update { 
+                    _uiState.update {
                         it.copy(
                             isSalvandoJustificativa = false,
                             dialogoJustificativa = null,
@@ -133,8 +156,9 @@ class PendenciasViewModel @Inject constructor(
                     }
                     carregarPendencias()
                 }
+
                 is ResolverInconsistenciaUseCase.Resultado.Erro -> {
-                    _uiState.update { 
+                    _uiState.update {
                         it.copy(
                             isSalvandoJustificativa = false,
                             mensagemErro = resultado.mensagem

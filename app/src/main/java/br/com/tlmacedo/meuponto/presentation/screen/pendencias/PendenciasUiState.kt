@@ -39,6 +39,7 @@ data class PendenciasUiState(
             return when (tabSelecionada) {
                 TabPendencias.TODOS -> (r.bloqueados + r.pendentes + r.emAndamento + r.informativos)
                     .sortedByDescending { it.data }
+
                 TabPendencias.BLOQUEADOS -> r.bloqueados
                 TabPendencias.PENDENTES -> r.pendentes
                 TabPendencias.EM_ANDAMENTO -> r.emAndamento
@@ -71,5 +72,6 @@ sealed class PendenciasEvent {
     data object FecharDialogoJustificativa : PendenciasEvent()
     data class AlterarTextoJustificativa(val texto: String) : PendenciasEvent()
     data class SelecionarSugestao(val sugestao: String) : PendenciasEvent()
-    data class ConfirmarJustificativa(val data: LocalDate, val justificativa: String) : PendenciasEvent()
+    data class ConfirmarJustificativa(val data: LocalDate, val justificativa: String) :
+        PendenciasEvent()
 }

@@ -84,6 +84,7 @@ interface VersaoJornadaDao {
         empregoId: Long,
         data: LocalDate
     ): VersaoJornadaEntity?
+
     @Query(
         """
         SELECT * FROM versoes_jornada 

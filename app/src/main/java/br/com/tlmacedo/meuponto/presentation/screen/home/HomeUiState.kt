@@ -1,16 +1,16 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeUiState.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
-import br.com.tlmacedo.meuponto.domain.extensions.isFeriadoOrFalse
-import br.com.tlmacedo.meuponto.domain.mapper.toIntervalosPonto
 import android.net.Uri
 import br.com.tlmacedo.meuponto.domain.extensions.isAtestadoOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isDayOffOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isDescansoOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFaltaInjustificadaOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFaltaJustificadaOrFalse
+import br.com.tlmacedo.meuponto.domain.extensions.isFeriadoOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFeriasOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFolgaOrFalse
+import br.com.tlmacedo.meuponto.domain.mapper.toIntervalosPonto
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.CicloBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
@@ -631,7 +631,7 @@ data class HomeUiState(
             // - só projeta em tempo real se for hoje/data atual real;
             // - dias anteriores continuam inconsistência e não ganham contador correndo.
             val temPontoAberto = index < pontosOrdenados.size
-            if (temPontoAberto && isHoje && dataSelecionada == java.time.LocalDate.now()) {
+            if (temPontoAberto && isHoje && dataSelecionada == LocalDate.now()) {
                 val pontoAberto = pontosOrdenados.last()
                 val inicioTurnoAberto = pontoAberto.horaConsiderada ?: pontoAberto.hora
 
@@ -660,12 +660,12 @@ data class HomeUiState(
             // Para hoje com turno aberto, usa o trabalhado visual calculado pelos pontos do dia.
             return if (temTurnoAbertoHoje) {
                 horasTrabalhadasDiaVisualMinutos +
-                    resumo.tempoAbonadoMinutos -
-                    resumo.cargaHorariaEfetivaMinutos
+                        resumo.tempoAbonadoMinutos -
+                        resumo.cargaHorariaEfetivaMinutos
             } else {
                 resumo.horasTrabalhadasMinutos +
-                    resumo.tempoAbonadoMinutos -
-                    resumo.cargaHorariaEfetivaMinutos
+                        resumo.tempoAbonadoMinutos -
+                        resumo.cargaHorariaEfetivaMinutos
             }
         }
 

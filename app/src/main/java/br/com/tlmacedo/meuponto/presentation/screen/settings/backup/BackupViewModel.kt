@@ -262,7 +262,12 @@ class BackupViewModel @Inject constructor(
             BackupAction.BackupNuvemAgora -> backupNuvemAgora()
             is BackupAction.ToggleBackupNuvem -> toggleBackupNuvem(action.ativo)
             BackupAction.AutenticarGoogle -> {
-                _uiState.update { it.copy(isProcessando = true, operacaoAtual = "autenticar_google") }
+                _uiState.update {
+                    it.copy(
+                        isProcessando = true,
+                        operacaoAtual = "autenticar_google"
+                    )
+                }
                 viewModelScope.launch {
                     try {
                         _eventos.emit(BackupEvent.SolicitarAutenticacaoGoogle)
@@ -457,7 +462,10 @@ class BackupViewModel @Inject constructor(
             .setRequiresBatteryNotLow(true)
             .build()
 
-        val request = PeriodicWorkRequestBuilder<br.com.tlmacedo.meuponto.worker.LocalBackupWorker>(24, TimeUnit.HOURS)
+        val request = PeriodicWorkRequestBuilder<br.com.tlmacedo.meuponto.worker.LocalBackupWorker>(
+            24,
+            TimeUnit.HOURS
+        )
             .setConstraints(constraints)
             .build()
 
@@ -469,7 +477,8 @@ class BackupViewModel @Inject constructor(
     }
 
     private fun cancelarBackupLocal() {
-        WorkManager.getInstance(context).cancelUniqueWork(br.com.tlmacedo.meuponto.worker.LocalBackupWorker.WORK_NAME)
+        WorkManager.getInstance(context)
+            .cancelUniqueWork(br.com.tlmacedo.meuponto.worker.LocalBackupWorker.WORK_NAME)
     }
 
     private fun agendarBackupNuvem() {
@@ -480,10 +489,18 @@ class BackupViewModel @Inject constructor(
 
         val request = PeriodicWorkRequestBuilder<CloudBackupWorker>(24, TimeUnit.HOURS)
             .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
+            .setBackoffCriteria(
+                BackoffPolicy.EXPONENTIAL,
+                WorkRequest.MIN_BACKOFF_MILLIS,
+                TimeUnit.MILLISECONDS
+            )
             .build()
 
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(CloudBackupWorker.WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            CloudBackupWorker.WORK_NAME,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            request
+        )
     }
 
     private fun cancelarBackupNuvem() {
@@ -498,6 +515,7 @@ class BackupViewModel @Inject constructor(
                     _eventos.emit(BackupEvent.MostrarMensagem("Backup restaurado com sucesso!"))
                     carregarEstatisticas()
                 }
+
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Erro -> {
                     _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração: ${res.mensagem}"))
                 }
@@ -514,6 +532,7 @@ class BackupViewModel @Inject constructor(
                     _eventos.emit(BackupEvent.MostrarMensagem("Backup restaurado com sucesso!"))
                     carregarEstatisticas()
                 }
+
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Erro -> {
                     _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração: ${res.mensagem}"))
                 }
@@ -543,9 +562,20 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "deslogar_google") }
             cloudBackupRepository.desconectarConta()
                 .onSuccess {
-                    preferencesDataStore.salvarBackup(backupAutomaticoAtivo = false, backupNuvemAtivo = false, contaGoogle = "")
+                    preferencesDataStore.salvarBackup(
+                        backupAutomaticoAtivo = false,
+                        backupNuvemAtivo = false,
+                        contaGoogle = ""
+                    )
                     cancelarBackupNuvem()
-                    _uiState.update { it.copy(isGoogleAutenticado = false, contaGoogle = null, backupNuvemAtivo = false, backupsNuvem = emptyList()) }
+                    _uiState.update {
+                        it.copy(
+                            isGoogleAutenticado = false,
+                            contaGoogle = null,
+                            backupNuvemAtivo = false,
+                            backupsNuvem = emptyList()
+                        )
+                    }
                     _eventos.emit(BackupEvent.MostrarMensagem("Conta Google desconectada"))
                 }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao desconectar: ${e.message}")) }
@@ -566,7 +596,12 @@ class BackupViewModel @Inject constructor(
 
     private fun excluirTodosBackupsLocais() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_todos_locais") }
+            _uiState.update {
+                it.copy(
+                    isProcessando = true,
+                    operacaoAtual = "excluir_todos_locais"
+                )
+            }
             backupRepository.excluirTodosBackupsLocais()
                 .onSuccess {
                     _eventos.emit(BackupEvent.MostrarMensagem("Todos os backups locais foram excluídos"))

@@ -1,9 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.foto
 
 import br.com.tlmacedo.meuponto.domain.extensions.toTipoJornadaDia
-import br.com.tlmacedo.meuponto.domain.model.TipoJornadaDia
-import br.com.tlmacedo.meuponto.domain.extensions.toTipoJornadaDia
-import br.com.tlmacedo.meuponto.domain.extensions.isAusenciaOrFalse
 import br.com.tlmacedo.meuponto.domain.model.FotoComprovante
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.repository.FotoComprovanteRepository

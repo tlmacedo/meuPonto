@@ -1,7 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.pendencias
 
 import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificarBackupSaudavelUseCase
-import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
@@ -32,20 +31,20 @@ class CalcularSaudeDoEmpregoUseCase @Inject constructor(
             dataInicio = mesReferencia.atDay(1),
             dataFim = mesReferencia.atEndOfMonth()
         )
-        
+
         val backup = verificarBackupSaudavelUseCase()
-        
+
         // Lógica de Score
         var score = 100
-        
+
         // Cada dia com pendência reduz 5 pontos (máx 40)
         score -= (pendencias.total * 5).coerceAtMost(40)
-        
+
         // Se houver bloqueados tiram 30 pontos fixos
         if (pendencias.bloqueados.isNotEmpty()) {
             score -= 30
         }
-        
+
         // Backup atrasado tira 20 pontos, nunca feito tira 40
         // Nota: O backup é um estado GLOBAL, não do mês.
         when (backup) {
@@ -53,7 +52,7 @@ class CalcularSaudeDoEmpregoUseCase @Inject constructor(
             is VerificarBackupSaudavelUseCase.StatusBackup.NuncaRealizado -> score -= 40
             else -> {}
         }
-        
+
         return SaudeEmprego(
             totalPendenciasMes = pendencias.total,
             temBloqueantes = pendencias.bloqueados.isNotEmpty(),

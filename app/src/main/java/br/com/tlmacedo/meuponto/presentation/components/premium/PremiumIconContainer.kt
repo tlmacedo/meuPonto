@@ -21,7 +21,7 @@ fun PremiumIconContainer(
     icon: ImageVector,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalPremiumTokens.current
+    LocalPremiumTokens.current
 
     Box(
         modifier = modifier

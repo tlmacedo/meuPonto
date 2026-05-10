@@ -36,11 +36,15 @@ class RestaurarBackupComIntegridadeUseCase @Inject constructor(
             if (fileId != null) {
                 // Restauração da nuvem
                 val res = cloudBackupRepository.downloadERestaurarBackup(fileId)
-                if (res.isSuccess) Resultado.Sucesso else Resultado.Erro(res.exceptionOrNull()?.message ?: "Erro desconhecido")
+                if (res.isSuccess) Resultado.Sucesso else Resultado.Erro(
+                    res.exceptionOrNull()?.message ?: "Erro desconhecido"
+                )
             } else if (localFileName != null) {
                 // Restauração local
                 val res = backupRepository.restaurarBackupLocal(localFileName)
-                if (res.isSuccess) Resultado.Sucesso else Resultado.Erro(res.exceptionOrNull()?.message ?: "Erro desconhecido")
+                if (res.isSuccess) Resultado.Sucesso else Resultado.Erro(
+                    res.exceptionOrNull()?.message ?: "Erro desconhecido"
+                )
             } else {
                 Resultado.Erro("Nenhum backup especificado")
             }

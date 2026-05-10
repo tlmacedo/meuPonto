@@ -42,7 +42,11 @@ interface AusenciaDao {
     suspend fun excluirPorId(id: Long)
 
     @Query("UPDATE ausencias SET imagemUri = :imagemUri, atualizadoEm = :atualizadoEm WHERE id = :ausenciaId")
-    suspend fun atualizarImagemUri(ausenciaId: Long, imagemUri: String?, atualizadoEm: LocalDateTime)
+    suspend fun atualizarImagemUri(
+        ausenciaId: Long,
+        imagemUri: String?,
+        atualizadoEm: LocalDateTime
+    )
 
     // ========================================================================
     // Consultas por ID

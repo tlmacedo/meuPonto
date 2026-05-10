@@ -191,12 +191,13 @@ class OcrService @Inject constructor(
                 if (ValidationUtils.validarPis(pis)) camposValidados.add("pis")
                 if (ValidationUtils.validarCnpj(cnpj)) camposValidados.add("cnpj")
                 if (nsr != null && nsr.length in 1..9) camposValidados.add("nsr")
-                                if (hora != null) camposValidados.add("hora")
+                if (hora != null) camposValidados.add("hora")
                 if (!nome.isNullOrBlank()) camposValidados.add("nome")
                 if (!nomeEmpresaOcr.isNullOrBlank()) camposValidados.add("empresa")
 
                 val totalCamposEsperados = 7f
-                val confianca = (camposValidados.size.toFloat() / totalCamposEsperados).coerceIn(0f, 1f)
+                val confianca =
+                    (camposValidados.size.toFloat() / totalCamposEsperados).coerceIn(0f, 1f)
 
                 val finalBitmap = displayBitmap
 
@@ -443,7 +444,12 @@ class OcrService @Inject constructor(
                 val candidato = partes[0]
                 if (candidato.length in 5..60 &&
                     candidato.count { it.isDigit() } == 0 &&
-                    candidato.matches(Regex("^[A-ZÁÉÍÓÚÀÈÌÒÙÂÊÎÔÛÃÕÇ\\s]+$", RegexOption.IGNORE_CASE))
+                    candidato.matches(
+                        Regex(
+                            "^[A-ZÁÉÍÓÚÀÈÌÒÙÂÊÎÔÛÃÕÇ\\s]+$",
+                            RegexOption.IGNORE_CASE
+                        )
+                    )
                 ) {
                     return candidato.trim().uppercase()
                 }
@@ -486,7 +492,12 @@ class OcrService @Inject constructor(
             val digits = matcher.group(1)?.replace("\\s".toRegex(), "") ?: return null
             if (digits.length == 11) {
                 // formata como NNN.NNNNN.NN-N
-                return "${digits.substring(0,3)}.${digits.substring(3,8)}.${digits.substring(8,10)}-${digits.substring(10)}"
+                return "${digits.substring(0, 3)}.${digits.substring(3, 8)}.${
+                    digits.substring(
+                        8,
+                        10
+                    )
+                }-${digits.substring(10)}"
             }
             return digits.take(11)
         }

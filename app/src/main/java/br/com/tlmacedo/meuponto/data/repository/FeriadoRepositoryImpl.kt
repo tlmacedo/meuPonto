@@ -133,7 +133,10 @@ class FeriadoRepositoryImpl @Inject constructor(
             .map { list -> list.map { it.toDomain() } }
     }
 
-    override suspend fun buscarPorPeriodo(dataInicio: LocalDate, dataFim: LocalDate): List<Feriado> =
+    override suspend fun buscarPorPeriodo(
+        dataInicio: LocalDate,
+        dataFim: LocalDate
+    ): List<Feriado> =
         feriadoDao.buscarPorPeriodo(dataInicio, dataFim).map { it.toDomain() }
 
     override suspend fun buscarPorTipo(tipo: TipoFeriado): List<Feriado> =
@@ -217,7 +220,8 @@ class FeriadoRepositoryImpl @Inject constructor(
     }
 
     override suspend fun atualizarConfiguracaoPontes(config: ConfiguracaoPontesAno) {
-        val anterior = configuracaoPontesAnoDao.buscarPorEmpregoEAno(config.empregoId, config.ano)?.toDomain()
+        val anterior =
+            configuracaoPontesAnoDao.buscarPorEmpregoEAno(config.empregoId, config.ano)?.toDomain()
         configuracaoPontesAnoDao.atualizar(config.toEntity())
         auditService.logUpdate(
             entidade = ENTIDADE_CONFIG_PONTES,
@@ -242,17 +246,24 @@ class FeriadoRepositoryImpl @Inject constructor(
     // CONSULTAS — ConfiguracaoPontesAno
     // ========================================================================
 
-    override suspend fun buscarConfiguracaoPontes(empregoId: Long, ano: Int): ConfiguracaoPontesAno? =
+    override suspend fun buscarConfiguracaoPontes(
+        empregoId: Long,
+        ano: Int
+    ): ConfiguracaoPontesAno? =
         configuracaoPontesAnoDao.buscarPorEmpregoEAno(empregoId, ano)?.toDomain()
 
-    override fun observarConfiguracaoPontes(empregoId: Long, ano: Int): Flow<ConfiguracaoPontesAno?> =
+    override fun observarConfiguracaoPontes(
+        empregoId: Long,
+        ano: Int
+    ): Flow<ConfiguracaoPontesAno?> =
         configuracaoPontesAnoDao.observarPorEmpregoEAno(empregoId, ano).map { it?.toDomain() }
 
     override suspend fun buscarTodasConfiguracoesPontes(empregoId: Long): List<ConfiguracaoPontesAno> =
         configuracaoPontesAnoDao.buscarPorEmprego(empregoId).map { it.toDomain() }
 
     override fun observarTodasConfiguracoesPontes(empregoId: Long): Flow<List<ConfiguracaoPontesAno>> =
-        configuracaoPontesAnoDao.observarPorEmprego(empregoId).map { list -> list.map { it.toDomain() } }
+        configuracaoPontesAnoDao.observarPorEmprego(empregoId)
+            .map { list -> list.map { it.toDomain() } }
 
     override suspend fun buscarAdicionalDiarioPontes(empregoId: Long, data: LocalDate): Int =
         configuracaoPontesAnoDao.buscarAdicionalDiario(empregoId, data.year) ?: 0

@@ -1,10 +1,10 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/util/DatabaseCheckpointManager.kt
 package br.com.tlmacedo.meuponto.data.local.database.util
 
-import android.util.Log
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -42,15 +42,15 @@ class DatabaseCheckpointManager @Inject constructor(
                 // Usando rawQuery para garantir compatibilidade com o que o erro SQLITE_OK sugere.
                 db.query("PRAGMA wal_checkpoint(${mode.name})").use { cursor ->
                     if (cursor.moveToFirst()) {
-                        Log.d(TAG, "Checkpoint ${mode.name} executado com sucesso")
+                        Timber.tag(TAG).d("Checkpoint ${mode.name} executado com sucesso")
                         true
                     } else {
-                        Log.w(TAG, "Checkpoint ${mode.name} retornou cursor vazio")
+                        Timber.tag(TAG).w("Checkpoint ${mode.name} retornou cursor vazio")
                         false
                     }
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Erro ao executar checkpoint: ${e.message}", e)
+                Timber.tag(TAG).e(e, "Erro ao executar checkpoint: ${e.message}")
                 false
             }
         }
@@ -64,15 +64,15 @@ class DatabaseCheckpointManager @Inject constructor(
             val db = database.openHelper.writableDatabase
             db.query("PRAGMA wal_checkpoint(${mode.name})").use { cursor ->
                 if (cursor.moveToFirst()) {
-                    Log.d(TAG, "Checkpoint ${mode.name} (sync) executado com sucesso")
+                    Timber.tag(TAG).d("Checkpoint ${mode.name} (sync) executado com sucesso")
                     true
                 } else {
-                    Log.w(TAG, "Checkpoint ${mode.name} (sync) retornou cursor vazio")
+                    Timber.tag(TAG).w("Checkpoint ${mode.name} (sync) retornou cursor vazio")
                     false
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Erro ao executar checkpoint sync: ${e.message}", e)
+            Timber.tag(TAG).e(e, "Erro ao executar checkpoint sync: ${e.message}")
             false
         }
     }
@@ -95,10 +95,8 @@ class DatabaseCheckpointManager @Inject constructor(
                     val checkpointed = cursor.getInt(2)  // Páginas efetivamente movidas
                     cursor.close()
 
-                    Log.d(
-                        TAG,
-                        "Checkpoint ${mode.name}: blocked=$blocked, walPages=$walPages, checkpointed=$checkpointed"
-                    )
+                    Timber.tag(TAG)
+                        .d("Checkpoint ${mode.name}: blocked=$blocked, walPages=$walPages, checkpointed=$checkpointed")
 
                     CheckpointResult(
                         success = blocked == 0,
@@ -110,7 +108,7 @@ class DatabaseCheckpointManager @Inject constructor(
                     CheckpointResult(success = false, error = "Cursor vazio")
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Checkpoint error: ${e.message}", e)
+                Timber.tag(TAG).e(e, "Checkpoint error: ${e.message}")
                 CheckpointResult(success = false, error = e.message)
             }
         }

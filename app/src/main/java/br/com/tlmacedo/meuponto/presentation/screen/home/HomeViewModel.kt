@@ -10,8 +10,8 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.FotoComprovanteEntity
 import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.data.service.OcrService
 import br.com.tlmacedo.meuponto.domain.extensions.toTipoJornadaDia
-import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
@@ -34,6 +34,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ListarEmpregosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.TrocarEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularResumoDiaUseCase
@@ -42,11 +43,9 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterPontosDoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
-import timber.log.Timber
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -58,9 +57,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.io.File
-import java.time.Instant
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -901,8 +901,14 @@ class HomeViewModel @Inject constructor(
                                 val nomeEmpresaAtual = (empregoAtivo.razaoSocial
                                     ?: empregoAtivo.nome).uppercase()
                                 val nomeEmpresaOcr = resultado.nomeEmpresaOcr.uppercase()
-                                val empresaValida = nomeEmpresaOcr.contains(nomeEmpresaAtual.take(8), ignoreCase = true) ||
-                                        nomeEmpresaAtual.contains(nomeEmpresaOcr.take(8), ignoreCase = true)
+                                val empresaValida = nomeEmpresaOcr.contains(
+                                    nomeEmpresaAtual.take(8),
+                                    ignoreCase = true
+                                ) ||
+                                        nomeEmpresaAtual.contains(
+                                            nomeEmpresaOcr.take(8),
+                                            ignoreCase = true
+                                        )
 
                                 if (!empresaValida) {
                                     limparFotoOcrInvalida()
@@ -1009,7 +1015,8 @@ class HomeViewModel @Inject constructor(
                 } else true
             val empresaValida =
                 if (validarComprovante && resultado.cnpj.isNullOrBlank() && !resultado.nomeEmpresaOcr.isNullOrBlank()) {
-                    val nomeAtual = (empregoAtivo?.razaoSocial ?: empregoAtivo?.nome ?: "").uppercase()
+                    val nomeAtual =
+                        (empregoAtivo?.razaoSocial ?: empregoAtivo?.nome ?: "").uppercase()
                     val nomeOcr = resultado.nomeEmpresaOcr.uppercase()
                     nomeOcr.contains(nomeAtual.take(8), ignoreCase = true) ||
                             nomeAtual.contains(nomeOcr.take(8), ignoreCase = true)
@@ -1649,10 +1656,16 @@ class HomeViewModel @Inject constructor(
         return generateSequence(this) { it.cause }
             .any { throwable ->
                 throwable is CancellationException ||
-                    throwable::class.qualifiedName?.contains("JobCancellationException") == true ||
-                    throwable.message?.contains("StandaloneCoroutine was cancelled", ignoreCase = true) == true ||
-                    throwable.message?.contains("Job was cancelled", ignoreCase = true) == true ||
-                    throwable.message?.contains("was cancelled", ignoreCase = true) == true
+                        throwable::class.qualifiedName?.contains("JobCancellationException") == true ||
+                        throwable.message?.contains(
+                            "StandaloneCoroutine was cancelled",
+                            ignoreCase = true
+                        ) == true ||
+                        throwable.message?.contains(
+                            "Job was cancelled",
+                            ignoreCase = true
+                        ) == true ||
+                        throwable.message?.contains("was cancelled", ignoreCase = true) == true
             }
     }
 
@@ -1792,7 +1805,7 @@ class HomeViewModel @Inject constructor(
                 pontosHoje = emptyList(),
                 resumoDia = br.com.tlmacedo.meuponto.domain.model.ResumoDia(data = data),
                 resumoDiaCompleto = null,
-                bancoHoras = br.com.tlmacedo.meuponto.domain.model.BancoHoras(),
+                bancoHoras = BancoHoras(),
                 bancoHorasDiaAnteriorMinutos = null,
                 feriadosDoDia = emptyList(),
                 ausenciasDoDia = emptyList(),
@@ -2104,6 +2117,7 @@ class HomeViewModel @Inject constructor(
         // O WorkManager usa o contexto da aplicação para agendar a tarefa de atualização do widget
         androidx.work.WorkManager.getInstance(comprovanteImageStorage.appContext).enqueue(request)
     }
+
     private fun adicionarImagemAusenciaCamera(ausencia: Ausencia) {
         _uiState.update {
             it.copy(ausenciaParaAdicionarImagem = ausencia, showCameraCapture = true)
@@ -2129,7 +2143,11 @@ class HomeViewModel @Inject constructor(
     private fun salvarImagemDeAusencia(uri: Uri) {
         val ausencia = _uiState.value.ausenciaParaAdicionarImagem ?: return
         _uiState.update {
-            it.copy(ausenciaParaAdicionarImagem = null, showCameraCapture = false, showFotoSourceDialog = false)
+            it.copy(
+                ausenciaParaAdicionarImagem = null,
+                showCameraCapture = false,
+                showFotoSourceDialog = false
+            )
         }
         viewModelScope.launch {
             val relativePath = salvarImagemAusenciaUseCase(uri, ausencia)
@@ -2146,6 +2164,7 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+
     private fun verAnexoAusencia(ausencia: Ausencia) {
         val imagemUri = ausencia.imagemUri
         if (imagemUri.isNullOrBlank()) {
@@ -2157,14 +2176,20 @@ class HomeViewModel @Inject constructor(
 
         val resolvedPath = resolverPathAusencia(imagemUri)
         _uiState.update {
-            it.copy(ausenciaParaVisualizarAnexo = ausencia, ausenciaAnexoPathResolvido = resolvedPath)
+            it.copy(
+                ausenciaParaVisualizarAnexo = ausencia,
+                ausenciaAnexoPathResolvido = resolvedPath
+            )
         }
     }
 
     private fun resolverPathAusencia(imagemUri: String): String = when {
         imagemUri.startsWith("content://") || imagemUri.startsWith("file://") -> imagemUri
         imagemUri.startsWith("/") -> imagemUri
-        else -> java.io.File(comprovanteImageStorage.appContext.filesDir, "comprovantes/$imagemUri").absolutePath
+        else -> File(
+            comprovanteImageStorage.appContext.filesDir,
+            "comprovantes/$imagemUri"
+        ).absolutePath
     }
 
     private fun solicitarRemocaoImagemAusencia(ausencia: Ausencia) {
@@ -2234,6 +2259,7 @@ class HomeViewModel @Inject constructor(
             it.copy(ausenciaParaVisualizarAnexo = null, ausenciaAnexoPathResolvido = null)
         }
     }
+
     private fun adicionarAnexoAusencia(ausencia: Ausencia) {
         adicionarImagemAusenciaCamera(ausencia)
     }
@@ -2244,8 +2270,28 @@ class HomeViewModel @Inject constructor(
 
     private fun construirResumoOcr(resultado: br.com.tlmacedo.meuponto.domain.model.PontoOcrResult): String {
         val partes = mutableListOf<String>()
-        resultado.hora?.let { partes.add("Hora: ${it.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))}") }
-        resultado.data?.let { partes.add("Data: ${it.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))}") }
+        resultado.hora?.let {
+            partes.add(
+                "Hora: ${
+                    it.format(
+                        DateTimeFormatter.ofPattern(
+                            "HH:mm"
+                        )
+                    )
+                }"
+            )
+        }
+        resultado.data?.let {
+            partes.add(
+                "Data: ${
+                    it.format(
+                        DateTimeFormatter.ofPattern(
+                            "dd/MM/yyyy"
+                        )
+                    )
+                }"
+            )
+        }
         resultado.nsr?.let { partes.add("NSR: $it") }
         resultado.nomeTrabalhador?.let { partes.add("Trabalhador: $it") }
         val empresa = resultado.razaoSocial ?: resultado.nomeEmpresaOcr

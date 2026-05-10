@@ -4,9 +4,9 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarRelatorioMensalUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarEspelhoPontoPdfUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ExportarRelatorioCsvUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarEspelhoPontoPdfUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarRelatorioMensalUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +69,7 @@ class RelatoriosViewModel @Inject constructor(
             is RelatoriosAction.AlterarMes -> {
                 _uiState.update { it.copy(mesSelecionado = it.mesSelecionado.plusMonths(action.delta)) }
             }
+
             is RelatoriosAction.ExportarPDF -> exportarPDF(action.outputStream, action.uri)
             is RelatoriosAction.ExportarCSV -> exportarCSV(action.outputStream, action.uri)
         }
@@ -77,13 +78,15 @@ class RelatoriosViewModel @Inject constructor(
     private fun exportarPDF(outputStream: OutputStream, uri: Uri) {
         viewModelScope.launch {
             _uiState.update { it.copy(isExportando = true) }
-            
+
             try {
                 val emprego = obterEmpregoAtivoUseCase.observar().first() ?: return@launch
-                val relatorio = gerarRelatorioMensalUseCase(emprego.id, _uiState.value.mesSelecionado)
-                
-                val resultado = gerarEspelhoPontoPdfUseCase.execute(relatorio, emprego, outputStream)
-                
+                val relatorio =
+                    gerarRelatorioMensalUseCase(emprego.id, _uiState.value.mesSelecionado)
+
+                val resultado =
+                    gerarEspelhoPontoPdfUseCase.execute(relatorio, emprego, outputStream)
+
                 if (resultado.isSuccess) {
                     _eventos.emit(RelatoriosEvent.MostrarMensagem("PDF gerado com sucesso!"))
                     _eventos.emit(RelatoriosEvent.ExportacaoConcluida(uri, "application/pdf"))

@@ -1,12 +1,12 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeAction.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
-import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import android.net.Uri
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -226,6 +226,7 @@ sealed interface HomeAction {
     data class ConfirmarExcluirAusencia(
         val ausencia: Ausencia
     ) : HomeAction
+
     data class AdicionarImagemAusenciaCamera(
         val ausencia: Ausencia
     ) : HomeAction

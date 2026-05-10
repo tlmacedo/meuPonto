@@ -3,14 +3,35 @@ package br.com.tlmacedo.meuponto.presentation.screen.relatorios
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -19,8 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -33,7 +54,7 @@ fun RelatoriosScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    
+
     val mesFormatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
 
     val pdfLauncher = rememberLauncherForActivityResult(
@@ -90,7 +111,7 @@ fun RelatoriosScreen(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
-            
+
             Spacer(Modifier.height(16.dp))
 
             // Seletor de Mês
@@ -102,9 +123,10 @@ fun RelatoriosScreen(
                 IconButton(onClick = { viewModel.onAction(RelatoriosAction.AlterarMes(-1)) }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBackIos, null)
                 }
-                
+
                 Text(
-                    text = uiState.mesSelecionado.format(mesFormatter).replaceFirstChar { it.uppercase() },
+                    text = uiState.mesSelecionado.format(mesFormatter)
+                        .replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
@@ -122,12 +144,12 @@ fun RelatoriosScreen(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            
+
             Spacer(Modifier.height(16.dp))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { 
+                onClick = {
                     val fileName = "Espelho_Ponto_${uiState.mesSelecionado}.pdf"
                     pdfLauncher.launch(fileName)
                 },
@@ -137,11 +159,19 @@ fun RelatoriosScreen(
                     modifier = Modifier.padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Description, null, modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(
+                        Icons.Default.Description,
+                        null,
+                        modifier = Modifier.size(32.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                     Spacer(Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Espelho de Ponto (PDF)", style = MaterialTheme.typography.titleSmall)
-                        Text("Relatório oficial formatado para impressão.", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Relatório oficial formatado para impressão.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                     if (uiState.isExportando) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -156,7 +186,11 @@ fun RelatoriosScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { /* Placeholder */ },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
+                        alpha = 0.5f
+                    )
+                )
             ) {
                 Row(
                     modifier = Modifier.padding(20.dp),
@@ -166,9 +200,16 @@ fun RelatoriosScreen(
                     Spacer(Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Exportar CSV", style = MaterialTheme.typography.titleSmall)
-                        Text("Ideal para abrir no Excel ou Planilhas Google.", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Ideal para abrir no Excel ou Planilhas Google.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
-                    Text("BREVE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "BREVE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }

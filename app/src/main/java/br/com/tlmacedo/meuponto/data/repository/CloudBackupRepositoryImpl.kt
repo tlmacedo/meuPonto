@@ -84,36 +84,37 @@ class CloudBackupRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun sincronizarStatusUltimoBackup(): Result<Long> = withContext(Dispatchers.IO) {
-        try {
-            val backups = listarBackupsNuvem().getOrNull() ?: emptyList()
-            // Filtra apenas arquivos de banco de dados válidos
-            val ultimoBackup = backups.filter { it.name.contains("meuponto_db") }
-                .maxByOrNull { it.modifiedTime }
-            
-            val ultimoTimestamp = ultimoBackup?.modifiedTime ?: 0L
-            
-            if (ultimoTimestamp > 0) {
-                val prefs = preferencesDataStore.preferenciasGlobais.first()
-                // Garante que o DataStore reflita a realidade da nuvem
-                preferencesDataStore.salvarBackup(
-                    backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
-                    backupNuvemAtivo = prefs.backupNuvemAtivo,
-                    ultimoBackupNuvem = ultimoTimestamp
-                )
-                Timber.d("Status de backup na nuvem sincronizado: $ultimoTimestamp")
+    override suspend fun sincronizarStatusUltimoBackup(): Result<Long> =
+        withContext(Dispatchers.IO) {
+            try {
+                val backups = listarBackupsNuvem().getOrNull() ?: emptyList()
+                // Filtra apenas arquivos de banco de dados válidos
+                val ultimoBackup = backups.filter { it.name.contains("meuponto_db") }
+                    .maxByOrNull { it.modifiedTime }
+
+                val ultimoTimestamp = ultimoBackup?.modifiedTime ?: 0L
+
+                if (ultimoTimestamp > 0) {
+                    val prefs = preferencesDataStore.preferenciasGlobais.first()
+                    // Garante que o DataStore reflita a realidade da nuvem
+                    preferencesDataStore.salvarBackup(
+                        backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
+                        backupNuvemAtivo = prefs.backupNuvemAtivo,
+                        ultimoBackupNuvem = ultimoTimestamp
+                    )
+                    Timber.d("Status de backup na nuvem sincronizado: $ultimoTimestamp")
+                }
+                Result.success(ultimoTimestamp)
+            } catch (e: Exception) {
+                Timber.e(e, "Falha ao sincronizar status de backup na nuvem")
+                Result.failure(e)
             }
-            Result.success(ultimoTimestamp)
-        } catch (e: Exception) {
-            Timber.e(e, "Falha ao sincronizar status de backup na nuvem")
-            Result.failure(e)
         }
-    }
 
     override suspend fun uploadBackup(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             val service = driveService
-                    ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
+                ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
                 ?: return@withContext Result.failure(Exception("Nenhum emprego ativo encontrado"))
@@ -172,16 +173,20 @@ class CloudBackupRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val service = driveService
-                        ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
+                    ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
 
                 val targetFileId = fileId ?: run {
                     val query = "name contains 'meuponto_db' and trashed = false"
-                    val files = service.files().list().setQ(query).setOrderBy("modifiedTime desc").setPageSize(1).execute()
+                    val files = service.files().list().setQ(query).setOrderBy("modifiedTime desc")
+                        .setPageSize(1).execute()
                     files.files?.firstOrNull()?.id
-                } ?: return@withContext Result.failure(Exception("Nenhum backup encontrado na nuvem"))
+                }
+                ?: return@withContext Result.failure(Exception("Nenhum backup encontrado na nuvem"))
 
-                val targetFile = service.files().get(targetFileId).setFields("name, mimeType").execute()
-                val isZip = targetFile.name.endsWith(".zip") || targetFile.mimeType == "application/zip"
+                val targetFile =
+                    service.files().get(targetFileId).setFields("name, mimeType").execute()
+                val isZip =
+                    targetFile.name.endsWith(".zip") || targetFile.mimeType == "application/zip"
 
                 val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
                 val backupDeSeguranca = JavaFile(dbFile.path + ".pre_restore")
@@ -225,12 +230,12 @@ class CloudBackupRepositoryImpl @Inject constructor(
                         tempFile.copyTo(dbFile, overwrite = true)
                         tempFile.delete()
                     }
-                    
+
                     if (backupDeSeguranca.exists()) backupDeSeguranca.delete()
-                    
+
                     // Sincroniza o status do backup após a restauração bem-sucedida
                     sincronizarStatusUltimoBackup()
-                    
+
                     Result.success(Unit)
                 } catch (e: Exception) {
                     if (backupDeSeguranca.exists()) {
@@ -262,7 +267,8 @@ class CloudBackupRepositoryImpl @Inject constructor(
             val folderEmpregoId = getOrCreateFolder(service, hashEmprego, folderMeuPontoId)
             val folderPhotosId = getOrCreateFolder(service, "photos", folderEmpregoId)
 
-            val fotosNaoSincronizadas = database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
+            val fotosNaoSincronizadas =
+                database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
             if (fotosNaoSincronizadas.isEmpty()) return@withContext Result.success(Unit)
 
             val fotosAgrupadas = fotosNaoSincronizadas.groupBy {
@@ -286,7 +292,9 @@ class CloudBackupRepositoryImpl @Inject constructor(
                                 parents = listOf(folderMesId)
                             }
                             val mediaContent = FileContent("image/jpeg", fotoFile)
-                            val uploadedFile = service.files().create(fileMetadata, mediaContent).setFields("id").execute()
+                            val uploadedFile =
+                                service.files().create(fileMetadata, mediaContent).setFields("id")
+                                    .execute()
 
                             database.fotoComprovanteDao().marcarComoSincronizado(
                                 id = fotoEntity.id,
@@ -335,14 +343,17 @@ class CloudBackupRepositoryImpl @Inject constructor(
                 val folderEmpregoId = getOrCreateFolder(service, hashEmprego, folderMeuPontoId)
                 val folderBackupsId = getOrCreateFolder(service, "backups", folderEmpregoId)
 
-                val query = "'$folderBackupsId' in parents and (name contains 'meuponto_db') and trashed = false"
-                val result = service.files().list().setQ(query).setFields("files(id, name, size, modifiedTime, mimeType)").setOrderBy("modifiedTime desc").execute()
+                val query =
+                    "'$folderBackupsId' in parents and (name contains 'meuponto_db') and trashed = false"
+                val result = service.files().list().setQ(query)
+                    .setFields("files(id, name, size, modifiedTime, mimeType)")
+                    .setOrderBy("modifiedTime desc").execute()
 
                 val cloudFiles = result.files?.map { file ->
                     CloudFile(
                         id = file.id,
                         name = file.name,
-                        size = file.getSize() ?: 0L,
+                        size = file.size.toLong() ?: 0L,
                         modifiedTime = file.modifiedTime?.value ?: 0L,
                         mimeType = file.mimeType
                     )
@@ -383,7 +394,8 @@ class CloudBackupRepositoryImpl @Inject constructor(
             val folderEmpregoId = getOrCreateFolder(service, hashEmprego, folderMeuPontoId)
             val folderBackupsId = getOrCreateFolder(service, "backups", folderEmpregoId)
 
-            val query = "'$folderBackupsId' in parents and (name contains 'meuponto_db') and trashed = false"
+            val query =
+                "'$folderBackupsId' in parents and (name contains 'meuponto_db') and trashed = false"
             val result = service.files().list().setQ(query).setFields("files(id)").execute()
 
             result.files?.forEach { file -> service.files().delete(file.id).execute() }
@@ -435,8 +447,10 @@ class CloudBackupRepositoryImpl @Inject constructor(
 
     private fun limparBackupsAntigosNuvem(service: Drive, folderBackupsId: String) {
         try {
-            val query = "'$folderBackupsId' in parents and name contains 'meuponto_db' and trashed = false"
-            val result = service.files().list().setQ(query).setOrderBy("modifiedTime desc").setFields("files(id, name)").execute()
+            val query =
+                "'$folderBackupsId' in parents and name contains 'meuponto_db' and trashed = false"
+            val result = service.files().list().setQ(query).setOrderBy("modifiedTime desc")
+                .setFields("files(id, name)").execute()
             val files = result.files ?: return
             if (files.size > 5) {
                 files.drop(5).forEach { file -> service.files().delete(file.id).execute() }
@@ -447,7 +461,8 @@ class CloudBackupRepositoryImpl @Inject constructor(
     }
 
     private fun getOrCreateFolder(service: Drive, folderName: String, parentId: String): String {
-        val query = "name = '$folderName' and mimeType = 'application/vnd.google-apps.folder' and '$parentId' in parents and trashed = false"
+        val query =
+            "name = '$folderName' and mimeType = 'application/vnd.google-apps.folder' and '$parentId' in parents and trashed = false"
         val result = service.files().list().setQ(query).execute()
 
         return result.files?.firstOrNull()?.id

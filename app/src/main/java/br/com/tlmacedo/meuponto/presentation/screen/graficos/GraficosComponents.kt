@@ -4,7 +4,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.graficos
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -355,7 +354,8 @@ private fun MeuPontoLineChart(
             val chartWidth = size.width - leftPad - rightPad
             val chartHeight = size.height - topPad - bottomPad
 
-            val valores = pontos.map { it.valorMinutos } + listOfNotNull(serie.referenciaPadraoMinutos)
+            val valores =
+                pontos.map { it.valorMinutos } + listOfNotNull(serie.referenciaPadraoMinutos)
 
             val minBase = valores.minOrNull() ?: 0
             val maxBase = valores.maxOrNull() ?: 1
@@ -570,7 +570,8 @@ private fun MeuPontoLineChart(
                 val dateH = 10.sp.toPx()
                 val valueH = 12.sp.toPx()
                 val contentH = dateH + lineSpacing + valueH
-                val maxTextW = maxOf(datePaint.measureText(dateLabel), valuePaint.measureText(valueLabel))
+                val maxTextW =
+                    maxOf(datePaint.measureText(dateLabel), valuePaint.measureText(valueLabel))
                 val padH = 10.dp.toPx()
                 val padV = 7.dp.toPx()
                 val tooltipW = maxTextW + padH * 2
@@ -636,7 +637,12 @@ private fun GraficoRodape(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "${it.data.formatarDataCurta()} • ${formatarValorGrafico(serie.tipo, it.valorMinutos)}",
+                        text = "${it.data.formatarDataCurta()} • ${
+                            formatarValorGrafico(
+                                serie.tipo,
+                                it.valorMinutos
+                            )
+                        }",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer

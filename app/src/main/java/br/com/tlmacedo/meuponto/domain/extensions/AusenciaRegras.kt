@@ -73,8 +73,7 @@ data class RegraAusenciaDia(
     val descricaoRegra: String
 ) {
     val jornadaZero: Boolean
-        get() = comportamento == ComportamentoAusencia.JORNADA_ZERO_PONTO_PERMITIDO ||
-                comportamento == ComportamentoAusencia.JORNADA_ZERO_PONTO_BLOQUEADO
+        get() = comportamento == ComportamentoAusencia.JORNADA_ZERO_PONTO_PERMITIDO || comportamento == ComportamentoAusencia.JORNADA_ZERO_PONTO_BLOQUEADO
 
     val usaJornadaNormal: Boolean
         get() = !jornadaZero
@@ -120,6 +119,7 @@ val Ausencia.regraNegocio: RegraAusenciaDia
                         descricaoRegra = "Compensação: usa banco de horas e abate a jornada do dia."
                     )
 
+
                     null -> RegraAusenciaDia(
                         comportamento = ComportamentoAusencia.JORNADA_ZERO_PONTO_PERMITIDO,
                         documentoObrigatorio = false,
@@ -138,9 +138,7 @@ val Ausencia.regraNegocio: RegraAusenciaDia
                 descricaoRegra = "Férias: jornada zerada, ponto bloqueado e banco não altera."
             )
 
-            TipoAusencia.Feriado.Oficial,
-            TipoAusencia.Feriado.DiaPonte,
-            TipoAusencia.Feriado.Facultativo -> RegraAusenciaDia(
+            TipoAusencia.Feriado.Oficial, TipoAusencia.Feriado.DiaPonte, TipoAusencia.Feriado.Facultativo -> RegraAusenciaDia(
                 comportamento = ComportamentoAusencia.JORNADA_ZERO_PONTO_PERMITIDO,
                 documentoObrigatorio = false,
                 permiteAnexo = true,
@@ -246,13 +244,12 @@ fun Ausencia.calcularJornadaConsideradaMinutos(
  * Calcula tempo abonado da ausência para o saldo do dia.
  *
  * Regras:
- * - Declaração: usa duracaoAbonoMinutos, limitada ao tempo real da declaração e ao faltante da jornada.
+ * - Declaração: usa duracaoAbonoMinutos, limitada ao tempo real da declaração; pode ultrapassar a jornada e gerar saldo positivo.
  * - Atestado: abona o restante para completar a jornada.
  * - Demais tipos: 0.
  */
 fun Ausencia.calcularTempoAbonadoMinutos(
-    jornadaDoDiaMinutos: Int,
-    minutosTrabalhados: Int
+    jornadaDoDiaMinutos: Int, minutosTrabalhados: Int
 ): Int {
     val regra = regraNegocio
 

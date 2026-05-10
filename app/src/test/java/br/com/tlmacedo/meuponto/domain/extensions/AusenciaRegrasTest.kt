@@ -184,15 +184,15 @@ class AusenciaRegrasTest {
     }
 
     @Test
-    fun `declaracao deve limitar abono ao tempo faltante da jornada`() {
+    fun `declaracao deve manter abono mesmo quando ultrapassa a jornada`() {
         val ausencia = declaracao(
             duracaoDeclaracaoMinutos = 120,
             duracaoAbonoMinutos = 120
         )
 
         assertEquals(
-            "Se faltam só 30 minutos para completar a jornada, o abono deve ser limitado a 30.",
-            30,
+            "Declaração deve abonar o período configurado, limitado apenas à duração real declarada; o excedente da jornada vira saldo positivo.",
+            120,
             ausencia.calcularTempoAbonadoMinutos(jornada, minutosTrabalhados = 450)
         )
     }

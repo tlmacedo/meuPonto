@@ -40,7 +40,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -65,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
@@ -800,7 +800,11 @@ fun BackupScreen(
                                         trailingContent = {
                                             Row {
                                                 IconButton(onClick = {
-                                                    viewModel.onAction(BackupAction.TestarIntegridadeLocal(backup.nome))
+                                                    viewModel.onAction(
+                                                        BackupAction.TestarIntegridadeLocal(
+                                                            backup.nome
+                                                        )
+                                                    )
                                                 }) {
                                                     Icon(
                                                         Icons.Outlined.Info,

@@ -1,7 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryUiState.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-import br.com.tlmacedo.meuponto.domain.extensions.isFeriadoOrFalse
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
@@ -68,7 +67,7 @@ data class PeriodoHistorico(
                 val formatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", locale)
                 dataInicio.format(formatter).replaceFirstChar { it.uppercase() }
             } else {
-                val formatterDiaMes = DateTimeFormatter.ofPattern("dd/MM", locale)
+                DateTimeFormatter.ofPattern("dd/MM", locale)
                 val formatterCompleto = DateTimeFormatter.ofPattern("dd/MM/yyyy", locale)
                 if (dataInicio.year == dataFim.year) {
                     "${dataInicio.format(formatterCompleto)} a ${dataFim.format(formatterCompleto)}"
@@ -276,6 +275,7 @@ data class InfoDiaHistorico(
             pontos.isNotEmpty() && !jornadaCompleta -> {
                 if (resumoCompleto.isHoje) "🔄" else "⚠️"
             }
+
             pontos.isEmpty() && !isFolgaSemanal -> "⬜"
             else -> "📅"
         }
@@ -312,6 +312,7 @@ data class InfoDiaHistorico(
                 inconsistencia ?: if (resumoCompleto.isFalta) "Falta injustificada"
                 else "Jornada incompleta"
             }
+
             else -> null
         }
 }

@@ -50,8 +50,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -63,7 +63,6 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.RegistrarPontoModalStat
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
-import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import java.time.LocalTime
@@ -224,7 +223,10 @@ fun RegistrarPontoModal(
                             }
                             LinearProgressIndicator(
                                 progress = { state.confianca },
-                                modifier = Modifier.width(64.dp).height(4.dp).clip(CircleShape),
+                                modifier = Modifier
+                                    .width(64.dp)
+                                    .height(4.dp)
+                                    .clip(CircleShape),
                                 color = corConfianca,
                                 trackColor = corConfianca.copy(alpha = 0.2f)
                             )

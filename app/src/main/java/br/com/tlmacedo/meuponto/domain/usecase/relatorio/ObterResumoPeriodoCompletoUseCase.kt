@@ -83,7 +83,8 @@ class ObterResumoPeriodoCompletoUseCase @Inject constructor(
 
         val horariosPorVersao = carregarHorariosPorVersao(versoes)
 
-        val resumos = mutableListOf<br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto>()
+        val resumos =
+            mutableListOf<br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto>()
 
         var dataAtual = dataInicio
         while (!dataAtual.isAfter(dataFim)) {
@@ -158,8 +159,8 @@ class ObterResumoPeriodoCompletoUseCase @Inject constructor(
         return versoes
             .filter { versao ->
                 versao.empregoId == empregoId &&
-                    !data.isBefore(versao.dataInicio) &&
-                    (versao.dataFim == null || !data.isAfter(versao.dataFim))
+                        !data.isBefore(versao.dataInicio) &&
+                        (versao.dataFim == null || !data.isAfter(versao.dataFim))
             }
             .maxByOrNull { it.dataInicio }
             ?: throw IllegalStateException(

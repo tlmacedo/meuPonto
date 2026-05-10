@@ -131,7 +131,7 @@ class RegistrarPontoUseCase @Inject constructor(
                 return Resultado.Validacao(
                     listOf(
                         "A observação é obrigatória quando há horas extras acima de " +
-                            "${configuracao?.limiteHoraExtraSemComentario ?: 0} min."
+                                "${configuracao?.limiteHoraExtraSemComentario ?: 0} min."
                     )
                 )
             }
@@ -244,9 +244,9 @@ class RegistrarPontoUseCase @Inject constructor(
         horaConsideradaNovoPonto: LocalTime
     ): Int {
         val pontosEfetivos = (
-            pontosNoDia.map { it.dataHoraEfetiva } +
-                LocalDateTime.of(data, horaConsideradaNovoPonto)
-            )
+                pontosNoDia.map { it.dataHoraEfetiva } +
+                        LocalDateTime.of(data, horaConsideradaNovoPonto)
+                )
             .filter { it.toLocalDate() == data }
             .sorted()
 

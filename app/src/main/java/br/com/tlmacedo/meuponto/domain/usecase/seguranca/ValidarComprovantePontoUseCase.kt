@@ -18,7 +18,7 @@ class ValidarComprovantePontoUseCase @Inject constructor() {
         DIVERGENTE,
         OCR_INCONCLUSIVO
     }
-    
+
     data class ResultadoValidacao(
         val status: StatusValidacao,
         val divergencias: List<String> = emptyList()
@@ -30,11 +30,14 @@ class ValidarComprovantePontoUseCase @Inject constructor() {
         contexto: ContextoJornadaDia
     ): ResultadoValidacao {
         if (ocrResult.isDuplicado) {
-            return ResultadoValidacao(StatusValidacao.DUPLICADO, listOf("Este comprovante já foi utilizado em outro registro."))
+            return ResultadoValidacao(
+                StatusValidacao.DUPLICADO,
+                listOf("Este comprovante já foi utilizado em outro registro.")
+            )
         }
-        
+
         val divergencias = mutableListOf<String>()
-        
+
         // 1. Validar CNPJ
         if (!ocrResult.cnpj.isNullOrBlank() && !contexto.emprego.cnpj.isNullOrBlank()) {
             val cnpjOcr = ocrResult.cnpj.filter { it.isDigit() }
@@ -43,7 +46,7 @@ class ValidarComprovantePontoUseCase @Inject constructor() {
                 divergencias.add("CNPJ do comprovante não confere com o da empresa.")
             }
         }
-        
+
         // 2. Validar Data
         // OCR não valida data: por regra, OCR preenche somente Hora e NSR.
 // 3. Validar Hora (tolerância de 2 minutos para delay de impressão/foto)
@@ -53,10 +56,18 @@ class ValidarComprovantePontoUseCase @Inject constructor() {
                 divergencias.add("Hora divergente: Comprovante (${ocrResult.hora}) vs Registro (${ponto.hora}).")
             }
         }
-        
+
         return when {
-            divergencias.isNotEmpty() -> ResultadoValidacao(StatusValidacao.DIVERGENTE, divergencias)
-            ocrResult.nsr == null -> ResultadoValidacao(StatusValidacao.OCR_INCONCLUSIVO, listOf("Não foi possível extrair o NSR do comprovante."))
+            divergencias.isNotEmpty() -> ResultadoValidacao(
+                StatusValidacao.DIVERGENTE,
+                divergencias
+            )
+
+            ocrResult.nsr == null -> ResultadoValidacao(
+                StatusValidacao.OCR_INCONCLUSIVO,
+                listOf("Não foi possível extrair o NSR do comprovante.")
+            )
+
             else -> ResultadoValidacao(StatusValidacao.VALIDADO)
         }
     }

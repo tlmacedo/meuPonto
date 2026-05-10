@@ -196,7 +196,7 @@ class HistoryViewModel @Inject constructor(
 
                 // Boundaries reais para o cálculo do resumo (exatamente o que foi selecionado)
                 val dataInicioReal = periodos.minOf { it.dataInicio }
-                val dataFimReal = periodos.maxOf { it.dataFim }
+                periodos.maxOf { it.dataFim }
 
                 val hoje = LocalDate.now()
 
@@ -216,7 +216,8 @@ class HistoryViewModel @Inject constructor(
                 // Banco usado como base do loop de acumulação diária:
                 // acumulado até a véspera do primeiro dia do CALENDÁRIO (início do mês),
                 // não do período RH — evita double-counting dos dias anteriores ao período.
-                val saldoInicialCalendario = calcularSaldoInicialDoPeriodo(empregoId, dataInicioCalendario)
+                val saldoInicialCalendario =
+                    calcularSaldoInicialDoPeriodo(empregoId, dataInicioCalendario)
 
                 val empregoSnapshot = empregoAtual ?: return@launch
                 val configuracaoSnapshot = configuracaoAtual

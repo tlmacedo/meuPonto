@@ -103,16 +103,19 @@ private fun alertaEstilo(tipo: TipoAlertaInline): Triple<Color, Color, ImageVect
             MaterialTheme.colorScheme.onPrimaryContainer,
             Icons.Outlined.Info
         )
+
         TipoAlertaInline.ATENCAO -> Triple(
             MaterialTheme.colorScheme.tertiaryContainer,
             MaterialTheme.colorScheme.onTertiaryContainer,
             Icons.Default.Warning
         )
+
         TipoAlertaInline.PENDENTE -> Triple(
             MaterialTheme.colorScheme.secondaryContainer,
             MaterialTheme.colorScheme.onSecondaryContainer,
             Icons.Outlined.Schedule
         )
+
         TipoAlertaInline.BLOQUEANTE -> Triple(
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer,

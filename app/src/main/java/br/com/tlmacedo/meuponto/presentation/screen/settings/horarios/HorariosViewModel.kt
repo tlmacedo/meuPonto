@@ -239,7 +239,10 @@ class HorariosViewModel @Inject constructor(
         // LEGADO:
         // Tolerância de intervalo não é mais editada por dia.
         // A fonte de verdade é VersaoJornada.toleranciaIntervaloMaisMinutos.
-        Timber.d("AlterarToleranciaIntervalo ignorado por regra global da VersaoJornada: %d", minutos)
+        Timber.d(
+            "AlterarToleranciaIntervalo ignorado por regra global da VersaoJornada: %d",
+            minutos
+        )
     }
 
     private fun abrirTimePicker(campo: CampoHorario) {

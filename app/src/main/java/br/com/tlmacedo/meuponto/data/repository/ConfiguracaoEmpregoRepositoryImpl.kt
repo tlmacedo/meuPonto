@@ -28,7 +28,8 @@ import javax.inject.Singleton
 class ConfiguracaoEmpregoRepositoryImpl @Inject constructor(
     private val configuracaoEmpregoDao: ConfiguracaoEmpregoDao,
     auditService: AuditService
-) : AuditedRepositoryBase<ConfiguracaoEmprego>(auditService, ENTIDADE), ConfiguracaoEmpregoRepository {
+) : AuditedRepositoryBase<ConfiguracaoEmprego>(auditService, ENTIDADE),
+    ConfiguracaoEmpregoRepository {
 
     // ========================================================================
     // PONTE COM O DAO

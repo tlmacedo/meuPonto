@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -213,11 +212,27 @@ private fun BeneficiosPremium() {
             fontWeight = FontWeight.Bold
         )
 
-        BeneficioItem("OCR de comprovante", "Crie e valide pontos a partir da imagem.", Icons.Default.Image)
+        BeneficioItem(
+            "OCR de comprovante",
+            "Crie e valide pontos a partir da imagem.",
+            Icons.Default.Image
+        )
         BeneficioItem("Backup em nuvem", "Proteja dados e comprovantes.", Icons.Default.CloudSync)
-        BeneficioItem("Relatórios PDF/CSV", "Exporte espelho de ponto e banco de horas.", Icons.Default.Description)
-        BeneficioItem("Auditoria avançada", "Histórico de alterações e evidências.", Icons.Default.Security)
-        BeneficioItem("Temas premium", "Visual moderno, escuro premium e darkula.", Icons.Default.AutoAwesome)
+        BeneficioItem(
+            "Relatórios PDF/CSV",
+            "Exporte espelho de ponto e banco de horas.",
+            Icons.Default.Description
+        )
+        BeneficioItem(
+            "Auditoria avançada",
+            "Histórico de alterações e evidências.",
+            Icons.Default.Security
+        )
+        BeneficioItem(
+            "Temas premium",
+            "Visual moderno, escuro premium e darkula.",
+            Icons.Default.AutoAwesome
+        )
     }
 }
 

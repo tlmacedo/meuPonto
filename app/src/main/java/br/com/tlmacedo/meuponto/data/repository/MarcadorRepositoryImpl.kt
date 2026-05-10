@@ -32,7 +32,9 @@ class MarcadorRepositoryImpl @Inject constructor(
     // ========================================================================
 
     override suspend fun daoInserir(domain: Marcador): Long = marcadorDao.inserir(domain.toEntity())
-    override suspend fun daoBuscarPorId(id: Long): Marcador? = marcadorDao.buscarPorId(id)?.toDomain()
+    override suspend fun daoBuscarPorId(id: Long): Marcador? =
+        marcadorDao.buscarPorId(id)?.toDomain()
+
     override suspend fun daoAtualizar(domain: Marcador) = marcadorDao.atualizar(domain.toEntity())
     override suspend fun daoExcluir(domain: Marcador) = marcadorDao.excluir(domain.toEntity())
     override fun getEntityId(domain: Marcador): Long = domain.id
@@ -102,7 +104,8 @@ class MarcadorRepositoryImpl @Inject constructor(
         marcadorDao.listarPorEmprego(empregoId).map { entities -> entities.map { it.toDomain() } }
 
     override fun observarAtivosPorEmprego(empregoId: Long): Flow<List<Marcador>> =
-        marcadorDao.listarAtivosPorEmprego(empregoId).map { entities -> entities.map { it.toDomain() } }
+        marcadorDao.listarAtivosPorEmprego(empregoId)
+            .map { entities -> entities.map { it.toDomain() } }
 
     // ========================================================================
     // STATUS

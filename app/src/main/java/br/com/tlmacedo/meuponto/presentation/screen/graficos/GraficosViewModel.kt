@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
-import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
@@ -519,7 +519,8 @@ class GraficosViewModel @Inject constructor(
                             PontoGraficoUi(
                                 data = resumo.data,
                                 valorMinutos = ponto.dataHora.toLocalTime().toSecondOfDay() / 60,
-                                referenciaMinutos = resumo.horarioDiaSemana?.entradaIdeal?.toSecondOfDay()?.div(60)
+                                referenciaMinutos = resumo.horarioDiaSemana?.entradaIdeal?.toSecondOfDay()
+                                    ?.div(60)
                             )
                         }
                     }
@@ -529,7 +530,8 @@ class GraficosViewModel @Inject constructor(
                             PontoGraficoUi(
                                 data = resumo.data,
                                 valorMinutos = ponto.dataHora.toLocalTime().toSecondOfDay() / 60,
-                                referenciaMinutos = resumo.horarioDiaSemana?.saidaIdeal?.toSecondOfDay()?.div(60)
+                                referenciaMinutos = resumo.horarioDiaSemana?.saidaIdeal?.toSecondOfDay()
+                                    ?.div(60)
                             )
                         }
                     }

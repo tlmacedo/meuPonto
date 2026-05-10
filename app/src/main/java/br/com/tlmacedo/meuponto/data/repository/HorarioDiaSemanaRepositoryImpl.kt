@@ -149,10 +149,12 @@ class HorarioDiaSemanaRepositoryImpl @Inject constructor(
     // ========================================================================
 
     override fun observarPorEmprego(empregoId: Long): Flow<List<HorarioDiaSemana>> =
-        horarioDiaSemanaDao.listarPorEmprego(empregoId).map { entities -> entities.map { it.toDomain() } }
+        horarioDiaSemanaDao.listarPorEmprego(empregoId)
+            .map { entities -> entities.map { it.toDomain() } }
 
     override fun observarDiasAtivos(empregoId: Long): Flow<List<HorarioDiaSemana>> =
-        horarioDiaSemanaDao.listarDiasAtivos(empregoId).map { entities -> entities.map { it.toDomain() } }
+        horarioDiaSemanaDao.listarDiasAtivos(empregoId)
+            .map { entities -> entities.map { it.toDomain() } }
 
     // ========================================================================
     // CONSULTAS POR VERSÃO DE JORNADA

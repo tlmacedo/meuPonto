@@ -53,7 +53,8 @@ class EmpregoRepositoryImpl @Inject constructor(
 
     override fun motivoInserir(domain: Emprego): String = "Emprego criado: ${domain.nome}"
     override fun motivoAtualizar(domain: Emprego): String = "Emprego atualizado: ${domain.nome}"
-    override fun motivoExcluir(domain: Emprego): String = "Emprego excluído permanentemente: ${domain.nome}"
+    override fun motivoExcluir(domain: Emprego): String =
+        "Emprego excluído permanentemente: ${domain.nome}"
 
     // ========================================================================
     // CRUD

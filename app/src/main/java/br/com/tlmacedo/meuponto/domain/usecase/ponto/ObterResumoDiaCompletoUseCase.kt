@@ -19,11 +19,11 @@ import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
-import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.toTipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
@@ -228,6 +228,7 @@ data class ResumoDiaCompleto(
             }
         }
 }
+
 private fun formatarMinutos(totalMinutos: Int): String {
     val horas = totalMinutos / 60
     val minutos = kotlin.math.abs(totalMinutos % 60)
@@ -450,17 +451,23 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
         return generateSequence(this) { it.cause }
             .any { throwable ->
                 throwable is CancellationException ||
-                    throwable::class.qualifiedName?.contains("JobCancellationException") == true ||
-                    throwable.message?.contains("StandaloneCoroutine was cancelled", ignoreCase = true) == true ||
-                    throwable.message?.contains("Job was cancelled", ignoreCase = true) == true ||
-                    throwable.message?.contains("was cancelled", ignoreCase = true) == true
+                        throwable::class.qualifiedName?.contains("JobCancellationException") == true ||
+                        throwable.message?.contains(
+                            "StandaloneCoroutine was cancelled",
+                            ignoreCase = true
+                        ) == true ||
+                        throwable.message?.contains(
+                            "Job was cancelled",
+                            ignoreCase = true
+                        ) == true ||
+                        throwable.message?.contains("was cancelled", ignoreCase = true) == true
             }
     }
 
     private fun String.isMensagemCancelamentoCoroutine(): Boolean {
         return contains("StandaloneCoroutine was cancelled", ignoreCase = true) ||
-            contains("Job was cancelled", ignoreCase = true) ||
-            contains("was cancelled", ignoreCase = true)
+                contains("Job was cancelled", ignoreCase = true) ||
+                contains("was cancelled", ignoreCase = true)
     }
 
     private suspend fun obterContextoOuFalhar(

@@ -52,7 +52,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
@@ -63,7 +62,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Weekend
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -104,14 +102,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
-import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
@@ -123,11 +119,10 @@ import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.presentation.theme.Error
-import br.com.tlmacedo.meuponto.presentation.theme.Info
-import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.Cyan
+import br.com.tlmacedo.meuponto.presentation.theme.Error
+import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.MaterialGreen
 import br.com.tlmacedo.meuponto.presentation.theme.MaterialRed
 import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
@@ -136,7 +131,6 @@ import br.com.tlmacedo.meuponto.presentation.theme.SidiaMediumGray
 import br.com.tlmacedo.meuponto.presentation.theme.Success
 import br.com.tlmacedo.meuponto.presentation.theme.Teal
 import br.com.tlmacedo.meuponto.presentation.theme.Warning
-import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import java.io.File
@@ -765,10 +759,14 @@ private fun ResumoMes(
     var showDescansoDialog by remember { mutableStateOf(false) }
 
     if (showAusenciasDialog) {
-        AusenciasDetalheDialog(resumoPeriodo = resumoPeriodo, onDismiss = { showAusenciasDialog = false })
+        AusenciasDetalheDialog(
+            resumoPeriodo = resumoPeriodo,
+            onDismiss = { showAusenciasDialog = false })
     }
     if (showDescansoDialog) {
-        DescansoDetalheDialog(resumoPeriodo = resumoPeriodo, onDismiss = { showDescansoDialog = false })
+        DescansoDetalheDialog(
+            resumoPeriodo = resumoPeriodo,
+            onDismiss = { showDescansoDialog = false })
     }
 
     Card(
@@ -913,7 +911,8 @@ private fun ResumoMes(
                     ) {
                         ResumoSecundarioItem(
                             label = "Saldo",
-                            valor = resumoPeriodo.saldoPeriodoMinutos.toLong().minutosParaSaldoFormatado(),
+                            valor = resumoPeriodo.saldoPeriodoMinutos.toLong()
+                                .minutosParaSaldoFormatado(),
                             icon = Icons.AutoMirrored.Filled.CompareArrows,
                             color = if (resumoPeriodo.saldoPeriodoMinutos >= 0) Success else Error,
                             modifier = Modifier.weight(1f)

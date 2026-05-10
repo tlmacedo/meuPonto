@@ -59,6 +59,7 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         val FORMATO_DATA = intPreferencesKey("formato_data")
         val FORMATO_HORA = intPreferencesKey("formato_hora")
         val PRIMEIRO_DIA_SEMANA = intPreferencesKey("primeiro_dia_semana")
+
         // ConfiguracaoJornada (migrado de PreferencesDataStore)
         val CARGA_HORARIA_DIARIA = intPreferencesKey("jornada_carga_horaria_diaria")
         val CARGA_HORARIA_SEMANAL = intPreferencesKey("jornada_carga_horaria_semanal")

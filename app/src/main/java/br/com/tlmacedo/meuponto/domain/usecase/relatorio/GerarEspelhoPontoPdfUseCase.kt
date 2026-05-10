@@ -41,7 +41,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create() // A4
             var page = pdfDocument.startPage(pageInfo)
             var canvas = page.canvas
-            
+
             val paint = Paint()
             val textPaint = Paint().apply {
                 color = Color.BLACK
@@ -64,10 +64,19 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             // Cabeçalho do Relatório
             canvas.drawText("ESPELHO DE PONTO MENSAL", 200f, y, titlePaint)
             y += 25f
-            
-            canvas.drawText("Empresa: ${emprego.nome}", 30f, y, textPaint.apply { textSize = 10f; isFakeBoldText = true })
+
+            canvas.drawText(
+                "Empresa: ${emprego.nome}",
+                30f,
+                y,
+                textPaint.apply { textSize = 10f; isFakeBoldText = true })
             y += 15f
-            canvas.drawText("Período: ${relatorio.dataInicio.format(dateFormatter)} a ${relatorio.dataFim.format(dateFormatter)}", 30f, y, textPaint.apply { isFakeBoldText = false })
+            canvas.drawText(
+                "Período: ${relatorio.dataInicio.format(dateFormatter)} a ${
+                    relatorio.dataFim.format(
+                        dateFormatter
+                    )
+                }", 30f, y, textPaint.apply { isFakeBoldText = false })
             y += 25f
 
             // Tabela - Cabeçalho
@@ -111,28 +120,67 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                     canvas.drawLine(30f, y, 565f, y, paint)
                     y += 12f
                 }
-                
-                val diaSemanaStr = dia.data.dayOfWeek.getDisplayName(TextStyle.SHORT, localePtBR).lowercase()
+
+                val diaSemanaStr =
+                    dia.data.dayOfWeek.getDisplayName(TextStyle.SHORT, localePtBR).lowercase()
                 val dataFormatada = "${dia.data.format(dateFormatter)} ($diaSemanaStr)"
-                canvas.drawText(dataFormatada, xData, y, textPaint.apply { textSize = 7f; isFakeBoldText = false })
-                
+                canvas.drawText(
+                    dataFormatada,
+                    xData,
+                    y,
+                    textPaint.apply { textSize = 7f; isFakeBoldText = false })
+
                 // Lógica de Registros ou Motivo na mesma coluna
                 val motivo = getMotivoAusencia(dia)
                 if (motivo != null && dia.pontos.isEmpty()) {
-                    canvas.drawText(motivo, xRegistros, y, textPaint.apply { isFakeBoldText = true; color = Color.DKGRAY })
+                    canvas.drawText(
+                        motivo,
+                        xRegistros,
+                        y,
+                        textPaint.apply { isFakeBoldText = true; color = Color.DKGRAY })
                 } else {
-                    val pontosStr = dia.pontos.joinToString(" ") { it.horaConsiderada.format(timeFormatter) }
-                    canvas.drawText(pontosStr, xRegistros, y, textPaint.apply { isFakeBoldText = false; color = Color.BLACK })
+                    val pontosStr =
+                        dia.pontos.joinToString(" ") { it.horaConsiderada.format(timeFormatter) }
+                    canvas.drawText(
+                        pontosStr,
+                        xRegistros,
+                        y,
+                        textPaint.apply { isFakeBoldText = false; color = Color.BLACK })
                 }
-                
-                canvas.drawText(dia.cargaHorariaEfetivaMinutos.minutosParaHoraMinuto(), xJornada, y, textPaint)
-                canvas.drawText(dia.minutosToleranciaIntervalo.minutosParaHoraMinuto(), xAbonoInt, y, textPaint)
-                canvas.drawText(dia.horasTrabalhadasMinutos.minutosParaHoraMinuto(), xTrabalhado, y, textPaint)
-                canvas.drawText(dia.saldoDiaMinutos.minutosParaSaldoFormatado(), xSaldo, y, textPaint)
-                
+
+                canvas.drawText(
+                    dia.cargaHorariaEfetivaMinutos.minutosParaHoraMinuto(),
+                    xJornada,
+                    y,
+                    textPaint
+                )
+                canvas.drawText(
+                    dia.minutosToleranciaIntervalo.minutosParaHoraMinuto(),
+                    xAbonoInt,
+                    y,
+                    textPaint
+                )
+                canvas.drawText(
+                    dia.horasTrabalhadasMinutos.minutosParaHoraMinuto(),
+                    xTrabalhado,
+                    y,
+                    textPaint
+                )
+                canvas.drawText(
+                    dia.saldoDiaMinutos.minutosParaSaldoFormatado(),
+                    xSaldo,
+                    y,
+                    textPaint
+                )
+
                 saldoBancoAcumulado += dia.saldoDiaMinutos
-                canvas.drawText(saldoBancoAcumulado.minutosParaSaldoFormatado(), xBanco, y, textPaint)
-                
+                canvas.drawText(
+                    saldoBancoAcumulado.minutosParaSaldoFormatado(),
+                    xBanco,
+                    y,
+                    textPaint
+                )
+
                 y += 12f
             }
 
@@ -143,13 +191,21 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             // Totais
             canvas.drawText("TOTAIS DO PERÍODO", 30f, y, titlePaint.apply { textSize = 11f })
             y += 18f
-            canvas.drawText("Esperado: ${relatorio.totalEsperadoFormatado}", 30f, y, textPaint.apply { textSize = 9f })
+            canvas.drawText(
+                "Esperado: ${relatorio.totalEsperadoFormatado}",
+                30f,
+                y,
+                textPaint.apply { textSize = 9f })
             y += 12f
             canvas.drawText("Trabalhado: ${relatorio.totalTrabalhadoFormatado}", 30f, y, textPaint)
             y += 12f
             canvas.drawText("Saldo do Período: ${relatorio.saldoFormatado}", 30f, y, textPaint)
             y += 12f
-            canvas.drawText("Saldo Final Banco: ${saldoBancoAcumulado.minutosParaSaldoFormatado()}", 30f, y, textPaint.apply { isFakeBoldText = true })
+            canvas.drawText(
+                "Saldo Final Banco: ${saldoBancoAcumulado.minutosParaSaldoFormatado()}",
+                30f,
+                y,
+                textPaint.apply { isFakeBoldText = true })
 
             pdfDocument.finishPage(page)
             pdfDocument.writeTo(outputStream)

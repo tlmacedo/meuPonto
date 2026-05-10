@@ -10,7 +10,6 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import java.time.Duration
 import java.time.LocalDate
-import java.time.LocalDateTime
 import javax.inject.Inject
 
 /**
@@ -33,7 +32,8 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
          * Dias sem jornada planejada (Folga, Férias, Feriado, Pontes)
          * não geram inconsistências, mas pontos registrados continuam válidos.
          */
-        val temJornadaPlanejada = (resumo.horarioDiaSemana?.ativo == true && resumo.cargaHorariaEfetivaMinutos > 0)
+        val temJornadaPlanejada =
+            (resumo.horarioDiaSemana?.ativo == true && resumo.cargaHorariaEfetivaMinutos > 0)
         if (!temJornadaPlanejada && !resumo.isDiaEspecial) {
             // Se não tem jornada e não é dia especial (feriado/ausencia), pode ser fim de semana sem contrato.
             if (resumo.pontos.isEmpty()) return null
@@ -49,7 +49,8 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
         val intervaloMinimoDiaMinutos = resumo.resumoDia.intervaloPrevistoMinutos
         val turnoMaximoMinutos = contextoJornada?.turnoMaximoMinutos ?: 360
         val jornadaMaximaDiariaMinutos = contextoJornada?.jornadaMaximaDiariaMinutos ?: 600
-        val intervaloMinimoInterjornadaMinutos = contextoJornada?.intervaloMinimoInterjornadaMinutos ?: 660
+        val intervaloMinimoInterjornadaMinutos =
+            contextoJornada?.intervaloMinimoInterjornadaMinutos ?: 660
 
         // Jornada em andamento no dia atual não deve ser tratada como problema.
         // Ex.: usuário bateu entrada e ainda não bateu saída.
@@ -122,10 +123,13 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
             // Descanso entre jornadas menor que 11h
             val primeiroPontoDia = pontos.firstOrNull()
             if (primeiroPontoDia != null) {
-                val pontosAnteriores = pontoRepository.buscarPorEmpregoEData(empregoId, data.minusDays(1))
+                val pontosAnteriores =
+                    pontoRepository.buscarPorEmpregoEData(empregoId, data.minusDays(1))
                 val ultimoPontoAnterior = pontosAnteriores.sortedBy { it.dataHora }.lastOrNull()
                 if (ultimoPontoAnterior != null) {
-                    val descansoMinutos = Duration.between(ultimoPontoAnterior.dataHora, primeiroPontoDia.dataHora).toMinutes()
+                    val descansoMinutos =
+                        Duration.between(ultimoPontoAnterior.dataHora, primeiroPontoDia.dataHora)
+                            .toMinutes()
                     if (descansoMinutos < intervaloMinimoInterjornadaMinutos) {
                         inconsistencias.add(
                             InconsistenciaDetectada(
@@ -162,18 +166,39 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
         if (config != null) {
             if (config.fotoObrigatoria) {
                 pontos.filter { !it.temFotoComprovante }.forEach { ponto ->
-                    inconsistencias.add(InconsistenciaDetectada(Inconsistencia.COMPROVANTE_AUSENTE, pontoRelacionadoId = ponto.id))
+                    inconsistencias.add(
+                        InconsistenciaDetectada(
+                            Inconsistencia.COMPROVANTE_AUSENTE,
+                            pontoRelacionadoId = ponto.id
+                        )
+                    )
                 }
             }
 
             if (config.habilitarLocalizacao && config.latitude != null && config.longitude != null) {
                 pontos.forEach { ponto ->
                     if (ponto.latitude == null || ponto.longitude == null) {
-                        inconsistencias.add(InconsistenciaDetectada(Inconsistencia.FORA_DO_GEOFENCING, pontoRelacionadoId = ponto.id))
+                        inconsistencias.add(
+                            InconsistenciaDetectada(
+                                Inconsistencia.FORA_DO_GEOFENCING,
+                                pontoRelacionadoId = ponto.id
+                            )
+                        )
                     } else {
-                        val dist = LocationUtils.calcularDistancia(config.latitude, config.longitude, ponto.latitude, ponto.longitude)
+                        val dist = LocationUtils.calcularDistancia(
+                            config.latitude,
+                            config.longitude,
+                            ponto.latitude,
+                            ponto.longitude
+                        )
                         if (dist > config.raioGeofencing) {
-                            inconsistencias.add(InconsistenciaDetectada(Inconsistencia.FORA_DO_GEOFENCING, detalhes = "${dist.toInt()}m do local", pontoRelacionadoId = ponto.id))
+                            inconsistencias.add(
+                                InconsistenciaDetectada(
+                                    Inconsistencia.FORA_DO_GEOFENCING,
+                                    detalhes = "${dist.toInt()}m do local",
+                                    pontoRelacionadoId = ponto.id
+                                )
+                            )
                         }
                     }
                 }

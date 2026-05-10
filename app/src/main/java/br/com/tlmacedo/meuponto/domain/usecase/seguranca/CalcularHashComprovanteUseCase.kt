@@ -18,7 +18,7 @@ class CalcularHashComprovanteUseCase @Inject constructor() {
             val bytes = file.readBytes()
             val md = MessageDigest.getInstance("SHA-256")
             val digest = md.digest(bytes)
-            
+
             digest.joinToString("") { "%02x".format(it) }
         } catch (e: Exception) {
             Timber.e(e, "Erro ao calcular hash SHA-256 do arquivo: $filePath")

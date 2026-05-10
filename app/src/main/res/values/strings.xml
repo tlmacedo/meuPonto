@@ -457,7 +457,7 @@
     <string name="banner_ausencia_hoje">Você está de %s hoje</string>
     <string name="banner_ausencia_ferias_ate">Férias até %s</string>
     <string name="banner_ausencia_ferias_dia_retorno">Retornar das férias no dia %s</string>"
-    <string name="banner_ausencia_pa_label">PA: %s a %s</string>
+    <string name="banner_ausencia_pa_label" formatted="false">PA: %s a %s</string>
     <string name="banner_ausencia_dias_restantes_plural">Restam %d dias</string>
 
     <!-- ====================================================================

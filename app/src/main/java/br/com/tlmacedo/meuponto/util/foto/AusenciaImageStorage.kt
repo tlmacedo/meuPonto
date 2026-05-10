@@ -117,7 +117,9 @@ class AusenciaImageStorage @Inject constructor(
         try {
             val file = getFileFromRelativePath(relativePath)
             if (file.exists()) BitmapFactory.decodeFile(file.absolutePath)
-            else { Timber.w("Arquivo de ausência não encontrado: $relativePath"); null }
+            else {
+                Timber.w("Arquivo de ausência não encontrado: $relativePath"); null
+            }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao carregar bitmap de ausência: $relativePath")
             null
@@ -128,7 +130,9 @@ class AusenciaImageStorage @Inject constructor(
 
     fun exists(relativePath: String): Boolean = try {
         getFileFromRelativePath(relativePath).exists()
-    } catch (e: Exception) { false }
+    } catch (e: Exception) {
+        false
+    }
 
     suspend fun delete(relativePath: String): Boolean = withContext(Dispatchers.IO) {
         try {
@@ -141,12 +145,22 @@ class AusenciaImageStorage @Inject constructor(
     }
 
     private fun getOrCreateDirectory(empregoId: Long, data: LocalDate): File {
-        val path = "$AUSENCIA_DIR/emprego_$empregoId/${data.year}/${String.format("%02d", data.monthValue)}"
+        val path = "$AUSENCIA_DIR/emprego_$empregoId/${data.year}/${
+            String.format(
+                "%02d",
+                data.monthValue
+            )
+        }"
         return File(getRootDirectory(), path).apply { if (!exists()) mkdirs() }
     }
 
     private fun getRelativePath(empregoId: Long, data: LocalDate, fileName: String): String =
-        "$AUSENCIA_DIR/emprego_$empregoId/${data.year}/${String.format("%02d", data.monthValue)}/$fileName"
+        "$AUSENCIA_DIR/emprego_$empregoId/${data.year}/${
+            String.format(
+                "%02d",
+                data.monthValue
+            )
+        }/$fileName"
 
     private fun getFileFromRelativePath(relativePath: String): File =
         File(getRootDirectory(), relativePath)
