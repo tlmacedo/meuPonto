@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-09 — Fase 1 com auditoria Firebase/secrets concluída
+> **Última atualização:** 2026-05-10 — Fase 1 com R8/minify habilitado no release
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~63% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~68% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~63%
+**Evolução geral da fase:** [~] ~68%
 
 ---
 
@@ -130,9 +130,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 
 **Objetivo:** Nenhuma ANR nem frame drop perceptível nos fluxos principais.
 
-- `[ ]` 🔴 **1.4.1** Habilitar `minifyEnabled = true` e configurar ProGuard/R8 para release
+- `[x]` **1.4.1** Habilitar `minifyEnabled = true` e configurar ProGuard/R8 para release
   - *Esperado:* APK/AAB de release com ofuscação e redução de tamanho; regras de keep para Room, Hilt, Retrofit e Gson configuradas
-  - *Status:* Pendente — atualmente `minifyEnabled = false`
+  - *Status:* Concluído — `release` usa `isMinifyEnabled = true`, `isShrinkResources = true`, `proguard-android-optimize.txt` e regras específicas em `app/proguard-rules.pro`; validar em dispositivo antes da publicação
 
 - `[ ]` 🟡 **1.4.2** Perfil de startup: garantir que `HomeScreen` abre em < 2s em dispositivo entry-level
   - *Esperado:* Nenhuma query Room síncrona na thread principal; `LaunchedEffect` para carregamento inicial
@@ -685,6 +685,15 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 1: R8/minify habilitado no release
+- Concluído item `1.4.1`.
+- `release` passou a usar `isMinifyEnabled = true` e `isShrinkResources = true`.
+- `app/proguard-rules.pro` recebeu regras para Room, Hilt/Workers, Retrofit/Gson DTOs, Firebase/Crashlytics, Google Drive, ML Kit, CameraX e modelos do app.
+- Builds `testDebugUnitTest`, `assembleDebug`, `assembleRelease` e `lintVitalRelease` seguem como validação obrigatória.
+- Próxima melhoria separada: otimização dos assets grandes de logo/ícone.
+
+---
 
 ### 2026-05-09 — Fase 1: conclusão Firebase/secrets
 - Concluído item `1.1.3`.
