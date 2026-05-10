@@ -85,9 +85,9 @@ Bug corrigido sem teste vira bug de estimação: volta, ganha nome e ainda pede 
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/emprego/ExcluirEmpregoUseCase.kt` | `ExcluirEmpregoUseCaseTest` | Criar teste unitário |
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/emprego/GerenciarConfiguracaoEmpregoUseCase.kt` | `GerenciarConfiguracaoEmpregoUseCaseTest` | Criar teste unitário |
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/emprego/ListarEmpregosUseCase.kt` | `ListarEmpregosUseCaseTest` | Criar teste unitário |
-| `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/emprego/ObterEmpregoAtivoUseCase.kt` | `ObterEmpregoAtivoUseCaseTest` | Criar teste unitário |
+| `[x]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/emprego/ObterEmpregoAtivoUseCase.kt` | `ObterEmpregoAtivoUseCaseTest` | Criado — cobre seleção, fallback, emprego invisível e observação reativa |
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/emprego/ObterEmpregoComConfiguracaoUseCase.kt` | `ObterEmpregoComConfiguracaoUseCaseTest` | Criar teste unitário |
-| `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/emprego/TrocarEmpregoAtivoUseCase.kt` | `TrocarEmpregoAtivoUseCaseTest` | Criar teste unitário |
+| `[x]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/emprego/TrocarEmpregoAtivoUseCase.kt` | `TrocarEmpregoAtivoUseCaseTest` | Criado — cobre troca, bloqueio de inativo/arquivado e não encontrado |
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/feriado/CalcularDistribuicaoPontesUseCase.kt` | `CalcularDistribuicaoPontesUseCaseTest` | Criar teste unitário |
 | `[ ]` | Alta | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/feriado/ImportarFeriadosNacionaisUseCase.kt` | `ImportarFeriadosNacionaisUseCaseTest` | Criar teste unitário |
 | `[ ]` | Alta | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/feriado/ObterFeriadosDaDataUseCase.kt` | `ObterFeriadosDaDataUseCaseTest` | Criar teste unitário |

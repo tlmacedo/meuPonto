@@ -120,9 +120,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* Saldo diário correto em dias com feriado + férias + ajuste manual; nenhuma duplicação de desconto
   - *Status:* Concluído — `CalcularBancoHorasUseCaseTest` cobre feriado sem ponto, feriado trabalhado, declaração sobreposta a feriado, período composto com dia normal + feriado + declaração, férias sem ponto, férias + ajuste manual, período com dia normal + férias + ajuste manual e férias sobrepostas a feriado
 
-- `[ ]` 🟡 **1.3.5** Testar comportamento com múltiplos empregos ativos no mesmo período
+- `[x]` **1.3.5** Testar comportamento com múltiplos empregos ativos no mesmo período
   - *Esperado:* Saldo calculado por emprego; nenhuma mescla indevida entre empregos diferentes
-  - *Status:* Pendente
+  - *Status:* Concluído — domínio validado com testes para seleção/fallback/troca/registro por emprego selecionado; `GeofenceWorker` e `WidgetUpdateWorker` usam o emprego selecionado nas preferências com fallback seguro para primeiro emprego ativo visível
 
 ---
 
