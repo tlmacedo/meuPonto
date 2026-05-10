@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -413,6 +414,343 @@ class CalcularBancoHorasUseCaseTest {
             resultado.saldoTotal.toMinutes()
         )
     }
+
+
+    @Test
+    fun `feriado sem ponto nao deve alterar banco nem virar dia util sem registro`() = runTest {
+        val feriado = Feriado.criarNacional(
+            nome = "Feriado teste",
+            dia = data.dayOfMonth,
+            mes = data.monthValue
+        )
+
+        val resumo = ResumoDiaCompleto(
+            data = data,
+            resumoDia = ResumoDia(
+                data = data,
+                jornadaPrevistaMinutos = 0,
+                intervaloPrevistoMinutos = 0,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = TipoAusencia.Feriado.Oficial
+            ),
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            feriadosDoDia = listOf(feriado),
+            tipoAusencia = TipoAusencia.Feriado.Oficial,
+            jornadaConsideradaMinutosCalculada = 0,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = 0
+        )
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns emptyList()
+
+        coEvery {
+            ausenciaRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns emptyList()
+
+        coEvery {
+            feriadoRepository.buscarPorPeriodo(data, data)
+        } returns listOf(feriado)
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = data)
+        } returns resumo
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = data,
+            dataFim = data
+        )
+
+        assertEquals(
+            "Feriado sem ponto deve manter banco inalterado.",
+            0L,
+            resultado.saldoTotal.toMinutes()
+        )
+        assertEquals(0L, resultado.trabalhadoTotal.toMinutes())
+        assertEquals(0L, resultado.esperadoTotal.toMinutes())
+        assertEquals(0, resultado.diasComAusencia)
+        assertEquals(
+            "Feriado sem ponto não deve ser tratado como dia útil sem registro.",
+            0,
+            resultado.diasUteisSemRegistro
+        )
+    }
+
+    @Test
+    fun `feriado com ponto deve somar horas trabalhadas como saldo positivo`() = runTest {
+        val feriado = Feriado.criarNacional(
+            nome = "Feriado trabalhado",
+            dia = data.dayOfMonth,
+            mes = data.monthValue
+        )
+
+        val pontos = listOf(
+            Ponto(
+                empregoId = empregoId,
+                dataHora = data.atTime(8, 0),
+                horaConsiderada = LocalTime.of(8, 0)
+            ),
+            Ponto(
+                empregoId = empregoId,
+                dataHora = data.atTime(12, 0),
+                horaConsiderada = LocalTime.of(12, 0)
+            )
+        )
+
+        val resumo = ResumoDiaCompleto(
+            data = data,
+            resumoDia = ResumoDia(
+                data = data,
+                entrada = LocalTime.of(8, 0),
+                saida = LocalTime.of(12, 0),
+                jornadaPrevistaMinutos = 0,
+                intervaloPrevistoMinutos = 0,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = TipoAusencia.Feriado.Oficial
+            ),
+            pontos = pontos,
+            ausencias = emptyList(),
+            feriadosDoDia = listOf(feriado),
+            tipoAusencia = TipoAusencia.Feriado.Oficial,
+            jornadaConsideradaMinutosCalculada = 0,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = 240
+        )
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns emptyList()
+
+        coEvery {
+            ausenciaRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns emptyList()
+
+        coEvery {
+            feriadoRepository.buscarPorPeriodo(data, data)
+        } returns listOf(feriado)
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = data)
+        } returns resumo
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = data,
+            dataFim = data
+        )
+
+        assertEquals(
+            "Trabalho em feriado deve entrar como saldo positivo.",
+            240L,
+            resultado.saldoTotal.toMinutes()
+        )
+        assertEquals(240L, resultado.trabalhadoTotal.toMinutes())
+        assertEquals(0L, resultado.esperadoTotal.toMinutes())
+        assertEquals(0, resultado.diasUteisSemRegistro)
+    }
+
+    @Test
+    fun `declaracao sobreposta a feriado nao deve gerar debito duplicado no banco`() = runTest {
+        val feriado = Feriado.criarNacional(
+            nome = "Feriado com declaração",
+            dia = data.dayOfMonth,
+            mes = data.monthValue
+        )
+
+        val declaracao = Ausencia.criarDeclaracao(
+            empregoId = empregoId,
+            data = data,
+            horaInicio = LocalTime.of(10, 0),
+            duracaoDeclaracaoMinutos = 120,
+            duracaoAbonoMinutos = 120,
+            motivo = "Declaração em dia especial"
+        )
+
+        val resumo = ResumoDiaCompleto(
+            data = data,
+            resumoDia = ResumoDia(
+                data = data,
+                jornadaPrevistaMinutos = 0,
+                intervaloPrevistoMinutos = 0,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = TipoAusencia.Feriado.Oficial
+            ),
+            pontos = emptyList(),
+            ausencias = listOf(declaracao),
+            feriadosDoDia = listOf(feriado),
+            tipoAusencia = TipoAusencia.Feriado.Oficial,
+            jornadaConsideradaMinutosCalculada = 0,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = 0
+        )
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns emptyList()
+
+        coEvery {
+            ausenciaRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns listOf(declaracao)
+
+        coEvery {
+            feriadoRepository.buscarPorPeriodo(data, data)
+        } returns listOf(feriado)
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = data)
+        } returns resumo
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = data,
+            dataFim = data
+        )
+
+        assertEquals(
+            "Declaração sobreposta a feriado não deve duplicar débito nem descontar jornada zerada.",
+            0L,
+            resultado.saldoTotal.toMinutes()
+        )
+        assertEquals(0L, resultado.trabalhadoTotal.toMinutes())
+        assertEquals(0L, resultado.esperadoTotal.toMinutes())
+        assertEquals(1, resultado.diasComAusencia)
+        assertEquals(0, resultado.diasUteisSemRegistro)
+    }
+
+    @Test
+    fun `periodo com dia normal feriado e declaracao deve somar exatamente os saldos diarios`() = runTest {
+        val diaNormal = LocalDate.of(2026, 5, 4)
+        val diaFeriado = LocalDate.of(2026, 5, 5)
+        val diaDeclaracao = LocalDate.of(2026, 5, 6)
+
+        val feriado = Feriado.criarNacional(
+            nome = "Feriado no período",
+            dia = diaFeriado.dayOfMonth,
+            mes = diaFeriado.monthValue
+        )
+
+        val declaracao = Ausencia.criarDeclaracao(
+            empregoId = empregoId,
+            data = diaDeclaracao,
+            horaInicio = LocalTime.of(14, 0),
+            duracaoDeclaracaoMinutos = 120,
+            duracaoAbonoMinutos = 120,
+            motivo = "Declaração no período"
+        )
+
+        val pontosDiaNormal = listOf(
+            Ponto(
+                empregoId = empregoId,
+                dataHora = diaNormal.atTime(8, 0),
+                horaConsiderada = LocalTime.of(8, 0)
+            ),
+            Ponto(
+                empregoId = empregoId,
+                dataHora = diaNormal.atTime(17, 0),
+                horaConsiderada = LocalTime.of(17, 0)
+            )
+        )
+
+        val resumoDiaNormal = ResumoDiaCompleto(
+            data = diaNormal,
+            resumoDia = ResumoDia(
+                data = diaNormal,
+                entrada = LocalTime.of(8, 0),
+                saida = LocalTime.of(17, 0),
+                jornadaPrevistaMinutos = jornadaMinutos,
+                intervaloPrevistoMinutos = 60,
+                toleranciaIntervaloMinutos = 0
+            ),
+            pontos = pontosDiaNormal,
+            ausencias = emptyList(),
+            tipoAusencia = null,
+            jornadaConsideradaMinutosCalculada = jornadaMinutos,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = 60
+        )
+
+        val resumoFeriado = ResumoDiaCompleto(
+            data = diaFeriado,
+            resumoDia = ResumoDia(
+                data = diaFeriado,
+                jornadaPrevistaMinutos = 0,
+                intervaloPrevistoMinutos = 0,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = TipoAusencia.Feriado.Oficial
+            ),
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            feriadosDoDia = listOf(feriado),
+            tipoAusencia = TipoAusencia.Feriado.Oficial,
+            jornadaConsideradaMinutosCalculada = 0,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = 0
+        )
+
+        val resumoDeclaracao = ResumoDiaCompleto(
+            data = diaDeclaracao,
+            resumoDia = ResumoDia(
+                data = diaDeclaracao,
+                jornadaPrevistaMinutos = jornadaMinutos,
+                intervaloPrevistoMinutos = 60,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = null
+            ),
+            pontos = emptyList(),
+            ausencias = listOf(declaracao),
+            tipoAusencia = null,
+            jornadaConsideradaMinutosCalculada = jornadaMinutos,
+            tempoAbonadoMinutosCalculado = 120,
+            saldoDiaMinutosCalculado = -360
+        )
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(empregoId, diaNormal, diaDeclaracao)
+        } returns emptyList()
+
+        coEvery {
+            ausenciaRepository.buscarPorPeriodo(empregoId, diaNormal, diaDeclaracao)
+        } returns listOf(declaracao)
+
+        coEvery {
+            feriadoRepository.buscarPorPeriodo(diaNormal, diaDeclaracao)
+        } returns listOf(feriado)
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = diaNormal)
+        } returns resumoDiaNormal
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = diaFeriado)
+        } returns resumoFeriado
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = diaDeclaracao)
+        } returns resumoDeclaracao
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = diaNormal,
+            dataFim = diaDeclaracao
+        )
+
+        assertEquals(
+            "Banco deve ser a soma exata dos saldos diários: +60 + 0 - 360.",
+            -300L,
+            resultado.saldoTotal.toMinutes()
+        )
+        assertEquals(
+            "Abono de declaração deve ser contabilizado como abono, não como hora trabalhada real.",
+            120,
+            resultado.totalAbonosMinutos
+        )
+        assertEquals(1, resultado.diasComAusencia)
+        assertEquals(0, resultado.diasUteisSemRegistro)
+    }
+
 
     private fun resumoSimples(data: LocalDate, saldoMinutos: Int): ResumoDiaCompleto =
         ResumoDiaCompleto(
