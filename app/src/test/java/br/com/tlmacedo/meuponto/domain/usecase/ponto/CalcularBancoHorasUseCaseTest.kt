@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
@@ -748,6 +749,337 @@ class CalcularBancoHorasUseCaseTest {
             resultado.totalAbonosMinutos
         )
         assertEquals(1, resultado.diasComAusencia)
+        assertEquals(0, resultado.diasUteisSemRegistro)
+    }
+
+
+
+    @Test
+    fun `ferias sem ponto nao deve alterar banco nem virar dia util sem registro`() = runTest {
+        val ferias = Ausencia.criarFerias(
+            empregoId = empregoId,
+            dataInicio = data,
+            dataFim = data,
+            dataInicioPeriodoAquisitivo = LocalDate.of(2025, 1, 1),
+            dataFimPeriodoAquisitivo = LocalDate.of(2025, 12, 31)
+        )
+
+        val resumo = ResumoDiaCompleto(
+            data = data,
+            resumoDia = ResumoDia(
+                data = data,
+                jornadaPrevistaMinutos = 0,
+                intervaloPrevistoMinutos = 0,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = TipoAusencia.Ferias
+            ),
+            pontos = emptyList(),
+            ausencias = listOf(ferias),
+            tipoAusencia = TipoAusencia.Ferias,
+            jornadaConsideradaMinutosCalculada = 0,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = 0
+        )
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns emptyList()
+
+        coEvery {
+            ausenciaRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns listOf(ferias)
+
+        coEvery {
+            feriadoRepository.buscarPorPeriodo(data, data)
+        } returns emptyList()
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = data)
+        } returns resumo
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = data,
+            dataFim = data
+        )
+
+        assertEquals(
+            "Férias sem ponto devem zerar a jornada e manter o banco inalterado.",
+            0L,
+            resultado.saldoTotal.toMinutes()
+        )
+        assertEquals(0L, resultado.trabalhadoTotal.toMinutes())
+        assertEquals(0L, resultado.esperadoTotal.toMinutes())
+        assertEquals(
+            "Férias sem impacto no banco não incrementam diasComAusencia neste agregador.",
+            0,
+            resultado.diasComAusencia
+        )
+        assertEquals(
+            "Férias não devem aparecer como dia útil sem registro.",
+            0,
+            resultado.diasUteisSemRegistro
+        )
+    }
+
+    @Test
+    fun `ferias com ajuste manual positivo deve refletir somente o ajuste no banco`() = runTest {
+        val ferias = Ausencia.criarFerias(
+            empregoId = empregoId,
+            dataInicio = data,
+            dataFim = data,
+            dataInicioPeriodoAquisitivo = LocalDate.of(2025, 1, 1),
+            dataFimPeriodoAquisitivo = LocalDate.of(2025, 12, 31)
+        )
+
+        val ajuste = AjusteSaldo.criarManual(
+            empregoId = empregoId,
+            data = data,
+            minutos = 90,
+            justificativa = "Ajuste positivo durante férias"
+        )
+
+        val resumo = ResumoDiaCompleto(
+            data = data,
+            resumoDia = ResumoDia(
+                data = data,
+                jornadaPrevistaMinutos = 0,
+                intervaloPrevistoMinutos = 0,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = TipoAusencia.Ferias
+            ),
+            pontos = emptyList(),
+            ausencias = listOf(ferias),
+            tipoAusencia = TipoAusencia.Ferias,
+            jornadaConsideradaMinutosCalculada = 0,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = 0
+        )
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns listOf(ajuste)
+
+        coEvery {
+            ausenciaRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns listOf(ferias)
+
+        coEvery {
+            feriadoRepository.buscarPorPeriodo(data, data)
+        } returns emptyList()
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = data)
+        } returns resumo
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = data,
+            dataFim = data
+        )
+
+        assertEquals(
+            "Em férias, sem ponto e jornada zerada, o banco deve refletir somente o ajuste manual.",
+            90L,
+            resultado.saldoTotal.toMinutes()
+        )
+        assertEquals(90, resultado.totalAjustesMinutos)
+        assertEquals(0L, resultado.trabalhadoTotal.toMinutes())
+        assertEquals(0L, resultado.esperadoTotal.toMinutes())
+        assertEquals(
+            "O ajuste manual impacta o banco, mas férias sem saldo diário não incrementam diasComAusencia.",
+            0,
+            resultado.diasComAusencia
+        )
+        assertEquals(0, resultado.diasUteisSemRegistro)
+    }
+
+    @Test
+    fun `periodo com dia normal ferias e ajuste manual deve somar saldos diarios mais ajuste`() = runTest {
+        val diaNormal = LocalDate.of(2026, 5, 4)
+        val diaFerias = LocalDate.of(2026, 5, 5)
+        val diaFinal = LocalDate.of(2026, 5, 6)
+
+        val ferias = Ausencia.criarFerias(
+            empregoId = empregoId,
+            dataInicio = diaFerias,
+            dataFim = diaFinal,
+            dataInicioPeriodoAquisitivo = LocalDate.of(2025, 1, 1),
+            dataFimPeriodoAquisitivo = LocalDate.of(2025, 12, 31)
+        )
+
+        val ajuste = AjusteSaldo.criarManual(
+            empregoId = empregoId,
+            data = diaFerias,
+            minutos = -45,
+            justificativa = "Correção negativa no período com férias"
+        )
+
+        val pontosDiaNormal = listOf(
+            Ponto(
+                empregoId = empregoId,
+                dataHora = diaNormal.atTime(8, 0),
+                horaConsiderada = LocalTime.of(8, 0)
+            ),
+            Ponto(
+                empregoId = empregoId,
+                dataHora = diaNormal.atTime(17, 0),
+                horaConsiderada = LocalTime.of(17, 0)
+            )
+        )
+
+        val resumoDiaNormal = ResumoDiaCompleto(
+            data = diaNormal,
+            resumoDia = ResumoDia(
+                data = diaNormal,
+                entrada = LocalTime.of(8, 0),
+                saida = LocalTime.of(17, 0),
+                jornadaPrevistaMinutos = jornadaMinutos,
+                intervaloPrevistoMinutos = 60,
+                toleranciaIntervaloMinutos = 0
+            ),
+            pontos = pontosDiaNormal,
+            ausencias = emptyList(),
+            tipoAusencia = null,
+            jornadaConsideradaMinutosCalculada = jornadaMinutos,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = 60
+        )
+
+        val resumoFeriasDia1 = ResumoDiaCompleto(
+            data = diaFerias,
+            resumoDia = ResumoDia(
+                data = diaFerias,
+                jornadaPrevistaMinutos = 0,
+                intervaloPrevistoMinutos = 0,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = TipoAusencia.Ferias
+            ),
+            pontos = emptyList(),
+            ausencias = listOf(ferias),
+            tipoAusencia = TipoAusencia.Ferias,
+            jornadaConsideradaMinutosCalculada = 0,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = 0
+        )
+
+        val resumoFeriasDia2 = resumoFeriasDia1.copy(
+            data = diaFinal,
+            resumoDia = resumoFeriasDia1.resumoDia.copy(data = diaFinal)
+        )
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(empregoId, diaNormal, diaFinal)
+        } returns listOf(ajuste)
+
+        coEvery {
+            ausenciaRepository.buscarPorPeriodo(empregoId, diaNormal, diaFinal)
+        } returns listOf(ferias)
+
+        coEvery {
+            feriadoRepository.buscarPorPeriodo(diaNormal, diaFinal)
+        } returns emptyList()
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = diaNormal)
+        } returns resumoDiaNormal
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = diaFerias)
+        } returns resumoFeriasDia1
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = diaFinal)
+        } returns resumoFeriasDia2
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = diaNormal,
+            dataFim = diaFinal
+        )
+
+        assertEquals(
+            "Banco deve somar saldos diários e aplicar ajuste manual uma única vez: +60 + 0 + 0 - 45.",
+            15L,
+            resultado.saldoTotal.toMinutes()
+        )
+        assertEquals(-45, resultado.totalAjustesMinutos)
+        assertEquals(
+            "Dias de férias zerados não entram como ausência contabilizada no banco quando não há saldo diário.",
+            0,
+            resultado.diasComAusencia
+        )
+        assertEquals(0, resultado.diasUteisSemRegistro)
+    }
+
+    @Test
+    fun `ferias sobrepostas a feriado devem manter jornada zerada sem debito duplicado`() = runTest {
+        val feriado = Feriado.criarNacional(
+            nome = "Feriado durante férias",
+            dia = data.dayOfMonth,
+            mes = data.monthValue
+        )
+
+        val ferias = Ausencia.criarFerias(
+            empregoId = empregoId,
+            dataInicio = data,
+            dataFim = data,
+            dataInicioPeriodoAquisitivo = LocalDate.of(2025, 1, 1),
+            dataFimPeriodoAquisitivo = LocalDate.of(2025, 12, 31)
+        )
+
+        val resumo = ResumoDiaCompleto(
+            data = data,
+            resumoDia = ResumoDia(
+                data = data,
+                jornadaPrevistaMinutos = 0,
+                intervaloPrevistoMinutos = 0,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = TipoAusencia.Ferias
+            ),
+            pontos = emptyList(),
+            ausencias = listOf(ferias),
+            feriadosDoDia = listOf(feriado),
+            tipoAusencia = TipoAusencia.Ferias,
+            jornadaConsideradaMinutosCalculada = 0,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = 0
+        )
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns emptyList()
+
+        coEvery {
+            ausenciaRepository.buscarPorPeriodo(empregoId, data, data)
+        } returns listOf(ferias)
+
+        coEvery {
+            feriadoRepository.buscarPorPeriodo(data, data)
+        } returns listOf(feriado)
+
+        coEvery {
+            obterResumoDiaCompletoUseCase(empregoId = empregoId, data = data)
+        } returns resumo
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = data,
+            dataFim = data
+        )
+
+        assertEquals(
+            "Férias sobrepostas a feriado devem manter banco zerado, sem débito duplicado.",
+            0L,
+            resultado.saldoTotal.toMinutes()
+        )
+        assertEquals(0L, resultado.trabalhadoTotal.toMinutes())
+        assertEquals(0L, resultado.esperadoTotal.toMinutes())
+        assertEquals(
+            "Férias sobrepostas a feriado mantêm banco zerado e não incrementam diasComAusencia no agregador.",
+            0,
+            resultado.diasComAusencia
+        )
         assertEquals(0, resultado.diasUteisSemRegistro)
     }
 

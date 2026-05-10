@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 1 com regressões de banco/feriado/ausência
+> **Última atualização:** 2026-05-10 — Fase 1 com item 1.3.4 concluído
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~87% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~90% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~87%
+**Evolução geral da fase:** [~] ~90%
 
 ---
 
@@ -116,9 +116,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* Jornada máxima (ex: 10h) aplicada corretamente; bateria de testes cobrindo casos: tolerância zero, 5min, 10min; batida fora da tolerância
   - *Status:* Concluído — bateria unitária cobre hora considerada/tolerâncias em `RecalcularHoraConsideradaPontosDiaUseCaseTest` e jornada máxima diária em `ValidarJornadaDiariaUseCaseTest`, incluindo limite exato, excedente, jornada customizada, dados insuficientes e múltiplos turnos
 
-- `[~]` 🟡 **1.3.4** Validar cálculo de banco de horas em meses com feriados e ausências sobrepostas
+- `[x]` **1.3.4** Validar cálculo de banco de horas em meses com feriados e ausências sobrepostas
   - *Esperado:* Saldo diário correto em dias com feriado + férias + ajuste manual; nenhuma duplicação de desconto
-  - *Status:* Parcial avançado — `CalcularBancoHorasUseCaseTest` cobre feriado sem ponto, feriado trabalhado, declaração sobreposta a feriado sem débito duplicado e período composto com dia normal + feriado + declaração; pendente cobrir férias sobrepostas e ajuste manual no mesmo período antes de concluir total
+  - *Status:* Concluído — `CalcularBancoHorasUseCaseTest` cobre feriado sem ponto, feriado trabalhado, declaração sobreposta a feriado, período composto com dia normal + feriado + declaração, férias sem ponto, férias + ajuste manual, período com dia normal + férias + ajuste manual e férias sobrepostas a feriado
 
 - `[ ]` 🟡 **1.3.5** Testar comportamento com múltiplos empregos ativos no mesmo período
   - *Esperado:* Saldo calculado por emprego; nenhuma mescla indevida entre empregos diferentes
@@ -685,6 +685,13 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 1: item 1.3.4 concluído
+- Item `1.3.4` marcado como concluído.
+- Adicionados testes para férias sem ponto, férias com ajuste manual, período com dia normal + férias + ajuste manual e férias sobrepostas a feriado.
+- Mantida a regra: férias não permite ponto; banco valida apenas jornada zerada, ausência e ajuste, sem cenário inválido de trabalho em férias.
+
+---
 
 ### 2026-05-10 — Fase 1: regressões de banco com feriado e ausência
 - Item `1.3.4` avançou para parcial avançado.

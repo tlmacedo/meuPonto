@@ -30,10 +30,10 @@ Bug corrigido sem teste vira bug de estimação: volta, ganha nome e ainda pede 
 
 | Status | Prioridade | Caso | Cenário obrigatório |
 |---|---|---|---|
-| `[~]` | Alta | Banco de horas por ciclo | Banco deve ser somatória do saldo do dia desde o início do ciclo ativo; já há regressões para ciclo, feriado e declaração |
+| `[x]` | Alta | Banco de horas por ciclo | Banco deve ser somatória do saldo do dia desde o início do ciclo ativo; regressões cobrem ciclo, feriado, declaração, férias e ajuste manual |
 | `[ ]` | Alta | Declaração/abono além da jornada | Declaração deve abonar período informado e permitir exceder jornada + acréscimos de ponte |
 | `[ ]` | Alta | Saldo do dia com turnos + ausência | Horas trabalhadas devem somar turnos e abonos aplicáveis |
-| `[~]` | Alta | Feriado/facultativo/ponte | Dias especiais devem aplicar jornada, acréscimos, folga ou zerar jornada; feriado sem ponto e feriado trabalhado cobertos no banco |
+| `[x]` | Alta | Feriado/facultativo/ponte | Dias especiais devem aplicar jornada, acréscimos, folga ou zerar jornada; feriado sem ponto, feriado trabalhado e sobreposição com ausência cobertos no banco |
 | `[ ]` | Alta | Ticker Home | Ticker global da Home só deve atualizar por segundo com turno aberto hoje |
 | `[ ]` | Alta | Logs release | CrashlyticsTree deve ignorar VERBOSE/DEBUG/INFO e não enviar dados sensíveis |
 | `[ ]` | Alta | Secrets | Arquivos sensíveis não podem estar versionados |
