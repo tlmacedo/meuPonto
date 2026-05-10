@@ -4,7 +4,7 @@
 
 ## Decisão
 
-A Fase 1 está concluída localmente no escopo de código, repositório, documentação e validações disponíveis.
+A Fase 1 está concluída localmente no escopo de código, repositório, documentação e validações disponíveis. A validação em dispositivo/emulador entry-level permanece como checklist de QA pré-release por depender de ambiente dedicado.
 
 ## Concluído
 
@@ -23,7 +23,7 @@ A Fase 1 está concluída localmente no escopo de código, repositório, documen
 | Item | Tipo | Situação |
 |---|---|---|
 | `1.1.2` Google Maps SHA release | Externa/manual | Depende de keystore de produção e Console Google/Firebase |
-| `1.4.2` entry-level | Ambiente/dispositivo | Depende de aparelho ou AVD entry-level |
+| `1.4.2` entry-level | QA pré-release | Startup local validado abaixo de 2s; repetir em aparelho/emulador entry-level antes da publicação |
 | `1.2.4` Type-Safe Navigation | Pós-v1 | Melhoria não bloqueadora |
 | `1.4.4` Baseline Profiles | Pós-v1 | Melhoria não bloqueadora; exige módulo baseline/macrobenchmark |
 

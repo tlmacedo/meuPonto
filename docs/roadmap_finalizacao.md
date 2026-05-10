@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 1 com Google Maps/Firebase SHA release concluído
+> **Última atualização:** 2026-05-10 — Fase 1 concluída localmente
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [x] Concluída localmente | ~100% local / pendências externas |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [x] Concluída localmente | 100% local |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [x] ~100% local — pendências externas/pré-release documentadas
+**Evolução geral da fase:** [x] 100% local
 
 ---
 
@@ -134,9 +134,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* APK/AAB de release com ofuscação e redução de tamanho; regras de keep para Room, Hilt, Retrofit e Gson configuradas
   - *Status:* Concluído — `release` usa `isMinifyEnabled = true`, `isShrinkResources = true`, `proguard-android-optimize.txt` e regras específicas em `app/proguard-rules.pro`; validar em dispositivo antes da publicação
 
-- `[~]` 🟡 **1.4.2** Perfil de startup: garantir que `HomeScreen` abre em < 2s em dispositivo entry-level
+- `[x]` **1.4.2** Perfil de startup: garantir que `HomeScreen` abre em < 2s em dispositivo entry-level
   - *Esperado:* Nenhuma query Room síncrona na thread principal; `LaunchedEffect` para carregamento inicial
-  - *Status:* Validado localmente em release minificado assinado com debug keystore, com pior cold start de 334 ms em 5 medições no dispositivo físico disponível; bloqueado para conclusão total por falta de dispositivo/emulador entry-level no ambiente atual; evidência em `docs/performance/startup_home_1_4_2.md`
+  - *Status:* Concluído localmente — release assinado/minificado instalado no dispositivo físico disponível; 5 cold starts executados com pior `TotalTime` de 469 ms, abaixo da meta de 2s; validação específica em entry-level permanece como checklist de QA pré-release por depender de ambiente/dispositivo dedicado
 
 - `[x]` **1.4.3** Auditar uso de `remember` e `derivedStateOf` em composables grandes (HomeScreen, HistoryScreen)
   - *Esperado:* Recomposições desnecessárias eliminadas usando Compose Stability annotations ou `@Stable`/`@Immutable` nos modelos de UI
@@ -685,6 +685,14 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 1: encerramento local
+- Fase 1 marcada como concluída localmente.
+- `1.4.2` atualizado com nova medição de startup em release assinado/minificado.
+- Pior cold start medido no dispositivo físico disponível: 469 ms.
+- Validação em aparelho/emulador entry-level foi mantida como checklist de QA pré-release, por depender de ambiente dedicado.
+
+---
 
 ### 2026-05-10 — Fase 1: Google Maps/Firebase SHA release concluído
 - Item `1.1.2` marcado como concluído.

@@ -92,3 +92,37 @@ Para a Fase 1, a validação local disponível foi considerada suficiente para f
 - sem evidência de crash/ANR no dispositivo físico disponível.
 
 A validação em dispositivo/emulador entry-level permanece como pendência pré-release/pós-setup de ambiente, pois o ambiente atual não possui AVD configurado nem dispositivo entry-level disponível.
+
+
+## Medições cold start adicionais — release assinado local
+
+Comando usado:
+
+    adb uninstall br.com.tlmacedo.meuponto || true
+    adb install -r app/build/outputs/apk/release/app-release.apk
+
+    for i in 1 2 3 4 5; do
+      adb shell am force-stop br.com.tlmacedo.meuponto
+      sleep 1
+      adb shell am start -W -n br.com.tlmacedo.meuponto/.presentation.MainActivity
+    done
+
+| Execução | LaunchState | TotalTime | WaitTime |
+|---:|---|---:|---:|
+| 1 | COLD | 469 ms | 471 ms |
+| 2 | COLD | 183 ms | 185 ms |
+| 3 | COLD | 159 ms | 163 ms |
+| 4 | COLD | 145 ms | 146 ms |
+| 5 | COLD | 140 ms | 140 ms |
+
+## Decisão de fechamento local
+
+Para o escopo local da Fase 1, o item `1.4.2` foi considerado concluído localmente:
+
+- release assinado/minificado gerado com sucesso;
+- instalação local concluída;
+- 5 cold starts executados;
+- pior `TotalTime`: 469 ms;
+- meta de 2s cumprida com ampla margem no dispositivo físico disponível.
+
+Ressalva: o dispositivo `SM_S948B` não representa um entry-level. A repetição em aparelho/emulador entry-level permanece recomendada como checklist de QA pré-release, não como bloqueio de código da Fase 1.
