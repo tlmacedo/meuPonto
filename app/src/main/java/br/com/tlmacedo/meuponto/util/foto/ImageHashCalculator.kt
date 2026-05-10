@@ -19,7 +19,7 @@ import javax.inject.Singleton
  *
  * ## Correções aplicadas (12.0.0):
  * - [calculateMd5] (File): printStackTrace substituído por Timber.e()
- * - [calculateMd5] (Uri): printStackTrace substituído por Timber.e()
+ * - [calculateMd5] (conteúdo externo): printStackTrace substituído por Timber.e()
  * - [calculateMd5] (InputStream): printStackTrace substituído por Timber.e()
  * - [calculateMd5] (ByteArray): printStackTrace substituído por Timber.e()
  *
@@ -68,7 +68,7 @@ class ImageHashCalculator @Inject constructor(
                 calculateMd5(inputStream)
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao calcular MD5 do URI")
+            Timber.e(e, "Falha ao calcular MD5 de conteúdo externo")
             null
         }
     }

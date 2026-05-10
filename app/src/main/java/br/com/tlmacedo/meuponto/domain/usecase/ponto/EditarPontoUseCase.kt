@@ -219,7 +219,7 @@ class EditarPontoUseCase @Inject constructor(
                 trashPath = trashPath
             )
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao atualizar ponto: ${parametros.pontoId}")
+            Timber.e(e, "Erro ao atualizar ponto")
             Resultado.Erro("Erro ao atualizar ponto: ${e.message}")
         }
     }

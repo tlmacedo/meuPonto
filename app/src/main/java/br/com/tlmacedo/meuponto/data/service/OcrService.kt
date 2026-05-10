@@ -172,7 +172,7 @@ class OcrService @Inject constructor(
                 // O OCR deve apenas preencher os campos extraídos (Hora/NSR quando houver),
                 // sem impedir o fluxo por heurística de "parece comprovante".
                 if (!isComprovantePonto(fullText)) {
-                    Timber.w("OCR: texto não reconhecido como comprovante, mas Hora/NSR serão extraídos mesmo assim.")
+                    Timber.w("OCR: texto não reconhecido como comprovante, mas campos mínimos serão extraídos mesmo assim.")
                 }
 
                 // 7) Extração de campos principais

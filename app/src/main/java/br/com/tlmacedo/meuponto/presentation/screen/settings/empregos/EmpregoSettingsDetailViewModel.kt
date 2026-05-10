@@ -126,7 +126,7 @@ class EmpregoSettingsDetailViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao carregar emprego %d", empregoId)
+                Timber.e(e, "Erro ao carregar emprego")
                 _uiState.update {
                     it.copy(
                         isLoading = false,

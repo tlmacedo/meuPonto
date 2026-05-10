@@ -104,7 +104,7 @@ class VersoesJornadaViewModel @Inject constructor(
                 versoes to vigente
             }
                 .catch { e ->
-                    Timber.e(e, "Erro ao observar versões do emprego %d", empregoId)
+                    Timber.e(e, "Erro ao observar versões do emprego")
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -294,7 +294,7 @@ class VersoesJornadaViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao definir versão %d como vigente", versaoId)
+                Timber.e(e, "Erro ao definir versão como vigente")
                 _eventos.emit(
                     VersoesJornadaEvent.MostrarMensagem("Erro: ${e.message}")
                 )

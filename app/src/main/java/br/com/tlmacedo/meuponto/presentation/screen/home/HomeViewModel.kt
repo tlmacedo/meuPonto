@@ -1937,7 +1937,7 @@ class HomeViewModel @Inject constructor(
                 tempFile
             )
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao criar URI da câmera")
+            Timber.e(e, "Erro ao criar destino da câmera")
             null
         }
     }

@@ -149,7 +149,7 @@ class ComprovantesViewModel @Inject constructor(
                 }
 
                 if (empregoId == null) {
-                    Timber.w("EmpregoId continua nulo mesmo apos fallback, abortando carregamento")
+                    Timber.w("Emprego ativo ausente mesmo após fallback, abortando carregamento")
                     _uiState.update { it.copy(items = emptyList(), isLoading = false) }
                     return@collectLatest
                 }

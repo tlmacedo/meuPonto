@@ -113,7 +113,7 @@ class CargosViewModel @Inject constructor(
                         }
                     }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao carregar cargos do emprego %d", empregoId)
+                Timber.e(e, "Erro ao carregar cargos do emprego")
                 _uiState.update { it.copy(isLoading = false) }
             }
         }

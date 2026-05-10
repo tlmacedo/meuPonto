@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
  *
  * ## Correções aplicadas (12.0.0):
  * - [loadAndResize] (File): printStackTrace substituído por Timber.e()
- * - [loadAndResize] (Uri): printStackTrace substituído por Timber.e()
+ * - [loadAndResize] (conteúdo externo): printStackTrace substituído por Timber.e()
  *
  * @param context Contexto da aplicação para acesso ao ContentResolver
  *
@@ -286,7 +286,7 @@ class ImageResizer @Inject constructor(
                 bitmap
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao carregar e redimensionar URI")
+            Timber.e(e, "Falha ao carregar e redimensionar conteúdo externo")
             null
         }
     }
@@ -367,7 +367,7 @@ class ImageResizer @Inject constructor(
                 Pair(options.outWidth, options.outHeight)
             } else null
         } catch (e: Exception) {
-            Timber.w(e, "Falha ao obter dimensões do URI")
+            Timber.w(e, "Falha ao obter dimensões de conteúdo externo")
             null
         }
     }

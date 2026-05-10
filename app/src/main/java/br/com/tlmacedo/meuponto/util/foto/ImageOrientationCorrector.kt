@@ -21,9 +21,9 @@ import javax.inject.Singleton
  *
  * ## Correções aplicadas (12.0.0):
  * - [getOrientation] (File): printStackTrace substituído por Timber.e()
- * - [getOrientation] (Uri): printStackTrace substituído por Timber.e()
+ * - [getOrientation] (conteúdo externo): printStackTrace substituído por Timber.e()
  * - [loadBitmapWithCorrectOrientation] (File): printStackTrace substituído por Timber.e()
- * - [loadBitmapWithCorrectOrientation] (Uri): printStackTrace substituído por Timber.e()
+ * - [loadBitmapWithCorrectOrientation] (conteúdo externo): printStackTrace substituído por Timber.e()
  *
  * @param context Contexto da aplicação para acesso ao ContentResolver
  *
@@ -72,7 +72,7 @@ class ImageOrientationCorrector @Inject constructor(
                 )
             } ?: ExifInterface.ORIENTATION_NORMAL
         } catch (e: Exception) {
-            Timber.e(e, "Falha ao ler orientação EXIF do URI")
+            Timber.e(e, "Falha ao ler orientação EXIF de conteúdo externo")
             ExifInterface.ORIENTATION_NORMAL
         }
     }
@@ -158,7 +158,7 @@ class ImageOrientationCorrector @Inject constructor(
             val bitmap = context.contentResolver.openInputStream(uri)?.use {
                 BitmapFactory.decodeStream(it)
             } ?: run {
-                Timber.w("Falha ao decodificar bitmap do URI")
+                Timber.w("Falha ao decodificar bitmap de conteúdo externo")
                 return null
             }
 

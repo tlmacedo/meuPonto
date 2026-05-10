@@ -37,7 +37,7 @@ import javax.inject.Singleton
  * dependência de parsing do nome do arquivo.
  *
  * ## Correções aplicadas (12.0.0):
- * - Toda a lógica já usava Timber corretamente — nenhum e.printStackTrace()
+ * - Toda a lógica já usava Timber corretamente — nenhum printStackTrace
  *   foi encontrado neste arquivo (ImageTrashManager era o único arquivo correto)
  * - [TrashItem.sizeFormatted] usa [Long.formatarTamanho] centralizado
  * - [TrashStats.totalSizeFormatted] usa [Long.formatarTamanho] centralizado
@@ -426,7 +426,7 @@ class ImageTrashManager @Inject constructor(
 
             TrashMetadata(timestamp, pontoId, originalPath)
         } catch (e: Exception) {
-            Timber.w("Erro ao parsear nome do arquivo da lixeira")
+            Timber.w("Erro ao interpretar metadados da lixeira")
             null
         }
     }
