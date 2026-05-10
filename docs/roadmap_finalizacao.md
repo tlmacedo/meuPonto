@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 1 com testes de hora considerada/tolerâncias
+> **Última atualização:** 2026-05-10 — Fase 1 com item 1.3.3 concluído
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~78% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~82% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~78%
+**Evolução geral da fase:** [~] ~82%
 
 ---
 
@@ -112,9 +112,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* Campos preenchidos por OCR sem highlight automático persistente
   - *Status:* Concluído — `OcrService.kt` linha 201
 
-- `[~]` 🔴 **1.3.3** Validar cálculo de hora considerada com tolerâncias (entrada, saída, intervalo)
+- `[x]` **1.3.3** Validar cálculo de hora considerada com tolerâncias (entrada, saída, intervalo)
   - *Esperado:* Jornada máxima (ex: 10h) aplicada corretamente; bateria de testes cobrindo casos: tolerância zero, 5min, 10min; batida fora da tolerância
-  - *Status:* Parcial avançado — criada bateria unitária para `RecalcularHoraConsideradaPontosDiaUseCase.calcularSemPersistir()`, cobrindo entrada/saída sem ajuste, retorno de intervalo com tolerância 0/5/10min, limite da tolerância, fora da tolerância, intervalo exatamente no mínimo, apenas uma tolerância por dia e limpeza de ajuste antigo; pendente validar explicitamente jornada máxima diária neste item
+  - *Status:* Concluído — bateria unitária cobre hora considerada/tolerâncias em `RecalcularHoraConsideradaPontosDiaUseCaseTest` e jornada máxima diária em `ValidarJornadaDiariaUseCaseTest`, incluindo limite exato, excedente, jornada customizada, dados insuficientes e múltiplos turnos
   - *Status:* Pendente
 
 - `[ ]` 🟡 **1.3.4** Validar cálculo de banco de horas em meses com feriados e ausências sobrepostas
@@ -686,6 +686,13 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 1: item 1.3.3 concluído
+- Criado `ValidarJornadaDiariaUseCaseTest`.
+- Coberta jornada máxima diária com limite exato, excedente, jornada customizada da versão, dados insuficientes e múltiplos turnos.
+- Com os testes de hora considerada/tolerâncias já criados, o item `1.3.3` foi marcado como concluído.
+
+---
 
 ### 2026-05-10 — Fase 1: testes de hora considerada e tolerâncias
 - Item `1.3.3` avançou para parcial avançado.
