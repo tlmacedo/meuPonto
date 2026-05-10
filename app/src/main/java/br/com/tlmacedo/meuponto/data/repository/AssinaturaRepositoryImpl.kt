@@ -54,8 +54,8 @@ class AssinaturaRepositoryImpl @Inject constructor(
         produtos.value = billingDataSource.consultarProdutos()
     }
 
-    override suspend fun comprar(activity: Activity, produto: ProdutoAssinatura) {
-        billingDataSource.comprar(activity, produto)
+    override suspend fun comprar(activity: Activity, produto: ProdutoAssinatura): Boolean {
+        return billingDataSource.comprar(activity, produto)
     }
 
     override suspend fun restaurarCompras() {

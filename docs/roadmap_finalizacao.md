@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 1 concluída localmente
+> **Última atualização:** 2026-05-10 — Fase 2 iniciada com limpeza de Billing/assinatura
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -26,7 +26,7 @@
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
 | 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [x] Concluída localmente | 100% local |
-| 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
+| 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [~] Em andamento | ~10% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
 | 5 | Infraestrutura, DevOps e CI/CD | 🟡 Alta | [ ] Pendente | 0% |
@@ -153,7 +153,7 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 ### O que se espera desta fase
 Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium. Ao final, um usuário Free vê anúncios não intrusivos e um usuário Premium tem acesso desbloqueado sem anúncios após compra validada.
 
-**Evolução geral da fase:** [ ] 0%
+**Evolução geral da fase:** [~] ~10%
 
 ---
 
@@ -685,6 +685,14 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 2: limpeza inicial de Billing/assinatura
+- Fase 2 iniciada.
+- Removidas classes redundantes antigas de Billing e ViewModel de assinatura.
+- Fluxo de compra passou a propagar falha de abertura do Google Play Billing para a UI.
+- Mantida a implementação ativa em `GooglePlayBillingDataSource` + `AssinaturaRepositoryImpl`.
+
+---
 
 ### 2026-05-10 — Fase 1: encerramento local
 - Fase 1 marcada como concluída localmente.

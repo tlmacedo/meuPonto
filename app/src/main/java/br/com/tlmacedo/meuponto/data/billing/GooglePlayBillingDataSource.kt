@@ -105,16 +105,30 @@ class GooglePlayBillingDataSource @Inject constructor(
     }
 
     suspend fun comprar(activity: Activity, produto: ProdutoAssinatura): Boolean {
-        if (!conectar()) return false
+        if (!conectar()) {
+            Timber.w("Compra não iniciada: Billing indisponível.")
+            return false
+        }
+
+        if (productDetailsCache.none { it.productId == produto.productId }) {
+            consultarProdutos()
+        }
 
         val details = productDetailsCache.firstOrNull { it.productId == produto.productId }
-            ?: return false
+        if (details == null) {
+            Timber.w("Compra não iniciada: produto não encontrado no cache: ${produto.productId}")
+            return false
+        }
 
         val offerToken = produto.tokenOferta
             ?: details.subscriptionOfferDetails
                 ?.firstOrNull()
                 ?.offerToken
-            ?: return false
+
+        if (offerToken.isNullOrBlank()) {
+            Timber.w("Compra não iniciada: produto sem offerToken: ${produto.productId}")
+            return false
+        }
 
         val productDetailsParams = BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(details)
@@ -126,7 +140,13 @@ class GooglePlayBillingDataSource @Inject constructor(
             .build()
 
         val result = billingClient.launchBillingFlow(activity, flowParams)
-        return result.responseCode == BillingClient.BillingResponseCode.OK
+        val iniciado = result.responseCode == BillingClient.BillingResponseCode.OK
+
+        if (!iniciado) {
+            Timber.w("Compra não iniciada: ${result.responseCode} - ${result.debugMessage}")
+        }
+
+        return iniciado
     }
 
     suspend fun restaurarCompras(): List<Purchase> {

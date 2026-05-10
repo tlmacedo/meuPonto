@@ -48,7 +48,7 @@ Bug corrigido sem teste vira bug de estimação: volta, ganha nome e ainda pede 
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ajuste/ListarAjustesUseCase.kt` | `ListarAjustesUseCaseTest` | Criar teste unitário |
 | `[ ]` | Alta | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ajuste/RegistrarAjusteSaldoUseCase.kt` | `RegistrarAjusteSaldoUseCaseTest` | Criar teste unitário |
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/CarregarProdutosAssinaturaUseCase.kt` | `CarregarProdutosAssinaturaUseCaseTest` | Criar teste unitário |
-| `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/ComprarAssinaturaUseCase.kt` | `ComprarAssinaturaUseCaseTest` | Criar teste unitário |
+| `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/ComprarAssinaturaUseCase.kt` | `ComprarAssinaturaUseCaseTest` | Criar teste unitário — deve validar retorno `true/false` do repository |
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/ObservarAssinaturaUseCase.kt` | `ObservarAssinaturaUseCaseTest` | Criar teste unitário |
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/ObservarProdutosAssinaturaUseCase.kt` | `ObservarProdutosAssinaturaUseCaseTest` | Criar teste unitário |
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/RestaurarComprasUseCase.kt` | `RestaurarComprasUseCaseTest` | Criar teste unitário |

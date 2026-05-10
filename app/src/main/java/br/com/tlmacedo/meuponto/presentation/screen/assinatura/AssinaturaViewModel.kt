@@ -86,8 +86,18 @@ class AssinaturaViewModel @Inject constructor(
 
             runCatching {
                 comprarAssinaturaUseCase(action.activity, action.produto)
-            }.onSuccess {
-                _uiState.update { it.copy(estadoCompra = EstadoCompraAssinatura.Idle) }
+            }.onSuccess { iniciado ->
+                _uiState.update {
+                    it.copy(
+                        estadoCompra = if (iniciado) {
+                            EstadoCompraAssinatura.Idle
+                        } else {
+                            EstadoCompraAssinatura.Erro(
+                                "Não foi possível abrir a compra pela Google Play. Verifique sua conexão e tente novamente."
+                            )
+                        }
+                    )
+                }
             }.onFailure { erro ->
                 _uiState.update {
                     it.copy(

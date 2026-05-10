@@ -21,7 +21,7 @@ interface AssinaturaRepository {
 
     suspend fun carregarProdutos()
 
-    suspend fun comprar(activity: Activity, produto: ProdutoAssinatura)
+    suspend fun comprar(activity: Activity, produto: ProdutoAssinatura): Boolean
 
     suspend fun restaurarCompras()
 }

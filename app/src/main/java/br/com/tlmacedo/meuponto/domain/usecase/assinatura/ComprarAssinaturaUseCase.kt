@@ -8,8 +8,8 @@ import javax.inject.Inject
 class ComprarAssinaturaUseCase @Inject constructor(
     private val repository: AssinaturaRepository
 ) {
-    suspend operator fun invoke(activity: Activity, produto: ProdutoAssinatura) {
-        repository.comprar(activity, produto)
+    suspend operator fun invoke(activity: Activity, produto: ProdutoAssinatura): Boolean {
+        return repository.comprar(activity, produto)
     }
 }
 
