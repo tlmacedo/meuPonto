@@ -64,9 +64,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* `local.properties` / `secrets.properties` no `.gitignore`; chave lida em `BuildConfig` sem aparecer em texto claro no código
   - *Status:* Concluído — plugin configurado no `app/build.gradle.kts`
 
-- `[ ]` 🔴 **1.1.2** Restringir chave do Google Maps no Console Google por SHA-256 do keystore de produção
+- `[~]` 🔴 **1.1.2** Restringir chave do Google Maps no Console Google por SHA-256 do keystore de produção
   - *Esperado:* Chave com restrição de pacote e fingerprint; chave de desenvolvimento separada da de produção
-  - *Status:* Pendente — fazer no Google Cloud Console após gerar keystore definitivo
+  - *Status:* Parcial/bloqueado por ação manual — package `br.com.tlmacedo.meuponto` validado; `google-services.json` local bate com o package e não está versionado; SHA debug coletada; release sem signing config (`Config: null`); falta keystore de produção, cadastrar SHA-1/SHA-256 no Firebase/Google Cloud, restringir chave por package + SHA-256 e baixar novo `google-services.json` local
 
 - `[x]` **1.1.3** Auditoria de credenciais Firebase
   - *Esperado:* `google-services.json` no `.gitignore` (ou usando Firebase App Distribution com secrets no CI); regras de Firestore/Realtime Database revisadas
