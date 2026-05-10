@@ -47,11 +47,11 @@ Bug corrigido sem teste vira bug de estimação: volta, ganha nome e ainda pede 
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ajuste/ExcluirAjusteUseCase.kt` | `ExcluirAjusteUseCaseTest` | Criar teste unitário |
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ajuste/ListarAjustesUseCase.kt` | `ListarAjustesUseCaseTest` | Criar teste unitário |
 | `[ ]` | Alta | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ajuste/RegistrarAjusteSaldoUseCase.kt` | `RegistrarAjusteSaldoUseCaseTest` | Criar teste unitário |
-| `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/CarregarProdutosAssinaturaUseCase.kt` | `CarregarProdutosAssinaturaUseCaseTest` | Criar teste unitário |
-| `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/ComprarAssinaturaUseCase.kt` | `ComprarAssinaturaUseCaseTest` | Criar teste unitário — deve validar retorno `true/false` do repository |
-| `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/ObservarAssinaturaUseCase.kt` | `ObservarAssinaturaUseCaseTest` | Criar teste unitário |
-| `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/ObservarProdutosAssinaturaUseCase.kt` | `ObservarProdutosAssinaturaUseCaseTest` | Criar teste unitário |
-| `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/RestaurarComprasUseCase.kt` | `RestaurarComprasUseCaseTest` | Criar teste unitário |
+| `[x]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/CarregarProdutosAssinaturaUseCase.kt` | `CarregarProdutosAssinaturaUseCaseTest` | Teste criado — valida conexão antes do carregamento de produtos |
+| `[x]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/ComprarAssinaturaUseCase.kt` | `ComprarAssinaturaUseCaseTest` | Teste criado — valida retorno `true/false` do repository |
+| `[x]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/ObservarAssinaturaUseCase.kt` | `ObservarAssinaturaUseCaseTest` | Teste criado — valida repasse do `Flow<AssinaturaUsuario>` |
+| `[x]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/ObservarProdutosAssinaturaUseCase.kt` | `ObservarProdutosAssinaturaUseCaseTest` | Teste criado — valida repasse do `Flow<List<ProdutoAssinatura>>` |
+| `[x]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/assinatura/RestaurarComprasUseCase.kt` | `RestaurarComprasUseCaseTest` | Teste criado — valida chamada de restauração no repository |
 | `[ ]` | Média | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/auditoria/RegistrarAuditoriaUseCase.kt` | `RegistrarAuditoriaUseCaseTest` | Criar teste unitário |
 | `[ ]` | Alta | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ausencia/consulta/BuscarAusenciaPorDataUseCase.kt` | `BuscarAusenciaPorDataUseCaseTest` | Criar teste unitário |
 | `[ ]` | Alta | `app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ausencia/consulta/FiltrarAusenciasUseCase.kt` | `FiltrarAusenciasUseCaseTest` | Criar teste unitário |

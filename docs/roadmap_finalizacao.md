@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 2 iniciada com limpeza de Billing/assinatura
+> **Última atualização:** 2026-05-10 — Fase 2 com testes dos use cases de assinatura
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -685,6 +685,14 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 2: testes dos use cases de assinatura
+- Criados testes unitários para os cinco use cases de assinatura.
+- Validado repasse de flows de assinatura e produtos.
+- Validada ordem `conectar` antes de `carregarProdutos`.
+- Validado retorno `true/false` do fluxo de compra.
+
+---
 
 ### 2026-05-10 — Fase 2: limpeza inicial de Billing/assinatura
 - Fase 2 iniciada.
