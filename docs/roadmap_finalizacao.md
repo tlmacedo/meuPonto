@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 1 com R8/minify habilitado no release
+> **Última atualização:** 2026-05-10 — Fase 1 com startup Home validado em release minificado
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -25,7 +25,7 @@
 
 | # | Fase | Prioridade | Status | Evolução |
 |---|------|-----------|--------|----------|
-| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~68% |
+| 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [~] Em andamento | ~72% |
 | 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [ ] Pendente | 0% |
 | 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
 | 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
@@ -52,7 +52,7 @@ Tudo do Free **sem anúncios**, mais:
 ### O que se espera desta fase
 Eliminar todos os riscos que impediriam publicação ou causariam crashes em produção. Ao final, o app deve funcionar de forma estável nos fluxos principais, sem chaves de API expostas, sem rotas quebradas e com os cálculos centrais validados.
 
-**Evolução geral da fase:** [~] ~68%
+**Evolução geral da fase:** [~] ~72%
 
 ---
 
@@ -134,9 +134,9 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
   - *Esperado:* APK/AAB de release com ofuscação e redução de tamanho; regras de keep para Room, Hilt, Retrofit e Gson configuradas
   - *Status:* Concluído — `release` usa `isMinifyEnabled = true`, `isShrinkResources = true`, `proguard-android-optimize.txt` e regras específicas em `app/proguard-rules.pro`; validar em dispositivo antes da publicação
 
-- `[ ]` 🟡 **1.4.2** Perfil de startup: garantir que `HomeScreen` abre em < 2s em dispositivo entry-level
+- `[~]` 🟡 **1.4.2** Perfil de startup: garantir que `HomeScreen` abre em < 2s em dispositivo entry-level
   - *Esperado:* Nenhuma query Room síncrona na thread principal; `LaunchedEffect` para carregamento inicial
-  - *Status:* Pendente — diagnóstico Performance/UI executado com build verde; falta medir startup real em dispositivo/emulador entry-level
+  - *Status:* Parcial avançado — release minificado assinado localmente abriu em dispositivo físico com pior cold start de 334 ms em 5 medições; pendente repetir em dispositivo/emulador entry-level antes de marcar como concluído total; evidência em `docs/performance/startup_home_1_4_2.md`
 
 - `[~]` 🟡 **1.4.3** Auditar uso de `remember` e `derivedStateOf` em composables grandes (HomeScreen, HistoryScreen)
   - *Esperado:* Recomposições desnecessárias eliminadas usando Compose Stability annotations ou `@Stable`/`@Immutable` nos modelos de UI
@@ -685,6 +685,15 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 1: startup Home validado em release minificado
+- Item `1.4.2` avançou para parcial avançado.
+- Release minificado assinado localmente foi instalado com sucesso em dispositivo físico.
+- Cinco medições cold start ficaram abaixo de 2s: pior caso de 334 ms.
+- Criado `docs/performance/startup_home_1_4_2.md`.
+- Pendência: repetir a medição em dispositivo/emulador entry-level antes de concluir totalmente.
+
+---
 
 ### 2026-05-10 — Fase 1: R8/minify habilitado no release
 - Concluído item `1.4.1`.
