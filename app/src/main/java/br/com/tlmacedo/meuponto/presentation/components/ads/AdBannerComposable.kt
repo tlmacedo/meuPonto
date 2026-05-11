@@ -1,21 +1,34 @@
 package br.com.tlmacedo.meuponto.presentation.components.ads
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.LoadAdError
 import kotlin.math.roundToInt
+import timber.log.Timber
 
 object AdMobTestIds {
     /**
@@ -39,15 +52,39 @@ fun AdBannerComposable(
 ) {
     val context = LocalContext.current
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .wrapContentHeight(),
-        contentAlignment = Alignment.Center
+            .wrapContentHeight()
+            .background(
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+            )
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(0.dp)
+            )
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        BoxWithConstraints(
+        Text(
+            text = "Publicidade",
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 50.dp),
+            contentAlignment = Alignment.Center
         ) {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth()
+            ) {
             val density = context.resources.displayMetrics.density
             val adWidth = remember(maxWidth) {
                 val widthDp = if (maxWidth == 0.dp) {
@@ -62,6 +99,8 @@ fun AdBannerComposable(
             AndroidView(
                 modifier = Modifier.fillMaxWidth(),
                 factory = { ctx ->
+                    Timber.d("AdBannerComposable: criando AdView adUnitId=%s adWidth=%d", adUnitId, adWidth)
+
                     AdView(ctx).apply {
                         setAdSize(
                             AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
@@ -71,16 +110,36 @@ fun AdBannerComposable(
                         )
                         this.adUnitId = adUnitId
                         setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        adListener = object : AdListener() {
+                            override fun onAdLoaded() {
+                                Timber.d("AdBannerComposable: onAdLoaded")
+                            }
+
+                            override fun onAdFailedToLoad(error: LoadAdError) {
+                                Timber.w(
+                                    "AdBannerComposable: onAdFailedToLoad code=%d domain=%s message=%s",
+                                    error.code,
+                                    error.domain,
+                                    error.message
+                                )
+                            }
+
+                            override fun onAdImpression() {
+                                Timber.d("AdBannerComposable: onAdImpression")
+                            }
+                        }
                         loadAd(AdRequest.Builder().build())
                     }
                 },
                 update = { adView ->
+                    Timber.d("AdBannerComposable: update adUnitId=%s", adUnitId)
                     if (adView.adUnitId != adUnitId) {
                         adView.adUnitId = adUnitId
                         adView.loadAd(AdRequest.Builder().build())
                     }
                 }
             )
+            }
         }
     }
 }

@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import timber.log.Timber
 import javax.inject.Inject
@@ -25,6 +26,9 @@ class AdsViewModel @Inject constructor(
 ) : ViewModel() {
 
     val podeExibirAnuncios: StateFlow<Boolean> = podeExibirAnunciosUseCase()
+        .onEach { podeExibir ->
+            Timber.d("AdsViewModel: podeExibirAnuncios=%s", podeExibir)
+        }
         .catch { erro ->
             Timber.w(erro, "Falha ao observar regra de anúncios; anúncios ocultados por segurança.")
             emit(false)

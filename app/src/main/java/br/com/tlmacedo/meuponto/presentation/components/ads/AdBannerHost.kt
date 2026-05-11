@@ -4,10 +4,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import timber.log.Timber
 
 /**
  * Host responsável por aplicar a regra Free/Premium antes de renderizar o banner.
@@ -22,6 +24,10 @@ fun AdBannerHost(
     viewModel: AdsViewModel = hiltViewModel()
 ) {
     val podeExibirAnuncios by viewModel.podeExibirAnuncios.collectAsStateWithLifecycle()
+
+    LaunchedEffect(podeExibirAnuncios) {
+        Timber.d("AdBannerHost: podeExibirAnuncios=%s", podeExibirAnuncios)
+    }
 
     AnimatedVisibility(
         visible = podeExibirAnuncios,
