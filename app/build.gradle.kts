@@ -24,6 +24,10 @@ android {
     compileSdk = 36
 
     defaultConfig {
+        manifestPlaceholders["ADMOB_APP_ID"] = "ca-app-pub-3940256099942544~3347511713"
+        buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
+        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+
         applicationId = "br.com.tlmacedo.meuponto"
         minSdk = 35
 //        targetSdk = 36
@@ -65,6 +69,10 @@ android {
 
     buildTypes {
         release {
+            manifestPlaceholders["ADMOB_APP_ID"] = "ca-app-pub-2005237227434961~2354725857"
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-2005237227434961/1111522836\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"\"")
+
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
@@ -156,6 +164,7 @@ dependencies {
 
     // Hilt
     implementation(libs.hilt.android)
+    implementation(libs.play.services.ads.api)
     implementation(libs.vision.common)
     ksp(libs.hilt.android.compiler)
     implementation(libs.hilt.navigation.compose)

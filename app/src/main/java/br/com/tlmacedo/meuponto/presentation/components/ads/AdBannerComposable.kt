@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import br.com.tlmacedo.meuponto.BuildConfig
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -30,13 +31,13 @@ import com.google.android.gms.ads.LoadAdError
 import kotlin.math.roundToInt
 import timber.log.Timber
 
-object AdMobTestIds {
+object AdMobIds {
     /**
-     * ID oficial de banner de teste do Google AdMob.
-     *
-     * Substituir por ID real via BuildConfig/flavor antes da publicação.
+     * Debug usa ID oficial de teste.
+     * Release usa o bloco real configurado no build.gradle.kts.
      */
-    const val BANNER = "ca-app-pub-3940256099942544/6300978111"
+    val BANNER: String
+        get() = BuildConfig.ADMOB_BANNER_ID
 }
 
 /**
@@ -48,7 +49,7 @@ object AdMobTestIds {
 @Composable
 fun AdBannerComposable(
     modifier: Modifier = Modifier,
-    adUnitId: String = AdMobTestIds.BANNER
+    adUnitId: String = AdMobIds.BANNER
 ) {
     val context = LocalContext.current
 

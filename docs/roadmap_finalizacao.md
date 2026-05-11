@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 2 com interstitial em relatório exportado
+> **Última atualização:** 2026-05-10 — Fase 2 com IDs AdMob por build type
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -685,6 +685,14 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 2: IDs AdMob por build type
+- Debug permanece usando IDs oficiais de teste do Google.
+- Release passou a usar App ID real e Banner real do AdMob.
+- Interstitial release fica desativado enquanto não houver bloco real configurado.
+- Corrigido stale state do interstitial em `RelatoriosScreen` usando `rememberUpdatedState`.
+
+---
 
 ### 2026-05-10 — Fase 2: interstitial pós-relatório
 - Criado `AdsInterstitialManager`.

@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -56,6 +57,8 @@ fun RelatoriosScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val (interstitialManager, podeExibirInterstitial) = rememberAdsInterstitialManager()
+    val interstitialManagerAtual by rememberUpdatedState(interstitialManager)
+    val podeExibirInterstitialAtual by rememberUpdatedState(podeExibirInterstitial)
 
     val mesFormatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
 
@@ -75,9 +78,9 @@ fun RelatoriosScreen(
             when (event) {
                 is RelatoriosEvent.MostrarMensagem -> snackbarHostState.showSnackbar(event.mensagem)
                 is RelatoriosEvent.ExportacaoConcluida -> {
-                    interstitialManager?.tentarExibir(
+                    interstitialManagerAtual?.tentarExibir(
                         motivo = "relatorio_exportado",
-                        podeExibirAnuncios = podeExibirInterstitial
+                        podeExibirAnuncios = podeExibirInterstitialAtual
                     )
 
                     // Abrir o relatório automaticamente após gerar

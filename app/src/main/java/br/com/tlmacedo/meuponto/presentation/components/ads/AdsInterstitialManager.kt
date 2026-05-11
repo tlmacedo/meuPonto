@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.util.findActivity
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
@@ -16,13 +17,6 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import timber.log.Timber
-
-/**
- * ID oficial de interstitial de teste do Google AdMob.
- *
- * Substituir por ID real via BuildConfig/flavor antes da publicação.
- */
-const val ADMOB_INTERSTITIAL_TEST_ID = "ca-app-pub-3940256099942544/1033173712"
 
 /**
  * Controla carregamento e exibição de interstitial em pontos não intrusivos.
@@ -35,7 +29,7 @@ const val ADMOB_INTERSTITIAL_TEST_ID = "ca-app-pub-3940256099942544/1033173712"
  */
 class AdsInterstitialManager(
     private val activity: Activity,
-    private val adUnitId: String = ADMOB_INTERSTITIAL_TEST_ID,
+    private val adUnitId: String = BuildConfig.ADMOB_INTERSTITIAL_ID,
     private val intervaloMinimoMillis: Long = 30 * 60 * 1000L
 ) {
     private var interstitialAd: InterstitialAd? = null
@@ -43,6 +37,11 @@ class AdsInterstitialManager(
     private var ultimoShowEmMillis: Long = 0L
 
     fun preload() {
+        if (adUnitId.isBlank()) {
+            Timber.d("AdsInterstitialManager: interstitial desativado para este build.")
+            return
+        }
+
         if (isLoading || interstitialAd != null) return
 
         isLoading = true
@@ -78,6 +77,11 @@ class AdsInterstitialManager(
         motivo: String,
         podeExibirAnuncios: Boolean
     ) {
+        if (adUnitId.isBlank()) {
+            Timber.d("AdsInterstitialManager: interstitial desativado para este build. motivo=%s", motivo)
+            return
+        }
+
         if (!podeExibirAnuncios) {
             Timber.d("AdsInterstitialManager: bloqueado por Premium/regra. motivo=%s", motivo)
             return
