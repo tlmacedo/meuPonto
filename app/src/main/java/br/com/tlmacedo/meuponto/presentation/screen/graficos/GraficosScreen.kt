@@ -67,6 +67,7 @@ fun GraficosScreen(
     modifier: Modifier = Modifier
 ) {
     ThemedScaffold(
+        showAdBanner = true,
         topBar = {
             MeuPontoTopBar(
                 title = "Gráficos",

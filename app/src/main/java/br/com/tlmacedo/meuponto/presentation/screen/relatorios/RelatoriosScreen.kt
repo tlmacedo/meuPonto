@@ -88,6 +88,7 @@ fun RelatoriosScreen(
     val topBarState = rememberEmpregoTopBarState()
 
     ThemedScaffold(
+        showAdBanner = true,
         topBar = {
             MeuPontoTopBar(
                 title = "Relatórios",

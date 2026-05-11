@@ -257,6 +257,7 @@ fun HistoryContent(
     }
 
     ThemedScaffold(
+        showAdBanner = true,
         topBar = {
             MeuPontoTopBar(
                 title = "Histórico",

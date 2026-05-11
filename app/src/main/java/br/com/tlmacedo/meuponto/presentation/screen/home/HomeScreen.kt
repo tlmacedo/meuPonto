@@ -102,6 +102,7 @@ import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.components.ads.AdBannerHost
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedBackground
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
@@ -260,6 +261,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             Scaffold(
+                bottomBar = { AdBannerHost() },
                 floatingActionButton = {
                     val fabRotacao by animateFloatAsState(
                         targetValue = if (fabMenuExpandido) 45f else 0f,

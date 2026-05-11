@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/theme/ThemedScaffold.kt
 package br.com.tlmacedo.meuponto.presentation.components.theme
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +13,7 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import br.com.tlmacedo.meuponto.presentation.components.ads.AdBannerHost
 
 /**
  * Scaffold com suporte a temas (incluindo premium com gradiente).
@@ -27,6 +29,7 @@ fun ThemedScaffold(
     modifier: Modifier = Modifier,
     topBar: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    showAdBanner: Boolean = false,
     snackbarHost: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     floatingActionButtonPosition: FabPosition = FabPosition.End,
@@ -38,7 +41,16 @@ fun ThemedScaffold(
     Scaffold(
         modifier = modifier,
         topBar = topBar,
-        bottomBar = bottomBar,
+        bottomBar = {
+            if (showAdBanner) {
+                Column {
+                    bottomBar()
+                    AdBannerHost()
+                }
+            } else {
+                bottomBar()
+            }
+        },
         snackbarHost = snackbarHost,
         floatingActionButton = floatingActionButton,
         floatingActionButtonPosition = floatingActionButtonPosition,

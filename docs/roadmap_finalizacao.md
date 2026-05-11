@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 2 com SDK AdMob integrado
+> **Última atualização:** 2026-05-10 — Fase 2 com banner AdMob Free/Premium
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -153,7 +153,7 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 ### O que se espera desta fase
 Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium. Ao final, um usuário Free vê anúncios não intrusivos e um usuário Premium tem acesso desbloqueado sem anúncios após compra validada.
 
-**Evolução geral da fase:** [~] ~20%
+**Evolução geral da fase:** [~] ~30%
 
 ---
 
@@ -165,10 +165,10 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
   - *Esperado:* SDK inicializado antes da primeira Activity; App ID configurado em `AndroidManifest.xml`
   - *Status:* Concluído — adicionada dependência `play-services-ads`; App ID de teste oficial configurado no manifest; `MobileAds.initialize()` executa em background no `MeuPontoApplication`; substituir App ID por real antes da publicação
 
-- `[ ]` 🔴 **2.1.2** Implementar `AdBannerComposable` — banner adaptativo no rodapé das telas principais
+- `[~]` 🔴 **2.1.2** Implementar `AdBannerComposable` — banner adaptativo no rodapé das telas principais
   - *Telas:* `HomeScreen`, `HistoryScreen`, `GraficosScreen`, `RelatoriosScreen`
   - *Esperado:* Banner visível apenas quando `!isPremium`; oculto para usuários Premium sem espaço residual no layout
-  - *Status:* Pendente
+  - *Status:* Parcial avançado — criado `AdBannerComposable` adaptativo, `AdBannerHost` e `AdsViewModel`; integrado em Home, Histórico, Gráficos e Relatórios com regra Free/Premium; pendente validação visual em dispositivo e troca para IDs reais antes da publicação
 
 - `[ ]` 🔴 **2.1.3** Implementar Interstitial em momentos não intrusivos
   - *Momento sugerido:* Após exportar relatório, após sincronização de backup bem-sucedida
@@ -177,7 +177,7 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 
 - `[~]` 🟡 **2.1.4** Criar `AdsManager` ou `AdsRepository` centralizado
   - *Esperado:* Lógica de exibição encapsulada; fácil trocar por outro SDK no futuro; respeitando estado Premium do usuário via `AssinaturaRepository`
-  - *Status:* Parcial — criada regra central `PodeExibirAnunciosUseCase`, usando `AssinaturaRepository` e cache local de assinatura; pendente integrar com SDK AdMob/AdsManager
+  - *Status:* Parcial avançado — `PodeExibirAnunciosUseCase`, `AdsViewModel` e `AdBannerHost` centralizam regra e renderização de banner; interstitial ainda pendente
 
 - `[~]` 🟡 **2.1.5** Testar com IDs de anúncio de teste antes de publicar
   - *Esperado:* Usar IDs de teste do AdMob em debug; IDs reais em release via `BuildConfig`
@@ -227,7 +227,7 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 
 - `[~]` 🟡 **2.3.3** Garantir que anúncios não aparecem para usuários Premium mesmo offline
   - *Esperado:* Estado Premium persistido localmente em `AssinaturaLocalDataSource`; verificação offline funciona
-  - *Status:* Parcial — regra de exibição usa `AssinaturaRepository.observarAssinatura()`, que lê o estado local persistido; pendente conectar banners reais à regra
+  - *Status:* Parcial avançado — banners reais já dependem de `PodeExibirAnunciosUseCase`, que usa o estado local de assinatura; pendente validação manual Free/Premium em dispositivo
 
 ---
 
@@ -685,6 +685,15 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 2: banner AdMob Free/Premium
+- Criado `AdBannerComposable` com banner adaptativo.
+- Criado `AdsViewModel` e `AdBannerHost`.
+- Banner usa `PodeExibirAnunciosUseCase` antes de compor `AdView`.
+- Integrado em `HomeScreen`, `HistoryScreen`, `GraficosScreen` e `RelatoriosScreen`.
+- Premium ativo não compõe banner nem reserva espaço residual.
+
+---
 
 ### 2026-05-10 — Fase 2: SDK AdMob integrado
 - Adicionada dependência `play-services-ads`.
