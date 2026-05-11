@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 2 com regra central de exibição de anúncios
+> **Última atualização:** 2026-05-10 — Fase 2 com SDK AdMob integrado
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -153,7 +153,7 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 ### O que se espera desta fase
 Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium. Ao final, um usuário Free vê anúncios não intrusivos e um usuário Premium tem acesso desbloqueado sem anúncios após compra validada.
 
-**Evolução geral da fase:** [~] ~15%
+**Evolução geral da fase:** [~] ~20%
 
 ---
 
@@ -161,9 +161,9 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 
 **Objetivo:** Anúncios exibidos apenas para usuários sem assinatura ativa, sem comprometer a UX.
 
-- `[ ]` 🔴 **2.1.1** Adicionar dependência `play-services-ads` e inicializar `MobileAds` em `MeuPontoApplication`
+- `[x]` **2.1.1** Adicionar dependência `play-services-ads` e inicializar `MobileAds` em `MeuPontoApplication`
   - *Esperado:* SDK inicializado antes da primeira Activity; App ID configurado em `AndroidManifest.xml`
-  - *Status:* Pendente
+  - *Status:* Concluído — adicionada dependência `play-services-ads`; App ID de teste oficial configurado no manifest; `MobileAds.initialize()` executa em background no `MeuPontoApplication`; substituir App ID por real antes da publicação
 
 - `[ ]` 🔴 **2.1.2** Implementar `AdBannerComposable` — banner adaptativo no rodapé das telas principais
   - *Telas:* `HomeScreen`, `HistoryScreen`, `GraficosScreen`, `RelatoriosScreen`
@@ -179,9 +179,9 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
   - *Esperado:* Lógica de exibição encapsulada; fácil trocar por outro SDK no futuro; respeitando estado Premium do usuário via `AssinaturaRepository`
   - *Status:* Parcial — criada regra central `PodeExibirAnunciosUseCase`, usando `AssinaturaRepository` e cache local de assinatura; pendente integrar com SDK AdMob/AdsManager
 
-- `[ ]` 🟡 **2.1.5** Testar com IDs de anúncio de teste antes de publicar
+- `[~]` 🟡 **2.1.5** Testar com IDs de anúncio de teste antes de publicar
   - *Esperado:* Usar IDs de teste do AdMob em debug; IDs reais em release via `BuildConfig`
-  - *Status:* Pendente
+  - *Status:* Parcial — App ID de teste oficial configurado; pendente separar IDs reais por `BuildConfig`/flavor antes da publicação
 
 ---
 
@@ -685,6 +685,14 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 2: SDK AdMob integrado
+- Adicionada dependência `play-services-ads`.
+- App ID de teste oficial configurado no `AndroidManifest.xml`.
+- `MobileAds.initialize()` adicionado ao `MeuPontoApplication` em background.
+- IDs reais de produção continuam pendentes para etapa pré-publicação.
+
+---
 
 ### 2026-05-10 — Fase 2: regra central de exibição de anúncios
 - Criado `PodeExibirAnunciosUseCase`.

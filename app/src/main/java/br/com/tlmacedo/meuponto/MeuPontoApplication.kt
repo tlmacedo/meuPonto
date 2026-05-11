@@ -14,6 +14,7 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import com.google.android.gms.ads.MobileAds
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -95,6 +96,7 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
     override fun onCreate() {
         super.onCreate()
         inicializarLogging()
+        inicializarAdMob()
         executarMigracoes()
         agendarWorkers()
         inicializarSincronizacaoAssinatura()
@@ -110,6 +112,25 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
             Timber.plant(CrashlyticsTree())
         }
         Timber.d("MeuPonto Application iniciada")
+    }
+
+
+    /**
+     * Inicializa o Google Mobile Ads SDK em background.
+     *
+     * Mantém a inicialização fora da main thread, seguindo a recomendação oficial
+     * do SDK para reduzir risco de ANR no start do app.
+     */
+    private fun inicializarAdMob() {
+        applicationScope.launch {
+            try {
+                MobileAds.initialize(this@MeuPontoApplication) {
+                    Timber.d("AdMob inicializado")
+                }
+            } catch (erro: Exception) {
+                Timber.w(erro, "Falha ao inicializar AdMob")
+            }
+        }
     }
 
     /**
