@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.ads.rememberAdsInterstitialManager
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import java.time.format.DateTimeFormatter
@@ -54,6 +55,7 @@ fun RelatoriosScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val (interstitialManager, podeExibirInterstitial) = rememberAdsInterstitialManager()
 
     val mesFormatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
 
@@ -73,6 +75,11 @@ fun RelatoriosScreen(
             when (event) {
                 is RelatoriosEvent.MostrarMensagem -> snackbarHostState.showSnackbar(event.mensagem)
                 is RelatoriosEvent.ExportacaoConcluida -> {
+                    interstitialManager?.tentarExibir(
+                        motivo = "relatorio_exportado",
+                        podeExibirAnuncios = podeExibirInterstitial
+                    )
+
                     // Abrir o relatório automaticamente após gerar
                     val intent = Intent(Intent.ACTION_VIEW).apply {
                         setDataAndType(event.uri, event.mimeType)

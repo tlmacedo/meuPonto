@@ -2,7 +2,7 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 2 com banner AdMob Free/Premium
+> **Última atualização:** 2026-05-10 — Fase 2 com interstitial em relatório exportado
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -153,7 +153,7 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 ### O que se espera desta fase
 Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium. Ao final, um usuário Free vê anúncios não intrusivos e um usuário Premium tem acesso desbloqueado sem anúncios após compra validada.
 
-**Evolução geral da fase:** [~] ~30%
+**Evolução geral da fase:** [~] ~35%
 
 ---
 
@@ -177,7 +177,7 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 
 - `[~]` 🟡 **2.1.4** Criar `AdsManager` ou `AdsRepository` centralizado
   - *Esperado:* Lógica de exibição encapsulada; fácil trocar por outro SDK no futuro; respeitando estado Premium do usuário via `AssinaturaRepository`
-  - *Status:* Parcial avançado — `PodeExibirAnunciosUseCase`, `AdsViewModel` e `AdBannerHost` centralizam regra e renderização de banner; interstitial ainda pendente
+  - *Status:* Parcial avançado — `PodeExibirAnunciosUseCase`, `AdsViewModel`, `AdBannerHost` e `AdsInterstitialManager` centralizam regra/renderização de banners e interstitials
 
 - `[~]` 🟡 **2.1.5** Testar com IDs de anúncio de teste antes de publicar
   - *Esperado:* Usar IDs de teste do AdMob em debug; IDs reais em release via `BuildConfig`
@@ -685,6 +685,15 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-10 — Fase 2: interstitial pós-relatório
+- Criado `AdsInterstitialManager`.
+- Usado ID oficial de teste para interstitial.
+- Interstitial é pré-carregado somente quando anúncios são permitidos.
+- Exibição limitada a 1 vez a cada 30 minutos por sessão.
+- Integrado após exportação de relatório PDF, sem interferir no fluxo de registro de ponto.
+
+---
 
 ### 2026-05-10 — Fase 2: banner AdMob Free/Premium
 - Criado `AdBannerComposable` com banner adaptativo.
