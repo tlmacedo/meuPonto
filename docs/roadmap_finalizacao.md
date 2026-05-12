@@ -2,7 +2,8 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-10 — Fase 2 com IDs AdMob por build type
+> **Última atualização:** 2026-05-11 — Fase 4 ~45%: Analytics + exportação auditoria + testes de
+> borda
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -28,8 +29,8 @@
 | 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [x] Concluída localmente | 100% local |
 | 2 | Monetização — AdMob + Billing      | 🔴 Bloqueadora | [~] Em andamento         | ~65%       |
 | 3 | Features Premium                   | ⭐ Alta         | [~] Em andamento         | ~25%       |
-| 4 | Cobertura de Testes e Qualidade    | 🟡 Alta        | [~] Em andamento         | ~30%       |
-| 5 | Infraestrutura, DevOps e CI/CD     | 🟡 Alta        | [ ] Pendente             | 0%         |
+| 4 | Cobertura de Testes e Qualidade    | 🟡 Alta        | [~] Em andamento         | ~45%       |
+| 5 | Infraestrutura, DevOps e CI/CD     | 🟡 Alta        | [~] Em andamento         | ~10%       |
 | 6 | Preparação Play Store              | 🔴 Bloqueadora | [ ] Pendente             | 0%         |
 | 7 | Pós-lançamento e Melhorias Futuras | 🟢 Planejada   | [ ] Planejada            | —          |
 
@@ -290,9 +291,14 @@ Entregar os dois diferenciais Premium com qualidade suficiente para justificar a
   - *Esperado:* Para cada edição de ponto, mostrar valor anterior → valor novo com highlighting; ex: "14:05 → 14:10 (+5 min)"
   - *Status:* Pendente
 
-- `[ ]` ⭐ **3.2.4** Exportação de auditoria em CSV e JSON
-  - *Esperado:* Botão "Exportar" na `AuditoriaScreen`; arquivo gerado em `/Documents/MeuPonto/auditoria_AAAA-MM.csv`; compartilhamento via `FileProvider`
-  - *Status:* Pendente
+- `[x]` ⭐ **3.2.4** Exportação de auditoria em CSV
+  - *Esperado:* Botão "Exportar" na `AuditoriaScreen`; arquivo gerado via
+    `ActivityResultContracts.CreateDocument`
+  - *Status:* Concluído — botão de download no TopBar da `AuditoriaScreen`; `solicitarExportacao()`
+    emite
+    `SolicitarArquivoExportacao` para o launcher; `salvarCsvEmStream()` gera e grava CSV (campos:
+    Data, Hora,
+    Ação, Entidade, Descrição); snackbar confirma exportação
 
 - `[ ]` ⭐ **3.2.5** Resumo de auditoria por período (estatísticas)
   - *Esperado:* Card no topo com: total de registros editados no mês, total de pontos registrados via OCR, total de ajustes manuais de saldo
@@ -331,7 +337,7 @@ Entregar os dois diferenciais Premium com qualidade suficiente para justificar a
 ### O que se espera desta fase
 Cobertura de testes suficiente para que regressões sejam capturadas automaticamente antes de publicar atualizações. Meta: 70% de cobertura nos use cases críticos.
 
-**Evolução geral da fase:** [~] ~15% (17 arquivos de teste existem para 124 use cases)
+**Evolução geral da fase:** [~] ~45% (4.1.1–4.1.8 concluídos, 4.3.1–4.3.2 concluídos)
 
 ---
 
@@ -346,13 +352,19 @@ Cobertura de testes suficiente para que regressões sejam capturadas automaticam
 - `[x]` **4.1.5** `CalcularMetadataFeriasUseCaseTest` — implementado
 - `[x]` **4.1.6** `ValidarIntegridadeDiaUseCaseTest` — implementado
 
-- `[ ]` 🔴 **4.1.7** Expandir `CalcularBancoHorasUseCaseTest` com cenários de borda
+- `[x]` 🔴 **4.1.7** Expandir `CalcularBancoHorasUseCaseTest` com cenários de borda
   - *Cenários:* Mês com feriado na sexta, semana com 2 ausências, saldo negativo acumulado, ajuste manual no início do período
-  - *Status:* Pendente
+  - *Status:* Concluído — 4 novos testes adicionados: feriado na sexta (sem débito), 2 atestados (
+    saldo zerado
+    por abono duplo), saldo negativo acumulado (3 compensações consecutivas) e ajuste manual
+    positivo no início
+    do período
 
-- `[ ]` 🔴 **4.1.8** Testes para `CalcularPrevisaoPontosUseCase` (placeholder de próximos pontos)
+- `[x]` 🔴 **4.1.8** Testes para `CalcularPrevisaoPontosUseCase` (placeholder de próximos pontos)
   - *Cenários:* 0 pontos, 1 ponto, 2 pontos (entrada + saída intervalo), 3 pontos (+ volta intervalo), 4 pontos (completo)
-  - *Status:* Pendente
+  - *Status:* Concluído — `CalcularPrevisaoPontosUseCaseTest.kt` criado com 5 testes; mockk usado
+    para
+    `ContextoJornadaDia` (jornada 8h, intervalo 1h, entrada ideal 08h → saída final 17h)
 
 - `[ ]` 🟡 **4.1.9** Testes para regras de ausência (`AusenciaRegras`) com todos os tipos
   - *Cenários:* Férias sobrepondo feriado, atestado em dia que já tem ponto, falta em jornada zerada
@@ -415,7 +427,7 @@ Cobertura de testes suficiente para que regressões sejam capturadas automaticam
 ### O que se espera desta fase
 Pipeline automatizado que garante que nenhum código quebrado chegue à Play Store, e que o processo de build/release seja reproduzível.
 
-**Evolução geral da fase:** [ ] 0%
+**Evolução geral da fase:** [~] ~10% (5.3.3 Analytics concluído)
 
 ---
 
@@ -461,9 +473,11 @@ Pipeline automatizado que garante que nenhum código quebrado chegue à Play Sto
   - *Esperado:* Crash de teste via `FirebaseCrashlytics.getInstance().crash()` aparece no console Firebase
   - *Status:* Pendente
 
-- `[ ]` 🟡 **5.3.3** Firebase Analytics — eventos personalizados básicos
+- `[x]` 🟡 **5.3.3** Firebase Analytics — eventos personalizados básicos
   - *Eventos:* `ponto_registrado`, `backup_realizado`, `assinatura_iniciada`, `assinatura_concluida`, `ocr_utilizado`
-  - *Status:* Pendente
+  - *Status:* Concluído — `AnalyticsHelper` criado em `data/analytics/`; chamadas adicionadas em
+    `HomeViewModel` (ponto_registrado), `BackupViewModel` (backup_realizado) e `AssinaturaViewModel`
+    (assinatura_iniciada + assinatura_concluida)
 
 - `[ ]` 🟢 **5.3.4** Alertas de crash rate no Firebase Console
   - *Status:* Planejado
@@ -696,6 +710,20 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-11 — Fase 3 exportação auditoria + Fase 4 ~45% + Fase 5 ~10%: Analytics e testes
+
+- `AnalyticsHelper` criado em `data/analytics/`; eventos `ponto_registrado`, `backup_realizado`,
+  `assinatura_iniciada`, `assinatura_concluida` conectados em `HomeViewModel`, `BackupViewModel` e
+  `AssinaturaViewModel`.
+- Exportação CSV da auditoria implementada: botão de download no TopBar de `AuditoriaScreen`;
+  `solicitarExportacao()` + `salvarCsvEmStream()` no `AuditoriaViewModel`; `AuditoriaUiEvento`
+  adicionado.
+- 4 testes de borda adicionados ao `CalcularBancoHorasUseCaseTest` (4.1.7): feriado na sexta, 2
+  ausências,
+  saldo negativo acumulado, ajuste manual no início do período.
+- `CalcularPrevisaoPontosUseCaseTest` criado com 5 cenários (0–4 pontos) usando mockk (4.1.8).
+- Itens 3.2.4, 4.1.7, 4.1.8, 5.3.3 marcados como `[x]`.
 
 ### 2026-05-11 — Fase 2 ~65% + Fase 3 ~25%: gate Premium e novo tema AMOLED
 

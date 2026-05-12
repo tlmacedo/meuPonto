@@ -8,13 +8,17 @@ import br.com.tlmacedo.meuponto.domain.repository.AssinaturaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.OutputStream
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -34,6 +38,9 @@ class AuditoriaViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(AuditoriaUiState())
     val uiState: StateFlow<AuditoriaUiState> = _uiState.asStateFlow()
+
+    private val _uiEvento = MutableSharedFlow<AuditoriaUiEvento>()
+    val uiEvento: SharedFlow<AuditoriaUiEvento> = _uiEvento.asSharedFlow()
 
     init {
         observarAssinatura()
@@ -167,5 +174,41 @@ class AuditoriaViewModel @Inject constructor(
 
     private fun limparMensagem() {
         _uiState.update { it.copy(mensagemErro = null) }
+    }
+
+    fun solicitarExportacao() {
+        viewModelScope.launch {
+            _uiEvento.emit(AuditoriaUiEvento.SolicitarArquivoExportacao)
+        }
+    }
+
+    fun salvarCsvEmStream(outputStream: OutputStream) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isExportando = true) }
+            try {
+                val conteudo = gerarCsvAuditoria(_uiState.value.logs)
+                outputStream.use { it.write(conteudo.toByteArray(Charsets.UTF_8)) }
+                _uiEvento.emit(AuditoriaUiEvento.ExportacaoConcluida)
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao exportar auditoria")
+                _uiState.update { it.copy(mensagemErro = "Erro ao exportar: ${e.message}") }
+            } finally {
+                _uiState.update { it.copy(isExportando = false) }
+            }
+        }
+    }
+
+    private fun gerarCsvAuditoria(logs: List<AuditLog>): String {
+        val sb = StringBuilder()
+        sb.appendLine("Data,Hora,Ação,Entidade,Descrição")
+        logs.forEach { log ->
+            val data = log.data.toString()
+            val hora = log.criadoEm.toLocalTime().toString().take(5)
+            val acao = log.acao.name
+            val entidade = log.entidade.replace(",", ";")
+            val descricao = log.description.replace(",", ";").replace("\n", " ")
+            sb.appendLine("$data,$hora,$acao,$entidade,$descricao")
+        }
+        return sb.toString()
     }
 }

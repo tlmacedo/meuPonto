@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.FotoComprovanteEntity
 import br.com.tlmacedo.meuponto.data.service.LocationService
@@ -1322,6 +1323,8 @@ class HomeViewModel @Inject constructor(
                     _uiEvent.emit(
                         HomeUiEvent.MostrarMensagem("$tipoDescricao registrada às $horaFormatada")
                     )
+
+                    AnalyticsHelper.logPontoRegistrado(_uiState.value.pontosHoje.size + 1)
 
                     carregarPontosDoDia()
                     carregarBancoHoras()

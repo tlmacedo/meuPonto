@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/auditoria/AuditoriaScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.auditoria
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -37,6 +39,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,6 +97,34 @@ fun AuditoriaScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    val csvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        uri?.let { safeUri ->
+            context.contentResolver.openOutputStream(safeUri)?.let { stream ->
+                viewModel.salvarCsvEmStream(stream)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.uiEvento.collect { evento ->
+            when (evento) {
+                AuditoriaUiEvento.SolicitarArquivoExportacao -> {
+                    val nome = "auditoria_${LocalDate.now()}.csv"
+                    csvLauncher.launch(nome)
+                }
+
+                AuditoriaUiEvento.ExportacaoConcluida ->
+                    snackbarHostState.showSnackbar("Exportação concluída com sucesso!")
+
+                is AuditoriaUiEvento.MostrarMensagem ->
+                    snackbarHostState.showSnackbar(evento.mensagem)
+            }
+        }
+    }
 
     // Mostrar erros
     LaunchedEffect(uiState.mensagemErro) {
@@ -111,6 +143,24 @@ fun AuditoriaScreen(
                 showBackButton = true,
                 onBackClick = onNavigateBack,
                 actions = {
+                    if (uiState.temLogs) {
+                        IconButton(
+                            onClick = { viewModel.solicitarExportacao() },
+                            enabled = !uiState.isExportando
+                        ) {
+                            if (uiState.isExportando) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.FileDownload,
+                                    contentDescription = "Exportar CSV"
+                                )
+                            }
+                        }
+                    }
                     if (uiState.filtroAtivo.temFiltrosAtivos) {
                         IconButton(onClick = { viewModel.onEvent(AuditoriaEvent.LimparFiltros) }) {
                             Icon(

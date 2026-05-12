@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -27,6 +28,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.MonthDay
 
 /**
  * Testes de regressão para CalcularBancoHorasUseCase.
@@ -1083,6 +1085,285 @@ class CalcularBancoHorasUseCaseTest {
         assertEquals(0, resultado.diasUteisSemRegistro)
     }
 
+
+    // ========================================================================
+    // 4.1.7 — Cenários de borda
+    // ========================================================================
+
+    @Test
+    fun `feriado na sexta nao deve gerar debito de jornada no banco de horas`() = runTest {
+        val sexta = LocalDate.of(2026, 5, 1) // sexta-feira / feriado Dia do Trabalho
+        val feriado = Feriado(
+            nome = "Dia do Trabalho",
+            tipo = TipoFeriado.NACIONAL,
+            diaMes = MonthDay.of(5, 1)
+        )
+
+        val resumo = ResumoDiaCompleto(
+            data = sexta,
+            resumoDia = ResumoDia(
+                data = sexta,
+                jornadaPrevistaMinutos = 0,
+                intervaloPrevistoMinutos = 0,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = null
+            ),
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            tipoAusencia = null,
+            jornadaConsideradaMinutosCalculada = 0,
+            tempoAbonadoMinutosCalculado = 0,
+            saldoDiaMinutosCalculado = 0
+        )
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(
+                empregoId,
+                sexta,
+                sexta
+            )
+        } returns emptyList()
+        coEvery { ausenciaRepository.buscarPorPeriodo(empregoId, sexta, sexta) } returns emptyList()
+        coEvery { feriadoRepository.buscarPorPeriodo(sexta, sexta) } returns listOf(feriado)
+        coEvery {
+            obterResumoDiaCompletoUseCase(
+                empregoId = empregoId,
+                data = sexta
+            )
+        } returns resumo
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = sexta,
+            dataFim = sexta
+        )
+
+        assertEquals(
+            "Feriado na sexta não deve gerar débito.",
+            0L,
+            resultado.saldoTotal.toMinutes()
+        )
+        assertEquals(0L, resultado.esperadoTotal.toMinutes())
+        assertEquals(0, resultado.diasUteisSemRegistro)
+    }
+
+    @Test
+    fun `semana com duas ausencias do mesmo tipo deve acumular saldos corretamente`() = runTest {
+        val segunda = LocalDate.of(2026, 5, 4)
+        val terca = LocalDate.of(2026, 5, 5)
+
+        val atestadoSegunda = Ausencia(
+            empregoId = empregoId,
+            tipo = TipoAusencia.Atestado,
+            dataInicio = segunda,
+            dataFim = segunda
+        )
+        val atestadoTerca = Ausencia(
+            empregoId = empregoId,
+            tipo = TipoAusencia.Atestado,
+            dataInicio = terca,
+            dataFim = terca
+        )
+
+        val resumoSegunda = ResumoDiaCompleto(
+            data = segunda,
+            resumoDia = ResumoDia(
+                data = segunda,
+                jornadaPrevistaMinutos = jornadaMinutos,
+                intervaloPrevistoMinutos = 60,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = TipoAusencia.Atestado
+            ),
+            pontos = emptyList(),
+            ausencias = listOf(atestadoSegunda),
+            tipoAusencia = TipoAusencia.Atestado,
+            jornadaConsideradaMinutosCalculada = jornadaMinutos,
+            tempoAbonadoMinutosCalculado = jornadaMinutos,
+            saldoDiaMinutosCalculado = 0
+        )
+        val resumoTerca = ResumoDiaCompleto(
+            data = terca,
+            resumoDia = ResumoDia(
+                data = terca,
+                jornadaPrevistaMinutos = jornadaMinutos,
+                intervaloPrevistoMinutos = 60,
+                toleranciaIntervaloMinutos = 0,
+                tipoAusencia = TipoAusencia.Atestado
+            ),
+            pontos = emptyList(),
+            ausencias = listOf(atestadoTerca),
+            tipoAusencia = TipoAusencia.Atestado,
+            jornadaConsideradaMinutosCalculada = jornadaMinutos,
+            tempoAbonadoMinutosCalculado = jornadaMinutos,
+            saldoDiaMinutosCalculado = 0
+        )
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(
+                empregoId,
+                segunda,
+                terca
+            )
+        } returns emptyList()
+        coEvery { ausenciaRepository.buscarPorPeriodo(empregoId, segunda, terca) } returns listOf(
+            atestadoSegunda,
+            atestadoTerca
+        )
+        coEvery { feriadoRepository.buscarPorPeriodo(segunda, terca) } returns emptyList()
+        coEvery {
+            obterResumoDiaCompletoUseCase(
+                empregoId = empregoId,
+                data = segunda
+            )
+        } returns resumoSegunda
+        coEvery {
+            obterResumoDiaCompletoUseCase(
+                empregoId = empregoId,
+                data = terca
+            )
+        } returns resumoTerca
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = segunda,
+            dataFim = terca
+        )
+
+        assertEquals(
+            "Dois atestados devem manter saldo zerado (abonado integral).",
+            0L,
+            resultado.saldoTotal.toMinutes()
+        )
+        assertEquals((jornadaMinutos * 2).toLong(), resultado.totalAbonosMinutos.toLong())
+    }
+
+    @Test
+    fun `saldo negativo acumulado nao deve ser zerado artificialmente`() = runTest {
+        val segunda = LocalDate.of(2026, 5, 4)
+        val terca = LocalDate.of(2026, 5, 5)
+        val quarta = LocalDate.of(2026, 5, 6)
+
+        val resumoComDebito = { d: LocalDate ->
+            ResumoDiaCompleto(
+                data = d,
+                resumoDia = ResumoDia(
+                    data = d,
+                    jornadaPrevistaMinutos = jornadaMinutos,
+                    intervaloPrevistoMinutos = 60,
+                    toleranciaIntervaloMinutos = 0,
+                    tipoAusencia = TipoAusencia.CompensacaoBanco
+                ),
+                pontos = emptyList(),
+                ausencias = listOf(
+                    Ausencia(
+                        empregoId = empregoId,
+                        tipo = TipoAusencia.CompensacaoBanco,
+                        dataInicio = d,
+                        dataFim = d
+                    )
+                ),
+                tipoAusencia = TipoAusencia.CompensacaoBanco,
+                jornadaConsideradaMinutosCalculada = jornadaMinutos,
+                tempoAbonadoMinutosCalculado = 0,
+                saldoDiaMinutosCalculado = -jornadaMinutos
+            )
+        }
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(
+                empregoId,
+                segunda,
+                quarta
+            )
+        } returns emptyList()
+        coEvery { ausenciaRepository.buscarPorPeriodo(empregoId, segunda, quarta) } returns listOf(
+            Ausencia(
+                empregoId = empregoId,
+                tipo = TipoAusencia.CompensacaoBanco,
+                dataInicio = segunda,
+                dataFim = segunda
+            ),
+            Ausencia(
+                empregoId = empregoId,
+                tipo = TipoAusencia.CompensacaoBanco,
+                dataInicio = terca,
+                dataFim = terca
+            ),
+            Ausencia(
+                empregoId = empregoId,
+                tipo = TipoAusencia.CompensacaoBanco,
+                dataInicio = quarta,
+                dataFim = quarta
+            )
+        )
+        coEvery { feriadoRepository.buscarPorPeriodo(segunda, quarta) } returns emptyList()
+        coEvery {
+            obterResumoDiaCompletoUseCase(
+                empregoId = empregoId,
+                data = segunda
+            )
+        } returns resumoComDebito(segunda)
+        coEvery {
+            obterResumoDiaCompletoUseCase(
+                empregoId = empregoId,
+                data = terca
+            )
+        } returns resumoComDebito(terca)
+        coEvery {
+            obterResumoDiaCompletoUseCase(
+                empregoId = empregoId,
+                data = quarta
+            )
+        } returns resumoComDebito(quarta)
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = segunda,
+            dataFim = quarta
+        )
+
+        assertEquals(
+            "Saldo negativo acumulado não deve ser zerado artificialmente.",
+            (-jornadaMinutos * 3).toLong(),
+            resultado.saldoTotal.toMinutes()
+        )
+    }
+
+    @Test
+    fun `ajuste manual positivo no inicio do periodo deve ser somado ao saldo total`() = runTest {
+        val ajuste = AjusteSaldo(
+            empregoId = empregoId,
+            data = data,
+            minutos = 120,
+            justificativa = "Ajuste de compensação anterior"
+        )
+
+        val resumoDiaNormal = resumoSimples(data, saldoMinutos = 0)
+
+        coEvery { ajusteSaldoRepository.buscarPorPeriodo(empregoId, data, data) } returns listOf(
+            ajuste
+        )
+        coEvery { ausenciaRepository.buscarPorPeriodo(empregoId, data, data) } returns emptyList()
+        coEvery { feriadoRepository.buscarPorPeriodo(data, data) } returns emptyList()
+        coEvery {
+            obterResumoDiaCompletoUseCase(
+                empregoId = empregoId,
+                data = data
+            )
+        } returns resumoDiaNormal
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = data,
+            dataFim = data
+        )
+
+        assertEquals(
+            "Ajuste manual positivo deve ser somado ao saldo total.",
+            120L,
+            resultado.saldoTotal.toMinutes()
+        )
+    }
 
     private fun resumoSimples(data: LocalDate, saldoMinutos: Int): ResumoDiaCompleto =
         ResumoDiaCompleto(

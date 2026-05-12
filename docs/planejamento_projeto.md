@@ -154,4 +154,4 @@ Polimento estético, dashboards de análise e preparação técnica para a Play 
     *   *Evolução:* 0%
 
 ---
-*Última atualização: 2026-05-11*
+*Última atualização: 2026-05-11 — Testes de borda e Analytics integrados*

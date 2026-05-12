@@ -15,6 +15,7 @@ data class AuditoriaUiState(
     val logs: List<AuditLog> = emptyList(),
     val logsAgrupados: Map<LocalDate, List<AuditLog>> = emptyMap(),
     val isLoading: Boolean = false,
+    val isExportando: Boolean = false,
     val mensagemErro: String? = null,
     val showFiltros: Boolean = false,
     val filtroAtivo: FiltroAuditoria = FiltroAuditoria(),
@@ -56,4 +57,10 @@ sealed class AuditoriaEvent {
     data class SelecionarLog(val log: AuditLog) : AuditoriaEvent()
     data object FecharDetalhes : AuditoriaEvent()
     data object LimparMensagem : AuditoriaEvent()
+}
+
+sealed class AuditoriaUiEvento {
+    data object SolicitarArquivoExportacao : AuditoriaUiEvento()
+    data object ExportacaoConcluida : AuditoriaUiEvento()
+    data class MostrarMensagem(val mensagem: String) : AuditoriaUiEvento()
 }

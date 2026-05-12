@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.assinatura
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.domain.model.assinatura.EstadoCompraAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ResultadoCompraAssinatura
 import br.com.tlmacedo.meuponto.domain.usecase.assinatura.CarregarProdutosAssinaturaUseCase
@@ -85,9 +86,14 @@ class AssinaturaViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(estadoCompra = EstadoCompraAssinatura.Comprando) }
 
+            AnalyticsHelper.logAssinaturaIniciada(action.produto.productId)
+
             runCatching {
                 comprarAssinaturaUseCase(action.activity, action.produto)
             }.onSuccess { resultado ->
+                if (resultado == ResultadoCompraAssinatura.Iniciada) {
+                    AnalyticsHelper.logAssinaturaConcluida(action.produto.productId)
+                }
                 _uiState.update {
                     it.copy(
                         estadoCompra = when (resultado) {

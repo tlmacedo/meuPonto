@@ -10,6 +10,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
+import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
@@ -391,7 +392,10 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "exportar") }
             backupRepository.realizarBackupLocal()
             backupRepository.exportarBanco(outputStream)
-                .onSuccess { _eventos.emit(BackupEvent.ExportacaoConcluida) }
+                .onSuccess {
+                    AnalyticsHelper.logBackupRealizado("local")
+                    _eventos.emit(BackupEvent.ExportacaoConcluida)
+                }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao exportar: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
