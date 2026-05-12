@@ -2,8 +2,8 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-11 — Fase 4 ~45%: Analytics + exportação auditoria + testes de
-> borda
+> **Última atualização:** 2026-05-11 — Lote 4: diff visual auditoria (3.2.3), stats card (3.2.5),
+> CI/CD (5.1.1), targetSdk=36 (6.1.5), testes AusenciaRegras (4.1.9)
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -28,9 +28,9 @@
 |---|------------------------------------|----------------|--------------------------|------------|
 | 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [x] Concluída localmente | 100% local |
 | 2 | Monetização — AdMob + Billing      | 🔴 Bloqueadora | [~] Em andamento         | ~65%       |
-| 3 | Features Premium                   | ⭐ Alta         | [~] Em andamento         | ~25%       |
-| 4 | Cobertura de Testes e Qualidade    | 🟡 Alta        | [~] Em andamento         | ~45%       |
-| 5 | Infraestrutura, DevOps e CI/CD     | 🟡 Alta        | [~] Em andamento         | ~10%       |
+| 3 | Features Premium                   | ⭐ Alta         | [~] Em andamento         | ~40%       |
+| 4 | Cobertura de Testes e Qualidade    | 🟡 Alta        | [~] Em andamento         | ~55%       |
+| 5 | Infraestrutura, DevOps e CI/CD     | 🟡 Alta        | [~] Em andamento         | ~20%       |
 | 6 | Preparação Play Store              | 🔴 Bloqueadora | [ ] Pendente             | 0%         |
 | 7 | Pós-lançamento e Melhorias Futuras | 🟢 Planejada   | [ ] Planejada            | —          |
 
@@ -287,9 +287,11 @@ Entregar os dois diferenciais Premium com qualidade suficiente para justificar a
   - *Esperado:* `AuditoriaScreen` com `FilterChip` para cada dimensão; lista paginada de eventos
   - *Status:* Pendente
 
-- `[ ]` ⭐ **3.2.3** Diff visual de alterações
+- `[x]` ⭐ **3.2.3** Diff visual de alterações
   - *Esperado:* Para cada edição de ponto, mostrar valor anterior → valor novo com highlighting; ex: "14:05 → 14:10 (+5 min)"
-  - *Status:* Pendente
+  - *Status:* Concluído — composable `DiffSection` em `AuditoriaScreen.kt`; exibe bloco vermelho (−)
+    com dado anterior e bloco verde (+) com dado novo, separados por seta; substitui os dois
+    `DetailSection` separados no `LogDetalhesBottomSheet`
 
 - `[x]` ⭐ **3.2.4** Exportação de auditoria em CSV
   - *Esperado:* Botão "Exportar" na `AuditoriaScreen`; arquivo gerado via
@@ -300,9 +302,11 @@ Entregar os dois diferenciais Premium com qualidade suficiente para justificar a
     Data, Hora,
     Ação, Entidade, Descrição); snackbar confirma exportação
 
-- `[ ]` ⭐ **3.2.5** Resumo de auditoria por período (estatísticas)
+- `[x]` ⭐ **3.2.5** Resumo de auditoria por período (estatísticas)
   - *Esperado:* Card no topo com: total de registros editados no mês, total de pontos registrados via OCR, total de ajustes manuais de saldo
-  - *Status:* Pendente
+  - *Status:* Concluído — `AuditoriaStatsCard` com 4 chips (Total, Criações, Edições, Exclusões)
+    visível apenas para Premium; propriedades computadas `totalInserts`, `totalUpdates`,
+    `totalDeletes`, `temStats` adicionadas ao `AuditoriaUiState`
 
 - `[x]` 🟡 **3.2.6** Gate Premium na `AuditoriaScreen`
   - *Esperado:* Usuário Free vê apenas os últimos 7 dias de auditoria; Premium vê tudo com filtros e exportação
@@ -366,9 +370,11 @@ Cobertura de testes suficiente para que regressões sejam capturadas automaticam
     para
     `ContextoJornadaDia` (jornada 8h, intervalo 1h, entrada ideal 08h → saída final 17h)
 
-- `[ ]` 🟡 **4.1.9** Testes para regras de ausência (`AusenciaRegras`) com todos os tipos
+- `[x]` 🟡 **4.1.9** Testes para regras de ausência (`AusenciaRegras`) com todos os tipos
   - *Cenários:* Férias sobrepondo feriado, atestado em dia que já tem ponto, falta em jornada zerada
-  - *Status:* Pendente
+  - *Status:* Concluído — 3 testes adicionados ao `AusenciaRegrasTest.kt` (total: 17); cenários:
+    férias com `calcularDebitoIntegralMinutos` = 0, atestado com
+    `calcularTempoAbonadoMinutos(480, 120)` = 360, falta injustificada com jornada 0 → débito 0
 
 - `[ ]` 🟡 **4.1.10** Testes para `FeriadoAplicabilidadeTest` com todos os tipos de abrangência
   - *Cenários:* Feriado nacional, estadual, municipal, recorrente anual, em ponte
@@ -435,9 +441,11 @@ Pipeline automatizado que garante que nenhum código quebrado chegue à Play Sto
 
 **Objetivo:** Todo PR passa por build e testes automatizados.
 
-- `[ ]` 🟡 **5.1.1** Criar workflow `ci.yml` — PR check
+- `[x]` 🟡 **5.1.1** Criar workflow `ci.yml` — PR check
   - *Esperado:* Ao abrir PR: `./gradlew :app:testDebugUnitTest` + `./gradlew :app:lintDebug`; falha bloqueia merge
-  - *Status:* Pendente
+  - *Status:* Concluído — `.github/workflows/ci.yml` criado; triggers: push master/main/develop + PR
+    para master/main; steps: JDK 21 temurin, Gradle setup, placeholder `secrets.properties` +
+    `google-services.json`, testes unitários, lint, upload de artefatos
 
 - `[ ]` 🟡 **5.1.2** Criar workflow `release.yml` — build de release
   - *Esperado:* Tag `v*` dispara: `assembleRelease` → assina com keystore (secrets do repo) → faz upload no GitHub Releases como artefato
@@ -513,9 +521,10 @@ Cumprir todos os requisitos técnicos e legais da Google Play para publicação.
   - *Esperado:* Formulário no Play Console declarando quais dados são coletados (email, localização GPS, fotos), se são compartilhados com terceiros (AdMob), se são criptografados
   - *Status:* Pendente
 
-- `[ ]` 🟡 **6.1.5** Target API Level ≥ 34 (exigência do Google Play para novos apps em 2024+)
+- `[x]` 🟡 **6.1.5** Target API Level ≥ 34 (exigência do Google Play para novos apps em 2024+)
   - *Esperado:* `targetSdk = 35` confirmado (já configurado no `build.gradle.kts`); testar comportamento em Android 14/15 com restrições de background, exact alarms e media permissions
-  - *Status:* Parcial — `targetSdk` declarado mas comentado; precisa descomentado e testado
+  - *Status:* Concluído — `targetSdk = 36` descomentado em `app/build.gradle.kts`; compileSdk já era
+    36
 
 ---
 

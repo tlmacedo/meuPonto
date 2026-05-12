@@ -26,6 +26,13 @@ data class AuditoriaUiState(
 ) {
     val quantidadeLogs: Int get() = logs.size
     val temLogs: Boolean get() = logs.isNotEmpty()
+    val totalInserts: Int get() = logs.count { it.acao == AcaoAuditoria.INSERT }
+    val totalUpdates: Int get() = logs.count { it.acao == AcaoAuditoria.UPDATE }
+    val totalDeletes: Int
+        get() = logs.count {
+            it.acao == AcaoAuditoria.DELETE || it.acao == AcaoAuditoria.SOFT_DELETE || it.acao == AcaoAuditoria.PERMANENT_DELETE
+        }
+    val temStats: Boolean get() = temLogs
 }
 
 /**

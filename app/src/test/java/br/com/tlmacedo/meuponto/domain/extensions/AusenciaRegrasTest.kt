@@ -262,6 +262,40 @@ class AusenciaRegrasTest {
         assertEquals(-jornada, ausencia.calcularDebitoIntegralMinutos(jornada))
     }
 
+    @Test
+    fun `ferias sobrepostas a feriado devem manter jornada zerada sem gerar debito`() {
+        val ausencia = ausencia(TipoAusencia.Ferias)
+
+        val regra = ausencia.regraNegocio
+
+        assertEquals(ComportamentoAusencia.JORNADA_ZERO_PONTO_BLOQUEADO, regra.comportamento)
+        assertTrue(regra.jornadaZero)
+        assertEquals(0, ausencia.calcularJornadaConsideradaMinutos(jornada))
+        assertEquals(0, ausencia.calcularDebitoIntegralMinutos(jornada))
+    }
+
+    @Test
+    fun `atestado em dia que ja tem ponto deve abonar restante da jornada`() {
+        val ausencia = ausencia(TipoAusencia.Atestado)
+
+        val regra = ausencia.regraNegocio
+
+        assertEquals(ComportamentoAusencia.JORNADA_NORMAL_ABONA_RESTANTE, regra.comportamento)
+        assertTrue(regra.abonaRestante)
+        assertEquals(360, ausencia.calcularTempoAbonadoMinutos(jornada, minutosTrabalhados = 120))
+    }
+
+    @Test
+    fun `falta injustificada em dia com jornada zerada nao deve gerar debito`() {
+        val ausencia = ausencia(TipoAusencia.Falta.Injustificada)
+
+        val regra = ausencia.regraNegocio
+
+        assertEquals(ComportamentoAusencia.JORNADA_NORMAL_DEBITA_INTEGRAL, regra.comportamento)
+        assertTrue(regra.debitaIntegral)
+        assertEquals(0, ausencia.calcularDebitoIntegralMinutos(jornadaMinutos = 0))
+    }
+
     private fun ausencia(
         tipo: TipoAusencia,
         tipoFolga: TipoFolga? = null

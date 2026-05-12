@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
@@ -229,6 +230,17 @@ fun AuditoriaScreen(
                         PremiumBadge()
                     }
                 }
+            }
+
+            // Card de estatísticas (apenas Premium)
+            if (uiState.isPremiumAtivo && uiState.temStats) {
+                AuditoriaStatsCard(
+                    total = uiState.quantidadeLogs,
+                    inserts = uiState.totalInserts,
+                    updates = uiState.totalUpdates,
+                    deletes = uiState.totalDeletes,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
             }
 
             // Painel de filtros
@@ -674,24 +686,10 @@ private fun LogDetalhesBottomSheet(
                 conteudo = "#${log.entidadeId}"
             )
 
-            // Valor anterior
-            log.dadosAnteriores?.let { oldValue ->
+            // Diff de alterações
+            if (log.dadosAnteriores != null || log.dadosNovos != null) {
                 Spacer(modifier = Modifier.height(16.dp))
-                DetailSection(
-                    titulo = "Valor Anterior",
-                    conteudo = oldValue,
-                    isCode = true
-                )
-            }
-
-            // Novo valor
-            log.dadosNovos?.let { newValue ->
-                Spacer(modifier = Modifier.height(16.dp))
-                DetailSection(
-                    titulo = "Novo Valor",
-                    conteudo = newValue,
-                    isCode = true
-                )
+                DiffSection(anterior = log.dadosAnteriores, novo = log.dadosNovos)
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -744,6 +742,119 @@ private fun DetailSection(
                 style = MaterialTheme.typography.bodyMedium
             )
         }
+    }
+}
+
+@Composable
+private fun DiffSection(anterior: String?, novo: String?, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "Alterações",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        if (anterior != null) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
+                )
+            ) {
+                Row(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "−  ",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = anterior,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+        }
+
+        if (anterior != null && novo != null) {
+            Icon(
+                imageVector = Icons.Default.ArrowDownward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(16.dp)
+                    .align(Alignment.CenterHorizontally)
+            )
+        }
+
+        if (novo != null) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                )
+            ) {
+                Row(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "+  ",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = novo,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuditoriaStatsCard(
+    total: Int,
+    inserts: Int,
+    updates: Int,
+    deletes: Int,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier
+                .padding(12.dp)
+                .fillMaxWidth()
+        ) {
+            StatChip(label = "Total", value = total, tint = MaterialTheme.colorScheme.primary)
+            StatChip(label = "Criações", value = inserts, tint = MaterialTheme.colorScheme.primary)
+            StatChip(label = "Edições", value = updates, tint = MaterialTheme.colorScheme.tertiary)
+            StatChip(label = "Exclusões", value = deletes, tint = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+private fun StatChip(label: String, value: Int, tint: Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value.toString(),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = tint
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

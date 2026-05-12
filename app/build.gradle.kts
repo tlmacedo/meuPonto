@@ -30,7 +30,7 @@ android {
 
         applicationId = "br.com.tlmacedo.meuponto"
         minSdk = 35
-//        targetSdk = 36
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
@@ -89,7 +89,10 @@ android {
     }
 
     kotlin {
-        jvmToolchain(21)
+        jvmToolchain {
+            languageVersion.set(JavaLanguageVersion.of(21))
+            vendor.set(JvmVendorSpec.ORACLE)
+        }
         compilerOptions {
             jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
             freeCompilerArgs.addAll(
