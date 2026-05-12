@@ -2,8 +2,8 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-11 — Lote 4: diff visual auditoria (3.2.3), stats card (3.2.5),
-> CI/CD (5.1.1), targetSdk=36 (6.1.5), testes AusenciaRegras (4.1.9)
+> **Última atualização:** 2026-05-11 — Lote 5: date picker auditoria (3.2.2), release.yml (5.1.2),
+> HomeViewModelTest (4.2.2), correções roadmap 4.1.10 e 2.2.4
 > **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
 
 ---
@@ -28,9 +28,9 @@
 |---|------------------------------------|----------------|--------------------------|------------|
 | 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [x] Concluída localmente | 100% local |
 | 2 | Monetização — AdMob + Billing      | 🔴 Bloqueadora | [~] Em andamento         | ~65%       |
-| 3 | Features Premium                   | ⭐ Alta         | [~] Em andamento         | ~40%       |
-| 4 | Cobertura de Testes e Qualidade    | 🟡 Alta        | [~] Em andamento         | ~55%       |
-| 5 | Infraestrutura, DevOps e CI/CD     | 🟡 Alta        | [~] Em andamento         | ~20%       |
+| 3 | Features Premium                   | ⭐ Alta         | [~] Em andamento         | ~50%       |
+| 4 | Cobertura de Testes e Qualidade    | 🟡 Alta        | [~] Em andamento         | ~60%       |
+| 5 | Infraestrutura, DevOps e CI/CD     | 🟡 Alta        | [~] Em andamento         | ~30%       |
 | 6 | Preparação Play Store              | 🔴 Bloqueadora | [ ] Pendente             | 0%         |
 | 7 | Pós-lançamento e Melhorias Futuras | 🟢 Planejada   | [ ] Planejada            | —          |
 
@@ -202,9 +202,14 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
   - *Esperado:* `AssinaturaUsuario` atualizado corretamente após compra, renovação e cancelamento; `onPurchasesUpdated` tratado
   - *Status:* Pendente
 
-- `[~]` 🔴 **2.2.4** Tratar `BillingResponseCode` de erro: `SERVICE_UNAVAILABLE`, `BILLING_UNAVAILABLE`, `USER_CANCELED`
+- `[x]` 🔴 **2.2.4** Tratar `BillingResponseCode` de erro: `SERVICE_UNAVAILABLE`,
+  `BILLING_UNAVAILABLE`, `USER_CANCELED`
   - *Esperado:* Mensagem amigável ao usuário; nenhum crash; retry automático quando serviço disponível
-  - *Status:* Parcial — criado `ResultadoCompraAssinatura`; `launchBillingFlow` mapeia `USER_CANCELED`, `SERVICE_UNAVAILABLE`, `BILLING_UNAVAILABLE`, `ITEM_UNAVAILABLE`, `ITEM_ALREADY_OWNED` e erro genérico para mensagens de domínio/UI; pendente validar no teste interno da Play Console
+  - *Status:* Concluído — `GooglePlayBillingDataSource.kt` trata todos os casos: `USER_CANCELED` →
+    `Cancelada`, `SERVICE_UNAVAILABLE`/`SERVICE_DISCONNECTED`/`SERVICE_TIMEOUT` →
+    `ServicoIndisponivel`, `BILLING_UNAVAILABLE` → `BillingIndisponivel`, `ITEM_UNAVAILABLE` →
+    `ProdutoIndisponivel`, `ITEM_ALREADY_OWNED` → `ProdutoJaComprado`, outros →
+    `Erro(codigo, detalhe)`
 
 - `[x]` 🟡 **2.2.5** Tela `AssinaturaScreen` com preços reais e benefícios claros
   - *Esperado:* Preço mensal/anual buscado dinamicamente do `BillingClient`; lista de benefícios Premium visível; botão "Gerenciar assinatura" para usuários já assinantes
@@ -282,10 +287,12 @@ Entregar os dois diferenciais Premium com qualidade suficiente para justificar a
 - `[~]` **3.2.1** `AuditLogRepository` e `AuditLog` domain model já implementados
   - *Status:* Base existente com registro de eventos; `AuditoriaScreen` básica existe
 
-- `[ ]` ⭐ **3.2.2** Auditoria com filtros avançados
+- `[x]` ⭐ **3.2.2** Auditoria com filtros avançados
   - *Filtros:* Por período (semana, mês, personalizado), por tipo de ação (criação, edição, exclusão, OCR, backup), por emprego, por usuário (futura funcionalidade multi-usuário)
   - *Esperado:* `AuditoriaScreen` com `FilterChip` para cada dimensão; lista paginada de eventos
-  - *Status:* Pendente
+  - *Status:* Concluído — seção "Período" adicionada ao `FiltrosPanel` com dois `DateFilterButton` (
+    De/Até); composable usa `DatePickerDialog` do Material3 + `rememberDatePickerState`; lógica de
+    filtragem por data já existia no ViewModel
 
 - `[x]` ⭐ **3.2.3** Diff visual de alterações
   - *Esperado:* Para cada edição de ponto, mostrar valor anterior → valor novo com highlighting; ex: "14:05 → 14:10 (+5 min)"
@@ -376,9 +383,11 @@ Cobertura de testes suficiente para que regressões sejam capturadas automaticam
     férias com `calcularDebitoIntegralMinutos` = 0, atestado com
     `calcularTempoAbonadoMinutos(480, 120)` = 360, falta injustificada com jornada 0 → débito 0
 
-- `[ ]` 🟡 **4.1.10** Testes para `FeriadoAplicabilidadeTest` com todos os tipos de abrangência
+- `[x]` 🟡 **4.1.10** Testes para `FeriadoAplicabilidadeTest` com todos os tipos de abrangência
   - *Cenários:* Feriado nacional, estadual, municipal, recorrente anual, em ponte
-  - *Status:* Parcial (teste base existe)
+  - *Status:* Concluído — `FeriadoAplicabilidadeTest.kt` tem 6 testes: nacional (qualquer emprego),
+    estadual (mesma UF), estadual sem UF não vira nacional, municipal (mesma UF+município),
+    municipal sem município não aplica à UF toda, específico por empregoId
 
 ---
 
@@ -387,9 +396,12 @@ Cobertura de testes suficiente para que regressões sejam capturadas automaticam
 **Objetivo:** ViewModels não crasham e emitem estados corretos.
 
 - `[x]` **4.2.1** `LoginViewModelTest` — implementado
-- `[ ]` 🟡 **4.2.2** `HomeViewModelTest` — testar ações principais
+- `[x]` 🟡 **4.2.2** `HomeViewModelTest` — testar ações principais
   - *Ações:* `RegistrarPonto`, `SelecionarData`, `FechamentoCiclo`, `VisualizarAnexoAusencia`
-  - *Status:* Pendente
+  - *Status:* Concluído — `HomeViewModelTest.kt` criado com 5 testes: estado inicial (data de hoje),
+    `SelecionarData`, `DiaAnterior`, `ProximoDia`, `IrParaHoje`; usa `mockk(relaxed=true)` para 31
+    dependências; Flows do init (`observarUsuarioLogado`, `observar` emprego ativo, `observarAtivos`
+    empregos) stubados com `flowOf(...)`
 
 - `[ ]` 🟡 **4.2.3** `EditPontoViewModelTest` — testar salvamento e validações
   - *Status:* Pendente
@@ -447,9 +459,12 @@ Pipeline automatizado que garante que nenhum código quebrado chegue à Play Sto
     para master/main; steps: JDK 21 temurin, Gradle setup, placeholder `secrets.properties` +
     `google-services.json`, testes unitários, lint, upload de artefatos
 
-- `[ ]` 🟡 **5.1.2** Criar workflow `release.yml` — build de release
+- `[x]` 🟡 **5.1.2** Criar workflow `release.yml` — build de release
   - *Esperado:* Tag `v*` dispara: `assembleRelease` → assina com keystore (secrets do repo) → faz upload no GitHub Releases como artefato
-  - *Status:* Pendente
+  - *Status:* Concluído — `.github/workflows/release.yml` criado; trigger em tag `v*`; usa 5 GitHub
+    Secrets (`GOOGLE_SERVICES_JSON`, `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEY_ALIAS`,
+    `RELEASE_KEY_PASSWORD`, `RELEASE_STORE_PASSWORD`); gera AAB release e publica no GitHub Releases
+    via `softprops/action-gh-release@v2`
 
 - `[ ]` 🟢 **5.1.3** Badge de build status no README
   - *Status:* Planejado (depende de 5.1.1)

@@ -1,0 +1,186 @@
+package br.com.tlmacedo.meuponto.presentation.screen.home
+
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    private val registrarPontoUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase>(relaxed = true)
+    private val obterPontosDoDiaUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterPontosDoDiaUseCase>(relaxed = true)
+    private val calcularResumoDiaUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularResumoDiaUseCase>(relaxed = true)
+    private val calcularBancoHorasUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase>(relaxed = true)
+    private val calcularPrevisaoPontosUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase>(relaxed = true)
+    private val determinarProximoTipoPontoUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ponto.DeterminarProximoTipoPontoUseCase>(
+            relaxed = true
+        )
+    private val excluirPontoUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase>(relaxed = true)
+    private val obterEmpregoAtivoUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase>(relaxed = true)
+    private val listarEmpregosUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.emprego.ListarEmpregosUseCase>(relaxed = true)
+    private val trocarEmpregoAtivoUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.emprego.TrocarEmpregoAtivoUseCase>(relaxed = true)
+    private val buscarAusenciaPorDataUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ausencia.consulta.BuscarAusenciaPorDataUseCase>(
+            relaxed = true
+        )
+    private val horarioDiaSemanaRepository =
+        mockk<br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository>(relaxed = true)
+    private val versaoJornadaRepository =
+        mockk<br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository>(relaxed = true)
+    private val configuracaoEmpregoRepository =
+        mockk<br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository>(relaxed = true)
+    private val obterResumoDiaCompletoUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase>(relaxed = true)
+    private val verificarCicloPendenteUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.banco.VerificarCicloPendenteUseCase>(relaxed = true)
+    private val fecharCicloUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.banco.FecharCicloUseCase>(relaxed = true)
+    private val comprovanteImageStorage =
+        mockk<br.com.tlmacedo.meuponto.util.ComprovanteImageStorage>(relaxed = true)
+    private val inicializarCiclosRetroativosUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.banco.InicializarCiclosRetroativosUseCase>(
+            relaxed = true
+        )
+    private val reverterFechamentoIncorretoUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.banco.ReverterFechamentoIncorretoUseCase>(
+            relaxed = true
+        )
+    private val fechamentoPeriodoRepository =
+        mockk<br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository>(relaxed = true)
+    private val pontoRepository =
+        mockk<br.com.tlmacedo.meuponto.domain.repository.PontoRepository>(relaxed = true)
+    private val authRepository =
+        mockk<br.com.tlmacedo.meuponto.domain.repository.AuthRepository>(relaxed = true)
+    private val locationService =
+        mockk<br.com.tlmacedo.meuponto.data.service.LocationService>(relaxed = true)
+    private val ocrService = mockk<br.com.tlmacedo.meuponto.data.service.OcrService>(relaxed = true)
+    private val fotoComprovanteDao =
+        mockk<br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao>(relaxed = true)
+    private val imageHashCalculator =
+        mockk<br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator>(relaxed = true)
+    private val syncPontoStatusWithWearUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.wear.SyncPontoStatusWithWearUseCase>(relaxed = true)
+    private val verificarDiaEspecialUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase>(relaxed = true)
+    private val ausenciaRepository =
+        mockk<br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository>(relaxed = true)
+    private val salvarImagemAusenciaUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase>(relaxed = true)
+
+    private lateinit var viewModel: HomeViewModel
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+
+        // Flows coletados no init precisam retornar valores válidos para não travar
+        every { authRepository.observarUsuarioLogado() } returns flowOf(null)
+        every { obterEmpregoAtivoUseCase.observar() } returns flowOf(null)
+        every { listarEmpregosUseCase.observarAtivos() } returns flowOf(emptyList())
+
+        viewModel = HomeViewModel(
+            registrarPontoUseCase = registrarPontoUseCase,
+            obterPontosDoDiaUseCase = obterPontosDoDiaUseCase,
+            calcularResumoDiaUseCase = calcularResumoDiaUseCase,
+            calcularBancoHorasUseCase = calcularBancoHorasUseCase,
+            calcularPrevisaoPontosUseCase = calcularPrevisaoPontosUseCase,
+            determinarProximoTipoPontoUseCase = determinarProximoTipoPontoUseCase,
+            excluirPontoUseCase = excluirPontoUseCase,
+            obterEmpregoAtivoUseCase = obterEmpregoAtivoUseCase,
+            listarEmpregosUseCase = listarEmpregosUseCase,
+            trocarEmpregoAtivoUseCase = trocarEmpregoAtivoUseCase,
+            buscarAusenciaPorDataUseCase = buscarAusenciaPorDataUseCase,
+            horarioDiaSemanaRepository = horarioDiaSemanaRepository,
+            versaoJornadaRepository = versaoJornadaRepository,
+            configuracaoEmpregoRepository = configuracaoEmpregoRepository,
+            obterResumoDiaCompletoUseCase = obterResumoDiaCompletoUseCase,
+            verificarCicloPendenteUseCase = verificarCicloPendenteUseCase,
+            fecharCicloUseCase = fecharCicloUseCase,
+            comprovanteImageStorage = comprovanteImageStorage,
+            inicializarCiclosRetroativosUseCase = inicializarCiclosRetroativosUseCase,
+            reverterFechamentoIncorretoUseCase = reverterFechamentoIncorretoUseCase,
+            fechamentoPeriodoRepository = fechamentoPeriodoRepository,
+            pontoRepository = pontoRepository,
+            authRepository = authRepository,
+            locationService = locationService,
+            ocrService = ocrService,
+            fotoComprovanteDao = fotoComprovanteDao,
+            imageHashCalculator = imageHashCalculator,
+            syncPontoStatusWithWearUseCase = syncPontoStatusWithWearUseCase,
+            verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
+            ausenciaRepository = ausenciaRepository,
+            salvarImagemAusenciaUseCase = salvarImagemAusenciaUseCase
+        )
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `estado inicial deve ter data de hoje selecionada`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LocalDate.now(), viewModel.uiState.value.dataSelecionada)
+    }
+
+    @Test
+    fun `SelecionarData deve atualizar dataSelecionada no estado`() = runTest {
+        val novaData = LocalDate.of(2026, 3, 15)
+        viewModel.onAction(HomeAction.SelecionarData(novaData))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(novaData, viewModel.uiState.value.dataSelecionada)
+    }
+
+    @Test
+    fun `DiaAnterior deve recuar um dia na data selecionada`() = runTest {
+        val dataInicial = LocalDate.of(2026, 5, 10)
+        viewModel.onAction(HomeAction.SelecionarData(dataInicial))
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onAction(HomeAction.DiaAnterior)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LocalDate.of(2026, 5, 9), viewModel.uiState.value.dataSelecionada)
+    }
+
+    @Test
+    fun `ProximoDia deve avancar um dia na data selecionada`() = runTest {
+        val dataInicial = LocalDate.of(2026, 5, 10)
+        viewModel.onAction(HomeAction.SelecionarData(dataInicial))
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onAction(HomeAction.ProximoDia)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LocalDate.of(2026, 5, 11), viewModel.uiState.value.dataSelecionada)
+    }
+
+    @Test
+    fun `IrParaHoje deve resetar dataSelecionada para hoje`() = runTest {
+        viewModel.onAction(HomeAction.SelecionarData(LocalDate.of(2026, 1, 1)))
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onAction(HomeAction.IrParaHoje)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LocalDate.now(), viewModel.uiState.value.dataSelecionada)
+    }
+}

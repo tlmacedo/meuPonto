@@ -44,6 +44,8 @@ import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -56,11 +58,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -442,6 +447,36 @@ private fun FiltrosPanel(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = "Período",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                DateFilterButton(
+                    label = "De",
+                    date = filtro.dataInicio,
+                    onDateSelected = { onFiltroChanged(filtro.copy(dataInicio = it)) },
+                    onClear = { onFiltroChanged(filtro.copy(dataInicio = null)) },
+                    modifier = Modifier.weight(1f)
+                )
+                DateFilterButton(
+                    label = "Até",
+                    date = filtro.dataFim,
+                    onDateSelected = { onFiltroChanged(filtro.copy(dataFim = it)) },
+                    onClear = { onFiltroChanged(filtro.copy(dataFim = null)) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -741,6 +776,64 @@ private fun DetailSection(
                 text = conteudo,
                 style = MaterialTheme.typography.bodyMedium
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DateFilterButton(
+    label: String,
+    date: LocalDate?,
+    onDateSelected: (LocalDate) -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showPicker by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = date?.atStartOfDay(ZoneId.systemDefault())
+            ?.toInstant()?.toEpochMilli()
+    )
+    val formatter = remember { DateTimeFormatter.ofPattern("dd/MM/yy") }
+
+    FilterChip(
+        selected = date != null,
+        onClick = { showPicker = true },
+        label = {
+            Text(if (date != null) "$label: ${date.format(formatter)}" else label)
+        },
+        trailingIcon = if (date != null) {
+            {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Limpar",
+                    modifier = Modifier
+                        .size(16.dp)
+                        .clickable { onClear() }
+                )
+            }
+        } else null,
+        modifier = modifier
+    )
+
+    if (showPicker) {
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        val selected = Instant.ofEpochMilli(millis)
+                            .atZone(ZoneId.systemDefault()).toLocalDate()
+                        onDateSelected(selected)
+                    }
+                    showPicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) { Text("Cancelar") }
+            }
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 }
