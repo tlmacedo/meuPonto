@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -69,6 +68,17 @@ fun RelatoriosScreen(
             val outputStream = context.contentResolver.openOutputStream(it)
             if (outputStream != null) {
                 viewModel.onAction(RelatoriosAction.ExportarPDF(outputStream, it))
+            }
+        }
+    }
+
+    val csvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        uri?.let {
+            val outputStream = context.contentResolver.openOutputStream(it)
+            if (outputStream != null) {
+                viewModel.onAction(RelatoriosAction.ExportarCSV(outputStream, it))
             }
         }
     }
@@ -196,18 +206,22 @@ fun RelatoriosScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { /* Placeholder */ },
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
-                        alpha = 0.5f
-                    )
-                )
+                onClick = {
+                    val fileName = "Ponto_${uiState.mesSelecionado}.csv"
+                    csvLauncher.launch(fileName)
+                },
+                enabled = !uiState.isExportando
             ) {
                 Row(
                     modifier = Modifier.padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.FileDownload, null, modifier = Modifier.size(32.dp))
+                    Icon(
+                        Icons.Default.FileDownload,
+                        null,
+                        modifier = Modifier.size(32.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                     Spacer(Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Exportar CSV", style = MaterialTheme.typography.titleSmall)
@@ -216,11 +230,11 @@ fun RelatoriosScreen(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    Text(
-                        "BREVE",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    if (uiState.isExportando) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    } else {
+                        Icon(Icons.Default.FileDownload, null)
+                    }
                 }
             }
         }

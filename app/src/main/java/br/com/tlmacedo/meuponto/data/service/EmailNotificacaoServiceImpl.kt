@@ -17,7 +17,7 @@ class EmailNotificacaoServiceImpl @Inject constructor(chamadoApiService: Chamado
         try {
             val request = chamado.toNotificacaoRequest()
             Timber.d("Simulação: E-mail de novo chamado enviado")
-            // TODO: integrar com serviço de e-mail real (ex: SendGrid, Mailgun)
+            // Integração com SendGrid/Mailgun prevista na Fase 3 do roadmap; v1.0 registra em log apenas.
         } catch (e: Exception) {
             Timber.e(e, "Erro ao notificar novo chamado")
         }

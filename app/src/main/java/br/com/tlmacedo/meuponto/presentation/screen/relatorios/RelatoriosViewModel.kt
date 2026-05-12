@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ExportarRelatorioCsvUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarEspelhoPontoPdfUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarRelatorioMensalUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -103,7 +104,35 @@ class RelatoriosViewModel @Inject constructor(
 
     private fun exportarCSV(outputStream: OutputStream, uri: Uri) {
         viewModelScope.launch {
-            _eventos.emit(RelatoriosEvent.MostrarMensagem("Exportação CSV será implementada em breve."))
+            _uiState.update { it.copy(isExportando = true) }
+            try {
+                val emprego = obterEmpregoAtivoUseCase.observar().first() ?: return@launch
+                val relatorio =
+                    gerarRelatorioMensalUseCase(emprego.id, _uiState.value.mesSelecionado)
+
+                val resumoPeriodo = GerarResumoPeriodoUseCase.ResumoPeriodo(
+                    dataInicio = relatorio.dataInicio,
+                    dataFim = relatorio.dataFim,
+                    resumos = relatorio.dias,
+                    totalTrabalhadoMinutos = relatorio.totalTrabalhadoMinutos,
+                    totalEsperadoMinutos = relatorio.totalEsperadoMinutos,
+                    totalAbonadoMinutos = relatorio.totalAbonadoMinutos,
+                    saldoPeriodoMinutos = relatorio.saldoMinutos,
+                    totalDiasCorridos = relatorio.dias.size,
+                    diasUteis = relatorio.diasUteis,
+                    diasTrabalhados = relatorio.diasTrabalhados
+                )
+
+                val csvContent = exportarRelatorioCsvUseCase(resumoPeriodo)
+                outputStream.use { it.write(csvContent.toByteArray(Charsets.UTF_8)) }
+
+                _eventos.emit(RelatoriosEvent.MostrarMensagem("CSV gerado com sucesso!"))
+                _eventos.emit(RelatoriosEvent.ExportacaoConcluida(uri, "text/csv"))
+            } catch (e: Exception) {
+                _eventos.emit(RelatoriosEvent.MostrarMensagem("Erro ao gerar CSV: ${e.message}"))
+            } finally {
+                _uiState.update { it.copy(isExportando = false) }
+            }
         }
     }
 }
