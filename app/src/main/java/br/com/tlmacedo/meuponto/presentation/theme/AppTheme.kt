@@ -39,6 +39,13 @@ enum class AppTheme(
         subtitulo = "Tema inspirado em IDEs: escuro, técnico e confortável"
     ),
 
+    AMOLED_DARK(
+        key = "amoled_dark",
+        titulo = "AMOLED Dark",
+        subtitulo = "Preto puro para telas OLED — economia máxima de bateria",
+        isPremium = true
+    ),
+
     SYSTEM(
         key = "system",
         titulo = "Sistema",

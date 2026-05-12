@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.auditoria
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.AuditLog
+import br.com.tlmacedo.meuponto.domain.repository.AssinaturaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.time.LocalDate
 import javax.inject.Inject
 
 /**
@@ -26,13 +28,15 @@ import javax.inject.Inject
 @HiltViewModel
 class AuditoriaViewModel @Inject constructor(
     private val auditLogRepository: AuditLogRepository,
-    private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase
+    private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
+    private val assinaturaRepository: AssinaturaRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuditoriaUiState())
     val uiState: StateFlow<AuditoriaUiState> = _uiState.asStateFlow()
 
     init {
+        observarAssinatura()
         carregarLogs()
         carregarEmpregoAtivo()
     }
@@ -46,6 +50,16 @@ class AuditoriaViewModel @Inject constructor(
             is AuditoriaEvent.SelecionarLog -> selecionarLog(event.log)
             is AuditoriaEvent.FecharDetalhes -> fecharDetalhes()
             is AuditoriaEvent.LimparMensagem -> limparMensagem()
+        }
+    }
+
+    private fun observarAssinatura() {
+        viewModelScope.launch {
+            assinaturaRepository.observarAssinatura().collectLatest { assinatura ->
+                val isPremium = assinatura.isPremiumAtivo
+                _uiState.update { it.copy(isPremiumAtivo = isPremium) }
+                carregarLogs()
+            }
         }
     }
 
@@ -92,13 +106,20 @@ class AuditoriaViewModel @Inject constructor(
     }
 
     private fun aplicarFiltros(logs: List<AuditLog>, filtro: FiltroAuditoria): List<AuditLog> {
+        val limiteFreemium = if (!_uiState.value.isPremiumAtivo) {
+            LocalDate.now().minusDays(7)
+        } else null
+
         return logs.filter { log ->
             val logDate = log.data
 
-            // Filtro por data início
+            // Gate Free: apenas últimos 7 dias
+            val passaGateFree = limiteFreemium == null || logDate >= limiteFreemium
+
+            // Filtro por data início (manual)
             val passaDataInicio = filtro.dataInicio?.let { logDate >= it } ?: true
 
-            // Filtro por data fim
+            // Filtro por data fim (manual)
             val passaDataFim = filtro.dataFim?.let { logDate <= it } ?: true
 
             // Filtro por ações
@@ -113,7 +134,7 @@ class AuditoriaViewModel @Inject constructor(
                     log.entidade.contains(filtro.termoBusca, ignoreCase = true) ||
                     log.acao.name.contains(filtro.termoBusca, ignoreCase = true)
 
-            passaDataInicio && passaDataFim && passaAcao && passaEntityType && passaBusca
+            passaGateFree && passaDataInicio && passaDataFim && passaAcao && passaEntityType && passaBusca
         }
     }
 

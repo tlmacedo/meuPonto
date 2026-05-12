@@ -71,6 +71,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.AcaoAuditoria
 import br.com.tlmacedo.meuponto.domain.model.AuditLog
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.PremiumBadge
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import java.time.Instant
 import java.time.LocalDate
@@ -87,6 +88,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun AuditoriaScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToAssinatura: () -> Unit = {},
     viewModel: AuditoriaViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -138,6 +140,47 @@ fun AuditoriaScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            // Banner Free: histórico limitado a 7 dias
+            if (!uiState.isPremiumAtivo) {
+                Card(
+                    onClick = onNavigateToAssinatura,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Histórico dos últimos 7 dias",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = "Assine o Premium para ver o histórico completo.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        PremiumBadge()
+                    }
+                }
+            }
+
             // Painel de filtros
             AnimatedVisibility(
                 visible = uiState.showFiltros,

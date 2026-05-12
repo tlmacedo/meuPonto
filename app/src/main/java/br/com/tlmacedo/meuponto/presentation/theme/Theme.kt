@@ -167,6 +167,42 @@ private val DarkulaColorScheme = darkColorScheme(
     inversePrimary = Color(0xFF805500)
 )
 
+private val AmoledDarkColorScheme = darkColorScheme(
+    primary = Color(0xFF60A5FA),
+    onPrimary = Color(0xFF001E3C),
+    primaryContainer = Color(0xFF0D2137),
+    onPrimaryContainer = Color(0xFFBFDDFF),
+
+    secondary = Color(0xFF34D399),
+    onSecondary = Color(0xFF003826),
+    secondaryContainer = Color(0xFF003520),
+    onSecondaryContainer = Color(0xFFB8F5DA),
+
+    tertiary = Color(0xFFA78BFA),
+    onTertiary = Color(0xFF1A0040),
+    tertiaryContainer = Color(0xFF1E0057),
+    onTertiaryContainer = Color(0xFFE8D5FF),
+
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFE8EDF2),
+
+    surface = Color(0xFF0D0D0D),
+    onSurface = Color(0xFFE8EDF2),
+
+    surfaceVariant = Color(0xFF1A1A1A),
+    onSurfaceVariant = Color(0xFF9CA3AF),
+
+    error = Color(0xFFF87171),
+    onError = Color(0xFF3B0000),
+
+    outline = Color(0xFF374151),
+    outlineVariant = Color(0xFF1F2937),
+
+    inverseSurface = Color(0xFFE8EDF2),
+    inverseOnSurface = Color(0xFF0D0D0D),
+    inversePrimary = Color(0xFF1E40AF)
+)
+
 private val AppTypography = Typography(
     headlineLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -258,6 +294,7 @@ fun MeuPontoTheme(
         "light_premium" -> SidiaPremiumLightColorScheme
         "dark_premium" -> SidiaPremiumDarkColorScheme
         "darkula" -> DarkulaColorScheme
+        "amoled_dark" -> AmoledDarkColorScheme
 
         // Compatibilidade com temas antigos
         "sidia" -> SidiaLightColorScheme

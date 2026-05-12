@@ -50,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.ads.rememberAdsInterstitialManager
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -98,6 +100,9 @@ fun BackupScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val (interstitialManager, podeExibirInterstitial) = rememberAdsInterstitialManager()
+    val interstitialManagerAtual by rememberUpdatedState(interstitialManager)
+    val podeExibirAtual by rememberUpdatedState(podeExibirInterstitial)
 
     // Launchers para SAF
     val exportLauncher = rememberLauncherForActivityResult(
@@ -144,6 +149,10 @@ fun BackupScreen(
                 }
 
                 is BackupEvent.ExportacaoConcluida -> {
+                    interstitialManagerAtual?.tentarExibir(
+                        motivo = "backup_concluido",
+                        podeExibirAnuncios = podeExibirAtual
+                    )
                     snackbarHostState.showSnackbar("Backup exportado com sucesso!")
                 }
 

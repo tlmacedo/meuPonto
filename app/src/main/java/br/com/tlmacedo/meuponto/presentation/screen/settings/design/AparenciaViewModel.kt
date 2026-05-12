@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.repository.AssinaturaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.presentation.theme.AppTheme
@@ -17,41 +18,29 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * Estado da tela de aparência.
- */
 data class AparenciaUiState(
     val isLoading: Boolean = true,
     val temaSelecionado: String = "system",
+    val isPremiumAtivo: Boolean = false,
     val empregoApelido: String? = null,
     val empregoNome: String? = null,
     val empregoLogo: String? = null
 )
 
-/**
- * Ações da tela de aparência.
- */
 sealed interface AparenciaAction {
     data class SelecionarTema(val tema: String) : AparenciaAction
 }
 
-/**
- * Eventos da tela de aparência.
- */
 sealed interface AparenciaEvent {
     data class MostrarMensagem(val mensagem: String) : AparenciaEvent
+    data object NavParaAssinatura : AparenciaEvent
 }
 
-/**
- * ViewModel da tela de aparência.
- *
- * @author Thiago
- * @since 9.0.0
- */
 @HiltViewModel
 class AparenciaViewModel @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository,
-    private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase
+    private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
+    private val assinaturaRepository: AssinaturaRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AparenciaUiState())
@@ -63,6 +52,7 @@ class AparenciaViewModel @Inject constructor(
     init {
         observarTema()
         carregarEmpregoAtivo()
+        observarAssinatura()
     }
 
     fun onAction(action: AparenciaAction) {
@@ -99,15 +89,25 @@ class AparenciaViewModel @Inject constructor(
         }
     }
 
+    private fun observarAssinatura() {
+        viewModelScope.launch {
+            assinaturaRepository.observarAssinatura().collectLatest { assinatura ->
+                _uiState.update { it.copy(isPremiumAtivo = assinatura.isPremiumAtivo) }
+            }
+        }
+    }
+
     private fun selecionarTema(tema: String) {
         viewModelScope.launch {
             val appTheme = AppTheme.fromKey(tema)
 
-            preferenciasRepository.definirTema(appTheme.key)
+            if (appTheme.isPremium && !_uiState.value.isPremiumAtivo) {
+                _eventos.emit(AparenciaEvent.NavParaAssinatura)
+                return@launch
+            }
 
-            _eventos.emit(
-                AparenciaEvent.MostrarMensagem("Tema alterado para ${appTheme.titulo}")
-            )
+            preferenciasRepository.definirTema(appTheme.key)
+            _eventos.emit(AparenciaEvent.MostrarMensagem("Tema alterado para ${appTheme.titulo}"))
         }
     }
 }

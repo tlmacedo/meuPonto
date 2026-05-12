@@ -548,7 +548,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     composable(MeuPontoDestinations.APARENCIA) {
         br.com.tlmacedo.meuponto.presentation.screen.settings.design.AparenciaScreen(
-            onNavigateBack = { navController.popBackStack() })
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToAssinatura = { navController.navigate(MeuPontoDestinations.assinatura()) }
+        )
     }
 
     composable(MeuPontoDestinations.NOTIFICACOES) {
@@ -733,7 +735,10 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     // ===== AUDITORIA =====
     composable(MeuPontoDestinations.AUDITORIA) {
-        AuditoriaScreen(onNavigateBack = { navController.popBackStack() })
+        AuditoriaScreen(
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToAssinatura = { navController.navigate(MeuPontoDestinations.assinatura()) }
+        )
     }
 
     // ===== RELATÓRIOS =====

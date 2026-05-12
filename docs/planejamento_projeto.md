@@ -6,13 +6,13 @@ Este documento descreve as fases e etapas para a evolução do MeuPonto de um pr
 
 ## 📅 Cronograma Geral e Evolução
 
-| Fase | Descrição | Evolução | Status |
-| :--- | :--- | :--- | :--- |
-| **1** | Estabilização Crítica e Cálculos | 0% | [ ] Em Planejamento |
-| **2** | Infraestrutura, Dados e Privacidade | 0% | [ ] Aguardando |
-| **3** | Diferenciais Premium e OCR | 0% | [ ] Aguardando |
-| **4** | Sincronização e Operação | 0% | [ ] Aguardando |
-| **5** | UX Final e Lançamento | 0% | [ ] Aguardando |
+| Fase  | Descrição                           | Evolução | Status           |
+|:------|:------------------------------------|:---------|:-----------------|
+| **1** | Estabilização Crítica e Cálculos    | 100%     | [x] Concluída    |
+| **2** | Infraestrutura, Dados e Privacidade | 50%      | [~] Em andamento |
+| **3** | Diferenciais Premium e OCR          | 25%      | [~] Em andamento |
+| **4** | Sincronização e Operação            | 0%       | [ ] Aguardando   |
+| **5** | UX Final e Lançamento               | 20%      | [~] Em andamento |
 
 ---
 
@@ -154,4 +154,4 @@ Polimento estético, dashboards de análise e preparação técnica para a Play 
     *   *Evolução:* 0%
 
 ---
-*Última atualização: 2024-05-23*
+*Última atualização: 2026-05-11*

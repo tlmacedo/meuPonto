@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Brightness2
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.DarkMode
@@ -41,22 +43,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.PremiumBadge
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.theme.AppTheme
 import kotlinx.coroutines.flow.collectLatest
 
-/**
- * Tela de configurações de aparência.
- *
- * Permite ao usuário configurar:
- * - Tema (Claro, Escuro, Sistema, Sidia)
- *
- * @author Thiago
- * @since 9.0.0
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AparenciaScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToAssinatura: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: AparenciaViewModel = hiltViewModel()
 ) {
@@ -66,9 +62,8 @@ fun AparenciaScreen(
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
             when (evento) {
-                is AparenciaEvent.MostrarMensagem -> {
-                    snackbarHostState.showSnackbar(evento.mensagem)
-                }
+                is AparenciaEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
+                AparenciaEvent.NavParaAssinatura -> onNavigateToAssinatura()
             }
         }
     }
@@ -93,74 +88,71 @@ fun AparenciaScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // ══════════════════════════════════════════════════════════════
-            // IDENTIDADE VISUAL e CORES DO SISTEMA
-            // ══════════════════════════════════════════════════════════════
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionHeader(
-                        title = "Tema do aplicativo",
-                        icon = Icons.Outlined.Palette
-                    )
+                    SectionHeader(title = "Tema do aplicativo", icon = Icons.Outlined.Palette)
 
                     TemaOption(
-                        title = "Claro",
-                        subtitle = "Tema claro padrão",
+                        tema = AppTheme.LIGHT,
                         icon = Icons.Outlined.LightMode,
-                        isSelected = uiState.temaSelecionado == "light",
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema("light")) }
+                        isSelected = uiState.temaSelecionado == AppTheme.LIGHT.key,
+                        isPremiumAtivo = uiState.isPremiumAtivo,
+                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.LIGHT.key)) }
                     )
 
                     TemaOption(
-                        title = "Escuro",
-                        subtitle = "Tema escuro padrão",
+                        tema = AppTheme.DARK,
                         icon = Icons.Outlined.DarkMode,
-                        isSelected = uiState.temaSelecionado == "dark",
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema("dark")) }
+                        isSelected = uiState.temaSelecionado == AppTheme.DARK.key,
+                        isPremiumAtivo = uiState.isPremiumAtivo,
+                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.DARK.key)) }
                     )
 
                     TemaOption(
-                        title = "Claro Premium",
-                        subtitle = "Visual claro refinado e elegante",
-                        icon = Icons.Outlined.Palette,
-                        isSelected = uiState.temaSelecionado == "light_premium",
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema("light_premium")) }
+                        tema = AppTheme.LIGHT_PREMIUM,
+                        icon = Icons.Outlined.LightMode,
+                        isSelected = uiState.temaSelecionado == AppTheme.LIGHT_PREMIUM.key,
+                        isPremiumAtivo = uiState.isPremiumAtivo,
+                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.LIGHT_PREMIUM.key)) }
                     )
 
                     TemaOption(
-                        title = "Escuro Premium",
-                        subtitle = "Visual escuro profundo e moderno",
+                        tema = AppTheme.DARK_PREMIUM,
                         icon = Icons.Outlined.Contrast,
-                        isSelected = uiState.temaSelecionado == "dark_premium",
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema("dark_premium")) }
+                        isSelected = uiState.temaSelecionado == AppTheme.DARK_PREMIUM.key,
+                        isPremiumAtivo = uiState.isPremiumAtivo,
+                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.DARK_PREMIUM.key)) }
                     )
 
                     TemaOption(
-                        title = "Darkula",
-                        subtitle = "Tema escuro inspirado em IDEs",
+                        tema = AppTheme.DARKULA,
                         icon = Icons.Outlined.Code,
-                        isSelected = uiState.temaSelecionado == "darkula",
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema("darkula")) }
+                        isSelected = uiState.temaSelecionado == AppTheme.DARKULA.key,
+                        isPremiumAtivo = uiState.isPremiumAtivo,
+                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.DARKULA.key)) }
                     )
 
                     TemaOption(
-                        title = "Seguir Sistema",
-                        subtitle = "Sincronizar com o tema do Android",
+                        tema = AppTheme.AMOLED_DARK,
+                        icon = Icons.Outlined.Brightness2,
+                        isSelected = uiState.temaSelecionado == AppTheme.AMOLED_DARK.key,
+                        isPremiumAtivo = uiState.isPremiumAtivo,
+                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.AMOLED_DARK.key)) }
+                    )
+
+                    TemaOption(
+                        tema = AppTheme.SYSTEM,
                         icon = Icons.Outlined.PhoneAndroid,
-                        isSelected = uiState.temaSelecionado == "system",
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema("system")) }
+                        isSelected = uiState.temaSelecionado == AppTheme.SYSTEM.key,
+                        isPremiumAtivo = uiState.isPremiumAtivo,
+                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.SYSTEM.key)) }
                     )
                 }
             }
-            // ══════════════════════════════════════════════════════════════
-            // ACESSIBILIDADE
-            // ══════════════════════════════════════════════════════════════
+
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionHeader(
-                        title = "Acessibilidade",
-                        icon = Icons.Outlined.Contrast
-                    )
+                    SectionHeader(title = "Acessibilidade", icon = Icons.Outlined.Contrast)
                     Card(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -187,9 +179,7 @@ fun AparenciaScreen(
                 }
             }
 
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 }
@@ -222,13 +212,15 @@ private fun SectionHeader(
 
 @Composable
 private fun TemaOption(
-    title: String,
-    subtitle: String,
+    tema: AppTheme,
     icon: ImageVector,
     isSelected: Boolean,
+    isPremiumAtivo: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val bloqueado = tema.isPremium && !isPremiumAtivo
+
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(
@@ -240,50 +232,54 @@ private fun TemaOption(
         ),
         modifier = modifier.fillMaxWidth()
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (isSelected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = if (isSelected) {
+        Box {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (isSelected) {
                         MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
-            }
 
-            if (isSelected) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = "Selecionado",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                Spacer(modifier = Modifier.width(16.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = tema.titulo,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                    )
+                    Text(
+                        text = tema.subtitulo,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+
+                when {
+                    isSelected -> Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = "Selecionado",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+
+                    bloqueado -> PremiumBadge()
+                }
             }
         }
     }

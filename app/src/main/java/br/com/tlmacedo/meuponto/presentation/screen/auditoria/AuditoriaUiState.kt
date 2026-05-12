@@ -20,7 +20,8 @@ data class AuditoriaUiState(
     val filtroAtivo: FiltroAuditoria = FiltroAuditoria(),
     val logSelecionado: AuditLog? = null,
     val empregoApelido: String? = null,
-    val empregoLogo: String? = null
+    val empregoLogo: String? = null,
+    val isPremiumAtivo: Boolean = false
 ) {
     val quantidadeLogs: Int get() = logs.size
     val temLogs: Boolean get() = logs.isNotEmpty()

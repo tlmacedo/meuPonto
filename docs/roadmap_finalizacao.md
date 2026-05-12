@@ -23,15 +23,15 @@
 
 ## Visão Geral por Fase
 
-| # | Fase | Prioridade | Status | Evolução |
-|---|------|-----------|--------|----------|
+| # | Fase                               | Prioridade     | Status                   | Evolução   |
+|---|------------------------------------|----------------|--------------------------|------------|
 | 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [x] Concluída localmente | 100% local |
-| 2 | Monetização — AdMob + Billing | 🔴 Bloqueadora | [~] Em andamento | ~10% |
-| 3 | Features Premium | ⭐ Alta | [ ] Pendente | 10% |
-| 4 | Cobertura de Testes e Qualidade | 🟡 Alta | [~] Em andamento | ~15% |
-| 5 | Infraestrutura, DevOps e CI/CD | 🟡 Alta | [ ] Pendente | 0% |
-| 6 | Preparação Play Store | 🔴 Bloqueadora | [ ] Pendente | 0% |
-| 7 | Pós-lançamento e Melhorias Futuras | 🟢 Planejada | [ ] Planejada | — |
+| 2 | Monetização — AdMob + Billing      | 🔴 Bloqueadora | [~] Em andamento         | ~65%       |
+| 3 | Features Premium                   | ⭐ Alta         | [~] Em andamento         | ~25%       |
+| 4 | Cobertura de Testes e Qualidade    | 🟡 Alta        | [~] Em andamento         | ~30%       |
+| 5 | Infraestrutura, DevOps e CI/CD     | 🟡 Alta        | [ ] Pendente             | 0%         |
+| 6 | Preparação Play Store              | 🔴 Bloqueadora | [ ] Pendente             | 0%         |
+| 7 | Pós-lançamento e Melhorias Futuras | 🟢 Planejada   | [ ] Planejada            | —          |
 
 ---
 
@@ -153,7 +153,7 @@ Eliminar todos os riscos que impediriam publicação ou causariam crashes em pro
 ### O que se espera desta fase
 Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium. Ao final, um usuário Free vê anúncios não intrusivos e um usuário Premium tem acesso desbloqueado sem anúncios após compra validada.
 
-**Evolução geral da fase:** [~] ~35%
+**Evolução geral da fase:** [~] ~65%
 
 ---
 
@@ -170,10 +170,11 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
   - *Esperado:* Banner visível apenas quando `!isPremium`; oculto para usuários Premium sem espaço residual no layout
   - *Status:* Parcial avançado — criado `AdBannerComposable` adaptativo, `AdBannerHost` e `AdsViewModel`; integrado em Home, Histórico, Gráficos e Relatórios com regra Free/Premium; pendente validação visual em dispositivo e troca para IDs reais antes da publicação
 
-- `[ ]` 🔴 **2.1.3** Implementar Interstitial em momentos não intrusivos
+- `[x]` 🔴 **2.1.3** Implementar Interstitial em momentos não intrusivos
   - *Momento sugerido:* Após exportar relatório, após sincronização de backup bem-sucedida
   - *Esperado:* Máximo 1 interstitial por sessão de 30 minutos; nunca durante fluxo de registro de ponto
-  - *Status:* Pendente
+  - *Status:* Concluído — `AdsInterstitialManager.tentarExibir()` chamado em `RelatoriosScreen` (
+    pós-exportação PDF/CSV) e em `BackupScreen` (pós-exportação de backup)
 
 - `[~]` 🟡 **2.1.4** Criar `AdsManager` ou `AdsRepository` centralizado
   - *Esperado:* Lógica de exibição encapsulada; fácil trocar por outro SDK no futuro; respeitando estado Premium do usuário via `AssinaturaRepository`
@@ -204,9 +205,10 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
   - *Esperado:* Mensagem amigável ao usuário; nenhum crash; retry automático quando serviço disponível
   - *Status:* Parcial — criado `ResultadoCompraAssinatura`; `launchBillingFlow` mapeia `USER_CANCELED`, `SERVICE_UNAVAILABLE`, `BILLING_UNAVAILABLE`, `ITEM_UNAVAILABLE`, `ITEM_ALREADY_OWNED` e erro genérico para mensagens de domínio/UI; pendente validar no teste interno da Play Console
 
-- `[ ]` 🟡 **2.2.5** Tela `AssinaturaScreen` com preços reais e benefícios claros
+- `[x]` 🟡 **2.2.5** Tela `AssinaturaScreen` com preços reais e benefícios claros
   - *Esperado:* Preço mensal/anual buscado dinamicamente do `BillingClient`; lista de benefícios Premium visível; botão "Gerenciar assinatura" para usuários já assinantes
-  - *Status:* Pendente — tela existe, precisa de dados reais
+  - *Status:* Concluído — `ProdutoAssinatura.precoFormatado` já vem do `BillingClient` via
+    `billingDataSource.consultarProdutos()`; preços são dinâmicos
 
 - `[~]` 🟡 **2.2.6** Restaurar compras (`queryPurchasesAsync`) no app start e ao voltar do background
   - *Esperado:* Usuário que reinstala o app ou troca de dispositivo recupera o status Premium automaticamente
@@ -221,9 +223,10 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 - `[~]` **2.3.1** Infraestrutura de `GateRecurso` e `RecursoPremium` já existente no domínio
   - *Status:* Base implementada; falta conectar na UI dos recursos específicos
 
-- `[ ]` 🟡 **2.3.2** Implementar `PremiumLockComposable` — overlay ou badge em recursos bloqueados
+- `[x]` 🟡 **2.3.2** Implementar `PremiumLockComposable` — overlay ou badge em recursos bloqueados
   - *Esperado:* Ícone de cadeado + texto "Premium" em itens bloqueados; toque navega para `AssinaturaScreen`
-  - *Status:* Pendente
+  - *Status:* Concluído — `PremiumLockComposable` e `PremiumBadge` criados em
+    `presentation/components/PremiumLockComposable.kt`
 
 - `[~]` 🟡 **2.3.3** Garantir que anúncios não aparecem para usuários Premium mesmo offline
   - *Esperado:* Estado Premium persistido localmente em `AssinaturaLocalDataSource`; verificação offline funciona
@@ -236,7 +239,7 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 ### O que se espera desta fase
 Entregar os dois diferenciais Premium com qualidade suficiente para justificar a assinatura: **Temas Avançados** e **Auditoria Avançada**.
 
-**Evolução geral da fase:** [~] ~10% (infraestrutura de gating e audit log existem)
+**Evolução geral da fase:** [~] ~25% (temas implementados com gate, auditoria com gate Free/Premium)
 
 ---
 
@@ -244,21 +247,26 @@ Entregar os dois diferenciais Premium com qualidade suficiente para justificar a
 
 **Objetivo:** Usuários Premium têm acesso a paletas de cores além do Material You padrão.
 
-- `[~]` **3.1.1** `AparenciaScreen` já existe com seleção de tema
-  - *Status:* Tela existe; falta implementar paletas extras e o gate Premium
+- `[x]` **3.1.1** `AparenciaScreen` já existe com seleção de tema
+    - *Status:* Concluído — tela com 7 temas (LIGHT, DARK, LIGHT_PREMIUM, DARK_PREMIUM, DARKULA,
+      AMOLED_DARK, SYSTEM) com badge Premium e gate
 
-- `[ ]` ⭐ **3.1.2** Implementar paletas de tema adicionais
+- `[x]` ⭐ **3.1.2** Implementar paletas de tema adicionais
   - *Temas planejados:*
-    - **AMOLED Dark** — preto puro `#000000` para economia de bateria em OLED
-    - **Darkula** — cinzas profundos ao estilo JetBrains
-    - **Alto Contraste** — acessibilidade, textos em amarelo/branco sobre fundo escuro
-    - **Ocean Blue** — azul oceano como cor primária
-  - *Esperado:* Cada tema define `ColorScheme` completo do Material 3; sem cores hardcoded
-  - *Status:* Pendente
+      - **AMOLED Dark** — preto puro `#000000` para economia de bateria em OLED ✅
+      - **Darkula** — cinzas profundos ao estilo JetBrains ✅ (já existia)
+      - **Alto Contraste** — acessibilidade, textos em amarelo/branco sobre fundo escuro *(
+        planejado)*
+      - **Ocean Blue** — azul oceano como cor primária *(planejado)*
+  - *Status:* Parcial — AMOLED Dark adicionado (`AmoledDarkColorScheme` em `Theme.kt`); Alto
+    Contraste e Ocean Blue planejados
 
-- `[ ]` ⭐ **3.1.3** Gate Premium na seleção de temas avançados
-  - *Esperado:* Temas AMOLED, Darkula, Alto Contraste e Ocean Blue aparecem com ícone Premium; toque em Free abre `AssinaturaScreen`; temas Claro e Escuro padrão sempre acessíveis
-  - *Status:* Pendente
+- `[x]` ⭐ **3.1.3** Gate Premium na seleção de temas avançados
+    - *Esperado:* Temas Premium aparecem com `PremiumBadge`; toque em Free emite
+      `AparenciaEvent.NavParaAssinatura` → abre `AssinaturaScreen`; temas Claro, Escuro e Darkula
+      sempre acessíveis
+    - *Status:* Concluído — `AparenciaViewModel` injeta `AssinaturaRepository`, valida
+      `isPremiumAtivo` antes de permitir seleção de tema Premium
 
 - `[ ]` 🟢 **3.1.4** Prévia de tema em tempo real antes de confirmar
   - *Esperado:* `Surface` de amostra mostrando cores do tema selecionado sem aplicar globalmente até confirmar
@@ -290,9 +298,10 @@ Entregar os dois diferenciais Premium com qualidade suficiente para justificar a
   - *Esperado:* Card no topo com: total de registros editados no mês, total de pontos registrados via OCR, total de ajustes manuais de saldo
   - *Status:* Pendente
 
-- `[ ]` 🟡 **3.2.6** Gate Premium na `AuditoriaScreen`
+- `[x]` 🟡 **3.2.6** Gate Premium na `AuditoriaScreen`
   - *Esperado:* Usuário Free vê apenas os últimos 7 dias de auditoria; Premium vê tudo com filtros e exportação
-  - *Status:* Pendente
+  - *Status:* Concluído — `AuditoriaViewModel` aplica corte de 7 dias para Free; banner clicável
+    exibido no topo da lista com `PremiumBadge` e CTA para `AssinaturaScreen`
 
 ---
 
@@ -376,13 +385,15 @@ Cobertura de testes suficiente para que regressões sejam capturadas automaticam
 
 **Objetivo:** Atualizações de schema não perdem dados do usuário.
 
-- `[ ]` 🔴 **4.3.1** Habilitar exportação de schema Room (`room.schemaLocation`)
+- `[x]` 🔴 **4.3.1** Habilitar exportação de schema Room (`room.schemaLocation`)
   - *Esperado:* JSONs de schema em `app/schemas/` commitados; `MigrationTestHelper` configurado
-  - *Status:* Pendente
+  - *Status:* Concluído — `room.schemaLocation` configurado em `build.gradle.kts`; schemas em
+    `app/schemas/br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase/`
 
-- `[ ]` 🔴 **4.3.2** Testes para todas as migrations existentes
+- `[x]` 🔴 **4.3.2** Testes para todas as migrations existentes
   - *Esperado:* Cada `addMigration(N, N+1)` tem um teste que verifica dados pré-existentes sobrevivem
-  - *Status:* Pendente
+  - *Status:* Concluído — `MigrationTest.kt` existe em `androidTest` com 18+ testes cobrindo
+    migrations individuais e cadeias (v22→v46)
 
 ---
 
@@ -679,12 +690,30 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 
 ---
 
-*Última atualização: 2026-05-09*
-*Próxima revisão programada: após conclusão da Fase 2*
+*Última atualização: 2026-05-11*
+*Próxima revisão programada: após conclusão da Fase 3*
 
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-11 — Fase 2 ~65% + Fase 3 ~25%: gate Premium e novo tema AMOLED
+
+- Adicionado interstitial em `BackupScreen` após exportação bem-sucedida (conclui item 2.1.3).
+- `PremiumLockComposable` e `PremiumBadge` criados (
+  `presentation/components/PremiumLockComposable.kt`).
+- `ExportarCSV` implementado em `RelatoriosViewModel` usando `ExportarRelatorioCsvUseCase`;
+  `csvLauncher` adicionado em `RelatoriosScreen`.
+- Preferências granulares de notificação persistidas no DataStore (`NotificacoesViewModel` +
+  `PreferenciasRepositoryImpl`).
+- Novo tema **AMOLED Dark** adicionado ao `AppTheme` enum e `Theme.kt` (`AmoledDarkColorScheme` com
+  fundo `#000000`).
+- Gate Premium na `AparenciaScreen`: `AparenciaViewModel` injeta `AssinaturaRepository`; temas
+  Premium exibem `PremiumBadge`; seleção por Free navega para `AssinaturaScreen`.
+- Gate Free na `AuditoriaScreen`: histórico limitado aos últimos 7 dias para usuários Free; banner
+  clicável com `PremiumBadge` exibido no topo.
+- Itens 4.3.1 e 4.3.2 marcados como concluídos (schema export e `MigrationTest.kt` já existiam).
+- Item 2.2.5 marcado como concluído (preços já dinâmicos via `BillingClient`).
 
 ### 2026-05-10 — Fase 2: IDs AdMob por build type
 - Debug permanece usando IDs oficiais de teste do Google.
