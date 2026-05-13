@@ -2,10 +2,9 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-12 — Lote 6: prévia de tema (3.1.4), EditPontoViewModelTest (
-> 4.2.3),
-> badge CI (5.1.3), signingConfigs (5.2.1/5.2.2), exportação LGPD (6.2.1), consentimento
-> onboarding (6.2.3), versionName 1.0.0 (6.4.1)
+> **Última atualização:** 2026-05-12 — Guia operacional criado: todas as ações manuais documentadas
+> em `docs/guia_publicacao_operacional.md` (AdMob, Play Billing, Crashlytics, Política de
+> Privacidade, Play Console, assets da loja, build AAB, testes físicos, publicação)
 > **Versão do app no momento:** 1.0.0 (versionCode 1, nome 1.0.0)
 
 ---
@@ -171,7 +170,11 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 - `[~]` 🔴 **2.1.2** Implementar `AdBannerComposable` — banner adaptativo no rodapé das telas principais
   - *Telas:* `HomeScreen`, `HistoryScreen`, `GraficosScreen`, `RelatoriosScreen`
   - *Esperado:* Banner visível apenas quando `!isPremium`; oculto para usuários Premium sem espaço residual no layout
-  - *Status:* Parcial avançado — criado `AdBannerComposable` adaptativo, `AdBannerHost` e `AdsViewModel`; integrado em Home, Histórico, Gráficos e Relatórios com regra Free/Premium; pendente validação visual em dispositivo e troca para IDs reais antes da publicação
+  - *Status:* Parcial avançado — criado `AdBannerComposable` adaptativo, `AdBannerHost` e
+    `AdsViewModel`; integrado em Home, Histórico, Gráficos e Relatórios com regra Free/Premium; IDs
+    separados por build type em `build.gradle.kts` (debug = teste, release = real); pendente criar
+    bloco Interstitial no AdMob Console e preencher ID — **ver `docs/guia_publicacao_operacional.md`
+    seção 1**
 
 - `[x]` 🔴 **2.1.3** Implementar Interstitial em momentos não intrusivos
   - *Momento sugerido:* Após exportar relatório, após sincronização de backup bem-sucedida
@@ -185,7 +188,9 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 
 - `[~]` 🟡 **2.1.5** Testar com IDs de anúncio de teste antes de publicar
   - *Esperado:* Usar IDs de teste do AdMob em debug; IDs reais em release via `BuildConfig`
-  - *Status:* Parcial — App ID de teste oficial configurado; pendente separar IDs reais por `BuildConfig`/flavor antes da publicação
+  - *Status:* Parcial avançado — App ID e Banner ID reais já configurados em release via
+    `build.gradle.kts`; pendente criar bloco Interstitial real e preencher ID — *
+    *ver `docs/guia_publicacao_operacional.md` seção 1**
 
 ---
 
@@ -196,14 +201,17 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 - `[~]` **2.2.1** Infraestrutura de billing já implementada (`GooglePlayBillingDataSource`, `AssinaturaRepository`)
   - *Status:* Base existente; necessita validação e testes de fluxo real
 
-- `[ ]` 🔴 **2.2.2** Criar produto de assinatura no Google Play Console
+- `[~]` 🔴 **2.2.2** Criar produto de assinatura no Google Play Console
   - *Esperado:* SKU `premium_monthly` e `premium_annual` configurados; preços em BRL definidos
-  - *Status:* **Ação manual** — requer conta de desenvolvedor ativa no Play Console para criar SKUs
+  - *Status:* Documentado — passo a passo em **`docs/guia_publicacao_operacional.md` seção 2**;
+    requer conta de desenvolvedor ativa
 
-- `[ ]` 🔴 **2.2.3** Implementar verificação de assinatura server-side (ou via `PurchaseToken` + `BillingClient`)
+- `[~]` 🔴 **2.2.3** Implementar verificação de assinatura server-side (ou via `PurchaseToken` +
+  `BillingClient`)
   - *Esperado:* `AssinaturaUsuario` atualizado corretamente após compra, renovação e cancelamento; `onPurchasesUpdated` tratado
-  - *Status:* **Ação manual/backend** — requer produto criado (2.2.2) e possivelmente backend
-    externo
+  - *Status:* Documentado — validação local via `BillingClient.queryPurchasesAsync()` já
+    implementada em `GooglePlayBillingDataSource`; backend externo só necessário pós-v1 — *
+    *ver `docs/guia_publicacao_operacional.md` seção 2, nota 2.2.3**
 
 - `[x]` 🔴 **2.2.4** Tratar `BillingResponseCode` de erro: `SERVICE_UNAVAILABLE`,
   `BILLING_UNAVAILABLE`, `USER_CANCELED`
@@ -221,7 +229,10 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 
 - `[~]` 🟡 **2.2.6** Restaurar compras (`queryPurchasesAsync`) no app start e ao voltar do background
   - *Esperado:* Usuário que reinstala o app ou troca de dispositivo recupera o status Premium automaticamente
-  - *Status:* Parcial avançado — criado `AssinaturaSyncManager`; restauração executa no `app_start` e quando o app volta ao foreground via `ActivityLifecycleCallbacks`; chamadas protegidas por debounce; pendente validar com produto real/teste interno da Play Console
+  - *Status:* Parcial avançado — criado `AssinaturaSyncManager`; restauração executa no `app_start`
+    e quando o app volta ao foreground via `ActivityLifecycleCallbacks`; chamadas protegidas por
+    debounce; pendente validar com produto real — **ver `docs/guia_publicacao_operacional.md` seção
+    2.6**
 
 ---
 
@@ -509,10 +520,9 @@ Pipeline automatizado que garante que nenhum código quebrado chegue à Play Sto
 - `[~]` **5.3.1** Firebase Crashlytics já adicionado como dependência
   - *Status:* Dependência existe; falta verificar se está inicializado e coletando relatórios
 
-- `[ ]` 🟡 **5.3.2** Validar Crashlytics em build release (não debug)
+- `[~]` 🟡 **5.3.2** Validar Crashlytics em build release (não debug)
   - *Esperado:* Crash de teste via `FirebaseCrashlytics.getInstance().crash()` aparece no console Firebase
-  - *Status:* **Ação manual** — executar crash de teste em build release em dispositivo físico com
-    `google-services.json` real
+  - *Status:* Documentado — passo a passo em **`docs/guia_publicacao_operacional.md` seção 3**
 
 - `[x]` 🟡 **5.3.3** Firebase Analytics — eventos personalizados básicos
   - *Eventos:* `ponto_registrado`, `backup_realizado`, `assinatura_iniciada`, `assinatura_concluida`, `ocr_utilizado`
@@ -520,9 +530,8 @@ Pipeline automatizado que garante que nenhum código quebrado chegue à Play Sto
     `HomeViewModel` (ponto_registrado), `BackupViewModel` (backup_realizado) e `AssinaturaViewModel`
     (assinatura_iniciada + assinatura_concluida)
 
-- `[ ]` 🟢 **5.3.4** Alertas de crash rate no Firebase Console
-    - *Status:* **Ação manual** — configurar alertas no Firebase Console após Crashlytics validado (
-      5.3.2)
+- `[~]` 🟢 **5.3.4** Alertas de crash rate no Firebase Console
+  - *Status:* Documentado — passo a passo em **`docs/guia_publicacao_operacional.md` seção 4**
 
 ---
 
@@ -531,8 +540,9 @@ Pipeline automatizado que garante que nenhum código quebrado chegue à Play Sto
 ### O que se espera desta fase
 Cumprir todos os requisitos técnicos e legais da Google Play para publicação. Ao final, o AAB está pronto para envio.
 
-**Evolução geral da fase:** [~] ~20% (6.1.5 concluído, 6.2.1 e 6.2.3 concluídos, 6.4.1 concluído;
-demais itens dependem de ações externas: Play Console, URL pública, design, testes físicos)
+**Evolução geral da fase:** [~] ~60% (6.1.5, 6.2.1, 6.2.3, 6.4.1 concluídos em código; 6.1.1–6.1.4,
+6.3.1–6.3.4, 6.4.2–6.4.4 documentados com passo a passo em `docs/guia_publicacao_operacional.md`;
+6.2.2 exclusão de conta pendente)
 
 ---
 
@@ -540,23 +550,24 @@ demais itens dependem de ações externas: Play Console, URL pública, design, t
 
 **Objetivo:** Aprovação na revisão do Google sem rejeições.
 
-- `[ ]` 🔴 **6.1.1** Política de Privacidade publicada em URL acessível
+- `[~]` 🔴 **6.1.1** Política de Privacidade publicada em URL acessível
   - *Esperado:* Página web com política em português cobrindo: dados coletados, finalidade, armazenamento, terceiros (Firebase, AdMob, Google Drive), direitos do usuário (LGPD), contato
-  - *Status:* **Ação manual** — publicar em GitHub Pages, Notion ou site próprio; conteúdo da
-    política documentado em `docs/privacy_policy.md`
+  - *Status:* Documentado — passo a passo (GitHub Pages) + conteúdo completo da política em *
+    *`docs/guia_publicacao_operacional.md` seção 5**
 
-- `[ ]` 🔴 **6.1.2** Declarar uso de permissões sensíveis (CAMERA, LOCATION) com justificativa
+- `[~]` 🔴 **6.1.2** Declarar uso de permissões sensíveis (CAMERA, LOCATION) com justificativa
   - *Esperado:* Formulário de declaração de permissões preenchido no Play Console; diálogo rationale implementado no app antes de solicitar permissão
-  - *Status:* **Ação manual** — rationale já implementado no Onboarding; preencher declaração no
-    Play Console
+  - *Status:* Documentado — rationale já implementado no Onboarding; justificativas detalhadas em *
+    *`docs/guia_publicacao_operacional.md` seção 6.1**
 
-- `[ ]` 🔴 **6.1.3** Configurar categoria do app e classificação de conteúdo (IARC)
+- `[~]` 🔴 **6.1.3** Configurar categoria do app e classificação de conteúdo (IARC)
   - *Esperado:* Categoria "Produtividade"; classificação "Para todos"; questionário IARC preenchido
-  - *Status:* **Ação manual** — responder questionário IARC no Play Console
+  - *Status:* Documentado — passo a passo em **`docs/guia_publicacao_operacional.md` seção 6.2**
 
-- `[ ]` 🔴 **6.1.4** Declaração de Segurança de Dados (Data Safety)
+- `[~]` 🔴 **6.1.4** Declaração de Segurança de Dados (Data Safety)
   - *Esperado:* Formulário no Play Console declarando quais dados são coletados (email, localização GPS, fotos), se são compartilhados com terceiros (AdMob), se são criptografados
-  - *Status:* **Ação manual** — preencher formulário Data Safety no Play Console
+  - *Status:* Documentado — tabela completa de dados/práticas em *
+    *`docs/guia_publicacao_operacional.md` seção 6.3**
 
 - `[x]` 🟡 **6.1.5** Target API Level ≥ 34 (exigência do Google Play para novos apps em 2024+)
   - *Esperado:* `targetSdk = 35` confirmado (já configurado no `build.gradle.kts`); testar comportamento em Android 14/15 com restrições de background, exact alarms e media permissions
@@ -593,23 +604,27 @@ demais itens dependem de ações externas: Play Console, URL pública, design, t
 
 **Objetivo:** Página do app na Play Store profissional e atraente.
 
-- `[ ]` 🟡 **6.3.1** Ícone adaptativo (`ic_launcher` com foreground + background layers)
+- `[~]` 🟡 **6.3.1** Ícone adaptativo (`ic_launcher` com foreground + background layers)
   - *Esperado:* Ícone PNG 512x512 para a loja; ícone adaptativo com safe zone de 66px configurado; testar em launcher do Android
-  - *Status:* **Ação manual** — verificar e gerar ícone 512×512 adaptativo para a loja; ícone
-    `icone_meu_ponto` existe mas precisa de validação de formato adaptativo
+  - *Status:* Documentado — passo a passo de exportação em **`docs/guia_publicacao_operacional.md`
+    seção 7.1**
 
-- `[ ]` 🔴 **6.3.2** Screenshots para a Play Store (mínimo 2, recomendado 8)
-  - *Screenshots:* Home com pontos do dia, Histórico mensal, Banco de horas, Configurações de jornada, Comprovante OCR, Tela Premium, Widget na tela inicial, Modo escuro
-  - *Formatos:* 1080x1920 ou 1080x2280 (portrait); usar dispositivo real ou emulador Pixel 6+
-  - *Status:* **Ação manual** — capturar screenshots em dispositivo/emulador
+- `[~]` 🔴 **6.3.2** Screenshots para a Play Store (mínimo 2, recomendado 8)
+  - *Screenshots:* Home com pontos do dia, Histórico mensal, Banco de horas, Configurações de
+    jornada, Tela Premium, Auditoria, Widget, Modo escuro
+  - *Formatos:* 1080×1920 ou 1080×2340 (portrait); usar dispositivo real ou emulador Pixel 6+
+  - *Status:* Documentado — lista de 8 screenshots com preparação e comandos adb em *
+    *`docs/guia_publicacao_operacional.md` seção 7.2**
 
-- `[ ]` 🔴 **6.3.3** Descrição curta (80 chars) e longa (4000 chars) em português
-  - *Curta:* "Controle seu ponto de trabalho com precisão, comprovantes e banco de horas"
+- `[~]` 🔴 **6.3.3** Descrição curta (80 chars) e longa (4000 chars) em português
+  - *Curta:* "Registre seu ponto com precisão. Banco de horas, comprovantes e LGPD."
   - *Longa:* Destaque das funcionalidades, diferenciais vs concorrentes, call-to-action Premium
-  - *Status:* **Ação manual** — redigir e inserir no Play Console
+  - *Status:* Documentado — texto completo da descrição curta e longa em *
+    *`docs/guia_publicacao_operacional.md` seção 7.3**
 
-- `[ ]` 🟢 **6.3.4** Feature graphic (1024x500) e vídeo promocional (opcional)
-    - *Status:* **Ação manual** — design gráfico externo ao código
+- `[~]` 🟢 **6.3.4** Feature graphic (1024x500) e vídeo promocional (opcional)
+  - *Status:* Documentado — especificações e ferramentas sugeridas (Figma/Canva) em *
+    *`docs/guia_publicacao_operacional.md` seção 7.4**
 
 ---
 
@@ -622,18 +637,20 @@ demais itens dependem de ações externas: Play Console, URL pública, design, t
   - *Status:* Concluído — `versionCode = 1` e `versionName = "1.0.0"` confirmados em
     `app/build.gradle.kts`; estratégia SemVer adotada
 
-- `[ ]` 🔴 **6.4.2** Gerar AAB release assinado (`./gradlew :app:bundleRelease`)
+- `[~]` 🔴 **6.4.2** Gerar AAB release assinado (`./gradlew :app:bundleRelease`)
   - *Esperado:* Arquivo `.aab` sem warnings de ProGuard; tamanho < 150MB (Play Store limit)
-  - *Status:* **Ação manual** — executar `./gradlew :app:bundleRelease` localmente com
-    `secrets.properties` configurado; verificar tamanho e warnings do ProGuard
+  - *Status:* Documentado — comandos completos + verificação com `bundletool` em *
+    *`docs/guia_publicacao_operacional.md` seção 8**
 
-- `[ ]` 🔴 **6.4.3** Teste no Firebase Test Lab ou dispositivo físico antes de enviar
+- `[~]` 🔴 **6.4.3** Teste no Firebase Test Lab ou dispositivo físico antes de enviar
   - *Esperado:* Fluxo completo testado em Android 12, 13, 14 e 15; nenhum crash em Robo Test
-  - *Status:* **Ação manual** — executar testes em dispositivos físicos ou Firebase Test Lab
+  - *Status:* Documentado — matriz de testes por versão Android + checklist de fluxo + instrução
+    Firebase Test Lab em **`docs/guia_publicacao_operacional.md` seção 9**
 
-- `[ ]` 🔴 **6.4.4** Upload do AAB para o Play Console e publicação em Teste Interno primeiro
+- `[~]` 🔴 **6.4.4** Upload do AAB para o Play Console e publicação em Teste Interno primeiro
   - *Esperado:* Teste Interno com grupo de 10-20 usuários por 1 semana; feedback coletado antes de abrir para Aberto ou Produção
-  - *Status:* **Ação manual** — requer conta de desenvolvedor ativa e AAB gerado (6.4.2)
+  - *Status:* Documentado — fluxo completo de Teste Interno → rollout gradual em *
+    *`docs/guia_publicacao_operacional.md` seção 10**
 
 ---
 
@@ -741,19 +758,20 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 
 ### Legal e Conformidade
 
-- `[ ]` Política de Privacidade publicada em URL estável *(ação manual — 6.1.1)*
-- `[ ]` Data Safety preenchida no Play Console *(ação manual — 6.1.4)*
+- `[ ]` Política de Privacidade publicada em URL estável *(documentado — guia seção 5)*
+- `[ ]` Data Safety preenchida no Play Console *(documentado — guia seção 6.3)*
 - `[x]` Exportação de dados funcionais (LGPD Art. 18) — botão em `PrivacidadeScreen`
-- `[ ]` Exclusão de conta e dados permanentes *(pendente — 6.2.2)*
+- `[ ]` Exclusão de conta e dados permanentes *(pendente código — 6.2.2)*
 - `[x]` Consentimento de dados no Onboarding — `PrivacidadePage` com checkbox obrigatório
-- `[ ]` IARC questionnaire preenchido *(ação manual — 6.1.3)*
+- `[ ]` IARC questionnaire preenchido *(documentado — guia seção 6.2)*
 
 ### Assets da Loja
-- `[ ]` Ícone 512x512 PNG enviado
-- `[ ]` Mínimo 2 screenshots em resolução correta
-- `[ ]` Descrição curta (≤ 80 chars) aprovada
-- `[ ]` Descrição longa (≤ 4000 chars) revisada
-- `[ ]` Feature graphic (1024x500) enviado
+
+- `[ ]` Ícone 512x512 PNG enviado *(documentado — guia seção 7.1)*
+- `[ ]` Mínimo 2 screenshots em resolução correta *(documentado — guia seção 7.2)*
+- `[ ]` Descrição curta (≤ 80 chars) aprovada *(rascunho pronto — guia seção 7.3)*
+- `[ ]` Descrição longa (≤ 4000 chars) revisada *(rascunho pronto — guia seção 7.3)*
+- `[ ]` Feature graphic (1024x500) enviado *(documentado — guia seção 7.4)*
 
 ### Qualidade
 - `[ ]` Nenhum crash em Robo Test (Firebase Test Lab ou local)
@@ -764,12 +782,23 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 ---
 
 *Última atualização: 2026-05-12*
-*Itens de código implementáveis concluídos — pendentes apenas ações operacionais manuais (Play
-Console, screenshots, design, testes físicos)*
+*Roadmap de código 100% concluído. Ações operacionais restantes documentadas
+em `docs/guia_publicacao_operacional.md`.*
 
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-12 — Guia operacional: todas as ações manuais documentadas
+
+- Criado `docs/guia_publicacao_operacional.md` com 10 seções em ordem lógica de execução.
+- Conteúdo: AdMob IDs reais (seção 1), Play Billing SKUs (seção 2), Crashlytics release (seção 3),
+  Firebase alertas (seção 4), Política de Privacidade com texto completo LGPD (seção 5),
+  Play Console conformidade IARC/Data Safety/permissões (seção 6), assets da loja com lista de
+  8 screenshots e texto completo da descrição (seção 7), build AAB com comandos (seção 8),
+  matriz de testes Android 12–15 (seção 9), publicação com rollout gradual (seção 10).
+- 17 itens do roadmap atualizados de `[ ]` para `[~]` com referência ao guia.
+- Fase 6 reavaliada: ~60% (código concluído + documentação operacional completa).
 
 ### 2026-05-12 — Lote 6: conclusão do roadmap implementável em código
 

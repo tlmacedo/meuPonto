@@ -68,6 +68,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            isDebuggable = true
+        }
+
         release {
             manifestPlaceholders["ADMOB_APP_ID"] = "ca-app-pub-2005237227434961~2354725857"
             buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-2005237227434961/1111522836\"")
@@ -80,6 +85,20 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
+        }
+
+        /**
+         * Build type para testes de release que permite o uso de ferramentas de debug
+         * como o script de backup/restore.
+         */
+        create("releaseDebug") {
+            initWith(getByName("release"))
+            isDebuggable = true
+            signingConfig = signingConfigs.getByName("release")
+            matchingFallbacks += listOf("release")
         }
     }
 
