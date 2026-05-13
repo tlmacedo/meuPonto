@@ -22,6 +22,13 @@ interface BackupRepository {
     suspend fun importarBanco(inputStream: InputStream): Result<Unit>
 
     /**
+     * Importa imagens de comprovantes a partir de um ZIP.
+     * @param inputStream Stream do arquivo ZIP com a estrutura de comprovantes
+     * @return Result com o total de imagens importadas
+     */
+    suspend fun importarImagens(inputStream: InputStream): Result<Int>
+
+    /**
      * Realiza um backup local em pasta padronizada.
      */
     suspend fun realizarBackupLocal(): Result<Unit>

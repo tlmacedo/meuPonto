@@ -125,6 +125,16 @@ fun BackupScreen(
         }
     }
 
+    val importImagensLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let {
+            context.contentResolver.openInputStream(it)?.let { inputStream ->
+                viewModel.onAction(BackupAction.ImportarImagens(inputStream))
+            }
+        }
+    }
+
     val googleAuthLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { _ ->
@@ -158,6 +168,19 @@ fun BackupScreen(
 
                 is BackupEvent.ImportacaoConcluida -> {
                     snackbarHostState.showSnackbar("Backup importado com sucesso!")
+                }
+
+                is BackupEvent.ImportacaoImagensConcluida -> {
+                    snackbarHostState.showSnackbar("${evento.total} imagem(ns) importada(s) com sucesso!")
+                }
+
+                is BackupEvent.SolicitarOrigemImportacaoImagens -> {
+                    importImagensLauncher.launch(
+                        arrayOf(
+                            "application/zip",
+                            "application/octet-stream"
+                        )
+                    )
                 }
 
                 is BackupEvent.LimpezaConcluida -> {
@@ -928,7 +951,21 @@ fun BackupScreen(
                                 }
                                 Icon(Icons.Outlined.CloudDownload, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Importar de Arquivo")
+                                Text("Importar Banco de Arquivo")
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { viewModel.iniciarImportacaoImagens() },
+                                enabled = !uiState.isProcessando,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                if (uiState.isProcessando && uiState.operacaoAtual == "importar_imagens") {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Icon(Icons.Outlined.Storage, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Importar Imagens de Arquivo")
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Card(

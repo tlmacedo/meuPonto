@@ -94,6 +94,7 @@ sealed interface BackupAction {
     data class ExcluirBackupNuvem(val fileId: String) : BackupAction
     data object ExcluirTodosBackupsNuvem : BackupAction
     data class AlterarMesesLimpeza(val meses: Int) : BackupAction
+    data class ImportarImagens(val inputStream: InputStream) : BackupAction
 }
 
 /**
@@ -107,6 +108,8 @@ sealed interface BackupEvent {
     data object SolicitarDestinoExportacao : BackupEvent
     data object SolicitarOrigemImportacao : BackupEvent
     data object SolicitarAutenticacaoGoogle : BackupEvent
+    data object SolicitarOrigemImportacaoImagens : BackupEvent
+    data class ImportacaoImagensConcluida(val total: Int) : BackupEvent
 }
 
 /**
@@ -290,6 +293,7 @@ class BackupViewModel @Inject constructor(
             is BackupAction.AlterarMesesLimpeza -> {
                 _uiState.update { it.copy(mesesParaLimpeza = action.meses) }
             }
+            is BackupAction.ImportarImagens -> importarImagens(action.inputStream)
         }
     }
 
@@ -326,6 +330,12 @@ class BackupViewModel @Inject constructor(
     fun iniciarExportacao() {
         viewModelScope.launch {
             _eventos.emit(BackupEvent.SolicitarDestinoExportacao)
+        }
+    }
+
+    fun iniciarImportacaoImagens() {
+        viewModelScope.launch {
+            _eventos.emit(BackupEvent.SolicitarOrigemImportacaoImagens)
         }
     }
 
@@ -410,6 +420,19 @@ class BackupViewModel @Inject constructor(
                     carregarEstatisticas()
                 }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar: ${e.message}")) }
+            _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+        }
+    }
+
+    private fun importarImagens(inputStream: InputStream) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "importar_imagens") }
+            backupRepository.importarImagens(inputStream)
+                .onSuccess { total ->
+                    _eventos.emit(BackupEvent.ImportacaoImagensConcluida(total))
+                    carregarEstatisticas()
+                }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar imagens: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }

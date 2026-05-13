@@ -16,6 +16,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.zip.ZipInputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -94,6 +95,41 @@ class BackupRepositoryImpl @Inject constructor(
                     inputStream.close()
                 } catch (e: Exception) {
                     Timber.e(e, "Erro ao fechar stream de importação")
+                }
+            }
+        }
+
+    override suspend fun importarImagens(inputStream: InputStream): Result<Int> =
+        withContext(Dispatchers.IO) {
+            var count = 0
+            try {
+                val destDir = File(context.filesDir, "comprovantes")
+                destDir.mkdirs()
+                val zip = ZipInputStream(inputStream.buffered())
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory) {
+                        val destFile = File(destDir, entry.name).canonicalFile
+                        // Proteção contra zip path traversal
+                        if (destFile.canonicalPath.startsWith(destDir.canonicalPath)) {
+                            destFile.parentFile?.mkdirs()
+                            destFile.outputStream().use { out -> zip.copyTo(out) }
+                            count++
+                        }
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+                zip.close()
+                Result.success(count)
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao importar imagens")
+                Result.failure(e)
+            } finally {
+                try {
+                    inputStream.close()
+                } catch (e: Exception) {
+                    Timber.e(e)
                 }
             }
         }
