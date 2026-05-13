@@ -79,6 +79,7 @@ data class BackupUiState(
  */
 sealed interface BackupAction {
     data class ExportarBackup(val outputStream: OutputStream) : BackupAction
+    data class ExportarImagens(val outputStream: OutputStream) : BackupAction
     data class ImportarBackup(val inputStream: InputStream) : BackupAction
     data object LimparDadosAntigos : BackupAction
     data object Recarregar : BackupAction
@@ -108,6 +109,8 @@ sealed interface BackupEvent {
     data object SolicitarDestinoExportacao : BackupEvent
     data object SolicitarOrigemImportacao : BackupEvent
     data object SolicitarAutenticacaoGoogle : BackupEvent
+    data object SolicitarDestinoExportacaoImagens : BackupEvent
+    data class ExportacaoImagensConcluida(val total: Int) : BackupEvent
     data object SolicitarOrigemImportacaoImagens : BackupEvent
     data class ImportacaoImagensConcluida(val total: Int) : BackupEvent
 }
@@ -260,6 +263,7 @@ class BackupViewModel @Inject constructor(
     fun onAction(action: BackupAction) {
         when (action) {
             is BackupAction.ExportarBackup -> exportarBackup(action.outputStream)
+            is BackupAction.ExportarImagens -> exportarImagens(action.outputStream)
             is BackupAction.ImportarBackup -> importarBackup(action.inputStream)
             BackupAction.LimparDadosAntigos -> limparDadosAntigos()
             BackupAction.Recarregar -> carregarEstatisticas()
@@ -330,6 +334,12 @@ class BackupViewModel @Inject constructor(
     fun iniciarExportacao() {
         viewModelScope.launch {
             _eventos.emit(BackupEvent.SolicitarDestinoExportacao)
+        }
+    }
+
+    fun iniciarExportacaoImagens() {
+        viewModelScope.launch {
+            _eventos.emit(BackupEvent.SolicitarDestinoExportacaoImagens)
         }
     }
 
@@ -407,6 +417,18 @@ class BackupViewModel @Inject constructor(
                     _eventos.emit(BackupEvent.ExportacaoConcluida)
                 }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao exportar: ${e.message}")) }
+            _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+        }
+    }
+
+    private fun exportarImagens(outputStream: OutputStream) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "exportar_imagens") }
+            backupRepository.exportarImagens(outputStream)
+                .onSuccess { total ->
+                    _eventos.emit(BackupEvent.ExportacaoImagensConcluida(total))
+                }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao exportar imagens: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }

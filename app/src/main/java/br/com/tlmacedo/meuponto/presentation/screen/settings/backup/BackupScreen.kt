@@ -115,6 +115,16 @@ fun BackupScreen(
         }
     }
 
+    val exportImagensLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        uri?.let {
+            context.contentResolver.openOutputStream(it)?.let { outputStream ->
+                viewModel.onAction(BackupAction.ExportarImagens(outputStream))
+            }
+        }
+    }
+
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -187,11 +197,22 @@ fun BackupScreen(
                     snackbarHostState.showSnackbar("${evento.registrosRemovidos} registros removidos")
                 }
 
+                is BackupEvent.ExportacaoImagensConcluida -> {
+                    snackbarHostState.showSnackbar("${evento.total} imagem(ns) exportada(s) com sucesso!")
+                }
+
                 is BackupEvent.SolicitarDestinoExportacao -> {
                     val fileName = "meuponto_backup_${
                         LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))
                     }.db"
                     exportLauncher.launch(fileName)
+                }
+
+                is BackupEvent.SolicitarDestinoExportacaoImagens -> {
+                    val fileName = "meuponto_imagens_${
+                        LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))
+                    }.zip"
+                    exportImagensLauncher.launch(fileName)
                 }
 
                 is BackupEvent.SolicitarOrigemImportacao -> {
@@ -916,7 +937,21 @@ fun BackupScreen(
                                 }
                                 Icon(Icons.Outlined.CloudUpload, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Exportar Agora")
+                                Text("Exportar Banco de Dados")
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { viewModel.iniciarExportacaoImagens() },
+                                enabled = !uiState.isProcessando,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                if (uiState.isProcessando && uiState.operacaoAtual == "exportar_imagens") {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Icon(Icons.Outlined.Storage, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Exportar Imagens")
                             }
                         }
                     }

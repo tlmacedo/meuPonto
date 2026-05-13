@@ -16,7 +16,9 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -95,6 +97,38 @@ class BackupRepositoryImpl @Inject constructor(
                     inputStream.close()
                 } catch (e: Exception) {
                     Timber.e(e, "Erro ao fechar stream de importação")
+                }
+            }
+        }
+
+    override suspend fun exportarImagens(outputStream: OutputStream): Result<Int> =
+        withContext(Dispatchers.IO) {
+            var count = 0
+            try {
+                val sourceDir = File(context.filesDir, "comprovantes")
+                val zip = ZipOutputStream(outputStream.buffered())
+                if (sourceDir.exists()) {
+                    sourceDir.walkTopDown()
+                        .filter { it.isFile }
+                        .forEach { file ->
+                            val entryName = file.relativeTo(sourceDir).path
+                            zip.putNextEntry(ZipEntry(entryName))
+                            file.inputStream().use { it.copyTo(zip) }
+                            zip.closeEntry()
+                            count++
+                        }
+                }
+                zip.finish()
+                zip.close()
+                Result.success(count)
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao exportar imagens")
+                Result.failure(e)
+            } finally {
+                try {
+                    outputStream.close()
+                } catch (e: Exception) {
+                    Timber.e(e)
                 }
             }
         }

@@ -15,6 +15,13 @@ interface BackupRepository {
     suspend fun exportarBanco(outputStream: OutputStream): Result<Unit>
 
     /**
+     * Exporta as imagens de comprovantes como ZIP para o stream fornecido.
+     * @param outputStream Stream de destino (ex: do SAF)
+     * @return Result com o total de imagens exportadas
+     */
+    suspend fun exportarImagens(outputStream: OutputStream): Result<Int>
+
+    /**
      * Importa o banco de dados a partir do stream fornecido.
      * @param inputStream Stream de origem (ex: do SAF)
      * @return Result indicando sucesso ou erro
