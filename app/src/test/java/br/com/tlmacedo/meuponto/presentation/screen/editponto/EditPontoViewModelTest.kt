@@ -1,0 +1,141 @@
+package br.com.tlmacedo.meuponto.presentation.screen.editponto
+
+import androidx.lifecycle.SavedStateHandle
+import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.MarcadorRepository
+import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class EditPontoViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    private val pontoRepository = mockk<PontoRepository>(relaxed = true)
+    private val empregoRepository = mockk<EmpregoRepository>(relaxed = true)
+    private val marcadorRepository = mockk<MarcadorRepository>(relaxed = true)
+    private val imageStorage = mockk<ComprovanteImageStorage>(relaxed = true)
+
+    private val empregoFake = Emprego(
+        id = 1L,
+        nome = "Emprego Teste"
+    )
+
+    private val pontoFake = Ponto(
+        id = 1L,
+        empregoId = 1L,
+        dataHora = LocalDateTime.of(2026, 5, 10, 8, 0),
+        horaConsiderada = LocalTime.of(8, 0)
+    )
+
+    private lateinit var viewModel: EditPontoViewModel
+
+    private fun criarViewModel(pontoId: Long = 1L): EditPontoViewModel =
+        EditPontoViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("pontoId" to pontoId)),
+            pontoRepository = pontoRepository,
+            empregoRepository = empregoRepository,
+            marcadorRepository = marcadorRepository,
+            imageStorage = imageStorage
+        )
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+        coEvery { pontoRepository.buscarPorId(1L) } returns pontoFake
+        coEvery { empregoRepository.buscarAtivos() } returns listOf(empregoFake)
+        coEvery { marcadorRepository.buscarAtivosPorEmprego(any()) } returns emptyList()
+        viewModel = criarViewModel()
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `carregarDados popula ponto e emprego no estado`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(pontoFake, viewModel.uiState.value.ponto)
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `carregarDados com ponto null define mensagem de erro`() = runTest {
+        coEvery { pontoRepository.buscarPorId(1L) } returns null
+        val vm = criarViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNotNull(vm.uiState.value.erro)
+        assertFalse(vm.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `AlterarData atualiza data e fecha DatePicker`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        val novaData = LocalDate.of(2026, 6, 1)
+        viewModel.onAction(EditPontoAction.AlterarData(novaData))
+        assertEquals(novaData, viewModel.uiState.value.data)
+        assertFalse(viewModel.uiState.value.mostrarDatePicker)
+    }
+
+    @Test
+    fun `AlterarHora atualiza hora e fecha TimePicker`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        val novaHora = LocalTime.of(14, 30)
+        viewModel.onAction(EditPontoAction.AlterarHora(novaHora))
+        assertEquals(novaHora, viewModel.uiState.value.hora)
+        assertFalse(viewModel.uiState.value.mostrarTimePicker)
+    }
+
+    @Test
+    fun `AbrirDatePicker e FecharDatePicker alternam mostrarDatePicker`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onAction(EditPontoAction.AbrirDatePicker)
+        assert(viewModel.uiState.value.mostrarDatePicker)
+        viewModel.onAction(EditPontoAction.FecharDatePicker)
+        assertFalse(viewModel.uiState.value.mostrarDatePicker)
+    }
+
+    @Test
+    fun `Salvar sem emprego selecionado define erro sem marcar isSalvo`() = runTest {
+        coEvery { empregoRepository.buscarAtivos() } returns emptyList()
+        val vm = criarViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.onAction(EditPontoAction.Salvar)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNotNull(vm.uiState.value.erro)
+        assertFalse(vm.uiState.value.isSalvo)
+    }
+
+    @Test
+    fun `LimparErro reseta campo erro`() = runTest {
+        coEvery { empregoRepository.buscarAtivos() } returns emptyList()
+        val vm = criarViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.onAction(EditPontoAction.Salvar)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNotNull(vm.uiState.value.erro)
+        vm.onAction(EditPontoAction.LimparErro)
+        assertNull(vm.uiState.value.erro)
+    }
+}

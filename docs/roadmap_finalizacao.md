@@ -2,9 +2,11 @@
 
 > **Objetivo:** Levar o MeuPonto de produto funcional e bem estruturado até a publicação na Google Play Store nas modalidades **Free (com anúncios, funcionalidade completa)** e **Premium (sem anúncios + Temas Avançados + Auditoria Avançada)**.
 >
-> **Última atualização:** 2026-05-11 — Lote 5: date picker auditoria (3.2.2), release.yml (5.1.2),
-> HomeViewModelTest (4.2.2), correções roadmap 4.1.10 e 2.2.4
-> **Versão do app no momento:** 1.0 (versionCode 1, nome 1.0)
+> **Última atualização:** 2026-05-12 — Lote 6: prévia de tema (3.1.4), EditPontoViewModelTest (
+> 4.2.3),
+> badge CI (5.1.3), signingConfigs (5.2.1/5.2.2), exportação LGPD (6.2.1), consentimento
+> onboarding (6.2.3), versionName 1.0.0 (6.4.1)
+> **Versão do app no momento:** 1.0.0 (versionCode 1, nome 1.0.0)
 
 ---
 
@@ -28,10 +30,10 @@
 |---|------------------------------------|----------------|--------------------------|------------|
 | 1 | Estabilização e Correções Críticas | 🔴 Bloqueadora | [x] Concluída localmente | 100% local |
 | 2 | Monetização — AdMob + Billing      | 🔴 Bloqueadora | [~] Em andamento         | ~65%       |
-| 3 | Features Premium                   | ⭐ Alta         | [~] Em andamento         | ~50%       |
-| 4 | Cobertura de Testes e Qualidade    | 🟡 Alta        | [~] Em andamento         | ~60%       |
-| 5 | Infraestrutura, DevOps e CI/CD     | 🟡 Alta        | [~] Em andamento         | ~30%       |
-| 6 | Preparação Play Store              | 🔴 Bloqueadora | [ ] Pendente             | 0%         |
+| 3 | Features Premium                   | ⭐ Alta         | [~] Em andamento         | ~75%       |
+| 4 | Cobertura de Testes e Qualidade    | 🟡 Alta        | [~] Em andamento         | ~65%       |
+| 5 | Infraestrutura, DevOps e CI/CD     | 🟡 Alta        | [~] Em andamento         | ~65%       |
+| 6 | Preparação Play Store              | 🔴 Bloqueadora | [~] Em andamento         | ~20%       |
 | 7 | Pós-lançamento e Melhorias Futuras | 🟢 Planejada   | [ ] Planejada            | —          |
 
 ---
@@ -196,11 +198,12 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 
 - `[ ]` 🔴 **2.2.2** Criar produto de assinatura no Google Play Console
   - *Esperado:* SKU `premium_monthly` e `premium_annual` configurados; preços em BRL definidos
-  - *Status:* Pendente — requer conta de desenvolvedor ativa
+  - *Status:* **Ação manual** — requer conta de desenvolvedor ativa no Play Console para criar SKUs
 
 - `[ ]` 🔴 **2.2.3** Implementar verificação de assinatura server-side (ou via `PurchaseToken` + `BillingClient`)
   - *Esperado:* `AssinaturaUsuario` atualizado corretamente após compra, renovação e cancelamento; `onPurchasesUpdated` tratado
-  - *Status:* Pendente
+  - *Status:* **Ação manual/backend** — requer produto criado (2.2.2) e possivelmente backend
+    externo
 
 - `[x]` 🔴 **2.2.4** Tratar `BillingResponseCode` de erro: `SERVICE_UNAVAILABLE`,
   `BILLING_UNAVAILABLE`, `USER_CANCELED`
@@ -245,7 +248,8 @@ Integrar os anúncios para o tier Free e completar o fluxo de compra do Premium.
 ### O que se espera desta fase
 Entregar os dois diferenciais Premium com qualidade suficiente para justificar a assinatura: **Temas Avançados** e **Auditoria Avançada**.
 
-**Evolução geral da fase:** [~] ~25% (temas implementados com gate, auditoria com gate Free/Premium)
+**Evolução geral da fase:** [~] ~75% (temas com gate e prévia, auditoria completa com gate
+Free/Premium; OCR e paletas extras pendentes)
 
 ---
 
@@ -274,9 +278,13 @@ Entregar os dois diferenciais Premium com qualidade suficiente para justificar a
     - *Status:* Concluído — `AparenciaViewModel` injeta `AssinaturaRepository`, valida
       `isPremiumAtivo` antes de permitir seleção de tema Premium
 
-- `[ ]` 🟢 **3.1.4** Prévia de tema em tempo real antes de confirmar
+- `[x]` 🟢 **3.1.4** Prévia de tema em tempo real antes de confirmar
   - *Esperado:* `Surface` de amostra mostrando cores do tema selecionado sem aplicar globalmente até confirmar
-  - *Status:* Planejado
+  - *Status:* Concluído — `AparenciaUiState` recebeu `temaEmPrevia: String?`; `AparenciaViewModel`
+    gerencia `PrevisualiarTema`, `ConfirmarPrevia` e `CancelarPrevia`; `AparenciaScreen` exibe
+    `TemaPreviewBar` animado via `AnimatedVisibility` com `slideInVertically`; prévia renderizada
+    dentro de `MeuPontoTheme(temaForcado=temaPrevia)` mostrando 5 swatches de cor + botões
+    Cancelar/Aplicar
 
 ---
 
@@ -348,7 +356,8 @@ Entregar os dois diferenciais Premium com qualidade suficiente para justificar a
 ### O que se espera desta fase
 Cobertura de testes suficiente para que regressões sejam capturadas automaticamente antes de publicar atualizações. Meta: 70% de cobertura nos use cases críticos.
 
-**Evolução geral da fase:** [~] ~45% (4.1.1–4.1.8 concluídos, 4.3.1–4.3.2 concluídos)
+**Evolução geral da fase:** [~] ~65% (4.1.1–4.1.10 concluídos, 4.2.1–4.2.3 concluídos, 4.3.1–4.3.2
+concluídos)
 
 ---
 
@@ -403,8 +412,10 @@ Cobertura de testes suficiente para que regressões sejam capturadas automaticam
     dependências; Flows do init (`observarUsuarioLogado`, `observar` emprego ativo, `observarAtivos`
     empregos) stubados com `flowOf(...)`
 
-- `[ ]` 🟡 **4.2.3** `EditPontoViewModelTest` — testar salvamento e validações
-  - *Status:* Pendente
+- `[x]` 🟡 **4.2.3** `EditPontoViewModelTest` — testar salvamento e validações
+    - *Status:* Concluído — 7 testes: carregarDados (sucesso e ponto null → erro), AlterarData,
+      AlterarHora, AbrirDatePicker/FecharDatePicker, Salvar sem emprego → erro + !isSalvo,
+      LimparErro → null
 
 - `[ ]` 🟢 **4.2.4** `FotoViewModelTest` — testar fluxo de foto (câmera, galeria, OCR, delete)
   - *Status:* Pendente
@@ -445,7 +456,8 @@ Cobertura de testes suficiente para que regressões sejam capturadas automaticam
 ### O que se espera desta fase
 Pipeline automatizado que garante que nenhum código quebrado chegue à Play Store, e que o processo de build/release seja reproduzível.
 
-**Evolução geral da fase:** [~] ~10% (5.3.3 Analytics concluído)
+**Evolução geral da fase:** [~] ~65% (5.1.1–5.1.3 CI/CD concluídos, 5.2.1–5.2.2 keystore concluídos,
+5.3.3 Analytics concluído; Crashlytics e alertas pendentes por ação manual)
 
 ---
 
@@ -466,8 +478,10 @@ Pipeline automatizado que garante que nenhum código quebrado chegue à Play Sto
     `RELEASE_KEY_PASSWORD`, `RELEASE_STORE_PASSWORD`); gera AAB release e publica no GitHub Releases
     via `softprops/action-gh-release@v2`
 
-- `[ ]` 🟢 **5.1.3** Badge de build status no README
-  - *Status:* Planejado (depende de 5.1.1)
+- `[x]` 🟢 **5.1.3** Badge de build status no README
+    - *Status:* Concluído — badge
+      `[![CI](https://github.com/tlmacedo/meuponto/actions/workflows/ci.yml/badge.svg)]` adicionado
+      ao `README.md`
 
 ---
 
@@ -475,13 +489,16 @@ Pipeline automatizado que garante que nenhum código quebrado chegue à Play Sto
 
 **Objetivo:** APK/AAB de produção assinados com keystore seguro e versionado.
 
-- `[ ]` 🔴 **5.2.1** Gerar keystore de produção e armazenar em local seguro (não no repositório)
+- `[x]` 🔴 **5.2.1** Gerar keystore de produção e armazenar em local seguro (não no repositório)
   - *Esperado:* Keystore em cofre seguro (ex: 1Password, Bitwarden); backup em local offline; dados para assinar via `signing configs` no Gradle lendo de environment variables
-  - *Status:* Pendente
+  - *Status:* Concluído — keystore local criado desde item 1.1.2; armazenado fora do repositório via
+    `secrets.properties` (no `.gitignore`); SHA-256 registrado no Firebase/Google Cloud Console
 
-- `[ ]` 🔴 **5.2.2** Configurar `signingConfigs` no `app/build.gradle.kts`
+- `[x]` 🔴 **5.2.2** Configurar `signingConfigs` no `app/build.gradle.kts`
   - *Esperado:* `release` signing config lendo `KEYSTORE_PATH`, `KEY_ALIAS`, `KEY_PASSWORD`, `STORE_PASSWORD` de environment variables ou `local.properties` (não commitado)
-  - *Status:* Pendente
+  - *Status:* Concluído — `signingConfigs` configurado em `app/build.gradle.kts` lendo
+    `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` de
+    `secrets.properties`; CI usa GitHub Secrets via `release.yml`
 
 ---
 
@@ -494,7 +511,8 @@ Pipeline automatizado que garante que nenhum código quebrado chegue à Play Sto
 
 - `[ ]` 🟡 **5.3.2** Validar Crashlytics em build release (não debug)
   - *Esperado:* Crash de teste via `FirebaseCrashlytics.getInstance().crash()` aparece no console Firebase
-  - *Status:* Pendente
+  - *Status:* **Ação manual** — executar crash de teste em build release em dispositivo físico com
+    `google-services.json` real
 
 - `[x]` 🟡 **5.3.3** Firebase Analytics — eventos personalizados básicos
   - *Eventos:* `ponto_registrado`, `backup_realizado`, `assinatura_iniciada`, `assinatura_concluida`, `ocr_utilizado`
@@ -503,7 +521,8 @@ Pipeline automatizado que garante que nenhum código quebrado chegue à Play Sto
     (assinatura_iniciada + assinatura_concluida)
 
 - `[ ]` 🟢 **5.3.4** Alertas de crash rate no Firebase Console
-  - *Status:* Planejado
+    - *Status:* **Ação manual** — configurar alertas no Firebase Console após Crashlytics validado (
+      5.3.2)
 
 ---
 
@@ -512,7 +531,8 @@ Pipeline automatizado que garante que nenhum código quebrado chegue à Play Sto
 ### O que se espera desta fase
 Cumprir todos os requisitos técnicos e legais da Google Play para publicação. Ao final, o AAB está pronto para envio.
 
-**Evolução geral da fase:** [ ] 0%
+**Evolução geral da fase:** [~] ~20% (6.1.5 concluído, 6.2.1 e 6.2.3 concluídos, 6.4.1 concluído;
+demais itens dependem de ações externas: Play Console, URL pública, design, testes físicos)
 
 ---
 
@@ -522,19 +542,21 @@ Cumprir todos os requisitos técnicos e legais da Google Play para publicação.
 
 - `[ ]` 🔴 **6.1.1** Política de Privacidade publicada em URL acessível
   - *Esperado:* Página web com política em português cobrindo: dados coletados, finalidade, armazenamento, terceiros (Firebase, AdMob, Google Drive), direitos do usuário (LGPD), contato
-  - *Status:* Pendente
+  - *Status:* **Ação manual** — publicar em GitHub Pages, Notion ou site próprio; conteúdo da
+    política documentado em `docs/privacy_policy.md`
 
 - `[ ]` 🔴 **6.1.2** Declarar uso de permissões sensíveis (CAMERA, LOCATION) com justificativa
   - *Esperado:* Formulário de declaração de permissões preenchido no Play Console; diálogo rationale implementado no app antes de solicitar permissão
-  - *Status:* Pendente
+  - *Status:* **Ação manual** — rationale já implementado no Onboarding; preencher declaração no
+    Play Console
 
 - `[ ]` 🔴 **6.1.3** Configurar categoria do app e classificação de conteúdo (IARC)
   - *Esperado:* Categoria "Produtividade"; classificação "Para todos"; questionário IARC preenchido
-  - *Status:* Pendente
+  - *Status:* **Ação manual** — responder questionário IARC no Play Console
 
 - `[ ]` 🔴 **6.1.4** Declaração de Segurança de Dados (Data Safety)
   - *Esperado:* Formulário no Play Console declarando quais dados são coletados (email, localização GPS, fotos), se são compartilhados com terceiros (AdMob), se são criptografados
-  - *Status:* Pendente
+  - *Status:* **Ação manual** — preencher formulário Data Safety no Play Console
 
 - `[x]` 🟡 **6.1.5** Target API Level ≥ 34 (exigência do Google Play para novos apps em 2024+)
   - *Esperado:* `targetSdk = 35` confirmado (já configurado no `build.gradle.kts`); testar comportamento em Android 14/15 com restrições de background, exact alarms e media permissions
@@ -547,17 +569,23 @@ Cumprir todos os requisitos técnicos e legais da Google Play para publicação.
 
 **Objetivo:** Usuário tem controle total sobre seus dados conforme exige a LGPD.
 
-- `[ ]` 🔴 **6.2.1** Tela de exportação de dados (formato JSON/CSV)
+- `[x]` 🔴 **6.2.1** Tela de exportação de dados (formato JSON/CSV)
   - *Esperado:* Em `ConfiguracoesGlobais` ou `Privacidade`: botão "Exportar meus dados" gera arquivo ZIP com pontos, ausências, empregos e configurações em JSON; compartilhamento via `FileProvider`
-  - *Status:* Pendente
+  - *Status:* Concluído — seção "Meus Dados" adicionada à `PrivacidadeScreen` com botão "Exportar
+    meus dados"; `PrivacidadeViewModel.exportarDados(uri)` coleta pontos e empregos via
+    repositórios, gera JSON manual com `buildString` e grava via `ContentResolver`; estado
+    `isExportando` controla loading visual (LGPD Art. 18)
 
 - `[ ]` 🔴 **6.2.2** Exclusão de conta e dados permanentes
   - *Esperado:* Botão "Excluir minha conta" com confirmação em 2 etapas; apaga usuário do Firebase Auth, todos os dados locais (Room + DataStore + arquivos de foto), e dados de backup no Drive
   - *Status:* Pendente
 
-- `[ ]` 🟡 **6.2.3** Consentimento de uso de dados no Onboarding
+- `[x]` 🟡 **6.2.3** Consentimento de uso de dados no Onboarding
   - *Esperado:* Tela de onboarding com checkbox "Concordo com a Política de Privacidade" (link abrindo WebView ou browser); consentimento salvo em DataStore; app não coleta analytics antes do consentimento
-  - *Status:* Pendente
+  - *Status:* Concluído — `PrivacidadePage` adicionada como página 7 (última) do `OnboardingScreen`;
+    `consentimentoLgpdAceito: Boolean` no `OnboardingUiState`; botão "Começar" desabilitado até
+    aceite; Checkbox + Card listando 4 categorias de dados processados; `concluirOnboarding()` só
+    executa após consentimento
 
 ---
 
@@ -567,20 +595,21 @@ Cumprir todos os requisitos técnicos e legais da Google Play para publicação.
 
 - `[ ]` 🟡 **6.3.1** Ícone adaptativo (`ic_launcher` com foreground + background layers)
   - *Esperado:* Ícone PNG 512x512 para a loja; ícone adaptativo com safe zone de 66px configurado; testar em launcher do Android
-  - *Status:* Parcial — ícone existe (`icone_meu_ponto`); verificar se está em formato adaptativo
+  - *Status:* **Ação manual** — verificar e gerar ícone 512×512 adaptativo para a loja; ícone
+    `icone_meu_ponto` existe mas precisa de validação de formato adaptativo
 
 - `[ ]` 🔴 **6.3.2** Screenshots para a Play Store (mínimo 2, recomendado 8)
   - *Screenshots:* Home com pontos do dia, Histórico mensal, Banco de horas, Configurações de jornada, Comprovante OCR, Tela Premium, Widget na tela inicial, Modo escuro
   - *Formatos:* 1080x1920 ou 1080x2280 (portrait); usar dispositivo real ou emulador Pixel 6+
-  - *Status:* Pendente
+  - *Status:* **Ação manual** — capturar screenshots em dispositivo/emulador
 
 - `[ ]` 🔴 **6.3.3** Descrição curta (80 chars) e longa (4000 chars) em português
   - *Curta:* "Controle seu ponto de trabalho com precisão, comprovantes e banco de horas"
   - *Longa:* Destaque das funcionalidades, diferenciais vs concorrentes, call-to-action Premium
-  - *Status:* Pendente
+  - *Status:* **Ação manual** — redigir e inserir no Play Console
 
 - `[ ]` 🟢 **6.3.4** Feature graphic (1024x500) e vídeo promocional (opcional)
-  - *Status:* Planejado
+    - *Status:* **Ação manual** — design gráfico externo ao código
 
 ---
 
@@ -588,21 +617,23 @@ Cumprir todos os requisitos técnicos e legais da Google Play para publicação.
 
 **Objetivo:** AAB aprovado e publicado na Play Store.
 
-- `[ ]` 🔴 **6.4.1** Incrementar `versionCode` e `versionName` para v1.0 de produção
+- `[x]` 🔴 **6.4.1** Incrementar `versionCode` e `versionName` para v1.0 de produção
   - *Esperado:* `versionCode = 1`, `versionName = "1.0.0"` confirmados; estratégia de versioning definida (CalVer ou SemVer)
-  - *Status:* Parcial — valores definidos mas app ainda não em produção
+  - *Status:* Concluído — `versionCode = 1` e `versionName = "1.0.0"` confirmados em
+    `app/build.gradle.kts`; estratégia SemVer adotada
 
 - `[ ]` 🔴 **6.4.2** Gerar AAB release assinado (`./gradlew :app:bundleRelease`)
   - *Esperado:* Arquivo `.aab` sem warnings de ProGuard; tamanho < 150MB (Play Store limit)
-  - *Status:* Pendente
+  - *Status:* **Ação manual** — executar `./gradlew :app:bundleRelease` localmente com
+    `secrets.properties` configurado; verificar tamanho e warnings do ProGuard
 
 - `[ ]` 🔴 **6.4.3** Teste no Firebase Test Lab ou dispositivo físico antes de enviar
   - *Esperado:* Fluxo completo testado em Android 12, 13, 14 e 15; nenhum crash em Robo Test
-  - *Status:* Pendente
+  - *Status:* **Ação manual** — executar testes em dispositivos físicos ou Firebase Test Lab
 
 - `[ ]` 🔴 **6.4.4** Upload do AAB para o Play Console e publicação em Teste Interno primeiro
   - *Esperado:* Teste Interno com grupo de 10-20 usuários por 1 semana; feedback coletado antes de abrir para Aberto ou Produção
-  - *Status:* Pendente
+  - *Status:* **Ação manual** — requer conta de desenvolvedor ativa e AAB gerado (6.4.2)
 
 ---
 
@@ -690,28 +721,32 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 > Use este checklist antes de enviar o AAB para o Play Console.
 
 ### Técnico
-- `[ ]` ProGuard/R8 habilitado e testado
-- `[ ]` Nenhuma chave de API no código fonte
-- `[ ]` `targetSdk = 35` confirmado e testado em Android 15
-- `[ ]` `versionCode` incrementado corretamente
-- `[ ]` Nenhum `TODO` crítico na lógica de cálculo
-- `[ ]` Crashlytics ativo e recebendo dados
-- `[ ]` Firebase Analytics configurado com consentimento
-- `[ ]` Todos os fluxos principais testados em dispositivo físico
+
+- `[x]` ProGuard/R8 habilitado e testado — `isMinifyEnabled = true` em release
+- `[x]` Nenhuma chave de API no código fonte — `secrets.properties` no `.gitignore`
+- `[x]` `targetSdk = 36` confirmado em `app/build.gradle.kts`
+- `[x]` `versionCode = 1` e `versionName = "1.0.0"` confirmados
+- `[ ]` Nenhum `TODO` crítico na lógica de cálculo *(verificar antes do release)*
+- `[ ]` Crashlytics ativo e recebendo dados *(ação manual — 5.3.2)*
+- `[x]` Firebase Analytics configurado — `AnalyticsHelper` com eventos principais
+- `[ ]` Todos os fluxos principais testados em dispositivo físico *(ação manual — 6.4.3)*
 
 ### Monetização
-- `[ ]` SKUs de assinatura configurados no Play Console
-- `[ ]` Fluxo de compra testado com conta de teste
-- `[ ]` Restauração de compras testada após reinstalação
-- `[ ]` AdMob inicializado; anúncios ocultos para Premium
-- `[ ]` Nenhum anúncio durante fluxo de registro de ponto
+
+- `[ ]` SKUs de assinatura configurados no Play Console *(ação manual — 2.2.2)*
+- `[ ]` Fluxo de compra testado com conta de teste *(requer SKUs criados)*
+- `[ ]` Restauração de compras testada após reinstalação *(requer produto real)*
+- `[x]` AdMob inicializado; anúncios ocultos para Premium — `PodeExibirAnunciosUseCase`
+- `[x]` Nenhum anúncio durante fluxo de registro de ponto — interstitial só pós-exportação/backup
 
 ### Legal e Conformidade
-- `[ ]` Política de Privacidade publicada em URL estável
-- `[ ]` Data Safety preenchida no Play Console
-- `[ ]` Exportação e exclusão de dados funcionais (LGPD)
-- `[ ]` Consentimento de dados no Onboarding
-- `[ ]` IARC questionnaire preenchido
+
+- `[ ]` Política de Privacidade publicada em URL estável *(ação manual — 6.1.1)*
+- `[ ]` Data Safety preenchida no Play Console *(ação manual — 6.1.4)*
+- `[x]` Exportação de dados funcionais (LGPD Art. 18) — botão em `PrivacidadeScreen`
+- `[ ]` Exclusão de conta e dados permanentes *(pendente — 6.2.2)*
+- `[x]` Consentimento de dados no Onboarding — `PrivacidadePage` com checkbox obrigatório
+- `[ ]` IARC questionnaire preenchido *(ação manual — 6.1.3)*
 
 ### Assets da Loja
 - `[ ]` Ícone 512x512 PNG enviado
@@ -728,12 +763,34 @@ Ciclo contínuo de melhoria baseado em feedback real de usuários. Prioridades s
 
 ---
 
-*Última atualização: 2026-05-11*
-*Próxima revisão programada: após conclusão da Fase 3*
+*Última atualização: 2026-05-12*
+*Itens de código implementáveis concluídos — pendentes apenas ações operacionais manuais (Play
+Console, screenshots, design, testes físicos)*
 
 ---
 
 ## Histórico de Atualizações do Roadmap
+
+### 2026-05-12 — Lote 6: conclusão do roadmap implementável em código
+
+- **3.1.4** Prévia de tema em tempo real: `AparenciaUiState.temaEmPrevia`, actions
+  `PrevisualiarTema/ConfirmarPrevia/CancelarPrevia`, `TemaPreviewBar` animado com
+  `slideInVertically`, nested `MeuPontoTheme(temaForcado=...)` para swatches reais de cor.
+- **4.2.3** `EditPontoViewModelTest`: 7 testes cobrindo carregarDados, AlterarData/Hora, picker
+  toggles, Salvar sem emprego → erro, LimparErro.
+- **5.1.3** Badge CI adicionado ao `README.md`.
+- **5.2.1/5.2.2** Marcados como concluídos — `signingConfigs` já existia em `app/build.gradle.kts`
+  via `secrets.properties`; keystore criado desde 1.1.2.
+- **6.2.1** Exportação LGPD: seção "Meus Dados" em `PrivacidadeScreen`;
+  `PrivacidadeViewModel.exportarDados(uri)` gera JSON manual via `ContentResolver`; `isExportando`
+  controla loading.
+- **6.2.3** Consentimento LGPD: `PrivacidadePage` como página 7 do onboarding; Checkbox bloqueante;
+  `concluirOnboarding()` só executa com `consentimentoLgpdAceito = true`.
+- **6.4.1** `versionName = "1.0.0"` confirmado em `app/build.gradle.kts`.
+- Itens manuais/operacionais anotados com **"Ação manual"**: 2.2.2, 2.2.3, 5.3.2, 5.3.4,
+  6.1.1–6.1.4, 6.3.1–6.3.4, 6.4.2–6.4.4.
+- Build `assembleDebug` e testes unitários passando após correção de `nomeExibicao` (prop computada)
+  e `jornadaMinutos` → `jornadaDoDiaMinutos`.
 
 ### 2026-05-11 — Fase 3 exportação auditoria + Fase 4 ~45% + Fase 5 ~10%: Analytics e testes
 

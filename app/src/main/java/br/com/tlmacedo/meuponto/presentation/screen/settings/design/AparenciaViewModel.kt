@@ -21,6 +21,7 @@ import javax.inject.Inject
 data class AparenciaUiState(
     val isLoading: Boolean = true,
     val temaSelecionado: String = "system",
+    val temaEmPrevia: String? = null,
     val isPremiumAtivo: Boolean = false,
     val empregoApelido: String? = null,
     val empregoNome: String? = null,
@@ -29,6 +30,9 @@ data class AparenciaUiState(
 
 sealed interface AparenciaAction {
     data class SelecionarTema(val tema: String) : AparenciaAction
+    data class PrevisualiarTema(val tema: String) : AparenciaAction
+    data object ConfirmarPrevia : AparenciaAction
+    data object CancelarPrevia : AparenciaAction
 }
 
 sealed interface AparenciaEvent {
@@ -58,6 +62,9 @@ class AparenciaViewModel @Inject constructor(
     fun onAction(action: AparenciaAction) {
         when (action) {
             is AparenciaAction.SelecionarTema -> selecionarTema(action.tema)
+            is AparenciaAction.PrevisualiarTema -> previsualiarTema(action.tema)
+            AparenciaAction.ConfirmarPrevia -> confirmarPrevia()
+            AparenciaAction.CancelarPrevia -> _uiState.update { it.copy(temaEmPrevia = null) }
         }
     }
 
@@ -95,6 +102,21 @@ class AparenciaViewModel @Inject constructor(
                 _uiState.update { it.copy(isPremiumAtivo = assinatura.isPremiumAtivo) }
             }
         }
+    }
+
+    private fun previsualiarTema(tema: String) {
+        val appTheme = AppTheme.fromKey(tema)
+        if (appTheme.isPremium && !_uiState.value.isPremiumAtivo) {
+            viewModelScope.launch { _eventos.emit(AparenciaEvent.NavParaAssinatura) }
+            return
+        }
+        _uiState.update { it.copy(temaEmPrevia = tema) }
+    }
+
+    private fun confirmarPrevia() {
+        val tema = _uiState.value.temaEmPrevia ?: return
+        _uiState.update { it.copy(temaEmPrevia = null) }
+        selecionarTema(tema)
     }
 
     private fun selecionarTema(tema: String) {

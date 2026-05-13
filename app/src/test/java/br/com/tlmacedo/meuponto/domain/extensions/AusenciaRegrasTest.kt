@@ -293,7 +293,7 @@ class AusenciaRegrasTest {
 
         assertEquals(ComportamentoAusencia.JORNADA_NORMAL_DEBITA_INTEGRAL, regra.comportamento)
         assertTrue(regra.debitaIntegral)
-        assertEquals(0, ausencia.calcularDebitoIntegralMinutos(jornadaMinutos = 0))
+        assertEquals(0, ausencia.calcularDebitoIntegralMinutos(jornadaDoDiaMinutos = 0))
     }
 
     private fun ausencia(

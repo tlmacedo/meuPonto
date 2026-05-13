@@ -44,6 +44,7 @@ data class OnboardingUiState(
     // Sincronização
     val backupNuvemHabilitado: Boolean = true,
 
+    val consentimentoLgpdAceito: Boolean = false,
     val isConcluido: Boolean = false
 )
 
@@ -100,6 +101,10 @@ class OnboardingViewModel @Inject constructor(
 
     fun onBackupNuvemHabilitadoChange(habilitado: Boolean) {
         _uiState.update { it.copy(backupNuvemHabilitado = habilitado) }
+    }
+
+    fun onConsentimentoLgpdAceito(aceito: Boolean) {
+        _uiState.update { it.copy(consentimentoLgpdAceito = aceito) }
     }
 
     fun onNextPage() {

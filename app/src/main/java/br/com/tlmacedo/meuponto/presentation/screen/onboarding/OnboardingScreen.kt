@@ -61,7 +61,7 @@ fun OnboardingScreen(
     viewModel: OnboardingViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val pagerState = rememberPagerState(pageCount = { 7 })
+    val pagerState = rememberPagerState(pageCount = { 8 })
     val scope = rememberCoroutineScope()
 
     // Gerenciador de Permissões
@@ -99,7 +99,8 @@ fun OnboardingScreen(
                             permissionLauncher.launch(permissions.toTypedArray())
                         }
 
-                        6 -> viewModel.concluirOnboarding()
+                        6 -> scope.launch { pagerState.animateScrollToPage(7) }
+                        7 -> viewModel.concluirOnboarding()
                     }
                 },
                 onBack = {
@@ -108,6 +109,7 @@ fun OnboardingScreen(
                 canContinue = when (pagerState.currentPage) {
                     1 -> uiState.nomeEmprego.isNotBlank()
                     2 -> uiState.diasTrabalho.isNotEmpty()
+                    7 -> uiState.consentimentoLgpdAceito
                     else -> true
                 }
             )
@@ -153,6 +155,11 @@ fun OnboardingScreen(
                 6 -> ScheduleSetupPage(
                     cargaHoraria = uiState.cargaHorariaDiaria,
                     onCargaHorariaChange = viewModel::onCargaHorariaDiariaChange
+                )
+
+                7 -> PrivacidadePage(
+                    consentimentoAceito = uiState.consentimentoLgpdAceito,
+                    onConsentimentoChange = viewModel::onConsentimentoLgpdAceito
                 )
             }
         }
@@ -542,6 +549,63 @@ private fun OnboardingPageContent(
 }
 
 @Composable
+private fun PrivacidadePage(
+    consentimentoAceito: Boolean,
+    onConsentimentoChange: (Boolean) -> Unit
+) {
+    OnboardingPageContent(
+        icon = Icons.Default.Info,
+        title = "Privacidade e Dados",
+        description = "O MeuPonto armazena seus dados de jornada localmente. Conforme a LGPD, precisamos do seu consentimento."
+    ) {
+        Spacer(modifier = Modifier.height(24.dp))
+        androidx.compose.material3.Card(
+            colors = androidx.compose.material3.CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Dados processados",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                listOf(
+                    "Horários de registro de ponto",
+                    "Localização (apenas se você permitir)",
+                    "Fotos de comprovantes",
+                    "Configurações da jornada de trabalho"
+                ).forEach { item ->
+                    Text(
+                        text = "• $item",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 2.dp)
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Checkbox(
+                checked = consentimentoAceito,
+                onCheckedChange = onConsentimentoChange
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Li e concordo com a Política de Privacidade do MeuPonto",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+@Composable
 private fun OnboardingBottomBar(
     currentPage: Int,
     onNext: () -> Unit,
@@ -569,8 +633,8 @@ private fun OnboardingBottomBar(
             enabled = canContinue,
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
         ) {
-            Text(if (currentPage == 6) "Começar" else "Próximo")
-            if (currentPage < 6) {
+            Text(if (currentPage == 7) "Começar" else "Próximo")
+            if (currentPage < 7) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
             }

@@ -1,5 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Brightness2
@@ -23,12 +29,15 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +56,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.PremiumBadge
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.AppTheme
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -81,13 +92,16 @@ fun AparenciaScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
     ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader(title = "Tema do aplicativo", icon = Icons.Outlined.Palette)
@@ -97,7 +111,7 @@ fun AparenciaScreen(
                         icon = Icons.Outlined.LightMode,
                         isSelected = uiState.temaSelecionado == AppTheme.LIGHT.key,
                         isPremiumAtivo = uiState.isPremiumAtivo,
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.LIGHT.key)) }
+                        onClick = { viewModel.onAction(AparenciaAction.PrevisualiarTema(AppTheme.LIGHT.key)) }
                     )
 
                     TemaOption(
@@ -105,7 +119,7 @@ fun AparenciaScreen(
                         icon = Icons.Outlined.DarkMode,
                         isSelected = uiState.temaSelecionado == AppTheme.DARK.key,
                         isPremiumAtivo = uiState.isPremiumAtivo,
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.DARK.key)) }
+                        onClick = { viewModel.onAction(AparenciaAction.PrevisualiarTema(AppTheme.DARK.key)) }
                     )
 
                     TemaOption(
@@ -113,7 +127,7 @@ fun AparenciaScreen(
                         icon = Icons.Outlined.LightMode,
                         isSelected = uiState.temaSelecionado == AppTheme.LIGHT_PREMIUM.key,
                         isPremiumAtivo = uiState.isPremiumAtivo,
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.LIGHT_PREMIUM.key)) }
+                        onClick = { viewModel.onAction(AparenciaAction.PrevisualiarTema(AppTheme.LIGHT_PREMIUM.key)) }
                     )
 
                     TemaOption(
@@ -121,7 +135,7 @@ fun AparenciaScreen(
                         icon = Icons.Outlined.Contrast,
                         isSelected = uiState.temaSelecionado == AppTheme.DARK_PREMIUM.key,
                         isPremiumAtivo = uiState.isPremiumAtivo,
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.DARK_PREMIUM.key)) }
+                        onClick = { viewModel.onAction(AparenciaAction.PrevisualiarTema(AppTheme.DARK_PREMIUM.key)) }
                     )
 
                     TemaOption(
@@ -129,7 +143,7 @@ fun AparenciaScreen(
                         icon = Icons.Outlined.Code,
                         isSelected = uiState.temaSelecionado == AppTheme.DARKULA.key,
                         isPremiumAtivo = uiState.isPremiumAtivo,
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.DARKULA.key)) }
+                        onClick = { viewModel.onAction(AparenciaAction.PrevisualiarTema(AppTheme.DARKULA.key)) }
                     )
 
                     TemaOption(
@@ -137,7 +151,7 @@ fun AparenciaScreen(
                         icon = Icons.Outlined.Brightness2,
                         isSelected = uiState.temaSelecionado == AppTheme.AMOLED_DARK.key,
                         isPremiumAtivo = uiState.isPremiumAtivo,
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.AMOLED_DARK.key)) }
+                        onClick = { viewModel.onAction(AparenciaAction.PrevisualiarTema(AppTheme.AMOLED_DARK.key)) }
                     )
 
                     TemaOption(
@@ -145,7 +159,7 @@ fun AparenciaScreen(
                         icon = Icons.Outlined.PhoneAndroid,
                         isSelected = uiState.temaSelecionado == AppTheme.SYSTEM.key,
                         isPremiumAtivo = uiState.isPremiumAtivo,
-                        onClick = { viewModel.onAction(AparenciaAction.SelecionarTema(AppTheme.SYSTEM.key)) }
+                        onClick = { viewModel.onAction(AparenciaAction.PrevisualiarTema(AppTheme.SYSTEM.key)) }
                     )
                 }
             }
@@ -179,7 +193,75 @@ fun AparenciaScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(16.dp)) }
+                item { Spacer(modifier = Modifier.height(96.dp)) }
+            }
+
+            AnimatedVisibility(
+                visible = uiState.temaEmPrevia != null,
+                enter = slideInVertically(initialOffsetY = { it }),
+                exit = slideOutVertically(targetOffsetY = { it }),
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                uiState.temaEmPrevia?.let { temaPrevia ->
+                    MeuPontoTheme(temaForcado = temaPrevia) {
+                        TemaPreviewBar(
+                            onConfirmar = { viewModel.onAction(AparenciaAction.ConfirmarPrevia) },
+                            onCancelar = { viewModel.onAction(AparenciaAction.CancelarPrevia) }
+                        )
+                    }
+                }
+            }
+        } // Box
+    }
+}
+
+@Composable
+private fun TemaPreviewBar(
+    onConfirmar: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 8.dp,
+        shadowElevation = 8.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Prévia do tema",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.secondary,
+                    MaterialTheme.colorScheme.tertiary,
+                    MaterialTheme.colorScheme.surface,
+                    MaterialTheme.colorScheme.background
+                ).forEach { color ->
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(color)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f)) {
+                    Text("Cancelar")
+                }
+                Button(onClick = onConfirmar, modifier = Modifier.weight(1f)) {
+                    Text("Aplicar")
+                }
+            }
         }
     }
 }
