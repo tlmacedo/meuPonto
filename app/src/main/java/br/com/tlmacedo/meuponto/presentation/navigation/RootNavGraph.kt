@@ -29,7 +29,7 @@ fun RootNavGraph(
             composable(MeuPontoDestinations.ONBOARDING) {
                 OnboardingScreen(
                     onFinish = {
-                        navController.navigate(AuthDestinations.ROUTE) {
+                        navController.navigate(MeuPontoDestinations.HOME_BASE) {
                             popUpTo(MeuPontoDestinations.ONBOARDING) { inclusive = true }
                         }
                     }
