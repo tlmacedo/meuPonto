@@ -12,6 +12,7 @@ import br.com.tlmacedo.meuponto.domain.extensions.isFeriasOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFolgaOrFalse
 import br.com.tlmacedo.meuponto.domain.mapper.toIntervalosPonto
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
+import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.CicloBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -263,7 +264,9 @@ data class HomeUiState(
     // NOVO MODAL DE REGISTRO
     val registrarPontoModal: RegistrarPontoModalState? = null,
     // PREVISÃO DE PRÓXIMOS PONTOS
-    val previsaoPontos: PrevisaoPontos? = null
+    val previsaoPontos: PrevisaoPontos? = null,
+    // STATUS DE SINCRONIZAÇÃO COM NUVEM
+    val sincronizacaoStatus: SincronizacaoStatus = SincronizacaoStatus.Desconhecido
 ) {
     companion object {
         private val localeBR = Locale.forLanguageTag("pt-BR")

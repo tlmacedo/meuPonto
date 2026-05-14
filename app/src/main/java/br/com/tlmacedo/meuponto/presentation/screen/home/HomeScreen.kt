@@ -41,6 +41,10 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.NoteAlt
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
@@ -83,6 +87,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
+import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
@@ -335,7 +340,20 @@ fun HomeScreen(
                         onBackClick = { onBack?.invoke() },
                         onTodayClick = { viewModel.onAction(HomeAction.IrParaHoje) },
                         onHistoryClick = { viewModel.onAction(HomeAction.NavegarParaHistorico) },
-                        onSettingsClick = { viewModel.onAction(HomeAction.NavegarParaConfiguracoes) }
+                        onSettingsClick = { viewModel.onAction(HomeAction.NavegarParaConfiguracoes) },
+                        actions = {
+                            val (syncIcon, syncTint, syncDesc) = when (uiState.sincronizacaoStatus) {
+                                is SincronizacaoStatus.Sincronizado -> Triple(Icons.Outlined.CloudDone, MaterialTheme.colorScheme.primary, "Sincronizado")
+                                is SincronizacaoStatus.Pendente -> Triple(Icons.Outlined.CloudSync, Color(0xFFFFC107), "Sincronização pendente")
+                                is SincronizacaoStatus.Erro -> Triple(Icons.Outlined.CloudOff, MaterialTheme.colorScheme.error, "Erro de sincronização")
+                                is SincronizacaoStatus.Desconhecido -> Triple(Icons.Outlined.Cloud, MaterialTheme.colorScheme.onSurfaceVariant, "Status desconhecido")
+                            }
+                            Icon(
+                                imageVector = syncIcon,
+                                contentDescription = syncDesc,
+                                tint = syncTint
+                            )
+                        }
                     )
                 },
                 snackbarHost = { SnackbarHost(snackbarHostState) }

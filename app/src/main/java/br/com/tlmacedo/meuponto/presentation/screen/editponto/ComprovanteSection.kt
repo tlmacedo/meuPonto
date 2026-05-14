@@ -4,17 +4,35 @@ package br.com.tlmacedo.meuponto.presentation.screen.editponto
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -30,24 +48,23 @@ import kotlinx.coroutines.flow.collectLatest
 /**
  * Seção de comprovante para a tela de edição de ponto.
  *
- * IMPORTANTE: Este composable só deve ser chamado quando a funcionalidade
- * de foto de comprovante estiver habilitada nas configurações do emprego.
- *
  * @param ponto Ponto sendo editado
  * @param onFotoSaved Callback quando foto é salva (filePath, hash)
  * @param onFotoDeleted Callback quando foto é excluída
- * @param modifier Modifier opcional
- * @param viewModel ViewModel de foto (injetado automaticamente)
- *
- * @author Thiago
- * @since 10.0.0
- * @updated 10.1.0 - Atualizado para nova API do ComprovanteImagePicker
+ * @param ocrProcessando true durante processamento OCR
+ * @param ocrCamposDestacados campos preenchidos automaticamente pelo OCR
+ * @param ocrDivergenciaMinutos minutos de divergência entre OCR e hora do ponto (null = sem divergência)
+ * @param onProcessarOcr callback para disparar OCR (uri null = usar foto já salva)
  */
 @Composable
 fun ComprovanteSection(
     ponto: Ponto,
     onFotoSaved: (filePath: String, hash: String) -> Unit,
     onFotoDeleted: () -> Unit,
+    ocrProcessando: Boolean = false,
+    ocrCamposDestacados: Set<String> = emptySet(),
+    ocrDivergenciaMinutos: Int? = null,
+    onProcessarOcr: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: FotoViewModel = hiltViewModel()
 ) {
@@ -78,12 +95,15 @@ fun ComprovanteSection(
         }
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         Text(
             text = "Comprovante",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(bottom = 8.dp)
+            modifier = Modifier.padding(bottom = 0.dp)
         )
 
         ComprovanteCard(
@@ -93,9 +113,117 @@ fun ComprovanteSection(
             onDeleteClick = { viewModel.showDeleteConfirmation() },
             onShareClick = { sharePhoto(context, viewModel, ponto) }
         )
+
+        // Botão OCR — visível quando há foto e OCR não está processando
+        AnimatedVisibility(
+            visible = ponto.fotoComprovantePath != null && !ocrProcessando,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            Button(
+                onClick = onProcessarOcr,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.AutoFixHigh,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Escanear comprovante (OCR)")
+            }
+        }
+
+        // Indicador de progresso OCR
+        AnimatedVisibility(visible = ocrProcessando) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Extraindo dados do comprovante...",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        // Alerta de campos preenchidos por OCR
+        AnimatedVisibility(visible = ocrCamposDestacados.isNotEmpty() && !ocrProcessando) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AutoFixHigh,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    val campos = ocrCamposDestacados.joinToString(", ") { campo ->
+                        when (campo) {
+                            "hora" -> "Hora"
+                            "nsr" -> "NSR"
+                            else -> campo
+                        }
+                    }
+                    Text(
+                        text = "OCR preencheu: $campos",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+        }
+
+        // Alerta de divergência OCR vs registro manual
+        AnimatedVisibility(visible = ocrDivergenciaMinutos != null && !ocrProcessando) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Warning,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = "Divergência detectada",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Text(
+                            text = "O comprovante indica ${ocrDivergenciaMinutos}min de diferença em relação ao horário registrado.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+        }
     }
 
-    // Image Picker - Só renderiza quando o diálogo está aberto
+    // Image Picker
     if (uiState.showSourceDialog) {
         ComprovanteImagePicker(
             showSourceDialog = true,
@@ -128,7 +256,6 @@ fun ComprovanteSection(
             onDismiss = { viewModel.dismissDeleteConfirmation() }
         )
     }
-
 }
 
 private fun sharePhoto(context: Context, viewModel: FotoViewModel, ponto: Ponto) {
@@ -144,7 +271,7 @@ private fun sharePhoto(context: Context, viewModel: FotoViewModel, ponto: Ponto)
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "image/*"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Comprovante de Ponto - ${ponto.data}")
+            putExtra(Intent.EXTRA_SUBJECT, "Comprovante de Ponto")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 

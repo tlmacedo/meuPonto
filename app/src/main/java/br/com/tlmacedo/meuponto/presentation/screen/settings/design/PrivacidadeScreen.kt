@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -23,39 +25,37 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 
-/**
- * Tela de configurações de privacidade.
- *
- * Permite ao usuário configurar:
- * - Bloqueio por biometria
- * - Ocultar preview na tela de recentes
- * - Tempo para bloqueio automático
- *
- * @author Thiago
- * @since 9.0.0
- */
 @Composable
 fun PrivacidadeScreen(
     onNavigateBack: () -> Unit,
+    onContaExcluida: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: PrivacidadeViewModel = hiltViewModel()
 ) {
@@ -178,6 +178,50 @@ fun PrivacidadeScreen(
                             }
                         }
                     }
+
+                    // Botão de exclusão de conta
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !uiState.isExcluindo) {
+                                viewModel.abrirDialogExclusao()
+                            }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+                            if (uiState.isExcluindo) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteForever,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Excluir minha conta",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                Text(
+                                    text = "Apagar permanentemente conta e todos os dados (LGPD Art. 17)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -213,6 +257,86 @@ fun PrivacidadeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // DIALOG DE CONFIRMAÇÃO DE EXCLUSÃO
+    // ══════════════════════════════════════════════════════════════
+    if (uiState.mostrarDialogExclusao) {
+        AlertDialog(
+            onDismissRequest = { viewModel.fecharDialogExclusao() },
+            icon = {
+                Icon(
+                    imageVector = Icons.Outlined.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
+            title = {
+                Text(
+                    text = "Excluir conta permanentemente",
+                    color = MaterialTheme.colorScheme.error
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "Esta ação é irreversível. Todos os seus dados serão apagados permanentemente:",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "• Registros de ponto\n• Empregos e configurações\n• Comprovantes e fotos\n• Banco de horas e ausências",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Para confirmar, digite EXCLUIR abaixo:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    OutlinedTextField(
+                        value = uiState.textoConfirmacao,
+                        onValueChange = { viewModel.atualizarTextoConfirmacao(it) },
+                        label = { Text("Digite EXCLUIR") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                        isError = uiState.textoConfirmacao.isNotEmpty() && !uiState.confirmacaoValida,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (uiState.erroExclusao != null) {
+                        Text(
+                            text = uiState.erroExclusao!!,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.excluirConta(onContaExcluida) },
+                    enabled = uiState.confirmacaoValida && !uiState.isExcluindo,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    if (uiState.isExcluindo) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("Excluir definitivamente")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.fecharDialogExclusao() }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }
 

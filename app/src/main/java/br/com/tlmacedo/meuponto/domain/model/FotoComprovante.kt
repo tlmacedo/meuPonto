@@ -86,7 +86,7 @@ data class FotoComprovante(
     val fotoTimestamp: Instant,
     val fotoOrigem: FotoOrigem,
     val fotoTamanhoBytes: Long,
-    val fotoHashMd5: String,
+    val fotoHashSha256: String,
 
     // Observação do Ponto (opcional)
     val observacao: String? = null,
@@ -275,7 +275,7 @@ data class FotoComprovante(
             append("\"saldoTotal\":$saldoBancoHorasMinutos")
             append("},")
 
-            append("\"hash\":\"$fotoHashMd5\"")
+            append("\"hash\":\"$fotoHashSha256\"")
             append("}")
         }
     }
@@ -318,7 +318,7 @@ data class FotoComprovante(
             fotoTimestamp = Instant.now(),
             fotoOrigem = FotoOrigem.CAMERA,
             fotoTamanhoBytes = 0,
-            fotoHashMd5 = ""
+            fotoHashSha256 = ""
         )
     }
 }

@@ -143,7 +143,7 @@ interface FotoComprovanteDao {
     @Query("SELECT fotoPath FROM fotos_comprovante WHERE empregoId = :empregoId")
     suspend fun listarPathsPorEmprego(empregoId: Long): List<String>
 
-    @Query("SELECT * FROM fotos_comprovante WHERE fotoHashMd5 = :hash")
+    @Query("SELECT * FROM fotos_comprovante WHERE fotoHashSha256 = :hash")
     suspend fun buscarPorHash(hash: String): FotoComprovanteEntity?
 
     // ════════════════════════════════════════════════════════════════════════

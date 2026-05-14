@@ -6,6 +6,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
+import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.FotoComprovanteEntity
 import br.com.tlmacedo.meuponto.data.service.LocationService
@@ -45,6 +46,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterPontosDoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
+import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -57,6 +59,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
@@ -109,6 +112,7 @@ class HomeViewModel @Inject constructor(
     private val locationService: LocationService,
     private val ocrService: OcrService,
     private val fotoComprovanteDao: FotoComprovanteDao,
+    private val cloudSyncQueueDao: CloudSyncQueueDao,
     private val imageHashCalculator: ImageHashCalculator,
     private val syncPontoStatusWithWearUseCase: br.com.tlmacedo.meuponto.domain.usecase.wear.SyncPontoStatusWithWearUseCase,
     val verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase,
@@ -135,6 +139,20 @@ class HomeViewModel @Inject constructor(
         carregarPontosDoDia()
         carregarBancoHoras()
         iniciarRelogioAtualizado()
+        observarSyncStatus()
+    }
+
+    private fun observarSyncStatus() {
+        viewModelScope.launch {
+            cloudSyncQueueDao.observarTodos().collectLatest { fila ->
+                val status = when {
+                    fila.isEmpty() -> SincronizacaoStatus.Sincronizado
+                    fila.any { it.ultimoErro != null } -> SincronizacaoStatus.Erro
+                    else -> SincronizacaoStatus.Pendente(fila.size)
+                }
+                _uiState.update { it.copy(sincronizacaoStatus = status) }
+            }
+        }
     }
 
     fun onAction(action: HomeAction) {
@@ -818,7 +836,7 @@ class HomeViewModel @Inject constructor(
                 val empregoId = empregoAtivo.id
 
                 // 1. SEMPRE verificar duplicidade pelo Hash MD5 (Independente da flag de validação)
-                val hash = imageHashCalculator.calculateMd5(uri)
+                val hash = imageHashCalculator.calculateSha256(uri)
                 if (hash != null) {
                     val fotoExistente = fotoComprovanteDao.buscarPorHash(hash)
                     if (fotoExistente != null) {
@@ -992,7 +1010,7 @@ class HomeViewModel @Inject constructor(
             // 1. Verificação de Duplicidade por Hash (Sempre obrigatória)
             var isDuplicado = false
             resultado.imagemRecortadaPath?.let { path ->
-                val hash = imageHashCalculator.calculateMd5(File(path))
+                val hash = imageHashCalculator.calculateSha256(File(path))
                 if (hash != null && fotoComprovanteDao.buscarPorHash(hash) != null) {
                     isDuplicado = true
                 }
@@ -1283,7 +1301,7 @@ class HomeViewModel @Inject constructor(
 
             // 1. Verificação de Duplicidade por Hash (Última trava antes de salvar)
             modalState.fotoUri?.let { uri ->
-                val hash = imageHashCalculator.calculateMd5(uri)
+                val hash = imageHashCalculator.calculateSha256(uri)
                 if (hash != null) {
                     val fotoExistente = fotoComprovanteDao.buscarPorHash(hash)
                     if (fotoExistente != null) {
@@ -1968,7 +1986,7 @@ class HomeViewModel @Inject constructor(
                 return
             }
 
-            val hash = imageHashCalculator.calculateMd5(file) ?: ""
+            val hash = imageHashCalculator.calculateSha256(file) ?: ""
             val size = file.length()
 
             val ponto = pontoRepository.buscarPorId(pontoId) ?: return
@@ -2001,7 +2019,7 @@ class HomeViewModel @Inject constructor(
                 fotoTimestamp = Instant.now(),
                 fotoOrigem = fotoOrigem,
                 fotoTamanhoBytes = size,
-                fotoHashMd5 = hash,
+                fotoHashSha256 = hash,
                 observacao = ponto.observacao,
                 criadoEm = existente?.criadoEm ?: Instant.now(),
                 atualizadoEm = Instant.now()

@@ -58,7 +58,7 @@ class ReconciliarFotosUseCase @Inject constructor(
 
                     // Verifica se já existe no banco pelo path
                     // Nota: O repositório não tem busca por path direto, mas podemos verificar o hash
-                    val hash = hashCalculator.calculateMd5(file) ?: ""
+                    val hash = hashCalculator.calculateSha256(file) ?: ""
                     if (hash.isNotEmpty() && fotoRepository.buscarPorHash(hash) != null) {
                         jaExistentes++
                         return@forEach
@@ -136,7 +136,7 @@ class ReconciliarFotosUseCase @Inject constructor(
             fotoTimestamp = Instant.ofEpochMilli(file.lastModified()),
             fotoOrigem = ponto.fotoOrigem.takeIf { it != FotoOrigem.NENHUMA } ?: FotoOrigem.CAMERA,
             fotoTamanhoBytes = file.length(),
-            fotoHashMd5 = hash,
+            fotoHashSha256 = hash,
             observacao = ponto.observacao
         )
 

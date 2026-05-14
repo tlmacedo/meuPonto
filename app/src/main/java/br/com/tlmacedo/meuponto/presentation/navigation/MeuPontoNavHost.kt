@@ -560,7 +560,13 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     composable(MeuPontoDestinations.PRIVACIDADE) {
         br.com.tlmacedo.meuponto.presentation.screen.settings.design.PrivacidadeScreen(
-            onNavigateBack = { navController.popBackStack() })
+            onNavigateBack = { navController.popBackStack() },
+            onContaExcluida = {
+                navController.navigate(AuthDestinations.ROUTE) {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        )
     }
 
     composable(MeuPontoDestinations.BACKUP) {
