@@ -37,6 +37,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.TrocarEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularResumoDiaUseCase
@@ -117,7 +118,8 @@ class HomeViewModel @Inject constructor(
     private val syncPontoStatusWithWearUseCase: br.com.tlmacedo.meuponto.domain.usecase.wear.SyncPontoStatusWithWearUseCase,
     val verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase,
     val ausenciaRepository: AusenciaRepository,
-    private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase
+    private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
+    private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -1666,9 +1668,30 @@ class HomeViewModel @Inject constructor(
                 // Sincronizar com Wear OS sempre que os pontos do dia mudarem
                 if (data == LocalDate.now()) {
                     syncPontoStatusWithWearUseCase()
+                    verificarInconsistenciaHoje(empregoId, resumoCompleto)
                 }
             }
         }
+    }
+
+    private suspend fun verificarInconsistenciaHoje(
+        empregoId: Long,
+        resumoCompleto: br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+    ) {
+        val configuracao = _uiState.value.configuracaoEmprego
+        val pontosAnteriores = if (resumoCompleto.pontos.isNotEmpty()) {
+            pontoRepository.buscarPorEmpregoEData(empregoId, LocalDate.now().minusDays(1))
+        } else emptyList()
+        val pendencia = validarIntegridadeDiaUseCase(
+            resumo = resumoCompleto,
+            configuracaoEmprego = configuracao,
+            pontosAnteriores = pontosAnteriores
+        )
+        _uiState.update { it.copy(inconsistenciaHoje = pendencia) }
+    }
+
+    fun dismissarPopupInconsistencia() {
+        _uiState.update { it.copy(inconsistenciaPopupDismissed = true) }
     }
 
 

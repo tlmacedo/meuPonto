@@ -45,8 +45,14 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.Error
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -87,7 +93,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
+import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
+import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
@@ -142,6 +150,7 @@ fun HomeScreen(
     onNavigateToHistoricoCiclos: () -> Unit = {},
     onNavigateToFotoVisualizacao: (Long) -> Unit = {},
     onNavigateToEditorImagemAusencia: (Long) -> Unit = {},
+    onNavigateToPendencias: () -> Unit = {},
     onBack: (() -> Unit)? = null
 ) {
     var fabMenuExpandido by rememberSaveable { mutableStateOf(false) }
@@ -261,6 +270,17 @@ fun HomeScreen(
             scannerLauncher = scannerLauncher,
             docScanner = docScanner
         )
+
+        if (uiState.deveExibirPopupInconsistencia) {
+            InconsistenciaBottomSheet(
+                pendencia = uiState.inconsistenciaHoje!!,
+                onDismiss = { viewModel.dismissarPopupInconsistencia() },
+                onVerPendencias = {
+                    viewModel.dismissarPopupInconsistencia()
+                    onNavigateToPendencias()
+                }
+            )
+        }
 
         ThemedBackground(
             modifier = Modifier.fillMaxSize()
@@ -384,6 +404,96 @@ fun HomeScreen(
     }
 }
 
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InconsistenciaBottomSheet(
+    pendencia: PendenciaDia,
+    onDismiss: () -> Unit,
+    onVerPendencias: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val titulo = when (pendencia.status) {
+        StatusDiaPonto.BLOQUEADO -> "Ponto bloqueado hoje"
+        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> "Atenção no ponto de hoje"
+        else -> "Informações do ponto"
+    }
+    val icone = when (pendencia.status) {
+        StatusDiaPonto.BLOQUEADO -> Icons.Outlined.Error
+        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> Icons.Outlined.Warning
+        else -> Icons.Outlined.Info
+    }
+    val iconeTint = when (pendencia.status) {
+        StatusDiaPonto.BLOQUEADO -> MaterialTheme.colorScheme.error
+        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.primary
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(imageVector = icone, contentDescription = null, tint = iconeTint)
+                Text(
+                    text = titulo,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Text(
+                text = "${pendencia.inconsistencias.size} inconsistência(s) detectada(s) hoje",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            val ordenadas = pendencia.inconsistencias.sortedBy { it.inconsistencia.severidade.ordinal }
+            ordenadas.forEach { detectada ->
+                val tipo = when {
+                    detectada.isBloqueante -> TipoAlertaInline.BLOQUEANTE
+                    detectada.isPendente -> TipoAlertaInline.PENDENTE
+                    else -> TipoAlertaInline.INFO
+                }
+                AlertaInlineCard(
+                    tipo = tipo,
+                    titulo = detectada.inconsistencia.descricao,
+                    mensagem = detectada.detalhes ?: ""
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Fechar")
+                }
+                Button(
+                    onClick = onVerPendencias,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Ver Pendências")
+                }
+            }
+        }
+    }
+}
 
 /**
  * Componente interno para gerenciar todos os diálogos e modais da Home.

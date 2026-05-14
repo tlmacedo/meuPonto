@@ -22,6 +22,7 @@ import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ExportarRelatorioCsvUseCase
@@ -51,6 +52,7 @@ class HistoryViewModel @Inject constructor(
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
     private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase,
+    private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
@@ -384,8 +386,17 @@ class HistoryViewModel @Inject constructor(
                 )
             }
 
+            val pontosAnteriores = if (resumoCompleto.pontos.isNotEmpty()) {
+                pontosPorDia[dataAtual.minusDays(1)] ?: emptyList()
+            } else emptyList()
+            val pendenciaDia = validarIntegridadeDiaUseCase(
+                resumo = resumoCompleto,
+                configuracaoEmprego = configuracaoEmprego,
+                pontosAnteriores = pontosAnteriores
+            )
             val infoDia = InfoDiaHistorico(
-                resumoCompleto = resumoCompleto
+                resumoCompleto = resumoCompleto,
+                pendenciaDia = pendenciaDia
             )
             diasHistorico.add(infoDia)
 

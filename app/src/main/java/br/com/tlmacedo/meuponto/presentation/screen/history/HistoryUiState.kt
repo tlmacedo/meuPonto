@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
+import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -153,7 +154,8 @@ data class PeriodoHistorico(
  * Informações extras de um dia para exibição no histórico.
  */
 data class InfoDiaHistorico(
-    val resumoCompleto: ResumoDiaCompleto
+    val resumoCompleto: ResumoDiaCompleto,
+    val pendenciaDia: PendenciaDia? = null
 ) {
     /** Constructor secundário para compatibilidade e criação simplificada */
     constructor(
@@ -307,10 +309,11 @@ data class InfoDiaHistorico(
             temFeriado -> feriado?.nome ?: resumoCompleto.descricaoDiaEspecial ?: "Feriado"
             ausenciaPrincipal != null -> ausenciaPrincipal?.tipoDescricaoCompleta
             isFolgaSemanal -> "Folga semanal"
-            temProblemas -> {
-                val inconsistencia = resumoDia.listaInconsistencias.firstOrNull()
-                inconsistencia ?: if (resumoCompleto.isFalta) "Falta injustificada"
-                else "Jornada incompleta"
+            temProblemas || pendenciaDia != null -> {
+                pendenciaDia?.inconsistencias?.firstOrNull()?.inconsistencia?.descricao
+                    ?: resumoDia.listaInconsistencias.firstOrNull()
+                    ?: if (resumoCompleto.isFalta) "Falta injustificada"
+                    else "Jornada incompleta"
             }
 
             else -> null

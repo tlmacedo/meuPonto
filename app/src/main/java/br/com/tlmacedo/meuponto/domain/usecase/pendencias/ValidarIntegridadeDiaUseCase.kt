@@ -2,12 +2,15 @@
 package br.com.tlmacedo.meuponto.domain.usecase.pendencias
 
 import br.com.tlmacedo.meuponto.core.util.LocationUtils
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
+import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
@@ -23,8 +26,31 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
     private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
     private val pontoRepository: PontoRepository
 ) {
+    /** Valida buscando todos os dados do banco (uso padrão pelo PendenciasViewModel). */
     suspend operator fun invoke(empregoId: Long, data: LocalDate): PendenciaDia? {
         val resumo = obterResumoDia(empregoId, data)
+        val config = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
+        val pontosAnteriores = if (resumo.pontos.isNotEmpty()) {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data.minusDays(1))
+        } else emptyList()
+        return validar(resumo, config, pontosAnteriores)
+    }
+
+    /**
+     * Valida usando dados já carregados — evita re-busca ao banco.
+     * Uso pelo HistoryViewModel e HomeViewModel, que pré-carregam tudo em batch.
+     */
+    suspend operator fun invoke(
+        resumo: ResumoDiaCompleto,
+        configuracaoEmprego: ConfiguracaoEmprego?,
+        pontosAnteriores: List<Ponto>
+    ): PendenciaDia? = validar(resumo, configuracaoEmprego, pontosAnteriores)
+
+    private fun validar(
+        resumo: ResumoDiaCompleto,
+        config: ConfiguracaoEmprego?,
+        pontosAnteriores: List<Ponto>
+    ): PendenciaDia? {
         if (resumo.isFuturo) return null
 
         /**
@@ -123,8 +149,6 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
             // Descanso entre jornadas menor que 11h
             val primeiroPontoDia = pontos.firstOrNull()
             if (primeiroPontoDia != null) {
-                val pontosAnteriores =
-                    pontoRepository.buscarPorEmpregoEData(empregoId, data.minusDays(1))
                 val ultimoPontoAnterior = pontosAnteriores.sortedBy { it.dataHora }.lastOrNull()
                 if (ultimoPontoAnterior != null) {
                     val descansoMinutos =
@@ -162,7 +186,6 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
         }
 
         // 4. Segurança e Localização (Configurações do Emprego)
-        val config = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
         if (config != null) {
             if (config.fotoObrigatoria) {
                 pontos.filter { !it.temFotoComprovante }.forEach { ponto ->
@@ -208,7 +231,7 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
         if (inconsistencias.isEmpty()) return null
 
         return PendenciaDia(
-            data = data,
+            data = resumo.data,
             inconsistencias = inconsistencias.distinctBy { it.inconsistencia },
             quantidadePontos = pontos.size,
             temJustificativa = pontos.any { !it.justificativaInconsistencia.isNullOrBlank() },
