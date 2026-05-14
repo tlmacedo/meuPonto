@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/editponto/EditPontoAction.kt
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import android.net.Uri
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import java.time.LocalDate
 import java.time.LocalTime
@@ -76,4 +77,14 @@ sealed class EditPontoAction {
 
     /** Limpa a mensagem de erro atual */
     object LimparErro : EditPontoAction()
+
+    // ========================================================================
+    // OCR
+    // ========================================================================
+
+    /** Dispara extração OCR do comprovante. Uri null usa o path já salvo. */
+    data class ProcessarOcr(val uri: Uri?) : EditPontoAction()
+
+    /** Limpa campos destacados pelo OCR (após usuário confirmar) */
+    object LimparDestaquesOcr : EditPontoAction()
 }

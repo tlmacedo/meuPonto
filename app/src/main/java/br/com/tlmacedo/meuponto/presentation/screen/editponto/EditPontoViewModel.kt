@@ -1,61 +1,42 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/editponto/EditPontoViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.data.service.OcrService
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.MarcadorRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import kotlin.math.abs
 
-/**
- * ViewModel da tela de edição de ponto.
- *
- * ## Sobre tipoPonto:
- * Este ViewModel não gerencia tipoPonto. O tipo do ponto é calculado
- * dinamicamente pelo domínio com base na posição do registro no dia:
- * posição ímpar = entrada, posição par = saída. Portanto:
- * - Não existe campo tipoPonto em [EditPontoUiState]
- * - Não existe ação AlterarTipoPonto em [EditPontoAction]
- * - O Ponto.copy() não inclui tipoPonto pois o campo não existe no modelo
- *
- * ## Correções aplicadas (12.0.0):
- * - Removido tipoPonto de todas as referências (linha 168: Unresolved reference)
- * - Corrigido Ponto.copy() (linhas 297-299: No parameter with name 'data',
- *   'hora', 'tipoPonto'). O modelo Ponto usa os campos confirmados no código
- *   fonte: data, hora, empregoId, observacao, nsr, fotoComprovantePath
- * - when(action) exaustivo para todas as subclasses de EditPontoAction
- *
- * @param savedStateHandle Handle para leitura do argumento de navegação pontoId
- * @param pontoRepository Repositório de pontos
- * @param empregoRepository Repositório de empregos
- * @param marcadorRepository Repositório de marcadores
- * @param imageStorage Armazenamento físico de fotos
- *
- * @author Thiago
- * @since 1.0.0
- * @updated 12.0.0 - Removido tipoPonto; corrigido Ponto.copy(); when exaustivo
- */
 @HiltViewModel
 class EditPontoViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val pontoRepository: PontoRepository,
     private val empregoRepository: EmpregoRepository,
     private val marcadorRepository: MarcadorRepository,
-    private val imageStorage: ComprovanteImageStorage
+    private val imageStorage: ComprovanteImageStorage,
+    private val ocrService: OcrService,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val pontoId: Long = checkNotNull(savedStateHandle["pontoId"])
@@ -67,14 +48,6 @@ class EditPontoViewModel @Inject constructor(
         carregarDados()
     }
 
-    // ========================================================================
-    // PONTO ÚNICO DE ENTRADA DE AÇÕES
-    // ========================================================================
-
-    /**
-     * Despacha ações da UI para os handlers correspondentes.
-     * O when é exaustivo — cobre todas as subclasses de [EditPontoAction].
-     */
     fun onAction(action: EditPontoAction) {
         when (action) {
             is EditPontoAction.AlterarData -> alterarData(action.data)
@@ -87,38 +60,25 @@ class EditPontoViewModel @Inject constructor(
             EditPontoAction.FecharDatePicker -> _uiState.update { it.copy(mostrarDatePicker = false) }
             EditPontoAction.AbrirTimePicker -> _uiState.update { it.copy(mostrarTimePicker = true) }
             EditPontoAction.FecharTimePicker -> _uiState.update { it.copy(mostrarTimePicker = false) }
-            EditPontoAction.AbrirVisualizadorFoto -> { /* implementar na Fase 3 */
-            }
-
+            EditPontoAction.AbrirVisualizadorFoto -> { /* implementar visualizador */ }
             EditPontoAction.RemoverFoto -> removerFoto()
             EditPontoAction.Salvar -> salvar()
             EditPontoAction.Excluir -> excluir()
             EditPontoAction.LimparErro -> limparErro()
+            is EditPontoAction.ProcessarOcr -> processarOcr(action.uri)
+            EditPontoAction.LimparDestaquesOcr -> _uiState.update {
+                it.copy(ocrCamposDestacados = emptySet(), ocrDivergenciaMinutos = null)
+            }
         }
     }
 
-    // ========================================================================
-    // CARREGAMENTO INICIAL
-    // ========================================================================
-
-    /**
-     * Carrega o ponto e dados de suporte em background.
-     *
-     * tipoPonto NÃO é carregado pois é calculado dinamicamente
-     * pelo domínio com base na posição do ponto no dia.
-     */
     private fun carregarDados() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
                 val ponto = pontoRepository.buscarPorId(pontoId)
                 if (ponto == null) {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            erro = "Ponto não encontrado"
-                        )
-                    }
+                    _uiState.update { it.copy(isLoading = false, erro = "Ponto não encontrado") }
                     return@launch
                 }
 
@@ -137,7 +97,6 @@ class EditPontoViewModel @Inject constructor(
                         empregoSelecionado = empregoAtual,
                         empregoApelido = empregoAtual?.apelido,
                         empregoLogo = empregoAtual?.logo,
-                        // ✅ Decompõe dataHora em data e hora para edição separada
                         data = ponto.dataHora.toLocalDate(),
                         hora = ponto.dataHora.toLocalTime().withSecond(0).withNano(0),
                         observacao = ponto.observacao ?: "",
@@ -148,36 +107,17 @@ class EditPontoViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar ponto")
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        erro = "Erro ao carregar: ${e.message}"
-                    )
-                }
+                _uiState.update { it.copy(isLoading = false, erro = "Erro ao carregar: ${e.message}") }
             }
         }
     }
 
-    // ========================================================================
-    // ALTERAÇÕES DE CAMPOS
-    // ========================================================================
-
     private fun alterarData(data: LocalDate) {
-        _uiState.update {
-            it.copy(
-                data = data,
-                mostrarDatePicker = false
-            )
-        }
+        _uiState.update { it.copy(data = data, mostrarDatePicker = false) }
     }
 
     private fun alterarHora(hora: LocalTime) {
-        _uiState.update {
-            it.copy(
-                hora = hora,
-                mostrarTimePicker = false
-            )
-        }
+        _uiState.update { it.copy(hora = hora, mostrarTimePicker = false) }
     }
 
     private fun alterarEmprego(emprego: Emprego) {
@@ -207,44 +147,16 @@ class EditPontoViewModel @Inject constructor(
     }
 
     private fun alterarFoto(relativePath: String?) {
-        _uiState.update {
-            it.copy(
-                fotoRelativePath = relativePath,
-                fotoRemovida = false
-            )
-        }
+        _uiState.update { it.copy(fotoRelativePath = relativePath, fotoRemovida = false) }
     }
 
-    // ========================================================================
-    // FOTO
-    // ========================================================================
-
-    /**
-     * Marca a foto para remoção e deleta o arquivo físico em background.
-     *
-     * O estado é atualizado imediatamente para feedback visual instantâneo.
-     * A deleção física ocorre em background via viewModelScope.launch —
-     * isso corrige o erro original "Suspend function 'delete' should be
-     * called only from a coroutine" (linha 291 da versão anterior).
-     */
     private fun removerFoto() {
         val relativePath = _uiState.value.fotoRelativePath ?: return
-
-        // Feedback imediato na UI
-        _uiState.update {
-            it.copy(
-                fotoRelativePath = null,
-                fotoRemovida = true
-            )
-        }
-
-        // Deleção física em background
+        _uiState.update { it.copy(fotoRelativePath = null, fotoRemovida = true) }
         viewModelScope.launch {
             try {
                 val deleted = imageStorage.delete(relativePath)
-                if (!deleted) {
-                    Timber.w("Arquivo físico não removido")
-                }
+                if (!deleted) Timber.w("Arquivo físico não removido")
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao remover foto")
             }
@@ -252,22 +164,76 @@ class EditPontoViewModel @Inject constructor(
     }
 
     // ========================================================================
-    // SALVAR
+    // OCR
     // ========================================================================
 
-    /**
-     * Valida e persiste as alterações do ponto.
-     *
-     * ## Sobre o Ponto.copy():
-     * O modelo Ponto contém apenas os campos que são persistidos no banco.
-     * tipoPonto NÃO é um desses campos — é calculado dinamicamente.
-     * Os campos editáveis são: empregoId, data, hora, observacao, nsr,
-     * fotoComprovantePath.
-     *
-     * Isso resolve os erros de compilação nas linhas 297-299:
-     * "No parameter with name 'data' found" — o copy usa os nomes
-     * corretos dos campos conforme o modelo Ponto do domínio.
-     */
+    private fun processarOcr(uri: Uri?) {
+        val empregoId = _uiState.value.empregoSelecionado?.id ?: return
+        val fotoPath = _uiState.value.fotoRelativePath
+
+        // Resolve URI: usa uri passada ou constrói a partir do path salvo
+        val targetUri: Uri = uri ?: fotoPath?.let { path ->
+            Uri.fromFile(File(context.filesDir, path))
+        } ?: return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(ocrProcessando = true, ocrDivergenciaMinutos = null) }
+            try {
+                val resultados = ocrService.extrairDadosMultiplosComprovantes(
+                    uri = targetUri,
+                    horariosHabituais = emptyList(),
+                    empregoId = empregoId
+                )
+                val resultado = resultados.firstOrNull()
+                if (resultado != null) {
+                    val camposDestacados = mutableSetOf<String>()
+                    var novaHora = _uiState.value.hora
+                    var novoNsr = _uiState.value.nsr
+
+                    if (resultado.hora != null) {
+                        novaHora = resultado.hora
+                        camposDestacados.add("hora")
+                    }
+                    if (!resultado.nsr.isNullOrBlank()) {
+                        novoNsr = resultado.nsr
+                        camposDestacados.add("nsr")
+                    }
+
+                    // Calcula divergência entre hora OCR e hora atual do ponto
+                    val divergencia = resultado.hora?.let { horaOcr ->
+                        abs(ChronoUnit.MINUTES.between(_uiState.value.hora, horaOcr)).toInt()
+                    }
+
+                    _uiState.update {
+                        it.copy(
+                            hora = novaHora,
+                            nsr = novoNsr,
+                            ocrProcessando = false,
+                            ocrCamposDestacados = camposDestacados,
+                            ocrDivergenciaMinutos = if ((divergencia ?: 0) > 5) divergencia else null
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            ocrProcessando = false,
+                            erro = "Não foi possível extrair dados do comprovante"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Erro no processamento OCR")
+                _uiState.update {
+                    it.copy(ocrProcessando = false, erro = "Erro ao processar comprovante")
+                }
+            }
+        }
+    }
+
+    // ========================================================================
+    // SALVAR / EXCLUIR
+    // ========================================================================
+
     private fun salvar() {
         val state = _uiState.value
         val pontoOriginal = state.ponto ?: return
@@ -280,77 +246,38 @@ class EditPontoViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
-                // ✅ Correto: dataHora é LocalDateTime.of(data, hora)
-                // ❌ Errado (linhas 262-263): copy(data = ..., hora = ...)
-                //    pois Ponto não tem campos separados 'data' e 'hora'
                 val pontoAtualizado = pontoOriginal.copy(
                     empregoId = state.empregoSelecionado.id,
                     dataHora = LocalDateTime.of(state.data, state.hora),
                     observacao = state.observacao.trim().ifBlank { null },
                     nsr = state.nsr.trim().ifBlank { null },
-                    fotoComprovantePath = if (state.fotoRemovida) null
-                    else state.fotoRelativePath
+                    fotoComprovantePath = if (state.fotoRemovida) null else state.fotoRelativePath
                 )
 
                 pontoRepository.atualizar(pontoAtualizado)
 
                 Timber.i("Ponto $pontoId atualizado com sucesso")
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isSalvo = true
-                    )
-                }
+                _uiState.update { it.copy(isLoading = false, isSalvo = true) }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar ponto")
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        erro = "Erro ao salvar: ${e.message}"
-                    )
-                }
+                _uiState.update { it.copy(isLoading = false, erro = "Erro ao salvar: ${e.message}") }
             }
         }
     }
 
-    // ========================================================================
-    // EXCLUIR
-    // ========================================================================
-
-    /**
-     * Exclui o ponto permanentemente.
-     *
-     * [PontoRepository.excluir] recebe um objeto [Ponto] completo
-     * conforme confirmado no RepositoryModule e PontoRepositoryImpl.
-     */
     private fun excluir() {
         val pontoOriginal = _uiState.value.ponto ?: return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
-                // Remove foto física antes de excluir o registro
-                _uiState.value.fotoRelativePath?.let { path ->
-                    imageStorage.delete(path)
-                }
-
+                _uiState.value.fotoRelativePath?.let { path -> imageStorage.delete(path) }
                 pontoRepository.excluir(pontoOriginal)
-
                 Timber.i("Ponto $pontoId excluído com sucesso")
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isSalvo = true
-                    )
-                }
+                _uiState.update { it.copy(isLoading = false, isSalvo = true) }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao excluir ponto")
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        erro = "Erro ao excluir: ${e.message}"
-                    )
-                }
+                _uiState.update { it.copy(isLoading = false, erro = "Erro ao excluir: ${e.message}") }
             }
         }
     }

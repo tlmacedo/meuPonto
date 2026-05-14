@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/entity/FotoComprovanteEntity.kt
 package br.com.tlmacedo.meuponto.data.local.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -225,11 +226,11 @@ data class FotoComprovanteEntity(
     val fotoTamanhoBytes: Long,
 
     /**
-     * Hash MD5 do arquivo para verificação de integridade.
-     * Formato: String hexadecimal de 32 caracteres.
-     * Ex: "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6"
+     * Hash SHA-256 do arquivo para verificação de integridade e auditoria antifraude.
+     * Formato: String hexadecimal de 64 caracteres.
      */
-    val fotoHashMd5: String,
+    @ColumnInfo(name = "fotoHashSha256")
+    val fotoHashSha256: String,
 
     /**
      * Observação do registro de ponto vinculado.
@@ -303,7 +304,7 @@ fun FotoComprovanteEntity.toDomain(): FotoComprovante = FotoComprovante(
     fotoTimestamp = fotoTimestamp,
     fotoOrigem = fotoOrigem,
     fotoTamanhoBytes = fotoTamanhoBytes,
-    fotoHashMd5 = fotoHashMd5,
+    fotoHashSha256 = fotoHashSha256,
     observacao = observacao,
     sincronizadoNuvem = sincronizadoNuvem,
     sincronizadoEm = sincronizadoEm,
@@ -338,7 +339,7 @@ fun FotoComprovante.toEntity(): FotoComprovanteEntity = FotoComprovanteEntity(
     fotoTimestamp = fotoTimestamp,
     fotoOrigem = fotoOrigem,
     fotoTamanhoBytes = fotoTamanhoBytes,
-    fotoHashMd5 = fotoHashMd5,
+    fotoHashSha256 = fotoHashSha256,
     observacao = observacao,
     sincronizadoNuvem = sincronizadoNuvem,
     sincronizadoEm = sincronizadoEm,

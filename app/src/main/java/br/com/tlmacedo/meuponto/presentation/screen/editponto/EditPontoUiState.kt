@@ -59,7 +59,10 @@ data class EditPontoUiState(
     val mostrarDatePicker: Boolean = false,
     val mostrarTimePicker: Boolean = false,
     val isSalvo: Boolean = false,
-    val erro: String? = null
+    val erro: String? = null,
+    val ocrProcessando: Boolean = false,
+    val ocrCamposDestacados: Set<String> = emptySet(),
+    val ocrDivergenciaMinutos: Int? = null
 ) {
     /**
      * true se o ponto possui foto de comprovante ativa (não marcada para remoção).

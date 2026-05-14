@@ -264,7 +264,7 @@ class ImageProcessor @Inject constructor(
             }
 
             // Etapa 6: Calcular hash MD5 do arquivo final
-            val hash = hashCalculator.calculateMd5(outputFile)
+            val hash = hashCalculator.calculateSha256(outputFile)
                 ?: return ImageProcessingResult.Error("Falha ao calcular hash MD5")
 
             return ImageProcessingResult.Success(
@@ -373,7 +373,7 @@ class ImageProcessor @Inject constructor(
      * @return [IntegrityCheckResult] com resultado e hashes para comparação
      */
     fun verifyIntegrity(file: File, expectedHash: String): IntegrityCheckResult {
-        val actualHash = hashCalculator.calculateMd5(file)
+        val actualHash = hashCalculator.calculateSha256(file)
         return IntegrityCheckResult(
             isValid = actualHash?.equals(expectedHash, ignoreCase = true) == true,
             expectedHash = expectedHash,
