@@ -464,13 +464,14 @@ private fun getStatusColor(status: StatusDiaResumo): Color {
         StatusDiaResumo.NEGATIVO -> Warning
         StatusDiaResumo.FALTA -> Error
 
+        StatusDiaResumo.BLOQUEADO -> Error
+        StatusDiaResumo.PENDENTE_JUSTIFICATIVA -> Warning
+
         StatusDiaResumo.COMPLETO,
         StatusDiaResumo.INCOMPLETO,
         StatusDiaResumo.EM_ANDAMENTO,
         StatusDiaResumo.FUTURO,
         StatusDiaResumo.COM_INFORMACOES,
-        StatusDiaResumo.PENDENTE_JUSTIFICATIVA,
-        StatusDiaResumo.BLOQUEADO,
         StatusDiaResumo.DESCANSO_TRABALHADO -> SidiaMediumGray
     }
 }

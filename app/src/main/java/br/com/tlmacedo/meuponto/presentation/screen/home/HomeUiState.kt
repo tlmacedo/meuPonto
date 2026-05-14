@@ -20,8 +20,10 @@ import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
+import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
@@ -266,8 +268,17 @@ data class HomeUiState(
     // PREVISÃO DE PRÓXIMOS PONTOS
     val previsaoPontos: PrevisaoPontos? = null,
     // STATUS DE SINCRONIZAÇÃO COM NUVEM
-    val sincronizacaoStatus: SincronizacaoStatus = SincronizacaoStatus.Desconhecido
+    val sincronizacaoStatus: SincronizacaoStatus = SincronizacaoStatus.Desconhecido,
+    // INCONSISTÊNCIAS DO DIA ATUAL (apenas BLOQUEADO ou PENDENTE_JUSTIFICATIVA)
+    val inconsistenciaHoje: PendenciaDia? = null,
+    // Controle de exibição do popup de inconsistência na sessão atual
+    val inconsistenciaPopupDismissed: Boolean = false
 ) {
+    val deveExibirPopupInconsistencia: Boolean
+        get() = inconsistenciaHoje != null &&
+                !inconsistenciaPopupDismissed &&
+                (inconsistenciaHoje.status == StatusDiaPonto.BLOQUEADO ||
+                        inconsistenciaHoje.status == StatusDiaPonto.PENDENTE_JUSTIFICATIVA)
     companion object {
         private val localeBR = Locale.forLanguageTag("pt-BR")
         internal val formatterDiaSemana = DateTimeFormatter.ofPattern("EEEE", localeBR)

@@ -63,6 +63,9 @@ import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Error
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Warning as WarningIcon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -108,16 +111,20 @@ import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
+import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
+import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
+import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
 import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.Cyan
@@ -1840,6 +1847,8 @@ private fun DiaCard(
                         }
                     }
                     Spacer(modifier = Modifier.width(4.dp))
+                    InconsistenciaBadge(pendenciaDia = infoDia.pendenciaDia)
+                    Spacer(modifier = Modifier.width(2.dp))
                     Icon(
                         if (isExpandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                         contentDescription = if (isExpandido) "Recolher" else "Expandir",
@@ -1855,8 +1864,12 @@ private fun DiaCard(
                 exit = shrinkVertically()
             ) {
                 Column(modifier = Modifier.padding(top = 12.dp)) {
-                    if (resumo.listaInconsistencias.isNotEmpty()) {
-                        InconsistenciasSection(resumo.listaInconsistencias)
+                    val pendencia = infoDia.pendenciaDia
+                    if (pendencia != null) {
+                        InconsistenciasSection(pendencia)
+                        Spacer(Modifier.height(8.dp))
+                    } else if (resumo.listaInconsistencias.isNotEmpty()) {
+                        InconsistenciasSectionLegacy(resumo.listaInconsistencias)
                         Spacer(Modifier.height(8.dp))
                     }
                     infoDia.feriado?.let { FeriadoInfoSection(it); Spacer(Modifier.height(8.dp)) }
@@ -1907,7 +1920,43 @@ private fun DiaCard(
 }
 
 @Composable
-private fun InconsistenciasSection(inconsistencias: List<String>) {
+private fun InconsistenciaBadge(pendenciaDia: PendenciaDia?) {
+    if (pendenciaDia == null) return
+    val (icon, tint) = when (pendenciaDia.status) {
+        StatusDiaPonto.BLOQUEADO -> Icons.Outlined.Error to Error
+        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> Icons.Outlined.WarningIcon to Warning
+        StatusDiaPonto.INFO -> Icons.Outlined.Info to Info
+        else -> return
+    }
+    Icon(
+        imageVector = icon,
+        contentDescription = "Inconsistência: ${pendenciaDia.status.name}",
+        tint = tint,
+        modifier = Modifier.size(14.dp)
+    )
+}
+
+@Composable
+private fun InconsistenciasSection(pendencia: PendenciaDia) {
+    val ordenadas = pendencia.inconsistencias.sortedBy { it.inconsistencia.severidade.ordinal }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ordenadas.forEach { detectada ->
+            val tipo = when {
+                detectada.isBloqueante -> TipoAlertaInline.BLOQUEANTE
+                detectada.isPendente -> TipoAlertaInline.PENDENTE
+                else -> TipoAlertaInline.INFO
+            }
+            AlertaInlineCard(
+                tipo = tipo,
+                titulo = detectada.inconsistencia.descricao,
+                mensagem = detectada.detalhes ?: ""
+            )
+        }
+    }
+}
+
+@Composable
+private fun InconsistenciasSectionLegacy(inconsistencias: List<String>) {
     Column(
         modifier = Modifier
             .fillMaxWidth()

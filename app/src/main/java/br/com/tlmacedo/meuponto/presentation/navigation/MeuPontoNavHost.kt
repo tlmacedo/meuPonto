@@ -89,6 +89,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToEditarJornada = { empregoId ->
                 navController.navigate(MeuPontoDestinations.versoesJornada(empregoId))
             },
+            onNavigateToPendencias = {
+                navController.navigate(MeuPontoDestinations.PENDENCIAS)
+            },
             onBack = if (navController.previousBackStackEntry != null) {
                 { navController.popBackStack() }
             } else null
