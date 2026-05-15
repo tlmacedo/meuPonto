@@ -1,0 +1,394 @@
+package br.com.tlmacedo.meuponto.domain.usecase.importacao
+
+import br.com.tlmacedo.meuponto.domain.model.importacao.EventoEspecialPF
+import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilBatida
+import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilDia
+import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilExtrato
+import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilMetadados
+import org.w3c.dom.Element
+import timber.log.Timber
+import java.io.InputStream
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.Month
+import java.util.zip.ZipInputStream
+import javax.inject.Inject
+import javax.xml.parsers.DocumentBuilderFactory
+
+/**
+ * Parseia o arquivo .xlsx exportado pelo app "Ponto Fácil" sem dependências extras.
+ * O XLSX é um ZIP de XMLs — usamos ZipInputStream + DOM padrão do Android.
+ */
+class ParsearExtratoXlsxUseCase @Inject constructor() {
+
+    companion object {
+        private val MESES_PT = mapOf(
+            "jan" to Month.JANUARY, "fev" to Month.FEBRUARY, "mar" to Month.MARCH,
+            "abr" to Month.APRIL, "mai" to Month.MAY, "jun" to Month.JUNE,
+            "jul" to Month.JULY, "ago" to Month.AUGUST, "set" to Month.SEPTEMBER,
+            "out" to Month.OCTOBER, "nov" to Month.NOVEMBER, "dez" to Month.DECEMBER,
+        )
+
+        // "qui., 01 jan. 2026"
+        private val REGEX_DATA_DIA = Regex("""^\w+\.\,?\s+(\d{1,2})\s+(\w+)\.\s+(\d{4})$""")
+
+        // "11/01/2026 - 10/02/2026"
+        private val REGEX_DATA_CICLO = Regex("""^\d{2}/\d{2}/\d{4}\s*-\s*\d{2}/\d{2}/\d{4}$""")
+
+        // "01/jan./2026 - 14/mai./2026"
+        private val REGEX_PERIODO_EXTRATO = Regex("""^(\d{2})/(\w+)\./(\d{4})\s*-\s*(\d{2})/(\w+)\./(\d{4})$""")
+
+        // "06:45\nNSR: 000120851\n3°5'34.52\"S   60°1'14.87\"W"
+        private val REGEX_BATIDA = Regex("""^(\d{2}:\d{2})\s*[✓✓]?\s*(?:\nNSR:\s*(\w+))?(?:\n(.+))?$""", RegexOption.DOT_MATCHES_ALL)
+
+        // DMS coordinates: 3°5'34.52"S   60°1'14.87"W
+        private val REGEX_COORDS = Regex("""(\d+)°(\d+)'([\d.]+)"([NS])\s+(\d+)°(\d+)'([\d.]+)"([EW])""")
+
+        // "Gerado por Ponto Fácil (v3.2.22) em 14/05/2026 22:31"
+        private val REGEX_CABECALHO = Regex("""^Gerado por Ponto Fácil \((v[\d.]+)\) em (.+)$""")
+
+        private const val MARKER_PONTO_FACIL = "Ponto fácil"
+        private const val MARKER_RESUMO = "Resumo:"
+    }
+
+    operator fun invoke(inputStream: InputStream): Result<PontoFacilExtrato> {
+        return try {
+            val bytesMap = mutableMapOf<String, ByteArray>()
+
+            ZipInputStream(inputStream.buffered()).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    if (entry.name in listOf("xl/sharedStrings.xml", "xl/worksheets/sheet1.xml")) {
+                        bytesMap[entry.name] = zip.readBytes()
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+            }
+
+            val sharedStringsBytes = bytesMap["xl/sharedStrings.xml"]
+                ?: return Result.failure(Exception("Arquivo não reconhecido como extrato do Ponto Fácil."))
+            val sheetBytes = bytesMap["xl/worksheets/sheet1.xml"]
+                ?: return Result.failure(Exception("Arquivo não reconhecido como extrato do Ponto Fácil."))
+
+            val factory = DocumentBuilderFactory.newInstance()
+            val sharedStrings = parseSharedStrings(factory, sharedStringsBytes)
+            val extrato = parseSheet(factory, sheetBytes, sharedStrings)
+
+            Result.success(extrato)
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao parsear extrato Ponto Fácil")
+            Result.failure(e)
+        }
+    }
+
+    private fun parseSharedStrings(factory: DocumentBuilderFactory, bytes: ByteArray): List<String> {
+        val doc = factory.newDocumentBuilder().parse(bytes.inputStream())
+        doc.documentElement.normalize()
+        val strings = mutableListOf<String>()
+        val siNodes = doc.getElementsByTagName("si")
+        for (i in 0 until siNodes.length) {
+            val si = siNodes.item(i) as Element
+            val tNodes = si.getElementsByTagName("t")
+            val sb = StringBuilder()
+            for (j in 0 until tNodes.length) {
+                sb.append(tNodes.item(j).textContent)
+            }
+            strings.add(sb.toString())
+        }
+        return strings
+    }
+
+    private fun parseSheet(
+        factory: DocumentBuilderFactory,
+        bytes: ByteArray,
+        sharedStrings: List<String>,
+    ): PontoFacilExtrato {
+        val doc = factory.newDocumentBuilder().parse(bytes.inputStream())
+        doc.documentElement.normalize()
+
+        // Build row → column → value map
+        val rows = mutableMapOf<Int, MutableMap<String, String>>()
+        val rowNodes = doc.getElementsByTagName("row")
+        for (i in 0 until rowNodes.length) {
+            val rowElem = rowNodes.item(i) as Element
+            val rowNum = rowElem.getAttribute("r").toIntOrNull() ?: continue
+            val cellMap = mutableMapOf<String, String>()
+            val cells = rowElem.getElementsByTagName("c")
+            for (j in 0 until cells.length) {
+                val cell = cells.item(j) as Element
+                val ref = cell.getAttribute("r")
+                val col = ref.replace(Regex("\\d"), "")
+                val type = cell.getAttribute("t")
+                val vNodes = cell.getElementsByTagName("v")
+                if (vNodes.length > 0) {
+                    val raw = vNodes.item(0).textContent
+                    cellMap[col] = if (type == "s") sharedStrings.getOrElse(raw.toInt()) { "" } else raw
+                }
+            }
+            if (cellMap.isNotEmpty()) rows[rowNum] = cellMap
+        }
+
+        // Validate file is from Ponto Fácil
+        val row1B = rows[1]?.get("B") ?: ""
+        val row4B = rows[4]?.get("B") ?: ""
+        val isPontoFacil = REGEX_CABECALHO.containsMatchIn(row1B) || row4B == MARKER_PONTO_FACIL
+        if (!isPontoFacil) {
+            throw Exception("Arquivo não reconhecido como extrato do Ponto Fácil. Exporte novamente pelo app.")
+        }
+
+        // Parse metadata
+        val metaMatch = REGEX_CABECALHO.find(row1B)
+        val appVersao = metaMatch?.groupValues?.get(1) ?: "desconhecida"
+        val geradoEm = metaMatch?.groupValues?.get(2) ?: ""
+
+        // Parse period from row 3 (e.g. "01/jan./2026 - 14/mai./2026")
+        val row3B = rows[3]?.get("B") ?: ""
+        val (periodoInicio, periodoFim) = parsePeriodoExtrato(row3B)
+
+        // Parse day entries
+        val dias = mutableListOf<PontoFacilDia>()
+        var diaAtual: LocalDate? = null
+        var batidasDia = mutableListOf<PontoFacilBatida>()
+        var eventoEspecial: EventoEspecialPF? = null
+        var eventosAdicionais = mutableListOf<EventoEspecialPF>()
+        var isEntradaProxima = true
+
+        fun salvarDiaAtual() {
+            diaAtual?.let { data ->
+                dias.add(PontoFacilDia(data, batidasDia.toList(), eventoEspecial, eventosAdicionais.toList()))
+                diaAtual = null
+                batidasDia = mutableListOf()
+                eventoEspecial = null
+                eventosAdicionais = mutableListOf()
+                isEntradaProxima = true
+            }
+        }
+
+        fun registrarEvento(evento: EventoEspecialPF?) {
+            if (evento == null) return
+            if (eventoEspecial == null) {
+                eventoEspecial = evento
+            } else {
+                eventosAdicionais.add(evento)
+            }
+        }
+
+        val sortedRows = rows.keys.sorted()
+        for (rowNum in sortedRows) {
+            val row = rows[rowNum] ?: continue
+            val colB = row["B"]?.trim() ?: ""
+            val colC = row["C"]?.trim() ?: ""
+            val colD = row["D"]?.trim() ?: ""
+
+            // Date range header (cycle header) — skip
+            if (REGEX_DATA_CICLO.matches(colB)) continue
+
+            // Column header row — skip
+            if (colB == "Data" && colC == "Entrada") continue
+
+            // "Resumo" section (end of period) — skip
+            if (colB == "Resumo") continue
+
+            // Day date row
+            val dataMatch = REGEX_DATA_DIA.find(colB)
+            if (dataMatch != null) {
+                // Save previous day
+                salvarDiaAtual()
+                diaAtual = parseDia(dataMatch)
+
+                // Row may also have punch or event in column C
+                if (colC.isNotEmpty() && colC != MARKER_RESUMO) {
+                    processarColunaC(colC, colD, isEntradaProxima, diaAtual, batidasDia)
+                        ?.let { (batidas, evento, nextEntrada) ->
+                            batidasDia.addAll(batidas)
+                            registrarEvento(evento)
+                            isEntradaProxima = nextEntrada
+                        }
+                }
+                continue
+            }
+
+            // Resumo: row — closes the day
+            if (colC == MARKER_RESUMO) {
+                salvarDiaAtual()
+                continue
+            }
+
+            // Continuation row (no date in B) with punches
+            if (diaAtual != null && colC.isNotEmpty()) {
+                processarColunaC(colC, colD, isEntradaProxima, diaAtual!!, batidasDia)
+                    ?.let { (batidas, evento, nextEntrada) ->
+                        batidasDia.addAll(batidas)
+                        registrarEvento(evento)
+                        isEntradaProxima = nextEntrada
+                    }
+            }
+        }
+
+        // Save last day if not closed by Resumo:
+        salvarDiaAtual()
+
+        return PontoFacilExtrato(
+            metadados = PontoFacilMetadados(appVersao, geradoEm, periodoInicio, periodoFim),
+            dias = dias,
+        )
+    }
+
+    /**
+     * Processes column C (and D for exit) and returns parsed batidas + optional event + next isEntrada flag.
+     */
+    private fun processarColunaC(
+        colC: String,
+        colD: String,
+        isEntradaProxima: Boolean,
+        data: LocalDate,
+        batidasDia: MutableList<PontoFacilBatida>,
+    ): Triple<List<PontoFacilBatida>, EventoEspecialPF?, Boolean>? {
+        val novasBatidas = mutableListOf<PontoFacilBatida>()
+        var evento: EventoEspecialPF? = null
+        var proximaIsEntrada = isEntradaProxima
+
+        val batidaMatch = REGEX_BATIDA.find(colC)
+        if (batidaMatch != null) {
+            // It's a punch entry
+            val hora = parseHora(batidaMatch.groupValues[1]) ?: return null
+            val nsr = batidaMatch.groupValues[2].takeIf { it.isNotBlank() }
+            val coordsRaw = batidaMatch.groupValues[3].takeIf { it.isNotBlank() }
+            val (lat, lon) = parseCoordenadas(coordsRaw)
+
+            novasBatidas.add(PontoFacilBatida(hora, nsr, lat, lon, isEntrada = proximaIsEntrada))
+            proximaIsEntrada = !proximaIsEntrada
+
+            // Column D may have the exit punch
+            if (colD.isNotBlank()) {
+                val saidaMatch = REGEX_BATIDA.find(colD)
+                if (saidaMatch != null) {
+                    val horaSaida = parseHora(saidaMatch.groupValues[1])
+                    if (horaSaida != null) {
+                        val nsrSaida = saidaMatch.groupValues[2].takeIf { it.isNotBlank() }
+                        val coordsSaida = saidaMatch.groupValues[3].takeIf { it.isNotBlank() }
+                        val (latS, lonS) = parseCoordenadas(coordsSaida)
+                        novasBatidas.add(PontoFacilBatida(horaSaida, nsrSaida, latS, lonS, isEntrada = proximaIsEntrada))
+                        proximaIsEntrada = !proximaIsEntrada
+                    }
+                }
+            }
+        } else {
+            // It's a special event
+            evento = parseEventoEspecial(colC)
+        }
+
+        return Triple(novasBatidas, evento, proximaIsEntrada)
+    }
+
+    private fun parseDia(match: MatchResult): LocalDate? {
+        return try {
+            val dia = match.groupValues[1].toInt()
+            val mesStr = match.groupValues[2].lowercase().take(3)
+            val ano = match.groupValues[3].toInt()
+            val mes = MESES_PT[mesStr] ?: return null
+            LocalDate.of(ano, mes, dia)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun parseHora(text: String): LocalTime? {
+        return try {
+            val parts = text.trim().split(":")
+            LocalTime.of(parts[0].toInt(), parts[1].toInt())
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun parseCoordenadas(raw: String?): Pair<Double?, Double?> {
+        if (raw.isNullOrBlank()) return Pair(null, null)
+        val m = REGEX_COORDS.find(raw) ?: return Pair(null, null)
+        return try {
+            val lat = dmsToDecimal(
+                m.groupValues[1].toDouble(),
+                m.groupValues[2].toDouble(),
+                m.groupValues[3].toDouble(),
+                m.groupValues[4],
+            )
+            val lon = dmsToDecimal(
+                m.groupValues[5].toDouble(),
+                m.groupValues[6].toDouble(),
+                m.groupValues[7].toDouble(),
+                m.groupValues[8],
+            )
+            Pair(lat, lon)
+        } catch (e: Exception) {
+            Pair(null, null)
+        }
+    }
+
+    private fun dmsToDecimal(graus: Double, min: Double, seg: Double, dir: String): Double {
+        val decimal = graus + min / 60.0 + seg / 3600.0
+        return if (dir == "S" || dir == "W") -decimal else decimal
+    }
+
+    private fun parseEventoEspecial(texto: String): EventoEspecialPF {
+        val linhas = texto.split("\n")
+        val principal = linhas[0].trim()
+        val obs = linhas.getOrNull(1)?.trim()
+
+        return when {
+            principal.startsWith("Feriado / dia todo") && obs != null && obs.contains("Dia Ponte") ->
+                EventoEspecialPF.FeriadoDiaPonte(obs.removePrefix("Dia Ponte").trim().removeSurrounding("(", ")").trim().takeIf { it.isNotEmpty() })
+
+            principal.startsWith("Feriado / dia todo") && obs != null && obs.contains("Semana santa") ->
+                EventoEspecialPF.FeriadoSemana(obs)
+
+            principal.startsWith("Feriado / dia todo") ->
+                EventoEspecialPF.FeriadoOficial(obs?.takeIf { it.isNotBlank() })
+
+            principal.startsWith("Férias / considerar como hora trabalhada") ->
+                EventoEspecialPF.Ferias(contaComoTrabalhado = true)
+
+            principal.startsWith("Férias") ->
+                EventoEspecialPF.Ferias()
+
+            principal.startsWith("Falta sem abono") ->
+                EventoEspecialPF.FaltaSemAbono(obs)
+
+            principal.startsWith("Folga / sem compensar com o banco de horas") ->
+                EventoEspecialPF.DayOff(obs)
+
+            principal.startsWith("Folga / compensando com o banco de horas") ->
+                EventoEspecialPF.FolgaCompensacao(obs)
+
+            principal.startsWith("Folga") ->
+                EventoEspecialPF.FolgaCompensacao(obs)
+
+            principal.startsWith("Ajuste manual") ->
+                EventoEspecialPF.AjusteManual(texto)
+
+            principal.startsWith("Banco de horas zerado") ->
+                EventoEspecialPF.BancoZerado
+
+            else -> EventoEspecialPF.Desconhecido(texto)
+        }
+    }
+
+    private fun parsePeriodoExtrato(texto: String): Pair<LocalDate?, LocalDate?> {
+        val m = REGEX_PERIODO_EXTRATO.find(texto) ?: return Pair(null, null)
+        return try {
+            val inicio = LocalDate.of(
+                m.groupValues[3].toInt(),
+                MESES_PT[m.groupValues[2].lowercase().take(3)] ?: return Pair(null, null),
+                m.groupValues[1].toInt(),
+            )
+            val fim = LocalDate.of(
+                m.groupValues[6].toInt(),
+                MESES_PT[m.groupValues[5].lowercase().take(3)] ?: return Pair(null, null),
+                m.groupValues[4].toInt(),
+            )
+            Pair(inicio, fim)
+        } catch (e: Exception) {
+            Pair(null, null)
+        }
+    }
+}
