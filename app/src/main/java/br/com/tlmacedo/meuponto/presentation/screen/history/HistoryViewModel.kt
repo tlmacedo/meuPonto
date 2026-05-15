@@ -22,6 +22,7 @@ import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
@@ -58,6 +59,7 @@ class HistoryViewModel @Inject constructor(
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val gerarResumoPeriodoUseCase: GerarResumoPeriodoUseCase,
     private val exportarRelatorioCsvUseCase: ExportarRelatorioCsvUseCase,
+    private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -234,6 +236,12 @@ class HistoryViewModel @Inject constructor(
                     feriadoRepository.observarTodosAtivos(),
                     ajusteSaldoRepository.observarPorEmprego(empregoId)
                 ) { pontos, ausencias, feriados, ajustes ->
+                    // Resolver foto paths ausentes do banco via filesystem (idempotente)
+                    val pontosResolvidos = pontos.map { ponto ->
+                        if (ponto.temFotoComprovante) return@map ponto
+                        val path = resolverFotoPontoUseCase(ponto) ?: return@map ponto
+                        ponto.copy(fotoComprovantePath = path)
+                    }
                     processarDadosPeriodos(
                         empregoId = empregoId,
                         emprego = empregoSnapshot,
@@ -241,7 +249,7 @@ class HistoryViewModel @Inject constructor(
                         dataInicio = dataInicioCalendario,
                         dataFim = dataFimCalendario,
                         periodosSelecionados = periodos,
-                        pontos = pontos,
+                        pontos = pontosResolvidos,
                         ausencias = ausencias,
                         feriados = feriados,
                         ajustes = ajustes,
