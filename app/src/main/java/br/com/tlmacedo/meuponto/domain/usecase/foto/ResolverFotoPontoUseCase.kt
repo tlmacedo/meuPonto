@@ -30,7 +30,16 @@ class ResolverFotoPontoUseCase @Inject constructor(
      */
     suspend operator fun invoke(ponto: Ponto): String? {
         val dbPath = ponto.fotoComprovantePath
-        if (!dbPath.isNullOrBlank() && storage.exists(dbPath)) return dbPath
+        if (!dbPath.isNullOrBlank()) {
+            if (storage.exists(dbPath)) return dbPath
+            // Arquivo removido do disco — limpar path obsoleto do banco
+            try {
+                pontoRepository.atualizarFotoComprovante(ponto.id, null, FotoOrigem.NENHUMA)
+                Timber.d("Path obsoleto limpo para pontoId=${ponto.id}")
+            } catch (e: Exception) {
+                Timber.e(e, "Falha ao limpar path obsoleto para pontoId=${ponto.id}")
+            }
+        }
 
         val fsPath = storage.findImageForPonto(ponto.empregoId, ponto.id, ponto.data)
             ?: return null
