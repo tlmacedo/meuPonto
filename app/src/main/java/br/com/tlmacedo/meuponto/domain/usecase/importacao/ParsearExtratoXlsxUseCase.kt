@@ -199,7 +199,7 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
 
                 // Row may also have punch or event in column C
                 if (colC.isNotEmpty() && colC != MARKER_RESUMO) {
-                    processarColunaC(colC, colD, isEntradaProxima, diaAtual, batidasDia)
+                    processarColunaC(colC, colD, isEntradaProxima, diaAtual!!, batidasDia)
                         ?.let { (batidas, evento, nextEntrada) ->
                             batidasDia.addAll(batidas)
                             registrarEvento(evento)

@@ -1233,12 +1233,12 @@ private fun RhInfoPage(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Dia de fechamento do RH",
+                    text = "Dia de início de mês para o RH",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Quando seu RH fecha o período mensal?",
+                    text = "Quando seu RH inicia o período mensal?",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
