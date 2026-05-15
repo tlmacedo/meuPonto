@@ -497,4 +497,15 @@
     <string name="shortcut_historico_pontos_short">Histórico</string>
     <string name="shortcut_historico_pontos_long">Ver Histórico de Pontos</string>
 
+    <!-- ====================================================================
+         WIDGETS
+         ==================================================================== -->
+    <string name="widget_label_geral">Geral</string>
+    <string name="widget_label_registro_ponto">Registro de Ponto</string>
+    <string name="widget_label_saldo_dia">Saldo do Dia</string>
+    <string name="widget_label_banco_horas">Banco de Horas</string>
+    <string name="widget_label_trab_dia">Trab. no Dia</string>
+    <string name="widget_label_registros">Últimos Registros</string>
+    <string name="widget_label_detalhado">Detalhado</string>
+
 </resources>

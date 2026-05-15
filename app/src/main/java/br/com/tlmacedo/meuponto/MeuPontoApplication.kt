@@ -6,7 +6,11 @@ import android.app.Application
 import android.os.Bundle
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
+import br.com.tlmacedo.meuponto.presentation.widget.WidgetUpdateWorker
 import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
 import br.com.tlmacedo.meuponto.util.logging.CrashlyticsTree
 import br.com.tlmacedo.meuponto.worker.TrashCleanupWorker
@@ -20,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -200,9 +205,14 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
 
     private fun agendarWorkers() {
         applicationScope.launch {
-            // ✅ Correto: sem delay — WorkManager já está pronto via Configuration.Provider
-            // ❌ Errado (original): kotlinx.coroutines.delay(1000) antes do schedule
             TrashCleanupWorker.schedule(this@MeuPontoApplication)
         }
+        val widgetRequest = PeriodicWorkRequestBuilder<WidgetUpdateWorker>(30, TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "widget_update_periodic",
+            ExistingPeriodicWorkPolicy.KEEP,
+            widgetRequest
+        )
     }
 }
