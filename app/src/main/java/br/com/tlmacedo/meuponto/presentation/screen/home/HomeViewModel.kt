@@ -36,6 +36,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ListarEmpregosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.TrocarEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
@@ -119,7 +120,8 @@ class HomeViewModel @Inject constructor(
     val verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase,
     val ausenciaRepository: AusenciaRepository,
     private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
-    private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase
+    private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase,
+    private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -1663,6 +1665,13 @@ class HomeViewModel @Inject constructor(
                         previsaoPontos = previsao,
                         isLoading = false
                     )
+                }
+
+                // Reconciliar fotos ausentes do banco varreando o filesystem
+                viewModelScope.launch {
+                    resumoCompleto.pontos.filter { !it.temFotoComprovante }.forEach { ponto ->
+                        resolverFotoPontoUseCase(ponto)
+                    }
                 }
 
                 // Sincronizar com Wear OS sempre que os pontos do dia mudarem

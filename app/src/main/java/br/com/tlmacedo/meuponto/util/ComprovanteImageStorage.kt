@@ -197,6 +197,34 @@ class ComprovanteImageStorage @Inject constructor(
         }
     }
 
+    /**
+     * Varre o diretório do emprego/ano/mês procurando um arquivo que comece com
+     * "ponto_{pontoId}_" e termine em ".jpg". Aceita qualquer sufixo de timestamp,
+     * inclusive formatos com ou sem milissegundos e com prefixo "Data".
+     *
+     * @return Caminho relativo (ex: "emprego_1/2026/05/ponto_42_20260515_093000.jpg")
+     *         ou null se nenhum arquivo for encontrado.
+     */
+    suspend fun findImageForPonto(
+        empregoId: Long,
+        pontoId: Long,
+        data: LocalDate
+    ): String? = withContext(Dispatchers.IO) {
+        try {
+            val month = String.format("%02d", data.monthValue)
+            val dir = File(getRootDirectory(), "emprego_$empregoId/${data.year}/$month")
+            if (!dir.exists()) return@withContext null
+
+            val prefix = "ponto_${pontoId}_"
+            dir.listFiles()
+                ?.firstOrNull { it.isFile && it.name.startsWith(prefix) && it.name.endsWith(".jpg") }
+                ?.let { "emprego_$empregoId/${data.year}/$month/${it.name}" }
+        } catch (e: Exception) {
+            Timber.e(e, "Falha ao buscar imagem no disco para pontoId=$pontoId")
+            null
+        }
+    }
+
     suspend fun delete(relativePath: String): Boolean = withContext(Dispatchers.IO) {
         try {
             val file = getFileFromRelativePath(relativePath)
