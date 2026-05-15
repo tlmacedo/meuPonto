@@ -33,12 +33,26 @@ data class PreferenciasGlobais(
     val raioGeofencingMetros: Int = 100,
     val registroAutomaticoGeofencing: Boolean = false,
 
-    // Backup
+    // Backup — Google Drive
     val backupAutomaticoAtivo: Boolean = false,
     val backupNuvemAtivo: Boolean = false,
     val ultimoBackupLocal: Long = 0L,
     val ultimoBackupNuvem: Long = 0L,
     val contaGoogleConectada: String? = null,
+
+    // Backup — Dropbox
+    val dropboxAccessToken: String? = null,
+    val dropboxRefreshToken: String? = null,
+    val contaDropboxConectada: String? = null,
+    val ultimoBackupDropbox: Long = 0L,
+    val backupDropboxAtivo: Boolean = false,
+
+    // Backup — OneDrive
+    val oneDriveAccessToken: String? = null,
+    val oneDriveRefreshToken: String? = null,
+    val contaOneDriveConectada: String? = null,
+    val ultimoBackupOneDrive: Long = 0L,
+    val backupOneDriveAtivo: Boolean = false,
 
     // Formatos
     val formatoData: FormatoData = FormatoData.DD_MM_YYYY,

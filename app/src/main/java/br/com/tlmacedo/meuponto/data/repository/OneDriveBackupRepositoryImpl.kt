@@ -1,0 +1,482 @@
+package br.com.tlmacedo.meuponto.data.repository
+
+import android.content.Context
+import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
+import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
+import br.com.tlmacedo.meuponto.domain.repository.CloudFile
+import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import timber.log.Timber
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class OneDriveBackupRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val database: MeuPontoDatabase,
+    private val checkpointManager: DatabaseCheckpointManager,
+    private val preferencesDataStore: PreferenciasGlobaisDataStore,
+    private val preferencesRepository: PreferenciasRepository,
+    private val okHttpClient: OkHttpClient,
+    private val oAuthHelper: OneDriveOAuthHelper
+) : OneDriveBackupRepository {
+
+    companion object {
+        private const val GRAPH_URL = "https://graph.microsoft.com/v1.0"
+        private const val ROOT_FOLDER = "MeuPonto"
+        private const val MAX_BACKUPS = 5
+        // Limite para usar upload simples vs upload em sessão (4 MB)
+        private const val UPLOAD_SESSION_THRESHOLD = 4 * 1024 * 1024L
+    }
+
+    private suspend fun getAccessToken(): String? {
+        val prefs = preferencesDataStore.preferenciasGlobais.first()
+        return prefs.oneDriveAccessToken
+    }
+
+    override suspend fun isUsuarioAutenticado(): Boolean = withContext(Dispatchers.IO) {
+        !preferencesDataStore.preferenciasGlobais.first().oneDriveAccessToken.isNullOrBlank()
+    }
+
+    override suspend fun getContaConectada(): String? = withContext(Dispatchers.IO) {
+        preferencesDataStore.preferenciasGlobais.first().contaOneDriveConectada
+    }
+
+    override suspend fun testarConexao(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            refreshTokenSeNecessario()
+            val token = getAccessToken()
+                ?: return@withContext Result.failure(Exception("Não autenticado no OneDrive"))
+            val req = Request.Builder()
+                .url("$GRAPH_URL/me/drive")
+                .get()
+                .header("Authorization", "Bearer $token")
+                .build()
+            val resp = okHttpClient.newCall(req).execute()
+            if (resp.isSuccessful) Result.success(Unit)
+            else Result.failure(Exception("OneDrive: ${resp.code}"))
+        } catch (e: Exception) {
+            Timber.e(e, "OneDrive testarConexao falhou")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun trocarCodigoPorToken(code: String, codeVerifier: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                val tokens = oAuthHelper.exchangeCodeForToken(code, codeVerifier)
+
+                // Busca email do usuário
+                val req = Request.Builder()
+                    .url("$GRAPH_URL/me")
+                    .get()
+                    .header("Authorization", "Bearer ${tokens.accessToken}")
+                    .build()
+                val resp = okHttpClient.newCall(req).execute()
+                val email = if (resp.isSuccessful) {
+                    JSONObject(resp.body!!.string()).optString("userPrincipalName")
+                } else null
+
+                preferencesDataStore.salvarOneDrive(
+                    accessToken = tokens.accessToken,
+                    refreshToken = tokens.refreshToken,
+                    conta = email
+                )
+                Result.success(Unit)
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao trocar código OneDrive por token")
+                Result.failure(e)
+            }
+        }
+
+    override suspend fun refreshTokenSeNecessario(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val prefs = preferencesDataStore.preferenciasGlobais.first()
+            val refreshToken = prefs.oneDriveRefreshToken
+                ?: return@withContext Result.success(Unit)
+            val novo = oAuthHelper.refreshAccessToken(refreshToken)
+            preferencesDataStore.salvarOneDrive(
+                accessToken = novo.accessToken,
+                refreshToken = novo.refreshToken ?: refreshToken
+            )
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao renovar token OneDrive")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun uploadBackup(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            refreshTokenSeNecessario()
+            val token = getAccessToken()
+                ?: return@withContext Result.failure(Exception("Não autenticado no OneDrive"))
+
+            val empregoId = preferencesRepository.obterEmpregoAtivoId()
+                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+            val emprego = database.empregoDao().buscarPorId(empregoId)
+                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+
+            checkpointManager.prepareForBackup()
+            val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
+            if (!dbFile.exists()) return@withContext Result.failure(Exception("Banco não encontrado"))
+
+            val timestamp = System.currentTimeMillis()
+            val zipName = "meuponto_db_$timestamp.zip"
+            val tempZip = File(context.cacheDir, zipName)
+
+            try {
+                ZipOutputStream(FileOutputStream(tempZip)).use { zos ->
+                    zos.putNextEntry(ZipEntry(MeuPontoDatabase.DATABASE_NAME))
+                    FileInputStream(dbFile).use { it.copyTo(zos) }
+                    zos.closeEntry()
+                }
+
+                val oneDrivePath = "$ROOT_FOLDER/$hash/backups/$zipName"
+                val uploadUrl = "$GRAPH_URL/me/drive/root:/$oneDrivePath:/content"
+
+                val zipBytes = tempZip.readBytes()
+                if (tempZip.length() > UPLOAD_SESSION_THRESHOLD) {
+                    uploadComSessao(token, oneDrivePath, zipBytes)
+                } else {
+                    val body = zipBytes.toRequestBody("application/zip".toMediaType())
+                    val req = Request.Builder()
+                        .url(uploadUrl)
+                        .put(body)
+                        .header("Authorization", "Bearer $token")
+                        .build()
+                    val resp = okHttpClient.newCall(req).execute()
+                    if (!resp.isSuccessful) {
+                        return@withContext Result.failure(Exception("OneDrive upload falhou: ${resp.code}"))
+                    }
+                }
+            } finally {
+                if (tempZip.exists()) tempZip.delete()
+            }
+
+            limparBackupsAntigos(token, hash)
+            sincronizarFotos()
+            preferencesDataStore.registrarBackupRealizado(isOneDrive = true)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Timber.e(e, "Erro no upload OneDrive")
+            Result.failure(e)
+        }
+    }
+
+    private fun uploadComSessao(token: String, oneDrivePath: String, data: ByteArray) {
+        val sessionUrl = "$GRAPH_URL/me/drive/root:/$oneDrivePath:/createUploadSession"
+        val sessionBody = JSONObject()
+            .put("item", JSONObject().put("@microsoft.graph.conflictBehavior", "replace"))
+            .toString().toRequestBody("application/json".toMediaType())
+
+        val sessionReq = Request.Builder()
+            .url(sessionUrl)
+            .post(sessionBody)
+            .header("Authorization", "Bearer $token")
+            .build()
+
+        val sessionResp = okHttpClient.newCall(sessionReq).execute()
+        val uploadUrlSession = JSONObject(sessionResp.body!!.string()).getString("uploadUrl")
+
+        val chunkSize = 3 * 1024 * 1024 // 3 MB por chunk
+        var start = 0
+        while (start < data.size) {
+            val end = minOf(start + chunkSize, data.size)
+            val chunk = data.copyOfRange(start, end)
+            val body = chunk.toRequestBody("application/octet-stream".toMediaType())
+            val req = Request.Builder()
+                .url(uploadUrlSession)
+                .put(body)
+                .header("Content-Range", "bytes $start-${end - 1}/${data.size}")
+                .build()
+            okHttpClient.newCall(req).execute()
+            start = end
+        }
+    }
+
+    override suspend fun sincronizarFotos(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            refreshTokenSeNecessario()
+            val token = getAccessToken()
+                ?: return@withContext Result.failure(Exception("Não autenticado"))
+
+            val empregoId = preferencesRepository.obterEmpregoAtivoId()
+                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+            val emprego = database.empregoDao().buscarPorId(empregoId)
+                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+
+            val fotosNaoSync = database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
+            if (fotosNaoSync.isEmpty()) return@withContext Result.success(Unit)
+
+            fotosNaoSync.forEach { foto ->
+                try {
+                    val fotoFile = File(context.filesDir, foto.fotoPath)
+                    if (!fotoFile.exists()) return@forEach
+
+                    val data = foto.data
+                    val ano = data.year.toString()
+                    val mes = data.monthValue.toString().padStart(2, '0')
+                    val oneDrivePath = "$ROOT_FOLDER/$hash/photos/$ano/$mes/${fotoFile.name}"
+                    val uploadUrl = "$GRAPH_URL/me/drive/root:/$oneDrivePath:/content"
+
+                    val body = fotoFile.readBytes().toRequestBody("image/jpeg".toMediaType())
+                    val req = Request.Builder()
+                        .url(uploadUrl)
+                        .put(body)
+                        .header("Authorization", "Bearer $token")
+                        .build()
+
+                    val resp = okHttpClient.newCall(req).execute()
+                    if (resp.isSuccessful) {
+                        val fileId = JSONObject(resp.body!!.string()).optString("id", "")
+                        database.fotoComprovanteDao().marcarComoSincronizado(
+                            id = foto.id,
+                            sincronizadoEm = java.time.Instant.now(),
+                            cloudFileId = fileId,
+                            atualizadoEm = java.time.Instant.now()
+                        )
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Erro ao sincronizar foto OneDrive")
+                }
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Timber.e(e, "Erro crítico ao sincronizar fotos OneDrive")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun listarBackupsNuvem(): Result<List<CloudFile>> = withContext(Dispatchers.IO) {
+        try {
+            refreshTokenSeNecessario()
+            val token = getAccessToken()
+                ?: return@withContext Result.failure(Exception("Não autenticado"))
+
+            val empregoId = preferencesRepository.obterEmpregoAtivoId()
+                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+            val emprego = database.empregoDao().buscarPorId(empregoId)
+                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+
+            val listUrl = "$GRAPH_URL/me/drive/root:/$ROOT_FOLDER/$hash/backups:/children"
+            val req = Request.Builder()
+                .url(listUrl)
+                .get()
+                .header("Authorization", "Bearer $token")
+                .build()
+
+            val resp = okHttpClient.newCall(req).execute()
+            if (!resp.isSuccessful) {
+                if (resp.code == 404) return@withContext Result.success(emptyList())
+                return@withContext Result.failure(Exception("OneDrive list falhou: ${resp.code}"))
+            }
+
+            val json = JSONObject(resp.body!!.string())
+            val items = json.getJSONArray("value")
+            val files = mutableListOf<CloudFile>()
+            for (i in 0 until items.length()) {
+                val item = items.getJSONObject(i)
+                val name = item.optString("name")
+                if (!name.contains("meuponto_db")) continue
+                val modifiedStr = item.optString("lastModifiedDateTime")
+                files.add(
+                    CloudFile(
+                        id = item.optString("id"),
+                        name = name,
+                        size = item.optLong("size", 0L),
+                        modifiedTime = parseIsoDate(modifiedStr),
+                        mimeType = "application/zip"
+                    )
+                )
+            }
+            Result.success(files.sortedByDescending { it.modifiedTime })
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao listar backups OneDrive")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun downloadERestaurarBackup(fileId: String?): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                refreshTokenSeNecessario()
+                val token = getAccessToken()
+                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+
+                val targetId = fileId ?: run {
+                    listarBackupsNuvem().getOrNull()?.firstOrNull()?.id
+                } ?: return@withContext Result.failure(Exception("Nenhum backup encontrado"))
+
+                val downloadUrl = "$GRAPH_URL/me/drive/items/$targetId/content"
+                val req = Request.Builder()
+                    .url(downloadUrl)
+                    .get()
+                    .header("Authorization", "Bearer $token")
+                    .build()
+
+                val resp = okHttpClient.newCall(req).execute()
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(Exception("OneDrive download falhou: ${resp.code}"))
+                }
+
+                val tempZip = File(context.cacheDir, "onedrive_restore.zip")
+                FileOutputStream(tempZip).use { out -> resp.body!!.byteStream().copyTo(out) }
+
+                val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
+                val backupSeg = File(dbFile.path + ".pre_restore")
+                try { dbFile.copyTo(backupSeg, overwrite = true) } catch (_: Exception) {}
+
+                try {
+                    database.close()
+                    ZipInputStream(FileInputStream(tempZip)).use { zis ->
+                        var entry = zis.nextEntry
+                        while (entry != null) {
+                            if (entry.name == MeuPontoDatabase.DATABASE_NAME) {
+                                File(dbFile.path + "-wal").delete()
+                                File(dbFile.path + "-shm").delete()
+                                FileOutputStream(dbFile).use { out -> zis.copyTo(out) }
+                            }
+                            zis.closeEntry()
+                            entry = zis.nextEntry
+                        }
+                    }
+                    tempZip.delete()
+                    if (backupSeg.exists()) backupSeg.delete()
+                    restaurarFotos(token)
+                    Result.success(Unit)
+                } catch (e: Exception) {
+                    if (backupSeg.exists()) backupSeg.copyTo(dbFile, overwrite = true)
+                    backupSeg.delete()
+                    throw e
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao restaurar backup OneDrive")
+                Result.failure(e)
+            }
+        }
+
+    private suspend fun restaurarFotos(token: String) {
+        try {
+            val empregoId = preferencesRepository.obterEmpregoAtivoId() ?: return
+            val emprego = database.empregoDao().buscarPorId(empregoId) ?: return
+            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+
+            val todasFotos = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
+            todasFotos.forEach { foto ->
+                try {
+                    val localFile = File(context.filesDir, foto.fotoPath)
+                    if (localFile.exists()) return@forEach
+
+                    val data = foto.data
+                    val ano = data.year.toString()
+                    val mes = data.monthValue.toString().padStart(2, '0')
+                    val oneDrivePath = "$ROOT_FOLDER/$hash/photos/$ano/$mes/${localFile.name}"
+                    val downloadUrl = "$GRAPH_URL/me/drive/root:/$oneDrivePath:/content"
+
+                    val req = Request.Builder()
+                        .url(downloadUrl)
+                        .get()
+                        .header("Authorization", "Bearer $token")
+                        .build()
+
+                    val resp = okHttpClient.newCall(req).execute()
+                    if (resp.isSuccessful) {
+                        localFile.parentFile?.mkdirs()
+                        FileOutputStream(localFile).use { out -> resp.body!!.byteStream().copyTo(out) }
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Erro ao restaurar foto OneDrive: ${foto.fotoPath}")
+                }
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao restaurar fotos OneDrive")
+        }
+    }
+
+    override suspend fun excluirBackupNuvem(fileId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                refreshTokenSeNecessario()
+                val token = getAccessToken()
+                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+
+                val req = Request.Builder()
+                    .url("$GRAPH_URL/me/drive/items/$fileId")
+                    .delete()
+                    .header("Authorization", "Bearer $token")
+                    .build()
+
+                val resp = okHttpClient.newCall(req).execute()
+                if (resp.isSuccessful || resp.code == 404) Result.success(Unit)
+                else Result.failure(Exception("OneDrive delete falhou: ${resp.code}"))
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    override suspend fun excluirTodosBackupsNuvem(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val backups = listarBackupsNuvem().getOrNull() ?: emptyList()
+            backups.forEach { excluirBackupNuvem(it.id) }
+            preferencesDataStore.salvarOneDrive(ultimoBackup = 0L)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun desconectarConta(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            preferencesDataStore.salvarOneDrive(
+                accessToken = "",
+                refreshToken = "",
+                conta = "",
+                backupAtivo = false,
+                ultimoBackup = 0L
+            )
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun limparBackupsAntigos(token: String, hash: String) {
+        try {
+            val backups = listarBackupsNuvem().getOrNull() ?: return
+            if (backups.size > MAX_BACKUPS) {
+                backups.drop(MAX_BACKUPS).forEach { excluirBackupNuvem(it.id) }
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "Erro ao limpar backups antigos OneDrive")
+        }
+    }
+
+    private fun parseIsoDate(dateStr: String): Long {
+        return try {
+            java.time.Instant.parse(dateStr).toEpochMilli()
+        } catch (_: Exception) {
+            System.currentTimeMillis()
+        }
+    }
+}

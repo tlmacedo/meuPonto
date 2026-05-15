@@ -6,6 +6,8 @@ import br.com.tlmacedo.meuponto.data.repository.AusenciaRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.AuthRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.BackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.CloudBackupRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.DropboxBackupRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.OneDriveBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoEmpregoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.EmpregoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.FechamentoPeriodoRepositoryImpl
@@ -23,6 +25,8 @@ import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
+import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
+import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
@@ -110,4 +114,12 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindFotoComprovanteRepository(impl: FotoComprovanteRepositoryImpl): FotoComprovanteRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDropboxBackupRepository(impl: DropboxBackupRepositoryImpl): DropboxBackupRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindOneDriveBackupRepository(impl: OneDriveBackupRepositoryImpl): OneDriveBackupRepository
 }

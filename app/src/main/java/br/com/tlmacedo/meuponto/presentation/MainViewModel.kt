@@ -1,15 +1,20 @@
 package br.com.tlmacedo.meuponto.presentation
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -21,6 +26,13 @@ class MainViewModel @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository,
     private val empregoRepository: EmpregoRepository
 ) : ViewModel() {
+
+    private val _oauthDeepLink = MutableSharedFlow<Uri>(extraBufferCapacity = 1)
+    val oauthDeepLink: SharedFlow<Uri> = _oauthDeepLink.asSharedFlow()
+
+    fun onOAuthDeepLink(uri: Uri) {
+        viewModelScope.launch { _oauthDeepLink.emit(uri) }
+    }
 
     /**
      * Observa o tema configurado nas preferências.

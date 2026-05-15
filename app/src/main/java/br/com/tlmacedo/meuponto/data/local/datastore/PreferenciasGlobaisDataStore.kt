@@ -56,6 +56,18 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         val ULTIMO_BACKUP_LOCAL = longPreferencesKey("ultimo_backup_local")
         val ULTIMO_BACKUP_NUVEM = longPreferencesKey("ultimo_backup_nuvem")
         val CONTA_GOOGLE_CONECTADA = stringPreferencesKey("conta_google_conectada")
+        // Dropbox
+        val DROPBOX_ACCESS_TOKEN = stringPreferencesKey("dropbox_access_token")
+        val DROPBOX_REFRESH_TOKEN = stringPreferencesKey("dropbox_refresh_token")
+        val DROPBOX_CONTA = stringPreferencesKey("dropbox_conta")
+        val ULTIMO_BACKUP_DROPBOX = longPreferencesKey("ultimo_backup_dropbox")
+        val BACKUP_DROPBOX_ATIVO = booleanPreferencesKey("backup_dropbox_ativo")
+        // OneDrive
+        val ONEDRIVE_ACCESS_TOKEN = stringPreferencesKey("onedrive_access_token")
+        val ONEDRIVE_REFRESH_TOKEN = stringPreferencesKey("onedrive_refresh_token")
+        val ONEDRIVE_CONTA = stringPreferencesKey("onedrive_conta")
+        val ULTIMO_BACKUP_ONEDRIVE = longPreferencesKey("ultimo_backup_onedrive")
+        val BACKUP_ONEDRIVE_ATIVO = booleanPreferencesKey("backup_onedrive_ativo")
         val FORMATO_DATA = intPreferencesKey("formato_data")
         val FORMATO_HORA = intPreferencesKey("formato_hora")
         val PRIMEIRO_DIA_SEMANA = intPreferencesKey("primeiro_dia_semana")
@@ -95,6 +107,16 @@ class PreferenciasGlobaisDataStore @Inject constructor(
                 ultimoBackupLocal = prefs[Keys.ULTIMO_BACKUP_LOCAL] ?: 0L,
                 ultimoBackupNuvem = prefs[Keys.ULTIMO_BACKUP_NUVEM] ?: 0L,
                 contaGoogleConectada = prefs[Keys.CONTA_GOOGLE_CONECTADA],
+                dropboxAccessToken = prefs[Keys.DROPBOX_ACCESS_TOKEN],
+                dropboxRefreshToken = prefs[Keys.DROPBOX_REFRESH_TOKEN],
+                contaDropboxConectada = prefs[Keys.DROPBOX_CONTA],
+                ultimoBackupDropbox = prefs[Keys.ULTIMO_BACKUP_DROPBOX] ?: 0L,
+                backupDropboxAtivo = prefs[Keys.BACKUP_DROPBOX_ATIVO] ?: false,
+                oneDriveAccessToken = prefs[Keys.ONEDRIVE_ACCESS_TOKEN],
+                oneDriveRefreshToken = prefs[Keys.ONEDRIVE_REFRESH_TOKEN],
+                contaOneDriveConectada = prefs[Keys.ONEDRIVE_CONTA],
+                ultimoBackupOneDrive = prefs[Keys.ULTIMO_BACKUP_ONEDRIVE] ?: 0L,
+                backupOneDriveAtivo = prefs[Keys.BACKUP_ONEDRIVE_ATIVO] ?: false,
                 formatoData = FormatoData.fromOrdinal(
                     prefs[Keys.FORMATO_DATA] ?: FormatoData.DD_MM_YYYY.ordinal
                 ),
@@ -195,15 +217,70 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         }
     }
 
-    suspend fun registrarBackupRealizado(isNuvem: Boolean = false) {
+    suspend fun registrarBackupRealizado(
+        isNuvem: Boolean = false,
+        isDropbox: Boolean = false,
+        isOneDrive: Boolean = false
+    ) {
         val now = System.currentTimeMillis()
-        Timber.d("Registrando backup realizado: nuvem=$isNuvem, data=$now")
+        Timber.d("Registrando backup realizado: nuvem=$isNuvem, dropbox=$isDropbox, onedrive=$isOneDrive")
         context.prefsGlobaisDataStore.edit { prefs ->
-            if (isNuvem) {
-                prefs[Keys.ULTIMO_BACKUP_NUVEM] = now
-            } else {
-                prefs[Keys.ULTIMO_BACKUP_LOCAL] = now
+            when {
+                isDropbox -> prefs[Keys.ULTIMO_BACKUP_DROPBOX] = now
+                isOneDrive -> prefs[Keys.ULTIMO_BACKUP_ONEDRIVE] = now
+                isNuvem -> prefs[Keys.ULTIMO_BACKUP_NUVEM] = now
+                else -> prefs[Keys.ULTIMO_BACKUP_LOCAL] = now
             }
+        }
+    }
+
+    suspend fun salvarDropbox(
+        accessToken: String? = null,
+        refreshToken: String? = null,
+        conta: String? = null,
+        backupAtivo: Boolean? = null,
+        ultimoBackup: Long? = null
+    ) {
+        context.prefsGlobaisDataStore.edit { prefs ->
+            if (accessToken != null) {
+                if (accessToken.isEmpty()) prefs.remove(Keys.DROPBOX_ACCESS_TOKEN)
+                else prefs[Keys.DROPBOX_ACCESS_TOKEN] = accessToken
+            }
+            if (refreshToken != null) {
+                if (refreshToken.isEmpty()) prefs.remove(Keys.DROPBOX_REFRESH_TOKEN)
+                else prefs[Keys.DROPBOX_REFRESH_TOKEN] = refreshToken
+            }
+            if (conta != null) {
+                if (conta.isEmpty()) prefs.remove(Keys.DROPBOX_CONTA)
+                else prefs[Keys.DROPBOX_CONTA] = conta
+            }
+            backupAtivo?.let { prefs[Keys.BACKUP_DROPBOX_ATIVO] = it }
+            ultimoBackup?.let { prefs[Keys.ULTIMO_BACKUP_DROPBOX] = it }
+        }
+    }
+
+    suspend fun salvarOneDrive(
+        accessToken: String? = null,
+        refreshToken: String? = null,
+        conta: String? = null,
+        backupAtivo: Boolean? = null,
+        ultimoBackup: Long? = null
+    ) {
+        context.prefsGlobaisDataStore.edit { prefs ->
+            if (accessToken != null) {
+                if (accessToken.isEmpty()) prefs.remove(Keys.ONEDRIVE_ACCESS_TOKEN)
+                else prefs[Keys.ONEDRIVE_ACCESS_TOKEN] = accessToken
+            }
+            if (refreshToken != null) {
+                if (refreshToken.isEmpty()) prefs.remove(Keys.ONEDRIVE_REFRESH_TOKEN)
+                else prefs[Keys.ONEDRIVE_REFRESH_TOKEN] = refreshToken
+            }
+            if (conta != null) {
+                if (conta.isEmpty()) prefs.remove(Keys.ONEDRIVE_CONTA)
+                else prefs[Keys.ONEDRIVE_CONTA] = conta
+            }
+            backupAtivo?.let { prefs[Keys.BACKUP_ONEDRIVE_ATIVO] = it }
+            ultimoBackup?.let { prefs[Keys.ULTIMO_BACKUP_ONEDRIVE] = it }
         }
     }
 

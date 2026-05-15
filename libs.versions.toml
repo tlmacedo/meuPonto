@@ -48,6 +48,9 @@ junit = "4.13.2"
 androidx-junit = "1.1.5"
 androidx-espresso-core = "3.5.1"
 
+# Browser (Custom Tabs para OAuth)
+androidx-browser = "1.8.0"
+
 # Outros Plugins
 secrets-gradle-plugin = "2.0.1" # Plugin para secrets
 
@@ -86,6 +89,9 @@ androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-man
 
 # Navigation Compose
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "androidx-navigation-compose" }
+
+# Browser (Custom Tabs para OAuth Dropbox/OneDrive)
+androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "androidx-browser" }
 
 # Hilt
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt-android" }

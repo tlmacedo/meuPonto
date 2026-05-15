@@ -1,0 +1,478 @@
+package br.com.tlmacedo.meuponto.data.repository
+
+import android.content.Context
+import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
+import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
+import br.com.tlmacedo.meuponto.domain.repository.CloudFile
+import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import timber.log.Timber
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class DropboxBackupRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val database: MeuPontoDatabase,
+    private val checkpointManager: DatabaseCheckpointManager,
+    private val preferencesDataStore: PreferenciasGlobaisDataStore,
+    private val preferencesRepository: PreferenciasRepository,
+    private val okHttpClient: OkHttpClient,
+    private val oAuthHelper: DropboxOAuthHelper
+) : DropboxBackupRepository {
+
+    companion object {
+        private const val API_URL = "https://api.dropboxapi.com/2"
+        private const val CONTENT_URL = "https://content.dropboxapi.com/2"
+        private const val ROOT_FOLDER = "/MeuPonto"
+        private const val MAX_BACKUPS = 5
+    }
+
+    private suspend fun getAccessToken(): String? {
+        val prefs = preferencesDataStore.preferenciasGlobais.first()
+        return prefs.dropboxAccessToken
+    }
+
+    private suspend fun autenticatedRequest(builder: Request.Builder): Request {
+        val token = getAccessToken() ?: error("Token Dropbox não encontrado")
+        return builder.header("Authorization", "Bearer $token").build()
+    }
+
+    override suspend fun isUsuarioAutenticado(): Boolean = withContext(Dispatchers.IO) {
+        val prefs = preferencesDataStore.preferenciasGlobais.first()
+        !prefs.dropboxAccessToken.isNullOrBlank()
+    }
+
+    override suspend fun getContaConectada(): String? = withContext(Dispatchers.IO) {
+        preferencesDataStore.preferenciasGlobais.first().contaDropboxConectada
+    }
+
+    override suspend fun testarConexao(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            refreshTokenSeNecessario()
+            val token = getAccessToken()
+                ?: return@withContext Result.failure(Exception("Não autenticado"))
+            val body = "null".toRequestBody("application/json".toMediaType())
+            val req = Request.Builder()
+                .url("$API_URL/users/get_current_account")
+                .post(body)
+                .header("Authorization", "Bearer $token")
+                .build()
+            val resp = okHttpClient.newCall(req).execute()
+            if (resp.isSuccessful) Result.success(Unit)
+            else Result.failure(Exception("Dropbox: ${resp.code}"))
+        } catch (e: Exception) {
+            Timber.e(e, "Dropbox testarConexao falhou")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun trocarCodigoPorToken(code: String, codeVerifier: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                val tokens = oAuthHelper.exchangeCodeForToken(code, codeVerifier)
+                // Busca email da conta
+                val emailReq = Request.Builder()
+                    .url("$API_URL/users/get_current_account")
+                    .post("null".toRequestBody("application/json".toMediaType()))
+                    .header("Authorization", "Bearer ${tokens.accessToken}")
+                    .build()
+                val emailResp = okHttpClient.newCall(emailReq).execute()
+                val email = if (emailResp.isSuccessful) {
+                    JSONObject(emailResp.body!!.string()).optJSONObject("email")?.toString()
+                        ?: JSONObject(emailResp.body?.string() ?: "{}").optString("email")
+                } else null
+
+                preferencesDataStore.salvarDropbox(
+                    accessToken = tokens.accessToken,
+                    refreshToken = tokens.refreshToken,
+                    conta = email
+                )
+                Result.success(Unit)
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao trocar código Dropbox por token")
+                Result.failure(e)
+            }
+        }
+
+    override suspend fun refreshTokenSeNecessario(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val prefs = preferencesDataStore.preferenciasGlobais.first()
+            val refreshToken = prefs.dropboxRefreshToken
+                ?: return@withContext Result.success(Unit)
+            val novo = oAuthHelper.refreshAccessToken(refreshToken)
+            preferencesDataStore.salvarDropbox(
+                accessToken = novo.accessToken,
+                refreshToken = novo.refreshToken ?: refreshToken
+            )
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao renovar token Dropbox")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun uploadBackup(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            refreshTokenSeNecessario()
+            val token = getAccessToken()
+                ?: return@withContext Result.failure(Exception("Não autenticado no Dropbox"))
+
+            val empregoId = preferencesRepository.obterEmpregoAtivoId()
+                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+            val emprego = database.empregoDao().buscarPorId(empregoId)
+                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+
+            checkpointManager.prepareForBackup()
+            val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
+            if (!dbFile.exists()) return@withContext Result.failure(Exception("Banco não encontrado"))
+
+            val timestamp = System.currentTimeMillis()
+            val zipName = "meuponto_db_$timestamp.zip"
+            val tempZip = File(context.cacheDir, zipName)
+
+            try {
+                ZipOutputStream(FileOutputStream(tempZip)).use { zos ->
+                    zos.putNextEntry(ZipEntry(MeuPontoDatabase.DATABASE_NAME))
+                    FileInputStream(dbFile).use { it.copyTo(zos) }
+                    zos.closeEntry()
+                }
+
+                val dropboxPath = "$ROOT_FOLDER/$hash/backups/$zipName"
+                val arg = JSONObject()
+                    .put("path", dropboxPath)
+                    .put("mode", "overwrite")
+                    .put("autorename", false)
+                    .toString()
+
+                val zipBytes = tempZip.readBytes()
+                val body = zipBytes.toRequestBody("application/octet-stream".toMediaType())
+                val req = Request.Builder()
+                    .url("$CONTENT_URL/files/upload")
+                    .post(body)
+                    .header("Authorization", "Bearer $token")
+                    .header("Dropbox-API-Arg", arg)
+                    .header("Content-Type", "application/octet-stream")
+                    .build()
+
+                val resp = okHttpClient.newCall(req).execute()
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(Exception("Upload Dropbox falhou: ${resp.code}"))
+                }
+            } finally {
+                if (tempZip.exists()) tempZip.delete()
+            }
+
+            limparBackupsAntigos(token, hash)
+            sincronizarFotos()
+            preferencesDataStore.registrarBackupRealizado(isDropbox = true)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Timber.e(e, "Erro no upload Dropbox")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun sincronizarFotos(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            refreshTokenSeNecessario()
+            val token = getAccessToken()
+                ?: return@withContext Result.failure(Exception("Não autenticado"))
+
+            val empregoId = preferencesRepository.obterEmpregoAtivoId()
+                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+            val emprego = database.empregoDao().buscarPorId(empregoId)
+                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+
+            val fotosNaoSync = database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
+            if (fotosNaoSync.isEmpty()) return@withContext Result.success(Unit)
+
+            fotosNaoSync.forEach { foto ->
+                try {
+                    val fotoFile = File(context.filesDir, foto.fotoPath)
+                    if (!fotoFile.exists()) return@forEach
+
+                    val data = foto.data
+                    val ano = data.year.toString()
+                    val mes = data.monthValue.toString().padStart(2, '0')
+                    val dropboxPath = "$ROOT_FOLDER/$hash/photos/$ano/$mes/${fotoFile.name}"
+
+                    val body = fotoFile.readBytes().toRequestBody("image/jpeg".toMediaType())
+                    val arg = JSONObject()
+                        .put("path", dropboxPath)
+                        .put("mode", "add")
+                        .put("autorename", false)
+                        .toString()
+
+                    val req = Request.Builder()
+                        .url("$CONTENT_URL/files/upload")
+                        .post(body)
+                        .header("Authorization", "Bearer $token")
+                        .header("Dropbox-API-Arg", arg)
+                        .header("Content-Type", "application/octet-stream")
+                        .build()
+
+                    val resp = okHttpClient.newCall(req).execute()
+                    if (resp.isSuccessful) {
+                        val fileId = JSONObject(resp.body!!.string()).optString("id", "")
+                        database.fotoComprovanteDao().marcarComoSincronizado(
+                            id = foto.id,
+                            sincronizadoEm = java.time.Instant.now(),
+                            cloudFileId = fileId,
+                            atualizadoEm = java.time.Instant.now()
+                        )
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Erro ao sincronizar foto Dropbox")
+                }
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Timber.e(e, "Erro crítico ao sincronizar fotos Dropbox")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun listarBackupsNuvem(): Result<List<CloudFile>> = withContext(Dispatchers.IO) {
+        try {
+            refreshTokenSeNecessario()
+            val token = getAccessToken()
+                ?: return@withContext Result.failure(Exception("Não autenticado"))
+
+            val empregoId = preferencesRepository.obterEmpregoAtivoId()
+                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+            val emprego = database.empregoDao().buscarPorId(empregoId)
+                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+
+            val path = "$ROOT_FOLDER/$hash/backups"
+            val reqBody = JSONObject().put("path", path).toString()
+                .toRequestBody("application/json".toMediaType())
+
+            val req = Request.Builder()
+                .url("$API_URL/files/list_folder")
+                .post(reqBody)
+                .header("Authorization", "Bearer $token")
+                .build()
+
+            val resp = okHttpClient.newCall(req).execute()
+            if (!resp.isSuccessful) {
+                val errorBody = resp.body?.string() ?: ""
+                // Pasta não existe ainda — retorna lista vazia
+                if (resp.code == 409 || errorBody.contains("not_found")) {
+                    return@withContext Result.success(emptyList())
+                }
+                return@withContext Result.failure(Exception("Dropbox list falhou: ${resp.code}"))
+            }
+
+            val json = JSONObject(resp.body!!.string())
+            val entries = json.getJSONArray("entries")
+            val files = mutableListOf<CloudFile>()
+            for (i in 0 until entries.length()) {
+                val entry = entries.getJSONObject(i)
+                val name = entry.optString("name")
+                if (!name.contains("meuponto_db")) continue
+                files.add(
+                    CloudFile(
+                        id = entry.optString("id"),
+                        name = name,
+                        size = entry.optLong("size", 0L),
+                        modifiedTime = parseDropboxDate(entry.optString("server_modified")),
+                        mimeType = "application/zip"
+                    )
+                )
+            }
+            Result.success(files.sortedByDescending { it.modifiedTime })
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao listar backups Dropbox")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun downloadERestaurarBackup(fileId: String?): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                refreshTokenSeNecessario()
+                val token = getAccessToken()
+                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+
+                val targetId = fileId ?: run {
+                    listarBackupsNuvem().getOrNull()?.firstOrNull()?.id
+                } ?: return@withContext Result.failure(Exception("Nenhum backup encontrado"))
+
+                val arg = JSONObject().put("path", targetId).toString()
+                val req = Request.Builder()
+                    .url("$CONTENT_URL/files/download")
+                    .post("".toRequestBody())
+                    .header("Authorization", "Bearer $token")
+                    .header("Dropbox-API-Arg", arg)
+                    .build()
+
+                val resp = okHttpClient.newCall(req).execute()
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(Exception("Download Dropbox falhou: ${resp.code}"))
+                }
+
+                val tempZip = File(context.cacheDir, "dropbox_restore.zip")
+                FileOutputStream(tempZip).use { out -> resp.body!!.byteStream().copyTo(out) }
+
+                val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
+                val backupSeg = File(dbFile.path + ".pre_restore")
+                try { dbFile.copyTo(backupSeg, overwrite = true) } catch (_: Exception) {}
+
+                try {
+                    database.close()
+                    ZipInputStream(FileInputStream(tempZip)).use { zis ->
+                        var entry = zis.nextEntry
+                        while (entry != null) {
+                            if (entry.name == MeuPontoDatabase.DATABASE_NAME) {
+                                File(dbFile.path + "-wal").delete()
+                                File(dbFile.path + "-shm").delete()
+                                FileOutputStream(dbFile).use { out -> zis.copyTo(out) }
+                            }
+                            zis.closeEntry()
+                            entry = zis.nextEntry
+                        }
+                    }
+                    tempZip.delete()
+                    if (backupSeg.exists()) backupSeg.delete()
+                    restaurarFotos(token)
+                    Result.success(Unit)
+                } catch (e: Exception) {
+                    if (backupSeg.exists()) backupSeg.copyTo(dbFile, overwrite = true)
+                    backupSeg.delete()
+                    throw e
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao restaurar backup Dropbox")
+                Result.failure(e)
+            }
+        }
+
+    private suspend fun restaurarFotos(token: String) {
+        try {
+            val empregoId = preferencesRepository.obterEmpregoAtivoId() ?: return
+            val emprego = database.empregoDao().buscarPorId(empregoId) ?: return
+            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+            val photosPath = "$ROOT_FOLDER/$hash/photos"
+
+            val todasFotos = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
+            todasFotos.forEach { foto ->
+                try {
+                    val localFile = File(context.filesDir, foto.fotoPath)
+                    if (localFile.exists()) return@forEach
+
+                    val data = foto.data
+                    val ano = data.year.toString()
+                    val mes = data.monthValue.toString().padStart(2, '0')
+                    val dropboxPath = "$photosPath/$ano/$mes/${localFile.name}"
+
+                    val arg = JSONObject().put("path", dropboxPath).toString()
+                    val req = Request.Builder()
+                        .url("$CONTENT_URL/files/download")
+                        .post("".toRequestBody())
+                        .header("Authorization", "Bearer $token")
+                        .header("Dropbox-API-Arg", arg)
+                        .build()
+
+                    val resp = okHttpClient.newCall(req).execute()
+                    if (resp.isSuccessful) {
+                        localFile.parentFile?.mkdirs()
+                        FileOutputStream(localFile).use { out -> resp.body!!.byteStream().copyTo(out) }
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Erro ao restaurar foto Dropbox: ${foto.fotoPath}")
+                }
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao restaurar fotos Dropbox")
+        }
+    }
+
+    override suspend fun excluirBackupNuvem(fileId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                refreshTokenSeNecessario()
+                val token = getAccessToken()
+                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+
+                val body = JSONObject().put("path", fileId).toString()
+                    .toRequestBody("application/json".toMediaType())
+                val req = Request.Builder()
+                    .url("$API_URL/files/delete_v2")
+                    .post(body)
+                    .header("Authorization", "Bearer $token")
+                    .build()
+
+                val resp = okHttpClient.newCall(req).execute()
+                if (resp.isSuccessful) Result.success(Unit)
+                else Result.failure(Exception("Dropbox delete falhou: ${resp.code}"))
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    override suspend fun excluirTodosBackupsNuvem(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val backups = listarBackupsNuvem().getOrNull() ?: emptyList()
+            backups.forEach { excluirBackupNuvem(it.id) }
+            preferencesDataStore.salvarDropbox(ultimoBackup = 0L)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun desconectarConta(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            preferencesDataStore.salvarDropbox(
+                accessToken = "",
+                refreshToken = "",
+                conta = "",
+                backupAtivo = false,
+                ultimoBackup = 0L
+            )
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun limparBackupsAntigos(token: String, hash: String) {
+        try {
+            val backups = listarBackupsNuvem().getOrNull() ?: return
+            if (backups.size > MAX_BACKUPS) {
+                backups.drop(MAX_BACKUPS).forEach { excluirBackupNuvem(it.id) }
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "Erro ao limpar backups antigos Dropbox")
+        }
+    }
+
+    private fun parseDropboxDate(dateStr: String): Long {
+        return try {
+            java.time.Instant.parse(dateStr).toEpochMilli()
+        } catch (_: Exception) {
+            System.currentTimeMillis()
+        }
+    }
+}

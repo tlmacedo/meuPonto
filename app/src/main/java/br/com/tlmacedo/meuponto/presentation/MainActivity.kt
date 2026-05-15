@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,6 +23,8 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Trata deep link inicial (app aberto via callback OAuth)
+        intent?.data?.let { viewModel.onOAuthDeepLink(it) }
         setContent {
             val tema by viewModel.tema.collectAsState()
 
@@ -34,5 +37,10 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.data?.let { viewModel.onOAuthDeepLink(it) }
     }
 }
