@@ -1,0 +1,41 @@
+package br.com.tlmacedo.meuponto.domain.model.importacao
+
+import java.time.LocalDate
+
+data class ResultadoImportacaoPontoFacil(
+    val diasProcessados: Int,
+    val pontosImportados: Int,
+    val pontosIgnorados: Int,
+    val ausenciasImportadas: Int,
+    val ausenciasIgnoradas: Int,
+    val pendencias: List<PendenciaImportacao>,
+    val erros: List<ErroImportacao>,
+    val periodoInicio: LocalDate?,
+    val periodoFim: LocalDate?,
+    val appOrigem: String,
+    val geradoEm: String,
+) {
+    val totalImportados get() = pontosImportados + ausenciasImportadas
+    val totalIgnorados get() = pontosIgnorados + ausenciasIgnoradas
+    val temPendencias get() = pendencias.isNotEmpty()
+    val temErros get() = erros.isNotEmpty()
+    val sucesso get() = totalImportados > 0 || (diasProcessados > 0 && !temErros)
+}
+
+data class PendenciaImportacao(
+    val data: LocalDate,
+    val descricao: String,
+    val tipo: TipoPendenciaImportacao,
+)
+
+data class ErroImportacao(
+    val data: LocalDate?,
+    val descricao: String,
+)
+
+enum class TipoPendenciaImportacao {
+    AJUSTE_MANUAL,
+    BANCO_ZERADO,
+    BATIDA_IMPAR,
+    EVENTO_DESCONHECIDO,
+}

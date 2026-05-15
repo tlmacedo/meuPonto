@@ -1,0 +1,580 @@
+package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Error
+import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.model.importacao.ResultadoImportacaoPontoFacil
+import br.com.tlmacedo.meuponto.domain.model.importacao.TipoPendenciaImportacao
+import br.com.tlmacedo.meuponto.domain.usecase.importacao.EstrategiaConflitoPonto
+import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import kotlinx.coroutines.flow.collectLatest
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ImportarPontoFacilScreen(
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ImportarPontoFacilViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val fileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let { viewModel.onAction(ImportarPontoFacilAction.SelecionarArquivo(it)) }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.mensagem.collectLatest { msg ->
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    ThemedScaffold(
+        topBar = {
+            MeuPontoTopBar(
+                title = "Importar do Ponto Fácil",
+                showBackButton = true,
+                onBackClick = onNavigateBack,
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        modifier = modifier,
+    ) { padding ->
+        AnimatedContent(
+            targetState = uiState.fase,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            label = "fase_importacao",
+        ) { fase ->
+            when (fase) {
+                FaseImportacao.IDLE -> TelaIdle(onSelecionarArquivo = { fileLauncher.launch("application/*") })
+                FaseImportacao.PARSEANDO -> TelaCarregando("Lendo arquivo...")
+                FaseImportacao.PREVIEW -> TelaPreview(
+                    uiState = uiState,
+                    onAlterarEmprego = { viewModel.onAction(ImportarPontoFacilAction.AlterarEmprego(it)) },
+                    onAlterarEstrategia = { viewModel.onAction(ImportarPontoFacilAction.AlterarEstrategia(it)) },
+                    onConfirmar = {
+                        val empregoId = uiState.empregoSelecionadoId ?: return@TelaPreview
+                        viewModel.onAction(ImportarPontoFacilAction.ConfirmarImportacao(empregoId, uiState.estrategia))
+                    },
+                    onCancelar = { viewModel.onAction(ImportarPontoFacilAction.Reiniciar) },
+                )
+                FaseImportacao.IMPORTANDO -> TelaCarregando("Importando registros...")
+                FaseImportacao.CONCLUIDO -> uiState.resultado?.let { resultado ->
+                    TelaRelatorio(
+                        resultado = resultado,
+                        onFechar = onNavigateBack,
+                        onNovaImportacao = { viewModel.onAction(ImportarPontoFacilAction.Reiniciar) },
+                    )
+                } ?: TelaCarregando("Finalizando...")
+                FaseImportacao.ERRO -> TelaErro(
+                    onTentarNovamente = { viewModel.onAction(ImportarPontoFacilAction.Reiniciar) },
+                    onVoltar = onNavigateBack,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelaIdle(onSelecionarArquivo: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.FileOpen,
+            contentDescription = null,
+            modifier = Modifier.size(72.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(24.dp))
+        Text(
+            text = "Importar do Ponto Fácil",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = "Selecione o arquivo .xlsx exportado pelo app Ponto Fácil para importar seus registros de ponto e ausências.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Como exportar do Ponto Fácil",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "No Ponto Fácil: Menu → Extrato → Exportar → Selecionar período → Exportar como Excel (.xlsx)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
+        Spacer(Modifier.height(32.dp))
+        Button(
+            onClick = onSelecionarArquivo,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Outlined.FileOpen, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Selecionar arquivo .xlsx")
+        }
+    }
+}
+
+@Composable
+private fun TelaCarregando(mensagem: String) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator()
+            Spacer(Modifier.height(16.dp))
+            Text(mensagem, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TelaPreview(
+    uiState: ImportarPontoFacilUiState,
+    onAlterarEmprego: (Long) -> Unit,
+    onAlterarEstrategia: (EstrategiaConflitoPonto) -> Unit,
+    onConfirmar: () -> Unit,
+    onCancelar: () -> Unit,
+) {
+    val preview = uiState.previewInfo ?: return
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Arquivo reconhecido", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    InfoRow("App de origem", preview.appOrigem)
+                    InfoRow("Gerado em", preview.geradoEm)
+                    InfoRow("Período", preview.periodoFormatado)
+                }
+            }
+        }
+
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("O que será importado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Spacer(Modifier.height(8.dp))
+                    InfoRow("Dias encontrados", "${preview.diasEncontrados}", MaterialTheme.colorScheme.onPrimaryContainer)
+                    InfoRow("Batidas de ponto", "${preview.pontosEncontrados}", MaterialTheme.colorScheme.onPrimaryContainer)
+                    InfoRow("Eventos especiais", "${preview.eventosEspeciais}", MaterialTheme.colorScheme.onPrimaryContainer)
+                    if (preview.pendencias > 0) {
+                        InfoRow("Pendências (manuais)", "${preview.pendencias}", MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+
+        // Employment selector
+        if (uiState.empregos.isNotEmpty()) {
+            item {
+                var expanded by remember { mutableStateOf(false) }
+                val empregoAtual = uiState.empregos.find { it.id == uiState.empregoSelecionadoId }
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = !expanded },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OutlinedTextField(
+                        value = empregoAtual?.apelido ?: empregoAtual?.nome ?: "Selecionar emprego",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Importar para o emprego") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+                    )
+                    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        uiState.empregos.forEach { emprego ->
+                            DropdownMenuItem(
+                                text = { Text(emprego.apelido ?: emprego.nome) },
+                                onClick = {
+                                    onAlterarEmprego(emprego.id)
+                                    expanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Conflict strategy selector
+        item {
+            var expanded by remember { mutableStateOf(false) }
+            ExposedDropdownMenuBox(
+                expanded = expanded,
+                onExpandedChange = { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                OutlinedTextField(
+                    value = when (uiState.estrategia) {
+                        EstrategiaConflitoPonto.PULAR -> "Pular duplicatas (recomendado)"
+                        EstrategiaConflitoPonto.SOBRESCREVER -> "Sobrescrever duplicatas"
+                    },
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Conflito de registros") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+                )
+                ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Pular duplicatas (recomendado)") },
+                        onClick = {
+                            onAlterarEstrategia(EstrategiaConflitoPonto.PULAR)
+                            expanded = false
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Sobrescrever duplicatas") },
+                        onClick = {
+                            onAlterarEstrategia(EstrategiaConflitoPonto.SOBRESCREVER)
+                            expanded = false
+                        },
+                    )
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f)) {
+                    Text("Cancelar")
+                }
+                Button(
+                    onClick = onConfirmar,
+                    enabled = uiState.empregoSelecionadoId != null,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Importar")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelaRelatorio(
+    resultado: ResultadoImportacaoPontoFacil,
+    onFechar: () -> Unit,
+    onNovaImportacao: () -> Unit,
+) {
+    val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("pt", "BR"))
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item {
+            val corCard = if (resultado.sucesso)
+                MaterialTheme.colorScheme.primaryContainer
+            else
+                MaterialTheme.colorScheme.errorContainer
+
+            val corTexto = if (resultado.sucesso)
+                MaterialTheme.colorScheme.onPrimaryContainer
+            else
+                MaterialTheme.colorScheme.onErrorContainer
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = corCard),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        imageVector = if (resultado.sucesso) Icons.Outlined.CheckCircle else Icons.Outlined.Error,
+                        contentDescription = null,
+                        tint = corTexto,
+                        modifier = Modifier.size(48.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = if (resultado.sucesso) "Importação concluída!" else "Importação com erros",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = corTexto,
+                    )
+                    Text(
+                        text = "${resultado.periodoInicio?.format(fmt) ?: "?"} → ${resultado.periodoFim?.format(fmt) ?: "?"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = corTexto,
+                    )
+                }
+            }
+        }
+
+        // Statistics
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Resumo da importação", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    InfoRow("Dias processados", "${resultado.diasProcessados}")
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    InfoRow("Batidas importadas", "${resultado.pontosImportados}", MaterialTheme.colorScheme.primary)
+                    InfoRow("Batidas já existentes", "${resultado.pontosIgnorados}", MaterialTheme.colorScheme.onSurfaceVariant)
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    InfoRow("Ausências importadas", "${resultado.ausenciasImportadas}", MaterialTheme.colorScheme.primary)
+                    InfoRow("Ausências já existentes", "${resultado.ausenciasIgnoradas}", MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        // Pendencies
+        if (resultado.temPendencias) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Pendências (${resultado.pendencias.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                        }
+                        Text(
+                            "Os itens abaixo não puderam ser importados automaticamente e precisam de ação manual:",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+            }
+            items(resultado.pendencias) { pendencia ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    ListItem(
+                        headlineContent = { Text(pendencia.descricao, style = MaterialTheme.typography.bodySmall) },
+                        overlineContent = { Text(pendencia.data.format(fmt)) },
+                        leadingContent = {
+                            Icon(
+                                imageVector = when (pendencia.tipo) {
+                                    TipoPendenciaImportacao.AJUSTE_MANUAL -> Icons.Outlined.Warning
+                                    TipoPendenciaImportacao.BANCO_ZERADO -> Icons.Outlined.Info
+                                    else -> Icons.Outlined.Warning
+                                },
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                            )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                }
+            }
+        }
+
+        // Errors
+        if (resultado.temErros) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Error, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Erros (${resultado.erros.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
+                        }
+                    }
+                }
+            }
+            items(resultado.erros) { erro ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    ListItem(
+                        headlineContent = { Text(erro.descricao, style = MaterialTheme.typography.bodySmall) },
+                        overlineContent = { erro.data?.let { Text(it.format(fmt)) } },
+                        leadingContent = {
+                            Icon(Icons.Outlined.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onFechar, modifier = Modifier.fillMaxWidth()) {
+                    Text("Concluir")
+                }
+                OutlinedButton(onClick = onNovaImportacao, modifier = Modifier.fillMaxWidth()) {
+                    Text("Importar outro arquivo")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelaErro(
+    onTentarNovamente: () -> Unit,
+    onVoltar: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(Icons.Outlined.Error, contentDescription = null, modifier = Modifier.size(72.dp), tint = MaterialTheme.colorScheme.error)
+        Spacer(Modifier.height(16.dp))
+        Text("Não foi possível processar o arquivo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Verifique se o arquivo é um extrato válido exportado pelo app Ponto Fácil e tente novamente.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(32.dp))
+        Button(onClick = onTentarNovamente, modifier = Modifier.fillMaxWidth()) {
+            Text("Tentar novamente")
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = onVoltar, modifier = Modifier.fillMaxWidth()) {
+            Text("Voltar")
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(
+    label: String,
+    value: String,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = valueColor)
+    }
+}

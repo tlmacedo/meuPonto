@@ -574,7 +574,15 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     composable(MeuPontoDestinations.BACKUP) {
         br.com.tlmacedo.meuponto.presentation.screen.settings.backup.BackupScreen(
-            onNavigateBack = { navController.popBackStack() })
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToImportarPontoFacil = { navController.navigate(MeuPontoDestinations.IMPORTAR_PONTO_FACIL) },
+        )
+    }
+
+    composable(MeuPontoDestinations.IMPORTAR_PONTO_FACIL) {
+        br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao.ImportarPontoFacilScreen(
+            onNavigateBack = { navController.popBackStack() },
+        )
     }
 
     // ===== EMPREGOS =====
