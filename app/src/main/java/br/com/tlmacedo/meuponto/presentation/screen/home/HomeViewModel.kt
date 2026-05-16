@@ -1,8 +1,11 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import android.content.Context
 import android.net.Uri
 import androidx.core.content.FileProvider
+import br.com.tlmacedo.meuponto.worker.CloudSyncQueueWorker
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
@@ -89,6 +92,7 @@ import kotlin.math.abs
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val registrarPontoUseCase: RegistrarPontoUseCase,
     private val obterPontosDoDiaUseCase: ObterPontosDoDiaUseCase,
     private val calcularResumoDiaUseCase: CalcularResumoDiaUseCase,
@@ -146,6 +150,15 @@ class HomeViewModel @Inject constructor(
         carregarBancoHoras()
         iniciarRelogioAtualizado()
         observarSyncStatus()
+        dispararSyncQueueWorkerSeNecessario()
+    }
+
+    private fun dispararSyncQueueWorkerSeNecessario() {
+        viewModelScope.launch {
+            cloudSyncQueueDao.contarPendentes().collectLatest { count ->
+                if (count > 0) CloudSyncQueueWorker.enqueue(context)
+            }
+        }
     }
 
     private fun observarSyncStatus() {
