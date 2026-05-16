@@ -989,7 +989,7 @@ internal fun HomeContent(
                     } else null,
                     onEditar = { ponto -> onAction(HomeAction.AbrirEdicaoModal(ponto)) },
                     onExcluir = { ponto -> onAction(HomeAction.AbrirExclusaoModal(ponto)) },
-                    onVerFoto = { ponto -> onNavigateToFotoVisualizacao(ponto.id) },
+                    onVerFoto = { ponto -> onAction(HomeAction.AbrirFotoModal(ponto)) },
                     onVerLocalizacao = { ponto ->
                         onAction(HomeAction.AbrirLocalizacaoModal(ponto))
                     }

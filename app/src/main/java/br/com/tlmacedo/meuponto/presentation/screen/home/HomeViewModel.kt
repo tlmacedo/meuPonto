@@ -1667,9 +1667,9 @@ class HomeViewModel @Inject constructor(
                     )
                 }
 
-                // Reconciliar fotos ausentes do banco varreando o filesystem
+                // Reconciliar fotos: detecta arquivos novos no disco E limpa paths obsoletos
                 viewModelScope.launch {
-                    resumoCompleto.pontos.filter { !it.temFotoComprovante }.forEach { ponto ->
+                    resumoCompleto.pontos.forEach { ponto ->
                         resolverFotoPontoUseCase(ponto)
                     }
                 }
