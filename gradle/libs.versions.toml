@@ -58,6 +58,7 @@ glance = "1.1.1"
 billingKtx = "8.3.0"
 playServicesAds = "25.2.0"
 playServicesAdsApi = "25.2.0"
+androidxBrowser = "1.8.0"
 
 
 [libraries]
@@ -146,6 +147,7 @@ firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billingKtx" }
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
 play-services-ads-api = { group = "com.google.android.gms", name = "play-services-ads-api", version.ref = "playServicesAdsApi" }
+androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "androidxBrowser" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
