@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -14,11 +15,10 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
-import android.content.Intent
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -48,6 +48,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.MainActivity
+import androidx.glance.action.actionStartActivity as actionStartActivityClass
 
 private val COLOR_POSITIVE = ColorProvider(Color(0xFF4CD964))
 
@@ -217,7 +218,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
             .background(palette.background)
             .cornerRadius(28.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp)
-            .clickable(actionStartActivity<MainActivity>())
+            .clickable(actionStartActivityClass<MainActivity>())
     ) {
         Column(modifier = GlanceModifier.fillMaxSize()) {
             WidgetGeralHeader(
@@ -783,7 +784,7 @@ class MeuPontoWidgetRegistros : GlanceAppWidget() {
                     modifier = GlanceModifier
                         .fillMaxSize()
                         .background(GlanceTheme.colors.widgetBackground)
-                        .clickable(actionStartActivity<MainActivity>())
+                        .clickable(actionStartActivityClass<MainActivity>())
                 ) {
                     Column(
                         modifier = GlanceModifier
@@ -877,7 +878,7 @@ class MeuPontoWidgetDetalhado : GlanceAppWidget() {
                     modifier = GlanceModifier
                         .fillMaxSize()
                         .background(GlanceTheme.colors.widgetBackground)
-                        .clickable(actionStartActivity<MainActivity>())
+                        .clickable(actionStartActivityClass<MainActivity>())
                 ) {
                     Column(
                         modifier = GlanceModifier
@@ -1019,7 +1020,7 @@ private fun Widget2x1Content(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(GlanceTheme.colors.widgetBackground)
-            .clickable(actionStartActivity<MainActivity>())
+            .clickable(actionStartActivityClass<MainActivity>())
     ) {
         Column(
             modifier = GlanceModifier
