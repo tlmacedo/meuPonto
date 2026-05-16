@@ -85,7 +85,8 @@
         <receiver
             android:name=".presentation.widget.MeuPontoWidgetReceiver"
             android:enabled="true"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_label_geral">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -98,7 +99,8 @@
         <receiver
             android:name=".presentation.widget.MeuPontoWidgetRegistroPontoReceiver"
             android:enabled="true"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_label_registro_ponto">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -111,7 +113,8 @@
         <receiver
             android:name=".presentation.widget.MeuPontoWidgetSaldoDiaReceiver"
             android:enabled="true"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_label_saldo_dia">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -124,7 +127,8 @@
         <receiver
             android:name=".presentation.widget.MeuPontoWidgetSaldoTotalReceiver"
             android:enabled="true"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_label_banco_horas">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -137,7 +141,8 @@
         <receiver
             android:name=".presentation.widget.MeuPontoWidgetTrabDiaReceiver"
             android:enabled="true"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_label_trab_dia">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -150,7 +155,8 @@
         <receiver
             android:name=".presentation.widget.MeuPontoWidgetRegistrosReceiver"
             android:enabled="true"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_label_registros">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -163,7 +169,8 @@
         <receiver
             android:name=".presentation.widget.MeuPontoWidgetDetalhadoReceiver"
             android:enabled="true"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_label_detalhado">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
