@@ -26,7 +26,7 @@ import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.util.DateFormatters
 
 /**
  * Worker responsável por atualizar os dados exibidos no widget MeuPonto.
@@ -102,7 +102,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 emptyList()
             }
 
-            val horaFormatter = DateTimeFormatter.ofPattern("HH:mm")
+            val horaFormatter = DateFormatters.HORA
             val reg1 = pontos.getOrNull(0)?.hora?.format(horaFormatter) ?: "--:--"
             val reg2 = pontos.getOrNull(1)?.hora?.format(horaFormatter) ?: "--:--"
             val reg3 = pontos.getOrNull(2)?.hora?.format(horaFormatter) ?: "--:--"
@@ -118,7 +118,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
             val saldoMesText     = saldoMensal?.saldoFormatado ?: "+00h 00min"
             val saldoMesNeg      = (saldoMensal?.saldoMinutos ?: 0L) < 0L
             val ultimaAtualizacao = LocalDateTime.now()
-                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                .format(DateFormatters.DATA_HORA)
 
             // Meta do dia (carga horária esperada)
             val metaDiaText = resumoDia?.esperadoMinutos
@@ -200,7 +200,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
 
     private suspend fun salvarPlaceholderSemEmprego() {
         val ultimaAtualizacao = LocalDateTime.now()
-            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+            .format(DateFormatters.DATA_HORA)
         val widgetClasses = listOf(
             MeuPontoWidget::class.java to MeuPontoWidget(),
             MeuPontoWidgetDetalhado::class.java to MeuPontoWidgetDetalhado(),

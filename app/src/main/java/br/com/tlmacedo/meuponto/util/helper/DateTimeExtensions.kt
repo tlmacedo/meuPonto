@@ -8,6 +8,7 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import br.com.tlmacedo.meuponto.util.DateFormatters
 
 /**
  * Extensões centralizadas para manipulação e formatação de data e hora.
@@ -29,14 +30,11 @@ private val localeBR = Locale.forLanguageTag("pt-BR")
 
 private val formatadorDataCompleta =
     DateTimeFormatter.ofPattern("EEEE, dd 'de' MMMM", localeBR)
-private val formatadorDataCurta =
-    DateTimeFormatter.ofPattern("dd/MM/yyyy", localeBR)
 private val formatadorDataMesAno =
     DateTimeFormatter.ofPattern("MMMM 'de' yyyy", localeBR)
-private val formatadorHora =
-    DateTimeFormatter.ofPattern("HH:mm", localeBR)
-private val formatadorHoraCompleta =
-    DateTimeFormatter.ofPattern("HH:mm:ss", localeBR)
+private val formatadorDataCurta = DateFormatters.DATA
+private val formatadorHora = DateFormatters.HORA
+private val formatadorHoraCompleta = DateFormatters.HORA_COMPLETA
 
 // ============================================================================
 // LocalDate EXTENSIONS

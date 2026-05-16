@@ -9,6 +9,8 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import java.time.LocalDateTime
 
 fun ChamadoEntity.toDomain(): Chamado = Chamado(
@@ -28,12 +30,9 @@ fun ChamadoEntity.toDomain(): Chamado = Chamado(
     usuarioEmail = usuarioEmail,
     usuarioNome = usuarioNome,
     resposta = resposta,
-    anexos = anexos
-        ?.removeSurrounding("[", "]")
-        ?.split(",")
-        ?.map { it.trim().removeSurrounding("\"") }
-        ?.filter { it.isNotEmpty() }
-        ?.let { ArrayList(it) },
+    anexos = anexos?.let { json ->
+        Gson().fromJson(json, object : TypeToken<ArrayList<String>>() {}.type)
+    },
     avaliacaoNota = if (avaliacaoNota != null) AvaliacaoChamado(
         nota = avaliacaoNota.toIntOrNull() ?: 0,
         comentario = avaliacaoComentario,
@@ -62,9 +61,7 @@ fun Chamado.toEntity(): ChamadoEntity = ChamadoEntity(
     usuarioNome = usuarioNome,
     usuarioEmail = usuarioEmail,
     resposta = resposta,
-    anexos = anexos?.let { list ->
-        "[${list.joinToString(",") { "\"$it\"" }}]"
-    },
+    anexos = anexos?.let { list -> Gson().toJson(list) },
     avaliacaoNota = avaliacaoNota?.nota?.toString(),
     avaliacaoComentario = avaliacaoComentario,
     avaliadoEm = avaliadoEm?.toString(),

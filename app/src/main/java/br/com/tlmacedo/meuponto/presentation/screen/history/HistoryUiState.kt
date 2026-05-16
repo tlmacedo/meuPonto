@@ -11,6 +11,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -62,20 +63,10 @@ data class PeriodoHistorico(
     val diaInicioFechamento: Int = 1
 ) {
     val descricaoFormatada: String
-        get() {
-            val locale = Locale.forLanguageTag("pt-BR")
-            return if (diaInicioFechamento == 1) {
-                val formatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", locale)
-                dataInicio.format(formatter).replaceFirstChar { it.uppercase() }
-            } else {
-                DateTimeFormatter.ofPattern("dd/MM", locale)
-                val formatterCompleto = DateTimeFormatter.ofPattern("dd/MM/yyyy", locale)
-                if (dataInicio.year == dataFim.year) {
-                    "${dataInicio.format(formatterCompleto)} a ${dataFim.format(formatterCompleto)}"
-                } else {
-                    "${dataInicio.format(formatterCompleto)} a ${dataFim.format(formatterCompleto)}"
-                }
-            }
+        get() = if (diaInicioFechamento == 1) {
+            dataInicio.format(DateFormatters.MES_ANO).replaceFirstChar { it.uppercase() }
+        } else {
+            "${dataInicio.format(DateFormatters.DATA)} a ${dataFim.format(DateFormatters.DATA)}"
         }
 
     val descricaoCurta: String
@@ -85,8 +76,7 @@ data class PeriodoHistorico(
                 val formatter = DateTimeFormatter.ofPattern("MMM/yyyy", locale)
                 dataInicio.format(formatter).replaceFirstChar { it.uppercase() }
             } else {
-                val formatter = DateTimeFormatter.ofPattern("dd/MM", locale)
-                "${dataInicio.format(formatter)}-${dataFim.format(formatter)}"
+                "${dataInicio.format(DateFormatters.DATA_CURTA)}-${dataFim.format(DateFormatters.DATA_CURTA)}"
             }
         }
 
@@ -527,9 +517,7 @@ data class HistoryUiState(
             else -> {
                 val minData = periodosSelecionados.minOf { it.dataInicio }
                 val maxData = periodosSelecionados.maxOf { it.dataFim }
-                val locale = Locale.forLanguageTag("pt-BR")
-                val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", locale)
-                "${minData.format(formatter)} a ${maxData.format(formatter)}"
+                "${minData.format(DateFormatters.DATA)} a ${maxData.format(DateFormatters.DATA)}"
             }
         }
 

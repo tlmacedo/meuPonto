@@ -83,7 +83,7 @@ import kotlinx.coroutines.flow.collectLatest
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.util.DateFormatters
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -287,7 +287,7 @@ fun BackupScreen(
             title = { Text("Restaurar Backup Local") },
             text = {
                 val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backupLocalParaRestaurar!!.dataCriacao), ZoneId.systemDefault())
-                    .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                    .format(DateFormatters.DATA_HORA)
                 Text("Deseja restaurar o backup interno de $data?\n\nIsso substituirá todos os dados atuais do aplicativo.\n\nEsta ação NÃO pode ser desfeita.")
             },
             confirmButton = {
@@ -368,7 +368,7 @@ fun BackupScreen(
                 item {
                     val data = LocalDateTime.ofInstant(
                         Instant.ofEpochMilli(uiState.ultimoBackupQualquerNuvem!!), ZoneId.systemDefault()
-                    ).format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                    ).format(DateFormatters.DATA_HORA)
                     val provedorNome = when (uiState.ultimoBackupProvedor) {
                         "dropbox" -> "Dropbox"
                         "onedrive" -> "OneDrive"
@@ -521,7 +521,7 @@ fun BackupScreen(
                                 }
                                 uiState.backupsLocais.take(5).forEachIndexed { index, backup ->
                                     val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backup.dataCriacao), ZoneId.systemDefault())
-                                        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                                        .format(DateFormatters.DATA_HORA)
                                     ListItem(
                                         headlineContent = { Text(data) },
                                         supportingContent = { Text(backup.tamanho.formatarTamanho()) },
@@ -731,7 +731,7 @@ private fun CloudProviderCard(
                 ultimoBackup?.let { ts ->
                     Spacer(Modifier.height(8.dp))
                     val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(ts), ZoneId.systemDefault())
-                        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                        .format(DateFormatters.DATA_HORA)
                     Text("Último backup: $data", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
                 }
@@ -777,7 +777,7 @@ private fun HistoricoCloudSection(
                 }
                 backups.take(5).forEachIndexed { index, backup ->
                     val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backup.modifiedTime), ZoneId.systemDefault())
-                        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                        .format(DateFormatters.DATA_HORA)
                     ListItem(
                         headlineContent = { Text(data) },
                         supportingContent = { Text("Tamanho: ${backup.size.formatarTamanho()}") },
@@ -818,7 +818,7 @@ private fun ConfirmRestaurarDialog(
         title = { Text("Restaurar Backup — $provedor") },
         text = {
             val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backup.modifiedTime), ZoneId.systemDefault())
-                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                .format(DateFormatters.DATA_HORA)
             Text("Deseja restaurar o backup de $data?\n\nIsso substituirá todos os dados atuais do aplicativo.\n\nEsta ação NÃO pode ser desfeita.")
         },
         confirmButton = { Button(onClick = { onConfirm(backup.id) }) { Text("Restaurar") } },
@@ -840,7 +840,7 @@ private fun ConfirmExcluirCloudDialog(
         title = { Text("Excluir Backup — $provedor") },
         text = {
             val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backup.modifiedTime), ZoneId.systemDefault())
-                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                .format(DateFormatters.DATA_HORA)
             Text("Deseja excluir permanentemente o backup de $data do $provedor?")
         },
         confirmButton = {

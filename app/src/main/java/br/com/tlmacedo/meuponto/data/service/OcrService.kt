@@ -23,6 +23,7 @@ import timber.log.Timber
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import java.util.regex.Pattern
@@ -387,9 +388,9 @@ class OcrService @Inject constructor(
             Pattern.compile("\\b(\\d{2}/\\d{2}/\\d{2})\\b")
         )
         val formatters = listOf(
-            DateTimeFormatter.ofPattern("dd/MM/yyyy"),
+            DateFormatters.DATA,
             DateTimeFormatter.ofPattern("dd-MM-yyyy"),
-            DateTimeFormatter.ofPattern("dd/MM/yy")
+            DateFormatters.DATA_CURTA_ANO_2D
         )
 
         for (i in patterns.indices) {
@@ -726,9 +727,9 @@ class OcrService @Inject constructor(
         nome: String?
     ): List<Rect> {
         val rects = mutableListOf<Rect>()
-        val dataStr = data?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-        val dataCurta = data?.format(DateTimeFormatter.ofPattern("dd/MM/yy"))
-        val horaStr = hora?.format(DateTimeFormatter.ofPattern("HH:mm"))
+        val dataStr = data?.format(DateFormatters.DATA)
+        val dataCurta = data?.format(DateFormatters.DATA_CURTA_ANO_2D)
+        val horaStr = hora?.format(DateFormatters.HORA)
 
         for (block in text.textBlocks) {
             for (line in block.lines) {

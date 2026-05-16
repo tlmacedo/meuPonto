@@ -5,12 +5,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import br.com.tlmacedo.meuponto.util.DateFormatters
 
 
-val horaFormatter = DateTimeFormatter.ofPattern("HH:mm")
-val dateFormatterCompleto =
+val horaFormatter: DateTimeFormatter = DateFormatters.HORA
+val dateFormatterCompleto: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy (EEE)", Locale.forLanguageTag("pt-BR"))
-val dateFormatterSimples = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+val dateFormatterSimples: DateTimeFormatter = DateFormatters.DATA
 
 
 /**

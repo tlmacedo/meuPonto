@@ -86,6 +86,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 
 /**
@@ -515,7 +516,7 @@ private fun AuditoriaContent(
     logsAgrupados: Map<LocalDate, List<AuditLog>>,
     onLogClick: (AuditLog) -> Unit
 ) {
-    val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE, dd 'de' MMMM 'de' yyyy") }
+    val dateFormatter = remember { DateFormatters.DATA_COMPLETA }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -553,7 +554,7 @@ private fun AuditLogItem(
     log: AuditLog,
     onClick: () -> Unit
 ) {
-    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm:ss") }
+    val timeFormatter = remember { DateFormatters.HORA_COMPLETA }
     val logTime = remember(log.timestamp) {
         Instant.ofEpochMilli(log.timestamp)
             .atZone(ZoneId.systemDefault())
@@ -794,7 +795,7 @@ private fun DateFilterButton(
         initialSelectedDateMillis = date?.atStartOfDay(ZoneId.systemDefault())
             ?.toInstant()?.toEpochMilli()
     )
-    val formatter = remember { DateTimeFormatter.ofPattern("dd/MM/yy") }
+    val formatter = remember { DateFormatters.DATA_CURTA_ANO_2D }
 
     FilterChip(
         selected = date != null,
