@@ -27,6 +27,8 @@ android {
         manifestPlaceholders["ADMOB_APP_ID"] = "ca-app-pub-3940256099942544~3347511713"
         buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+        buildConfigField("String", "DROPBOX_APP_KEY", "\"SEU_DROPBOX_APP_KEY\"")
+        buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"SEU_ONEDRIVE_CLIENT_ID\"")
 
         applicationId = "br.com.tlmacedo.meuponto"
         minSdk = 35
@@ -242,6 +244,9 @@ dependencies {
     implementation(libs.androidx.camera.video)
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.camera.extensions)
+
+    // Browser (Custom Tabs para OAuth Dropbox/OneDrive)
+    implementation(libs.androidx.browser)
 
     // Google Drive API
     implementation(libs.play.services.auth)

@@ -23,7 +23,7 @@ fun RootNavGraph(
     SharedTransitionLayout {
         NavHost(
             navController = navController,
-            startDestination = if (isPrimeiraExecucao) MeuPontoDestinations.ONBOARDING else AuthDestinations.ROUTE
+            startDestination = if (isPrimeiraExecucao) MeuPontoDestinations.ONBOARDING else MeuPontoDestinations.HOME_BASE
         ) {
             // 0. Onboarding
             composable(MeuPontoDestinations.ONBOARDING) {
@@ -36,10 +36,7 @@ fun RootNavGraph(
                 )
             }
 
-            // 1. Módulo de Autenticação
-            authNavGraph(navController = navController)
-
-            // 2. Módulo Principal do App (Destinos agora no mesmo NavHost)
+            // 1. Módulo Principal do App
             meuPontoNavGraph(
                 navController = navController,
                 sharedTransitionScope = this@SharedTransitionLayout
