@@ -62,6 +62,8 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val CARGA_HORARIA_PADRAO = intPreferencesKey("carga_horaria_padrao")
         val INTERVALO_MINIMO_PADRAO = intPreferencesKey("intervalo_minimo_padrao")
         val TOLERANCIA_GERAL_PADRAO = intPreferencesKey("tolerancia_geral_padrao")
+        val TOTAL_PONTOS_REGISTRADOS = intPreferencesKey("total_pontos_registrados")
+        val AVALIACAO_SOLICITADA = booleanPreferencesKey("avaliacao_solicitada")
     }
 
     private object Defaults {
@@ -429,6 +431,25 @@ class PreferenciasRepositoryImpl @Inject constructor(
     override fun observarToleranciaGeralPadrao(): Flow<Int> {
         return context.dataStore.data.map { preferences ->
             preferences[PreferencesKeys.TOLERANCIA_GERAL_PADRAO] ?: Defaults.TOLERANCIA_GERAL_PADRAO
+        }
+    }
+
+    override suspend fun incrementarTotalPontosRegistrados(): Int {
+        var novoTotal = 0
+        context.dataStore.edit { prefs ->
+            novoTotal = (prefs[PreferencesKeys.TOTAL_PONTOS_REGISTRADOS] ?: 0) + 1
+            prefs[PreferencesKeys.TOTAL_PONTOS_REGISTRADOS] = novoTotal
+        }
+        return novoTotal
+    }
+
+    override suspend fun isAvaliacaoJaSolicitada(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.AVALIACAO_SOLICITADA] ?: false
+    }
+
+    override suspend fun marcarAvaliacaoSolicitada() {
+        context.dataStore.edit { prefs ->
+            prefs[PreferencesKeys.AVALIACAO_SOLICITADA] = true
         }
     }
 

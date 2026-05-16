@@ -34,6 +34,13 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { _oauthDeepLink.emit(uri) }
     }
 
+    private val _widgetRegistrarPonto = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val widgetRegistrarPonto: SharedFlow<Unit> = _widgetRegistrarPonto.asSharedFlow()
+
+    fun onWidgetRegistrarPonto() {
+        viewModelScope.launch { _widgetRegistrarPonto.emit(Unit) }
+    }
+
     /**
      * Observa o tema configurado nas preferências.
      */

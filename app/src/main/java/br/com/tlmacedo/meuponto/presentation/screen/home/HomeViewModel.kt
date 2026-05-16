@@ -46,6 +46,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.DeterminarProximoTipoPontoU
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterPontosDoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
@@ -121,7 +122,8 @@ class HomeViewModel @Inject constructor(
     val ausenciaRepository: AusenciaRepository,
     private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
     private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase,
-    private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase
+    private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
+    private val deveExibirAvaliacaoUseCase: DeveExibirAvaliacaoUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -1347,6 +1349,10 @@ class HomeViewModel @Inject constructor(
                     )
 
                     AnalyticsHelper.logPontoRegistrado(_uiState.value.pontosHoje.size + 1)
+
+                    if (deveExibirAvaliacaoUseCase()) {
+                        _uiEvent.emit(HomeUiEvent.SolicitarReview)
+                    }
 
                     carregarPontosDoDia()
                     carregarBancoHoras()

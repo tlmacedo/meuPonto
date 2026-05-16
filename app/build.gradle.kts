@@ -164,6 +164,7 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.analytics)
+    implementation(libs.firebase.messaging)
 
     // AdMob
     implementation(libs.play.services.ads)
@@ -214,6 +215,7 @@ dependencies {
     // DataStore
     implementation(libs.datastore.preferences)
     implementation(libs.androidx.security.crypto)
+    implementation(libs.play.review)
 
     // Timber
     implementation(libs.timber)

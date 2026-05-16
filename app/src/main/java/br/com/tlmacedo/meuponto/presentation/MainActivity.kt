@@ -23,8 +23,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // Trata deep link inicial (app aberto via callback OAuth)
-        intent?.data?.let { viewModel.onOAuthDeepLink(it) }
+        handleIntent(intent)
         setContent {
             val tema by viewModel.tema.collectAsState()
 
@@ -41,6 +40,17 @@ class MainActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.data?.let { viewModel.onOAuthDeepLink(it) }
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.action == ACTION_REGISTRAR_PONTO) {
+            viewModel.onWidgetRegistrarPonto()
+        }
+        intent?.data?.let { viewModel.onOAuthDeepLink(it) }
+    }
+
+    companion object {
+        const val ACTION_REGISTRAR_PONTO = "br.com.tlmacedo.meuponto.ACTION_REGISTRAR_PONTO"
     }
 }

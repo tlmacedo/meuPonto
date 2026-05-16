@@ -14,6 +14,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import android.content.Intent
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -643,13 +644,17 @@ class MeuPontoWidgetRegistroPonto : GlanceAppWidget() {
         get() = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val registrarIntent = Intent(context, MainActivity::class.java).apply {
+            action = "br.com.tlmacedo.meuponto.ACTION_REGISTRAR_PONTO"
+            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
         provideContent {
             GlanceTheme {
                 Box(
                     modifier = GlanceModifier
                         .fillMaxSize()
                         .background(GlanceTheme.colors.widgetBackground)
-                        .clickable(actionStartActivity<MainActivity>()),
+                        .clickable(actionStartActivity(registrarIntent)),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(

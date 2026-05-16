@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.navigation
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -19,6 +20,15 @@ fun RootNavGraph(
 ) {
     val navController = rememberNavController()
     val isPrimeiraExecucao by viewModel.isPrimeiraExecucao.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.widgetRegistrarPonto.collect {
+            navController.navigate(MeuPontoDestinations.HOME_BASE) {
+                popUpTo(MeuPontoDestinations.HOME_BASE) { inclusive = false }
+                launchSingleTop = true
+            }
+        }
+    }
 
     SharedTransitionLayout {
         NavHost(
