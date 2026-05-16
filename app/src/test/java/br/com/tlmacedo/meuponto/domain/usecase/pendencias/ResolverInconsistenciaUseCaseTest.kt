@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.pendencias
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import io.mockk.any
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
