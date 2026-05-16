@@ -120,6 +120,32 @@ class WidgetUpdateWorker @AssistedInject constructor(
             val ultimaAtualizacao = LocalDateTime.now()
                 .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
 
+            // Meta do dia (carga horária esperada)
+            val metaDiaText = resumoDia?.esperadoMinutos
+                ?.takeIf { it > 0 }
+                ?.toInt()
+                ?.minutosParaHoraMinuto()
+                ?: "08h 00min"
+
+            // Previsão de saída: primeiroRegistro + jornada esperada + intervalo
+            val previsaoSaida = run {
+                val primeiroRegistro = pontos.firstOrNull()?.hora
+                val esperado = resumoDia?.esperadoMinutos ?: 0L
+                val intervalo = resumoDia?.intervaloConsideradoMinutos ?: 0L
+                if (primeiroRegistro != null && esperado > 0 && pontos.size < 4) {
+                    primeiroRegistro
+                        .plusMinutes(esperado + intervalo)
+                        .format(horaFormatter)
+                } else "--:--"
+            }
+
+            val widgetTheme = try {
+                preferenciasRepository.obterTema()
+            } catch (e: Exception) {
+                Timber.e(e, "WidgetUpdateWorker: erro ao obter tema do app")
+                "dark_premium"
+            }
+
             val widgetClasses = listOf(
                 MeuPontoWidget::class.java to MeuPontoWidget(),
                 MeuPontoWidgetDetalhado::class.java to MeuPontoWidgetDetalhado(),
@@ -147,8 +173,11 @@ class WidgetUpdateWorker @AssistedInject constructor(
                         state[KEY_REGISTRO_2] = reg2
                         state[KEY_REGISTRO_3] = reg3
                         state[KEY_REGISTRO_4] = reg4
-                        state[KEY_PREVISAO_SAIDA] = "--:--"
+                        state[KEY_PREVISAO_SAIDA] = previsaoSaida
+                        state[KEY_META_DIA] = metaDiaText
                         state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
+                        state[KEY_WIDGET_THEME] = "dark_premium"
+                        state[KEY_WIDGET_THEME] = widgetTheme
                     }
                     widget.update(applicationContext, glanceId)
                 }
@@ -200,6 +229,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
                     state[KEY_REGISTRO_3] = "--:--"
                     state[KEY_REGISTRO_4] = "--:--"
                     state[KEY_PREVISAO_SAIDA] = "--:--"
+                    state[KEY_META_DIA] = "08h 00min"
                     state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
                 }
                 widget.update(applicationContext, glanceId)
@@ -226,7 +256,9 @@ class WidgetUpdateWorker @AssistedInject constructor(
         val KEY_REGISTRO_3            = stringPreferencesKey("registro_3")
         val KEY_REGISTRO_4            = stringPreferencesKey("registro_4")
         val KEY_PREVISAO_SAIDA        = stringPreferencesKey("previsao_saida")
+        val KEY_META_DIA = stringPreferencesKey("meta_dia")
         val KEY_ULTIMA_ATUALIZACAO    = stringPreferencesKey("ultima_atualizacao")
+        val KEY_WIDGET_THEME = stringPreferencesKey("widget_theme")
 
         fun scheduleNow(context: Context) {
             val request = OneTimeWorkRequestBuilder<WidgetUpdateWorker>().build()

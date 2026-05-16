@@ -18,6 +18,7 @@ import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.currentState
@@ -27,11 +28,13 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.layout.wrapContentHeight
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
@@ -45,7 +48,112 @@ import androidx.work.WorkManager
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.MainActivity
 
-private val COLOR_POSITIVE = ColorProvider(Color(0xFF4DB86E))
+private val COLOR_POSITIVE = ColorProvider(Color(0xFF4CD964))
+
+private data class WidgetThemePalette(
+    val id: String,
+    val background: ColorProvider,
+    val surface: ColorProvider,
+    val surfaceAlt: ColorProvider,
+    val border: ColorProvider,
+    val primary: ColorProvider,
+    val primarySoft: ColorProvider,
+    val accentPink: ColorProvider,
+    val accentPinkSoft: ColorProvider,
+    val accentGreen: ColorProvider,
+    val accentGreenSoft: ColorProvider,
+    val accentBlue: ColorProvider,
+    val accentBlueSoft: ColorProvider,
+    val textPrimary: ColorProvider,
+    val textSecondary: ColorProvider,
+    val tagBg: ColorProvider
+)
+
+private object WidgetThemePalettes {
+    val PremiumDark = WidgetThemePalette(
+        id = "premium_dark",
+        background = ColorProvider(Color(0xFF080814)),
+        surface = ColorProvider(Color(0xFF171226)),
+        surfaceAlt = ColorProvider(Color(0xFF211631)),
+        border = ColorProvider(Color(0xFF382A63)),
+        primary = ColorProvider(Color(0xFFB15CFF)),
+        primarySoft = ColorProvider(Color(0x553C1F66)),
+        accentPink = ColorProvider(Color(0xFFFF4FA3)),
+        accentPinkSoft = ColorProvider(Color(0x55271428)),
+        accentGreen = ColorProvider(Color(0xFF45E07A)),
+        accentGreenSoft = ColorProvider(Color(0x55113525)),
+        accentBlue = ColorProvider(Color(0xFF3F8CFF)),
+        accentBlueSoft = ColorProvider(Color(0x55122645)),
+        textPrimary = ColorProvider(Color(0xFFFFFFFF)),
+        textSecondary = ColorProvider(Color(0xFFB2A7D8)),
+        tagBg = ColorProvider(Color(0x443B1F5E))
+    )
+
+    val Light = WidgetThemePalette(
+        id = "light",
+        background = ColorProvider(Color(0xFFF3F0FF)),
+        surface = ColorProvider(Color(0xFFFFFFFF)),
+        surfaceAlt = ColorProvider(Color(0xFFEDE7FF)),
+        border = ColorProvider(Color(0xFFD5C7FF)),
+        primary = ColorProvider(Color(0xFF6D35D4)),
+        primarySoft = ColorProvider(Color(0x226D35D4)),
+        accentPink = ColorProvider(Color(0xFFD81B60)),
+        accentPinkSoft = ColorProvider(Color(0x22D81B60)),
+        accentGreen = ColorProvider(Color(0xFF1E9B55)),
+        accentGreenSoft = ColorProvider(Color(0x221E9B55)),
+        accentBlue = ColorProvider(Color(0xFF1565C0)),
+        accentBlueSoft = ColorProvider(Color(0x221565C0)),
+        textPrimary = ColorProvider(Color(0xFF151223)),
+        textSecondary = ColorProvider(Color(0xFF655D7C)),
+        tagBg = ColorProvider(Color(0x226D35D4))
+    )
+
+    val Amoled = WidgetThemePalette(
+        id = "amoled",
+        background = ColorProvider(Color(0xFF000000)),
+        surface = ColorProvider(Color(0xFF111111)),
+        surfaceAlt = ColorProvider(Color(0xFF181818)),
+        border = ColorProvider(Color(0xFF2C2C2C)),
+        primary = ColorProvider(Color(0xFF8E5CFF)),
+        primarySoft = ColorProvider(Color(0x332A1A55)),
+        accentPink = ColorProvider(Color(0xFFFF4FA3)),
+        accentPinkSoft = ColorProvider(Color(0x332A1020)),
+        accentGreen = ColorProvider(Color(0xFF45E07A)),
+        accentGreenSoft = ColorProvider(Color(0x33103018)),
+        accentBlue = ColorProvider(Color(0xFF3F8CFF)),
+        accentBlueSoft = ColorProvider(Color(0x33102035)),
+        textPrimary = ColorProvider(Color(0xFFFFFFFF)),
+        textSecondary = ColorProvider(Color(0xFFA8A8A8)),
+        tagBg = ColorProvider(Color(0x338E5CFF))
+    )
+
+    fun from(id: String?): WidgetThemePalette {
+        return when (id?.lowercase()) {
+            "light", "claro", "light_premium" -> Light
+            "amoled", "amoled_dark", "black", "preto" -> Amoled
+            "dark", "dark_premium", "darkula", "system", "sistema", null -> PremiumDark
+            else -> PremiumDark
+        }
+    }
+}
+
+
+private val COLOR_BG = WidgetThemePalettes.PremiumDark.background
+private val COLOR_CARD_BG = WidgetThemePalettes.PremiumDark.surface
+private val COLOR_CARD_PINK = WidgetThemePalettes.PremiumDark.accentPinkSoft
+private val COLOR_CARD_GREEN = WidgetThemePalettes.PremiumDark.accentGreenSoft
+private val COLOR_CARD_BLUE = WidgetThemePalettes.PremiumDark.accentBlueSoft
+private val COLOR_PURPLE = WidgetThemePalettes.PremiumDark.primary
+private val COLOR_PINK = WidgetThemePalettes.PremiumDark.accentPink
+private val COLOR_GREEN = WidgetThemePalettes.PremiumDark.accentGreen
+private val COLOR_BLUE = WidgetThemePalettes.PremiumDark.accentBlue
+private val COLOR_ICON_PINK = WidgetThemePalettes.PremiumDark.accentPinkSoft
+private val COLOR_ICON_GREEN = WidgetThemePalettes.PremiumDark.accentGreenSoft
+private val COLOR_ICON_BLUE = WidgetThemePalettes.PremiumDark.accentBlueSoft
+private val COLOR_ICON_PURPLE = WidgetThemePalettes.PremiumDark.primarySoft
+private val COLOR_TEXT_PRIMARY = WidgetThemePalettes.PremiumDark.textPrimary
+private val COLOR_TEXT_SECONDARY = WidgetThemePalettes.PremiumDark.textSecondary
+private val COLOR_TAG_BG = WidgetThemePalettes.PremiumDark.tagBg
 
 // =============================================================================
 // WIDGET: Geral (4x1) — três colunas
@@ -81,76 +189,446 @@ class MeuPontoWidget : GlanceAppWidget() {
         val KEY_REG3           = stringPreferencesKey("registro_3")
         val KEY_REG4           = stringPreferencesKey("registro_4")
         val KEY_PREVISAO       = stringPreferencesKey("previsao_saida")
+        val KEY_META_DIA = stringPreferencesKey("meta_dia")
         val KEY_ATUALIZACAO    = stringPreferencesKey("ultima_atualizacao")
+        val KEY_WIDGET_THEME = stringPreferencesKey("widget_theme")
     }
 }
 
 @Composable
 private fun GeralContent(prefs: Preferences, context: Context) {
     val keys = MeuPontoWidget.Keys
-    val apelido = prefs[keys.KEY_APELIDO] ?: ""
-    val horasHoje = prefs[keys.KEY_HORAS_HOJE] ?: "--h --min"
+
+    val apelido = prefs[keys.KEY_APELIDO] ?: "MEU EMPREGO"
+    val horasHoje = prefs[keys.KEY_HORAS_HOJE] ?: "00h 00min"
     val saldoDia = prefs[keys.KEY_SALDO_DIA] ?: "+00h 00min"
     val saldoDiaNeg = prefs[keys.KEY_SALDO_DIA_NEG] == "true"
     val saldoTotal = prefs[keys.KEY_SALDO_TOTAL] ?: "+00h 00min"
     val saldoTotalNeg = prefs[keys.KEY_SALDO_TOTAL_NEG] == "true"
     val previsao = prefs[keys.KEY_PREVISAO] ?: "--:--"
+    val metaDia = prefs[keys.KEY_META_DIA] ?: "08h 00min"
     val atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
+    val palette = WidgetThemePalettes.from(prefs[keys.KEY_WIDGET_THEME])
 
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.widgetBackground)
+            .background(palette.background)
+            .cornerRadius(28.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
             .clickable(actionStartActivity<MainActivity>())
     ) {
-        Column(
+        Column(modifier = GlanceModifier.fillMaxSize()) {
+            WidgetGeralHeader(
+                apelido = apelido,
+                atualizadoAgora = atualizacao != "--/--/---- --:--",
+                palette = palette,
+                context = context
+            )
+
+            Spacer(modifier = GlanceModifier.height(8.dp))
+
+            Row(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .height(104.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                WidgetMetricCard(
+                    icon = "▣",
+                    titulo = "Trab. dia",
+                    valor = horasHoje,
+                    sub = "Meta: $metaDia",
+                    valueColor = palette.textPrimary,
+                    cardBg = palette.accentPinkSoft,
+                    iconBg = palette.accentPinkSoft,
+                    iconColor = palette.accentPink,
+                    progressColor = palette.accentPink,
+                    progressPercent = 72,
+                    modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+                    palette = palette
+                )
+
+                Spacer(modifier = GlanceModifier.width(8.dp))
+
+                WidgetMetricCard(
+                    icon = "↗",
+                    titulo = "Saldo dia",
+                    valor = saldoDia,
+                    sub = if (saldoDiaNeg) "● Negativo" else "● Positivo",
+                    valueColor = if (saldoDiaNeg) palette.accentPink else palette.accentGreen,
+                    cardBg = palette.accentGreenSoft,
+                    iconBg = palette.accentGreenSoft,
+                    iconColor = palette.accentGreen,
+                    progressColor = if (saldoDiaNeg) palette.accentPink else palette.accentGreen,
+                    progressPercent = 62,
+                    modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+                    palette = palette
+                )
+
+                Spacer(modifier = GlanceModifier.width(8.dp))
+
+                WidgetMetricCard(
+                    icon = "◷",
+                    titulo = "Banco",
+                    valor = saldoTotal,
+                    sub = "● Acumulado",
+                    valueColor = if (saldoTotalNeg) palette.accentPink else palette.accentBlue,
+                    cardBg = palette.accentBlueSoft,
+                    iconBg = palette.accentBlueSoft,
+                    iconColor = palette.accentBlue,
+                    progressColor = if (saldoTotalNeg) palette.accentPink else palette.accentBlue,
+                    progressPercent = 70,
+                    modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+                    palette = palette
+                )
+            }
+
+            Spacer(modifier = GlanceModifier.height(8.dp))
+
+            WidgetGeralFooter(
+                previsao = previsao,
+                atualizacao = atualizacao,
+                palette = palette
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun WidgetGeralHeader(
+    apelido: String,
+    atualizadoAgora: Boolean,
+    palette: WidgetThemePalette,
+    context: Context
+) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
             modifier = GlanceModifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .size(44.dp)
+                .background(palette.primarySoft)
+                .cornerRadius(22.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "◔",
+                style = TextStyle(
+                    fontSize = 27.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.primary
+                )
+            )
+        }
+
+        Spacer(modifier = GlanceModifier.width(12.dp))
+
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            Text(
+                text = apelido.uppercase(),
+                style = TextStyle(
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary
+                ),
+                maxLines = 1
+            )
+            Text(
+                text = "Resumo do dia",
+                style = TextStyle(
+                    fontSize = 12.sp,
+                    color = palette.textSecondary
+                ),
+                maxLines = 1
+            )
+        }
+
+        Column(horizontalAlignment = Alignment.End) {
+            RefreshButton(context = context, palette = palette)
+            Spacer(modifier = GlanceModifier.height(5.dp))
+            Text(
+                text = if (atualizadoAgora) "Atualizado agora" else "Toque para atualizar",
+                style = TextStyle(
+                    fontSize = 9.sp,
+                    color = palette.textSecondary
+                ),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun WidgetGeralFooter(
+    previsao: String,
+    atualizacao: String,
+    palette: WidgetThemePalette
+) {
+    Row(
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .background(palette.surfaceAlt)
+            .cornerRadius(20.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = GlanceModifier
+                .size(34.dp)
+                .background(palette.primarySoft)
+                .cornerRadius(17.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "▦",
+                style = TextStyle(
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.primary
+                )
+            )
+        }
+
+        Spacer(modifier = GlanceModifier.width(10.dp))
+
+        Column(
+            modifier = GlanceModifier.defaultWeight()
         ) {
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = apelido.uppercase().takeIf { it.isNotEmpty() } ?: "MEU PONTO",
+                    text = "Previsão",
                     style = TextStyle(
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = GlanceTheme.colors.onSurfaceVariant
-                    ),
-                    modifier = GlanceModifier.defaultWeight(),
+                        color = palette.textSecondary
+                    )
+                )
+
+                Spacer(modifier = GlanceModifier.width(8.dp))
+
+                Text(
+                    text = "HOJE",
+                    style = TextStyle(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.primary
+                    )
+                )
+            }
+
+            Spacer(modifier = GlanceModifier.height(2.dp))
+
+            Text(
+                text = previsao,
+                style = TextStyle(
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary
+                )
+            )
+        }
+
+        Text(
+            text = atualizacao,
+            style = TextStyle(
+                fontSize = 9.sp,
+                color = palette.textSecondary
+            )
+        )
+    }
+}
+
+
+@Composable
+private fun WidgetMetricCard(
+    icon: String,
+    titulo: String,
+    valor: String,
+    sub: String,
+    valueColor: ColorProvider,
+    cardBg: ColorProvider,
+    iconBg: ColorProvider,
+    iconColor: ColorProvider,
+    progressColor: ColorProvider,
+    progressPercent: Int,
+    modifier: GlanceModifier = GlanceModifier,
+    palette: WidgetThemePalette
+) {
+    Column(
+        modifier = modifier
+            .background(cardBg)
+            .cornerRadius(18.dp)
+            .padding(horizontal = 9.dp, vertical = 8.dp)
+    ) {
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = GlanceModifier
+                    .size(30.dp)
+                    .background(iconBg)
+                    .cornerRadius(15.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = icon,
+                    style = TextStyle(
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = iconColor
+                    )
+                )
+            }
+
+            Spacer(modifier = GlanceModifier.width(6.dp))
+
+            Text(
+                text = titulo,
+                style = TextStyle(
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textSecondary
+                )
+            )
+        }
+
+        Spacer(modifier = GlanceModifier.height(7.dp))
+
+        Text(
+            text = valor,
+            style = TextStyle(
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = valueColor
+            )
+        )
+
+        Spacer(modifier = GlanceModifier.height(7.dp))
+
+        WidgetProgressBar(
+            percent = progressPercent,
+            progressColor = progressColor,
+            palette = palette
+        )
+
+        Spacer(modifier = GlanceModifier.height(6.dp))
+
+        Text(
+            text = sub,
+            style = TextStyle(
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+                color = valueColor
+            )
+        )
+    }
+}
+
+
+@Composable
+private fun WidgetProgressBar(
+    percent: Int,
+    progressColor: ColorProvider,
+    palette: WidgetThemePalette
+) {
+    val activeSegments = when {
+        percent >= 95 -> 10
+        percent >= 85 -> 9
+        percent >= 75 -> 8
+        percent >= 65 -> 7
+        percent >= 55 -> 6
+        percent >= 45 -> 5
+        percent >= 35 -> 4
+        percent >= 25 -> 3
+        percent >= 15 -> 2
+        else -> 1
+    }
+
+    Row(
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .height(6.dp)
+    ) {
+        repeat(10) { index ->
+            Box(
+                modifier = GlanceModifier
+                    .defaultWeight()
+                    .fillMaxHeight()
+                    .background(if (index < activeSegments) progressColor else palette.surfaceAlt)
+                    .cornerRadius(6.dp)
+            ) {}
+            if (index < 9) {
+                Spacer(modifier = GlanceModifier.width(2.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WidgetCard(
+    icon: String,
+    titulo: String,
+    valor: String,
+    sub: String,
+    valueColor: ColorProvider = COLOR_TEXT_PRIMARY,
+    cardBg: ColorProvider = COLOR_CARD_BG,
+    iconBg: ColorProvider = COLOR_TAG_BG,
+    modifier: GlanceModifier = GlanceModifier
+) {
+    Box(
+        modifier = modifier
+            .background(cardBg)
+            .cornerRadius(12.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Column(modifier = GlanceModifier.fillMaxSize()) {
+            // Ícone + título
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = GlanceModifier
+                        .size(22.dp)
+                        .background(iconBg)
+                        .cornerRadius(11.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = icon, style = TextStyle(fontSize = 10.sp))
+                }
+                Spacer(modifier = GlanceModifier.width(5.dp))
+                Text(
+                    text = titulo,
+                    style = TextStyle(fontSize = 9.sp, color = COLOR_TEXT_SECONDARY),
                     maxLines = 1
                 )
-                RefreshButton(context)
             }
-            Spacer(modifier = GlanceModifier.height(4.dp))
-            Row(
+            // Valor centralizado verticalmente no espaço restante
+            Box(
                 modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
-                verticalAlignment = Alignment.CenterVertically
+                contentAlignment = Alignment.CenterStart
             ) {
-                InfoColuna(
-                    titulo = "Trab. no dia",
-                    valor = horasHoje,
-                    isNegativo = false,
-                    isNeutral = true,
-                    modifier = GlanceModifier.defaultWeight()
-                )
-                InfoColuna(
-                    titulo = "Saldo do dia",
-                    valor = saldoDia,
-                    isNegativo = saldoDiaNeg,
-                    modifier = GlanceModifier.defaultWeight()
-                )
-                InfoColuna(
-                    titulo = "Banco de horas",
-                    valor = saldoTotal,
-                    isNegativo = saldoTotalNeg,
-                    modifier = GlanceModifier.defaultWeight()
+                Text(
+                    text = valor,
+                    style = TextStyle(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = valueColor
+                    ),
+                    maxLines = 1
                 )
             }
-            Spacer(modifier = GlanceModifier.height(4.dp))
-            WidgetFooter(previsao = previsao, atualizacao = atualizacao)
+            // Sub-label
+            Text(
+                text = sub,
+                style = TextStyle(fontSize = 8.sp, color = COLOR_TEXT_SECONDARY),
+                maxLines = 1
+            )
         }
     }
 }
@@ -584,23 +1062,30 @@ private fun Widget2x1Content(
 // =============================================================================
 
 @Composable
-private fun RefreshButton(context: Context) {
+private fun RefreshButton(
+    context: Context,
+    palette: WidgetThemePalette = WidgetThemePalettes.PremiumDark
+) {
     Box(
         modifier = GlanceModifier
+            .size(32.dp)
+            .background(palette.tagBg)
+            .cornerRadius(12.dp)
             .clickable {
                 WorkManager.getInstance(context).enqueueUniqueWork(
                     WidgetUpdateWorker.WORK_NAME,
                     ExistingWorkPolicy.REPLACE,
                     OneTimeWorkRequestBuilder<WidgetUpdateWorker>().build()
                 )
-            }
-            .padding(4.dp)
+            },
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = "↻",
             style = TextStyle(
-                fontSize = 18.sp,
-                color = GlanceTheme.colors.primary
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.primary
             )
         )
     }
