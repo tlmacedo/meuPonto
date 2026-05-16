@@ -71,7 +71,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlin.math.abs
@@ -848,7 +848,7 @@ class HomeViewModel @Inject constructor(
                     if (fotoExistente != null) {
                         limparFotoOcrInvalida()
                         val dataFormatada =
-                            fotoExistente.data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                            fotoExistente.data.format(DateFormatters.DATA)
                         _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE DUPLICADO\n\nEste comprovante já foi registrado no dia $dataFormatada e não pode ser reutilizado."))
                         return@launch
                     }
@@ -889,7 +889,7 @@ class HomeViewModel @Inject constructor(
                             if (resultado.data != null && resultado.data != dataSelecionada) {
                                 limparFotoOcrInvalida()
                                 val dataFormatada =
-                                    resultado.data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                                    resultado.data.format(DateFormatters.DATA)
                                 _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE INVÁLIDO\n\nA data extraída ($dataFormatada) não corresponde ao dia selecionado."))
                                 return@launch
                             }
@@ -1319,7 +1319,7 @@ class HomeViewModel @Inject constructor(
                             )
                         }
                         val dataFormatada =
-                            fotoExistente.data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                            fotoExistente.data.format(DateFormatters.DATA)
                         _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE DUPLICADO\n\nEste comprovante já foi registrado no dia $dataFormatada e não pode ser reutilizado."))
                         return@launch
                     }
@@ -1342,7 +1342,7 @@ class HomeViewModel @Inject constructor(
                     _uiState.update { it.copy(registrarPontoModal = null) }
 
                     val horaFormatada =
-                        modalState.dataHora.format(DateTimeFormatter.ofPattern("HH:mm"))
+                        modalState.dataHora.format(DateFormatters.HORA)
                     val tipoDescricao = _uiState.value.proximoTipo.descricao
                     _uiEvent.emit(
                         HomeUiEvent.MostrarMensagem("$tipoDescricao registrada às $horaFormatada")
@@ -2349,28 +2349,8 @@ class HomeViewModel @Inject constructor(
 
     private fun construirResumoOcr(resultado: br.com.tlmacedo.meuponto.domain.model.PontoOcrResult): String {
         val partes = mutableListOf<String>()
-        resultado.hora?.let {
-            partes.add(
-                "Hora: ${
-                    it.format(
-                        DateTimeFormatter.ofPattern(
-                            "HH:mm"
-                        )
-                    )
-                }"
-            )
-        }
-        resultado.data?.let {
-            partes.add(
-                "Data: ${
-                    it.format(
-                        DateTimeFormatter.ofPattern(
-                            "dd/MM/yyyy"
-                        )
-                    )
-                }"
-            )
-        }
+        resultado.hora?.let { partes.add("Hora: ${it.format(DateFormatters.HORA)}") }
+        resultado.data?.let { partes.add("Data: ${it.format(DateFormatters.DATA)}") }
         resultado.nsr?.let { partes.add("NSR: $it") }
         resultado.nomeTrabalhador?.let { partes.add("Trabalhador: $it") }
         val empresa = resultado.razaoSocial ?: resultado.nomeEmpresaOcr

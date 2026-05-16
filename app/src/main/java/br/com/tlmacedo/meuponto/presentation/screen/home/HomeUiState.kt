@@ -37,6 +37,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -188,10 +189,10 @@ data class RegistrarPontoModalState(
     val erroLocalizacao: String? = null
 ) {
     val horaFormatada: String
-        get() = dataHora.format(DateTimeFormatter.ofPattern("HH:mm"))
+        get() = dataHora.format(DateFormatters.HORA)
 
     val dataFormatada: String
-        get() = dataHora.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        get() = dataHora.format(DateFormatters.DATA)
 }
 
 /**
@@ -283,9 +284,8 @@ data class HomeUiState(
         private val localeBR = Locale.forLanguageTag("pt-BR")
         internal val formatterDiaSemana = DateTimeFormatter.ofPattern("EEEE", localeBR)
         internal val formatterDiaSemanaAbrev = DateTimeFormatter.ofPattern("EEE", localeBR)
-        internal val formatterDataCompleta =
-            DateTimeFormatter.ofPattern("EEEE, dd 'de' MMMM 'de' yyyy", localeBR)
-        internal val formatterDataCurta = DateTimeFormatter.ofPattern("dd/MM/yyyy", localeBR)
+        internal val formatterDataCompleta = DateFormatters.DATA_COMPLETA
+        internal val formatterDataCurta = DateFormatters.DATA
     }
 
     val isHoje: Boolean

@@ -143,6 +143,7 @@ import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -259,9 +260,7 @@ fun HistoryContent(
         uiState.periodosSelecionados.any { it.isFuturo }
     }
 
-    val mesFormatter = remember {
-        DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
-    }
+    val mesFormatter = remember { DateFormatters.MES_ANO }
 
     ThemedScaffold(
         showAdBanner = true,
@@ -1784,7 +1783,7 @@ private fun DiaCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            resumo.data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                            resumo.data.format(DateFormatters.DATA),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -2074,7 +2073,7 @@ private fun DeclaracoesSection(
     declaracoes: List<Ausencia>,
     minutosAlemJornada: Int = 0
 ) {
-    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
+    val timeFormatter = remember { DateFormatters.HORA }
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
@@ -2163,7 +2162,7 @@ private fun DeclaracoesSection(
 
 @Composable
 private fun TurnosSection(intervalos: List<IntervaloPonto>) {
-    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
+    val timeFormatter = remember { DateFormatters.HORA }
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
