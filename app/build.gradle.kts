@@ -213,6 +213,7 @@ dependencies {
 
     // DataStore
     implementation(libs.datastore.preferences)
+    implementation(libs.androidx.security.crypto)
 
     // Timber
     implementation(libs.timber)

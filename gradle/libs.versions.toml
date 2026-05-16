@@ -59,6 +59,7 @@ billingKtx = "8.3.0"
 playServicesAds = "25.2.0"
 playServicesAdsApi = "25.2.0"
 androidxBrowser = "1.8.0"
+securityCrypto = "1.1.0-alpha06"
 
 
 [libraries]
@@ -148,6 +149,7 @@ billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", versi
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
 play-services-ads-api = { group = "com.google.android.gms", name = "play-services-ads-api", version.ref = "playServicesAdsApi" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "androidxBrowser" }
+androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
