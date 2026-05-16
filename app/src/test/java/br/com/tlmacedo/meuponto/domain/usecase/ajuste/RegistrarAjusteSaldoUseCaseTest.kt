@@ -1,0 +1,123 @@
+package br.com.tlmacedo.meuponto.domain.usecase.ajuste
+
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
+import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+
+class RegistrarAjusteSaldoUseCaseTest {
+
+    private lateinit var ajusteSaldoRepository: AjusteSaldoRepository
+    private lateinit var useCase: RegistrarAjusteSaldoUseCase
+
+    private val hoje = LocalDate.now()
+    private val justificativaValida = "Justificativa com pelo menos dez caracteres"
+
+    @Before
+    fun setup() {
+        ajusteSaldoRepository = mockk(relaxed = true)
+        useCase = RegistrarAjusteSaldoUseCase(ajusteSaldoRepository)
+        coEvery { ajusteSaldoRepository.inserir(any()) } returns 1L
+    }
+
+    private fun parametros(
+        minutos: Int = 60,
+        justificativa: String = justificativaValida,
+        data: LocalDate = hoje
+    ) = RegistrarAjusteSaldoUseCase.ParametrosAjuste(
+        empregoId = 1L,
+        data = data,
+        minutos = minutos,
+        justificativa = justificativa
+    )
+
+    @Test
+    fun `deve retornar Sucesso para parametros validos`() = runTest {
+        val resultado = useCase(parametros())
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Sucesso)
+    }
+
+    @Test
+    fun `deve retornar Erro quando minutos e zero`() = runTest {
+        val resultado = useCase(parametros(minutos = 0))
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
+        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("zero"))
+    }
+
+    @Test
+    fun `deve aceitar ajuste negativo valido`() = runTest {
+        val resultado = useCase(parametros(minutos = -60))
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Sucesso)
+    }
+
+    @Test
+    fun `deve retornar Erro quando justificativa e em branco`() = runTest {
+        val resultado = useCase(parametros(justificativa = ""))
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
+        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("justificativa"))
+    }
+
+    @Test
+    fun `deve retornar Erro quando justificativa e muito curta`() = runTest {
+        val resultado = useCase(parametros(justificativa = "Curta"))
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
+        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("10"))
+    }
+
+    @Test
+    fun `deve retornar Erro quando justificativa excede 500 caracteres`() = runTest {
+        val justificativaLonga = "A".repeat(501)
+        val resultado = useCase(parametros(justificativa = justificativaLonga))
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
+        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("500"))
+    }
+
+    @Test
+    fun `deve aceitar justificativa com exatamente 10 caracteres`() = runTest {
+        val resultado = useCase(parametros(justificativa = "1234567890"))
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Sucesso)
+    }
+
+    @Test
+    fun `deve retornar Erro para data futura`() = runTest {
+        val resultado = useCase(parametros(data = hoje.plusDays(1)))
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
+        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("futuras"))
+    }
+
+    @Test
+    fun `deve aceitar ajuste para hoje`() = runTest {
+        val resultado = useCase(parametros(data = hoje))
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Sucesso)
+    }
+
+    @Test
+    fun `deve retornar Erro quando ajuste excede 4 horas`() = runTest {
+        val resultado = useCase(parametros(minutos = 241))
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
+        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("4"))
+    }
+
+    @Test
+    fun `deve aceitar ajuste de exatamente 240 minutos`() = runTest {
+        val resultado = useCase(parametros(minutos = 240))
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Sucesso)
+    }
+
+    @Test
+    fun `deve retornar Erro quando ajuste negativo excede 4 horas`() = runTest {
+        val resultado = useCase(parametros(minutos = -241))
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
+    }
+
+    @Test
+    fun `deve usar versao simplificada com os mesmos parametros`() = runTest {
+        val resultado = useCase(1L, hoje, 60, justificativaValida)
+        assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Sucesso)
+    }
+}
