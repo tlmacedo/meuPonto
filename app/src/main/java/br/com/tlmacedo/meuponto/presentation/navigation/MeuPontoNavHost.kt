@@ -38,6 +38,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.main.SettingsMainSc
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.SobreScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.EditarVersaoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.VersoesJornadaScreen
+import br.com.tlmacedo.meuponto.presentation.screen.bancohoras.ExplicacaoSaldoScreen
+import br.com.tlmacedo.meuponto.presentation.screen.calculadora.CalculadoraSalarioScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar.CompararVersoesScreen
 
 /**
@@ -761,6 +763,16 @@ fun NavGraphBuilder.meuPontoNavGraph(
     // ===== RELATÓRIOS =====
     composable(MeuPontoDestinations.RELATORIOS) {
         RelatoriosScreen(onNavigateBack = { navController.popBackStack() })
+    }
+
+    // ===== BANCO DE HORAS — EXPLICAÇÃO E CALCULADORA =====
+
+    composable(MeuPontoDestinations.EXPLICACAO_SALDO) {
+        ExplicacaoSaldoScreen(onNavigateBack = { navController.popBackStack() })
+    }
+
+    composable(MeuPontoDestinations.CALCULADORA_SALARIO) {
+        CalculadoraSalarioScreen(onNavigateBack = { navController.popBackStack() })
     }
 }
 

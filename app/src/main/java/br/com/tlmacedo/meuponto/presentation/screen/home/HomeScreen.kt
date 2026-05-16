@@ -122,6 +122,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
+import com.google.android.play.core.review.ReviewManagerFactory
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import kotlinx.coroutines.launch
@@ -239,6 +240,17 @@ fun HomeScreen(
                             ),
                             1001
                         )
+                    }
+                }
+
+                is HomeUiEvent.SolicitarReview -> {
+                    val manager = ReviewManagerFactory.create(context)
+                    manager.requestReviewFlow().addOnCompleteListener { task ->
+                        if (task.isSuccessful) {
+                            context.findActivity()?.let { activity ->
+                                manager.launchReviewFlow(activity, task.result)
+                            }
+                        }
                     }
                 }
             }

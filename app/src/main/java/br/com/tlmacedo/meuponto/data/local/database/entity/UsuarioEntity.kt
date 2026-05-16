@@ -9,6 +9,7 @@ data class UsuarioEntity(
     val id: String,
     val nome: String,
     val email: String,
-    val senhaHash: String, // Armazena a senha (em um app real, seria criptografada)
+    val senhaHash: String,
+    val senhaSalt: String = "",
     val biometriaHabilitada: Boolean = false
 )

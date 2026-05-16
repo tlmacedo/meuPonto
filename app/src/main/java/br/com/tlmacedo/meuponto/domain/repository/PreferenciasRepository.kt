@@ -300,6 +300,19 @@ interface PreferenciasRepository {
     fun observarToleranciaGeralPadrao(): Flow<Int>
 
     // ========================================================================
+    // Avaliação na Play Store
+    // ========================================================================
+
+    /** Incrementa o contador de pontos registrados e retorna o novo total. */
+    suspend fun incrementarTotalPontosRegistrados(): Int
+
+    /** Retorna true se o pedido de avaliação já foi exibido ao usuário. */
+    suspend fun isAvaliacaoJaSolicitada(): Boolean
+
+    /** Marca que o pedido de avaliação foi exibido. */
+    suspend fun marcarAvaliacaoSolicitada()
+
+    // ========================================================================
     // Utilitários
     // ========================================================================
 

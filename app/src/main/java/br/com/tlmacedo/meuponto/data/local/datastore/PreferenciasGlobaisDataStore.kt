@@ -16,8 +16,10 @@ import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.FormatoData
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.FormatoHora
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.TemaEscuro
+import br.com.tlmacedo.meuponto.util.security.SecureTokenStorage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import java.time.DayOfWeek
@@ -36,7 +38,8 @@ private val Context.prefsGlobaisDataStore: DataStore<Preferences> by preferences
  */
 @Singleton
 class PreferenciasGlobaisDataStore @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val secureTokenStorage: SecureTokenStorage
 ) {
     private object Keys {
         val TEMA_ESCURO = intPreferencesKey("tema_escuro")
@@ -56,15 +59,11 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         val ULTIMO_BACKUP_LOCAL = longPreferencesKey("ultimo_backup_local")
         val ULTIMO_BACKUP_NUVEM = longPreferencesKey("ultimo_backup_nuvem")
         val CONTA_GOOGLE_CONECTADA = stringPreferencesKey("conta_google_conectada")
-        // Dropbox
-        val DROPBOX_ACCESS_TOKEN = stringPreferencesKey("dropbox_access_token")
-        val DROPBOX_REFRESH_TOKEN = stringPreferencesKey("dropbox_refresh_token")
+        // Dropbox (tokens migrados para SecureTokenStorage — apenas metadados aqui)
         val DROPBOX_CONTA = stringPreferencesKey("dropbox_conta")
         val ULTIMO_BACKUP_DROPBOX = longPreferencesKey("ultimo_backup_dropbox")
         val BACKUP_DROPBOX_ATIVO = booleanPreferencesKey("backup_dropbox_ativo")
-        // OneDrive
-        val ONEDRIVE_ACCESS_TOKEN = stringPreferencesKey("onedrive_access_token")
-        val ONEDRIVE_REFRESH_TOKEN = stringPreferencesKey("onedrive_refresh_token")
+        // OneDrive (tokens migrados para SecureTokenStorage — apenas metadados aqui)
         val ONEDRIVE_CONTA = stringPreferencesKey("onedrive_conta")
         val ULTIMO_BACKUP_ONEDRIVE = longPreferencesKey("ultimo_backup_onedrive")
         val BACKUP_ONEDRIVE_ATIVO = booleanPreferencesKey("backup_onedrive_ativo")
@@ -85,49 +84,53 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         val PRIMEIRO_ACESSO = booleanPreferencesKey("primeiro_acesso")
     }
 
-    val preferenciasGlobais: Flow<PreferenciasGlobais> =
-        context.prefsGlobaisDataStore.data.map { prefs ->
-            PreferenciasGlobais(
-                temaEscuro = TemaEscuro.fromOrdinal(
-                    prefs[Keys.TEMA_ESCURO] ?: TemaEscuro.SISTEMA.ordinal
-                ),
-                usarCoresDoSistema = prefs[Keys.USAR_CORES_SISTEMA] ?: true,
-                corDestaque = prefs[Keys.COR_DESTAQUE] ?: 0xFF6200EE,
-                lembretePontoAtivo = prefs[Keys.LEMBRETE_PONTO_ATIVO] ?: true,
-                alertaFeriadoAtivo = prefs[Keys.ALERTA_FERIADO_ATIVO] ?: true,
-                alertaBancoHorasAtivo = prefs[Keys.ALERTA_BANCO_HORAS_ATIVO] ?: true,
-                antecedenciaAlertaFeriadoDias = prefs[Keys.ANTECEDENCIA_ALERTA_FERIADO] ?: 7,
-                localizacaoPadraoNome = prefs[Keys.LOCALIZACAO_PADRAO_NOME] ?: "",
-                localizacaoPadraoLatitude = prefs[Keys.LOCALIZACAO_PADRAO_LAT],
-                localizacaoPadraoLongitude = prefs[Keys.LOCALIZACAO_PADRAO_LONG],
-                raioGeofencingMetros = prefs[Keys.RAIO_GEOFENCING] ?: 100,
-                registroAutomaticoGeofencing = prefs[Keys.REGISTRO_AUTOMATICO_GEOFENCING] ?: false,
-                backupAutomaticoAtivo = prefs[Keys.BACKUP_AUTOMATICO] ?: false,
-                backupNuvemAtivo = prefs[Keys.BACKUP_NUVEM_ATIVO] ?: false,
-                ultimoBackupLocal = prefs[Keys.ULTIMO_BACKUP_LOCAL] ?: 0L,
-                ultimoBackupNuvem = prefs[Keys.ULTIMO_BACKUP_NUVEM] ?: 0L,
-                contaGoogleConectada = prefs[Keys.CONTA_GOOGLE_CONECTADA],
-                dropboxAccessToken = prefs[Keys.DROPBOX_ACCESS_TOKEN],
-                dropboxRefreshToken = prefs[Keys.DROPBOX_REFRESH_TOKEN],
-                contaDropboxConectada = prefs[Keys.DROPBOX_CONTA],
-                ultimoBackupDropbox = prefs[Keys.ULTIMO_BACKUP_DROPBOX] ?: 0L,
-                backupDropboxAtivo = prefs[Keys.BACKUP_DROPBOX_ATIVO] ?: false,
-                oneDriveAccessToken = prefs[Keys.ONEDRIVE_ACCESS_TOKEN],
-                oneDriveRefreshToken = prefs[Keys.ONEDRIVE_REFRESH_TOKEN],
-                contaOneDriveConectada = prefs[Keys.ONEDRIVE_CONTA],
-                ultimoBackupOneDrive = prefs[Keys.ULTIMO_BACKUP_ONEDRIVE] ?: 0L,
-                backupOneDriveAtivo = prefs[Keys.BACKUP_ONEDRIVE_ATIVO] ?: false,
-                formatoData = FormatoData.fromOrdinal(
-                    prefs[Keys.FORMATO_DATA] ?: FormatoData.DD_MM_YYYY.ordinal
-                ),
-                formatoHora = FormatoHora.fromOrdinal(
-                    prefs[Keys.FORMATO_HORA] ?: FormatoHora.H24.ordinal
-                ),
-                primeiroDiaSemana = DayOfWeek.of(
-                    prefs[Keys.PRIMEIRO_DIA_SEMANA] ?: DayOfWeek.SUNDAY.value
-                )
+    // O combine garante que o Flow reemita quando tokens criptografados mudam,
+    // sem expô-los via DataStore não-criptografado.
+    val preferenciasGlobais: Flow<PreferenciasGlobais> = combine(
+        context.prefsGlobaisDataStore.data,
+        secureTokenStorage.updates
+    ) { prefs, _ ->
+        PreferenciasGlobais(
+            temaEscuro = TemaEscuro.fromOrdinal(
+                prefs[Keys.TEMA_ESCURO] ?: TemaEscuro.SISTEMA.ordinal
+            ),
+            usarCoresDoSistema = prefs[Keys.USAR_CORES_SISTEMA] ?: true,
+            corDestaque = prefs[Keys.COR_DESTAQUE] ?: 0xFF6200EE,
+            lembretePontoAtivo = prefs[Keys.LEMBRETE_PONTO_ATIVO] ?: true,
+            alertaFeriadoAtivo = prefs[Keys.ALERTA_FERIADO_ATIVO] ?: true,
+            alertaBancoHorasAtivo = prefs[Keys.ALERTA_BANCO_HORAS_ATIVO] ?: true,
+            antecedenciaAlertaFeriadoDias = prefs[Keys.ANTECEDENCIA_ALERTA_FERIADO] ?: 7,
+            localizacaoPadraoNome = prefs[Keys.LOCALIZACAO_PADRAO_NOME] ?: "",
+            localizacaoPadraoLatitude = prefs[Keys.LOCALIZACAO_PADRAO_LAT],
+            localizacaoPadraoLongitude = prefs[Keys.LOCALIZACAO_PADRAO_LONG],
+            raioGeofencingMetros = prefs[Keys.RAIO_GEOFENCING] ?: 100,
+            registroAutomaticoGeofencing = prefs[Keys.REGISTRO_AUTOMATICO_GEOFENCING] ?: false,
+            backupAutomaticoAtivo = prefs[Keys.BACKUP_AUTOMATICO] ?: false,
+            backupNuvemAtivo = prefs[Keys.BACKUP_NUVEM_ATIVO] ?: false,
+            ultimoBackupLocal = prefs[Keys.ULTIMO_BACKUP_LOCAL] ?: 0L,
+            ultimoBackupNuvem = prefs[Keys.ULTIMO_BACKUP_NUVEM] ?: 0L,
+            contaGoogleConectada = prefs[Keys.CONTA_GOOGLE_CONECTADA],
+            dropboxAccessToken = secureTokenStorage.getToken(SecureTokenStorage.KEY_DROPBOX_ACCESS),
+            dropboxRefreshToken = secureTokenStorage.getToken(SecureTokenStorage.KEY_DROPBOX_REFRESH),
+            contaDropboxConectada = prefs[Keys.DROPBOX_CONTA],
+            ultimoBackupDropbox = prefs[Keys.ULTIMO_BACKUP_DROPBOX] ?: 0L,
+            backupDropboxAtivo = prefs[Keys.BACKUP_DROPBOX_ATIVO] ?: false,
+            oneDriveAccessToken = secureTokenStorage.getToken(SecureTokenStorage.KEY_ONEDRIVE_ACCESS),
+            oneDriveRefreshToken = secureTokenStorage.getToken(SecureTokenStorage.KEY_ONEDRIVE_REFRESH),
+            contaOneDriveConectada = prefs[Keys.ONEDRIVE_CONTA],
+            ultimoBackupOneDrive = prefs[Keys.ULTIMO_BACKUP_ONEDRIVE] ?: 0L,
+            backupOneDriveAtivo = prefs[Keys.BACKUP_ONEDRIVE_ATIVO] ?: false,
+            formatoData = FormatoData.fromOrdinal(
+                prefs[Keys.FORMATO_DATA] ?: FormatoData.DD_MM_YYYY.ordinal
+            ),
+            formatoHora = FormatoHora.fromOrdinal(
+                prefs[Keys.FORMATO_HORA] ?: FormatoHora.H24.ordinal
+            ),
+            primeiroDiaSemana = DayOfWeek.of(
+                prefs[Keys.PRIMEIRO_DIA_SEMANA] ?: DayOfWeek.SUNDAY.value
             )
-        }
+        )
+    }
 
     suspend fun salvarAparencia(
         temaEscuro: TemaEscuro,
@@ -241,15 +244,10 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         backupAtivo: Boolean? = null,
         ultimoBackup: Long? = null
     ) {
+        // Tokens vão para EncryptedSharedPreferences; metadados vão para DataStore.
+        if (accessToken != null) secureTokenStorage.setToken(SecureTokenStorage.KEY_DROPBOX_ACCESS, accessToken.ifEmpty { null })
+        if (refreshToken != null) secureTokenStorage.setToken(SecureTokenStorage.KEY_DROPBOX_REFRESH, refreshToken.ifEmpty { null })
         context.prefsGlobaisDataStore.edit { prefs ->
-            if (accessToken != null) {
-                if (accessToken.isEmpty()) prefs.remove(Keys.DROPBOX_ACCESS_TOKEN)
-                else prefs[Keys.DROPBOX_ACCESS_TOKEN] = accessToken
-            }
-            if (refreshToken != null) {
-                if (refreshToken.isEmpty()) prefs.remove(Keys.DROPBOX_REFRESH_TOKEN)
-                else prefs[Keys.DROPBOX_REFRESH_TOKEN] = refreshToken
-            }
             if (conta != null) {
                 if (conta.isEmpty()) prefs.remove(Keys.DROPBOX_CONTA)
                 else prefs[Keys.DROPBOX_CONTA] = conta
@@ -266,15 +264,10 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         backupAtivo: Boolean? = null,
         ultimoBackup: Long? = null
     ) {
+        // Tokens vão para EncryptedSharedPreferences; metadados vão para DataStore.
+        if (accessToken != null) secureTokenStorage.setToken(SecureTokenStorage.KEY_ONEDRIVE_ACCESS, accessToken.ifEmpty { null })
+        if (refreshToken != null) secureTokenStorage.setToken(SecureTokenStorage.KEY_ONEDRIVE_REFRESH, refreshToken.ifEmpty { null })
         context.prefsGlobaisDataStore.edit { prefs ->
-            if (accessToken != null) {
-                if (accessToken.isEmpty()) prefs.remove(Keys.ONEDRIVE_ACCESS_TOKEN)
-                else prefs[Keys.ONEDRIVE_ACCESS_TOKEN] = accessToken
-            }
-            if (refreshToken != null) {
-                if (refreshToken.isEmpty()) prefs.remove(Keys.ONEDRIVE_REFRESH_TOKEN)
-                else prefs[Keys.ONEDRIVE_REFRESH_TOKEN] = refreshToken
-            }
             if (conta != null) {
                 if (conta.isEmpty()) prefs.remove(Keys.ONEDRIVE_CONTA)
                 else prefs[Keys.ONEDRIVE_CONTA] = conta

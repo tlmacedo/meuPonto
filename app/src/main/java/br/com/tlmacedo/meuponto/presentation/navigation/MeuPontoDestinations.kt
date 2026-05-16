@@ -124,6 +124,10 @@ object MeuPontoDestinations {
     // Importação
     const val IMPORTAR_PONTO_FACIL = "importar_ponto_facil"
 
+    // Banco de horas — explicação e calculadora
+    const val EXPLICACAO_SALDO = "explicacao_saldo"
+    const val CALCULADORA_SALARIO = "calculadora_salario"
+
     // Sobre e Ajuda
     const val SOBRE = "sobre"
     const val AJUDA = "ajuda"
