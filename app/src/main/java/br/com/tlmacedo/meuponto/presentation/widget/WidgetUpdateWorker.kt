@@ -2,9 +2,9 @@
 package br.com.tlmacedo.meuponto.presentation.widget
 
 import android.content.Context
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -27,8 +27,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-
-private val Context.widgetDataStore by preferencesDataStore(name = "meuponto_preferences")
 
 /**
  * Worker responsável por atualizar os dados exibidos no widget MeuPonto.
@@ -74,18 +72,12 @@ class WidgetUpdateWorker @AssistedInject constructor(
             val minutosTrabalhadosHoje = resumoDia?.trabalhadoMinutos ?: 0
             val saldoDiaMinutos = resumoDia?.saldoMinutos ?: 0
 
-            val resultadoBanco = try {
-                calcularBancoHorasUseCase.calcular(empregoAtivo.id, hoje)
+            val saldoTotalMinutos = try {
+                calcularBancoHorasUseCase.calcularCicloAteData(empregoAtivo.id, hoje)
             } catch (e: Exception) {
                 Timber.e(e, "WidgetUpdateWorker: erro ao calcular banco de horas")
-                null
+                0
             }
-
-            val saldoTotalMinutos = resultadoBanco
-                ?.saldoTotal
-                ?.toMinutes()
-                ?.toInt()
-                ?: 0
 
             val saldoSemanal = try {
                 calcularSaldoSemanalUseCase(empregoAtivo.id, hoje)
@@ -128,23 +120,38 @@ class WidgetUpdateWorker @AssistedInject constructor(
             val ultimaAtualizacao = LocalDateTime.now()
                 .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
 
-            applicationContext.widgetDataStore.edit { prefs ->
-                prefs[KEY_APELIDO_EMPREGO]        = empregoAtivo.apelido ?: empregoAtivo.nome
-                prefs[KEY_HORAS_HOJE]             = horasHojeText
-                prefs[KEY_SALDO_DIA]              = saldoDiaText
-                prefs[KEY_SALDO_DIA_NEGATIVO]     = saldoDiaNeg.toString()
-                prefs[KEY_SALDO_TOTAL]            = saldoTotalText
-                prefs[KEY_SALDO_TOTAL_NEGATIVO]   = saldoTotalNeg.toString()
-                prefs[KEY_SALDO_SEMANA]           = saldoSemanaText
-                prefs[KEY_SALDO_SEMANA_NEGATIVO]  = saldoSemanaNeg.toString()
-                prefs[KEY_SALDO_MES]              = saldoMesText
-                prefs[KEY_SALDO_MES_NEGATIVO]     = saldoMesNeg.toString()
-                prefs[KEY_REGISTRO_1]             = reg1
-                prefs[KEY_REGISTRO_2]             = reg2
-                prefs[KEY_REGISTRO_3]             = reg3
-                prefs[KEY_REGISTRO_4]             = reg4
-                prefs[KEY_PREVISAO_SAIDA]         = "--:--"
-                prefs[KEY_ULTIMA_ATUALIZACAO]     = ultimaAtualizacao
+            val widgetClasses = listOf(
+                MeuPontoWidget::class.java to MeuPontoWidget(),
+                MeuPontoWidgetDetalhado::class.java to MeuPontoWidgetDetalhado(),
+                MeuPontoWidgetSaldoTotal::class.java to MeuPontoWidgetSaldoTotal(),
+                MeuPontoWidgetSaldoDia::class.java to MeuPontoWidgetSaldoDia(),
+                MeuPontoWidgetTrabDia::class.java to MeuPontoWidgetTrabDia(),
+                MeuPontoWidgetRegistros::class.java to MeuPontoWidgetRegistros(),
+                MeuPontoWidgetRegistroPonto::class.java to MeuPontoWidgetRegistroPonto()
+            )
+            val glanceManager = GlanceAppWidgetManager(applicationContext)
+            widgetClasses.forEach { (clazz, widget) ->
+                glanceManager.getGlanceIds(clazz).forEach { glanceId ->
+                    updateAppWidgetState(applicationContext, glanceId) { state ->
+                        state[KEY_APELIDO_EMPREGO] = empregoAtivo.apelido ?: empregoAtivo.nome
+                        state[KEY_HORAS_HOJE] = horasHojeText
+                        state[KEY_SALDO_DIA] = saldoDiaText
+                        state[KEY_SALDO_DIA_NEGATIVO] = saldoDiaNeg.toString()
+                        state[KEY_SALDO_TOTAL] = saldoTotalText
+                        state[KEY_SALDO_TOTAL_NEGATIVO] = saldoTotalNeg.toString()
+                        state[KEY_SALDO_SEMANA] = saldoSemanaText
+                        state[KEY_SALDO_SEMANA_NEGATIVO] = saldoSemanaNeg.toString()
+                        state[KEY_SALDO_MES] = saldoMesText
+                        state[KEY_SALDO_MES_NEGATIVO] = saldoMesNeg.toString()
+                        state[KEY_REGISTRO_1] = reg1
+                        state[KEY_REGISTRO_2] = reg2
+                        state[KEY_REGISTRO_3] = reg3
+                        state[KEY_REGISTRO_4] = reg4
+                        state[KEY_PREVISAO_SAIDA] = "--:--"
+                        state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
+                    }
+                    widget.update(applicationContext, glanceId)
+                }
             }
 
             Timber.d("WidgetUpdateWorker: concluído — $horasHojeText / $saldoDiaText / $saldoTotalText / semana: $saldoSemanaText / mês: $saldoMesText | regs: $reg1 $reg2 $reg3 $reg4")
@@ -163,24 +170,40 @@ class WidgetUpdateWorker @AssistedInject constructor(
             ?: empregoRepository.buscarAtivos().firstOrNull()
 
     private suspend fun salvarPlaceholderSemEmprego() {
-        applicationContext.widgetDataStore.edit { prefs ->
-            prefs[KEY_APELIDO_EMPREGO]        = "Sem emprego ativo"
-            prefs[KEY_HORAS_HOJE]             = "--h --min"
-            prefs[KEY_SALDO_DIA]              = "+--h --min"
-            prefs[KEY_SALDO_DIA_NEGATIVO]     = "false"
-            prefs[KEY_SALDO_TOTAL]            = "+--h --min"
-            prefs[KEY_SALDO_TOTAL_NEGATIVO]   = "false"
-            prefs[KEY_SALDO_SEMANA]           = "+--h --min"
-            prefs[KEY_SALDO_SEMANA_NEGATIVO]  = "false"
-            prefs[KEY_SALDO_MES]              = "+--h --min"
-            prefs[KEY_SALDO_MES_NEGATIVO]     = "false"
-            prefs[KEY_REGISTRO_1]             = "--:--"
-            prefs[KEY_REGISTRO_2]             = "--:--"
-            prefs[KEY_REGISTRO_3]             = "--:--"
-            prefs[KEY_REGISTRO_4]             = "--:--"
-            prefs[KEY_PREVISAO_SAIDA]         = "--:--"
-            prefs[KEY_ULTIMA_ATUALIZACAO]     = LocalDateTime.now()
-                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+        val ultimaAtualizacao = LocalDateTime.now()
+            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+        val widgetClasses = listOf(
+            MeuPontoWidget::class.java to MeuPontoWidget(),
+            MeuPontoWidgetDetalhado::class.java to MeuPontoWidgetDetalhado(),
+            MeuPontoWidgetSaldoTotal::class.java to MeuPontoWidgetSaldoTotal(),
+            MeuPontoWidgetSaldoDia::class.java to MeuPontoWidgetSaldoDia(),
+            MeuPontoWidgetTrabDia::class.java to MeuPontoWidgetTrabDia(),
+            MeuPontoWidgetRegistros::class.java to MeuPontoWidgetRegistros(),
+            MeuPontoWidgetRegistroPonto::class.java to MeuPontoWidgetRegistroPonto()
+        )
+        val glanceManager = GlanceAppWidgetManager(applicationContext)
+        widgetClasses.forEach { (clazz, widget) ->
+            glanceManager.getGlanceIds(clazz).forEach { glanceId ->
+                updateAppWidgetState(applicationContext, glanceId) { state ->
+                    state[KEY_APELIDO_EMPREGO] = "Sem emprego ativo"
+                    state[KEY_HORAS_HOJE] = "--h --min"
+                    state[KEY_SALDO_DIA] = "+--h --min"
+                    state[KEY_SALDO_DIA_NEGATIVO] = "false"
+                    state[KEY_SALDO_TOTAL] = "+--h --min"
+                    state[KEY_SALDO_TOTAL_NEGATIVO] = "false"
+                    state[KEY_SALDO_SEMANA] = "+--h --min"
+                    state[KEY_SALDO_SEMANA_NEGATIVO] = "false"
+                    state[KEY_SALDO_MES] = "+--h --min"
+                    state[KEY_SALDO_MES_NEGATIVO] = "false"
+                    state[KEY_REGISTRO_1] = "--:--"
+                    state[KEY_REGISTRO_2] = "--:--"
+                    state[KEY_REGISTRO_3] = "--:--"
+                    state[KEY_REGISTRO_4] = "--:--"
+                    state[KEY_PREVISAO_SAIDA] = "--:--"
+                    state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
+                }
+                widget.update(applicationContext, glanceId)
+            }
         }
     }
 

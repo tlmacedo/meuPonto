@@ -88,13 +88,14 @@ class MeuPontoWidget : GlanceAppWidget() {
 @Composable
 private fun GeralContent(prefs: Preferences, context: Context) {
     val keys = MeuPontoWidget.Keys
-    val horasHoje   = prefs[keys.KEY_HORAS_HOJE]    ?: "--h --min"
-    val saldoDia    = prefs[keys.KEY_SALDO_DIA]     ?: "+00h 00min"
+    val apelido = prefs[keys.KEY_APELIDO] ?: ""
+    val horasHoje = prefs[keys.KEY_HORAS_HOJE] ?: "--h --min"
+    val saldoDia = prefs[keys.KEY_SALDO_DIA] ?: "+00h 00min"
     val saldoDiaNeg = prefs[keys.KEY_SALDO_DIA_NEG] == "true"
-    val saldoTotal  = prefs[keys.KEY_SALDO_TOTAL]   ?: "+00h 00min"
+    val saldoTotal = prefs[keys.KEY_SALDO_TOTAL] ?: "+00h 00min"
     val saldoTotalNeg = prefs[keys.KEY_SALDO_TOTAL_NEG] == "true"
-    val previsao    = prefs[keys.KEY_PREVISAO]       ?: "--:--"
-    val atualizacao = prefs[keys.KEY_ATUALIZACAO]    ?: "--/--/---- --:--"
+    val previsao = prefs[keys.KEY_PREVISAO] ?: "--:--"
+    val atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
 
     Box(
         modifier = GlanceModifier
@@ -109,7 +110,24 @@ private fun GeralContent(prefs: Preferences, context: Context) {
         ) {
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = apelido.uppercase().takeIf { it.isNotEmpty() } ?: "MEU PONTO",
+                    style = TextStyle(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = GlanceTheme.colors.onSurfaceVariant
+                    ),
+                    modifier = GlanceModifier.defaultWeight(),
+                    maxLines = 1
+                )
+                RefreshButton(context)
+            }
+            Spacer(modifier = GlanceModifier.height(4.dp))
+            Row(
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 InfoColuna(
                     titulo = "Trab. no dia",
@@ -130,10 +148,8 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                     isNegativo = saldoTotalNeg,
                     modifier = GlanceModifier.defaultWeight()
                 )
-                RefreshButton(context)
             }
-
-            Spacer(modifier = GlanceModifier.defaultWeight())
+            Spacer(modifier = GlanceModifier.height(4.dp))
             WidgetFooter(previsao = previsao, atualizacao = atualizacao)
         }
     }
@@ -298,7 +314,8 @@ class MeuPontoWidgetRegistros : GlanceAppWidget() {
                             Text(
                                 text = "Últimos registros",
                                 style = TextStyle(
-                                    fontSize = 9.sp,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
                                     color = GlanceTheme.colors.onSurfaceVariant
                                 ),
                                 modifier = GlanceModifier.defaultWeight()
@@ -306,35 +323,48 @@ class MeuPontoWidgetRegistros : GlanceAppWidget() {
                             RefreshButton(context)
                         }
 
-                        Spacer(modifier = GlanceModifier.defaultWeight())
-
                         Row(
-                            modifier = GlanceModifier.fillMaxWidth(),
+                            modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            listOf(
-                                prefs[keys.KEY_REG1] ?: "--:--",
-                                prefs[keys.KEY_REG2] ?: "--:--",
-                                prefs[keys.KEY_REG3] ?: "--:--",
-                                prefs[keys.KEY_REG4] ?: "--:--"
-                            ).forEach { reg ->
+                            val regs = listOf(
+                                prefs[keys.KEY_REG1] to "Entrada",
+                                prefs[keys.KEY_REG2] to "Saída",
+                                prefs[keys.KEY_REG3] to "Entrada",
+                                prefs[keys.KEY_REG4] to "Saída"
+                            )
+                            regs.forEach { (time, label) ->
                                 Box(
                                     modifier = GlanceModifier.defaultWeight(),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = reg,
-                                        style = TextStyle(
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = GlanceTheme.colors.onSurface
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = TextStyle(
+                                                fontSize = 7.sp,
+                                                color = GlanceTheme.colors.onSurfaceVariant
+                                            ),
+                                            maxLines = 1
                                         )
-                                    )
+                                        Spacer(modifier = GlanceModifier.height(2.dp))
+                                        Text(
+                                            text = time ?: "--:--",
+                                            style = TextStyle(
+                                                fontSize = 19.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = GlanceTheme.colors.onSurface
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        Spacer(modifier = GlanceModifier.defaultWeight())
+                        Spacer(modifier = GlanceModifier.height(4.dp))
                         WidgetFooter(
                             previsao = prefs[keys.KEY_PREVISAO] ?: "--:--",
                             atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
@@ -373,12 +403,12 @@ class MeuPontoWidgetDetalhado : GlanceAppWidget() {
                     ) {
                         Row(
                             modifier = GlanceModifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Top
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = (prefs[keys.KEY_APELIDO] ?: "Meu emprego").uppercase(),
                                 style = TextStyle(
-                                    fontSize = 9.sp,
+                                    fontSize = 8.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = GlanceTheme.colors.onSurfaceVariant
                                 ),
@@ -388,9 +418,10 @@ class MeuPontoWidgetDetalhado : GlanceAppWidget() {
                             RefreshButton(context)
                         }
 
-                        Spacer(modifier = GlanceModifier.height(6.dp))
-
-                        Row(modifier = GlanceModifier.fillMaxWidth()) {
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             InfoColuna(
                                 titulo = "Trab. no dia",
                                 valor = prefs[keys.KEY_HORAS_HOJE] ?: "--h --min",
@@ -412,9 +443,10 @@ class MeuPontoWidgetDetalhado : GlanceAppWidget() {
                             )
                         }
 
-                        Spacer(modifier = GlanceModifier.height(4.dp))
-
-                        Row(modifier = GlanceModifier.fillMaxWidth()) {
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             InfoColuna(
                                 titulo = "Saldo semana",
                                 valor = prefs[keys.KEY_SALDO_SEMANA] ?: "+00h 00min",
@@ -429,32 +461,46 @@ class MeuPontoWidgetDetalhado : GlanceAppWidget() {
                             )
                         }
 
-                        Spacer(modifier = GlanceModifier.height(4.dp))
-
-                        Row(modifier = GlanceModifier.fillMaxWidth()) {
-                            listOf(
-                                prefs[keys.KEY_REG1] ?: "--:--",
-                                prefs[keys.KEY_REG2] ?: "--:--",
-                                prefs[keys.KEY_REG3] ?: "--:--",
-                                prefs[keys.KEY_REG4] ?: "--:--"
-                            ).forEach { reg ->
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val regs = listOf(
+                                prefs[keys.KEY_REG1] to "Entrada",
+                                prefs[keys.KEY_REG2] to "Saída",
+                                prefs[keys.KEY_REG3] to "Entrada",
+                                prefs[keys.KEY_REG4] to "Saída"
+                            )
+                            regs.forEach { (time, label) ->
                                 Box(
                                     modifier = GlanceModifier.defaultWeight(),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = reg,
-                                        style = TextStyle(
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = GlanceTheme.colors.onSurface
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = label,
+                                            style = TextStyle(
+                                                fontSize = 6.sp,
+                                                color = GlanceTheme.colors.onSurfaceVariant
+                                            ),
+                                            maxLines = 1
                                         )
-                                    )
+                                        Spacer(modifier = GlanceModifier.height(1.dp))
+                                        Text(
+                                            text = time ?: "--:--",
+                                            style = TextStyle(
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = GlanceTheme.colors.onSurface
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        Spacer(modifier = GlanceModifier.defaultWeight())
+                        Spacer(modifier = GlanceModifier.height(4.dp))
                         WidgetFooter(
                             previsao = prefs[keys.KEY_PREVISAO] ?: "--:--",
                             atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
@@ -505,6 +551,7 @@ private fun Widget2x1Content(
                     text = titulo,
                     style = TextStyle(
                         fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
                         color = GlanceTheme.colors.onSurfaceVariant
                     ),
                     modifier = GlanceModifier.defaultWeight()
@@ -512,19 +559,21 @@ private fun Widget2x1Content(
                 RefreshButton(context)
             }
 
-            Spacer(modifier = GlanceModifier.defaultWeight())
+            Box(
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = valor,
+                    style = TextStyle(
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = corValor
+                    ),
+                    maxLines = 1
+                )
+            }
 
-            Text(
-                text = valor,
-                style = TextStyle(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = corValor
-                ),
-                maxLines = 1
-            )
-
-            Spacer(modifier = GlanceModifier.defaultWeight())
             WidgetFooter(previsao = previsao, atualizacao = atualizacao)
         }
     }
@@ -550,7 +599,7 @@ private fun RefreshButton(context: Context) {
         Text(
             text = "↻",
             style = TextStyle(
-                fontSize = 16.sp,
+                fontSize = 18.sp,
                 color = GlanceTheme.colors.primary
             )
         )
@@ -563,14 +612,14 @@ private fun WidgetFooter(previsao: String, atualizacao: String) {
         Text(
             text = "Previsão de saída: $previsao",
             style = TextStyle(
-                fontSize = 8.sp,
+                fontSize = 12.sp,
                 color = GlanceTheme.colors.onSurfaceVariant
             )
         )
         Text(
-            text = "Última atualização: $atualizacao",
+            text = "Atualizado: $atualizacao",
             style = TextStyle(
-                fontSize = 8.sp,
+                fontSize = 11.sp,
                 color = GlanceTheme.colors.onSurfaceVariant
             )
         )
@@ -603,11 +652,11 @@ private fun InfoColuna(
             ),
             maxLines = 1
         )
-        Spacer(modifier = GlanceModifier.height(2.dp))
+        Spacer(modifier = GlanceModifier.height(3.dp))
         Text(
             text = valor,
             style = TextStyle(
-                fontSize = 11.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = corValor
             ),
