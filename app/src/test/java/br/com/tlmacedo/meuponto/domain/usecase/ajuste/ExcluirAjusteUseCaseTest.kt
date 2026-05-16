@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.ajuste
 
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
+import io.mockk.any
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
