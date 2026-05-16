@@ -4,6 +4,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
 import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
+import br.com.tlmacedo.meuponto.util.security.SenhaHasher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,8 +24,20 @@ class AuthRepositoryImpl @Inject constructor(
             val entity = usuarioDao.buscarPorEmail(email)
                 ?: return Result.failure(Exception("Usuário não encontrado."))
 
-            if (entity.senhaHash != senha) {
+            val senhaValida = if (entity.senhaSalt.isEmpty()) {
+                // Usuário legado (sem salt): comparação direta e migração automática
+                entity.senhaHash == senha
+            } else {
+                SenhaHasher.verificarSenha(senha, entity.senhaSalt, entity.senhaHash)
+            }
+            if (!senhaValida) {
                 return Result.failure(Exception("Senha incorreta."))
+            }
+            // Migrar usuário legado para hash com salt na primeira autenticação bem-sucedida
+            if (entity.senhaSalt.isEmpty()) {
+                val novoSalt = SenhaHasher.gerarSalt()
+                val novoHash = SenhaHasher.hashSenha(senha, novoSalt)
+                usuarioDao.inserir(entity.copy(senhaHash = novoHash, senhaSalt = novoSalt))
             }
 
             val usuario = Usuario(
@@ -66,11 +79,13 @@ class AuthRepositoryImpl @Inject constructor(
             }
 
             val novoId = UUID.randomUUID().toString()
+            val salt = SenhaHasher.gerarSalt()
             val entity = UsuarioEntity(
                 id = novoId,
                 nome = nome,
                 email = email,
-                senhaHash = senha,
+                senhaHash = SenhaHasher.hashSenha(senha, salt),
+                senhaSalt = salt,
                 biometriaHabilitada = false
             )
             usuarioDao.inserir(entity)

@@ -37,12 +37,19 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+          ADMOB_INTERSTITIAL_ID_RELEASE: ${{ secrets.ADMOB_INTERSTITIAL_ID_RELEASE }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
         run: |
-          echo "MAPS_API_KEY=placeholder_release" > secrets.properties
+          echo "MAPS_API_KEY=$MAPS_API_KEY" > secrets.properties
           echo "RELEASE_STORE_FILE=$(pwd)/release.keystore" >> secrets.properties
           echo "RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD" >> secrets.properties
           echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS" >> secrets.properties
           echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD" >> secrets.properties
+          echo "ADMOB_INTERSTITIAL_ID_RELEASE=$ADMOB_INTERSTITIAL_ID_RELEASE" >> secrets.properties
+          echo "DROPBOX_APP_KEY=$DROPBOX_APP_KEY" >> secrets.properties
+          echo "ONEDRIVE_CLIENT_ID=$ONEDRIVE_CLIENT_ID" >> secrets.properties
 
       - name: Build Release AAB
         run: ./gradlew :app:bundleRelease --stacktrace

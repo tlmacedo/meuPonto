@@ -12,12 +12,14 @@ plugins {
     alias(libs.plugins.firebase.crashlytics)
 }
 
-val releaseSigningProperties = Properties().apply {
+val secrets = Properties().apply {
     val secretsFile = rootProject.file("secrets.properties")
     if (secretsFile.exists()) {
         secretsFile.inputStream().use { load(it) }
     }
 }
+
+fun secrets(key: String, fallback: String = "") = secrets.getProperty(key, fallback)
 
 android {
     namespace = "br.com.tlmacedo.meuponto"
@@ -27,11 +29,11 @@ android {
         manifestPlaceholders["ADMOB_APP_ID"] = "ca-app-pub-3940256099942544~3347511713"
         buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
-        buildConfigField("String", "DROPBOX_APP_KEY", "\"SEU_DROPBOX_APP_KEY\"")
-        buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"SEU_ONEDRIVE_CLIENT_ID\"")
+        buildConfigField("String", "DROPBOX_APP_KEY", "\"${secrets("DROPBOX_APP_KEY")}\"")
+        buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${secrets("ONEDRIVE_CLIENT_ID")}\"")
 
         applicationId = "br.com.tlmacedo.meuponto"
-        minSdk = 35
+        minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
@@ -50,10 +52,10 @@ android {
 
     signingConfigs {
         create("release") {
-            val releaseStoreFile = releaseSigningProperties.getProperty("RELEASE_STORE_FILE")
-            val releaseStorePassword = releaseSigningProperties.getProperty("RELEASE_STORE_PASSWORD")
-            val releaseKeyAlias = releaseSigningProperties.getProperty("RELEASE_KEY_ALIAS")
-            val releaseKeyPassword = releaseSigningProperties.getProperty("RELEASE_KEY_PASSWORD")
+            val releaseStoreFile = secrets("RELEASE_STORE_FILE")
+            val releaseStorePassword = secrets("RELEASE_STORE_PASSWORD")
+            val releaseKeyAlias = secrets("RELEASE_KEY_ALIAS")
+            val releaseKeyPassword = secrets("RELEASE_KEY_PASSWORD")
 
             if (
                 !releaseStoreFile.isNullOrBlank() &&
@@ -78,7 +80,9 @@ android {
         release {
             manifestPlaceholders["ADMOB_APP_ID"] = "ca-app-pub-2005237227434961~2354725857"
             buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-2005237227434961/1111522836\"")
-            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${secrets("ADMOB_INTERSTITIAL_ID_RELEASE")}\"")
+            buildConfigField("String", "DROPBOX_APP_KEY", "\"${secrets("DROPBOX_APP_KEY")}\"")
+            buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${secrets("ONEDRIVE_CLIENT_ID")}\"")
 
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
