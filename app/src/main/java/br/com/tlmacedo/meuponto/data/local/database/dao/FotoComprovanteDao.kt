@@ -59,6 +59,9 @@ interface FotoComprovanteDao {
     // LISTAGENS POR EMPREGO
     // ════════════════════════════════════════════════════════════════════════
 
+    @Query("SELECT * FROM fotos_comprovante WHERE empregoId = :empregoId ORDER BY data ASC, hora ASC")
+    suspend fun buscarTodasPorEmprego(empregoId: Long): List<FotoComprovanteEntity>
+
     @Query("SELECT * FROM fotos_comprovante WHERE empregoId = :empregoId ORDER BY data DESC, hora DESC")
     fun listarPorEmprego(empregoId: Long): Flow<List<FotoComprovanteEntity>>
 
