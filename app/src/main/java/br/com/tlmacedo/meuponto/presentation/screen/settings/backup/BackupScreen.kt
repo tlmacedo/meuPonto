@@ -74,6 +74,7 @@ import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.ads.rememberAdsInterstitialManager
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
@@ -83,7 +84,8 @@ import kotlinx.coroutines.flow.collectLatest
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
-import br.com.tlmacedo.meuponto.util.DateFormatters
+
+//import br.com.tlmacedo.meuponto.util.DateFormatters
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -179,11 +181,13 @@ fun BackupScreen(
                 is BackupEvent.LimpezaConcluida -> snackbarHostState.showSnackbar("${evento.registrosRemovidos} registros removidos")
                 is BackupEvent.ExportacaoImagensConcluida -> snackbarHostState.showSnackbar("${evento.total} imagem(ns) exportada(s) com sucesso!")
                 is BackupEvent.SolicitarDestinoExportacao -> {
-                    val fileName = "meuponto_backup_${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))}.db"
+                    val fileName =
+                        "meuponto_backup_${LocalDateTime.now().format(DateFormatters.ARQUIVO)}.db"
                     exportLauncher.launch(fileName)
                 }
                 is BackupEvent.SolicitarDestinoExportacaoImagens -> {
-                    val fileName = "meuponto_imagens_${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))}.zip"
+                    val fileName =
+                        "meuponto_imagens_${LocalDateTime.now().format(DateFormatters.ARQUIVO)}.zip"
                     exportImagensLauncher.launch(fileName)
                 }
                 is BackupEvent.SolicitarOrigemImportacao -> importLauncher.launch(arrayOf("*/*"))
