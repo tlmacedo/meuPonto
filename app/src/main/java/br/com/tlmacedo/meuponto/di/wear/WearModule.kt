@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/di/wear/WearModule.kt
 package br.com.tlmacedo.meuponto.di.wear
 
 import br.com.tlmacedo.meuponto.data.service.wear.WearSyncServiceImpl

@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/foto/DocumentScannerWrapper.kt
 package br.com.tlmacedo.meuponto.util.foto
 
 import android.app.Activity

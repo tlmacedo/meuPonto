@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/di/AssinaturaModule.kt
 package br.com.tlmacedo.meuponto.di
 
 import br.com.tlmacedo.meuponto.data.repository.AssinaturaRepositoryImpl

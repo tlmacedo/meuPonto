@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/di/LocationModule.kt
 package br.com.tlmacedo.meuponto.di
 
 import dagger.Module

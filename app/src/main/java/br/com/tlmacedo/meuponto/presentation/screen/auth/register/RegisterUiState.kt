@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/auth/register/RegisterUiState.kt
 package br.com.tlmacedo.meuponto.presentation.screen.auth.register
 
 data class RegisterUiState(

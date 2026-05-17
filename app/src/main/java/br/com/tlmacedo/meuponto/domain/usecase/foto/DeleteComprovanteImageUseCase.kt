@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/foto/DeleteComprovanteImageUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.foto
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto

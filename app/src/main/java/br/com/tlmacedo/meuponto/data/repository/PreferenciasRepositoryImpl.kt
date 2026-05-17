@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/PreferenciasRepositoryImpl.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/PreferenciasRepositoryImpl.kt
 package br.com.tlmacedo.meuponto.data.repository
 
 import android.content.Context

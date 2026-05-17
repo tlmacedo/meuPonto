@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/entity/HistoricoChamadoEntity.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/entity/HistoricoChamadoEntity.kt
 package br.com.tlmacedo.meuponto.data.local.database.entity
 
 import androidx.room.Entity

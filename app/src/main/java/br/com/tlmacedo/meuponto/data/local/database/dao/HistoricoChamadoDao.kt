@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/dao/HistoricoChamadoDao.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/dao/HistoricoChamadoDao.kt
 package br.com.tlmacedo.meuponto.data.local.database.dao
 
 import androidx.room.Dao

@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ocr/NormalizarTextoOcrUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.ocr
 
 import javax.inject.Inject

@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/importacao/ImportarPontoFacilUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.importacao
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto

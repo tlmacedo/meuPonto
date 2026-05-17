@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/mapper/ChamadoMapper.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/mapper/ChamadoMapper.kt
 package br.com.tlmacedo.meuponto.data.mapper
 
 import br.com.tlmacedo.meuponto.data.local.database.entity.ChamadoEntity

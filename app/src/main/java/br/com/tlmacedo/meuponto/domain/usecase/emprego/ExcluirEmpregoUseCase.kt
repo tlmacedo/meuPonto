@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/emprego/ExcluirEmpregoUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.emprego
 
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository

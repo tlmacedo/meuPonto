@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/worker/ChamadoStatusPollingWorker.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/worker/ChamadoStatusPollingWorker.kt
 package br.com.tlmacedo.meuponto.worker
 
 import android.content.Context

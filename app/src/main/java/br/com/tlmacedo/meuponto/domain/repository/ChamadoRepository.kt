@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/domain/repository/ChamadoRepository.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/repository/ChamadoRepository.kt
 package br.com.tlmacedo.meuponto.domain.repository
 
 import android.net.Uri

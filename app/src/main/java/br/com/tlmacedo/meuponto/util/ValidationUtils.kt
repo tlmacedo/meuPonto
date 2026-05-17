@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/ValidationUtils.kt
 package br.com.tlmacedo.meuponto.util
 
 /**

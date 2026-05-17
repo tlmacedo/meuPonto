@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/auth/register/RegisterViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.auth.register
 
 import androidx.lifecycle.ViewModel

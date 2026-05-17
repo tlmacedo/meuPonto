@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/remote/api/ChamadoApiService.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/remote/api/ChamadoApiService.kt
 package br.com.tlmacedo.meuponto.data.remote.api
 
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.AvaliacaoRequest

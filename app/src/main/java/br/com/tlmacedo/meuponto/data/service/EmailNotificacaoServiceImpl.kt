@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/service/EmailNotificacaoServiceImpl.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/service/EmailNotificacaoServiceImpl.kt
 package br.com.tlmacedo.meuponto.data.service
 
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService

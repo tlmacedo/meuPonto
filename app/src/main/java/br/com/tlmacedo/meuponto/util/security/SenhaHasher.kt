@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/security/SenhaHasher.kt
 package br.com.tlmacedo.meuponto.util.security
 
 import java.security.SecureRandom

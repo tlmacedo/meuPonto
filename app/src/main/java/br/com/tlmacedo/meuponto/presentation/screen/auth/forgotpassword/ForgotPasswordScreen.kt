@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/auth/forgotpassword/ForgotPasswordScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.auth.forgotpassword
 
 import androidx.compose.foundation.layout.Column

@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/auth/forgotpassword/ForgotPasswordUiState.kt
 package br.com.tlmacedo.meuponto.presentation.screen.auth.forgotpassword
 
 data class ForgotPasswordUiState(

@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/ConfiguracaoEmpregoRepositoryImpl.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/ConfiguracaoEmpregoRepositoryImpl.kt
 package br.com.tlmacedo.meuponto.data.repository
 
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoEmpregoDao

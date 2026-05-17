@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/relatorio/GerarEspelhoPontoPdfUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 
 import android.content.Context

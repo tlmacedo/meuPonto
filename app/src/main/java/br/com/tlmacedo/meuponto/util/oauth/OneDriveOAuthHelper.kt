@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/oauth/OneDriveOAuthHelper.kt
 package br.com.tlmacedo.meuponto.util.oauth
 
 import br.com.tlmacedo.meuponto.BuildConfig

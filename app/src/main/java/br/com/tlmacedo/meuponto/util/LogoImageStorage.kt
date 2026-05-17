@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/LogoImageStorage.kt
 package br.com.tlmacedo.meuponto.util
 
 import android.content.Context

@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/AuthRepositoryImpl.kt
 package br.com.tlmacedo.meuponto.data.repository
 
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao

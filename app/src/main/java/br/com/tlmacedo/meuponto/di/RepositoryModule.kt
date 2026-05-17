@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/di/RepositoryModule.kt
 package br.com.tlmacedo.meuponto.di
 
 import br.com.tlmacedo.meuponto.data.repository.AjusteSaldoRepositoryImpl
@@ -6,9 +7,8 @@ import br.com.tlmacedo.meuponto.data.repository.AusenciaRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.AuthRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.BackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.CloudBackupRepositoryImpl
-import br.com.tlmacedo.meuponto.data.repository.DropboxBackupRepositoryImpl
-import br.com.tlmacedo.meuponto.data.repository.OneDriveBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoEmpregoRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.DropboxBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.EmpregoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.FechamentoPeriodoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.FotoComprovanteRepositoryImpl
@@ -17,6 +17,7 @@ import br.com.tlmacedo.meuponto.data.repository.HorarioDiaSemanaRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.HorarioPadraoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.LixeiraRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.MarcadorRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.OneDriveBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.PontoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.VersaoJornadaRepositoryImpl
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
@@ -25,9 +26,8 @@ import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
-import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
-import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FotoComprovanteRepository
@@ -36,6 +36,7 @@ import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioPadraoRepository
 import br.com.tlmacedo.meuponto.domain.repository.LixeiraRepository
 import br.com.tlmacedo.meuponto.domain.repository.MarcadorRepository
+import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import dagger.Binds

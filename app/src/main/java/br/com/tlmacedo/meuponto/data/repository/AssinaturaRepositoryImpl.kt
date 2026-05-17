@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/AssinaturaRepositoryImpl.kt
 package br.com.tlmacedo.meuponto.data.repository
 
 import android.app.Activity

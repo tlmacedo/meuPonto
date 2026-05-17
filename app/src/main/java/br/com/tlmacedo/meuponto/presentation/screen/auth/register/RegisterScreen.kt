@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/auth/register/RegisterScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.auth.register
 
 import androidx.compose.foundation.layout.Arrangement

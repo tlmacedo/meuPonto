@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/logging/CrashlyticsTree.kt
 package br.com.tlmacedo.meuponto.util.logging
 
 import android.util.Log

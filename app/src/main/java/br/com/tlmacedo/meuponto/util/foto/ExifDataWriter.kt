@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/foto/ExifDataWriter.kt
 package br.com.tlmacedo.meuponto.util.foto
 
 import androidx.exifinterface.media.ExifInterface

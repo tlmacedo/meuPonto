@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/remote/dto/ChamadoDto.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/remote/dto/chamado/ChamadoDto.kt
 package br.com.tlmacedo.meuponto.data.remote.dto.chamado
 
 

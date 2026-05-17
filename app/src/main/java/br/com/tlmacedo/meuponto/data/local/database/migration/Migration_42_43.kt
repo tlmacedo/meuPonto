@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/migration/Migration_42_43.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/migration/Migration_42_43.kt
 package br.com.tlmacedo.meuponto.data.local.database.migration
 
 import androidx.room.migration.Migration

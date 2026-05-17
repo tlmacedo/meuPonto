@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ocr/ExtrairCamposOcrUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.ocr
 
 import br.com.tlmacedo.meuponto.domain.model.ocr.OcrCampoDetectado

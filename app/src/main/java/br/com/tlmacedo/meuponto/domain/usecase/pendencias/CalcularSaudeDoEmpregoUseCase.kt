@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/pendencias/CalcularSaudeDoEmpregoUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.pendencias
 
 import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificarBackupSaudavelUseCase

@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/worker/CloudBackupWorker.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/worker/CloudBackupWorker.kt
 
 package br.com.tlmacedo.meuponto.worker
 

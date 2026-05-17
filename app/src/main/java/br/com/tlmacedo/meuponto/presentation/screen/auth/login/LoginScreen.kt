@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/auth/login/LoginScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.auth.login
 
 import androidx.biometric.BiometricManager

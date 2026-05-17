@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/service/OcrService.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/service/OcrService.kt
 package br.com.tlmacedo.meuponto.data.service
 
 import android.content.Context
@@ -8,6 +8,7 @@ import android.net.Uri
 import br.com.tlmacedo.meuponto.data.local.database.dao.PontoDao
 import br.com.tlmacedo.meuponto.domain.model.PontoOcrResult
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.ImageProcessor
 import br.com.tlmacedo.meuponto.util.ValidationUtils
 import br.com.tlmacedo.meuponto.util.foto.ImageOrientationCorrector
@@ -23,7 +24,6 @@ import timber.log.Timber
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
-import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import java.util.regex.Pattern

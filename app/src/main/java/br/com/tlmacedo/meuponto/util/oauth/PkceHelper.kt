@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/oauth/PkceHelper.kt
 package br.com.tlmacedo.meuponto.util.oauth
 
 import android.util.Base64

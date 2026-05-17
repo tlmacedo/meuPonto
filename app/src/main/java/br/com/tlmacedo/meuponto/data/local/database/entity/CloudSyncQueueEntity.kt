@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/entity/CloudSyncQueueEntity.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/entity/CloudSyncQueueEntity.kt
 package br.com.tlmacedo.meuponto.data.local.database.entity
 
 import androidx.room.Entity

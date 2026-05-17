@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/util/ImageProcessor.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/ImageProcessor.kt
 package br.com.tlmacedo.meuponto.util
 
 import android.graphics.Bitmap

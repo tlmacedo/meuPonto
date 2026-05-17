@@ -1,4 +1,4 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/dao/CloudSyncQueueDao.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/dao/CloudSyncQueueDao.kt
 package br.com.tlmacedo.meuponto.data.local.database.dao
 
 import androidx.room.Dao

@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ads/PodeExibirAnunciosUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.ads
 
 import br.com.tlmacedo.meuponto.domain.repository.AssinaturaRepository

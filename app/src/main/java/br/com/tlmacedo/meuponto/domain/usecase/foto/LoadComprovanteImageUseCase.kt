@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/foto/LoadComprovanteImageUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.foto
 
 import android.graphics.Bitmap
