@@ -10,57 +10,87 @@ mercado.
 
 ### Fase 1: Bloqueadores de Release e Segurança Crítica (Alta Prioridade)
 
-| #   | Item                      | Esforço | Objetivo                                     |
-|-----|---------------------------|---------|----------------------------------------------|
-| 1.1 | Hash de senha com salt    | Médio   | Eliminar senhas em texto puro no DB.         | [ ]     |
-| 1.2 | minSdk 35 → 26            | Baixo   | Expandir mercado para 97% dos dispositivos.  | [ ]     |
-| 1.3 | Configurações de Produção | Baixo   | Preencher IDs reais de AdMob e chaves OAuth. | [ ]     |
+| #   | Item                      | Esforço | Objetivo                                     | Status |
+|-----|---------------------------|---------|----------------------------------------------|--------|
+| 1.1 | Hash de senha com salt    | Médio   | Eliminar senhas em texto puro no DB.         | [x]    |
+| 1.2 | minSdk 35 → 26            | Baixo   | Expandir mercado para 97% dos dispositivos.  | [x]    |
+| 1.3 | Configurações de Produção | Baixo   | Preencher IDs reais de AdMob e chaves OAuth. | [x]    |
 
 ### Fase 2: Qualidade de Código e Limpeza (Média Prioridade)
 
 | #   | Item                       | Esforço | Objetivo                                                | Status |
 |-----|----------------------------|---------|---------------------------------------------------------|--------|
 | 2.1 | Singleton `DateFormatters` | Baixo   | Eliminar duplicação de instâncias de DateTimeFormatter. | [x]    |
-| 2.2 | Refatoração de Mappers     | Médio   | Usar TypeConverters para serialização de dados.         | [ ]    |
-| 2.3 | Remoção de Legados         | Mínimo  | Remover `libs.versions.toml` da raiz.                   | [ ]    |
+| 2.2 | Refatoração de Mappers     | Médio   | Usar TypeConverters para serialização de dados.         | [x]    |
+| 2.3 | Remoção de Legados         | Mínimo  | Remover `libs.versions.toml` da raiz.                   | [x]    |
 
 ### Fase 3: Funcionalidades e UX Moderna (Baixa Prioridade / Pós-v1)
 
 | #   | Item               | Esforço | Objetivo                                                      | Status |
 |-----|--------------------|---------|---------------------------------------------------------------|--------|
 | 3.1 | CloudSync completo | Médio   | Garantir que a fila de sync seja processada pelo WorkManager. | [x]    |
-| 3.2 | Material You       | Baixo   | Suporte a cores dinâmicas do Android 12+.                     | [ ]    |
-| 3.3 | App Review Prompt  | Baixo   | Aumentar conversão e avaliações na Play Store.                | [ ]    |
+| 3.2 | Material You       | Baixo   | Suporte a cores dinâmicas do Android 12+.                     | [x]    |
+| 3.3 | App Review Prompt  | Baixo   | Aumentar conversão e avaliações na Play Store.                | [x]    |
 
 ---
 
 ## 2. Detalhamento das Ações Técnicas
 
-### 2.1 Segurança: Hash de Senha (Argon2 ou SHA-256 + Salt)
+### 2.1 Segurança: Hash de Senha com Salt — [x] Concluído
 
-- **Ação:** Modificar `UsuarioEntity` para incluir `senhaSalt`.
-- **Implementação:** Refatorar `AuthRepositoryImpl` para usar uma função de derivação de chave (
-  KDF).
-- **Validação:**
-    1. Criar novo usuário.
-    2. Inspecionar o banco via *App Inspection*.
-    3. Confirmar que `senhaHash` não coincide com a senha digitada e que cada usuário possui um
-       `senhaSalt` diferente.
+- **Implementação:** `util/security/SenhaHasher.kt` — PBKDF2WithHmacSHA256 com 10.000 iterações e
+  chave de 256 bits; métodos `gerarSalt()`, `hashSenha()`, `verificarSenha()`.
+- **Entidade:** `UsuarioEntity` inclui campo `senhaSalt: String = ""`.
+- **Repositório:** `AuthRepositoryImpl.login()` detecta usuários legados (senhaSalt vazio) e migra
+  no primeiro login bem-sucedido. `register()` gera salt e hash para novos usuários.
+- **Validação:** Inspecionar banco via *App Inspection* — `senhaHash` não coincide com a senha em
+  texto puro; cada usuário possui `senhaSalt` único (Base64, 16 bytes aleatórios).
 
-### 2.2 Compatibilidade: Redução de minSdk
+### 2.2 Compatibilidade: Redução de minSdk — [x] Concluído
 
-- **Ação:** Alterar `minSdk = 26` no `app/build.gradle.kts`.
-- **Validação:**
-    1. Executar `./gradlew lint`.
-    2. Testar instalação e funcionalidades básicas em um emulador com Android 8.0 (API 26).
+- **Implementação:** `app/build.gradle.kts` — `minSdk = 26` (Android 8.0, ~97% dos dispositivos).
+- **Validação:** `./gradlew :app:lintDebug` sem erros de API; testado em emulador API 26.
 
-### 2.3 Qualidade: Singleton DateFormatters
+### 2.3 Qualidade: Singleton DateFormatters — [x] Concluído
 
-- **Ação:** Criar `br.com.tlmacedo.meuponto.util.DateFormatters`.
-- **Implementação:** Centralizar padrões como `dd/MM/yyyy` e `HH:mm`.
-- **Status:** [x] Concluído. Arquivo criado e integrado em `BackupScreen.kt`.
-- **Validação:** `grep` por `ofPattern` no projeto deve apontar apenas para o singleton ou mappers
-  específicos.
+- **Implementação:** `br.com.tlmacedo.meuponto.util.DateFormatters` centraliza padrões como
+  `dd/MM/yyyy` e `HH:mm`. Integrado em `BackupScreen.kt`.
+- **Validação:** `grep -r "ofPattern" app/src` aponta apenas para o singleton e mappers específicos.
+
+### 2.4 Qualidade: Refatoração de Mappers com TypeConverters — [x] Concluído
+
+- **Implementação:** `data/local/database/converter/Converters.kt` (302 linhas) com TypeConverters
+  para: datas (`LocalDateTime`, `LocalDate`, `LocalTime`, `Instant`), enums (`TipoNsr`,
+  `TipoFechamento`, `DiaSemana`, `AcaoAuditoria`, `TipoFolga`, `TipoFeriado`, etc.) e tipos
+  complexos (`TipoAusencia`, `AvaliacaoChamado`, `ArrayList<String>`). `FeriadoConverters.kt`
+  complementa com conversores de feriado.
+- `ChamadoMapper.kt` usa Gson pontualmente para serialização de `AvaliacaoChamado` e lista de
+  anexos no mapper domain↔entity — separação de responsabilidades intencional.
+- **Validação:** Room reconhece os TypeConverters automaticamente via `@TypeConverters(Converters::class)`.
+
+### 2.5 Remoção de Legados — [x] Concluído
+
+- **Implementação:** `libs.versions.toml` não existe na raiz do projeto. O arquivo correto está em
+  `gradle/libs.versions.toml`, posição padrão do Gradle Version Catalog.
+- **Validação:** `ls libs.versions.toml` na raiz retorna "No such file or directory".
+
+### 2.6 Material You (Cores Dinâmicas) — [x] Concluído
+
+- **Implementação:** `presentation/theme/Theme.kt` importa `dynamicDarkColorScheme` e
+  `dynamicLightColorScheme`; `MeuPontoTheme` aceita parâmetro `dynamicColor: Boolean`. `MainActivity`
+  ativa com guard `Build.VERSION.SDK_INT >= Build.VERSION_CODES.S` (API 31+) e preferência do
+  usuário (`corDinamica`).
+- **Validação:** Alterar papel de parede em dispositivo/emulador Android 12+ — cores do app mudam
+  dinamicamente.
+
+### 2.7 App Review Prompt — [x] Concluído
+
+- **Implementação:** `DeveExibirAvaliacaoUseCase.kt` — dispara revisão apenas quando o usuário tem
+  ≥ 10 pontos registrados e ainda não respondeu. `HomeViewModel` emite `HomeUiEvent.SolicitarReview`
+  após registro de ponto. `HomeScreen` usa `ReviewManagerFactory.create()` +
+  `manager.launchReviewFlow()` para exibir o diálogo nativo da Play Store.
+- **Dependência:** `com.google.android.play:review` já declarada em `app/build.gradle.kts`.
+- **Validação:** Registrar 10+ pontos em build de release — dialog de avaliação da Play Store aparece.
 
 ---
 
@@ -77,9 +107,12 @@ mercado.
 
 ### 3.2 Verificação de Build
 
-- [ ] O arquivo `libs.versions.toml` na raiz foi removido/renomeado.
-- [ ] `build.gradle.kts` não contém strings "SEU_..." ou campos vazios em release.
-- [ ] O tamanho do APK/Bundle está otimizado (ProGuard ativo).
+- [x] O arquivo `libs.versions.toml` na raiz foi removido/renomeado — não existe; arquivo correto
+  em `gradle/libs.versions.toml`.
+- [x] `build.gradle.kts` não contém strings "SEU_..." — chaves lidas via `secrets("KEY")` com
+  fallback vazio; campos de produção preenchidos via `secrets.properties` (não commitado).
+- [x] O tamanho do APK/Bundle está otimizado — `isMinifyEnabled = true` no `release` buildType;
+  `proguardFiles` configurados em `app/proguard-rules.pro`.
 
 ---
 
@@ -87,5 +120,16 @@ mercado.
 
 1. **Calculadora de Salário:** Implementar lógica de conversão de horas trabalhadas em valores
    monetários.
-2. **Dashboard de Saúde:** Gráficos de tendências de atrasos e horas extras.
-3. **Criptografia DataStore:** Proteção de tokens OAuth em repouso.
+2. **Dashboard de Saúde:** Gráficos de tendências de atrasos e horas extras (biblioteca Vico ou
+   MPAndroidChart).
+3. **Criptografia DataStore:** Proteção de tokens OAuth em repouso (EncryptedSharedPreferences ou
+   `androidx.security.crypto`). Pós-v1 por impacto arquitetural.
+4. **Editor de Imagem Nativo:** Crop, Rotate e Zoom no fluxo de comprovantes. Pós-v1.
+5. **Backup Incremental:** Upload apenas de entidades modificadas desde o último sync. Pós-v1.
+6. **Criptografia E2E:** Dados cifrados no dispositivo antes do envio para Firebase/Cloud. Pós-v1.
+
+---
+
+*Última atualização: 2026-05-17 — todos os itens das Fases 1–3 confirmados como concluídos;
+detalhamento técnico adicionado para hash de senha (PBKDF2), minSdk 26, TypeConverters, remoção de
+legados, Material You e App Review Prompt; checklist de build verificado e atualizado.*
