@@ -12,25 +12,25 @@ mercado.
 
 | #   | Item                      | Esforço | Objetivo                                     |
 |-----|---------------------------|---------|----------------------------------------------|
-| 1.1 | Hash de senha com salt    | Médio   | Eliminar senhas em texto puro no DB.         |
-| 1.2 | minSdk 35 → 26            | Baixo   | Expandir mercado para 97% dos dispositivos.  |
-| 1.3 | Configurações de Produção | Baixo   | Preencher IDs reais de AdMob e chaves OAuth. |
+| 1.1 | Hash de senha com salt    | Médio   | Eliminar senhas em texto puro no DB.         | [ ]     |
+| 1.2 | minSdk 35 → 26            | Baixo   | Expandir mercado para 97% dos dispositivos.  | [ ]     |
+| 1.3 | Configurações de Produção | Baixo   | Preencher IDs reais de AdMob e chaves OAuth. | [ ]     |
 
 ### Fase 2: Qualidade de Código e Limpeza (Média Prioridade)
 
-| #   | Item                       | Esforço | Objetivo                                                |
-|-----|----------------------------|---------|---------------------------------------------------------|
-| 2.1 | Singleton `DateFormatters` | Baixo   | Eliminar duplicação de instâncias de DateTimeFormatter. |
-| 2.2 | Refatoração de Mappers     | Médio   | Usar TypeConverters para serialização de dados.         |
-| 2.3 | Remoção de Legados         | Mínimo  | Remover `libs.versions.toml` da raiz.                   |
+| #   | Item                       | Esforço | Objetivo                                                | Status |
+|-----|----------------------------|---------|---------------------------------------------------------|--------|
+| 2.1 | Singleton `DateFormatters` | Baixo   | Eliminar duplicação de instâncias de DateTimeFormatter. | [x]    |
+| 2.2 | Refatoração de Mappers     | Médio   | Usar TypeConverters para serialização de dados.         | [ ]    |
+| 2.3 | Remoção de Legados         | Mínimo  | Remover `libs.versions.toml` da raiz.                   | [ ]    |
 
 ### Fase 3: Funcionalidades e UX Moderna (Baixa Prioridade / Pós-v1)
 
-| #   | Item               | Esforço | Objetivo                                                      |
-|-----|--------------------|---------|---------------------------------------------------------------|
-| 3.1 | CloudSync completo | Médio   | Garantir que a fila de sync seja processada pelo WorkManager. |
-| 3.2 | Material You       | Baixo   | Suporte a cores dinâmicas do Android 12+.                     |
-| 3.3 | App Review Prompt  | Baixo   | Aumentar conversão e avaliações na Play Store.                |
+| #   | Item               | Esforço | Objetivo                                                      | Status |
+|-----|--------------------|---------|---------------------------------------------------------------|--------|
+| 3.1 | CloudSync completo | Médio   | Garantir que a fila de sync seja processada pelo WorkManager. | [x]    |
+| 3.2 | Material You       | Baixo   | Suporte a cores dinâmicas do Android 12+.                     | [ ]    |
+| 3.3 | App Review Prompt  | Baixo   | Aumentar conversão e avaliações na Play Store.                | [ ]    |
 
 ---
 
@@ -58,6 +58,7 @@ mercado.
 
 - **Ação:** Criar `br.com.tlmacedo.meuponto.util.DateFormatters`.
 - **Implementação:** Centralizar padrões como `dd/MM/yyyy` e `HH:mm`.
+- **Status:** [x] Concluído. Arquivo criado e integrado em `BackupScreen.kt`.
 - **Validação:** `grep` por `ofPattern` no projeto deve apontar apenas para o singleton ou mappers
   específicos.
 

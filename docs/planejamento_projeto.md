@@ -9,10 +9,10 @@ Este documento descreve as fases e etapas para a evolução do MeuPonto de um pr
 | Fase  | Descrição                           | Evolução | Status           |
 |:------|:------------------------------------|:---------|:-----------------|
 | **1** | Estabilização Crítica e Cálculos    | 100%     | [x] Concluída    |
-| **2** | Infraestrutura, Dados e Privacidade | 75%      | [~] Em andamento |
-| **3** | Diferenciais Premium e OCR          | 75%      | [~] Em andamento |
-| **4** | Sincronização e Operação            | 70%      | [~] Em andamento |
-| **5** | UX Final e Lançamento               | 65%      | [~] Em andamento |
+| **2** | Infraestrutura, Dados e Privacidade | 80%      | [~] Em andamento |
+| **3** | Diferenciais Premium e OCR          | 80%      | [~] Em andamento |
+| **4** | Sincronização e Operação            | 85%      | [~] Em andamento |
+| **5** | UX Final e Lançamento               | 70%      | [~] Em andamento |
 
 ---
 
@@ -134,6 +134,12 @@ Tornar o backup e a sincronização em nuvem inquebráveis. O app deve ser "offl
     *   *Arquivos:* `domain/model/SincronizacaoStatus.kt`, `home/HomeUiState.kt`, `home/HomeViewModel.kt`, `home/HomeScreen.kt`.
     *   *Conclusão:* [x]
     *   *Evolução:* 100%
+* **Passo 3: DateFormatters Singleton**
+    * *Esperado:* Centralização de formatters de data para evitar duplicação e inconsistência.
+    * *Status técnico:* Criado `br.com.tlmacedo.meuponto.util.DateFormatters` com padrões comuns.
+      Substituído em `BackupScreen.kt`.
+    * *Conclusão:* [x]
+    * *Evolução:* 100%
 
 ### Etapa 4.2: Backup Incremental e Criptografia Cloud
 *   **Passo 1: Backup por Entidade**
