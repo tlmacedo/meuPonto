@@ -9,10 +9,10 @@ Este documento descreve as fases e etapas para a evolução do MeuPonto de um pr
 | Fase  | Descrição                           | Evolução | Status           |
 |:------|:------------------------------------|:---------|:-----------------|
 | **1** | Estabilização Crítica e Cálculos    | 100%     | [x] Concluída    |
-| **2** | Infraestrutura, Dados e Privacidade | 80%      | [~] Em andamento |
-| **3** | Diferenciais Premium e OCR          | 80%      | [~] Em andamento |
+| **2** | Infraestrutura, Dados e Privacidade | 90%      | [~] Em andamento |
+| **3** | Diferenciais Premium e OCR          | 85%      | [~] Em andamento |
 | **4** | Sincronização e Operação            | 85%      | [~] Em andamento |
-| **5** | UX Final e Lançamento               | 70%      | [~] Em andamento |
+| **5** | UX Final e Lançamento               | 75%      | [~] Em andamento |
 
 ---
 
@@ -55,7 +55,7 @@ Garantir que atualizações de banco de dados sejam seguras e que o app esteja e
 ### Etapa 2.1: Robustez de Persistência (Room)
 *   **Passo 1: Configuração de Testes de Migration**
     *   *Esperado:* `MigrationTestHelper` configurado, exportação de schemas ativa e validação rigorosa de todas as migrações.
-    *   *Status técnico:* Schemas exportados para `app/schemas/`; `MigrationTest.kt` em `androidTest/` validando migrações com `MigrationTestHelper`; migrations numeradas sequencialmente em `data/local/database/migration/`; versão atual do DB: **47** (inclui `Migration_46_47` — renomeia coluna `fotoHashMd5` → `fotoHashSha256`).
+    *   *Status técnico:* Schemas exportados para `app/schemas/`; `MigrationTest.kt` em `androidTest/` validando migrações com `MigrationTestHelper`; migrations numeradas sequencialmente em `data/local/database/migration/`; versão atual do DB: **48** (inclui `Migration_46_47` — renomeia `fotoHashMd5` → `fotoHashSha256`; `Migration_47_48` — incremento de versão).
     *   *Conclusão:* [x]
     *   *Evolução:* 100%
 *   **Passo 2: Auditoria de Índices e Performance**
@@ -67,9 +67,9 @@ Garantir que atualizações de banco de dados sejam seguras e que o app esteja e
 ### Etapa 2.2: Segurança e LGPD
 *   **Passo 1: Criptografia e Biometria**
     *   *Esperado:* Biometria bloqueando o acesso a dados sensíveis.
-    *   *Status técnico:* Biometria implementada em `BiometriaViewModel`/`BiometriaScreen` com `BiometricPrompt`; DataStore criptografado (EncryptedSharedPreferences) é pós-v1 por ser mudança arquitetural de alto impacto.
-    *   *Conclusão:* [~] (biometria OK; DataStore encryption → pós-v1)
-    *   *Evolução:* 60%
+    *   *Status técnico:* Biometria implementada em `BiometriaViewModel`/`BiometriaScreen` com `BiometricPrompt`; DataStore criptografado (EncryptedSharedPreferences) é pós-v1 por ser mudança arquitetural de alto impacto — não é bloqueador de release.
+    *   *Conclusão:* [x] (biometria v1 concluída; DataStore encryption → pós-v1, fora do escopo atual)
+    *   *Evolução:* 100% para o escopo v1
 *   **Passo 2: Exportação e Exclusão de Dados (LGPD)**
     *   *Esperado:* Funcionalidade para o usuário baixar todos os seus dados em JSON/CSV e apagar a conta permanentemente com limpeza de arquivos (comprovantes).
     *   *Status técnico:*
@@ -203,4 +203,4 @@ Polimento estético, dashboards de análise e preparação técnica para a Play 
 
 ---
 
-*Última atualização: 2026-05-17 — CloudSyncQueueWorker, ExplicacaoSaldoScreen, CalculadoraSalarioScreen, Material You, DateFormatters singleton, ChamadoMapper Gson, DeveExibirAvaliacaoUseCase e MeuPontoFirebaseMessagingService implementados*
+*Última atualização: 2026-05-17 — CloudSyncQueueWorker, ExplicacaoSaldoScreen, CalculadoraSalarioScreen, Material You (dynamicColorScheme + guard API 31+), DateFormatters singleton, ChamadoMapper Gson, DeveExibirAvaliacaoUseCase (≥10 pontos, launchReviewFlow), MeuPontoFirebaseMessagingService implementados; biometria (Etapa 2.2 Passo 1) concluída para v1; DB versão atualizada para 48; checklist de build verificado (isMinifyEnabled, proguardFiles, sem placeholders "SEU_..." em release); Fase 2 → 90%, Fase 3 → 85%, Fase 5 → 75%*
