@@ -4,10 +4,14 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.importacao.EstrategiaConflitoPonto
+import br.com.tlmacedo.meuponto.domain.model.importacao.ImportacaoResultadoPendente
 import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilExtrato
 import br.com.tlmacedo.meuponto.domain.model.importacao.ResultadoImportacaoPontoFacil
+import br.com.tlmacedo.meuponto.domain.model.importacao.deserializar
+import br.com.tlmacedo.meuponto.domain.model.importacao.serializar
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.ImportarPontoFacilUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.ParsearExtratoXlsxUseCase
@@ -22,6 +26,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import timber.log.Timber
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -34,7 +40,7 @@ data class ImportarPontoFacilUiState(
     val extratoParseado: PontoFacilExtrato? = null,
     val previewInfo: PreviewInfo? = null,
     val resultado: ResultadoImportacaoPontoFacil? = null,
-    val estrategia: EstrategiaConflitoPonto = EstrategiaConflitoPonto.PULAR,
+    val estrategia: EstrategiaConflitoPonto = EstrategiaConflitoPonto.MANTER_ADICIONANDO,
     val fase: FaseImportacao = FaseImportacao.IDLE,
     val logSalvo: Boolean = false,
     val mensagemErro: String? = null,
@@ -70,6 +76,11 @@ sealed interface ImportarPontoFacilAction {
     object Reiniciar : ImportarPontoFacilAction
 }
 
+sealed interface ImportarPontoFacilEvent {
+    data class MostrarMensagem(val mensagem: String) : ImportarPontoFacilEvent
+    object SolicitarReinicio : ImportarPontoFacilEvent
+}
+
 @HiltViewModel
 class ImportarPontoFacilViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -77,16 +88,18 @@ class ImportarPontoFacilViewModel @Inject constructor(
     private val importarPontoFacilUseCase: ImportarPontoFacilUseCase,
     private val salvarLogImportacaoUseCase: SalvarLogImportacaoUseCase,
     private val empregoRepository: EmpregoRepository,
+    private val preferencesDataStore: PreferenciasGlobaisDataStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ImportarPontoFacilUiState())
     val uiState: StateFlow<ImportarPontoFacilUiState> = _uiState.asStateFlow()
 
-    private val _mensagem = MutableSharedFlow<String>()
-    val mensagem: SharedFlow<String> = _mensagem.asSharedFlow()
+    private val _eventos = MutableSharedFlow<ImportarPontoFacilEvent>()
+    val eventos: SharedFlow<ImportarPontoFacilEvent> = _eventos.asSharedFlow()
 
     init {
         carregarEmpregos()
+        restaurarResultadoPendente()
     }
 
     fun onAction(action: ImportarPontoFacilAction) {
@@ -96,6 +109,36 @@ class ImportarPontoFacilViewModel @Inject constructor(
             is ImportarPontoFacilAction.AlterarEmprego -> _uiState.update { it.copy(empregoSelecionadoId = action.empregoId) }
             is ImportarPontoFacilAction.AlterarEstrategia -> _uiState.update { it.copy(estrategia = action.estrategia) }
             is ImportarPontoFacilAction.Reiniciar -> reiniciar()
+        }
+    }
+
+    fun solicitarReinicioAposImportacao() {
+        val resultado = _uiState.value.resultado ?: return
+        viewModelScope.launch {
+            try {
+                val json = Json.encodeToString(resultado.serializar())
+                preferencesDataStore.salvarImportacaoPendente(json)
+                _eventos.emit(ImportarPontoFacilEvent.SolicitarReinicio)
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao salvar resultado pendente")
+                _eventos.emit(ImportarPontoFacilEvent.SolicitarReinicio)
+            }
+        }
+    }
+
+    private fun restaurarResultadoPendente() {
+        viewModelScope.launch {
+            try {
+                val json = preferencesDataStore.obterImportacaoPendente() ?: return@launch
+                preferencesDataStore.limparImportacaoPendente()
+                val resultado = Json.decodeFromString<ImportacaoResultadoPendente>(json).deserializar()
+                _uiState.update {
+                    it.copy(fase = FaseImportacao.CONCLUIDO, resultado = resultado, logSalvo = true)
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao restaurar resultado pendente")
+                preferencesDataStore.limparImportacaoPendente()
+            }
         }
     }
 
@@ -139,7 +182,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(fase = FaseImportacao.ERRO, isLoading = false, mensagemErro = e.message)
                         }
-                        _mensagem.emit(e.message ?: "Erro desconhecido ao ler o arquivo.")
+                        _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem(e.message ?: "Erro desconhecido ao ler o arquivo."))
                     },
                 )
             } catch (e: Exception) {
@@ -147,7 +190,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(fase = FaseImportacao.ERRO, isLoading = false, mensagemErro = e.message)
                 }
-                _mensagem.emit("Erro ao abrir o arquivo: ${e.message}")
+                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem("Erro ao abrir o arquivo: ${e.message}"))
             }
         }
     }
@@ -172,7 +215,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(fase = FaseImportacao.ERRO, isLoading = false, mensagemErro = e.message)
                 }
-                _mensagem.emit("Erro durante a importação: ${e.message}")
+                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem("Erro durante a importação: ${e.message}"))
             }
         }
     }

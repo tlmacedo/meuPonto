@@ -3,14 +3,17 @@ package br.com.tlmacedo.meuponto.presentation
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -24,8 +27,18 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository,
-    private val empregoRepository: EmpregoRepository
+    private val empregoRepository: EmpregoRepository,
+    private val preferencesDataStore: PreferenciasGlobaisDataStore,
 ) : ViewModel() {
+
+    private val _temImportacaoPendente = MutableStateFlow(false)
+    val temImportacaoPendente: StateFlow<Boolean> = _temImportacaoPendente.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            _temImportacaoPendente.value = preferencesDataStore.obterImportacaoPendente() != null
+        }
+    }
 
     private val _oauthDeepLink = MutableSharedFlow<Uri>(extraBufferCapacity = 1)
     val oauthDeepLink: SharedFlow<Uri> = _oauthDeepLink.asSharedFlow()

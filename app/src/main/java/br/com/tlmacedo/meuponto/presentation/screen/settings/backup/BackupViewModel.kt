@@ -134,6 +134,7 @@ sealed interface BackupEvent {
     data class MostrarMensagem(val mensagem: String) : BackupEvent
     data object ExportacaoConcluida : BackupEvent
     data object ImportacaoConcluida : BackupEvent
+    data object ReiniciarApp : BackupEvent
     data class LimpezaConcluida(val registrosRemovidos: Int) : BackupEvent
     data object SolicitarDestinoExportacao : BackupEvent
     data object SolicitarOrigemImportacao : BackupEvent
@@ -566,7 +567,7 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "importar") }
             backupRepository.importarBanco(inputStream)
-                .onSuccess { _eventos.emit(BackupEvent.ImportacaoConcluida); carregarEstatisticas() }
+                .onSuccess { _eventos.emit(BackupEvent.ReiniciarApp) }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -642,10 +643,8 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_nuvem") }
             when (val res = restaurarBackupComIntegridadeUseCase(fileId = fileId)) {
-                is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso -> {
-                    _eventos.emit(BackupEvent.MostrarMensagem("Backup Google Drive restaurado!"))
-                    carregarEstatisticas()
-                }
+                is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso ->
+                    _eventos.emit(BackupEvent.ReiniciarApp)
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Erro ->
                     _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração: ${res.mensagem}"))
             }
@@ -716,7 +715,7 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_dropbox") }
             dropboxBackupRepository.downloadERestaurarBackup(fileId)
-                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Backup Dropbox restaurado!")); carregarEstatisticas() }
+                .onSuccess { _eventos.emit(BackupEvent.ReiniciarApp) }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração Dropbox: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -783,7 +782,7 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_onedrive") }
             oneDriveBackupRepository.downloadERestaurarBackup(fileId)
-                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Backup OneDrive restaurado!")); carregarEstatisticas() }
+                .onSuccess { _eventos.emit(BackupEvent.ReiniciarApp) }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração OneDrive: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -815,9 +814,8 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_local") }
             when (val res = restaurarBackupComIntegridadeUseCase(localFileName = nomeArquivo)) {
-                is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso -> {
-                    _eventos.emit(BackupEvent.MostrarMensagem("Backup restaurado com sucesso!")); carregarEstatisticas()
-                }
+                is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso ->
+                    _eventos.emit(BackupEvent.ReiniciarApp)
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Erro ->
                     _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração: ${res.mensagem}"))
             }

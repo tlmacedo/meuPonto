@@ -195,6 +195,11 @@ fun BackupScreen(
                     snackbarHostState.showSnackbar("Backup exportado com sucesso!")
                 }
                 is BackupEvent.ImportacaoConcluida -> snackbarHostState.showSnackbar("Backup importado com sucesso!")
+                is BackupEvent.ReiniciarApp -> {
+                    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                    intent?.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
+                }
                 is BackupEvent.ImportacaoImagensConcluida -> snackbarHostState.showSnackbar("${evento.total} imagem(ns) importada(s) com sucesso!")
                 is BackupEvent.SolicitarOrigemImportacaoImagens -> importImagensLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
                 is BackupEvent.LimpezaConcluida -> snackbarHostState.showSnackbar("${evento.registrosRemovidos} registros removidos")

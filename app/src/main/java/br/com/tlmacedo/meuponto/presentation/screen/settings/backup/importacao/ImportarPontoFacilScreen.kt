@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
+import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,14 +25,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,6 +55,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,6 +80,12 @@ import kotlinx.coroutines.flow.collectLatest
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private fun reiniciarApp(context: Context) {
+    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+    intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(intent)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImportarPontoFacilScreen(
@@ -84,6 +95,8 @@ fun ImportarPontoFacilScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    var mostrarDialogoReinicio by remember { mutableStateOf(false) }
 
     val fileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -92,9 +105,33 @@ fun ImportarPontoFacilScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.mensagem.collectLatest { msg ->
-            snackbarHostState.showSnackbar(msg)
+        viewModel.eventos.collectLatest { evento ->
+            when (evento) {
+                is ImportarPontoFacilEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
+                is ImportarPontoFacilEvent.SolicitarReinicio -> mostrarDialogoReinicio = true
+            }
         }
+    }
+
+    if (mostrarDialogoReinicio) {
+        AlertDialog(
+            onDismissRequest = {},
+            icon = { Icon(Icons.Outlined.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text("Reiniciar aplicativo") },
+            text = {
+                Text("Para que as demais telas reflitam os dados importados, o aplicativo precisa ser reiniciado. O relatório da importação será exibido ao reabrir.")
+            },
+            confirmButton = {
+                Button(onClick = { reiniciarApp(context) }) {
+                    Text("Reiniciar agora")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogoReinicio = false }) {
+                    Text("Depois")
+                }
+            }
+        )
     }
 
     ThemedScaffold(
@@ -134,7 +171,7 @@ fun ImportarPontoFacilScreen(
                     TelaRelatorio(
                         resultado = resultado,
                         logSalvo = uiState.logSalvo,
-                        onFechar = onNavigateBack,
+                        onConcluir = { viewModel.solicitarReinicioAposImportacao() },
                         onNovaImportacao = { viewModel.onAction(ImportarPontoFacilAction.Reiniciar) },
                         onCompartilhar = { viewModel.formatarRelatorioTexto(resultado) },
                     )
@@ -180,25 +217,14 @@ private fun TelaIdle(onSelecionarArquivo: () -> Unit) {
         )
         Spacer(Modifier.height(8.dp))
         Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            ),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Outlined.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(18.dp),
-                    )
+                    Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        "Como exportar do Ponto Fácil",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
+                    Text("Como exportar do Ponto Fácil", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -209,10 +235,7 @@ private fun TelaIdle(onSelecionarArquivo: () -> Unit) {
             }
         }
         Spacer(Modifier.height(32.dp))
-        Button(
-            onClick = onSelecionarArquivo,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+        Button(onClick = onSelecionarArquivo, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Outlined.FileOpen, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text("Selecionar arquivo .xlsx")
@@ -222,10 +245,7 @@ private fun TelaIdle(onSelecionarArquivo: () -> Unit) {
 
 @Composable
 private fun TelaCarregando(mensagem: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator()
             Spacer(Modifier.height(16.dp))
@@ -280,34 +300,25 @@ private fun TelaPreview(
             }
         }
 
-        // Employment selector
+        // Seletor de emprego
         if (uiState.empregos.isNotEmpty()) {
             item {
                 var expanded by remember { mutableStateOf(false) }
                 val empregoAtual = uiState.empregos.find { it.id == uiState.empregoSelecionadoId }
-                ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = { expanded = !expanded },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = empregoAtual?.apelido ?: empregoAtual?.nome ?: "Selecionar emprego",
                         onValueChange = {},
                         readOnly = true,
                         label = { Text("Importar para o emprego") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+                        modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
                     )
                     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         uiState.empregos.forEach { emprego ->
                             DropdownMenuItem(
                                 text = { Text(emprego.apelido ?: emprego.nome) },
-                                onClick = {
-                                    onAlterarEmprego(emprego.id)
-                                    expanded = false
-                                },
+                                onClick = { onAlterarEmprego(emprego.id); expanded = false },
                             )
                         }
                     }
@@ -315,61 +326,57 @@ private fun TelaPreview(
             }
         }
 
-        // Conflict strategy selector
+        // Seletor de estratégia
         item {
             var expanded by remember { mutableStateOf(false) }
-            ExposedDropdownMenuBox(
-                expanded = expanded,
-                onExpandedChange = { expanded = !expanded },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                OutlinedTextField(
-                    value = when (uiState.estrategia) {
-                        EstrategiaConflitoPonto.PULAR -> "Pular duplicatas (recomendado)"
-                        EstrategiaConflitoPonto.SOBRESCREVER -> "Sobrescrever duplicatas"
-                    },
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Conflito de registros") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable),
-                )
-                ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Pular duplicatas (recomendado)") },
-                        onClick = {
-                            onAlterarEstrategia(EstrategiaConflitoPonto.PULAR)
-                            expanded = false
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = when (uiState.estrategia) {
+                            EstrategiaConflitoPonto.MANTER_ADICIONANDO -> "Manter dados atuais e adicionar novos (recomendado)"
+                            EstrategiaConflitoPonto.SOBRESCREVER_DIA -> "Sobrescrever registros pelos do arquivo importado"
                         },
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Tipo de importação") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                        modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
                     )
-                    DropdownMenuItem(
-                        text = { Text("Sobrescrever duplicatas") },
-                        onClick = {
-                            onAlterarEstrategia(EstrategiaConflitoPonto.SOBRESCREVER)
-                            expanded = false
-                        },
-                    )
+                    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Manter dados atuais e adicionar novos (recomendado)") },
+                            onClick = { onAlterarEstrategia(EstrategiaConflitoPonto.MANTER_ADICIONANDO); expanded = false },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Sobrescrever registros pelos do arquivo importado") },
+                            onClick = { onAlterarEstrategia(EstrategiaConflitoPonto.SOBRESCREVER_DIA); expanded = false },
+                        )
+                    }
+                }
+                // Descrição da estratégia selecionada
+                val descricao = when (uiState.estrategia) {
+                    EstrategiaConflitoPonto.MANTER_ADICIONANDO ->
+                        "Mantém seus registros atuais e adiciona apenas os novos. Batidas com diferença de até 5 min de uma já existente ficam como Pendência para revisão manual."
+                    EstrategiaConflitoPonto.SOBRESCREVER_DIA ->
+                        "Para cada dia presente no arquivo, apaga todos os pontos daquele dia no banco e substitui pelos do arquivo. Use com cuidado."
+                }
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
+                        Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(descricao, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    }
                 }
             }
         }
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f)) {
-                    Text("Cancelar")
-                }
-                Button(
-                    onClick = onConfirmar,
-                    enabled = uiState.empregoSelecionadoId != null,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text("Importar")
-                }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f)) { Text("Cancelar") }
+                Button(onClick = onConfirmar, enabled = uiState.empregoSelecionadoId != null, modifier = Modifier.weight(1f)) { Text("Importar") }
             }
         }
     }
@@ -379,7 +386,7 @@ private fun TelaPreview(
 private fun TelaRelatorio(
     resultado: ResultadoImportacaoPontoFacil,
     logSalvo: Boolean,
-    onFechar: () -> Unit,
+    onConcluir: () -> Unit,
     onNovaImportacao: () -> Unit,
     onCompartilhar: () -> String,
 ) {
@@ -392,24 +399,10 @@ private fun TelaRelatorio(
         modifier = Modifier.fillMaxSize(),
     ) {
         item {
-            val corCard = if (resultado.sucesso)
-                MaterialTheme.colorScheme.primaryContainer
-            else
-                MaterialTheme.colorScheme.errorContainer
-
-            val corTexto = if (resultado.sucesso)
-                MaterialTheme.colorScheme.onPrimaryContainer
-            else
-                MaterialTheme.colorScheme.onErrorContainer
-
-            Card(
-                colors = CardDefaults.cardColors(containerColor = corCard),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
+            val corCard = if (resultado.sucesso) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
+            val corTexto = if (resultado.sucesso) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
+            Card(colors = CardDefaults.cardColors(containerColor = corCard), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         imageVector = if (resultado.sucesso) Icons.Outlined.CheckCircle else Icons.Outlined.Error,
                         contentDescription = null,
@@ -432,7 +425,6 @@ private fun TelaRelatorio(
             }
         }
 
-        // Statistics
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -454,29 +446,15 @@ private fun TelaRelatorio(
 
         if (logSalvo) {
             item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        Icons.Outlined.CheckCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.outline,
-                    )
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
                     Spacer(Modifier.width(4.dp))
-                    Text(
-                        "Relatório salvo",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline,
-                    )
+                    Text("Relatório salvo", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 }
             }
         }
 
-        // Pendencies
+        // Pendências
         if (resultado.temPendencias) {
             item {
                 Card(
@@ -490,7 +468,7 @@ private fun TelaRelatorio(
                             Text("Pendências (${resultado.pendencias.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiaryContainer)
                         }
                         Text(
-                            "Os itens abaixo não puderam ser importados automaticamente e precisam de ação manual:",
+                            "Os itens abaixo não foram importados automaticamente e precisam de revisão manual:",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
                             modifier = Modifier.padding(top = 4.dp),
@@ -504,7 +482,28 @@ private fun TelaRelatorio(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     ListItem(
-                        headlineContent = { Text(pendencia.descricao, style = MaterialTheme.typography.bodySmall) },
+                        headlineContent = {
+                            Column {
+                                Text(pendencia.descricao, style = MaterialTheme.typography.bodySmall)
+                                if (pendencia.tipo == TipoPendenciaImportacao.DUPLICATA_PROXIMA &&
+                                    pendencia.horarioExistente != null && pendencia.horarioImportado != null
+                                ) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            "Existente: ${pendencia.horarioExistente}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                        Text(
+                                            "Importado: ${pendencia.horarioImportado}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.secondary,
+                                        )
+                                    }
+                                }
+                            }
+                        },
                         overlineContent = { Text(pendencia.data.format(fmt)) },
                         leadingContent = {
                             Icon(
@@ -513,6 +512,7 @@ private fun TelaRelatorio(
                                     TipoPendenciaImportacao.BANCO_ZERADO -> Icons.Outlined.AccountBalance
                                     TipoPendenciaImportacao.BATIDA_IMPAR -> Icons.Outlined.HourglassEmpty
                                     TipoPendenciaImportacao.EVENTO_DESCONHECIDO -> Icons.Outlined.HelpOutline
+                                    TipoPendenciaImportacao.DUPLICATA_PROXIMA -> Icons.Outlined.CompareArrows
                                 },
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.tertiary,
@@ -524,7 +524,7 @@ private fun TelaRelatorio(
             }
         }
 
-        // Errors
+        // Erros
         if (resultado.temErros) {
             item {
                 Card(
@@ -548,9 +548,7 @@ private fun TelaRelatorio(
                     ListItem(
                         headlineContent = { Text(erro.descricao, style = MaterialTheme.typography.bodySmall) },
                         overlineContent = { erro.data?.let { Text(it.format(fmt)) } },
-                        leadingContent = {
-                            Icon(Icons.Outlined.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                        },
+                        leadingContent = { Icon(Icons.Outlined.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     )
                 }
@@ -559,8 +557,10 @@ private fun TelaRelatorio(
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onFechar, modifier = Modifier.fillMaxWidth()) {
-                    Text("Concluir")
+                Button(onClick = onConcluir, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Concluir e reiniciar app")
                 }
                 OutlinedButton(
                     onClick = {
@@ -593,9 +593,7 @@ private fun TelaErro(
     onVoltar: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -611,26 +609,14 @@ private fun TelaErro(
         )
         if (!mensagemErro.isNullOrBlank()) {
             Spacer(Modifier.height(12.dp))
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = mensagemErro,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.padding(12.dp),
-                )
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer), modifier = Modifier.fillMaxWidth()) {
+                Text(text = mensagemErro, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(12.dp))
             }
         }
         Spacer(Modifier.height(32.dp))
-        Button(onClick = onTentarNovamente, modifier = Modifier.fillMaxWidth()) {
-            Text("Tentar novamente")
-        }
+        Button(onClick = onTentarNovamente, modifier = Modifier.fillMaxWidth()) { Text("Tentar novamente") }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = onVoltar, modifier = Modifier.fillMaxWidth()) {
-            Text("Voltar")
-        }
+        OutlinedButton(onClick = onVoltar, modifier = Modifier.fillMaxWidth()) { Text("Voltar") }
     }
 }
 
@@ -640,12 +626,7 @@ private fun InfoRow(
     value: String,
     valueColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = valueColor)
     }

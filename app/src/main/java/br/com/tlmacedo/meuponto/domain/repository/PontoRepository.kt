@@ -101,4 +101,6 @@ interface PontoRepository {
     // === Manutenção ===
 
     suspend fun excluirPontosAnterioresA(data: LocalDate): Int
+
+    suspend fun excluirTodosPorEmpregoEData(empregoId: Long, data: LocalDate): Int
 }

@@ -173,4 +173,7 @@ interface PontoDao {
 
     @Query("DELETE FROM pontos WHERE data < :data")
     suspend fun excluirPontosAnterioresA(data: LocalDate): Int
+
+    @Query("DELETE FROM pontos WHERE empregoId = :empregoId AND data = :data AND is_deleted = 0")
+    suspend fun excluirTodosPorEmpregoEData(empregoId: Long, data: LocalDate): Int
 }
