@@ -37,6 +37,8 @@ import br.com.tlmacedo.meuponto.domain.repository.HorarioPadraoRepository
 import br.com.tlmacedo.meuponto.domain.repository.LixeiraRepository
 import br.com.tlmacedo.meuponto.domain.repository.MarcadorRepository
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
+import br.com.tlmacedo.meuponto.data.repository.LogImportacaoRepositoryImpl
+import br.com.tlmacedo.meuponto.domain.repository.LogImportacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import dagger.Binds
@@ -123,4 +125,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindOneDriveBackupRepository(impl: OneDriveBackupRepositoryImpl): OneDriveBackupRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLogImportacaoRepository(impl: LogImportacaoRepositoryImpl): LogImportacaoRepository
 }

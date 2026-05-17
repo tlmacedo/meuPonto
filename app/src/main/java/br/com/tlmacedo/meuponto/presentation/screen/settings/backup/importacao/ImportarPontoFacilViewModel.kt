@@ -5,12 +5,13 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.importacao.EstrategiaConflitoPonto
 import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilExtrato
 import br.com.tlmacedo.meuponto.domain.model.importacao.ResultadoImportacaoPontoFacil
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
-import br.com.tlmacedo.meuponto.domain.usecase.importacao.EstrategiaConflitoPonto
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.ImportarPontoFacilUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.ParsearExtratoXlsxUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.importacao.SalvarLogImportacaoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -35,6 +36,8 @@ data class ImportarPontoFacilUiState(
     val resultado: ResultadoImportacaoPontoFacil? = null,
     val estrategia: EstrategiaConflitoPonto = EstrategiaConflitoPonto.PULAR,
     val fase: FaseImportacao = FaseImportacao.IDLE,
+    val logSalvo: Boolean = false,
+    val mensagemErro: String? = null,
 )
 
 data class PreviewInfo(
@@ -72,6 +75,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val parsearExtratoXlsxUseCase: ParsearExtratoXlsxUseCase,
     private val importarPontoFacilUseCase: ImportarPontoFacilUseCase,
+    private val salvarLogImportacaoUseCase: SalvarLogImportacaoUseCase,
     private val empregoRepository: EmpregoRepository,
 ) : ViewModel() {
 
@@ -111,10 +115,13 @@ class ImportarPontoFacilViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(fase = FaseImportacao.PARSEANDO, isLoading = true) }
             try {
+                val fileSizeBytes = context.contentResolver.openFileDescriptor(uri, "r")
+                    ?.use { it.statSize } ?: -1L
+
                 val inputStream = context.contentResolver.openInputStream(uri)
                     ?: throw Exception("Não foi possível ler o arquivo selecionado.")
 
-                val resultado = parsearExtratoXlsxUseCase(inputStream)
+                val resultado = parsearExtratoXlsxUseCase(inputStream, fileSizeBytes)
                 resultado.fold(
                     onSuccess = { extrato ->
                         val preview = construirPreview(extrato)
@@ -124,17 +131,22 @@ class ImportarPontoFacilViewModel @Inject constructor(
                                 isLoading = false,
                                 extratoParseado = extrato,
                                 previewInfo = preview,
+                                mensagemErro = null,
                             )
                         }
                     },
                     onFailure = { e ->
-                        _uiState.update { it.copy(fase = FaseImportacao.ERRO, isLoading = false) }
+                        _uiState.update {
+                            it.copy(fase = FaseImportacao.ERRO, isLoading = false, mensagemErro = e.message)
+                        }
                         _mensagem.emit(e.message ?: "Erro desconhecido ao ler o arquivo.")
                     },
                 )
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao abrir arquivo")
-                _uiState.update { it.copy(fase = FaseImportacao.ERRO, isLoading = false) }
+                _uiState.update {
+                    it.copy(fase = FaseImportacao.ERRO, isLoading = false, mensagemErro = e.message)
+                }
                 _mensagem.emit("Erro ao abrir o arquivo: ${e.message}")
             }
         }
@@ -146,16 +158,20 @@ class ImportarPontoFacilViewModel @Inject constructor(
             _uiState.update { it.copy(fase = FaseImportacao.IMPORTANDO, isLoading = true) }
             try {
                 val resultado = importarPontoFacilUseCase(extrato, empregoId, estrategia)
+                val logResult = salvarLogImportacaoUseCase(resultado, empregoId, estrategia)
                 _uiState.update {
                     it.copy(
                         fase = FaseImportacao.CONCLUIDO,
                         isLoading = false,
                         resultado = resultado,
+                        logSalvo = logResult.isSuccess,
                     )
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Erro durante importação")
-                _uiState.update { it.copy(fase = FaseImportacao.ERRO, isLoading = false) }
+                _uiState.update {
+                    it.copy(fase = FaseImportacao.ERRO, isLoading = false, mensagemErro = e.message)
+                }
                 _mensagem.emit("Erro durante a importação: ${e.message}")
             }
         }
@@ -168,6 +184,42 @@ class ImportarPontoFacilViewModel @Inject constructor(
                 empregoSelecionadoId = it.empregoSelecionadoId,
             )
         }
+    }
+
+    fun formatarRelatorioTexto(resultado: ResultadoImportacaoPontoFacil): String {
+        val fmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("pt", "BR"))
+        return buildString {
+            appendLine("Relatório de Importação — ${resultado.appOrigem}")
+            appendLine("Gerado em: ${resultado.geradoEm}")
+            val inicio = resultado.periodoInicio?.format(fmt) ?: "?"
+            val fim = resultado.periodoFim?.format(fmt) ?: "?"
+            appendLine("Período: $inicio a $fim")
+            appendLine()
+            appendLine("RESUMO")
+            appendLine("- Dias processados: ${resultado.diasProcessados}")
+            appendLine("- Batidas importadas: ${resultado.pontosImportados}")
+            appendLine("- Batidas ignoradas: ${resultado.pontosIgnorados}")
+            if (resultado.pontosSubstituidos > 0) {
+                appendLine("- Batidas substituídas: ${resultado.pontosSubstituidos}")
+            }
+            appendLine("- Ausências importadas: ${resultado.ausenciasImportadas}")
+            appendLine("- Ausências ignoradas: ${resultado.ausenciasIgnoradas}")
+            if (resultado.temPendencias) {
+                appendLine()
+                appendLine("PENDÊNCIAS (${resultado.pendencias.size})")
+                resultado.pendencias.forEach { p ->
+                    appendLine("[${p.data.format(fmt)}] [${p.tipo.name}] ${p.descricao}")
+                }
+            }
+            if (resultado.temErros) {
+                appendLine()
+                appendLine("ERROS (${resultado.erros.size})")
+                resultado.erros.forEach { e ->
+                    val data = e.data?.format(fmt) ?: "—"
+                    appendLine("[$data] ${e.descricao}")
+                }
+            }
+        }.trimEnd()
     }
 
     private fun construirPreview(extrato: PontoFacilExtrato): PreviewInfo {

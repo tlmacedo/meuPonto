@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.room.Room
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.dao.AjusteSalarialDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.LogImportacaoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AjusteSaldoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AuditLogDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AusenciaDao
@@ -113,4 +114,7 @@ object DatabaseModule {
 
     @Provides
     fun provideUsuarioDao(db: MeuPontoDatabase): UsuarioDao = db.usuarioDao()
+
+    @Provides
+    fun provideLogImportacaoDao(db: MeuPontoDatabase): LogImportacaoDao = db.logImportacaoDao()
 }

@@ -50,9 +50,14 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
 
         private const val MARKER_PONTO_FACIL = "Ponto fácil"
         private const val MARKER_RESUMO = "Resumo:"
+        private const val MAX_FILE_SIZE_BYTES = 50L * 1024 * 1024
     }
 
-    operator fun invoke(inputStream: InputStream): Result<PontoFacilExtrato> {
+    operator fun invoke(inputStream: InputStream, fileSizeBytes: Long = -1L): Result<PontoFacilExtrato> {
+        if (fileSizeBytes > MAX_FILE_SIZE_BYTES) {
+            return Result.failure(Exception("Arquivo muito grande (${fileSizeBytes / 1_048_576} MB). O limite é ${MAX_FILE_SIZE_BYTES / 1_048_576} MB."))
+        }
+
         return try {
             val bytesMap = mutableMapOf<String, ByteArray>()
 
@@ -68,18 +73,25 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
             }
 
             val sharedStringsBytes = bytesMap["xl/sharedStrings.xml"]
-                ?: return Result.failure(Exception("Arquivo não reconhecido como extrato do Ponto Fácil."))
+                ?: return Result.failure(Exception("Arquivo não reconhecido como extrato do Ponto Fácil: entrada 'xl/sharedStrings.xml' ausente no ZIP."))
             val sheetBytes = bytesMap["xl/worksheets/sheet1.xml"]
-                ?: return Result.failure(Exception("Arquivo não reconhecido como extrato do Ponto Fácil."))
+                ?: return Result.failure(Exception("Arquivo não reconhecido como extrato do Ponto Fácil: entrada 'xl/worksheets/sheet1.xml' ausente no ZIP."))
 
-            val factory = DocumentBuilderFactory.newInstance()
+            val factory = DocumentBuilderFactory.newInstance().also { f ->
+                runCatching {
+                    f.setFeature("http://xml.org/sax/features/external-general-entities", false)
+                    f.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+                    f.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+                }
+                f.isExpandEntityReferences = false
+            }
             val sharedStrings = parseSharedStrings(factory, sharedStringsBytes)
             val extrato = parseSheet(factory, sheetBytes, sharedStrings)
 
             Result.success(extrato)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao parsear extrato Ponto Fácil")
-            Result.failure(e)
+            Result.failure(Exception("Não foi possível ler o arquivo: ${e.message}", e))
         }
     }
 
