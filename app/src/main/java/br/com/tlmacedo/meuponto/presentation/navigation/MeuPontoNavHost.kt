@@ -41,6 +41,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.VersoesJorn
 import br.com.tlmacedo.meuponto.presentation.screen.bancohoras.ExplicacaoSaldoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.calculadora.CalculadoraSalarioScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar.CompararVersoesScreen
+import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ajustes.AjusteSaldoEmpregoScreen
 
 /**
  * Extensão para definir as rotas principais da aplicação MeuPonto.
@@ -636,8 +637,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
             }
         )
     ) {
-        PlaceholderScreen(
-            title = "Ajustes de Saldo",
+        AjusteSaldoEmpregoScreen(
             onNavigateBack = { navController.popBackStack() })
     }
 
