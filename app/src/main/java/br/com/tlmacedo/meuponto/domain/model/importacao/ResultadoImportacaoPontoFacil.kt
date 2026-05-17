@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.model.importacao
 
 import java.time.LocalDate
+import java.time.LocalTime
 
 data class ResultadoImportacaoPontoFacil(
     val diasProcessados: Int,
@@ -27,6 +28,8 @@ data class PendenciaImportacao(
     val data: LocalDate,
     val descricao: String,
     val tipo: TipoPendenciaImportacao,
+    val horarioExistente: LocalTime? = null,
+    val horarioImportado: LocalTime? = null,
 )
 
 data class ErroImportacao(
@@ -39,4 +42,5 @@ enum class TipoPendenciaImportacao {
     BANCO_ZERADO,
     BATIDA_IMPAR,
     EVENTO_DESCONHECIDO,
+    DUPLICATA_PROXIMA,
 }

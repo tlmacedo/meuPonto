@@ -12,6 +12,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.screen.onboarding.OnboardingScreen
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -27,6 +29,14 @@ fun RootNavGraph(
                 popUpTo(MeuPontoDestinations.HOME_BASE) { inclusive = false }
                 launchSingleTop = true
             }
+        }
+    }
+
+    // Após reinício por importação, aguarda a nav estar pronta e vai para a tela de importação
+    LaunchedEffect(Unit) {
+        viewModel.temImportacaoPendente.filter { it }.first()
+        navController.navigate(MeuPontoDestinations.IMPORTAR_PONTO_FACIL) {
+            launchSingleTop = true
         }
     }
 

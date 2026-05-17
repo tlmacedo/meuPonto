@@ -258,6 +258,9 @@ class PontoRepositoryImpl @Inject constructor(
     // MANUTENÇÃO
     // ========================================================================
 
+    override suspend fun excluirTodosPorEmpregoEData(empregoId: Long, data: LocalDate): Int =
+        pontoDao.excluirTodosPorEmpregoEData(empregoId, data)
+
     override suspend fun excluirPontosAnterioresA(data: LocalDate): Int {
         val count = pontoDao.excluirPontosAnterioresA(data)
         if (count > 0) {

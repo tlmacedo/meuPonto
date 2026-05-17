@@ -318,6 +318,27 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         }
     }
 
+    // ── Importação pendente (resultado a exibir após reinício) ───────────────
+
+    private object ImportacaoKeys {
+        val PENDING_IMPORT_RESULT = stringPreferencesKey("pending_import_result")
+    }
+
+    suspend fun salvarImportacaoPendente(json: String) {
+        context.prefsGlobaisDataStore.edit { prefs ->
+            prefs[ImportacaoKeys.PENDING_IMPORT_RESULT] = json
+        }
+    }
+
+    suspend fun obterImportacaoPendente(): String? =
+        context.prefsGlobaisDataStore.data.map { it[ImportacaoKeys.PENDING_IMPORT_RESULT] }.first()
+
+    suspend fun limparImportacaoPendente() {
+        context.prefsGlobaisDataStore.edit { prefs ->
+            prefs.remove(ImportacaoKeys.PENDING_IMPORT_RESULT)
+        }
+    }
+
     // ── Primeiro Acesso ──────────────────────────────────────────────────────
 
     val isPrimeiroAcesso: Flow<Boolean> =

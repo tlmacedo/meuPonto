@@ -16,7 +16,9 @@ import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import timber.log.Timber
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import kotlin.math.abs
 
 class ImportarPontoFacilUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
@@ -26,7 +28,7 @@ class ImportarPontoFacilUseCase @Inject constructor(
     suspend operator fun invoke(
         extrato: PontoFacilExtrato,
         empregoId: Long,
-        estrategia: EstrategiaConflitoPonto = EstrategiaConflitoPonto.PULAR,
+        estrategia: EstrategiaConflitoPonto = EstrategiaConflitoPonto.MANTER_ADICIONANDO,
     ): ResultadoImportacaoPontoFacil {
         var pontosImportados = 0
         var pontosIgnorados = 0
@@ -36,11 +38,10 @@ class ImportarPontoFacilUseCase @Inject constructor(
         val pendencias = mutableListOf<PendenciaImportacao>()
         val erros = mutableListOf<ErroImportacao>()
 
-        // Separate days with punches from days with special events
         val diasComBatidas = extrato.dias.filter { it.batidas.isNotEmpty() }
         val diasComEventos = extrato.dias.filter { it.eventoEspecial != null && it.batidas.isEmpty() }
 
-        // 1. Import time punches
+        // 1. Importar batidas
         for (dia in diasComBatidas) {
             try {
                 val (imp, ign, sub) = importarBatidasDia(dia, empregoId, estrategia, pendencias)
@@ -48,7 +49,6 @@ class ImportarPontoFacilUseCase @Inject constructor(
                 pontosIgnorados += ign
                 pontosSubstituidos += sub
 
-                // Additional annotations on the same day (e.g. Ajuste manual alongside a Feriado or punches)
                 for (evento in (listOfNotNull(dia.eventoEspecial) + dia.eventosAdicionais)) {
                     when (evento) {
                         is EventoEspecialPF.AjusteManual ->
@@ -66,8 +66,7 @@ class ImportarPontoFacilUseCase @Inject constructor(
             }
         }
 
-        // 2. Import special events (absences, holidays)
-        // Group consecutive Férias days into single absence records
+        // 2. Importar eventos especiais (ausências, feriados)
         val grupos = agruparEventosConsecutivos(diasComEventos)
         for (grupo in grupos) {
             try {
@@ -108,38 +107,50 @@ class ImportarPontoFacilUseCase @Inject constructor(
         var substituidos = 0
 
         if (dia.batidas.size % 2 != 0) {
-            pendencias.add(PendenciaImportacao(
-                data = dia.data,
-                descricao = "Dia com ${dia.batidas.size} batida(s) — número ímpar. Verifique se falta uma entrada ou saída.",
-                tipo = TipoPendenciaImportacao.BATIDA_IMPAR,
-            ))
+            pendencias.add(
+                PendenciaImportacao(
+                    data = dia.data,
+                    descricao = "Dia com ${dia.batidas.size} batida(s) — número ímpar. Verifique se falta uma entrada ou saída.",
+                    tipo = TipoPendenciaImportacao.BATIDA_IMPAR,
+                )
+            )
         }
 
-        val pontosExistentes = pontoRepository.buscarPorEmpregoEData(empregoId, dia.data)
+        // Para SOBRESCREVER_DIA: apaga todos os pontos do dia antes de inserir
+        var pontosExistentes = if (estrategia == EstrategiaConflitoPonto.SOBRESCREVER_DIA) {
+            pontoRepository.excluirTodosPorEmpregoEData(empregoId, dia.data)
+            substituidos += 0 // contabilizado como sub após inserção
+            emptyList()
+        } else {
+            pontoRepository.buscarPorEmpregoEData(empregoId, dia.data)
+        }
 
         for (batida in dia.batidas) {
             val dataHora = LocalDateTime.of(dia.data, batida.hora)
 
-            // Deduplication: check by NSR first, then by exact dataHora
-            val duplicadaPorNsr = batida.nsr != null &&
-                    pontosExistentes.any { it.nsr == batida.nsr }
-            val duplicadaPorDataHora = pontosExistentes.any { it.dataHora == dataHora }
+            if (estrategia == EstrategiaConflitoPonto.MANTER_ADICIONANDO) {
+                val duplicataExata = pontosExistentes.any {
+                    (batida.nsr != null && it.nsr == batida.nsr) || it.dataHora == dataHora
+                }
+                if (duplicataExata) {
+                    ignorados++
+                    continue
+                }
 
-            if (duplicadaPorNsr || duplicadaPorDataHora) {
-                when (estrategia) {
-                    EstrategiaConflitoPonto.PULAR -> {
-                        ignorados++
-                        continue
-                    }
-                    EstrategiaConflitoPonto.SOBRESCREVER -> {
-                        val existente = pontosExistentes.find {
-                            (batida.nsr != null && it.nsr == batida.nsr) || it.dataHora == dataHora
-                        }
-                        existente?.let {
-                            pontoRepository.excluir(it)
-                            substituidos++
-                        }
-                    }
+                val existenteProximo = pontosExistentes.find { existing ->
+                    abs(ChronoUnit.MINUTES.between(existing.dataHora, dataHora)) <= 5
+                }
+                if (existenteProximo != null) {
+                    pendencias.add(
+                        PendenciaImportacao(
+                            data = dia.data,
+                            descricao = "Batida próxima a registro existente: ${existenteProximo.horaConsiderada} (existente) × ${batida.hora} (importado) — verifique qual é o correto.",
+                            tipo = TipoPendenciaImportacao.DUPLICATA_PROXIMA,
+                            horarioExistente = existenteProximo.horaConsiderada,
+                            horarioImportado = batida.hora,
+                        )
+                    )
+                    continue
                 }
             }
 
@@ -154,16 +165,18 @@ class ImportarPontoFacilUseCase @Inject constructor(
                 observacao = "Importado do Ponto Fácil",
             )
             pontoRepository.inserir(novoPonto)
-            importados++
+            if (estrategia == EstrategiaConflitoPonto.SOBRESCREVER_DIA) substituidos++ else importados++
+        }
+
+        // Para SOBRESCREVER_DIA os pontos inseridos são contados como importados no relatório
+        if (estrategia == EstrategiaConflitoPonto.SOBRESCREVER_DIA) {
+            importados = substituidos
+            substituidos = 0
         }
 
         return Triple(importados, ignorados, substituidos)
     }
 
-    /**
-     * Groups consecutive days with the same event type into a list-of-groups.
-     * Férias days spanning multiple weeks are merged into one record.
-     */
     private fun agruparEventosConsecutivos(dias: List<PontoFacilDia>): List<List<PontoFacilDia>> {
         if (dias.isEmpty()) return emptyList()
 
@@ -175,7 +188,7 @@ class ImportarPontoFacilUseCase @Inject constructor(
             val atual = dias[i]
             val mesmaTipo = isMesmoTipoParaGrupo(anterior.eventoEspecial, atual.eventoEspecial)
             val consecutivo = anterior.data.plusDays(1) == atual.data ||
-                    anterior.data.plusDays(2) == atual.data || // skip weekends
+                    anterior.data.plusDays(2) == atual.data ||
                     anterior.data.plusDays(3) == atual.data
 
             if (mesmaTipo && consecutivo) {
@@ -193,7 +206,7 @@ class ImportarPontoFacilUseCase @Inject constructor(
         if (a == null || b == null) return false
         return when {
             a is EventoEspecialPF.Ferias && b is EventoEspecialPF.Ferias -> true
-            a is EventoEspecialPF.FeriadoOficial && b is EventoEspecialPF.FeriadoOficial -> false // Each holiday is independent
+            a is EventoEspecialPF.FeriadoOficial && b is EventoEspecialPF.FeriadoOficial -> false
             else -> false
         }
     }
@@ -213,21 +226,15 @@ class ImportarPontoFacilUseCase @Inject constructor(
 
         when (evento) {
             is EventoEspecialPF.AjusteManual -> {
-                novasPendencias.add(
-                    PendenciaImportacao(dataInicio, evento.descricao, TipoPendenciaImportacao.AJUSTE_MANUAL)
-                )
+                novasPendencias.add(PendenciaImportacao(dataInicio, evento.descricao, TipoPendenciaImportacao.AJUSTE_MANUAL))
                 return Triple(0, 0, novasPendencias)
             }
             is EventoEspecialPF.BancoZerado -> {
-                novasPendencias.add(
-                    PendenciaImportacao(dataInicio, "Banco de horas zerado", TipoPendenciaImportacao.BANCO_ZERADO)
-                )
+                novasPendencias.add(PendenciaImportacao(dataInicio, "Banco de horas zerado", TipoPendenciaImportacao.BANCO_ZERADO))
                 return Triple(0, 0, novasPendencias)
             }
             is EventoEspecialPF.Desconhecido -> {
-                novasPendencias.add(
-                    PendenciaImportacao(dataInicio, evento.textoOriginal, TipoPendenciaImportacao.EVENTO_DESCONHECIDO)
-                )
+                novasPendencias.add(PendenciaImportacao(dataInicio, evento.textoOriginal, TipoPendenciaImportacao.EVENTO_DESCONHECIDO))
                 return Triple(0, 0, novasPendencias)
             }
             else -> Unit
@@ -236,7 +243,6 @@ class ImportarPontoFacilUseCase @Inject constructor(
         val tipoAusencia = eventoParaTipoAusencia(evento)
         val observacao = eventoParaObservacao(evento)
 
-        // Check for overlap before inserting
         val temSobreposicao = ausenciaRepository.existeSobreposicao(empregoId, dataInicio, dataFim)
         if (temSobreposicao) {
             ignorados += grupo.size
@@ -254,7 +260,6 @@ class ImportarPontoFacilUseCase @Inject constructor(
         ausenciaRepository.inserir(ausencia)
         importados++
 
-        // Process additional events (e.g. Ajuste manual annotations on the same day)
         for (dia in grupo) {
             for (adicional in dia.eventosAdicionais) {
                 when (adicional) {
