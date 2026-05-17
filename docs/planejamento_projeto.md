@@ -12,7 +12,7 @@ Este documento descreve as fases e etapas para a evolução do MeuPonto de um pr
 | **2** | Infraestrutura, Dados e Privacidade | 90%      | [~] Em andamento |
 | **3** | Diferenciais Premium e OCR          | 85%      | [~] Em andamento |
 | **4** | Sincronização e Operação            | 85%      | [~] Em andamento |
-| **5** | UX Final e Lançamento               | 75%      | [~] Em andamento |
+| **5** | UX Final e Lançamento               | 90%      | [~] Em andamento |
 
 ---
 
@@ -163,9 +163,10 @@ Polimento estético, dashboards de análise e preparação técnica para a Play 
 ### Etapa 5.1: Inteligência e Explicabilidade
 *   **Passo 1: Dashboard de Saúde da Jornada**
     *   *Esperado:* Gráficos de tendências de saldo, riscos de banco negativo e médias de entrada/saída.
-    *   *Status técnico:* Requer biblioteca de gráficos Compose (ex: Vico ou MPAndroidChart). Design e dados pendentes. Pós-v1.
-    *   *Conclusão:* [→] Pós-v1
-    *   *Evolução:* 0%
+    *   *Status técnico:* `GraficosScreen.kt` + `GraficosComponents.kt` + `GraficosViewModel.kt` + `GraficosContracts.kt` implementados em `presentation/screen/graficos/`; 5 tipos de gráfico (Primeiro Ponto, Último Ponto, Trabalhado no Dia, Saldo do Dia, Banco de Horas); 2 modos de período (Mês RH, Ciclo Banco); navegação por período com botão "Voltar para hoje" (`RestartAlt`); `GraficosContracts.kt` define `GraficosUiState`, `SerieGraficoUi` (com min/máx/sentimento), `ResumoGraficoUi`, `TipoGraficoUi` e `ModoPeriodoGraficoUi`; rota registrada no NavGraph.
+    *   *Arquivos:* `presentation/screen/graficos/GraficosScreen.kt`, `presentation/screen/graficos/GraficosComponents.kt`, `presentation/screen/graficos/GraficosViewModel.kt`, `presentation/screen/graficos/GraficosContracts.kt`.
+    *   *Conclusão:* [x]
+    *   *Evolução:* 100%
 *   **Passo 2: Explicabilidade de Cálculos**
     *   *Esperado:* Botão "Como esse saldo foi calculado?" detalhando cada minuto somado ou subtraído.
     *   *Status técnico:* `ExplicacaoSaldoScreen` + `ExplicacaoSaldoViewModel` implementados; breakdown detalhado de cada ciclo (dias trabalhados, saldo diário, ajustes, fechamentos); acessível via botão "?" na HomeScreen; rota `MeuPontoDestinations.EXPLICACAO_SALDO` registrada no NavGraph.
@@ -175,6 +176,12 @@ Polimento estético, dashboards de análise e preparação técnica para a Play 
 *   **Passo 3: Persistência de Configurações**
     *   *Esperado:* Garantir que todas as preferências do usuário (notificações, tema, biometria) sejam persistidas e sincronizadas com a UI.
     *   *Status técnico:* DataStore (`PreferencesDataStore`) para notificações, tema, biometria; `ConfiguracaoRepository` + DataStore flows observados em ViewModels; `AparenciaViewModel` com temas Light/Dark/Auto e temas premium. Arquivos: `data/repository/ConfiguracaoRepository.kt`, `settings/design/AparenciaViewModel.kt`.
+    *   *Conclusão:* [x]
+    *   *Evolução:* 100%
+*   **Passo 4: Calculadora de Salário**
+    *   *Esperado:* Conversão de horas trabalhadas em valores monetários com configuração de salário/hora.
+    *   *Status técnico:* `CalculadoraSalarioScreen.kt` + `CalculadoraSalarioViewModel.kt` implementados em `presentation/screen/calculadora/`; entrada de dados via `OutlinedTextField`, formatação de moeda BRL, integração com banco de horas do emprego ativo, snackbar de erro; rota registrada no NavGraph.
+    *   *Arquivos:* `presentation/screen/calculadora/CalculadoraSalarioScreen.kt`, `presentation/screen/calculadora/CalculadoraSalarioViewModel.kt`.
     *   *Conclusão:* [x]
     *   *Evolução:* 100%
 
@@ -203,4 +210,4 @@ Polimento estético, dashboards de análise e preparação técnica para a Play 
 
 ---
 
-*Última atualização: 2026-05-17 — CloudSyncQueueWorker, ExplicacaoSaldoScreen, CalculadoraSalarioScreen, Material You (dynamicColorScheme + guard API 31+), DateFormatters singleton, ChamadoMapper Gson, DeveExibirAvaliacaoUseCase (≥10 pontos, launchReviewFlow), MeuPontoFirebaseMessagingService implementados; biometria (Etapa 2.2 Passo 1) concluída para v1; DB versão atualizada para 48; checklist de build verificado (isMinifyEnabled, proguardFiles, sem placeholders "SEU_..." em release); Fase 2 → 90%, Fase 3 → 85%, Fase 5 → 75%*
+*Última atualização: 2026-05-17 — GraficosScreen (Dashboard de Saúde da Jornada — Fase 5, Etapa 5.1, Passo 1) confirmada implementada e marcada `[x]`; CalculadoraSalarioScreen (Fase 5, Etapa 5.1, Passo 4) adicionada como concluída; CloudSyncQueueWorker, ExplicacaoSaldoScreen, Material You (dynamicColorScheme + guard API 31+), DateFormatters singleton, ChamadoMapper Gson, DeveExibirAvaliacaoUseCase (≥10 pontos, launchReviewFlow), MeuPontoFirebaseMessagingService implementados; biometria (Etapa 2.2 Passo 1) concluída para v1; DB versão atualizada para 48; checklist de build verificado (isMinifyEnabled, proguardFiles, sem placeholders "SEU_..." em release); Fase 2 → 90%, Fase 3 → 85%, Fase 4 → 85%, Fase 5 → 90%*
