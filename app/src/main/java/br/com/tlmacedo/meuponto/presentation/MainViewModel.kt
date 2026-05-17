@@ -41,6 +41,13 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { _widgetRegistrarPonto.emit(Unit) }
     }
 
+    val corDinamica: StateFlow<Boolean> = preferenciasRepository.observarCorDinamica()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
     /**
      * Observa o tema configurado nas preferências.
      */
