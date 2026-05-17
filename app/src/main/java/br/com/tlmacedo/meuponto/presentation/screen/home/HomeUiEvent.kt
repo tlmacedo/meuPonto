@@ -14,6 +14,7 @@ sealed interface HomeUiEvent {
 
     data object NavegarParaHistorico : HomeUiEvent
     data object NavegarParaConfiguracoes : HomeUiEvent
+    data object NavegarParaBackup : HomeUiEvent
 
     /** Navega para a tela de edição de ponto */
     data class NavegarParaEditarPonto(val pontoId: Long) : HomeUiEvent
