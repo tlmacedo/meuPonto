@@ -20,6 +20,7 @@ import br.com.tlmacedo.meuponto.util.security.SecureTokenStorage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import java.time.DayOfWeek
