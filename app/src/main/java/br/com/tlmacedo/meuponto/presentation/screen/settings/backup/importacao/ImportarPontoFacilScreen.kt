@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -21,10 +22,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -54,14 +60,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.model.importacao.EstrategiaConflitoPonto
 import br.com.tlmacedo.meuponto.domain.model.importacao.ResultadoImportacaoPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.TipoPendenciaImportacao
-import br.com.tlmacedo.meuponto.domain.usecase.importacao.EstrategiaConflitoPonto
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.flow.collectLatest
@@ -126,11 +133,14 @@ fun ImportarPontoFacilScreen(
                 FaseImportacao.CONCLUIDO -> uiState.resultado?.let { resultado ->
                     TelaRelatorio(
                         resultado = resultado,
+                        logSalvo = uiState.logSalvo,
                         onFechar = onNavigateBack,
                         onNovaImportacao = { viewModel.onAction(ImportarPontoFacilAction.Reiniciar) },
+                        onCompartilhar = { viewModel.formatarRelatorioTexto(resultado) },
                     )
                 } ?: TelaCarregando("Finalizando...")
                 FaseImportacao.ERRO -> TelaErro(
+                    mensagemErro = uiState.mensagemErro,
                     onTentarNovamente = { viewModel.onAction(ImportarPontoFacilAction.Reiniciar) },
                     onVoltar = onNavigateBack,
                 )
@@ -368,10 +378,13 @@ private fun TelaPreview(
 @Composable
 private fun TelaRelatorio(
     resultado: ResultadoImportacaoPontoFacil,
+    logSalvo: Boolean,
     onFechar: () -> Unit,
     onNovaImportacao: () -> Unit,
+    onCompartilhar: () -> String,
 ) {
     val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("pt", "BR"))
+    val context = LocalContext.current
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -429,9 +442,36 @@ private fun TelaRelatorio(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     InfoRow("Batidas importadas", "${resultado.pontosImportados}", MaterialTheme.colorScheme.primary)
                     InfoRow("Batidas já existentes", "${resultado.pontosIgnorados}", MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (resultado.pontosSubstituidos > 0) {
+                        InfoRow("Batidas substituídas", "${resultado.pontosSubstituidos}", MaterialTheme.colorScheme.tertiary)
+                    }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     InfoRow("Ausências importadas", "${resultado.ausenciasImportadas}", MaterialTheme.colorScheme.primary)
                     InfoRow("Ausências já existentes", "${resultado.ausenciasIgnoradas}", MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        if (logSalvo) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Outlined.CheckCircle,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.outline,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        "Relatório salvo",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
                 }
             }
         }
@@ -469,9 +509,10 @@ private fun TelaRelatorio(
                         leadingContent = {
                             Icon(
                                 imageVector = when (pendencia.tipo) {
-                                    TipoPendenciaImportacao.AJUSTE_MANUAL -> Icons.Outlined.Warning
-                                    TipoPendenciaImportacao.BANCO_ZERADO -> Icons.Outlined.Info
-                                    else -> Icons.Outlined.Warning
+                                    TipoPendenciaImportacao.AJUSTE_MANUAL -> Icons.Outlined.Edit
+                                    TipoPendenciaImportacao.BANCO_ZERADO -> Icons.Outlined.AccountBalance
+                                    TipoPendenciaImportacao.BATIDA_IMPAR -> Icons.Outlined.HourglassEmpty
+                                    TipoPendenciaImportacao.EVENTO_DESCONHECIDO -> Icons.Outlined.HelpOutline
                                 },
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.tertiary,
@@ -521,6 +562,22 @@ private fun TelaRelatorio(
                 Button(onClick = onFechar, modifier = Modifier.fillMaxWidth()) {
                     Text("Concluir")
                 }
+                OutlinedButton(
+                    onClick = {
+                        val texto = onCompartilhar()
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, texto)
+                            putExtra(Intent.EXTRA_SUBJECT, "Relatório de Importação — Ponto Fácil")
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, "Compartilhar relatório"))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Outlined.Share, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Compartilhar relatório")
+                }
                 OutlinedButton(onClick = onNovaImportacao, modifier = Modifier.fillMaxWidth()) {
                     Text("Importar outro arquivo")
                 }
@@ -531,6 +588,7 @@ private fun TelaRelatorio(
 
 @Composable
 private fun TelaErro(
+    mensagemErro: String?,
     onTentarNovamente: () -> Unit,
     onVoltar: () -> Unit,
 ) {
@@ -551,6 +609,20 @@ private fun TelaErro(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        if (!mensagemErro.isNullOrBlank()) {
+            Spacer(Modifier.height(12.dp))
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = mensagemErro,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
+        }
         Spacer(Modifier.height(32.dp))
         Button(onClick = onTentarNovamente, modifier = Modifier.fillMaxWidth()) {
             Text("Tentar novamente")

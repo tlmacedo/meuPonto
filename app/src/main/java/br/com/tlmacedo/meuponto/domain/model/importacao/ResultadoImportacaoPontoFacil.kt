@@ -6,6 +6,7 @@ data class ResultadoImportacaoPontoFacil(
     val diasProcessados: Int,
     val pontosImportados: Int,
     val pontosIgnorados: Int,
+    val pontosSubstituidos: Int = 0,
     val ausenciasImportadas: Int,
     val ausenciasIgnoradas: Int,
     val pendencias: List<PendenciaImportacao>,

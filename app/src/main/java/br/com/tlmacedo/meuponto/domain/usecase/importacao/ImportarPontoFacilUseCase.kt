@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.importacao.ErroImportacao
+import br.com.tlmacedo.meuponto.domain.model.importacao.EstrategiaConflitoPonto
 import br.com.tlmacedo.meuponto.domain.model.importacao.EventoEspecialPF
 import br.com.tlmacedo.meuponto.domain.model.importacao.PendenciaImportacao
 import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilDia
@@ -16,11 +17,6 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import timber.log.Timber
 import java.time.LocalDateTime
 import javax.inject.Inject
-
-enum class EstrategiaConflitoPonto {
-    PULAR,
-    SOBRESCREVER,
-}
 
 class ImportarPontoFacilUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
@@ -34,6 +30,7 @@ class ImportarPontoFacilUseCase @Inject constructor(
     ): ResultadoImportacaoPontoFacil {
         var pontosImportados = 0
         var pontosIgnorados = 0
+        var pontosSubstituidos = 0
         var ausenciasImportadas = 0
         var ausenciasIgnoradas = 0
         val pendencias = mutableListOf<PendenciaImportacao>()
@@ -46,9 +43,10 @@ class ImportarPontoFacilUseCase @Inject constructor(
         // 1. Import time punches
         for (dia in diasComBatidas) {
             try {
-                val (imp, ign) = importarBatidasDia(dia, empregoId, estrategia, erros)
+                val (imp, ign, sub) = importarBatidasDia(dia, empregoId, estrategia, pendencias)
                 pontosImportados += imp
                 pontosIgnorados += ign
+                pontosSubstituidos += sub
 
                 // Additional annotations on the same day (e.g. Ajuste manual alongside a Feriado or punches)
                 for (evento in (listOfNotNull(dia.eventoEspecial) + dia.eventosAdicionais)) {
@@ -87,6 +85,7 @@ class ImportarPontoFacilUseCase @Inject constructor(
             diasProcessados = extrato.dias.size,
             pontosImportados = pontosImportados,
             pontosIgnorados = pontosIgnorados,
+            pontosSubstituidos = pontosSubstituidos,
             ausenciasImportadas = ausenciasImportadas,
             ausenciasIgnoradas = ausenciasIgnoradas,
             pendencias = pendencias,
@@ -102,13 +101,18 @@ class ImportarPontoFacilUseCase @Inject constructor(
         dia: PontoFacilDia,
         empregoId: Long,
         estrategia: EstrategiaConflitoPonto,
-        erros: MutableList<ErroImportacao>,
-    ): Pair<Int, Int> {
+        pendencias: MutableList<PendenciaImportacao>,
+    ): Triple<Int, Int, Int> {
         var importados = 0
         var ignorados = 0
+        var substituidos = 0
 
         if (dia.batidas.size % 2 != 0) {
-            erros.add(ErroImportacao(dia.data, "Dia ${dia.data} com ${dia.batidas.size} batida(s) (número ímpar). Batidas incompletas importadas como estão."))
+            pendencias.add(PendenciaImportacao(
+                data = dia.data,
+                descricao = "Dia com ${dia.batidas.size} batida(s) — número ímpar. Verifique se falta uma entrada ou saída.",
+                tipo = TipoPendenciaImportacao.BATIDA_IMPAR,
+            ))
         }
 
         val pontosExistentes = pontoRepository.buscarPorEmpregoEData(empregoId, dia.data)
@@ -131,7 +135,10 @@ class ImportarPontoFacilUseCase @Inject constructor(
                         val existente = pontosExistentes.find {
                             (batida.nsr != null && it.nsr == batida.nsr) || it.dataHora == dataHora
                         }
-                        existente?.let { pontoRepository.excluir(it) }
+                        existente?.let {
+                            pontoRepository.excluir(it)
+                            substituidos++
+                        }
                     }
                 }
             }
@@ -150,7 +157,7 @@ class ImportarPontoFacilUseCase @Inject constructor(
             importados++
         }
 
-        return Pair(importados, ignorados)
+        return Triple(importados, ignorados, substituidos)
     }
 
     /**
