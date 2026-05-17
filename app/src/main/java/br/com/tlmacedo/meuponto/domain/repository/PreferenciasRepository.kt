@@ -300,6 +300,13 @@ interface PreferenciasRepository {
     fun observarToleranciaGeralPadrao(): Flow<Int>
 
     // ========================================================================
+    // Aparência — Material You (Cores Dinâmicas)
+    // ========================================================================
+
+    fun observarCorDinamica(): Flow<Boolean>
+    suspend fun definirCorDinamica(enabled: Boolean)
+
+    // ========================================================================
     // Avaliação na Play Store
     // ========================================================================
 

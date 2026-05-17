@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -26,8 +27,12 @@ class MainActivity : FragmentActivity() {
         handleIntent(intent)
         setContent {
             val tema by viewModel.tema.collectAsState()
+            val corDinamica by viewModel.corDinamica.collectAsState()
 
-            MeuPontoTheme(temaForcado = tema) {
+            MeuPontoTheme(
+                temaForcado = tema,
+                dynamicColor = corDinamica && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

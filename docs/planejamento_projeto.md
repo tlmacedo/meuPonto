@@ -11,8 +11,8 @@ Este documento descreve as fases e etapas para a evolução do MeuPonto de um pr
 | **1** | Estabilização Crítica e Cálculos    | 100%     | [x] Concluída    |
 | **2** | Infraestrutura, Dados e Privacidade | 75%      | [~] Em andamento |
 | **3** | Diferenciais Premium e OCR          | 75%      | [~] Em andamento |
-| **4** | Sincronização e Operação            | 25%      | [~] Em andamento |
-| **5** | UX Final e Lançamento               | 50%      | [~] Em andamento |
+| **4** | Sincronização e Operação            | 70%      | [~] Em andamento |
+| **5** | UX Final e Lançamento               | 65%      | [~] Em andamento |
 
 ---
 
@@ -124,9 +124,10 @@ Tornar o backup e a sincronização em nuvem inquebráveis. O app deve ser "offl
 ### Etapa 4.1: Sincronização em Nuvem Robusta
 *   **Passo 1: Fila de Sync Idempotente**
     *   *Esperado:* Uso de WorkManager com política de retry/backoff, garantindo que falhas de rede não gerem dados duplicados ou inconsistentes.
-    *   *Status técnico:* `CloudSyncQueueEntity` + `CloudSyncQueueDao` implementados; fila persiste `entityType`, `entityId`, `operation`, `tentativas`, `ultimoErro`, `sincronizadoEm`. Worker de sincronização com WorkManager e backoff exponencial pendente de integração completa.
-    *   *Conclusão:* [~] (infraestrutura OK; integração WorkManager → em progresso)
-    *   *Evolução:* 60%
+    *   *Status técnico:* `CloudSyncQueueEntity` + `CloudSyncQueueDao` implementados; fila persiste `entityType`, `entityId`, `operation`, `tentativas`, `ultimoErro`, `sincronizadoEm`. `CloudSyncQueueWorker` (@HiltWorker) processa `listarPendentes()`, marca `sincronizadoEm` no sucesso, incrementa `tentativas` na falha, retry com `BackoffPolicy.EXPONENTIAL` e `NetworkType.CONNECTED`. `HomeViewModel.dispararSyncQueueWorkerSeNecessario()` observa `contarPendentes()` e chama `enqueue()` automaticamente.
+    *   *Arquivos:* `worker/CloudSyncQueueWorker.kt`, `home/HomeViewModel.kt`.
+    *   *Conclusão:* [x]
+    *   *Evolução:* 100%
 *   **Passo 2: Status Visual de Sincronização**
     *   *Esperado:* Indicadores claros na UI (Nuvem verde/azul/vermelha) informando ao usuário se seus dados estão protegidos.
     *   *Status técnico:* `SincronizacaoStatus` sealed class em `domain/model/`; `HomeUiState.sincronizacaoStatus`; `HomeViewModel.observarSyncStatus()` observa `CloudSyncQueueDao.observarTodos(): Flow<List<CloudSyncQueueEntity>>` — vazio→`Sincronizado`, com `ultimoErro`→`Erro`, resto→`Pendente(n)`. `HomeScreen` TopBar exibe ícone de nuvem dinâmico: `CloudDone` (primary/azul), `CloudSync` (amarelo `#FFC107`), `CloudOff` (error/vermelho), `Cloud` (onSurfaceVariant).
@@ -161,9 +162,10 @@ Polimento estético, dashboards de análise e preparação técnica para a Play 
     *   *Evolução:* 0%
 *   **Passo 2: Explicabilidade de Cálculos**
     *   *Esperado:* Botão "Como esse saldo foi calculado?" detalhando cada minuto somado ou subtraído.
-    *   *Status técnico:* Requer novo use case de detalhamento e tela dedicada de breakdown. Pós-v1.
-    *   *Conclusão:* [→] Pós-v1
-    *   *Evolução:* 0%
+    *   *Status técnico:* `ExplicacaoSaldoScreen` + `ExplicacaoSaldoViewModel` implementados; breakdown detalhado de cada ciclo (dias trabalhados, saldo diário, ajustes, fechamentos); acessível via botão "?" na HomeScreen; rota `MeuPontoDestinations.EXPLICACAO_SALDO` registrada no NavGraph.
+    *   *Arquivos:* `bancohoras/ExplicacaoSaldoScreen.kt`, `bancohoras/ExplicacaoSaldoViewModel.kt`, `navigation/MeuPontoNavHost.kt`.
+    *   *Conclusão:* [x]
+    *   *Evolução:* 100%
 *   **Passo 3: Persistência de Configurações**
     *   *Esperado:* Garantir que todas as preferências do usuário (notificações, tema, biometria) sejam persistidas e sincronizadas com a UI.
     *   *Status técnico:* DataStore (`PreferencesDataStore`) para notificações, tema, biometria; `ConfiguracaoRepository` + DataStore flows observados em ViewModels; `AparenciaViewModel` com temas Light/Dark/Auto e temas premium. Arquivos: `data/repository/ConfiguracaoRepository.kt`, `settings/design/AparenciaViewModel.kt`.
@@ -195,4 +197,4 @@ Polimento estético, dashboards de análise e preparação técnica para a Play 
 
 ---
 
-*Última atualização: 2026-05-14 — SHA-256, LGPD exclusão de conta, OCR+divergência, e status visual de sincronização implementados*
+*Última atualização: 2026-05-17 — CloudSyncQueueWorker, ExplicacaoSaldoScreen, CalculadoraSalarioScreen, Material You, DateFormatters singleton, ChamadoMapper Gson, DeveExibirAvaliacaoUseCase e MeuPontoFirebaseMessagingService implementados*

@@ -64,6 +64,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val TOLERANCIA_GERAL_PADRAO = intPreferencesKey("tolerancia_geral_padrao")
         val TOTAL_PONTOS_REGISTRADOS = intPreferencesKey("total_pontos_registrados")
         val AVALIACAO_SOLICITADA = booleanPreferencesKey("avaliacao_solicitada")
+        val CORES_DINAMICAS = booleanPreferencesKey("cores_dinamicas")
     }
 
     private object Defaults {
@@ -451,6 +452,13 @@ class PreferenciasRepositoryImpl @Inject constructor(
         context.dataStore.edit { prefs ->
             prefs[PreferencesKeys.AVALIACAO_SOLICITADA] = true
         }
+    }
+
+    override fun observarCorDinamica(): Flow<Boolean> =
+        context.dataStore.data.map { it[PreferencesKeys.CORES_DINAMICAS] ?: false }
+
+    override suspend fun definirCorDinamica(enabled: Boolean) {
+        context.dataStore.edit { it[PreferencesKeys.CORES_DINAMICAS] = enabled }
     }
 
     override suspend fun limparTudo() {
