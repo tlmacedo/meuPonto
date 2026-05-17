@@ -92,6 +92,33 @@ mercado.
 - **Dependência:** `com.google.android.play:review` já declarada em `app/build.gradle.kts`.
 - **Validação:** Registrar 10+ pontos em build de release — dialog de avaliação da Play Store aparece.
 
+### 2.8 Dashboard de Saúde da Jornada (GraficosScreen) — [x] Concluído
+
+- **Implementação:** `GraficosScreen.kt` + `GraficosComponents.kt` + `GraficosViewModel.kt` +
+  `GraficosContracts.kt` em `presentation/screen/graficos/`. Exibe 5 tipos de gráfico: Primeiro
+  Ponto do Dia, Último Ponto do Dia, Trabalhado no Dia, Saldo do Dia e Banco de Horas (padrão). Dois
+  modos de período: Mês RH e Ciclo Banco. Navegação interativa entre períodos com botão "Voltar
+  para hoje" (`RestartAlt`). `GraficosContracts.kt` define `GraficosUiState` (16 propriedades),
+  `SerieGraficoUi` (com min/máx/sentimento positivo-negativo), `ResumoGraficoUi`, enum
+  `TipoGraficoUi` (com título e descrição) e `ModoPeriodoGraficoUi`.
+- **Arquivos:** `presentation/screen/graficos/GraficosScreen.kt`,
+  `presentation/screen/graficos/GraficosComponents.kt`,
+  `presentation/screen/graficos/GraficosViewModel.kt`,
+  `presentation/screen/graficos/GraficosContracts.kt`.
+- **Validação:** Acessar a tela de Gráficos com pontos registrados — séries temporais exibem barras
+  com saldo diário e tendência do banco de horas.
+
+### 2.9 Calculadora de Salário — [x] Concluído
+
+- **Implementação:** `CalculadoraSalarioScreen.kt` + `CalculadoraSalarioViewModel.kt` em
+  `presentation/screen/calculadora/`. Entradas via `OutlinedTextField` com formatação de moeda BRL;
+  integração com banco de horas do emprego ativo; exibe valor calculado com base no salário/hora
+  configurado; snackbar para erros de validação; registrada no NavGraph.
+- **Arquivos:** `presentation/screen/calculadora/CalculadoraSalarioScreen.kt`,
+  `presentation/screen/calculadora/CalculadoraSalarioViewModel.kt`.
+- **Validação:** Informar salário mensal e total de horas — valor calculado aparece imediatamente
+  com formatação `R$ X.XXX,XX`.
+
 ---
 
 ## 3. Plano de Validação e Testes
@@ -116,20 +143,20 @@ mercado.
 
 ---
 
-## 4. Próximos Passos (Backlog de Evolução)
+## 4. Próximos Passos (Backlog de Evolução — Pós-v1)
 
-1. **Calculadora de Salário:** Implementar lógica de conversão de horas trabalhadas em valores
-   monetários.
-2. **Dashboard de Saúde:** Gráficos de tendências de atrasos e horas extras (biblioteca Vico ou
-   MPAndroidChart).
-3. **Criptografia DataStore:** Proteção de tokens OAuth em repouso (EncryptedSharedPreferences ou
+1. **Criptografia DataStore:** Proteção de tokens OAuth em repouso (EncryptedSharedPreferences ou
    `androidx.security.crypto`). Pós-v1 por impacto arquitetural.
-4. **Editor de Imagem Nativo:** Crop, Rotate e Zoom no fluxo de comprovantes. Pós-v1.
-5. **Backup Incremental:** Upload apenas de entidades modificadas desde o último sync. Pós-v1.
-6. **Criptografia E2E:** Dados cifrados no dispositivo antes do envio para Firebase/Cloud. Pós-v1.
+2. **Editor de Imagem Nativo:** Crop, Rotate e Zoom no fluxo de comprovantes. Pós-v1.
+3. **Backup Incremental:** Upload apenas de entidades modificadas desde o último sync. Pós-v1.
+4. **Criptografia E2E:** Dados cifrados no dispositivo antes do envio para Firebase/Cloud. Pós-v1.
 
 ---
 
-*Última atualização: 2026-05-17 — todos os itens das Fases 1–3 confirmados como concluídos;
-detalhamento técnico adicionado para hash de senha (PBKDF2), minSdk 26, TypeConverters, remoção de
-legados, Material You e App Review Prompt; checklist de build verificado e atualizado.*
+*Última atualização: 2026-05-17 — itens 2.8 (GraficosScreen/Dashboard de Saúde da Jornada) e 2.9
+(CalculadoraSalarioScreen) adicionados como concluídos; backlog de evolução (Seção 4) atualizado —
+removidos itens já implementados (Calculadora de Salário e Dashboard de Saúde), restando apenas os
+4 itens genuinamente pós-v1 (Criptografia DataStore, Editor de Imagem Nativo, Backup Incremental e
+Criptografia E2E); todos os itens das Fases 1–3 confirmados como concluídos; detalhamento técnico
+adicionado para hash de senha (PBKDF2), minSdk 26, TypeConverters, remoção de legados, Material You
+e App Review Prompt; checklist de build verificado e atualizado.*
