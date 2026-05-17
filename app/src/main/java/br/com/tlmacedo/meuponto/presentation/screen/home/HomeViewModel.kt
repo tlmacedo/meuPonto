@@ -244,6 +244,7 @@ class HomeViewModel @Inject constructor(
             is HomeAction.SelecionarEmprego -> selecionarEmprego(action.emprego)
             is HomeAction.NavegarParaHistorico -> navegarParaHistorico()
             is HomeAction.NavegarParaConfiguracoes -> navegarParaConfiguracoes()
+            is HomeAction.NavegarParaBackup -> navegarParaBackup()
             is HomeAction.AtualizarHora -> atualizarHora()
             is HomeAction.LimparErro -> limparErro()
             is HomeAction.SetErroInline -> _uiState.update { it.copy(erro = action.mensagem) }
@@ -2172,6 +2173,12 @@ class HomeViewModel @Inject constructor(
     private fun navegarParaConfiguracoes() {
         viewModelScope.launch {
             _uiEvent.emit(HomeUiEvent.NavegarParaConfiguracoes)
+        }
+    }
+
+    private fun navegarParaBackup() {
+        viewModelScope.launch {
+            _uiEvent.emit(HomeUiEvent.NavegarParaBackup)
         }
     }
 

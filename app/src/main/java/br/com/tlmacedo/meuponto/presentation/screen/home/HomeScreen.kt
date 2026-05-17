@@ -152,6 +152,7 @@ fun HomeScreen(
     onNavigateToFotoVisualizacao: (Long) -> Unit = {},
     onNavigateToEditorImagemAusencia: (Long) -> Unit = {},
     onNavigateToPendencias: () -> Unit = {},
+    onNavigateToBackup: () -> Unit = {},
     onBack: (() -> Unit)? = null
 ) {
     var fabMenuExpandido by rememberSaveable { mutableStateOf(false) }
@@ -219,6 +220,7 @@ fun HomeScreen(
 
                 is HomeUiEvent.NavegarParaHistorico -> onNavigateToHistorico()
                 is HomeUiEvent.NavegarParaConfiguracoes -> onNavigateToConfiguracoes()
+                is HomeUiEvent.NavegarParaBackup -> onNavigateToBackup()
                 is HomeUiEvent.NavegarParaEditarPonto -> onNavigateToEditarPonto(event.pontoId)
                 is HomeUiEvent.EmpregoTrocado -> snackbarHostState.showSnackbar("Emprego alterado: ${event.nomeEmprego}")
                 is HomeUiEvent.NavegarParaNovoEmprego -> onNavigateToNovoEmprego()
@@ -380,11 +382,13 @@ fun HomeScreen(
                                 is SincronizacaoStatus.Erro -> Triple(Icons.Outlined.CloudOff, MaterialTheme.colorScheme.error, "Erro de sincronização")
                                 is SincronizacaoStatus.Desconhecido -> Triple(Icons.Outlined.Cloud, MaterialTheme.colorScheme.onSurfaceVariant, "Status desconhecido")
                             }
-                            Icon(
-                                imageVector = syncIcon,
-                                contentDescription = syncDesc,
-                                tint = syncTint
-                            )
+                            IconButton(onClick = { viewModel.onAction(HomeAction.NavegarParaBackup) }) {
+                                Icon(
+                                    imageVector = syncIcon,
+                                    contentDescription = syncDesc,
+                                    tint = syncTint
+                                )
+                            }
                         }
                     )
                 },

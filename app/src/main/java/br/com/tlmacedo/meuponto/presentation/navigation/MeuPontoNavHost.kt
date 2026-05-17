@@ -95,6 +95,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToPendencias = {
                 navController.navigate(MeuPontoDestinations.PENDENCIAS)
             },
+            onNavigateToBackup = {
+                navController.navigate(MeuPontoDestinations.BACKUP)
+            },
             onBack = if (navController.previousBackStackEntry != null) {
                 { navController.popBackStack() }
             } else null
