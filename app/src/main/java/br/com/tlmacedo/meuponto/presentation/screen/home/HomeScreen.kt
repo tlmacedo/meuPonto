@@ -39,7 +39,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudDone
@@ -51,8 +50,6 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,6 +59,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
@@ -70,6 +68,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -122,9 +121,9 @@ import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
-import com.google.android.play.core.review.ReviewManagerFactory
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
+import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -234,8 +233,8 @@ fun HomeScreen(
                     event.ausenciaId
                 )
 
-                is HomeUiEvent.NavegarParaNovaAusencia -> onNavigateToNovaAusencia()
-                is HomeUiEvent.NavegarParaNovoFeriado -> onNavigateToNovoFeriado()
+                is HomeUiEvent.NavegarParaNovaAusencia -> onNavigateToNovaAusencia(event.data)
+                is HomeUiEvent.NavegarParaNovoFeriado -> onNavigateToNovoFeriado(event.data)
 
                 is HomeUiEvent.SolicitarPermissaoLocalizacao -> {
                     context.findActivity()?.let { activity ->

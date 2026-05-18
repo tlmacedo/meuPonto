@@ -12,6 +12,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.assinatura.AssinaturaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.auditoria.AuditoriaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.form.AusenciaFormScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciasScreen
+import br.com.tlmacedo.meuponto.presentation.screen.bancohoras.ExplicacaoSaldoScreen
+import br.com.tlmacedo.meuponto.presentation.screen.calculadora.CalculadoraSalarioScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.create.ChamadoCreateScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.detail.ChamadoDetailScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.ChamadoListScreen
@@ -24,6 +26,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.relatorios.RelatoriosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes.ComprovantesScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.EmpregoSettingsDetailScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.GerenciarEmpregosScreen
+import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ajustes.AjusteSaldoEmpregoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos.CargosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos.EditarCargoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes.LocalizacaoTrabalhoScreen
@@ -38,10 +41,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.main.SettingsMainSc
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.SobreScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.EditarVersaoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.VersoesJornadaScreen
-import br.com.tlmacedo.meuponto.presentation.screen.bancohoras.ExplicacaoSaldoScreen
-import br.com.tlmacedo.meuponto.presentation.screen.calculadora.CalculadoraSalarioScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar.CompararVersoesScreen
-import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ajustes.AjusteSaldoEmpregoScreen
 
 /**
  * Extensão para definir as rotas principais da aplicação MeuPonto.
@@ -95,11 +95,11 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToPendencias = {
                 navController.navigate(MeuPontoDestinations.PENDENCIAS)
             },
-            onNavigateToNovaAusencia = {
-                navController.navigate(MeuPontoDestinations.novaAusencia())
+            onNavigateToNovaAusencia = { data ->
+                navController.navigate(MeuPontoDestinations.novaAusencia(data = data))
             },
-            onNavigateToNovoFeriado = {
-                navController.navigate(MeuPontoDestinations.novoFeriado())
+            onNavigateToNovoFeriado = { data ->
+                navController.navigate(MeuPontoDestinations.novoFeriado(data = data))
             },
             onNavigateToBackup = {
                 navController.navigate(MeuPontoDestinations.BACKUP)
