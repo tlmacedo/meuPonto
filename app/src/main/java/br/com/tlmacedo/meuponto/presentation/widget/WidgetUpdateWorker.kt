@@ -14,7 +14,9 @@ import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoMensalUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoSemanalUseCase
@@ -25,6 +27,7 @@ import dagger.assisted.AssistedInject
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.YearMonth
 import br.com.tlmacedo.meuponto.util.DateFormatters
 
@@ -45,7 +48,9 @@ class WidgetUpdateWorker @AssistedInject constructor(
     private val calcularSaldoDiaUseCase: CalcularSaldoDiaUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
     private val calcularSaldoSemanalUseCase: CalcularSaldoSemanalUseCase,
-    private val calcularSaldoMensalUseCase: CalcularSaldoMensalUseCase
+    private val calcularSaldoMensalUseCase: CalcularSaldoMensalUseCase,
+    private val obterContextoJornadaDiaUseCase: ObterContextoJornadaDiaUseCase,
+    private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
@@ -69,7 +74,6 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 null
             }
 
-            val minutosTrabalhadosHoje = resumoDia?.trabalhadoMinutos ?: 0
             val saldoDiaMinutos = resumoDia?.saldoMinutos ?: 0
 
             val saldoTotalMinutos = try {
@@ -102,6 +106,16 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 emptyList()
             }
 
+            // Inclui tempo do turno aberto (entrada sem saída) para ficar igual à HomeScreen
+            val minutosTrabalhadosHoje: Long = run {
+                val base = resumoDia?.trabalhadoMinutos ?: 0L
+                if (pontos.size % 2 == 1) {
+                    val ultimaEntrada = pontos.last().hora
+                    val minutosAbertos = java.time.Duration.between(ultimaEntrada, LocalTime.now()).toMinutes()
+                    base + minutosAbertos.coerceAtLeast(0L)
+                } else base
+            }
+
             val horaFormatter = DateFormatters.HORA
             val reg1 = pontos.getOrNull(0)?.hora?.format(horaFormatter) ?: "--:--"
             val reg2 = pontos.getOrNull(1)?.hora?.format(horaFormatter) ?: "--:--"
@@ -127,16 +141,21 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 ?.minutosParaHoraMinuto()
                 ?: "08h 00min"
 
-            // Previsão de saída: primeiroRegistro + jornada esperada + intervalo
+            // Previsão de saída: usa o mesmo use case que a HomeScreen
             val previsaoSaida = run {
-                val primeiroRegistro = pontos.firstOrNull()?.hora
-                val esperado = resumoDia?.esperadoMinutos ?: 0L
-                val intervalo = resumoDia?.intervaloConsideradoMinutos ?: 0L
-                if (primeiroRegistro != null && esperado > 0 && pontos.size < 4) {
-                    primeiroRegistro
-                        .plusMinutes(esperado + intervalo)
-                        .format(horaFormatter)
-                } else "--:--"
+                if (pontos.isEmpty()) "--:--"
+                else try {
+                    val resultado = obterContextoJornadaDiaUseCase(empregoAtivo.id, hoje)
+                    if (resultado is ObterContextoJornadaDiaUseCase.Resultado.Sucesso) {
+                        val previsao = calcularPrevisaoPontosUseCase(pontos, resultado.contexto)
+                        val horaSaida = previsao.proximosShifts.lastOrNull()?.horaSaida
+                            ?: previsao.saidaShiftAtual
+                        horaSaida?.format(horaFormatter) ?: "--:--"
+                    } else "--:--"
+                } catch (e: Exception) {
+                    Timber.e(e, "WidgetUpdateWorker: erro ao calcular previsão de saída")
+                    "--:--"
+                }
             }
 
             val widgetTheme = try {
@@ -176,7 +195,6 @@ class WidgetUpdateWorker @AssistedInject constructor(
                         state[KEY_PREVISAO_SAIDA] = previsaoSaida
                         state[KEY_META_DIA] = metaDiaText
                         state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
-                        state[KEY_WIDGET_THEME] = "dark_premium"
                         state[KEY_WIDGET_THEME] = widgetTheme
                     }
                     widget.update(applicationContext, glanceId)
