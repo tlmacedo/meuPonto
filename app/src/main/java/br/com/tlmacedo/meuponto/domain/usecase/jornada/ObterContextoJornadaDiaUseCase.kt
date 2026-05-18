@@ -65,7 +65,8 @@ class ObterContextoJornadaDiaUseCase @Inject constructor(
             val versao = versaoJornadaRepository.buscarPorEmpregoEData(
                 empregoId = empregoId,
                 data = data
-            ) ?: return Resultado.VersaoNaoEncontrada(
+            ) ?: versaoJornadaRepository.listarPorEmprego(empregoId).lastOrNull()
+            ?: return Resultado.VersaoNaoEncontrada(
                 empregoId = empregoId,
                 data = data
             )
