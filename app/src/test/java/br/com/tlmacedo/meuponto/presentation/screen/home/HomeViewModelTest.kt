@@ -1,5 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import android.content.Context
+import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
+import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +94,11 @@ class HomeViewModelTest {
         mockk<br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository>(relaxed = true)
     private val salvarImagemAusenciaUseCase =
         mockk<br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase>(relaxed = true)
+    private val context = mockk<Context>(relaxed = true)
+    private val cloudSyncQueueDao = mockk<CloudSyncQueueDao>(relaxed = true)
+    private val validarIntegridadeDiaUseCase = mockk<ValidarIntegridadeDiaUseCase>(relaxed = true)
+    private val resolverFotoPontoUseCase = mockk<ResolverFotoPontoUseCase>(relaxed = true)
+    private val deveExibirAvaliacaoUseCase = mockk<DeveExibirAvaliacaoUseCase>(relaxed = true)
 
     private lateinit var viewModel: HomeViewModel
 
@@ -102,6 +112,7 @@ class HomeViewModelTest {
         every { listarEmpregosUseCase.observarAtivos() } returns flowOf(emptyList())
 
         viewModel = HomeViewModel(
+            context = context,
             registrarPontoUseCase = registrarPontoUseCase,
             obterPontosDoDiaUseCase = obterPontosDoDiaUseCase,
             calcularResumoDiaUseCase = calcularResumoDiaUseCase,
@@ -132,7 +143,11 @@ class HomeViewModelTest {
             syncPontoStatusWithWearUseCase = syncPontoStatusWithWearUseCase,
             verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
             ausenciaRepository = ausenciaRepository,
-            salvarImagemAusenciaUseCase = salvarImagemAusenciaUseCase
+            salvarImagemAusenciaUseCase = salvarImagemAusenciaUseCase,
+            cloudSyncQueueDao = cloudSyncQueueDao,
+            validarIntegridadeDiaUseCase = validarIntegridadeDiaUseCase,
+            resolverFotoPontoUseCase = resolverFotoPontoUseCase,
+            deveExibirAvaliacaoUseCase = deveExibirAvaliacaoUseCase
         )
     }
 

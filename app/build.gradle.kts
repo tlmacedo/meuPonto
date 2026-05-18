@@ -35,8 +35,9 @@ android {
         applicationId = "br.com.tlmacedo.meuponto"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.2.1"
+        version = "1.2"
+        versionCode = 2
+        versionName = "1.2.2"
 
         testInstrumentationRunner = "br.com.tlmacedo.meuponto.HiltTestRunner"
         vectorDrawables {
