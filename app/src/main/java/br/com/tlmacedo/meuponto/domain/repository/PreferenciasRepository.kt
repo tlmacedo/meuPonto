@@ -323,6 +323,14 @@ interface PreferenciasRepository {
     // Utilitários
     // ========================================================================
 
+    // ========================================================================
+    // Perfil do Usuário
+    // ========================================================================
+
+    suspend fun obterApelidoUsuario(): String?
+    suspend fun definirApelidoUsuario(apelido: String)
+    fun observarApelidoUsuario(): Flow<String?>
+
     /**
      * Limpa todas as preferências (reset do app).
      */
