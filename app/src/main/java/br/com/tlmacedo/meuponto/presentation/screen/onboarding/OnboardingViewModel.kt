@@ -1,4 +1,3 @@
-// path: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/onboarding/OnboardingViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.onboarding
 
 import android.accounts.AccountManager
@@ -28,47 +27,61 @@ import java.time.LocalTime
 import java.util.UUID
 import javax.inject.Inject
 
-enum class MetodoAcesso { NENHUM, BIOMETRIA, SENHA }
-
 data class OnboardingUiState(
     val currentPage: Int = 0,
 
     // Perfil do usuário
     val nomeUsuario: String = "",
     val emailUsuario: String = "",
+    val apelidoUsuario: String = "",
     val nomeDetectado: String? = null,
     val emailDetectado: String? = null,
 
-    // Acesso seguro
-    val metodoAcesso: MetodoAcesso = MetodoAcesso.NENHUM,
-    val senha: String = "",
-    val confirmarSenha: String = "",
-    val biometriaDisponivel: Boolean = false,
-    val senhaErro: String? = null,
-
     // Emprego
     val nomeEmprego: String = "",
+    val apelidoEmprego: String = "",
+    val dataAdmissao: LocalDate? = null,
+
+    // Dias de trabalho
     val diasTrabalho: Set<DiaSemana> = setOf(
         DiaSemana.SEGUNDA, DiaSemana.TERCA, DiaSemana.QUARTA, DiaSemana.QUINTA, DiaSemana.SEXTA
     ),
+
+    // Horários ideais (todos os dias úteis compartilham o mesmo horário)
+    val entradaIdeal: LocalTime = LocalTime.of(8, 0),
+    val saidaIntervaloIdeal: LocalTime = LocalTime.of(12, 0),
+    val voltaIntervaloIdeal: LocalTime = LocalTime.of(13, 0),
+    val saidaIdeal: LocalTime = LocalTime.of(17, 0),
+
+    // Carga horária
     val cargaHorariaDiaria: Int = 480,
+    val acrescimoMinutosDiasPontes: Int = 0,
+
+    // Regras de Jornada
+    val jornadaMaximaDiariaMinutos: Int = 600,
+    val intervaloMinimoAlmocoMinutos: Int = 60,
+    val intervaloMinimoDescansoMinutos: Int = 15,
+    val toleranciaRetornoIntervaloMinutos: Int = 5,
+    val toleranciaIntervaloMaisMinutos: Int = 0,
+    val primeiroDiaSemana: DiaSemana = DiaSemana.SEGUNDA,
+    val exigeJustificativaInconsistencia: Boolean = false,
 
     // Opções de Registro
     val fotoHabilitada: Boolean = true,
     val localizacaoHabilitada: Boolean = true,
     val nsrHabilitado: Boolean = false,
 
-    // Info RH e Banco de Horas
+    // Fechamento e Banco de Horas
     val diaFechamentoRH: Int = 1,
+    val zerarSaldoPeriodoRH: Boolean = false,
+    val ocultarSaldoTotal: Boolean = false,
     val bancoHorasHabilitado: Boolean = false,
     val periodoBancoDias: Int = 0,
     val periodoBancoSemanas: Int = 0,
     val periodoBancoMeses: Int = 0,
     val periodoBancoAnos: Int = 0,
     val dataInicioCicloBancoAtual: LocalDate? = null,
-
-    // Jornada
-    val acrescimoMinutosDiasPontes: Int = 0,
+    val habilitarSugestaoAjuste: Boolean = false,
 
     // Sincronização
     val backupNuvemHabilitado: Boolean = true,
@@ -157,34 +170,8 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update { it.copy(emailUsuario = email) }
     }
 
-    // -------------------------------------------------------------------------
-    // Acesso seguro
-    // -------------------------------------------------------------------------
-
-    fun onBiometriaDisponivel(disponivel: Boolean) {
-        _uiState.update { it.copy(biometriaDisponivel = disponivel) }
-    }
-
-    fun onMetodoAcessoChange(metodo: MetodoAcesso) {
-        _uiState.update { it.copy(metodoAcesso = metodo, senhaErro = null) }
-    }
-
-    fun onSenhaChange(nova: String) {
-        _uiState.update {
-            val erro = when {
-                nova.isNotEmpty() && nova.length < 6 -> "A senha deve ter pelo menos 6 caracteres"
-                it.confirmarSenha.isNotEmpty() && nova != it.confirmarSenha -> "As senhas não coincidem"
-                else -> null
-            }
-            it.copy(senha = nova, senhaErro = erro)
-        }
-    }
-
-    fun onConfirmarSenhaChange(nova: String) {
-        _uiState.update {
-            val erro = if (nova.isNotEmpty() && nova != it.senha) "As senhas não coincidem" else null
-            it.copy(confirmarSenha = nova, senhaErro = erro)
-        }
+    fun onApelidoUsuarioChange(apelido: String) {
+        _uiState.update { it.copy(apelidoUsuario = apelido) }
     }
 
     // -------------------------------------------------------------------------
@@ -193,6 +180,14 @@ class OnboardingViewModel @Inject constructor(
 
     fun onNomeEmpregoChange(nome: String) {
         _uiState.update { it.copy(nomeEmprego = nome) }
+    }
+
+    fun onApelidoEmpregoChange(apelido: String) {
+        _uiState.update { it.copy(apelidoEmprego = apelido) }
+    }
+
+    fun onDataAdmissaoChange(data: LocalDate?) {
+        _uiState.update { it.copy(dataAdmissao = data) }
     }
 
     fun onDiaTrabalhoToggle(dia: DiaSemana) {
@@ -206,9 +201,73 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
+    // -------------------------------------------------------------------------
+    // Horários ideais
+    // -------------------------------------------------------------------------
+
+    fun onEntradaIdealChange(hora: LocalTime) {
+        _uiState.update { it.copy(entradaIdeal = hora) }
+    }
+
+    fun onSaidaIntervaloIdealChange(hora: LocalTime) {
+        _uiState.update { it.copy(saidaIntervaloIdeal = hora) }
+    }
+
+    fun onVoltaIntervaloIdealChange(hora: LocalTime) {
+        _uiState.update { it.copy(voltaIntervaloIdeal = hora) }
+    }
+
+    fun onSaidaIdealChange(hora: LocalTime) {
+        _uiState.update { it.copy(saidaIdeal = hora) }
+    }
+
+    // -------------------------------------------------------------------------
+    // Carga horária
+    // -------------------------------------------------------------------------
+
     fun onCargaHorariaDiariaChange(carga: Int) {
         _uiState.update { it.copy(cargaHorariaDiaria = carga) }
     }
+
+    fun onAcrescimoDiasPontesChange(minutos: Int) {
+        _uiState.update { it.copy(acrescimoMinutosDiasPontes = minutos) }
+    }
+
+    // -------------------------------------------------------------------------
+    // Regras de Jornada
+    // -------------------------------------------------------------------------
+
+    fun onJornadaMaximaDiariaChange(minutos: Int) {
+        _uiState.update { it.copy(jornadaMaximaDiariaMinutos = minutos) }
+    }
+
+    fun onIntervaloMinimoAlmocoChange(minutos: Int) {
+        _uiState.update { it.copy(intervaloMinimoAlmocoMinutos = minutos) }
+    }
+
+    fun onIntervaloMinimoDescansoChange(minutos: Int) {
+        _uiState.update { it.copy(intervaloMinimoDescansoMinutos = minutos) }
+    }
+
+    fun onToleranciaRetornoIntervaloChange(minutos: Int) {
+        _uiState.update { it.copy(toleranciaRetornoIntervaloMinutos = minutos) }
+    }
+
+    fun onToleranciaIntervaloMaisChange(minutos: Int) {
+        _uiState.update { it.copy(toleranciaIntervaloMaisMinutos = minutos) }
+    }
+
+    fun onPrimeiroDiaSemanaChange(dia: DiaSemana) {
+        _uiState.update { it.copy(primeiroDiaSemana = dia) }
+    }
+
+    fun onExigeJustificativaChange(exige: Boolean) {
+        _uiState.update { it.copy(exigeJustificativaInconsistencia = exige) }
+    }
+
+    // -------------------------------------------------------------------------
+    // Opções de registro
+    // -------------------------------------------------------------------------
 
     fun onFotoHabilitadaChange(habilitada: Boolean) {
         _uiState.update { it.copy(fotoHabilitada = habilitada) }
@@ -222,8 +281,20 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update { it.copy(nsrHabilitado = habilitado) }
     }
 
+    // -------------------------------------------------------------------------
+    // Fechamento e Banco de Horas
+    // -------------------------------------------------------------------------
+
     fun onDiaFechamentoRHChange(dia: Int) {
         _uiState.update { it.copy(diaFechamentoRH = dia) }
+    }
+
+    fun onZerarSaldoPeriodoRHChange(zerar: Boolean) {
+        _uiState.update { it.copy(zerarSaldoPeriodoRH = zerar) }
+    }
+
+    fun onOcultarSaldoTotalChange(ocultar: Boolean) {
+        _uiState.update { it.copy(ocultarSaldoTotal = ocultar) }
     }
 
     fun onBancoHorasHabilitadoChange(habilitado: Boolean) {
@@ -240,21 +311,18 @@ class OnboardingViewModel @Inject constructor(
                     periodoBancoMeses = 0,
                     periodoBancoAnos = 0
                 )
-
                 p <= 8 -> state.copy(
                     periodoBancoDias = 0,
                     periodoBancoSemanas = p - 5,
                     periodoBancoMeses = 0,
                     periodoBancoAnos = 0
                 )
-
                 p <= 19 -> state.copy(
                     periodoBancoDias = 0,
                     periodoBancoSemanas = 0,
                     periodoBancoMeses = p - 8,
                     periodoBancoAnos = 0
                 )
-
                 else -> state.copy(
                     periodoBancoDias = 0,
                     periodoBancoSemanas = 0,
@@ -269,9 +337,13 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update { it.copy(dataInicioCicloBancoAtual = data) }
     }
 
-    fun onAcrescimoDiasPontesChange(minutos: Int) {
-        _uiState.update { it.copy(acrescimoMinutosDiasPontes = minutos) }
+    fun onHabilitarSugestaoAjusteChange(habilitar: Boolean) {
+        _uiState.update { it.copy(habilitarSugestaoAjuste = habilitar) }
     }
+
+    // -------------------------------------------------------------------------
+    // Sincronização / Cloud
+    // -------------------------------------------------------------------------
 
     fun onBackupNuvemHabilitadoChange(habilitado: Boolean) {
         _uiState.update { it.copy(backupNuvemHabilitado = habilitado) }
@@ -297,44 +369,36 @@ class OnboardingViewModel @Inject constructor(
         viewModelScope.launch {
             val state = _uiState.value
 
-            // Determinar email final (detectado, informado ou gerado localmente)
             val emailFinal = when {
                 state.emailUsuario.isNotBlank() -> state.emailUsuario
                 else -> "${state.nomeUsuario.trim().lowercase().replace(" ", ".")}@meuponto.local"
             }
 
-            // Determinar senha final (biometria gera internamente; senha usa a fornecida)
-            val senhaFinal = if (state.metodoAcesso == MetodoAcesso.BIOMETRIA) {
-                UUID.randomUUID().toString()
-            } else {
-                state.senha
-            }
-
-            // 1. Registrar o usuário localmente
+            // 1. Registrar o usuário localmente (senha aleatória — segurança configurável depois)
             authRepository.register(
                 nome = state.nomeUsuario.trim(),
                 email = emailFinal,
-                senha = senhaFinal
+                senha = UUID.randomUUID().toString()
             )
 
-            // 2. Salvar email para login biométrico subsequente
+            // 2. Salvar preferências de acesso e apelido do usuário
             preferenciasRepository.definirUltimoEmailLogado(emailFinal)
             preferenciasRepository.definirLembrarMe(true)
+            preferenciasRepository.definirApelidoUsuario(
+                state.apelidoUsuario.ifBlank { state.nomeUsuario.trim() }
+            )
 
-            // 3. Ativar biometria nas preferências se o usuário escolheu esse método
-            if (state.metodoAcesso == MetodoAcesso.BIOMETRIA) {
-                preferenciasRepository.definirBiometriaHabilitada(true)
-            }
-
-            // 4. Criar Emprego, Configuração, Versão de Jornada e Horários
+            // 3. Criar Emprego
             val novoEmprego = EmpregoEntity(
                 nome = state.nomeEmprego,
-                apelido = state.nomeEmprego,
+                apelido = state.apelidoEmprego.ifBlank { state.nomeEmprego },
+                dataInicioTrabalho = state.dataAdmissao,
                 criadoEm = LocalDateTime.now(),
                 atualizadoEm = LocalDateTime.now()
             )
             val idInserido = empregoDao.inserir(novoEmprego)
 
+            // 4. Criar ConfiguracaoEmprego
             val novaConfiguracao = ConfiguracaoEmpregoEntity(
                 empregoId = idInserido,
                 fotoHabilitada = state.fotoHabilitada,
@@ -346,6 +410,7 @@ class OnboardingViewModel @Inject constructor(
             )
             configuracaoEmpregoDao.inserir(novaConfiguracao)
 
+            // 5. Criar VersaoJornada com todos os campos preenchidos pelo usuário
             val novaVersao = VersaoJornadaEntity(
                 empregoId = idInserido,
                 dataInicio = LocalDate.now().withDayOfMonth(1),
@@ -354,24 +419,29 @@ class OnboardingViewModel @Inject constructor(
                 cargaHorariaDiariaMinutos = state.cargaHorariaDiaria,
                 cargaHorariaSemanalMinutos = state.cargaHorariaDiaria * state.diasTrabalho.size,
                 acrescimoMinutosDiasPontes = state.acrescimoMinutosDiasPontes,
+                jornadaMaximaDiariaMinutos = state.jornadaMaximaDiariaMinutos,
+                intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
+                intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
+                toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
+                toleranciaIntervaloMaisMinutos = state.toleranciaIntervaloMaisMinutos,
+                primeiroDiaSemana = state.primeiroDiaSemana,
                 diaInicioFechamentoRH = state.diaFechamentoRH,
+                zerarSaldoPeriodoRH = state.zerarSaldoPeriodoRH,
+                ocultarSaldoTotal = state.ocultarSaldoTotal,
                 bancoHorasHabilitado = state.bancoHorasHabilitado,
                 periodoBancoDias = state.periodoBancoDias,
                 periodoBancoSemanas = state.periodoBancoSemanas,
                 periodoBancoMeses = state.periodoBancoMeses,
                 periodoBancoAnos = state.periodoBancoAnos,
                 dataInicioCicloBancoAtual = state.dataInicioCicloBancoAtual,
+                habilitarSugestaoAjuste = state.habilitarSugestaoAjuste,
+                exigeJustificativaInconsistencia = state.exigeJustificativaInconsistencia,
                 criadoEm = LocalDateTime.now(),
                 atualizadoEm = LocalDateTime.now()
             )
             val versaoId = versaoJornadaDao.inserir(novaVersao)
 
-            val cargaMinutos = state.cargaHorariaDiaria
-            val entrada = LocalTime.of(8, 0)
-            val saidaIntervalo = entrada.plusHours(4)
-            val voltaIntervalo = saidaIntervalo.plusHours(1)
-            val saida = voltaIntervalo.plusMinutes(cargaMinutos.toLong() - 300)
-
+            // 6. Criar HorarioDiaSemana com os horários informados pelo usuário
             DiaSemana.entries.forEach { dia ->
                 val isDiaTrabalho = state.diasTrabalho.contains(dia)
                 horarioDiaSemanaDao.inserir(
@@ -380,18 +450,18 @@ class OnboardingViewModel @Inject constructor(
                         versaoJornadaId = versaoId,
                         diaSemana = dia,
                         ativo = isDiaTrabalho,
-                        cargaHorariaMinutos = if (isDiaTrabalho) cargaMinutos else 0,
-                        entradaIdeal = if (isDiaTrabalho) entrada else null,
-                        saidaIntervaloIdeal = if (isDiaTrabalho) saidaIntervalo else null,
-                        voltaIntervaloIdeal = if (isDiaTrabalho) voltaIntervalo else null,
-                        saidaIdeal = if (isDiaTrabalho) saida else null,
+                        cargaHorariaMinutos = if (isDiaTrabalho) state.cargaHorariaDiaria else 0,
+                        entradaIdeal = if (isDiaTrabalho) state.entradaIdeal else null,
+                        saidaIntervaloIdeal = if (isDiaTrabalho) state.saidaIntervaloIdeal else null,
+                        voltaIntervaloIdeal = if (isDiaTrabalho) state.voltaIntervaloIdeal else null,
+                        saidaIdeal = if (isDiaTrabalho) state.saidaIdeal else null,
                         criadoEm = LocalDateTime.now(),
                         atualizadoEm = LocalDateTime.now()
                     )
                 )
             }
 
-            // 5. Definir emprego ativo e marcar onboarding concluído
+            // 7. Definir emprego ativo e marcar onboarding concluído
             preferenciasRepository.definirEmpregoAtivoId(idInserido)
             preferenciasRepository.marcarOnboardingConcluido()
 

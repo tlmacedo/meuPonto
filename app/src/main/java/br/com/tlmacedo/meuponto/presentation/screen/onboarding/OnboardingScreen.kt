@@ -4,7 +4,6 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.biometric.BiometricManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -44,27 +43,22 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -87,8 +81,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -97,10 +89,12 @@ import br.com.tlmacedo.meuponto.presentation.components.CicloBancoSlider
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
 import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
+import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.util.Locale
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 private const val TOTAL_PAGES = 10
 
@@ -108,6 +102,18 @@ private val DIAS_UTEIS = listOf(
     DiaSemana.SEGUNDA, DiaSemana.TERCA, DiaSemana.QUARTA, DiaSemana.QUINTA, DiaSemana.SEXTA
 )
 private val DIAS_FIM_SEMANA = listOf(DiaSemana.SABADO, DiaSemana.DOMINGO)
+private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
+
+private fun formatarMinutos(minutos: Int): String {
+    if (minutos == 0) return "0 min"
+    val h = minutos / 60
+    val m = minutos % 60
+    return when {
+        h > 0 && m > 0 -> "${h}h ${m}min"
+        h > 0 -> "${h}h"
+        else -> "${m}min"
+    }
+}
 
 // =============================================================================
 // Tela principal
@@ -149,11 +155,8 @@ fun OnboardingScreen(
                 totalPages = TOTAL_PAGES,
                 canContinue = when (currentPage) {
                     1 -> uiState.nomeUsuario.isNotBlank()
-                    2 -> uiState.metodoAcesso != MetodoAcesso.NENHUM &&
-                            (uiState.metodoAcesso == MetodoAcesso.BIOMETRIA ||
-                                    (uiState.senha.length >= 6 && uiState.senha == uiState.confirmarSenha))
-                    3 -> uiState.nomeEmprego.isNotBlank()
-                    4 -> uiState.diasTrabalho.isNotEmpty()
+                    2 -> uiState.nomeEmprego.isNotBlank()
+                    3 -> uiState.diasTrabalho.isNotEmpty()
                     9 -> uiState.consentimentoLgpdAceito
                     else -> true
                 },
@@ -189,31 +192,48 @@ fun OnboardingScreen(
                 1 -> UserProfilePage(
                     uiState = uiState,
                     onNomeChange = viewModel::onNomeUsuarioChange,
+                    onApelidoChange = viewModel::onApelidoUsuarioChange,
                     onEmailChange = viewModel::onEmailUsuarioChange,
                     onUsarNomeDetectado = viewModel::usarNomeDetectado,
                     onDetectarUsuario = viewModel::detectarUsuarioDispositivo
                 )
-                2 -> SecuritySetupPage(
-                    uiState = uiState,
-                    onMetodoChange = viewModel::onMetodoAcessoChange,
-                    onSenhaChange = viewModel::onSenhaChange,
-                    onConfirmarSenhaChange = viewModel::onConfirmarSenhaChange,
-                    onBiometriaDisponivel = viewModel::onBiometriaDisponivel
-                )
-                3 -> JobSetupPage(
+                2 -> JobSetupPage(
                     nomeEmprego = uiState.nomeEmprego,
-                    onNomeChange = viewModel::onNomeEmpregoChange
+                    apelidoEmprego = uiState.apelidoEmprego,
+                    dataAdmissao = uiState.dataAdmissao,
+                    onNomeChange = viewModel::onNomeEmpregoChange,
+                    onApelidoChange = viewModel::onApelidoEmpregoChange,
+                    onDataAdmissaoChange = viewModel::onDataAdmissaoChange
                 )
-                4 -> WorkingDaysPage(
+                3 -> WorkingDaysPage(
                     diasSelecionados = uiState.diasTrabalho,
                     onToggleDia = viewModel::onDiaTrabalhoToggle
                 )
-                5 -> ScheduleSetupPage(
+                4 -> ScheduleSetupPage(
                     cargaHoraria = uiState.cargaHorariaDiaria,
                     onCargaHorariaChange = viewModel::onCargaHorariaDiariaChange,
                     acrescimoMinutosDiasPontes = uiState.acrescimoMinutosDiasPontes,
                     acrescimoFormatado = uiState.acrescimoMinutosDiasPontesFormatado,
-                    onAcrescimoDiasPontesChange = viewModel::onAcrescimoDiasPontesChange
+                    onAcrescimoDiasPontesChange = viewModel::onAcrescimoDiasPontesChange,
+                    diasTrabalho = uiState.diasTrabalho,
+                    entradaIdeal = uiState.entradaIdeal,
+                    saidaIntervaloIdeal = uiState.saidaIntervaloIdeal,
+                    voltaIntervaloIdeal = uiState.voltaIntervaloIdeal,
+                    saidaIdeal = uiState.saidaIdeal,
+                    onEntradaChange = viewModel::onEntradaIdealChange,
+                    onSaidaIntervaloChange = viewModel::onSaidaIntervaloIdealChange,
+                    onVoltaIntervaloChange = viewModel::onVoltaIntervaloIdealChange,
+                    onSaidaChange = viewModel::onSaidaIdealChange
+                )
+                5 -> JornadaRulesPage(
+                    uiState = uiState,
+                    onJornadaMaximaChange = viewModel::onJornadaMaximaDiariaChange,
+                    onIntervaloAlmocoChange = viewModel::onIntervaloMinimoAlmocoChange,
+                    onIntervaloDescansoChange = viewModel::onIntervaloMinimoDescansoChange,
+                    onToleranciaRetornoChange = viewModel::onToleranciaRetornoIntervaloChange,
+                    onToleranciaHoraExtraChange = viewModel::onToleranciaIntervaloMaisChange,
+                    onPrimeiroDiaSemanaChange = viewModel::onPrimeiroDiaSemanaChange,
+                    onExigeJustificativaChange = viewModel::onExigeJustificativaChange
                 )
                 6 -> RegistrationOptionsPage(
                     uiState = uiState,
@@ -224,9 +244,12 @@ fun OnboardingScreen(
                 7 -> RhInfoPage(
                     uiState = uiState,
                     onDiaFechamentoChange = viewModel::onDiaFechamentoRHChange,
+                    onZerarSaldoChange = viewModel::onZerarSaldoPeriodoRHChange,
+                    onOcultarSaldoChange = viewModel::onOcultarSaldoTotalChange,
                     onBancoHorasChange = viewModel::onBancoHorasHabilitadoChange,
                     onProgressoCicloBancoChange = viewModel::onProgressoCicloBancoChange,
-                    onDataInicioCicloBancoChange = viewModel::onDataInicioCicloBancoChange
+                    onDataInicioCicloBancoChange = viewModel::onDataInicioCicloBancoChange,
+                    onHabilitarSugestaoAjusteChange = viewModel::onHabilitarSugestaoAjusteChange
                 )
                 8 -> CloudSyncPage(
                     habilitado = uiState.backupNuvemHabilitado,
@@ -459,7 +482,7 @@ private fun WelcomePage() {
         Spacer(Modifier.height(20.dp))
 
         Text(
-            text = "Levará menos de 2 minutos para configurar.",
+            text = "Levará menos de 3 minutos para configurar.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -511,6 +534,7 @@ private fun WelcomeFeatureItem(icon: ImageVector, title: String, description: St
 private fun UserProfilePage(
     uiState: OnboardingUiState,
     onNomeChange: (String) -> Unit,
+    onApelidoChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onUsarNomeDetectado: () -> Unit,
     onDetectarUsuario: (android.content.Context) -> Unit
@@ -527,8 +551,8 @@ private fun UserProfilePage(
     ) {
         OnboardingHero(
             icon = Icons.Default.Person,
-            title = "Olá! Como podemos te chamar?",
-            subtitle = "Seu nome aparecerá nos relatórios e no perfil do app."
+            title = "Olá! Vamos nos conhecer?",
+            subtitle = "Suas informações aparecerão nos relatórios e no perfil do app."
         )
 
         Spacer(Modifier.height(28.dp))
@@ -589,12 +613,23 @@ private fun UserProfilePage(
         OutlinedTextField(
             value = uiState.nomeUsuario,
             onValueChange = onNomeChange,
-            label = { Text("Seu nome *") },
+            label = { Text("Seu nome completo *") },
             placeholder = { Text("Ex: João Silva") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
             supportingText = { Text("Campo obrigatório") }
+        )
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = uiState.apelidoUsuario,
+            onValueChange = onApelidoChange,
+            label = { Text("Como quer ser chamado (opcional)") },
+            placeholder = { Text("Ex: João") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+            supportingText = { Text("Nome que aparecerá nas saudações do app") }
         )
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
@@ -611,295 +646,18 @@ private fun UserProfilePage(
 }
 
 // =============================================================================
-// Página 2 — Acesso Seguro
+// Página 2 — Emprego
 // =============================================================================
 
 @Composable
-private fun SecuritySetupPage(
-    uiState: OnboardingUiState,
-    onMetodoChange: (MetodoAcesso) -> Unit,
-    onSenhaChange: (String) -> Unit,
-    onConfirmarSenhaChange: (String) -> Unit,
-    onBiometriaDisponivel: (Boolean) -> Unit
+private fun JobSetupPage(
+    nomeEmprego: String,
+    apelidoEmprego: String,
+    dataAdmissao: LocalDate?,
+    onNomeChange: (String) -> Unit,
+    onApelidoChange: (String) -> Unit,
+    onDataAdmissaoChange: (LocalDate?) -> Unit
 ) {
-    val context = LocalContext.current
-    LaunchedEffect(Unit) {
-        val result = BiometricManager.from(context).canAuthenticate(
-            BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
-        )
-        val disponivel = result == BiometricManager.BIOMETRIC_SUCCESS
-        onBiometriaDisponivel(disponivel)
-        if (!disponivel) onMetodoChange(MetodoAcesso.SENHA)
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        OnboardingHero(
-            icon = Icons.Default.Security,
-            title = "Proteja seus registros",
-            subtitle = "Escolha como deseja acessar o Meu Ponto nos próximos usos."
-        )
-
-        Spacer(Modifier.height(28.dp))
-
-        if (uiState.biometriaDisponivel) {
-            SecurityOptionCard(
-                icon = Icons.Default.Fingerprint,
-                title = "Biometria",
-                description = "Impressão digital ou reconhecimento facial.",
-                badge = "Recomendado",
-                selected = uiState.metodoAcesso == MetodoAcesso.BIOMETRIA,
-                onClick = { onMetodoChange(MetodoAcesso.BIOMETRIA) }
-            )
-            Spacer(Modifier.height(12.dp))
-            SecurityOptionCard(
-                icon = Icons.Default.Lock,
-                title = "Senha",
-                description = "Crie uma senha para proteger o app.",
-                badge = null,
-                selected = uiState.metodoAcesso == MetodoAcesso.SENHA,
-                onClick = { onMetodoChange(MetodoAcesso.SENHA) }
-            )
-        } else {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Default.Lock,
-                        contentDescription = null,
-                        modifier = Modifier.size(36.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Column {
-                        Text(
-                            text = "Acesso por senha",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Biometria não disponível neste dispositivo.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = uiState.metodoAcesso == MetodoAcesso.SENHA,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
-        ) {
-            Column {
-                Spacer(Modifier.height(24.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    text = "Crie sua senha",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(12.dp))
-                PasswordFields(
-                    senha = uiState.senha,
-                    confirmarSenha = uiState.confirmarSenha,
-                    erro = uiState.senhaErro,
-                    onSenhaChange = onSenhaChange,
-                    onConfirmarSenhaChange = onConfirmarSenhaChange
-                )
-            }
-        }
-
-        AnimatedVisibility(
-            visible = uiState.metodoAcesso == MetodoAcesso.BIOMETRIA,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
-        ) {
-            Column {
-                Spacer(Modifier.height(16.dp))
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Na primeira vez que abrir o app, seu leitor biométrico ou de tela será solicitado para confirmar sua identidade.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SecurityOptionCard(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    badge: String?,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surfaceVariant,
-        border = if (selected) androidx.compose.foundation.BorderStroke(
-            2.dp, MaterialTheme.colorScheme.primary
-        ) else null,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                        else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp),
-                    tint = if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (badge != null) {
-                        Spacer(Modifier.width(8.dp))
-                        FilterChip(
-                            selected = true,
-                            onClick = {},
-                            label = {
-                                Text(badge, style = MaterialTheme.typography.labelSmall)
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
-                                selectedLabelColor = MaterialTheme.colorScheme.secondary
-                            )
-                        )
-                    }
-                }
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (selected) {
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    Icons.Default.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PasswordFields(
-    senha: String,
-    confirmarSenha: String,
-    erro: String?,
-    onSenhaChange: (String) -> Unit,
-    onConfirmarSenhaChange: (String) -> Unit
-) {
-    var senhaVisivel by remember { mutableStateOf(false) }
-    var confirmarVisivel by remember { mutableStateOf(false) }
-
-    OutlinedTextField(
-        value = senha,
-        onValueChange = onSenhaChange,
-        label = { Text("Senha (mínimo 6 caracteres)") },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        visualTransformation = if (senhaVisivel) VisualTransformation.None else PasswordVisualTransformation(),
-        trailingIcon = {
-            IconButton(onClick = { senhaVisivel = !senhaVisivel }) {
-                Icon(
-                    if (senhaVisivel) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                    contentDescription = null
-                )
-            }
-        },
-        isError = erro != null && senha.isNotEmpty()
-    )
-    Spacer(Modifier.height(12.dp))
-    OutlinedTextField(
-        value = confirmarSenha,
-        onValueChange = onConfirmarSenhaChange,
-        label = { Text("Confirmar senha") },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        visualTransformation = if (confirmarVisivel) VisualTransformation.None else PasswordVisualTransformation(),
-        trailingIcon = {
-            IconButton(onClick = { confirmarVisivel = !confirmarVisivel }) {
-                Icon(
-                    if (confirmarVisivel) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                    contentDescription = null
-                )
-            }
-        },
-        isError = erro != null && confirmarSenha.isNotEmpty()
-    )
-    AnimatedVisibility(visible = erro != null) {
-        Text(
-            text = erro ?: "",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.padding(top = 4.dp)
-        )
-    }
-}
-
-// =============================================================================
-// Página 3 — Emprego
-// =============================================================================
-
-@Composable
-private fun JobSetupPage(nomeEmprego: String, onNomeChange: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -910,9 +668,9 @@ private fun JobSetupPage(nomeEmprego: String, onNomeChange: (String) -> Unit) {
         OnboardingHero(
             icon = Icons.Default.Business,
             title = "Onde você trabalha?",
-            subtitle = "Informe o nome da empresa ou do seu emprego atual. Você pode adicionar outros vínculos depois."
+            subtitle = "Informe os dados do seu emprego atual. Você pode adicionar outros vínculos depois."
         )
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(28.dp))
         OutlinedTextField(
             value = nomeEmprego,
             onValueChange = onNomeChange,
@@ -923,11 +681,28 @@ private fun JobSetupPage(nomeEmprego: String, onNomeChange: (String) -> Unit) {
             leadingIcon = { Icon(Icons.Default.Business, contentDescription = null) },
             supportingText = { Text("Usado nos relatórios e na tela inicial") }
         )
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = apelidoEmprego,
+            onValueChange = onApelidoChange,
+            label = { Text("Apelido (opcional)") },
+            placeholder = { Text("Ex: ABC, Freelance") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            leadingIcon = { Icon(Icons.Default.Business, contentDescription = null) },
+            supportingText = { Text("Nome curto exibido na barra superior") }
+        )
+        Spacer(Modifier.height(12.dp))
+        OutlinedDatePicker(
+            value = dataAdmissao,
+            onValueChange = onDataAdmissaoChange,
+            label = "Data de admissão (opcional)"
+        )
     }
 }
 
 // =============================================================================
-// Página 4 — Dias de Trabalho
+// Página 3 — Dias de Trabalho
 // =============================================================================
 
 @Composable
@@ -952,7 +727,6 @@ private fun WorkingDaysPage(
 
         Spacer(Modifier.height(32.dp))
 
-        // Dias úteis — linha única
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -968,7 +742,6 @@ private fun WorkingDaysPage(
 
         Spacer(Modifier.height(12.dp))
 
-        // Fim de semana — centralizado
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             DIAS_FIM_SEMANA.forEach { dia ->
                 DayChip(
@@ -981,7 +754,6 @@ private fun WorkingDaysPage(
 
         Spacer(Modifier.height(24.dp))
 
-        // Resumo dinâmico
         AnimatedVisibility(visible = count > 0) {
             Card(
                 colors = CardDefaults.cardColors(
@@ -1026,7 +798,7 @@ private fun DayChip(dia: DiaSemana, selected: Boolean, onClick: () -> Unit) {
 }
 
 // =============================================================================
-// Página 5 — Carga Horária
+// Página 4 — Horários e Carga Horária
 // =============================================================================
 
 @Composable
@@ -1035,13 +807,54 @@ private fun ScheduleSetupPage(
     onCargaHorariaChange: (Int) -> Unit,
     acrescimoMinutosDiasPontes: Int,
     acrescimoFormatado: String,
-    onAcrescimoDiasPontesChange: (Int) -> Unit
+    onAcrescimoDiasPontesChange: (Int) -> Unit,
+    diasTrabalho: Set<DiaSemana>,
+    entradaIdeal: LocalTime,
+    saidaIntervaloIdeal: LocalTime,
+    voltaIntervaloIdeal: LocalTime,
+    saidaIdeal: LocalTime,
+    onEntradaChange: (LocalTime) -> Unit,
+    onSaidaIntervaloChange: (LocalTime) -> Unit,
+    onVoltaIntervaloChange: (LocalTime) -> Unit,
+    onSaidaChange: (LocalTime) -> Unit
 ) {
-    // Estima o horário de saída considerando 1h de almoço
-    val entradaMin = 8 * 60
-    val saidaMin = entradaMin + cargaHoraria + 60
-    val saidaHora = saidaMin / 60
-    val saidaMinuto = saidaMin % 60
+    var showEntradaDialog by remember { mutableStateOf(false) }
+    var showSaidaIntervaloDialog by remember { mutableStateOf(false) }
+    var showVoltaIntervaloDialog by remember { mutableStateOf(false) }
+    var showSaidaDialog by remember { mutableStateOf(false) }
+
+    if (showEntradaDialog) {
+        TimePickerDialog(
+            titulo = "Horário de Entrada",
+            horaInicial = entradaIdeal,
+            onConfirm = { hora -> onEntradaChange(hora); showEntradaDialog = false },
+            onDismiss = { showEntradaDialog = false }
+        )
+    }
+    if (showSaidaIntervaloDialog) {
+        TimePickerDialog(
+            titulo = "Saída para Intervalo",
+            horaInicial = saidaIntervaloIdeal,
+            onConfirm = { hora -> onSaidaIntervaloChange(hora); showSaidaIntervaloDialog = false },
+            onDismiss = { showSaidaIntervaloDialog = false }
+        )
+    }
+    if (showVoltaIntervaloDialog) {
+        TimePickerDialog(
+            titulo = "Volta do Intervalo",
+            horaInicial = voltaIntervaloIdeal,
+            onConfirm = { hora -> onVoltaIntervaloChange(hora); showVoltaIntervaloDialog = false },
+            onDismiss = { showVoltaIntervaloDialog = false }
+        )
+    }
+    if (showSaidaDialog) {
+        TimePickerDialog(
+            titulo = "Horário de Saída",
+            horaInicial = saidaIdeal,
+            onConfirm = { hora -> onSaidaChange(hora); showSaidaDialog = false },
+            onDismiss = { showSaidaDialog = false }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -1052,68 +865,149 @@ private fun ScheduleSetupPage(
     ) {
         OnboardingHero(
             icon = Icons.Default.Schedule,
-            title = "Sua carga horária diária",
-            subtitle = "Quantas horas você trabalha por dia? Os horários detalhados podem ser ajustados depois."
+            title = "Horários e carga horária",
+            subtitle = "Informe sua carga diária e os horários padrão da sua jornada."
         )
 
-        Spacer(Modifier.height(36.dp))
+        Spacer(Modifier.height(28.dp))
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            NumberPicker(
-                value = cargaHoraria / 60,
-                onValueChange = { onCargaHorariaChange(it * 60 + (cargaHoraria % 60)) },
-                range = 1..23,
-                suffix = "h"
-            )
-            Spacer(Modifier.width(16.dp))
-            NumberPicker(
-                value = cargaHoraria % 60,
-                onValueChange = { onCargaHorariaChange((cargaHoraria / 60) * 60 + it) },
-                range = 0..59,
-                suffix = "m"
-            )
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        // Preview de horário estimado
+        // Carga horária diária
         Card(
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
             ),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Horário estimado",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "Carga horária diária",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    NumberPicker(
+                        value = cargaHoraria / 60,
+                        onValueChange = { onCargaHorariaChange(it * 60 + (cargaHoraria % 60)) },
+                        range = 1..23,
+                        suffix = "h"
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    NumberPicker(
+                        value = cargaHoraria % 60,
+                        onValueChange = { onCargaHorariaChange((cargaHoraria / 60) * 60 + it) },
+                        range = 0..59,
+                        suffix = "m"
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Horários ideais
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            ),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)) {
                 Text(
-                    text = String.format(Locale.getDefault(), "08:00  →  %02d:%02d", saidaHora, saidaMinuto),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    text = "Horários padrão da jornada",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Entrada 08:00, almoço 12:00–13:00",
+                    text = "Aplicados a todos os dias de trabalho selecionados",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(16.dp))
+
+                TimePickerRow(
+                    label = "Entrada",
+                    hora = entradaIdeal,
+                    onClick = { showEntradaDialog = true }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                TimePickerRow(
+                    label = "Saída p/ intervalo",
+                    hora = saidaIntervaloIdeal,
+                    onClick = { showSaidaIntervaloDialog = true }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                TimePickerRow(
+                    label = "Volta do intervalo",
+                    hora = voltaIntervaloIdeal,
+                    onClick = { showVoltaIntervaloDialog = true }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                TimePickerRow(
+                    label = "Saída",
+                    hora = saidaIdeal,
+                    onClick = { showSaidaDialog = true }
                 )
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        // Chips dos dias que usam esses horários
+        if (diasTrabalho.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "Dias com esses horários",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        diasTrabalho.sortedBy { it.ordinal }.forEach { dia ->
+                            FilterChip(
+                                selected = true,
+                                onClick = {},
+                                label = {
+                                    Text(
+                                        dia.descricaoCurta,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
 
         SliderComLabel(
             label = "Acréscimo em dias ponte",
@@ -1121,6 +1015,168 @@ private fun ScheduleSetupPage(
             range = 0f..60f,
             onValorChange = { onAcrescimoDiasPontesChange(it.toInt()) },
             formatar = { acrescimoFormatado }
+        )
+    }
+}
+
+@Composable
+private fun TimePickerRow(label: String, hora: LocalTime, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.AccessTime,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = FORMATO_HORA.format(hora),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+// =============================================================================
+// Página 5 — Regras de Jornada (NOVA)
+// =============================================================================
+
+@Composable
+private fun JornadaRulesPage(
+    uiState: OnboardingUiState,
+    onJornadaMaximaChange: (Int) -> Unit,
+    onIntervaloAlmocoChange: (Int) -> Unit,
+    onIntervaloDescansoChange: (Int) -> Unit,
+    onToleranciaRetornoChange: (Int) -> Unit,
+    onToleranciaHoraExtraChange: (Int) -> Unit,
+    onPrimeiroDiaSemanaChange: (DiaSemana) -> Unit,
+    onExigeJustificativaChange: (Boolean) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        OnboardingHero(
+            icon = Icons.Default.Tune,
+            title = "Regras da Jornada",
+            subtitle = "Configure os limites e tolerâncias da sua jornada de trabalho."
+        )
+
+        Spacer(Modifier.height(28.dp))
+
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            ),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                SliderComLabel(
+                    label = "Jornada máxima diária",
+                    valor = uiState.jornadaMaximaDiariaMinutos,
+                    range = 15f..720f,
+                    onValorChange = { onJornadaMaximaChange(it.toInt()) },
+                    formatar = { formatarMinutos(it) }
+                )
+                SliderComLabel(
+                    label = "Intervalo mínimo de almoço",
+                    valor = uiState.intervaloMinimoAlmocoMinutos,
+                    range = 15f..120f,
+                    onValorChange = { onIntervaloAlmocoChange(it.toInt()) },
+                    formatar = { formatarMinutos(it) }
+                )
+                SliderComLabel(
+                    label = "Intervalo mínimo de descanso",
+                    valor = uiState.intervaloMinimoDescansoMinutos,
+                    range = 0f..30f,
+                    onValorChange = { onIntervaloDescansoChange(it.toInt()) },
+                    formatar = { formatarMinutos(it) }
+                )
+                SliderComLabel(
+                    label = "Tolerância de retorno do intervalo",
+                    valor = uiState.toleranciaRetornoIntervaloMinutos,
+                    range = 0f..40f,
+                    onValorChange = { onToleranciaRetornoChange(it.toInt()) },
+                    formatar = { formatarMinutos(it) }
+                )
+                SliderComLabel(
+                    label = "Tolerância para hora extra",
+                    valor = uiState.toleranciaIntervaloMaisMinutos,
+                    range = 0f..30f,
+                    onValorChange = { onToleranciaHoraExtraChange(it.toInt()) },
+                    formatar = { formatarMinutos(it) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Primeiro dia da semana
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            ),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
+                Text(
+                    text = "Primeiro dia da semana",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    DiaSemana.entries.forEach { dia ->
+                        FilterChip(
+                            selected = uiState.primeiroDiaSemana == dia,
+                            onClick = { onPrimeiroDiaSemanaChange(dia) },
+                            label = {
+                                Text(
+                                    dia.descricaoCurta,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        RegistrationToggleItem(
+            icon = Icons.Default.Info,
+            title = "Exigir justificativa em inconsistências",
+            description = "Solicita justificativa quando há registros fora do padrão.",
+            checked = uiState.exigeJustificativaInconsistencia,
+            onCheckedChange = onExigeJustificativaChange
         )
     }
 }
@@ -1222,16 +1278,19 @@ private fun RegistrationToggleItem(
 }
 
 // =============================================================================
-// Página 7 — RH e Banco de Horas
+// Página 7 — Fechamento e Banco de Horas
 // =============================================================================
 
 @Composable
 private fun RhInfoPage(
     uiState: OnboardingUiState,
     onDiaFechamentoChange: (Int) -> Unit,
+    onZerarSaldoChange: (Boolean) -> Unit,
+    onOcultarSaldoChange: (Boolean) -> Unit,
     onBancoHorasChange: (Boolean) -> Unit,
     onProgressoCicloBancoChange: (Float) -> Unit,
-    onDataInicioCicloBancoChange: (LocalDate?) -> Unit
+    onDataInicioCicloBancoChange: (LocalDate?) -> Unit,
+    onHabilitarSugestaoAjusteChange: (Boolean) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -1242,12 +1301,13 @@ private fun RhInfoPage(
     ) {
         OnboardingHero(
             icon = Icons.Default.AccountBalance,
-            title = "Banco de horas e RH",
-            subtitle = "Configure o ciclo de fechamento e habilite o controle de banco de horas."
+            title = "Fechamento e Banco de Horas",
+            subtitle = "Configure o ciclo de fechamento, saldo e banco de horas."
         )
 
         Spacer(Modifier.height(28.dp))
 
+        // Dia de início de mês para o RH
         Card(
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -1286,8 +1346,24 @@ private fun RhInfoPage(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
+        RegistrationToggleItem(
+            icon = Icons.Default.AccountBalance,
+            title = "Zerar saldo no fechamento RH",
+            description = "Reinicia o saldo ao fim de cada período.",
+            checked = uiState.zerarSaldoPeriodoRH,
+            onCheckedChange = onZerarSaldoChange
+        )
+        Spacer(Modifier.height(8.dp))
+        RegistrationToggleItem(
+            icon = Icons.Default.AccountBalance,
+            title = "Ocultar saldo total na home",
+            description = "Esconde o saldo acumulado na tela inicial.",
+            checked = uiState.ocultarSaldoTotal,
+            onCheckedChange = onOcultarSaldoChange
+        )
+        Spacer(Modifier.height(8.dp))
         RegistrationToggleItem(
             icon = Icons.Default.AccountBalance,
             title = "Banco de horas",
@@ -1320,7 +1396,6 @@ private fun RhInfoPage(
                             labelCiclo = uiState.labelCicloBanco,
                             onProgressoChange = onProgressoCicloBancoChange
                         )
-
                         OutlinedDatePicker(
                             value = uiState.dataInicioCicloBancoAtual,
                             onValueChange = onDataInicioCicloBancoChange,
@@ -1328,6 +1403,16 @@ private fun RhInfoPage(
                         )
                     }
                 }
+
+                Spacer(Modifier.height(8.dp))
+
+                RegistrationToggleItem(
+                    icon = Icons.Default.AccountBalance,
+                    title = "Sugestão de ajuste automático",
+                    description = "Sugere compensações ao aproximar o fim do ciclo.",
+                    checked = uiState.habilitarSugestaoAjuste,
+                    onCheckedChange = onHabilitarSugestaoAjusteChange
+                )
             }
         }
     }
