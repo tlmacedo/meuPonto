@@ -61,13 +61,47 @@ data class OnboardingUiState(
     // Info RH e Banco de Horas
     val diaFechamentoRH: Int = 1,
     val bancoHorasHabilitado: Boolean = false,
+    val periodoBancoDias: Int = 0,
+    val periodoBancoSemanas: Int = 0,
+    val periodoBancoMeses: Int = 0,
+    val periodoBancoAnos: Int = 0,
+    val dataInicioCicloBancoAtual: LocalDate? = null,
+
+    // Jornada
+    val acrescimoMinutosDiasPontes: Int = 0,
 
     // Sincronização
     val backupNuvemHabilitado: Boolean = true,
 
     val consentimentoLgpdAceito: Boolean = false,
     val isConcluido: Boolean = false
-)
+) {
+    val progressoCicloBanco: Float
+        get() = when {
+            periodoBancoAnos > 0 -> 20f
+            periodoBancoMeses > 0 -> 8f + periodoBancoMeses
+            periodoBancoSemanas > 0 -> 5f + periodoBancoSemanas
+            periodoBancoDias > 0 -> (periodoBancoDias - 1).toFloat()
+            else -> 0f
+        }
+
+    val labelCicloBanco: String
+        get() = when {
+            periodoBancoAnos > 0 -> if (periodoBancoAnos == 1) "1 Ano" else "$periodoBancoAnos Anos"
+            periodoBancoMeses > 0 -> if (periodoBancoMeses == 1) "1 Mês" else "$periodoBancoMeses Meses"
+            periodoBancoSemanas > 0 -> if (periodoBancoSemanas == 1) "1 Semana" else "$periodoBancoSemanas Semanas"
+            periodoBancoDias > 0 -> if (periodoBancoDias == 1) "1 Dia" else "$periodoBancoDias Dias"
+            else -> "Não definido"
+        }
+
+    val acrescimoMinutosDiasPontesFormatado: String
+        get() {
+            if (acrescimoMinutosDiasPontes == 0) return "Nenhum"
+            val h = acrescimoMinutosDiasPontes / 60
+            val m = acrescimoMinutosDiasPontes % 60
+            return if (h > 0) "${h}h ${m}min" else "${m}min"
+        }
+}
 
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
@@ -196,6 +230,49 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update { it.copy(bancoHorasHabilitado = habilitado) }
     }
 
+    fun onProgressoCicloBancoChange(progresso: Float) {
+        val p = progresso.toInt()
+        _uiState.update { state ->
+            when {
+                p <= 5 -> state.copy(
+                    periodoBancoDias = p + 1,
+                    periodoBancoSemanas = 0,
+                    periodoBancoMeses = 0,
+                    periodoBancoAnos = 0
+                )
+
+                p <= 8 -> state.copy(
+                    periodoBancoDias = 0,
+                    periodoBancoSemanas = p - 5,
+                    periodoBancoMeses = 0,
+                    periodoBancoAnos = 0
+                )
+
+                p <= 19 -> state.copy(
+                    periodoBancoDias = 0,
+                    periodoBancoSemanas = 0,
+                    periodoBancoMeses = p - 8,
+                    periodoBancoAnos = 0
+                )
+
+                else -> state.copy(
+                    periodoBancoDias = 0,
+                    periodoBancoSemanas = 0,
+                    periodoBancoMeses = 0,
+                    periodoBancoAnos = 1
+                )
+            }
+        }
+    }
+
+    fun onDataInicioCicloBancoChange(data: LocalDate?) {
+        _uiState.update { it.copy(dataInicioCicloBancoAtual = data) }
+    }
+
+    fun onAcrescimoDiasPontesChange(minutos: Int) {
+        _uiState.update { it.copy(acrescimoMinutosDiasPontes = minutos) }
+    }
+
     fun onBackupNuvemHabilitadoChange(habilitado: Boolean) {
         _uiState.update { it.copy(backupNuvemHabilitado = habilitado) }
     }
@@ -276,8 +353,14 @@ class OnboardingViewModel @Inject constructor(
                 vigente = true,
                 cargaHorariaDiariaMinutos = state.cargaHorariaDiaria,
                 cargaHorariaSemanalMinutos = state.cargaHorariaDiaria * state.diasTrabalho.size,
+                acrescimoMinutosDiasPontes = state.acrescimoMinutosDiasPontes,
                 diaInicioFechamentoRH = state.diaFechamentoRH,
                 bancoHorasHabilitado = state.bancoHorasHabilitado,
+                periodoBancoDias = state.periodoBancoDias,
+                periodoBancoSemanas = state.periodoBancoSemanas,
+                periodoBancoMeses = state.periodoBancoMeses,
+                periodoBancoAnos = state.periodoBancoAnos,
+                dataInicioCicloBancoAtual = state.dataInicioCicloBancoAtual,
                 criadoEm = LocalDateTime.now(),
                 atualizadoEm = LocalDateTime.now()
             )

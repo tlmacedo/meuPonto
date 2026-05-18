@@ -1,13 +1,14 @@
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import br.com.tlmacedo.meuponto.data.service.OcrService
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.MarcadorRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
-import io.mockk.any
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,8 @@ class EditPontoViewModelTest {
     private val empregoRepository = mockk<EmpregoRepository>(relaxed = true)
     private val marcadorRepository = mockk<MarcadorRepository>(relaxed = true)
     private val imageStorage = mockk<ComprovanteImageStorage>(relaxed = true)
+    private val ocrService = mockk<OcrService>(relaxed = true)
+    private val context = mockk<Context>(relaxed = true)
 
     private val empregoFake = Emprego(
         id = 1L,
@@ -57,7 +60,9 @@ class EditPontoViewModelTest {
             pontoRepository = pontoRepository,
             empregoRepository = empregoRepository,
             marcadorRepository = marcadorRepository,
-            imageStorage = imageStorage
+            imageStorage = imageStorage,
+            ocrService = ocrService,
+            context = context
         )
 
     @Before

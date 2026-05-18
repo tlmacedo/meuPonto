@@ -93,9 +93,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
+import br.com.tlmacedo.meuponto.presentation.components.CicloBancoSlider
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
+import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
+import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.util.Locale
 
 private const val TOTAL_PAGES = 10
@@ -206,7 +210,10 @@ fun OnboardingScreen(
                 )
                 5 -> ScheduleSetupPage(
                     cargaHoraria = uiState.cargaHorariaDiaria,
-                    onCargaHorariaChange = viewModel::onCargaHorariaDiariaChange
+                    onCargaHorariaChange = viewModel::onCargaHorariaDiariaChange,
+                    acrescimoMinutosDiasPontes = uiState.acrescimoMinutosDiasPontes,
+                    acrescimoFormatado = uiState.acrescimoMinutosDiasPontesFormatado,
+                    onAcrescimoDiasPontesChange = viewModel::onAcrescimoDiasPontesChange
                 )
                 6 -> RegistrationOptionsPage(
                     uiState = uiState,
@@ -217,7 +224,9 @@ fun OnboardingScreen(
                 7 -> RhInfoPage(
                     uiState = uiState,
                     onDiaFechamentoChange = viewModel::onDiaFechamentoRHChange,
-                    onBancoHorasChange = viewModel::onBancoHorasHabilitadoChange
+                    onBancoHorasChange = viewModel::onBancoHorasHabilitadoChange,
+                    onProgressoCicloBancoChange = viewModel::onProgressoCicloBancoChange,
+                    onDataInicioCicloBancoChange = viewModel::onDataInicioCicloBancoChange
                 )
                 8 -> CloudSyncPage(
                     habilitado = uiState.backupNuvemHabilitado,
@@ -1021,7 +1030,13 @@ private fun DayChip(dia: DiaSemana, selected: Boolean, onClick: () -> Unit) {
 // =============================================================================
 
 @Composable
-private fun ScheduleSetupPage(cargaHoraria: Int, onCargaHorariaChange: (Int) -> Unit) {
+private fun ScheduleSetupPage(
+    cargaHoraria: Int,
+    onCargaHorariaChange: (Int) -> Unit,
+    acrescimoMinutosDiasPontes: Int,
+    acrescimoFormatado: String,
+    onAcrescimoDiasPontesChange: (Int) -> Unit
+) {
     // Estima o horário de saída considerando 1h de almoço
     val entradaMin = 8 * 60
     val saidaMin = entradaMin + cargaHoraria + 60
@@ -1097,6 +1112,16 @@ private fun ScheduleSetupPage(cargaHoraria: Int, onCargaHorariaChange: (Int) -> 
                 )
             }
         }
+
+        Spacer(Modifier.height(24.dp))
+
+        SliderComLabel(
+            label = "Acréscimo em dias ponte",
+            valor = acrescimoMinutosDiasPontes,
+            range = 0f..60f,
+            onValorChange = { onAcrescimoDiasPontesChange(it.toInt()) },
+            formatar = { acrescimoFormatado }
+        )
     }
 }
 
@@ -1204,7 +1229,9 @@ private fun RegistrationToggleItem(
 private fun RhInfoPage(
     uiState: OnboardingUiState,
     onDiaFechamentoChange: (Int) -> Unit,
-    onBancoHorasChange: (Boolean) -> Unit
+    onBancoHorasChange: (Boolean) -> Unit,
+    onProgressoCicloBancoChange: (Float) -> Unit,
+    onDataInicioCicloBancoChange: (LocalDate?) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -1268,6 +1295,41 @@ private fun RhInfoPage(
             checked = uiState.bancoHorasHabilitado,
             onCheckedChange = onBancoHorasChange
         )
+
+        AnimatedVisibility(
+            visible = uiState.bancoHorasHabilitado,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column {
+                Spacer(Modifier.height(16.dp))
+
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        CicloBancoSlider(
+                            valorProgresso = uiState.progressoCicloBanco,
+                            labelCiclo = uiState.labelCicloBanco,
+                            onProgressoChange = onProgressoCicloBancoChange
+                        )
+
+                        OutlinedDatePicker(
+                            value = uiState.dataInicioCicloBancoAtual,
+                            onValueChange = onDataInicioCicloBancoChange,
+                            label = "Início do ciclo atual"
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
