@@ -135,11 +135,11 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 .format(DateFormatters.DATA_HORA)
 
             // Meta do dia (carga horária esperada)
-            val metaDiaText = resumoDia?.esperadoMinutos
-                ?.takeIf { it > 0 }
-                ?.toInt()
-                ?.minutosParaHoraMinuto()
-                ?: "08h 00min"
+            val metaMinutos = resumoDia?.esperadoMinutos?.takeIf { it > 0 } ?: 0L
+            val metaDiaText = metaMinutos.takeIf { it > 0 }?.toInt()?.minutosParaHoraMinuto() ?: "08h 00min"
+            val progressoDia = if (metaMinutos > 0)
+                (minutosTrabalhadosHoje * 100L / metaMinutos).coerceIn(0L, 100L).toInt()
+            else 0
 
             // Previsão de saída: usa o mesmo use case que a HomeScreen
             val previsaoSaida = run {
@@ -194,6 +194,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
                         state[KEY_REGISTRO_4] = reg4
                         state[KEY_PREVISAO_SAIDA] = previsaoSaida
                         state[KEY_META_DIA] = metaDiaText
+                        state[KEY_PROGRESSO_DIA] = progressoDia.toString()
                         state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
                         state[KEY_WIDGET_THEME] = widgetTheme
                     }
@@ -248,6 +249,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
                     state[KEY_REGISTRO_4] = "--:--"
                     state[KEY_PREVISAO_SAIDA] = "--:--"
                     state[KEY_META_DIA] = "08h 00min"
+                    state[KEY_PROGRESSO_DIA] = "0"
                     state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
                 }
                 widget.update(applicationContext, glanceId)
@@ -275,6 +277,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
         val KEY_REGISTRO_4            = stringPreferencesKey("registro_4")
         val KEY_PREVISAO_SAIDA        = stringPreferencesKey("previsao_saida")
         val KEY_META_DIA = stringPreferencesKey("meta_dia")
+        val KEY_PROGRESSO_DIA = stringPreferencesKey("progresso_dia")
         val KEY_ULTIMA_ATUALIZACAO    = stringPreferencesKey("ultima_atualizacao")
         val KEY_WIDGET_THEME = stringPreferencesKey("widget_theme")
 

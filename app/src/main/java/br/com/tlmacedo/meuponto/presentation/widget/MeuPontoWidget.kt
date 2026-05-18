@@ -191,9 +191,10 @@ class MeuPontoWidget : GlanceAppWidget() {
         val KEY_REG3           = stringPreferencesKey("registro_3")
         val KEY_REG4           = stringPreferencesKey("registro_4")
         val KEY_PREVISAO       = stringPreferencesKey("previsao_saida")
-        val KEY_META_DIA = stringPreferencesKey("meta_dia")
+        val KEY_META_DIA       = stringPreferencesKey("meta_dia")
+        val KEY_PROGRESSO_DIA  = stringPreferencesKey("progresso_dia")
         val KEY_ATUALIZACAO    = stringPreferencesKey("ultima_atualizacao")
-        val KEY_WIDGET_THEME = stringPreferencesKey("widget_theme")
+        val KEY_WIDGET_THEME   = stringPreferencesKey("widget_theme")
     }
 }
 
@@ -209,6 +210,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
     val saldoTotalNeg = prefs[keys.KEY_SALDO_TOTAL_NEG] == "true"
     val previsao = prefs[keys.KEY_PREVISAO] ?: "--:--"
     val metaDia = prefs[keys.KEY_META_DIA] ?: "08h 00min"
+    val progressoDia = prefs[keys.KEY_PROGRESSO_DIA]?.toIntOrNull() ?: 0
     val atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
     val palette = WidgetThemePalettes.from(prefs[keys.KEY_WIDGET_THEME])
 
@@ -233,7 +235,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
             Row(
                 modifier = GlanceModifier
                     .fillMaxWidth()
-                    .height(104.dp),
+                    .height(96.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 WidgetMetricCard(
@@ -245,8 +247,6 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                     cardBg = palette.accentPinkSoft,
                     iconBg = palette.accentPinkSoft,
                     iconColor = palette.accentPink,
-                    progressColor = palette.accentPink,
-                    progressPercent = 72,
                     modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                     palette = palette
                 )
@@ -262,8 +262,6 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                     cardBg = palette.accentGreenSoft,
                     iconBg = palette.accentGreenSoft,
                     iconColor = palette.accentGreen,
-                    progressColor = if (saldoDiaNeg) palette.accentPink else palette.accentGreen,
-                    progressPercent = 62,
                     modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                     palette = palette
                 )
@@ -279,14 +277,20 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                     cardBg = palette.accentBlueSoft,
                     iconBg = palette.accentBlueSoft,
                     iconColor = palette.accentBlue,
-                    progressColor = if (saldoTotalNeg) palette.accentPink else palette.accentBlue,
-                    progressPercent = 70,
                     modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                     palette = palette
                 )
             }
 
-            Spacer(modifier = GlanceModifier.height(8.dp))
+            Spacer(modifier = GlanceModifier.height(6.dp))
+
+            WidgetDayProgressBar(
+                percent = progressoDia,
+                metaLabel = metaDia,
+                palette = palette
+            )
+
+            Spacer(modifier = GlanceModifier.height(6.dp))
 
             WidgetGeralFooter(
                 previsao = previsao,
@@ -458,8 +462,6 @@ private fun WidgetMetricCard(
     cardBg: ColorProvider,
     iconBg: ColorProvider,
     iconColor: ColorProvider,
-    progressColor: ColorProvider,
-    progressPercent: Int,
     modifier: GlanceModifier = GlanceModifier,
     palette: WidgetThemePalette
 ) {
@@ -502,26 +504,19 @@ private fun WidgetMetricCard(
             )
         }
 
-        Spacer(modifier = GlanceModifier.height(7.dp))
-
-        Text(
-            text = valor,
-            style = TextStyle(
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = valueColor
+        Box(
+            modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(
+                text = valor,
+                style = TextStyle(
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = valueColor
+                )
             )
-        )
-
-        Spacer(modifier = GlanceModifier.height(7.dp))
-
-        WidgetProgressBar(
-            percent = progressPercent,
-            progressColor = progressColor,
-            palette = palette
-        )
-
-        Spacer(modifier = GlanceModifier.height(6.dp))
+        }
 
         Text(
             text = sub,
@@ -536,40 +531,52 @@ private fun WidgetMetricCard(
 
 
 @Composable
-private fun WidgetProgressBar(
+private fun WidgetDayProgressBar(
     percent: Int,
-    progressColor: ColorProvider,
+    metaLabel: String,
     palette: WidgetThemePalette
 ) {
-    val activeSegments = when {
-        percent >= 95 -> 10
-        percent >= 85 -> 9
-        percent >= 75 -> 8
-        percent >= 65 -> 7
-        percent >= 55 -> 6
-        percent >= 45 -> 5
-        percent >= 35 -> 4
-        percent >= 25 -> 3
-        percent >= 15 -> 2
-        else -> 1
-    }
+    val filled = percent.coerceIn(0, 100)
+    val metaAtingida = filled >= 100
+    val fillColor = if (metaAtingida) palette.accentGreen else palette.accentPink
 
-    Row(
-        modifier = GlanceModifier
-            .fillMaxWidth()
-            .height(6.dp)
-    ) {
-        repeat(10) { index ->
-            Box(
-                modifier = GlanceModifier
-                    .defaultWeight()
-                    .fillMaxHeight()
-                    .background(if (index < activeSegments) progressColor else palette.surfaceAlt)
-                    .cornerRadius(6.dp)
-            ) {}
-            if (index < 9) {
-                Spacer(modifier = GlanceModifier.width(2.dp))
+    Column(modifier = GlanceModifier.fillMaxWidth()) {
+        Row(
+            modifier = GlanceModifier.fillMaxWidth().height(8.dp)
+        ) {
+            if (filled > 0) {
+                Box(
+                    modifier = GlanceModifier
+                        .defaultWeight(filled.toFloat())
+                        .fillMaxHeight()
+                        .background(fillColor)
+                        .cornerRadius(4.dp)
+                ) {}
             }
+            if (filled < 100) {
+                if (filled > 0) Spacer(modifier = GlanceModifier.width(3.dp))
+                Box(
+                    modifier = GlanceModifier
+                        .defaultWeight((100 - filled).toFloat())
+                        .fillMaxHeight()
+                        .background(palette.surfaceAlt)
+                        .cornerRadius(4.dp)
+                ) {}
+            }
+        }
+
+        Spacer(modifier = GlanceModifier.height(3.dp))
+
+        Row(modifier = GlanceModifier.fillMaxWidth()) {
+            Text(
+                text = "0h",
+                style = TextStyle(fontSize = 9.sp, color = palette.textSecondary),
+                modifier = GlanceModifier.defaultWeight()
+            )
+            Text(
+                text = "$filled% · $metaLabel",
+                style = TextStyle(fontSize = 9.sp, color = fillColor)
+            )
         }
     }
 }
