@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.BuildConfig
 import timber.log.Timber
 
 /**
@@ -23,6 +24,8 @@ fun AdBannerHost(
     modifier: Modifier = Modifier,
     viewModel: AdsViewModel = hiltViewModel()
 ) {
+    if (!BuildConfig.PROPAGANDA_HABILITADA) return
+
     val podeExibirAnuncios by viewModel.podeExibirAnuncios.collectAsStateWithLifecycle()
 
     LaunchedEffect(podeExibirAnuncios) {

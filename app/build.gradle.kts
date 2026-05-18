@@ -26,11 +26,19 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        manifestPlaceholders["ADMOB_APP_ID"] = "ca-app-pub-3940256099942544~3347511713"
-        buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
-        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+        manifestPlaceholders["ADMOB_APP_ID"] = "\"${secrets("ADMOB_APP_ID")}\""
+        buildConfigField("String", "ADMOB_BANNER_ID", "\"${secrets("ADMOB_BANNER_ID")}\"")
+        buildConfigField(
+            "String", "ADMOB_INTERSTITIAL_ID", "\"${secrets("ADMOB_INTERSTITIAL_ID_RELEASE")}\""
+        )
+        buildConfigField(
+            "String",
+            "ADMOB_OPEN_APP_ID",
+            "\"${secrets("ADMOB_OPEN_APP_ID_RELEASE")}\""
+        )
         buildConfigField("String", "DROPBOX_APP_KEY", "\"${secrets("DROPBOX_APP_KEY")}\"")
         buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${secrets("ONEDRIVE_CLIENT_ID")}\"")
+        buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "true")
 
         applicationId = "br.com.tlmacedo.meuponto"
         minSdk = 26
@@ -58,12 +66,7 @@ android {
             val releaseKeyAlias = secrets("RELEASE_KEY_ALIAS")
             val releaseKeyPassword = secrets("RELEASE_KEY_PASSWORD")
 
-            if (
-                !releaseStoreFile.isNullOrBlank() &&
-                !releaseStorePassword.isNullOrBlank() &&
-                !releaseKeyAlias.isNullOrBlank() &&
-                !releaseKeyPassword.isNullOrBlank()
-            ) {
+            if (!releaseStoreFile.isNullOrBlank() && !releaseStorePassword.isNullOrBlank() && !releaseKeyAlias.isNullOrBlank() && !releaseKeyPassword.isNullOrBlank()) {
                 storeFile = file(releaseStoreFile)
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
@@ -76,12 +79,22 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
+            buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
         }
 
         release {
-            manifestPlaceholders["ADMOB_APP_ID"] = "ca-app-pub-2005237227434961~2354725857"
-            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-2005237227434961/1111522836\"")
-            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${secrets("ADMOB_INTERSTITIAL_ID_RELEASE")}\"")
+            manifestPlaceholders["ADMOB_APP_ID"] = "\"${secrets("ADMOB_APP_ID")}\""
+            buildConfigField(
+                "String", "ADMOB_BANNER_ID", "\"${secrets("ADMOB_BANNER_ID")}\""
+            )
+            buildConfigField(
+                "String", "ADMOB_INTERSTITIAL_ID", "\"${secrets("ADMOB_INTERSTITIAL_ID_RELEASE")}\""
+            )
+            buildConfigField(
+                "String",
+                "ADMOB_OPEN_APP_ID",
+                "\"${secrets("ADMOB_OPEN_APP_ID_RELEASE")}\""
+            )
             buildConfigField("String", "DROPBOX_APP_KEY", "\"${secrets("DROPBOX_APP_KEY")}\"")
             buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${secrets("ONEDRIVE_CLIENT_ID")}\"")
 
@@ -89,8 +102,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             )
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
@@ -143,7 +155,7 @@ android {
             excludes += "META-INF/ASL2.0"
             excludes += "META-INF/*.kotlin_module"
             excludes += "**/LICENSE-notice.md"
-            
+
             pickFirsts += "META-INF/LICENSE-notice.md"
         }
     }
