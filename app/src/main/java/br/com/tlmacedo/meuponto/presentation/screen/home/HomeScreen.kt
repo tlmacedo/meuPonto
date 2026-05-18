@@ -151,6 +151,8 @@ fun HomeScreen(
     onNavigateToHistoricoCiclos: () -> Unit = {},
     onNavigateToFotoVisualizacao: (Long) -> Unit = {},
     onNavigateToEditorImagemAusencia: (Long) -> Unit = {},
+    onNavigateToNovaAusencia: (String) -> Unit = {},
+    onNavigateToNovoFeriado: (String) -> Unit = {},
     onNavigateToPendencias: () -> Unit = {},
     onNavigateToBackup: () -> Unit = {},
     onBack: (() -> Unit)? = null
@@ -231,6 +233,9 @@ fun HomeScreen(
                 is HomeUiEvent.NavegarParaEditorImagemAusencia -> onNavigateToEditorImagemAusencia(
                     event.ausenciaId
                 )
+
+                is HomeUiEvent.NavegarParaNovaAusencia -> onNavigateToNovaAusencia()
+                is HomeUiEvent.NavegarParaNovoFeriado -> onNavigateToNovoFeriado()
 
                 is HomeUiEvent.SolicitarPermissaoLocalizacao -> {
                     context.findActivity()?.let { activity ->

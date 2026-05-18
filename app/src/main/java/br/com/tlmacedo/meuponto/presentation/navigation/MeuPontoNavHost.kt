@@ -95,6 +95,12 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToPendencias = {
                 navController.navigate(MeuPontoDestinations.PENDENCIAS)
             },
+            onNavigateToNovaAusencia = {
+                navController.navigate(MeuPontoDestinations.novaAusencia())
+            },
+            onNavigateToNovoFeriado = {
+                navController.navigate(MeuPontoDestinations.novoFeriado())
+            },
             onNavigateToBackup = {
                 navController.navigate(MeuPontoDestinations.BACKUP)
             },

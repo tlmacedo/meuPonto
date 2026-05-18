@@ -31,6 +31,9 @@ sealed interface HomeUiEvent {
     data class NavegarParaEditorImagemPonto(val pontoId: Long) : HomeUiEvent
     data class NavegarParaEditorImagemAusencia(val ausenciaId: Long) : HomeUiEvent
 
+    data class NavegarParaNovaAusencia(val data: String) : HomeUiEvent
+    data class NavegarParaNovoFeriado(val data: String) : HomeUiEvent
+
     /** Solicita exibição do diálogo nativo de avaliação na Play Store */
     data object SolicitarReview : HomeUiEvent
 }

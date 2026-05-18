@@ -334,13 +334,13 @@ class HomeViewModel @Inject constructor(
 
             HomeAction.AdicionarAusencia -> {
                 viewModelScope.launch {
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Abrir cadastro de ausência."))
+                    _uiEvent.emit(HomeUiEvent.NavegarParaNovaAusencia(_uiState.value.dataSelecionada.toString()))
                 }
             }
 
             HomeAction.AdicionarFeriado -> {
                 viewModelScope.launch {
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Abrir cadastro de feriado."))
+                    _uiEvent.emit(HomeUiEvent.NavegarParaNovoFeriado(_uiState.value.dataSelecionada.toString()))
                 }
             }
 
