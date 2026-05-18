@@ -38,7 +38,7 @@ android {
         )
         buildConfigField("String", "DROPBOX_APP_KEY", "\"${secrets("DROPBOX_APP_KEY")}\"")
         buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${secrets("ONEDRIVE_CLIENT_ID")}\"")
-        buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "true")
+        buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
 
         applicationId = "br.com.tlmacedo.meuponto"
         minSdk = 26

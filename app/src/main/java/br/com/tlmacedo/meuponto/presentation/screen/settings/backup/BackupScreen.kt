@@ -199,6 +199,7 @@ fun BackupScreen(
                     val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
                     intent?.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(intent)
+                    android.os.Process.killProcess(android.os.Process.myPid())
                 }
                 is BackupEvent.ImportacaoImagensConcluida -> snackbarHostState.showSnackbar("${evento.total} imagem(ns) importada(s) com sucesso!")
                 is BackupEvent.SolicitarOrigemImportacaoImagens -> importImagensLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
