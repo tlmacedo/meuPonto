@@ -46,14 +46,6 @@ class AtualizarEmpregoUseCase @Inject constructor(
         val fotoObrigatoria: Boolean,
         val fotoValidarComprovante: Boolean,
 
-        // RH e Banco de Horas
-        val diaInicioFechamentoRH: Int,
-        val bancoHorasHabilitado: Boolean,
-        val bancoHorasCicloMeses: Int,
-        val bancoHorasDataInicioCiclo: LocalDate? = null,
-        val bancoHorasZerarAoFinalCiclo: Boolean,
-        val exigeJustificativaInconsistencia: Boolean,
-
         // Comentários e Exibição
         val comentarioHabilitado: Boolean,
         val comentarioObrigatorioHoraExtra: Boolean,
@@ -114,12 +106,6 @@ class AtualizarEmpregoUseCase @Inject constructor(
                         fotoHabilitada = parametros.fotoHabilitada,
                         fotoObrigatoria = parametros.fotoObrigatoria,
                         fotoValidarComprovante = parametros.fotoValidarComprovante,
-                        diaInicioFechamentoRH = parametros.diaInicioFechamentoRH,
-                        bancoHorasHabilitado = parametros.bancoHorasHabilitado,
-                        bancoHorasCicloMeses = parametros.bancoHorasCicloMeses,
-                        bancoHorasDataInicioCiclo = parametros.bancoHorasDataInicioCiclo,
-                        bancoHorasZerarAoFinalCiclo = parametros.bancoHorasZerarAoFinalCiclo,
-                        exigeJustificativaInconsistencia = parametros.exigeJustificativaInconsistencia,
                         comentarioHabilitado = parametros.comentarioHabilitado,
                         comentarioObrigatorioHoraExtra = parametros.comentarioObrigatorioHoraExtra,
                         exibirDuracaoTurno = parametros.exibirDuracaoTurno,

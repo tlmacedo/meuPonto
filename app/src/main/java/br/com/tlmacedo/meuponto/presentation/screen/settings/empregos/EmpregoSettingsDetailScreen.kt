@@ -294,19 +294,6 @@ private fun EmpregoSettingsDetailContent(
                     }
                 ) {
                     SettingsNavigationItem(
-                        icon = Icons.Default.CalendarMonth,
-                        title = "Info RH e Banco de Horas",
-                        subtitle = buildString {
-                            uiState.configuracao?.let { cfg ->
-                                append("Fechamento dia ${cfg.diaInicioFechamentoRH}")
-                                if (cfg.bancoHorasHabilitado) {
-                                    append(" • Banco de horas: ${cfg.bancoHorasCicloMeses} meses")
-                                }
-                            } ?: append("Dia de fechamento, ciclos e banco de horas")
-                        },
-                        onClick = onNavigateToEditar
-                    )
-                    SettingsNavigationItem(
                         icon = Icons.Default.LocationOn,
                         title = "Opções de Registro",
                         subtitle = buildString {
@@ -315,10 +302,9 @@ private fun EmpregoSettingsDetailContent(
                                 if (cfg.habilitarNsr) opcoes.add("NSR")
                                 if (cfg.habilitarLocalizacao) opcoes.add("Localização")
                                 if (cfg.fotoHabilitada) opcoes.add("Foto")
-                                if (cfg.exigeJustificativaInconsistencia) opcoes.add("Justificativa")
-                                if (opcoes.isEmpty()) append("NSR, Localização, Foto e Justificativas")
+                                if (opcoes.isEmpty()) append("NSR, Localização e Foto")
                                 else append(opcoes.joinToString(" • "))
-                            } ?: append("NSR, Localização, Foto e Justificativas")
+                            } ?: append("NSR, Localização e Foto")
                         },
                         onClick = onNavigateToOpcoesRegistro
                     )

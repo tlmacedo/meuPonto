@@ -9,7 +9,6 @@ import androidx.room.PrimaryKey
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.FotoFormato
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
-import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -90,27 +89,6 @@ data class ConfiguracaoEmpregoEntity(
     val fotoValidarComprovante: Boolean = false,
 
     // ════════════════════════════════════════════════════════════════════════
-    // CONFIGURAÇÃO RH E BANCO DE HORAS
-    // ════════════════════════════════════════════════════════════════════════
-
-    @ColumnInfo(defaultValue = "11")
-    val diaInicioFechamentoRH: Int = 11,
-    @ColumnInfo(defaultValue = "0")
-    val bancoHorasHabilitado: Boolean = false,
-    @ColumnInfo(defaultValue = "6")
-    val bancoHorasCicloMeses: Int = 6,
-    val bancoHorasDataInicioCiclo: LocalDate? = null,
-    @ColumnInfo(defaultValue = "0")
-    val bancoHorasZerarAoFinalCiclo: Boolean = false,
-
-    // ════════════════════════════════════════════════════════════════════════
-    // VALIDAÇÃO
-    // ════════════════════════════════════════════════════════════════════════
-
-    @ColumnInfo(defaultValue = "0")
-    val exigeJustificativaInconsistencia: Boolean = false,
-
-    // ════════════════════════════════════════════════════════════════════════
     // EXIBIÇÃO
     // ════════════════════════════════════════════════════════════════════════
 
@@ -164,12 +142,6 @@ fun ConfiguracaoEmpregoEntity.toDomain(): ConfiguracaoEmprego =
         fotoLocalArmazenamento = fotoLocalArmazenamento,
         fotoRegistrarPontoOcr = fotoRegistrarPontoOcr,
         fotoValidarComprovante = fotoValidarComprovante,
-        diaInicioFechamentoRH = diaInicioFechamentoRH,
-        bancoHorasHabilitado = bancoHorasHabilitado,
-        bancoHorasCicloMeses = bancoHorasCicloMeses,
-        bancoHorasDataInicioCiclo = bancoHorasDataInicioCiclo,
-        bancoHorasZerarAoFinalCiclo = bancoHorasZerarAoFinalCiclo,
-        exigeJustificativaInconsistencia = exigeJustificativaInconsistencia,
         exibirDuracaoTurno = exibirDuracaoTurno,
         exibirDuracaoIntervalo = exibirDuracaoIntervalo,
         comentarioHabilitado = comentarioHabilitado,
@@ -205,12 +177,6 @@ fun ConfiguracaoEmprego.toEntity(): ConfiguracaoEmpregoEntity =
         fotoLocalArmazenamento = fotoLocalArmazenamento,
         fotoRegistrarPontoOcr = fotoRegistrarPontoOcr,
         fotoValidarComprovante = fotoValidarComprovante,
-        diaInicioFechamentoRH = diaInicioFechamentoRH,
-        bancoHorasHabilitado = bancoHorasHabilitado,
-        bancoHorasCicloMeses = bancoHorasCicloMeses,
-        bancoHorasDataInicioCiclo = bancoHorasDataInicioCiclo,
-        bancoHorasZerarAoFinalCiclo = bancoHorasZerarAoFinalCiclo,
-        exigeJustificativaInconsistencia = exigeJustificativaInconsistencia,
         exibirDuracaoTurno = exibirDuracaoTurno,
         exibirDuracaoIntervalo = exibirDuracaoIntervalo,
         comentarioHabilitado = comentarioHabilitado,

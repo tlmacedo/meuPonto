@@ -72,44 +72,6 @@ class EditarEmpregoViewModel @Inject constructor(
 
             is EditarEmpregoAction.AlterarLogo -> _uiState.update { it.copy(logo = action.uri) }
 
-            // RH e Banco de Horas
-            is EditarEmpregoAction.AlterarDiaInicioFechamentoRH -> _uiState.update {
-                it.copy(
-                    diaInicioFechamentoRH = action.dia
-                )
-            }
-
-            is EditarEmpregoAction.AlterarBancoHorasHabilitado -> _uiState.update {
-                it.copy(
-                    bancoHorasHabilitado = action.habilitado
-                )
-            }
-
-            is EditarEmpregoAction.AlterarBancoHorasCicloMeses -> _uiState.update {
-                it.copy(
-                    bancoHorasCicloMeses = action.meses
-                )
-            }
-
-            is EditarEmpregoAction.AlterarBancoHorasDataInicioCiclo -> _uiState.update {
-                it.copy(
-                    bancoHorasDataInicioCiclo = action.data,
-                    showInicioCicloBHPicker = false
-                )
-            }
-
-            is EditarEmpregoAction.AlterarBancoHorasZerarAoFinalCiclo -> _uiState.update {
-                it.copy(
-                    bancoHorasZerarAoFinalCiclo = action.zerar
-                )
-            }
-
-            is EditarEmpregoAction.AlterarExigeJustificativaInconsistencia -> _uiState.update {
-                it.copy(
-                    exigeJustificativaInconsistencia = action.exige
-                )
-            }
-
             // Opções de Registro
             is EditarEmpregoAction.AlterarHabilitarNsr -> _uiState.update { it.copy(habilitarNsr = action.habilitar) }
             is EditarEmpregoAction.AlterarTipoNsr -> _uiState.update { it.copy(tipoNsr = action.tipo) }
@@ -191,7 +153,6 @@ class EditarEmpregoViewModel @Inject constructor(
             is EditarEmpregoAction.ToggleSecao -> toggleSecao(action.secao)
             is EditarEmpregoAction.Salvar -> salvar()
             is EditarEmpregoAction.SalvarDadosBasicos -> salvarDadosBasicos()
-            is EditarEmpregoAction.SalvarRHBank -> salvarRHBank()
             is EditarEmpregoAction.SalvarOpcoesRegistro -> salvarOpcoesRegistro()
             is EditarEmpregoAction.Cancelar -> cancelar()
             is EditarEmpregoAction.LimparErro -> limparErro()
@@ -203,9 +164,6 @@ class EditarEmpregoViewModel @Inject constructor(
 
     fun setShowTerminoTrabalhoPicker(show: Boolean) =
         _uiState.update { it.copy(showTerminoTrabalhoPicker = show) }
-
-    fun setShowInicioCicloBHPicker(show: Boolean) =
-        _uiState.update { it.copy(showInicioCicloBHPicker = show) }
 
     private fun carregarEmprego(id: Long) {
         viewModelScope.launch {
@@ -235,20 +193,6 @@ class EditarEmpregoViewModel @Inject constructor(
                             originalDataInicioTrabalho = emprego.dataInicioTrabalho,
                             originalDataTerminoTrabalho = emprego.dataTerminoTrabalho,
                             originalLogo = emprego.logo,
-
-                            diaInicioFechamentoRH = config.diaInicioFechamentoRH,
-                            bancoHorasHabilitado = config.bancoHorasHabilitado,
-                            bancoHorasCicloMeses = config.bancoHorasCicloMeses,
-                            bancoHorasDataInicioCiclo = config.bancoHorasDataInicioCiclo,
-                            bancoHorasZerarAoFinalCiclo = config.bancoHorasZerarAoFinalCiclo,
-                            exigeJustificativaInconsistencia = config.exigeJustificativaInconsistencia,
-
-                            originalDiaInicioFechamentoRH = config.diaInicioFechamentoRH,
-                            originalBancoHorasHabilitado = config.bancoHorasHabilitado,
-                            originalBancoHorasCicloMeses = config.bancoHorasCicloMeses,
-                            originalBancoHorasDataInicioCiclo = config.bancoHorasDataInicioCiclo,
-                            originalBancoHorasZerarAoFinalCiclo = config.bancoHorasZerarAoFinalCiclo,
-                            originalExigeJustificativaInconsistencia = config.exigeJustificativaInconsistencia,
 
                             habilitarNsr = config.habilitarNsr,
                             tipoNsr = config.tipoNsr,
@@ -345,60 +289,12 @@ class EditarEmpregoViewModel @Inject constructor(
                 fotoObrigatoria = state.originalFotoObrigatoria,
                 fotoValidarComprovante = state.originalFotoValidarComprovante,
 
-                diaInicioFechamentoRH = state.originalDiaInicioFechamentoRH,
-                bancoHorasHabilitado = state.originalBancoHorasHabilitado,
-                bancoHorasCicloMeses = state.originalBancoHorasCicloMeses,
-                bancoHorasDataInicioCiclo = state.originalBancoHorasDataInicioCiclo,
-                bancoHorasZerarAoFinalCiclo = state.originalBancoHorasZerarAoFinalCiclo,
-                exigeJustificativaInconsistencia = state.originalExigeJustificativaInconsistencia,
-
                 comentarioHabilitado = state.originalComentarioHabilitado,
                 comentarioObrigatorioHoraExtra = state.originalComentarioObrigatorioHoraExtra,
                 exibirDuracaoTurno = state.originalExibirDuracaoTurno,
                 exibirDuracaoIntervalo = state.originalExibirDuracaoIntervalo
             ),
             sucessoMsg = "Dados básicos atualizados"
-        )
-    }
-
-    private fun salvarRHBank() {
-        val state = _uiState.value
-        executarAtualizacaoGranular(
-            Parametros(
-                empregoId = state.empregoId!!,
-                nome = state.originalNome,
-                apelido = state.originalApelido,
-                endereco = state.originalEndereco,
-                descricao = state.originalDescricao,
-                dataInicioTrabalho = state.originalDataInicioTrabalho ?: LocalDate.now(),
-                dataTerminoTrabalho = state.originalDataTerminoTrabalho,
-                logo = state.originalLogo,
-
-                habilitarNsr = state.originalHabilitarNsr,
-                tipoNsr = state.originalTipoNsr,
-                habilitarLocalizacao = state.originalHabilitarLocalizacao,
-                localizacaoAutomatica = state.originalLocalizacaoAutomatica,
-                exibirLocalizacaoDetalhes = state.originalExibirLocalizacaoDetalhes,
-                latitude = state.originalLatitude,
-                longitude = state.originalLongitude,
-                raioGeofencing = state.originalRaioGeofencing,
-                fotoHabilitada = state.originalFotoHabilitada,
-                fotoObrigatoria = state.originalFotoObrigatoria,
-                fotoValidarComprovante = state.originalFotoValidarComprovante,
-
-                diaInicioFechamentoRH = state.diaInicioFechamentoRH,
-                bancoHorasHabilitado = state.bancoHorasHabilitado,
-                bancoHorasCicloMeses = state.bancoHorasCicloMeses,
-                bancoHorasDataInicioCiclo = state.bancoHorasDataInicioCiclo,
-                bancoHorasZerarAoFinalCiclo = state.bancoHorasZerarAoFinalCiclo,
-                exigeJustificativaInconsistencia = state.exigeJustificativaInconsistencia,
-
-                comentarioHabilitado = state.originalComentarioHabilitado,
-                comentarioObrigatorioHoraExtra = state.originalComentarioObrigatorioHoraExtra,
-                exibirDuracaoTurno = state.originalExibirDuracaoTurno,
-                exibirDuracaoIntervalo = state.originalExibirDuracaoIntervalo
-            ),
-            sucessoMsg = "Configurações de RH e Banco atualizadas"
         )
     }
 
@@ -426,13 +322,6 @@ class EditarEmpregoViewModel @Inject constructor(
                 fotoHabilitada = state.fotoHabilitada,
                 fotoObrigatoria = state.fotoObrigatoria,
                 fotoValidarComprovante = state.fotoValidarComprovante,
-
-                diaInicioFechamentoRH = state.originalDiaInicioFechamentoRH,
-                bancoHorasHabilitado = state.originalBancoHorasHabilitado,
-                bancoHorasCicloMeses = state.originalBancoHorasCicloMeses,
-                bancoHorasDataInicioCiclo = state.originalBancoHorasDataInicioCiclo,
-                bancoHorasZerarAoFinalCiclo = state.originalBancoHorasZerarAoFinalCiclo,
-                exigeJustificativaInconsistencia = state.originalExigeJustificativaInconsistencia,
 
                 comentarioHabilitado = state.comentarioHabilitado,
                 comentarioObrigatorioHoraExtra = state.comentarioObrigatorioHoraExtra,
@@ -555,13 +444,6 @@ class EditarEmpregoViewModel @Inject constructor(
                         fotoHabilitada = state.fotoHabilitada,
                         fotoObrigatoria = state.fotoObrigatoria,
                         fotoValidarComprovante = state.fotoValidarComprovante,
-
-                        diaInicioFechamentoRH = state.diaInicioFechamentoRH,
-                        bancoHorasHabilitado = state.bancoHorasHabilitado,
-                        bancoHorasCicloMeses = state.bancoHorasCicloMeses,
-                        bancoHorasDataInicioCiclo = state.bancoHorasDataInicioCiclo,
-                        bancoHorasZerarAoFinalCiclo = state.bancoHorasZerarAoFinalCiclo,
-                        exigeJustificativaInconsistencia = state.exigeJustificativaInconsistencia,
 
                         comentarioHabilitado = state.comentarioHabilitado,
                         comentarioObrigatorioHoraExtra = state.comentarioObrigatorioHoraExtra,

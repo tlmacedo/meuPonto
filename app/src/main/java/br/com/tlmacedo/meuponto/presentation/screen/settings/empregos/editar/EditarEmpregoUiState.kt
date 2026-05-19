@@ -29,21 +29,6 @@ data class EditarEmpregoUiState(
     val originalDataTerminoTrabalho: LocalDate? = null,
     val originalLogo: String? = null,
 
-    // CONFIGURAÇÕES (RH E BANCO DE HORAS)
-    val diaInicioFechamentoRH: Int = 1,
-    val bancoHorasHabilitado: Boolean = false,
-    val bancoHorasCicloMeses: Int = 6,
-    val bancoHorasDataInicioCiclo: LocalDate? = null,
-    val bancoHorasZerarAoFinalCiclo: Boolean = false,
-    val exigeJustificativaInconsistencia: Boolean = false,
-
-    val originalDiaInicioFechamentoRH: Int = 1,
-    val originalBancoHorasHabilitado: Boolean = false,
-    val originalBancoHorasCicloMeses: Int = 6,
-    val originalBancoHorasDataInicioCiclo: LocalDate? = null,
-    val originalBancoHorasZerarAoFinalCiclo: Boolean = false,
-    val originalExigeJustificativaInconsistencia: Boolean = false,
-
     // CONFIGURAÇÕES (OPÇÕES DE REGISTRO / FIXAS)
     val habilitarNsr: Boolean = false,
     val tipoNsr: TipoNsr = TipoNsr.NUMERICO,
@@ -90,7 +75,6 @@ data class EditarEmpregoUiState(
     // Pickers
     val showInicioTrabalhoPicker: Boolean = false,
     val showTerminoTrabalhoPicker: Boolean = false,
-    val showInicioCicloBHPicker: Boolean = false,
     val showLocationPicker: Boolean = false
 ) {
     private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
@@ -106,15 +90,6 @@ data class EditarEmpregoUiState(
                     dataInicioTrabalho != originalDataInicioTrabalho ||
                     dataTerminoTrabalho != originalDataTerminoTrabalho ||
                     logo != originalLogo
-            )
-
-    val temMudancasRHBank: Boolean = !isNovoEmprego && (
-            diaInicioFechamentoRH != originalDiaInicioFechamentoRH ||
-                    bancoHorasHabilitado != originalBancoHorasHabilitado ||
-                    bancoHorasCicloMeses != originalBancoHorasCicloMeses ||
-                    bancoHorasDataInicioCiclo != originalBancoHorasDataInicioCiclo ||
-                    bancoHorasZerarAoFinalCiclo != originalBancoHorasZerarAoFinalCiclo ||
-                    exigeJustificativaInconsistencia != originalExigeJustificativaInconsistencia
             )
 
     val temMudancasOpcoesRegistro: Boolean = !isNovoEmprego && (
@@ -135,8 +110,7 @@ data class EditarEmpregoUiState(
                     exibirDuracaoIntervalo != originalExibirDuracaoIntervalo
             )
 
-    val temMudancas: Boolean =
-        temMudancasDadosBasicos || temMudancasRHBank || temMudancasOpcoesRegistro
+    val temMudancas: Boolean = temMudancasDadosBasicos || temMudancasOpcoesRegistro
 
     val formularioValido: Boolean = nome.isNotBlank() &&
             nomeErro == null &&
@@ -147,9 +121,6 @@ data class EditarEmpregoUiState(
 
     val dataTerminoTrabalhoFormatada: String
         get() = dataTerminoTrabalho?.format(dateFormatter) ?: ""
-
-    val dataInicioCicloBHFormatada: String
-        get() = bancoHorasDataInicioCiclo?.format(dateFormatter) ?: ""
 }
 
 /**
@@ -157,7 +128,6 @@ data class EditarEmpregoUiState(
  */
 enum class SecaoFormulario {
     DADOS_BASICOS,
-    RH_E_BANCO_DE_HORAS,
     OPCOES_DE_REGISTRO,
     JORNADAS_VERSIONADAS,
     HISTORICO_CARGOS

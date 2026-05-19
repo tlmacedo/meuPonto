@@ -17,14 +17,6 @@ sealed class EditarEmpregoAction {
     data class AlterarDataTerminoTrabalho(val data: LocalDate?) : EditarEmpregoAction()
     data class AlterarLogo(val uri: String?) : EditarEmpregoAction()
 
-    // Configurações RH e Banco de Horas
-    data class AlterarDiaInicioFechamentoRH(val dia: Int) : EditarEmpregoAction()
-    data class AlterarBancoHorasHabilitado(val habilitado: Boolean) : EditarEmpregoAction()
-    data class AlterarBancoHorasCicloMeses(val meses: Int) : EditarEmpregoAction()
-    data class AlterarBancoHorasDataInicioCiclo(val data: LocalDate?) : EditarEmpregoAction()
-    data class AlterarBancoHorasZerarAoFinalCiclo(val zerar: Boolean) : EditarEmpregoAction()
-    data class AlterarExigeJustificativaInconsistencia(val exige: Boolean) : EditarEmpregoAction()
-
     // Opções de Registro
     data class AlterarHabilitarNsr(val habilitar: Boolean) : EditarEmpregoAction()
     data class AlterarTipoNsr(val tipo: TipoNsr) : EditarEmpregoAction()
@@ -50,7 +42,6 @@ sealed class EditarEmpregoAction {
 
     // Salvar Granular
     data object SalvarDadosBasicos : EditarEmpregoAction()
-    data object SalvarRHBank : EditarEmpregoAction()
     data object SalvarOpcoesRegistro : EditarEmpregoAction()
 
     // UI

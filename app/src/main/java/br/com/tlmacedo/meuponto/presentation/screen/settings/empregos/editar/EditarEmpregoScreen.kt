@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PinDrop
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
@@ -83,7 +82,6 @@ import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.LocationPickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.OutlinedNumberField
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -151,7 +149,6 @@ fun EditarEmpregoScreen(
                 onAction = viewModel::onAction,
                 onSetShowInicioTrabalhoPicker = viewModel::setShowInicioTrabalhoPicker,
                 onSetShowTerminoTrabalhoPicker = viewModel::setShowTerminoTrabalhoPicker,
-                onSetShowInicioCicloBHPicker = viewModel::setShowInicioCicloBHPicker,
                 locationService = viewModel.locationService,
                 onNavigateToVersoes = onNavigateToVersoes,
                 onNavigateToCargos = onNavigateToCargos,
@@ -168,7 +165,6 @@ internal fun EditarEmpregoContent(
     onAction: (EditarEmpregoAction) -> Unit,
     onSetShowInicioTrabalhoPicker: (Boolean) -> Unit,
     onSetShowTerminoTrabalhoPicker: (Boolean) -> Unit,
-    onSetShowInicioCicloBHPicker: (Boolean) -> Unit,
     locationService: LocationService? = null,
     onNavigateToVersoes: (() -> Unit)? = null,
     onNavigateToCargos: (() -> Unit)? = null,
@@ -240,31 +236,6 @@ internal fun EditarEmpregoContent(
         }
     }
 
-    // DATE PICKER - Início Ciclo BH
-    if (uiState.showInicioCicloBHPicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.bancoHorasDataInicioCiclo?.toDatePickerMillis()
-        )
-        DatePickerDialog(
-            onDismissRequest = { onSetShowInicioCicloBHPicker(false) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()
-                            ?.let { date ->
-                                onAction(EditarEmpregoAction.AlterarBancoHorasDataInicioCiclo(date))
-                            }
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
-                ) { Text("Confirmar") }
-            },
-            dismissButton = {
-                TextButton(onClick = { onSetShowInicioCicloBHPicker(false) }) { Text("Cancelar") }
-            }
-        ) {
-            DatePicker(state = datePickerState)
-        }
-    }
 
     val logoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -446,118 +417,6 @@ internal fun EditarEmpregoContent(
                         leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
                         modifier = Modifier.fillMaxWidth()
                     )
-                }
-            }
-        }
-
-        // 🏦 RH E BANCO DE HORAS
-        if (!uiState.isNovoEmprego) {
-            item {
-                FormSection(
-                    title = "RH e Banco de Horas",
-                    icon = Icons.Default.Save,
-                    isExpanded = uiState.secaoExpandida == SecaoFormulario.RH_E_BANCO_DE_HORAS,
-                    onToggle = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.RH_E_BANCO_DE_HORAS)) },
-                    showSaveButton = uiState.temMudancasRHBank,
-                    onSave = { onAction(EditarEmpregoAction.SalvarRHBank) },
-                    isSaving = uiState.isSaving,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        OutlinedNumberField(
-                            value = uiState.diaInicioFechamentoRH.toString(),
-                            onValueChange = {
-                                it.toIntOrNull()?.let { dia ->
-                                    if (dia in 1..31) onAction(
-                                        EditarEmpregoAction.AlterarDiaInicioFechamentoRH(
-                                            dia
-                                        )
-                                    )
-                                }
-                            },
-                            label = "Dia de Início do Fechamento RH",
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        SwitchOption(
-                            title = "Habilitar Banco de Horas",
-                            description = "Controlar saldo de horas extras e atrasos",
-                            checked = uiState.bancoHorasHabilitado,
-                            onCheckedChange = {
-                                onAction(
-                                    EditarEmpregoAction.AlterarBancoHorasHabilitado(
-                                        it
-                                    )
-                                )
-                            }
-                        )
-
-                        AnimatedVisibility(visible = uiState.bancoHorasHabilitado) {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
-                                modifier = Modifier.padding(top = 8.dp)
-                            ) {
-                                OutlinedNumberField(
-                                    value = uiState.bancoHorasCicloMeses.toString(),
-                                    onValueChange = {
-                                        it.toIntOrNull()?.let { meses ->
-                                            if (meses > 0) onAction(
-                                                EditarEmpregoAction.AlterarBancoHorasCicloMeses(
-                                                    meses
-                                                )
-                                            )
-                                        }
-                                    },
-                                    label = "Ciclo do Banco (Meses)",
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-
-                                OutlinedTextField(
-                                    value = uiState.dataInicioCicloBHFormatada,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    label = { Text("Data de Início do Ciclo") },
-                                    trailingIcon = {
-                                        IconButton(onClick = { onSetShowInicioCicloBHPicker(true) }) {
-                                            Icon(
-                                                Icons.Default.CalendarMonth,
-                                                contentDescription = null
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { onSetShowInicioCicloBHPicker(true) }
-                                )
-
-                                SwitchOption(
-                                    title = "Zerar ao Final do Ciclo",
-                                    description = "Limpar saldo automaticamente após o período",
-                                    checked = uiState.bancoHorasZerarAoFinalCiclo,
-                                    onCheckedChange = {
-                                        onAction(
-                                            EditarEmpregoAction.AlterarBancoHorasZerarAoFinalCiclo(
-                                                it
-                                            )
-                                        )
-                                    }
-                                )
-
-                                SwitchOption(
-                                    title = "Exigir Justificativa",
-                                    description = "Obrigar comentário em inconsistências",
-                                    checked = uiState.exigeJustificativaInconsistencia,
-                                    onCheckedChange = {
-                                        onAction(
-                                            EditarEmpregoAction.AlterarExigeJustificativaInconsistencia(
-                                                it
-                                            )
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -1019,8 +878,7 @@ private fun EditarEmpregoContentPreview() {
             ),
             onAction = {},
             onSetShowInicioTrabalhoPicker = {},
-            onSetShowTerminoTrabalhoPicker = {},
-            onSetShowInicioCicloBHPicker = {}
+            onSetShowTerminoTrabalhoPicker = {}
         )
     }
 }
@@ -1037,8 +895,7 @@ private fun EditarEmpregoContentEditingPreview() {
             ),
             onAction = {},
             onSetShowInicioTrabalhoPicker = {},
-            onSetShowTerminoTrabalhoPicker = {},
-            onSetShowInicioCicloBHPicker = {}
+            onSetShowTerminoTrabalhoPicker = {}
         )
     }
 }

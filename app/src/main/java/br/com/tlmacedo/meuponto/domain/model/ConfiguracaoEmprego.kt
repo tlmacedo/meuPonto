@@ -1,7 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/ConfiguracaoEmprego.kt
 package br.com.tlmacedo.meuponto.domain.model
 
-import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -83,17 +82,6 @@ data class ConfiguracaoEmprego(
 
     /** Validar usuário, data e evitar duplicidade através de OCR */
     val fotoValidarComprovante: Boolean = false,
-
-    // ════════════════════════════════════════════════════════════════════════
-    // CONFIGURAÇÃO RH E BANCO DE HORAS (Geral do Emprego)
-    // ════════════════════════════════════════════════════════════════════════
-
-    val diaInicioFechamentoRH: Int = 11,
-    val bancoHorasHabilitado: Boolean = false,
-    val bancoHorasCicloMeses: Int = 6,
-    val bancoHorasDataInicioCiclo: LocalDate? = null,
-    val bancoHorasZerarAoFinalCiclo: Boolean = false,
-    val exigeJustificativaInconsistencia: Boolean = false,
 
     // ════════════════════════════════════════════════════════════════════════
     // COMENTÁRIO DO PONTO (OBSERVAÇÃO)

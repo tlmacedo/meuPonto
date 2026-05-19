@@ -1290,7 +1290,8 @@ class HomeViewModel @Inject constructor(
             }
 
             // Validar justificativa para inconsistência
-            if (config?.exigeJustificativaInconsistencia == true &&
+            val versao = _uiState.value.versaoJornadaAtual
+            if (versao?.exigeJustificativaInconsistencia == true &&
                 resumoComNovoPonto.temProblemas &&
                 modalState.observacao.isBlank()
             ) {
