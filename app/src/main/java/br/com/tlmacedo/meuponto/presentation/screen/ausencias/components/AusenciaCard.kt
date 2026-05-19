@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -69,6 +70,7 @@ fun AusenciaCard(
     onEditar: () -> Unit,
     onExcluir: () -> Unit,
     onToggleAtivo: () -> Unit,
+    onVisualizarFoto: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
@@ -288,6 +290,18 @@ fun AusenciaCard(
                     expanded = showMenu,
                     onDismissRequest = { showMenu = false }
                 ) {
+                    if (!ausencia.imagemUri.isNullOrBlank() && onVisualizarFoto != null) {
+                        DropdownMenuItem(
+                            text = { Text("Ver comprovante") },
+                            onClick = {
+                                showMenu = false
+                                onVisualizarFoto()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Visibility, contentDescription = null)
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.btn_editar)) },
                         onClick = {

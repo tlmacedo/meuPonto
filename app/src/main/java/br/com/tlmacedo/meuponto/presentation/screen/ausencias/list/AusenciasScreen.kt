@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
+import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedBackground
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.AusenciaCard
@@ -142,6 +143,17 @@ fun AusenciasScreen(
                 }
             }
         )
+    }
+
+    uiState.ausenciaParaVerFoto?.let { ausencia ->
+        val path = uiState.ausenciaFotoPathResolvido
+        if (!path.isNullOrBlank()) {
+            FotoPontoModal(
+                tipoDescricao = ausencia.tipoDescricaoCompleta,
+                fotoPath = path,
+                onDismiss = { viewModel.onAction(AusenciasAction.FecharModalFoto) }
+            )
+        }
     }
 
     ThemedBackground(
@@ -373,7 +385,10 @@ fun AusenciasScreen(
                                     },
                                     onToggleAtivo = {
                                         viewModel.onAction(AusenciasAction.ToggleAtivo(ausencia))
-                                    }
+                                    },
+                                    onVisualizarFoto = if (!ausencia.imagemUri.isNullOrBlank()) {
+                                        { viewModel.onAction(AusenciasAction.VisualizarFoto(ausencia)) }
+                                    } else null
                                 )
                             }
                         }

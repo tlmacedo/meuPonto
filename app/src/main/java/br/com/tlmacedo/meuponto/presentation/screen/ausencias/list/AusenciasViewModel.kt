@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/ausencias/AusenciasViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.list
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.extensions.entraComoTipoPrincipalDoDia
@@ -15,6 +16,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ResultadoExclui
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -37,6 +40,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class AusenciasViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val listarAusenciasUseCase: ListarAusenciasUseCase,
     private val excluirAusenciaUseCase: ExcluirAusenciaUseCase,
     private val atualizarAusenciaUseCase: AtualizarAusenciaUseCase,
@@ -91,6 +95,10 @@ class AusenciasViewModel @Inject constructor(
             is AusenciasAction.ConfirmarExclusao -> confirmarExclusao()
             is AusenciasAction.CancelarExclusao -> cancelarExclusao()
             is AusenciasAction.ToggleAtivo -> toggleAtivo(action.ausencia)
+
+            // Visualização de foto
+            is AusenciasAction.VisualizarFoto -> visualizarFoto(action.ausencia)
+            is AusenciasAction.FecharModalFoto -> fecharModalFoto()
 
             // Geral
             is AusenciasAction.LimparErro -> limparErro()
@@ -260,6 +268,25 @@ class AusenciasViewModel @Inject constructor(
             }
             cancelarExclusao()
         }
+    }
+
+    private fun visualizarFoto(ausencia: Ausencia) {
+        val imagemUri = ausencia.imagemUri
+        if (imagemUri.isNullOrBlank()) return
+        val resolvedPath = resolverPathAusencia(imagemUri)
+        _uiState.update {
+            it.copy(ausenciaParaVerFoto = ausencia, ausenciaFotoPathResolvido = resolvedPath)
+        }
+    }
+
+    private fun fecharModalFoto() {
+        _uiState.update { it.copy(ausenciaParaVerFoto = null, ausenciaFotoPathResolvido = null) }
+    }
+
+    private fun resolverPathAusencia(imagemUri: String): String = when {
+        imagemUri.startsWith("content://") || imagemUri.startsWith("file://") -> imagemUri
+        imagemUri.startsWith("/") -> imagemUri
+        else -> File(context.filesDir, "comprovantes/$imagemUri").absolutePath
     }
 
     private fun limparErro() {

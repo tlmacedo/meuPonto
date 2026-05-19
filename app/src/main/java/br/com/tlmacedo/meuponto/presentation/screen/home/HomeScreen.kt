@@ -100,7 +100,6 @@ import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
-import br.com.tlmacedo.meuponto.presentation.components.AnexoAusenciaModal
 import br.com.tlmacedo.meuponto.presentation.components.AusenciaBanner
 import br.com.tlmacedo.meuponto.presentation.components.CicloBanner
 import br.com.tlmacedo.meuponto.presentation.components.EdicaoModal
@@ -127,6 +126,7 @@ import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 /**
  * Tela principal do aplicativo Meu Ponto.
@@ -637,20 +637,22 @@ private fun HomeDialogs(
     }
 
     uiState.fotoModal?.let { modal ->
+        val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
+        val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
         FotoPontoModal(
-            ponto = modal.ponto,
-            tipoDescricao = modal.tipoDescricao,
+            tipoDescricao = "Comprovante - ${modal.tipoDescricao}",
+            subtitulo = "${modal.ponto.hora.format(timeFormatter)} • ${modal.ponto.dataHora.format(dateFormatter)}",
             fotoPath = modal.fotoPath,
             onDismiss = { onAction(HomeAction.FecharFotoModal) },
-            onSalvarFoto = { id, path -> onAction(HomeAction.SalvarFotoModal(id, path)) })
+            onSalvarFoto = { path -> onAction(HomeAction.SalvarFotoModal(modal.ponto.id, path)) })
     }
 
     uiState.ausenciaParaVisualizarAnexo?.let { ausencia ->
         val path = uiState.ausenciaAnexoPathResolvido
         if (!path.isNullOrBlank()) {
-            AnexoAusenciaModal(
-                ausencia = ausencia,
-                imagemPath = path,
+            FotoPontoModal(
+                tipoDescricao = ausencia.tipoDescricaoCompleta,
+                fotoPath = path,
                 onDismiss = { onAction(HomeAction.FecharVisualizacaoAnexoAusencia) }
             )
         }

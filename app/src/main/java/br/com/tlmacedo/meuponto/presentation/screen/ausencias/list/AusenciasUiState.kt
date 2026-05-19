@@ -51,7 +51,11 @@ data class AusenciasUiState(
 
     // Dialog de exclusão
     val showDeleteDialog: Boolean = false,
-    val ausenciaParaExcluir: Ausencia? = null
+    val ausenciaParaExcluir: Ausencia? = null,
+
+    // Visualização de foto de comprovante
+    val ausenciaParaVerFoto: Ausencia? = null,
+    val ausenciaFotoPathResolvido: String? = null
 ) {
     companion object {
         private val localeBR = Locale.forLanguageTag("pt-BR")
