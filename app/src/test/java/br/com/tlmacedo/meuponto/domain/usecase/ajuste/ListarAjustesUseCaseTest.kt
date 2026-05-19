@@ -78,9 +78,9 @@ class ListarAjustesUseCaseTest {
 
         val resumo = useCase.resumo(1L, inicio, fim)
         assertEquals(3, resumo.totalAjustes)
-        assertEquals(180, resumo.totalCreditos.minutos)
-        assertEquals(-30, resumo.totalDebitos.minutos)
-        assertEquals(150, resumo.saldoTotal.minutos)
+        assertEquals(180, resumo.totalCreditos.totalMinutos)
+        assertEquals(-30, resumo.totalDebitos.totalMinutos)
+        assertEquals(150, resumo.saldoTotal.totalMinutos)
     }
 
     @Test

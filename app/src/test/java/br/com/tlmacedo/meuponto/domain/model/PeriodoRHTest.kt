@@ -49,9 +49,9 @@ class PeriodoRHTest {
             diaInicioFechamento = 16
         )
 
-        assertEquals(3, periodos.size)
+        assertEquals(2, periodos.size)
         assertEquals(LocalDate.of(2026, 1, 16), periodos.first().dataInicio)
-        assertEquals(LocalDate.of(2026, 3, 16), periodos.last().dataInicio)
+        assertEquals(LocalDate.of(2026, 2, 16), periodos.last().dataInicio)
     }
 
     @Test

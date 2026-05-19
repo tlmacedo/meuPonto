@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.onboarding
 
 import android.accounts.AccountManager
 import android.content.Context
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.BackoffPolicy
@@ -34,9 +35,9 @@ import br.com.tlmacedo.meuponto.worker.CloudBackupWorker
 import br.com.tlmacedo.meuponto.worker.DropboxBackupWorker
 import br.com.tlmacedo.meuponto.worker.LocalBackupWorker
 import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker
+import com.google.android.gms.auth.api.signin.GoogleSignIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -445,39 +446,55 @@ class OnboardingViewModel @Inject constructor(
 
     private fun iniciarAutenticacaoDropbox() {
         viewModelScope.launch {
-            val verifier = PkceHelper.generateCodeVerifier()
-            val challenge = PkceHelper.generateCodeChallenge(verifier)
-            val state = PkceHelper.generateState()
-            _eventos.emit(
-                OnboardingEvent.SolicitarAutenticacaoDropbox(
-                    dropboxOAuthHelper.buildAuthUrl(
-                        challenge,
-                        state
-                    ), verifier
+            try {
+                val verifier = PkceHelper.generateCodeVerifier()
+                val challenge = PkceHelper.generateCodeChallenge(verifier)
+                val state = PkceHelper.generateState()
+                _eventos.emit(
+                    OnboardingEvent.SolicitarAutenticacaoDropbox(
+                        dropboxOAuthHelper.buildAuthUrl(
+                            challenge,
+                            state
+                        ), verifier
+                    )
                 )
-            )
+            } catch (e: Exception) {
+                finalizarAutenticacaoComErro(
+                    ProvedorNuvem.DROPBOX,
+                    "Erro ao iniciar Dropbox: ${e.message}"
+                )
+            }
         }
     }
 
     private fun iniciarAutenticacaoOneDrive() {
         viewModelScope.launch {
-            val verifier = PkceHelper.generateCodeVerifier()
-            val challenge = PkceHelper.generateCodeChallenge(verifier)
-            val state = PkceHelper.generateState()
-            _eventos.emit(
-                OnboardingEvent.SolicitarAutenticacaoOneDrive(
-                    oneDriveOAuthHelper.buildAuthUrl(
-                        challenge,
-                        state
-                    ), verifier
+            try {
+                val verifier = PkceHelper.generateCodeVerifier()
+                val challenge = PkceHelper.generateCodeChallenge(verifier)
+                val state = PkceHelper.generateState()
+                _eventos.emit(
+                    OnboardingEvent.SolicitarAutenticacaoOneDrive(
+                        oneDriveOAuthHelper.buildAuthUrl(
+                            challenge,
+                            state
+                        ), verifier
+                    )
                 )
-            )
+            } catch (e: Exception) {
+                finalizarAutenticacaoComErro(
+                    ProvedorNuvem.ONEDRIVE,
+                    "Erro ao iniciar OneDrive: ${e.message}"
+                )
+            }
         }
     }
 
-    fun onGoogleAuthResult() {
+    fun onGoogleAuthResult(data: Intent? = null) {
         viewModelScope.launch {
-            delay(700)
+            data?.let {
+                runCatching { GoogleSignIn.getSignedInAccountFromIntent(it).result }
+            }
             val conta = cloudBackupRepository.getContaConectada()
             val sucesso = conta != null && cloudBackupRepository.testarConexao().isSuccess
             if (sucesso) {

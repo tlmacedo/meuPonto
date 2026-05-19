@@ -166,7 +166,7 @@ fun OnboardingScreen(
 
     val googleAuthLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) { viewModel.onGoogleAuthResult() }
+    ) { result -> viewModel.onGoogleAuthResult(result.data) }
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->

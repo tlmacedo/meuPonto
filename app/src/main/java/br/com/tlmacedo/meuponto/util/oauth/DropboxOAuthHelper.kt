@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/oauth/DropboxOAuthHelper.kt
 package br.com.tlmacedo.meuponto.util.oauth
 
+import android.net.Uri
 import br.com.tlmacedo.meuponto.BuildConfig
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
@@ -25,29 +26,38 @@ class DropboxOAuthHelper @Inject constructor(private val okHttpClient: OkHttpCli
     }
 
     fun buildAuthUrl(codeChallenge: String, state: String): String {
-        val clientId = BuildConfig.DROPBOX_APP_KEY
-        return "$AUTH_BASE_URL" +
-            "?response_type=code" +
-            "&client_id=$clientId" +
-            "&redirect_uri=${android.net.Uri.encode(REDIRECT_URI)}" +
-            "&code_challenge=$codeChallenge" +
-            "&code_challenge_method=S256" +
-            "&token_access_type=offline" +
-            "&state=$state"
+        val clientId = requireClientId()
+        return Uri.parse(AUTH_BASE_URL).buildUpon()
+            .appendQueryParameter("response_type", "code")
+            .appendQueryParameter("client_id", clientId)
+            .appendQueryParameter("redirect_uri", REDIRECT_URI)
+            .appendQueryParameter("code_challenge", codeChallenge)
+            .appendQueryParameter("code_challenge_method", "S256")
+            .appendQueryParameter("token_access_type", "offline")
+            .appendQueryParameter("state", state)
+            .build()
+            .toString()
     }
 
     fun exchangeCodeForToken(code: String, codeVerifier: String): DropboxToken {
+        val clientId = requireClientId()
         val body = FormBody.Builder()
             .add("code", code)
             .add("grant_type", "authorization_code")
-            .add("client_id", BuildConfig.DROPBOX_APP_KEY)
+            .add("client_id", clientId)
             .add("redirect_uri", REDIRECT_URI)
             .add("code_verifier", codeVerifier)
             .build()
 
         val request = Request.Builder().url(TOKEN_URL).post(body).build()
         val response = okHttpClient.newCall(request).execute()
-        val json = JSONObject(response.body!!.string())
+        val responseBody = response.body?.string().orEmpty()
+        if (!response.isSuccessful) {
+            throw IllegalStateException(
+                extractErrorMessage(responseBody, "Dropbox OAuth falhou: ${response.code}")
+            )
+        }
+        val json = JSONObject(responseBody)
 
         return DropboxToken(
             accessToken = json.getString("access_token"),
@@ -57,20 +67,42 @@ class DropboxOAuthHelper @Inject constructor(private val okHttpClient: OkHttpCli
     }
 
     fun refreshAccessToken(refreshToken: String): DropboxToken {
+        val clientId = requireClientId()
         val body = FormBody.Builder()
             .add("grant_type", "refresh_token")
             .add("refresh_token", refreshToken)
-            .add("client_id", BuildConfig.DROPBOX_APP_KEY)
+            .add("client_id", clientId)
             .build()
 
         val request = Request.Builder().url(TOKEN_URL).post(body).build()
         val response = okHttpClient.newCall(request).execute()
-        val json = JSONObject(response.body!!.string())
+        val responseBody = response.body?.string().orEmpty()
+        if (!response.isSuccessful) {
+            throw IllegalStateException(
+                extractErrorMessage(responseBody, "Dropbox refresh falhou: ${response.code}")
+            )
+        }
+        val json = JSONObject(responseBody)
 
         return DropboxToken(
             accessToken = json.getString("access_token"),
             refreshToken = refreshToken,
             accountId = null
         )
+    }
+
+    private fun requireClientId(): String =
+        BuildConfig.DROPBOX_APP_KEY.trim().takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("DROPBOX_APP_KEY não configurado em secrets.properties")
+
+    private fun extractErrorMessage(body: String, fallback: String): String {
+        if (body.isBlank()) return fallback
+        return runCatching {
+            val json = JSONObject(body)
+            json.optString("error_description")
+                .ifBlank { json.optString("error_summary") }
+                .ifBlank { json.optString("error") }
+                .ifBlank { fallback }
+        }.getOrDefault(fallback)
     }
 }

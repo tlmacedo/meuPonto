@@ -164,9 +164,9 @@ class AusenciaTest {
     }
 
     @Test
-    fun `zeraJornadaEfetiva deve ser true para Atestado`() {
+    fun `zeraJornadaEfetiva deve ser false para Atestado pois abono e condicional`() {
         val ausencia = criarAusencia(tipo = TipoAusencia.Atestado)
-        assertTrue(ausencia.zeraJornadaEfetiva)
+        assertFalse(ausencia.zeraJornadaEfetiva)
     }
 
     @Test
@@ -174,7 +174,7 @@ class AusenciaTest {
         val folgaCompensacao = criarAusencia(tipo = TipoAusencia.Folga, tipoFolga = TipoFolga.COMPENSACAO)
         val folgaDayOff = criarAusencia(tipo = TipoAusencia.Folga, tipoFolga = TipoFolga.DAY_OFF)
 
-        assertTrue(folgaCompensacao.zeraJornadaEfetiva)
+        assertFalse(folgaCompensacao.zeraJornadaEfetiva)
         assertTrue(folgaDayOff.zeraJornadaEfetiva)
     }
 

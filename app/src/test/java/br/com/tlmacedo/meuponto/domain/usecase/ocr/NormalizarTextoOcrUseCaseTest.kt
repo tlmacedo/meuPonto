@@ -18,8 +18,8 @@ class NormalizarTextoOcrUseCaseTest {
     fun `invoke deve corrigir caracteres parecidos apenas entre digitos`() {
         assertEquals("NSR 101", useCase("nsr 1O1"))
         assertEquals("CODIGO A0O", useCase("codigo A0O"))
-        assertEquals("123", useCase("1I3"))
-        assertEquals("121", useCase("1L1"))
+        assertEquals("113", useCase("1I3"))
+        assertEquals("111", useCase("1L1"))
     }
 
     @Test

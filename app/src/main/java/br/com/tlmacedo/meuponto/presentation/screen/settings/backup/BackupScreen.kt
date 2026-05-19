@@ -154,7 +154,11 @@ fun BackupScreen(
 
     val googleAuthLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
-    ) { _ -> viewModel.onGoogleAuthResult() }
+    ) { result ->
+        @Suppress("DEPRECATION")
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        viewModel.onGoogleAuthResult(task)
+    }
 
     // Dialogs
     var showConfirmLimpeza by remember { mutableStateOf(false) }

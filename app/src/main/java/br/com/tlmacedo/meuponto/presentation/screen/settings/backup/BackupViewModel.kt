@@ -28,10 +28,17 @@ import br.com.tlmacedo.meuponto.domain.usecase.backup.TestarIntegridadeBackupUse
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.preferencias.SalvarPreferenciasGlobaisUseCase
 import br.com.tlmacedo.meuponto.util.formatarTamanho
+import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
+import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.PkceHelper
 import br.com.tlmacedo.meuponto.worker.CloudBackupWorker
 import br.com.tlmacedo.meuponto.worker.DropboxBackupWorker
 import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount
+import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
+import com.google.android.gms.tasks.Task
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -164,7 +171,9 @@ class BackupViewModel @Inject constructor(
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val sincronizarBackupNuvemUseCase: SincronizarBackupNuvemUseCase,
     private val restaurarBackupComIntegridadeUseCase: RestaurarBackupComIntegridadeUseCase,
-    private val testarIntegridadeBackupUseCase: TestarIntegridadeBackupUseCase
+    private val testarIntegridadeBackupUseCase: TestarIntegridadeBackupUseCase,
+    private val dropboxOAuthHelper: DropboxOAuthHelper,
+    private val oneDriveOAuthHelper: OneDriveOAuthHelper
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BackupUiState())
@@ -374,21 +383,44 @@ class BackupViewModel @Inject constructor(
         }
     }
 
-    fun onGoogleAuthResult() {
+    @Suppress("DEPRECATION")
+    fun onGoogleAuthResult(task: Task<GoogleSignInAccount>) {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_conexao") }
-            kotlinx.coroutines.delay(1000)
-            val contaLogada = cloudBackupRepository.getContaConectada()
-            val sucesso = if (contaLogada != null) cloudBackupRepository.testarConexao().isSuccess else false
-            if (sucesso) {
-                _uiState.update {
-                    it.copy(isGoogleAutenticado = true, contaGoogle = contaLogada, isProcessando = false, operacaoAtual = null)
+            try {
+                task.getResult(ApiException::class.java)
+                val contaLogada = cloudBackupRepository.getContaConectada()
+                if (contaLogada != null) {
+                    val prefs = preferencesDataStore.preferenciasGlobais.first()
+                    preferencesDataStore.salvarBackup(
+                        backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
+                        backupNuvemAtivo = prefs.backupNuvemAtivo,
+                        contaGoogle = contaLogada
+                    )
+                    _uiState.update {
+                        it.copy(
+                            isGoogleAutenticado = true,
+                            contaGoogle = contaLogada,
+                            isProcessando = false,
+                            operacaoAtual = null
+                        )
+                    }
+                    carregarBackupsNuvem()
+                    _eventos.emit(BackupEvent.MostrarMensagem("Google Drive conectado com sucesso!"))
+                } else {
+                    _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+                    _eventos.emit(BackupEvent.MostrarMensagem("Não foi possível obter a conta Google"))
                 }
-                carregarBackupsNuvem()
-                _eventos.emit(BackupEvent.MostrarMensagem("Google Drive conectado com sucesso!"))
-            } else {
+            } catch (e: ApiException) {
+                Timber.e(e, "Google Sign-In falhou: statusCode=${e.statusCode}")
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem("Não foi possível confirmar a conexão com Google Drive"))
+                val mensagem = when (e.statusCode) {
+                    GoogleSignInStatusCodes.SIGN_IN_CANCELLED -> "Login cancelado"
+                    CommonStatusCodes.NETWORK_ERROR -> "Erro de rede. Verifique sua conexão"
+                    10 -> "Erro de configuração OAuth (código 10). Verifique o Google Cloud Console"
+                    else -> "Erro ao conectar Google Drive (código ${e.statusCode})"
+                }
+                _eventos.emit(BackupEvent.MostrarMensagem(mensagem))
             }
         }
     }
@@ -458,36 +490,44 @@ class BackupViewModel @Inject constructor(
 
     private fun iniciarAutenticacaoDropbox() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "autenticar_dropbox") }
-            val verifier = PkceHelper.generateCodeVerifier()
-            val challenge = PkceHelper.generateCodeChallenge(verifier)
-            val state = PkceHelper.generateState()
-            val helper = br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper(
-                okHttpClient = getOkHttpClientFromDI()
-            )
-            val url = helper.buildAuthUrl(challenge, state)
-            _eventos.emit(BackupEvent.SolicitarAutenticacaoDropbox(url, verifier))
+            try {
+                _uiState.update {
+                    it.copy(
+                        isProcessando = true,
+                        operacaoAtual = "autenticar_dropbox"
+                    )
+                }
+                val verifier = PkceHelper.generateCodeVerifier()
+                val challenge = PkceHelper.generateCodeChallenge(verifier)
+                val state = PkceHelper.generateState()
+                val url = dropboxOAuthHelper.buildAuthUrl(challenge, state)
+                _eventos.emit(BackupEvent.SolicitarAutenticacaoDropbox(url, verifier))
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+                _eventos.emit(BackupEvent.MostrarMensagem("Erro ao iniciar Dropbox: ${e.message}"))
+            }
         }
     }
 
     private fun iniciarAutenticacaoOneDrive() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "autenticar_onedrive") }
-            val verifier = PkceHelper.generateCodeVerifier()
-            val challenge = PkceHelper.generateCodeChallenge(verifier)
-            val state = PkceHelper.generateState()
-            val helper = br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper(
-                okHttpClient = getOkHttpClientFromDI()
-            )
-            val url = helper.buildAuthUrl(challenge, state)
-            _eventos.emit(BackupEvent.SolicitarAutenticacaoOneDrive(url, verifier))
+            try {
+                _uiState.update {
+                    it.copy(
+                        isProcessando = true,
+                        operacaoAtual = "autenticar_onedrive"
+                    )
+                }
+                val verifier = PkceHelper.generateCodeVerifier()
+                val challenge = PkceHelper.generateCodeChallenge(verifier)
+                val state = PkceHelper.generateState()
+                val url = oneDriveOAuthHelper.buildAuthUrl(challenge, state)
+                _eventos.emit(BackupEvent.SolicitarAutenticacaoOneDrive(url, verifier))
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+                _eventos.emit(BackupEvent.MostrarMensagem("Erro ao iniciar OneDrive: ${e.message}"))
+            }
         }
-    }
-
-    private fun getOkHttpClientFromDI(): okhttp3.OkHttpClient {
-        // O OkHttpClient é injetado indiretamente pelos repositories — aqui criamos uma instância leve
-        // apenas para construir a URL OAuth (sem fazer chamadas de rede)
-        return okhttp3.OkHttpClient()
     }
 
     private fun carregarEstatisticas() {

@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.core.util
 
 import br.com.tlmacedo.meuponto.core.util.LocationUtils.toRad
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -76,7 +77,11 @@ object LocationUtils {
         longitude: Double,
         casasDecimais: Int = 6
     ): String {
-        return "%.${casasDecimais}f, %.${casasDecimais}f".format(latitude, longitude)
+        return "%.${casasDecimais}f, %.${casasDecimais}f".format(
+            Locale.US,
+            latitude,
+            longitude
+        )
     }
 
     /**
@@ -108,7 +113,7 @@ object LocationUtils {
     fun formatarDistancia(metros: Double): String {
         return when {
             metros < 1_000 -> "${metros.toInt()}m"
-            else -> "%.1fkm".format(metros / 1_000)
+            else -> "%.1fkm".format(Locale.US, metros / 1_000)
         }
     }
 
@@ -156,6 +161,6 @@ object LocationUtils {
         val minutes = ((absCoord - degrees) * 60).toInt()
         val seconds = (absCoord - degrees - minutes / 60.0) * 3_600
 
-        return "%d°%d'%.2f\"%s".format(degrees, minutes, seconds, direction)
+        return "%d°%d'%.2f\"%s".format(Locale.US, degrees, minutes, seconds, direction)
     }
 }

@@ -97,8 +97,8 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     .build()
                 val emailResp = okHttpClient.newCall(emailReq).execute()
                 val email = if (emailResp.isSuccessful) {
-                    JSONObject(emailResp.body!!.string()).optJSONObject("email")?.toString()
-                        ?: JSONObject(emailResp.body?.string() ?: "{}").optString("email")
+                    val body = emailResp.body?.string().orEmpty()
+                    JSONObject(body).optString("email").ifBlank { tokens.accountId }
                 } else null
 
                 preferencesDataStore.salvarDropbox(

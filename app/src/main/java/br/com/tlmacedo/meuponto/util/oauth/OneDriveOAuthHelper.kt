@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/oauth/OneDriveOAuthHelper.kt
 package br.com.tlmacedo.meuponto.util.oauth
 
+import android.net.Uri
 import br.com.tlmacedo.meuponto.BuildConfig
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
@@ -29,23 +30,24 @@ class OneDriveOAuthHelper @Inject constructor(private val okHttpClient: OkHttpCl
     }
 
     fun buildAuthUrl(codeChallenge: String, state: String): String {
-        val clientId = BuildConfig.ONEDRIVE_CLIENT_ID
-        val scopeEncoded = android.net.Uri.encode(SCOPES)
-        val redirectEncoded = android.net.Uri.encode(REDIRECT_URI)
-        return "$AUTH_BASE_URL" +
-            "?response_type=code" +
-            "&client_id=$clientId" +
-            "&redirect_uri=$redirectEncoded" +
-            "&scope=$scopeEncoded" +
-            "&code_challenge=$codeChallenge" +
-            "&code_challenge_method=S256" +
-            "&state=$state"
+        val clientId = requireClientId()
+        return Uri.parse(AUTH_BASE_URL).buildUpon()
+            .appendQueryParameter("response_type", "code")
+            .appendQueryParameter("client_id", clientId)
+            .appendQueryParameter("redirect_uri", REDIRECT_URI)
+            .appendQueryParameter("scope", SCOPES)
+            .appendQueryParameter("code_challenge", codeChallenge)
+            .appendQueryParameter("code_challenge_method", "S256")
+            .appendQueryParameter("state", state)
+            .build()
+            .toString()
     }
 
     fun exchangeCodeForToken(code: String, codeVerifier: String): OneDriveToken {
+        val clientId = requireClientId()
         val body = FormBody.Builder()
             .add("grant_type", "authorization_code")
-            .add("client_id", BuildConfig.ONEDRIVE_CLIENT_ID)
+            .add("client_id", clientId)
             .add("code", code)
             .add("redirect_uri", REDIRECT_URI)
             .add("code_verifier", codeVerifier)
@@ -54,7 +56,13 @@ class OneDriveOAuthHelper @Inject constructor(private val okHttpClient: OkHttpCl
 
         val request = Request.Builder().url(TOKEN_URL).post(body).build()
         val response = okHttpClient.newCall(request).execute()
-        val json = JSONObject(response.body!!.string())
+        val responseBody = response.body?.string().orEmpty()
+        if (!response.isSuccessful) {
+            throw IllegalStateException(
+                extractErrorMessage(responseBody, "OneDrive OAuth falhou: ${response.code}")
+            )
+        }
+        val json = JSONObject(responseBody)
 
         return OneDriveToken(
             accessToken = json.getString("access_token"),
@@ -64,21 +72,42 @@ class OneDriveOAuthHelper @Inject constructor(private val okHttpClient: OkHttpCl
     }
 
     fun refreshAccessToken(refreshToken: String): OneDriveToken {
+        val clientId = requireClientId()
         val body = FormBody.Builder()
             .add("grant_type", "refresh_token")
-            .add("client_id", BuildConfig.ONEDRIVE_CLIENT_ID)
+            .add("client_id", clientId)
             .add("refresh_token", refreshToken)
             .add("scope", SCOPES)
             .build()
 
         val request = Request.Builder().url(TOKEN_URL).post(body).build()
         val response = okHttpClient.newCall(request).execute()
-        val json = JSONObject(response.body!!.string())
+        val responseBody = response.body?.string().orEmpty()
+        if (!response.isSuccessful) {
+            throw IllegalStateException(
+                extractErrorMessage(responseBody, "OneDrive refresh falhou: ${response.code}")
+            )
+        }
+        val json = JSONObject(responseBody)
 
         return OneDriveToken(
             accessToken = json.getString("access_token"),
             refreshToken = json.optString("refresh_token").ifEmpty { refreshToken },
             expiresIn = json.optLong("expires_in", 3600)
         )
+    }
+
+    private fun requireClientId(): String =
+        BuildConfig.ONEDRIVE_CLIENT_ID.trim().takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("ONEDRIVE_CLIENT_ID não configurado em secrets.properties")
+
+    private fun extractErrorMessage(body: String, fallback: String): String {
+        if (body.isBlank()) return fallback
+        return runCatching {
+            val json = JSONObject(body)
+            json.optString("error_description")
+                .ifBlank { json.optString("error") }
+                .ifBlank { fallback }
+        }.getOrDefault(fallback)
     }
 }
