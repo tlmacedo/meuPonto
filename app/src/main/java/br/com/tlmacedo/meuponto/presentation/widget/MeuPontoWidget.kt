@@ -15,6 +15,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -539,27 +540,23 @@ private fun WidgetDayProgressBar(
     val filled = percent.coerceIn(0, 100)
     val metaAtingida = filled >= 100
     val fillColor = if (metaAtingida) palette.accentGreen else palette.accentPink
+    val totalWidth = LocalSize.current.width
+    val filledWidth = totalWidth * (filled / 100f)
 
     Column(modifier = GlanceModifier.fillMaxWidth()) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth().height(8.dp)
+        Box(
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .background(palette.surfaceAlt)
+                .cornerRadius(4.dp)
         ) {
             if (filled > 0) {
                 Box(
                     modifier = GlanceModifier
-                        .defaultWeight(filled.toFloat())
+                        .width(filledWidth)
                         .fillMaxHeight()
                         .background(fillColor)
-                        .cornerRadius(4.dp)
-                ) {}
-            }
-            if (filled < 100) {
-                if (filled > 0) Spacer(modifier = GlanceModifier.width(3.dp))
-                Box(
-                    modifier = GlanceModifier
-                        .defaultWeight((100 - filled).toFloat())
-                        .fillMaxHeight()
-                        .background(palette.surfaceAlt)
                         .cornerRadius(4.dp)
                 ) {}
             }
