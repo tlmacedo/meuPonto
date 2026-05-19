@@ -100,6 +100,7 @@ import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
+import br.com.tlmacedo.meuponto.presentation.components.AnexoAusenciaModal
 import br.com.tlmacedo.meuponto.presentation.components.AusenciaBanner
 import br.com.tlmacedo.meuponto.presentation.components.CicloBanner
 import br.com.tlmacedo.meuponto.presentation.components.EdicaoModal
@@ -642,6 +643,17 @@ private fun HomeDialogs(
             fotoPath = modal.fotoPath,
             onDismiss = { onAction(HomeAction.FecharFotoModal) },
             onSalvarFoto = { id, path -> onAction(HomeAction.SalvarFotoModal(id, path)) })
+    }
+
+    uiState.ausenciaParaVisualizarAnexo?.let { ausencia ->
+        val path = uiState.ausenciaAnexoPathResolvido
+        if (!path.isNullOrBlank()) {
+            AnexoAusenciaModal(
+                ausencia = ausencia,
+                imagemPath = path,
+                onDismiss = { onAction(HomeAction.FecharVisualizacaoAnexoAusencia) }
+            )
+        }
     }
 
     uiState.registrarPontoModal?.let { modal ->

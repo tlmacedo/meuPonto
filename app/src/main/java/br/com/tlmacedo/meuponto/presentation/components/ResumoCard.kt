@@ -128,17 +128,18 @@ fun ResumoCard(
                     modifier = Modifier.weight(1f),
                     title = if (temAbono) "Total computado" else status.tituloTrabalhado,
                     value = status.valorTrabalhado ?: formatarMinutos(minutosComputados),
-                    subtitle = when {
-                        status.valorTrabalhado != null -> status.subtituloTrabalhado
-                        temAbono -> "${formatarMinutos(minutosTrabalhados)} + ${
-                            formatarMinutos(
-                                tempoAbonadoMinutos
-                            )
-                        } abono"
-
-                        jornadaMinutos > 0 -> "${(progressoTrabalhado * 100f).roundToInt()}% da meta"
-                        else -> status.subtituloTrabalhado
-                    },
+                    subtitle = "",
+//                    when {
+//                        status.valorTrabalhado != null -> status.subtituloTrabalhado
+//                        temAbono -> "${formatarMinutos(minutosTrabalhados)} + ${
+//                            formatarMinutos(
+//                                tempoAbonadoMinutos
+//                            )
+//                        } abono"
+//
+//                        jornadaMinutos > 0 -> "${(progressoTrabalhado * 100f).roundToInt()}% da meta"
+//                        else -> status.subtituloTrabalhado
+//                    },
                     icon = status.iconeTrabalhado,
                     color = status.corTrabalhado
                 )
@@ -147,11 +148,12 @@ fun ResumoCard(
                     modifier = Modifier.weight(1f),
                     title = "Saldo do dia",
                     value = formatarSaldo(saldoDiaMinutos),
-                    subtitle = when {
-                        saldoDiaMinutos > 0 -> "Positivo"
-                        saldoDiaMinutos < 0 -> "Negativo"
-                        else -> "Neutro"
-                    },
+                    subtitle = "",
+//                        when {
+//                        saldoDiaMinutos > 0 -> "Positivo"
+//                        saldoDiaMinutos < 0 -> "Negativo"
+//                        else -> "Neutro"
+//                    },
                     icon = when {
                         saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
                         saldoDiaMinutos < 0 -> Icons.Default.TrendingDown
@@ -168,7 +170,7 @@ fun ResumoCard(
                     modifier = Modifier.weight(1f),
                     title = "Banco de horas",
                     value = formatarSaldo(bancoTotalMinutos),
-                    subtitle = "Acumulado",
+                    subtitle = "", // "Acumulado",
                     icon = Icons.Default.AccountBalance,
                     color = when {
                         bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple

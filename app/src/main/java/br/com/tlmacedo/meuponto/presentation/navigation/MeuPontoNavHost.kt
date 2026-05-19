@@ -104,6 +104,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToBackup = {
                 navController.navigate(MeuPontoDestinations.BACKUP)
             },
+            onNavigateToEditorImagemAusencia = { ausenciaId ->
+                navController.navigate(MeuPontoDestinations.editarAusencia(ausenciaId))
+            },
             onBack = if (navController.previousBackStackEntry != null) {
                 { navController.popBackStack() }
             } else null

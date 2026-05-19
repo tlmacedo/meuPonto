@@ -1,9 +1,12 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/ausencias/form/AusenciaFormViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.AtualizarAusenciaUseCase
@@ -13,6 +16,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.ResultadoCriarAu
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiEvent
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,7 +48,8 @@ class AusenciaFormViewModel @Inject constructor(
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val calcularMetadataFeriasUseCase: CalcularMetadataFeriasUseCase,
     private val photoCaptureManager: br.com.tlmacedo.meuponto.util.foto.PhotoCaptureManager,
-    val verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase
+    val verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase,
+    private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase
 ) : ViewModel() {
 
     private val ausenciaId: Long = savedStateHandle.get<Long>("ausenciaId") ?: 0L
@@ -554,6 +559,7 @@ class AusenciaFormViewModel @Inject constructor(
 
             when (resultado) {
                 is ResultadoCriarAusencia.Sucesso -> {
+                    processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
                     _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência salva com sucesso"))
                     _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
                 }
@@ -563,6 +569,7 @@ class AusenciaFormViewModel @Inject constructor(
                 }
 
                 is ResultadoAtualizarAusencia.Sucesso -> {
+                    processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
                     _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência atualizada"))
                     _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
                 }
@@ -572,5 +579,19 @@ class AusenciaFormViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private suspend fun processarImagemSeNecessario(ausencia: Ausencia, imagemUri: String?) {
+        if (imagemUri.isNullOrBlank()) return
+        if (!imagemUri.startsWith("content://") && !imagemUri.startsWith("file://") && !imagemUri.startsWith(
+                "/"
+            )
+        ) return
+        val relativePath = salvarImagemAusenciaUseCase(Uri.parse(imagemUri), ausencia) ?: return
+        ausenciaRepository.atualizarImagemUri(
+            ausenciaId = ausencia.id,
+            imagemUri = relativePath,
+            fotoOrigem = FotoOrigem.GALERIA
+        )
     }
 }
