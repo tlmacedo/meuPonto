@@ -99,6 +99,8 @@ class HomeViewModelTest {
     private val validarIntegridadeDiaUseCase = mockk<ValidarIntegridadeDiaUseCase>(relaxed = true)
     private val resolverFotoPontoUseCase = mockk<ResolverFotoPontoUseCase>(relaxed = true)
     private val deveExibirAvaliacaoUseCase = mockk<DeveExibirAvaliacaoUseCase>(relaxed = true)
+    private val cloudImageSyncScheduler =
+        mockk<br.com.tlmacedo.meuponto.worker.CloudImageSyncScheduler>(relaxed = true)
 
     private lateinit var viewModel: HomeViewModel
 
@@ -147,7 +149,8 @@ class HomeViewModelTest {
             cloudSyncQueueDao = cloudSyncQueueDao,
             validarIntegridadeDiaUseCase = validarIntegridadeDiaUseCase,
             resolverFotoPontoUseCase = resolverFotoPontoUseCase,
-            deveExibirAvaliacaoUseCase = deveExibirAvaliacaoUseCase
+            deveExibirAvaliacaoUseCase = deveExibirAvaliacaoUseCase,
+            cloudImageSyncScheduler = cloudImageSyncScheduler
         )
     }
 

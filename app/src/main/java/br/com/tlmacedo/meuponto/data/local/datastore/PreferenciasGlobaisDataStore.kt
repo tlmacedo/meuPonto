@@ -56,6 +56,7 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         val RAIO_GEOFENCING = intPreferencesKey("raio_geofencing")
         val REGISTRO_AUTOMATICO_GEOFENCING = booleanPreferencesKey("registro_automatico_geofencing")
         val BACKUP_AUTOMATICO = booleanPreferencesKey("backup_automatico")
+        val BACKUP_APENAS_WIFI = booleanPreferencesKey("backup_apenas_wifi")
         val BACKUP_NUVEM_ATIVO = booleanPreferencesKey("backup_nuvem_ativo")
         val ULTIMO_BACKUP_LOCAL = longPreferencesKey("ultimo_backup_local")
         val ULTIMO_BACKUP_NUVEM = longPreferencesKey("ultimo_backup_nuvem")
@@ -107,6 +108,7 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             raioGeofencingMetros = prefs[Keys.RAIO_GEOFENCING] ?: 100,
             registroAutomaticoGeofencing = prefs[Keys.REGISTRO_AUTOMATICO_GEOFENCING] ?: false,
             backupAutomaticoAtivo = prefs[Keys.BACKUP_AUTOMATICO] ?: false,
+            backupApenasWifi = prefs[Keys.BACKUP_APENAS_WIFI] ?: true,
             backupNuvemAtivo = prefs[Keys.BACKUP_NUVEM_ATIVO] ?: false,
             ultimoBackupLocal = prefs[Keys.ULTIMO_BACKUP_LOCAL] ?: 0L,
             ultimoBackupNuvem = prefs[Keys.ULTIMO_BACKUP_NUVEM] ?: 0L,
@@ -203,6 +205,7 @@ class PreferenciasGlobaisDataStore @Inject constructor(
 
     suspend fun salvarBackup(
         backupAutomaticoAtivo: Boolean,
+        backupApenasWifi: Boolean? = null,
         backupNuvemAtivo: Boolean? = null,
         ultimoBackup: Long? = null,
         ultimoBackupNuvem: Long? = null,
@@ -211,6 +214,7 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         Timber.d("Salvando backup: automatico=$backupAutomaticoAtivo")
         context.prefsGlobaisDataStore.edit { prefs ->
             prefs[Keys.BACKUP_AUTOMATICO] = backupAutomaticoAtivo
+            backupApenasWifi?.let { prefs[Keys.BACKUP_APENAS_WIFI] = it }
             backupNuvemAtivo?.let { prefs[Keys.BACKUP_NUVEM_ATIVO] = it }
             ultimoBackup?.let { prefs[Keys.ULTIMO_BACKUP_LOCAL] = it }
             ultimoBackupNuvem?.let { prefs[Keys.ULTIMO_BACKUP_NUVEM] = it }

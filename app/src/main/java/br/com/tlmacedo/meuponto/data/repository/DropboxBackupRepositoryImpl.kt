@@ -253,6 +253,44 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun uploadImagem(relativePath: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            try {
+                refreshTokenSeNecessario()
+                val token = getAccessToken()
+                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                val localFile = File(context.filesDir, "comprovantes/$relativePath")
+                if (!localFile.exists()) {
+                    return@withContext Result.failure(Exception("Imagem não encontrada: $relativePath"))
+                }
+
+                val dropboxPath = "$ROOT_FOLDER/imagens/$relativePath"
+                val arg = JSONObject()
+                    .put("path", dropboxPath)
+                    .put("mode", "overwrite")
+                    .put("autorename", false)
+                    .toString()
+                val body = localFile.readBytes().toRequestBody("image/jpeg".toMediaType())
+                val req = Request.Builder()
+                    .url("$CONTENT_URL/files/upload")
+                    .post(body)
+                    .header("Authorization", "Bearer $token")
+                    .header("Dropbox-API-Arg", arg)
+                    .header("Content-Type", "application/octet-stream")
+                    .build()
+
+                val resp = okHttpClient.newCall(req).execute()
+                val responseBody = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(Exception("Upload imagem Dropbox falhou: ${resp.code}"))
+                }
+                Result.success(JSONObject(responseBody).optString("id", dropboxPath))
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao enviar imagem Dropbox: $relativePath")
+                Result.failure(e)
+            }
+        }
+
     override suspend fun listarBackupsNuvem(): Result<List<CloudFile>> = withContext(Dispatchers.IO) {
         try {
             refreshTokenSeNecessario()

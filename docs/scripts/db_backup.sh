@@ -23,6 +23,7 @@
 PACKAGE_BASE="br.com.tlmacedo.meuponto"
 DB_NAME="meuponto.db"
 IMAGES_PATH="files/comprovantes"
+LOGOS_PATH="files/logos"
 BACKUP_DIR="./docs/export_meu_ponto"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 
@@ -237,24 +238,20 @@ case "$1" in
             rm -f "$WAL_FILE" "$SHM_FILE"
         fi
 
-        # 6. Backup das imagens
-        echo "📸 [6/7] Realizando backup das imagens..."
+        # 6. Backup das imagens e logos
+        echo "📸 [6/7] Realizando backup das imagens e logos..."
         IMAGES_BACKUP="${BACKUP_FILE%.db}_images.tar.gz"
 
-        # Verificar se o diretório de imagens existe no dispositivo
-        if adb shell "run-as $PACKAGE [ -d $IMAGES_PATH ]" 2>/dev/null; then
-            # tar -c: create, -z: gzip, -C .: root da app, IMAGES_PATH: subfolder
-            adb shell "run-as $PACKAGE tar -cz -C . $IMAGES_PATH 2>/dev/null" > "$IMAGES_BACKUP"
+        # Tentar criar backup de comprovantes e logos
+        # -C . (app root) e pegamos as duas pastas se existirem
+        adb shell "run-as $PACKAGE tar -cz -C . $IMAGES_PATH $LOGOS_PATH 2>/dev/null" > "$IMAGES_BACKUP"
 
-            IMG_SIZE=$(stat -f%z "$IMAGES_BACKUP" 2>/dev/null || stat -c%s "$IMAGES_BACKUP" 2>/dev/null || echo "0")
-            if [ "$IMG_SIZE" -le 64 ]; then
-                rm -f "$IMAGES_BACKUP"
-                echo "   ℹ️ Nenhuma imagem encontrada para backup"
-            else
-                echo "   ✓ Backup de imagens concluído ($(format_size $IMG_SIZE))"
-            fi
+        IMG_SIZE=$(stat -f%z "$IMAGES_BACKUP" 2>/dev/null || stat -c%s "$IMAGES_BACKUP" 2>/dev/null || echo "0")
+        if [ "$IMG_SIZE" -le 64 ]; then
+            rm -f "$IMAGES_BACKUP"
+            echo "   ℹ️ Nenhuma imagem ou logo encontrada para backup"
         else
-            echo "   ℹ️ Diretório de imagens não encontrado no dispositivo"
+            echo "   ✓ Backup de imagens e logos concluído ($(format_size $IMG_SIZE))"
         fi
 
         # 7. Verificar resultado
@@ -440,19 +437,19 @@ case "$1" in
         echo "🧹 [7/8] Limpando temporários..."
         adb shell rm /data/local/tmp/restore.db
 
-        # 8. Restaurar imagens
+        # 8. Restaurar imagens e logos
         if [ -f "$IMAGES_BACKUP" ]; then
-            echo "📥 [8/8] Restaurando imagens..."
-            # Limpar imagens atuais para garantir restore limpo
-            adb shell "run-as $PACKAGE rm -rf $IMAGES_PATH/*" 2>/dev/null
-            # Criar diretório se não existir
-            adb shell "run-as $PACKAGE mkdir -p $IMAGES_PATH" 2>/dev/null
+            echo "📥 [8/8] Restaurando imagens e logos..."
+            # Limpar pastas atuais para garantir restore limpo
+            adb shell "run-as $PACKAGE rm -rf $IMAGES_PATH/* $LOGOS_PATH/*" 2>/dev/null
+            # Criar diretórios se não existirem
+            adb shell "run-as $PACKAGE mkdir -p $IMAGES_PATH $LOGOS_PATH" 2>/dev/null
 
             # Restaurar via pipe para adb shell
             cat "$IMAGES_BACKUP" | adb shell "run-as $PACKAGE tar -xz -C ."
-            echo "   ✓ Imagens restauradas"
+            echo "   ✓ Imagens e logos restaurados"
         else
-            echo "ℹ️  [8/8] Nenhuma imagem para restaurar."
+            echo "ℹ️  [8/8] Nenhuma imagem ou logo para restaurar."
         fi
 
         # Verificar restauração

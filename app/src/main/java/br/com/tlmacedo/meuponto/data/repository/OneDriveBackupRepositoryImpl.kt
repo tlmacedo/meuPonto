@@ -267,6 +267,42 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun uploadImagem(relativePath: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            try {
+                refreshTokenSeNecessario()
+                val token = getAccessToken()
+                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                val localFile = File(context.filesDir, "comprovantes/$relativePath")
+                if (!localFile.exists()) {
+                    return@withContext Result.failure(Exception("Imagem não encontrada: $relativePath"))
+                }
+
+                val oneDrivePath = "$ROOT_FOLDER/imagens/$relativePath"
+                val uploadUrl = "$GRAPH_URL/me/drive/root:/$oneDrivePath:/content"
+                val bytes = localFile.readBytes()
+                if (localFile.length() > UPLOAD_SESSION_THRESHOLD) {
+                    uploadComSessao(token, oneDrivePath, bytes)
+                    Result.success(oneDrivePath)
+                } else {
+                    val req = Request.Builder()
+                        .url(uploadUrl)
+                        .put(bytes.toRequestBody("image/jpeg".toMediaType()))
+                        .header("Authorization", "Bearer $token")
+                        .build()
+                    val resp = okHttpClient.newCall(req).execute()
+                    val responseBody = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) {
+                        return@withContext Result.failure(Exception("Upload imagem OneDrive falhou: ${resp.code}"))
+                    }
+                    Result.success(JSONObject(responseBody).optString("id", oneDrivePath))
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao enviar imagem OneDrive: $relativePath")
+                Result.failure(e)
+            }
+        }
+
     override suspend fun listarBackupsNuvem(): Result<List<CloudFile>> = withContext(Dispatchers.IO) {
         try {
             refreshTokenSeNecessario()

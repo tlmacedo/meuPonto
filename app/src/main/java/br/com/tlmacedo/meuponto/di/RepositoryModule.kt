@@ -6,16 +6,17 @@ import br.com.tlmacedo.meuponto.data.repository.AuditLogRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.AusenciaRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.AuthRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.BackupRepositoryImpl
-import br.com.tlmacedo.meuponto.data.repository.CloudBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoEmpregoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.DropboxBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.EmpregoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.FechamentoPeriodoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.FotoComprovanteRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.GoogleDriveBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.HistoricoCargoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.HorarioDiaSemanaRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.HorarioPadraoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.LixeiraRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.LogImportacaoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.MarcadorRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.OneDriveBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.PontoRepositoryImpl
@@ -35,10 +36,9 @@ import br.com.tlmacedo.meuponto.domain.repository.HistoricoCargoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioPadraoRepository
 import br.com.tlmacedo.meuponto.domain.repository.LixeiraRepository
+import br.com.tlmacedo.meuponto.domain.repository.LogImportacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.MarcadorRepository
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
-import br.com.tlmacedo.meuponto.data.repository.LogImportacaoRepositoryImpl
-import br.com.tlmacedo.meuponto.domain.repository.LogImportacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import dagger.Binds
@@ -112,7 +112,7 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindCloudBackupRepository(impl: CloudBackupRepositoryImpl): CloudBackupRepository
+    abstract fun bindCloudBackupRepository(impl: GoogleDriveBackupRepositoryImpl): CloudBackupRepository
 
     @Binds
     @Singleton

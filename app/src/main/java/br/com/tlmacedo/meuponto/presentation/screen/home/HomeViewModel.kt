@@ -4,8 +4,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.FileProvider
-import br.com.tlmacedo.meuponto.worker.CloudSyncQueueWorker
-import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
@@ -21,6 +19,7 @@ import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
@@ -30,6 +29,7 @@ import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.consulta.BuscarAusenciaPorDataUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.FecharCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.InicializarCiclosRetroativosUseCase
@@ -49,12 +49,14 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.DeterminarProximoTipoPontoU
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterPontosDoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
-import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
+import br.com.tlmacedo.meuponto.worker.CloudImageSyncScheduler
+import br.com.tlmacedo.meuponto.worker.CloudSyncQueueWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -64,8 +66,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
@@ -74,7 +76,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlin.math.abs
@@ -127,7 +128,8 @@ class HomeViewModel @Inject constructor(
     private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
     private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase,
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
-    private val deveExibirAvaliacaoUseCase: DeveExibirAvaliacaoUseCase
+    private val deveExibirAvaliacaoUseCase: DeveExibirAvaliacaoUseCase,
+    private val cloudImageSyncScheduler: CloudImageSyncScheduler
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -2078,7 +2080,12 @@ class HomeViewModel @Inject constructor(
                 atualizadoEm = Instant.now()
             )
 
-            fotoComprovanteDao.inserir(entity)
+            val fotoId = fotoComprovanteDao.inserir(entity)
+            enfileirarUploadImagem(
+                entityType = CloudSyncQueueWorker.ENTITY_FOTO_COMPROVANTE,
+                entityId = fotoId,
+                relativePath = relativePath
+            )
         } catch (e: Exception) {
             Timber.e(e, "Erro ao registrar snapshot")
         }
@@ -2257,12 +2264,33 @@ class HomeViewModel @Inject constructor(
                     imagemUri = relativePath,
                     fotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.CAMERA
                 )
+                enfileirarUploadImagem(
+                    entityType = CloudSyncQueueWorker.ENTITY_AUSENCIA_IMAGEM,
+                    entityId = ausencia.id,
+                    relativePath = relativePath
+                )
                 carregarPontosDoDia()
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Comprovante salvo com sucesso."))
             } else {
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao salvar comprovante."))
             }
         }
+    }
+
+    private suspend fun enfileirarUploadImagem(
+        entityType: String,
+        entityId: Long,
+        relativePath: String
+    ) {
+        cloudSyncQueueDao.inserir(
+            br.com.tlmacedo.meuponto.data.local.database.entity.CloudSyncQueueEntity(
+                entityType = entityType,
+                entityId = entityId,
+                operation = CloudSyncQueueWorker.OP_UPLOAD_IMAGEM,
+                payload = relativePath
+            )
+        )
+        cloudImageSyncScheduler.enqueueIfAutomaticBackupEnabled()
     }
 
     private fun verAnexoAusencia(ausencia: Ausencia) {

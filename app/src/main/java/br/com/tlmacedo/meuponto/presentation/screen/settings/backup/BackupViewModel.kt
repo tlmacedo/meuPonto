@@ -22,6 +22,7 @@ import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.backup.BackupNuvemCoordinator
 import br.com.tlmacedo.meuponto.domain.usecase.backup.RestaurarBackupComIntegridadeUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.backup.SincronizarBackupNuvemUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.backup.TestarIntegridadeBackupUseCase
@@ -71,6 +72,7 @@ data class BackupUiState(
     val tamanhoImagens: String = "0B",
     // Google Drive
     val backupNuvemAtivo: Boolean = false,
+    val backupApenasWifi: Boolean = true,
     val ultimoBackupLocal: Long? = null,
     val ultimoBackupNuvem: Long? = null,
     val contaGoogle: String? = null,
@@ -107,6 +109,7 @@ sealed interface BackupAction {
     data object Recarregar : BackupAction
     // Google Drive
     data object BackupNuvemAgora : BackupAction
+    data class ToggleBackupApenasWifi(val apenasWifi: Boolean) : BackupAction
     data class ToggleBackupNuvem(val ativo: Boolean) : BackupAction
     data object AutenticarGoogle : BackupAction
     data object DeslogarGoogle : BackupAction
@@ -173,7 +176,8 @@ class BackupViewModel @Inject constructor(
     private val restaurarBackupComIntegridadeUseCase: RestaurarBackupComIntegridadeUseCase,
     private val testarIntegridadeBackupUseCase: TestarIntegridadeBackupUseCase,
     private val dropboxOAuthHelper: DropboxOAuthHelper,
-    private val oneDriveOAuthHelper: OneDriveOAuthHelper
+    private val oneDriveOAuthHelper: OneDriveOAuthHelper,
+    private val backupNuvemCoordinator: BackupNuvemCoordinator
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BackupUiState())
@@ -210,6 +214,7 @@ class BackupViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         backupNuvemAtivo = prefs.backupNuvemAtivo,
+                        backupApenasWifi = prefs.backupApenasWifi,
                         contaGoogle = prefs.contaGoogleConectada,
                         isGoogleAutenticado = prefs.contaGoogleConectada != null,
                         ultimoBackupLocal = if (prefs.ultimoBackupLocal > 0) prefs.ultimoBackupLocal else null,
@@ -343,6 +348,7 @@ class BackupViewModel @Inject constructor(
             BackupAction.Recarregar -> carregarEstatisticas()
             // Google Drive
             BackupAction.BackupNuvemAgora -> backupNuvemAgora()
+            is BackupAction.ToggleBackupApenasWifi -> toggleBackupApenasWifi(action.apenasWifi)
             is BackupAction.ToggleBackupNuvem -> toggleBackupNuvem(action.ativo)
             BackupAction.AutenticarGoogle -> {
                 _uiState.update { it.copy(isProcessando = true, operacaoAtual = "autenticar_google") }
@@ -549,12 +555,19 @@ class BackupViewModel @Inject constructor(
                 if (shmFile.exists()) tamanhoBancoBytes += shmFile.length()
 
                 val baseDirImagens = java.io.File(context.filesDir, "comprovantes")
+                val baseDirLogos = java.io.File(context.filesDir, "logos")
                 var totalImagens = 0
-                val tamanhoFotosBytes = if (baseDirImagens.exists()) {
+                var tamanhoFotosBytes = 0L
+                if (baseDirImagens.exists()) {
                     val arquivos = baseDirImagens.walkTopDown().filter { it.isFile }.toList()
-                    totalImagens = arquivos.size
-                    arquivos.sumOf { it.length() }
-                } else 0L
+                    totalImagens += arquivos.size
+                    tamanhoFotosBytes += arquivos.sumOf { it.length() }
+                }
+                if (baseDirLogos.exists()) {
+                    val logos = baseDirLogos.walkTopDown().filter { it.isFile }.toList()
+                    totalImagens += logos.size
+                    tamanhoFotosBytes += logos.sumOf { it.length() }
+                }
 
                 val tamanhoTotalBytes = tamanhoBancoBytes + tamanhoFotosBytes
 
@@ -662,6 +675,17 @@ class BackupViewModel @Inject constructor(
             preferencesDataStore.salvarBackup(backupAutomaticoAtivo = currentPrefs.backupAutomaticoAtivo, backupNuvemAtivo = ativo)
         }
         if (ativo) { agendarBackupNuvem(); agendarBackupLocal() } else { cancelarBackupNuvem(); cancelarBackupLocal() }
+    }
+
+    private fun toggleBackupApenasWifi(apenasWifi: Boolean) {
+        viewModelScope.launch {
+            val prefs = preferencesDataStore.preferenciasGlobais.first()
+            preferencesDataStore.salvarBackup(
+                backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
+                backupApenasWifi = apenasWifi
+            )
+            reagendarBackupsNuvemAtivos()
+        }
     }
 
     private fun deslogarGoogle() {
@@ -909,7 +933,8 @@ class BackupViewModel @Inject constructor(
     }
 
     private fun agendarBackupNuvem() {
-        val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build()
+        val constraints = Constraints.Builder().setRequiredNetworkType(networkTypeBackup())
+            .setRequiresBatteryNotLow(true).build()
         val request = PeriodicWorkRequestBuilder<CloudBackupWorker>(24, TimeUnit.HOURS)
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
@@ -922,7 +947,8 @@ class BackupViewModel @Inject constructor(
     }
 
     private fun agendarBackupDropbox() {
-        val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build()
+        val constraints = Constraints.Builder().setRequiredNetworkType(networkTypeBackup())
+            .setRequiresBatteryNotLow(true).build()
         val request = PeriodicWorkRequestBuilder<DropboxBackupWorker>(24, TimeUnit.HOURS)
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
@@ -935,7 +961,8 @@ class BackupViewModel @Inject constructor(
     }
 
     private fun agendarBackupOneDrive() {
-        val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build()
+        val constraints = Constraints.Builder().setRequiredNetworkType(networkTypeBackup())
+            .setRequiresBatteryNotLow(true).build()
         val request = PeriodicWorkRequestBuilder<OneDriveBackupWorker>(24, TimeUnit.HOURS)
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
@@ -945,5 +972,15 @@ class BackupViewModel @Inject constructor(
 
     private fun cancelarBackupOneDrive() {
         WorkManager.getInstance(context).cancelUniqueWork(OneDriveBackupWorker.WORK_NAME)
+    }
+
+    private fun networkTypeBackup(): NetworkType =
+        if (_uiState.value.backupApenasWifi) NetworkType.UNMETERED else NetworkType.CONNECTED
+
+    private fun reagendarBackupsNuvemAtivos() {
+        val state = _uiState.value
+        if (state.backupNuvemAtivo) agendarBackupNuvem()
+        if (state.backupDropboxAtivo) agendarBackupDropbox()
+        if (state.backupOneDriveAtivo) agendarBackupOneDrive()
     }
 }

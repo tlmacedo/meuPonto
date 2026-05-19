@@ -35,6 +35,7 @@ data class PreferenciasGlobais(
 
     // Backup — Google Drive
     val backupAutomaticoAtivo: Boolean = false,
+    val backupApenasWifi: Boolean = true,
     val backupNuvemAtivo: Boolean = false,
     val ultimoBackupLocal: Long = 0L,
     val ultimoBackupNuvem: Long = 0L,

@@ -106,19 +106,34 @@ class BackupRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             var count = 0
             try {
-                val sourceDir = File(context.filesDir, "comprovantes")
                 val zip = ZipOutputStream(outputStream.buffered())
-                if (sourceDir.exists()) {
-                    sourceDir.walkTopDown()
+
+                val comprovanteDir = File(context.filesDir, "comprovantes")
+                if (comprovanteDir.exists()) {
+                    comprovanteDir.walkTopDown()
                         .filter { it.isFile }
                         .forEach { file ->
-                            val entryName = file.relativeTo(sourceDir).path
+                            val entryName = "comprovantes/" + file.relativeTo(comprovanteDir).path
                             zip.putNextEntry(ZipEntry(entryName))
                             file.inputStream().use { it.copyTo(zip) }
                             zip.closeEntry()
                             count++
                         }
                 }
+
+                val logosDir = File(context.filesDir, "logos")
+                if (logosDir.exists()) {
+                    logosDir.walkTopDown()
+                        .filter { it.isFile }
+                        .forEach { file ->
+                            val entryName = "logos/" + file.relativeTo(logosDir).path
+                            zip.putNextEntry(ZipEntry(entryName))
+                            file.inputStream().use { it.copyTo(zip) }
+                            zip.closeEntry()
+                            count++
+                        }
+                }
+
                 zip.finish()
                 zip.close()
                 Result.success(count)
@@ -138,15 +153,35 @@ class BackupRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             var count = 0
             try {
-                val destDir = File(context.filesDir, "comprovantes")
-                destDir.mkdirs()
+                val comprovanteDir = File(context.filesDir, "comprovantes")
+                val logosDir = File(context.filesDir, "logos")
+                comprovanteDir.mkdirs()
+                logosDir.mkdirs()
+
                 val zip = ZipInputStream(inputStream.buffered())
                 var entry = zip.nextEntry
                 while (entry != null) {
                     if (!entry.isDirectory) {
-                        val destFile = File(destDir, entry.name).canonicalFile
-                        // Proteção contra zip path traversal
-                        if (destFile.canonicalPath.startsWith(destDir.canonicalPath)) {
+                        val destFile = when {
+                            entry.name.startsWith("comprovantes/") -> {
+                                val rel = entry.name.removePrefix("comprovantes/")
+                                File(comprovanteDir, rel).canonicalFile
+                                    .takeIf { it.canonicalPath.startsWith(comprovanteDir.canonicalPath) }
+                            }
+
+                            entry.name.startsWith("logos/") -> {
+                                val rel = entry.name.removePrefix("logos/")
+                                File(logosDir, rel).canonicalFile
+                                    .takeIf { it.canonicalPath.startsWith(logosDir.canonicalPath) }
+                            }
+
+                            else -> {
+                                // compatibilidade com ZIPs antigos sem prefixo → comprovantes
+                                File(comprovanteDir, entry.name).canonicalFile
+                                    .takeIf { it.canonicalPath.startsWith(comprovanteDir.canonicalPath) }
+                            }
+                        }
+                        if (destFile != null) {
                             destFile.parentFile?.mkdirs()
                             destFile.outputStream().use { out -> zip.copyTo(out) }
                             count++

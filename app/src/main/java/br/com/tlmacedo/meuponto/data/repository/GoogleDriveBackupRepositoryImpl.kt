@@ -41,7 +41,7 @@ import java.io.File as JavaFile
  */
 @Suppress("DEPRECATION")
 @Singleton
-class CloudBackupRepositoryImpl @Inject constructor(
+class GoogleDriveBackupRepositoryImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val database: MeuPontoDatabase,
     private val checkpointManager: DatabaseCheckpointManager,
@@ -328,6 +328,49 @@ class CloudBackupRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun uploadImagem(relativePath: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            try {
+                val service = driveService
+                    ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
+                val localFile = JavaFile(context.filesDir, "comprovantes/$relativePath")
+                if (!localFile.exists()) {
+                    return@withContext Result.failure(Exception("Imagem não encontrada: $relativePath"))
+                }
+
+                val folderImagensId = getOrCreateFolder(
+                    service,
+                    "imagens",
+                    getOrCreateFolder(service, "Meu Ponto", "root")
+                )
+                val parentId = getOrCreateFolderPath(
+                    service,
+                    relativePath.substringBeforeLast('/', ""),
+                    folderImagensId
+                )
+                val existingId = findFileId(service, localFile.name, parentId)
+                val mediaContent = FileContent("image/jpeg", localFile)
+
+                val uploaded = if (existingId != null) {
+                    service.files().update(existingId, null, mediaContent)
+                        .setFields("id")
+                        .execute()
+                } else {
+                    val fileMetadata = File().apply {
+                        name = localFile.name
+                        parents = listOf(parentId)
+                    }
+                    service.files().create(fileMetadata, mediaContent)
+                        .setFields("id")
+                        .execute()
+                }
+                Result.success(uploaded.id)
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao enviar imagem para Google Drive: $relativePath")
+                Result.failure(e)
+            }
+        }
+
     override suspend fun listarBackupsNuvem(): Result<List<CloudFile>> =
         withContext(Dispatchers.IO) {
             try {
@@ -475,6 +518,30 @@ class CloudBackupRepositoryImpl @Inject constructor(
                 }
                 service.files().create(fileMetadata).setFields("id").execute().id
             }
+    }
+
+    private fun getOrCreateFolderPath(
+        service: Drive,
+        relativeFolderPath: String,
+        rootParentId: String
+    ): String {
+        if (relativeFolderPath.isBlank()) return rootParentId
+        return relativeFolderPath.split('/')
+            .filter { it.isNotBlank() }
+            .fold(rootParentId) { parentId, folderName ->
+                getOrCreateFolder(service, folderName, parentId)
+            }
+    }
+
+    private fun findFileId(service: Drive, fileName: String, parentId: String): String? {
+        val query = "name = '$fileName' and '$parentId' in parents and trashed = false"
+        return service.files().list()
+            .setQ(query)
+            .setFields("files(id)")
+            .execute()
+            .files
+            ?.firstOrNull()
+            ?.id
     }
 
     private fun fileQueryExists(service: Drive, fileName: String, parentId: String): Boolean {
