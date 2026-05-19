@@ -80,7 +80,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import br.com.tlmacedo.meuponto.domain.model.Ponto
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
@@ -89,33 +88,16 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
-import java.time.format.DateTimeFormatter
 
-/**
- * Modal para visualização da foto de comprovante de um registro de ponto.
- *
- * Permite zoom e pan na imagem.
- *
- * @param ponto Ponto com foto a ser exibida
- * @param tipoDescricao Descrição do tipo (Entrada/Saída) - calculada dinamicamente pelo índice
- * @param fotoPath Caminho do arquivo da foto
- * @param onDismiss Callback ao fechar o modal
- * @param onSalvarFoto Callback para salvar a foto editada (opcional)
- *
- * @author Thiago
- * @since 7.2.0
- */
 @Composable
 fun FotoPontoModal(
-    ponto: Ponto,
     tipoDescricao: String,
+    subtitulo: String? = null,
     fotoPath: String?,
     onDismiss: () -> Unit,
-    onSalvarFoto: (Long, String) -> Unit = { _, _ -> }
+    onSalvarFoto: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
-    val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
 
     val temFoto = !fotoPath.isNullOrBlank() && File(fotoPath).exists()
 
@@ -213,20 +195,18 @@ fun FotoPontoModal(
 
                         Column {
                             Text(
-                                text = "Comprovante - $tipoDescricao",
+                                text = tipoDescricao,
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Text(
-                                text = "${ponto.hora.format(timeFormatter)} • ${
-                                    ponto.dataHora.format(
-                                        dateFormatter
-                                    )
-                                }",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            if (subtitulo != null) {
+                                Text(
+                                    text = subtitulo,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
 
@@ -622,7 +602,7 @@ fun FotoPontoModal(
                     Button(
                         onClick = {
                             val currentBmp = bitmapEditado
-                            if (currentBmp != null && (rotationVisual != 0f || isImproved || currentBmp != bitmapOriginal || drawPaths.isNotEmpty())) {
+                            if (currentBmp != null && onSalvarFoto != null && (rotationVisual != 0f || isImproved || currentBmp != bitmapOriginal || drawPaths.isNotEmpty())) {
                                 isSaving = true
                                 scope.launch {
                                     try {
@@ -702,7 +682,7 @@ fun FotoPontoModal(
                                             workingBitmap.recycle()
                                             newFile.absolutePath
                                         }
-                                        onSalvarFoto(ponto.id, resultPath)
+                                        onSalvarFoto.invoke(resultPath)
                                         onDismiss()
                                     } catch (e: Exception) {
                                         Timber.e(
@@ -719,7 +699,7 @@ fun FotoPontoModal(
                         },
                         enabled = !isSaving && temFoto
                     ) {
-                        Text(if (rotationVisual != 0f || isImproved || bitmapEditado != bitmapOriginal) "Salvar" else "Fechar")
+                        Text(if (onSalvarFoto != null && (rotationVisual != 0f || isImproved || bitmapEditado != bitmapOriginal || drawPaths.isNotEmpty())) "Salvar" else "Fechar")
                     }
                 }
             }

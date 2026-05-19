@@ -6,8 +6,10 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -19,14 +21,16 @@ fun ComprovanteVisualizacaoScreen(
     onNavigateBack: () -> Unit
 ) {
     val ponto by viewModel.ponto.collectAsState()
+    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
 
     ponto?.let { p ->
         FotoPontoModal(
-            ponto = p,
             tipoDescricao = "Comprovante",
+            subtitulo = "${p.hora.format(timeFormatter)} • ${p.dataHora.format(dateFormatter)}",
             fotoPath = p.fotoComprovantePath,
             onDismiss = onNavigateBack,
-            onSalvarFoto = { id, path -> viewModel.salvarFoto(id, path) }
+            onSalvarFoto = { path -> viewModel.salvarFoto(p.id, path) }
         )
     }
 }

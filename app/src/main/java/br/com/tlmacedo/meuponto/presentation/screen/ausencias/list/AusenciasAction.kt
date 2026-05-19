@@ -30,6 +30,10 @@ sealed interface AusenciasAction {
     data object CancelarExclusao : AusenciasAction
     data class ToggleAtivo(val ausencia: Ausencia) : AusenciasAction
 
+    // Visualização de foto
+    data class VisualizarFoto(val ausencia: Ausencia) : AusenciasAction
+    data object FecharModalFoto : AusenciasAction
+
     // Geral
     data object LimparErro : AusenciasAction
     data object Voltar : AusenciasAction
