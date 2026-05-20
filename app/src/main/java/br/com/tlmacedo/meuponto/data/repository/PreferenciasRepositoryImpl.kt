@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -49,7 +50,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val BLOQUEIO_AUTOMATICO_HABILITADO = booleanPreferencesKey("bloqueio_automatico_habilitada")
         val OCULTAR_PREVIEW_HABILITADO = booleanPreferencesKey("ocultar_preview_habilitada")
 
-        // Notificações granulares
+        // Notificações granulares (legado — mantidos para compatibilidade)
         val LEMBRETE_ENTRADA = booleanPreferencesKey("notif_lembrete_entrada")
         val LEMBRETE_SAIDA = booleanPreferencesKey("notif_lembrete_saida")
         val LEMBRETE_INTERVALO = booleanPreferencesKey("notif_lembrete_intervalo")
@@ -57,6 +58,34 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val ALERTA_JORNADA_MAXIMA = booleanPreferencesKey("notif_alerta_jornada_maxima")
         val VIBRACAO_HABILITADA = booleanPreferencesKey("notif_vibracao")
         val SOM_HABILITADO = booleanPreferencesKey("notif_som")
+
+        // Configuração detalhada de notificações
+        val NOTIF_HORA_COMECA_ATIVO = booleanPreferencesKey("notif_hora_comeca_ativo")
+        val NOTIF_HORA_COMECA_ANTECEDENCIA = intPreferencesKey("notif_hora_comeca_antecedencia")
+        val NOTIF_HORA_INTERVALO_ATIVO = booleanPreferencesKey("notif_hora_intervalo_ativo")
+        val NOTIF_HORA_RETORNAR_ATIVO = booleanPreferencesKey("notif_hora_retornar_ativo")
+        val NOTIF_HORA_RETORNAR_ANTECEDENCIA = intPreferencesKey("notif_hora_retornar_antecedencia")
+        val NOTIF_HORA_IR_CASA_ATIVO = booleanPreferencesKey("notif_hora_ir_casa_ativo")
+        val NOTIF_HORA_IR_CASA_ANTECEDENCIA = intPreferencesKey("notif_hora_ir_casa_antecedencia")
+        val NOTIF_HORA_IR_CASA_ATRASO = intPreferencesKey("notif_hora_ir_casa_atraso")
+        val NOTIF_SALDO_MENSAL_ATIVO = booleanPreferencesKey("notif_saldo_mensal_ativo")
+        val NOTIF_BANCO_HORAS_ATIVO = booleanPreferencesKey("notif_banco_horas_ativo")
+        val NOTIF_TURNO_MAXIMO_ATIVO = booleanPreferencesKey("notif_turno_maximo_ativo")
+        val NOTIF_TURNO_MAXIMO_ANTECEDENCIA = intPreferencesKey("notif_turno_maximo_antecedencia")
+        val NOTIF_JORNADA_MAXIMA_ATIVO = booleanPreferencesKey("notif_jornada_maxima_ativo")
+        val NOTIF_JORNADA_MAXIMA_ANTECEDENCIA = intPreferencesKey("notif_jornada_maxima_antecedencia")
+        val NOTIF_META_SEMANAL_ATIVO = booleanPreferencesKey("notif_meta_semanal_ativo")
+        val NOTIF_META_MENSAL_ATIVO = booleanPreferencesKey("notif_meta_mensal_ativo")
+        val NOTIF_TOCAR_INCESSANTEMENTE = booleanPreferencesKey("notif_tocar_incessantemente")
+        val NOTIF_PERMITIR_VER_AGENDADAS = booleanPreferencesKey("notif_permitir_ver_agendadas")
+
+        // Rastreamento de alertas (data do último disparo)
+        val DATA_ALERTA_TURNO_MAXIMO = stringPreferencesKey("data_alerta_turno_maximo")
+        val DATA_ALERTA_JORNADA_MAXIMA = stringPreferencesKey("data_alerta_jornada_maxima")
+        val DATA_ALERTA_SALDO_MENSAL = stringPreferencesKey("data_alerta_saldo_mensal")
+        val DATA_ALERTA_BANCO_HORAS = stringPreferencesKey("data_alerta_banco_horas")
+        val DATA_ALERTA_META_SEMANAL = stringPreferencesKey("data_alerta_meta_semanal")
+        val DATA_ALERTA_META_MENSAL = stringPreferencesKey("data_alerta_meta_mensal")
 
         // Jornada
         val CARGA_HORARIA_PADRAO = intPreferencesKey("carga_horaria_padrao")
@@ -88,6 +117,26 @@ class PreferenciasRepositoryImpl @Inject constructor(
         const val CARGA_HORARIA_PADRAO = 480 // 8 horas
         const val INTERVALO_MINIMO_PADRAO = 60 // 1 hora
         const val TOLERANCIA_GERAL_PADRAO = 10 // 10 minutos
+
+        // Configuração detalhada de notificações
+        const val NOTIF_HORA_COMECA_ATIVO = true
+        const val NOTIF_HORA_COMECA_ANTECEDENCIA = 0
+        const val NOTIF_HORA_INTERVALO_ATIVO = false
+        const val NOTIF_HORA_RETORNAR_ATIVO = true
+        const val NOTIF_HORA_RETORNAR_ANTECEDENCIA = 10
+        const val NOTIF_HORA_IR_CASA_ATIVO = true
+        const val NOTIF_HORA_IR_CASA_ANTECEDENCIA = 10
+        const val NOTIF_HORA_IR_CASA_ATRASO = -1
+        const val NOTIF_SALDO_MENSAL_ATIVO = false
+        const val NOTIF_BANCO_HORAS_ATIVO = false
+        const val NOTIF_TURNO_MAXIMO_ATIVO = true
+        const val NOTIF_TURNO_MAXIMO_ANTECEDENCIA = 20
+        const val NOTIF_JORNADA_MAXIMA_ATIVO = true
+        const val NOTIF_JORNADA_MAXIMA_ANTECEDENCIA = 20
+        const val NOTIF_META_SEMANAL_ATIVO = false
+        const val NOTIF_META_MENSAL_ATIVO = false
+        const val NOTIF_TOCAR_INCESSANTEMENTE = false
+        const val NOTIF_PERMITIR_VER_AGENDADAS = false
     }
 
     // ========================================================================
@@ -471,6 +520,102 @@ class PreferenciasRepositoryImpl @Inject constructor(
 
     override fun observarApelidoUsuario(): Flow<String?> =
         context.dataStore.data.map { it[PreferencesKeys.APELIDO_USUARIO] }
+
+    // ========================================================================
+    // Configuração detalhada de notificações
+    // ========================================================================
+
+    override fun observarConfiguracaoNotificacoes(): Flow<ConfiguracaoNotificacoes> =
+        context.dataStore.data.map { prefs ->
+            ConfiguracaoNotificacoes(
+                horaComecaAtivo = prefs[PreferencesKeys.NOTIF_HORA_COMECA_ATIVO] ?: Defaults.NOTIF_HORA_COMECA_ATIVO,
+                horaComecaAntecedenciaMinutos = prefs[PreferencesKeys.NOTIF_HORA_COMECA_ANTECEDENCIA] ?: Defaults.NOTIF_HORA_COMECA_ANTECEDENCIA,
+                horaIntervaloAtivo = prefs[PreferencesKeys.NOTIF_HORA_INTERVALO_ATIVO] ?: Defaults.NOTIF_HORA_INTERVALO_ATIVO,
+                horaRetornarAtivo = prefs[PreferencesKeys.NOTIF_HORA_RETORNAR_ATIVO] ?: Defaults.NOTIF_HORA_RETORNAR_ATIVO,
+                horaRetornarAntecedenciaMinutos = prefs[PreferencesKeys.NOTIF_HORA_RETORNAR_ANTECEDENCIA] ?: Defaults.NOTIF_HORA_RETORNAR_ANTECEDENCIA,
+                horaIrCasaAtivo = prefs[PreferencesKeys.NOTIF_HORA_IR_CASA_ATIVO] ?: Defaults.NOTIF_HORA_IR_CASA_ATIVO,
+                horaIrCasaAntecedenciaMinutos = prefs[PreferencesKeys.NOTIF_HORA_IR_CASA_ANTECEDENCIA] ?: Defaults.NOTIF_HORA_IR_CASA_ANTECEDENCIA,
+                horaIrCasaAtrasoMinutos = prefs[PreferencesKeys.NOTIF_HORA_IR_CASA_ATRASO] ?: Defaults.NOTIF_HORA_IR_CASA_ATRASO,
+                saldoMensalPositivoAtivo = prefs[PreferencesKeys.NOTIF_SALDO_MENSAL_ATIVO] ?: Defaults.NOTIF_SALDO_MENSAL_ATIVO,
+                bancoHorasPositivoAtivo = prefs[PreferencesKeys.NOTIF_BANCO_HORAS_ATIVO] ?: Defaults.NOTIF_BANCO_HORAS_ATIVO,
+                turnoMaximoExcedidoAtivo = prefs[PreferencesKeys.NOTIF_TURNO_MAXIMO_ATIVO] ?: Defaults.NOTIF_TURNO_MAXIMO_ATIVO,
+                turnoMaximoAntecedenciaMinutos = prefs[PreferencesKeys.NOTIF_TURNO_MAXIMO_ANTECEDENCIA] ?: Defaults.NOTIF_TURNO_MAXIMO_ANTECEDENCIA,
+                jornadaMaximaExcedidaAtivo = prefs[PreferencesKeys.NOTIF_JORNADA_MAXIMA_ATIVO] ?: Defaults.NOTIF_JORNADA_MAXIMA_ATIVO,
+                jornadaMaximaAntecedenciaMinutos = prefs[PreferencesKeys.NOTIF_JORNADA_MAXIMA_ANTECEDENCIA] ?: Defaults.NOTIF_JORNADA_MAXIMA_ANTECEDENCIA,
+                metaSemanalAtivo = prefs[PreferencesKeys.NOTIF_META_SEMANAL_ATIVO] ?: Defaults.NOTIF_META_SEMANAL_ATIVO,
+                metaMensalAtivo = prefs[PreferencesKeys.NOTIF_META_MENSAL_ATIVO] ?: Defaults.NOTIF_META_MENSAL_ATIVO,
+                tocarIncessantemente = prefs[PreferencesKeys.NOTIF_TOCAR_INCESSANTEMENTE] ?: Defaults.NOTIF_TOCAR_INCESSANTEMENTE,
+                permitirVerAgendadas = prefs[PreferencesKeys.NOTIF_PERMITIR_VER_AGENDADAS] ?: Defaults.NOTIF_PERMITIR_VER_AGENDADAS
+            )
+        }
+
+    override suspend fun obterConfiguracaoNotificacoes(): ConfiguracaoNotificacoes =
+        observarConfiguracaoNotificacoes().first()
+
+    override suspend fun salvarConfiguracaoNotificacoes(config: ConfiguracaoNotificacoes) {
+        context.dataStore.edit { prefs ->
+            prefs[PreferencesKeys.NOTIF_HORA_COMECA_ATIVO] = config.horaComecaAtivo
+            prefs[PreferencesKeys.NOTIF_HORA_COMECA_ANTECEDENCIA] = config.horaComecaAntecedenciaMinutos
+            prefs[PreferencesKeys.NOTIF_HORA_INTERVALO_ATIVO] = config.horaIntervaloAtivo
+            prefs[PreferencesKeys.NOTIF_HORA_RETORNAR_ATIVO] = config.horaRetornarAtivo
+            prefs[PreferencesKeys.NOTIF_HORA_RETORNAR_ANTECEDENCIA] = config.horaRetornarAntecedenciaMinutos
+            prefs[PreferencesKeys.NOTIF_HORA_IR_CASA_ATIVO] = config.horaIrCasaAtivo
+            prefs[PreferencesKeys.NOTIF_HORA_IR_CASA_ANTECEDENCIA] = config.horaIrCasaAntecedenciaMinutos
+            prefs[PreferencesKeys.NOTIF_HORA_IR_CASA_ATRASO] = config.horaIrCasaAtrasoMinutos
+            prefs[PreferencesKeys.NOTIF_SALDO_MENSAL_ATIVO] = config.saldoMensalPositivoAtivo
+            prefs[PreferencesKeys.NOTIF_BANCO_HORAS_ATIVO] = config.bancoHorasPositivoAtivo
+            prefs[PreferencesKeys.NOTIF_TURNO_MAXIMO_ATIVO] = config.turnoMaximoExcedidoAtivo
+            prefs[PreferencesKeys.NOTIF_TURNO_MAXIMO_ANTECEDENCIA] = config.turnoMaximoAntecedenciaMinutos
+            prefs[PreferencesKeys.NOTIF_JORNADA_MAXIMA_ATIVO] = config.jornadaMaximaExcedidaAtivo
+            prefs[PreferencesKeys.NOTIF_JORNADA_MAXIMA_ANTECEDENCIA] = config.jornadaMaximaAntecedenciaMinutos
+            prefs[PreferencesKeys.NOTIF_META_SEMANAL_ATIVO] = config.metaSemanalAtivo
+            prefs[PreferencesKeys.NOTIF_META_MENSAL_ATIVO] = config.metaMensalAtivo
+            prefs[PreferencesKeys.NOTIF_TOCAR_INCESSANTEMENTE] = config.tocarIncessantemente
+            prefs[PreferencesKeys.NOTIF_PERMITIR_VER_AGENDADAS] = config.permitirVerAgendadas
+        }
+    }
+
+    override suspend fun obterDataUltimoAlertaTurnoMaximo(): String? =
+        context.dataStore.data.first()[PreferencesKeys.DATA_ALERTA_TURNO_MAXIMO]
+
+    override suspend fun definirDataUltimoAlertaTurnoMaximo(data: String) {
+        context.dataStore.edit { it[PreferencesKeys.DATA_ALERTA_TURNO_MAXIMO] = data }
+    }
+
+    override suspend fun obterDataUltimoAlertaJornadaMaxima(): String? =
+        context.dataStore.data.first()[PreferencesKeys.DATA_ALERTA_JORNADA_MAXIMA]
+
+    override suspend fun definirDataUltimoAlertaJornadaMaxima(data: String) {
+        context.dataStore.edit { it[PreferencesKeys.DATA_ALERTA_JORNADA_MAXIMA] = data }
+    }
+
+    override suspend fun obterDataUltimoAlertaSaldoMensal(): String? =
+        context.dataStore.data.first()[PreferencesKeys.DATA_ALERTA_SALDO_MENSAL]
+
+    override suspend fun definirDataUltimoAlertaSaldoMensal(data: String) {
+        context.dataStore.edit { it[PreferencesKeys.DATA_ALERTA_SALDO_MENSAL] = data }
+    }
+
+    override suspend fun obterDataUltimoAlertaBancoHoras(): String? =
+        context.dataStore.data.first()[PreferencesKeys.DATA_ALERTA_BANCO_HORAS]
+
+    override suspend fun definirDataUltimoAlertaBancoHoras(data: String) {
+        context.dataStore.edit { it[PreferencesKeys.DATA_ALERTA_BANCO_HORAS] = data }
+    }
+
+    override suspend fun obterDataUltimoAlertaMetaSemanal(): String? =
+        context.dataStore.data.first()[PreferencesKeys.DATA_ALERTA_META_SEMANAL]
+
+    override suspend fun definirDataUltimoAlertaMetaSemanal(data: String) {
+        context.dataStore.edit { it[PreferencesKeys.DATA_ALERTA_META_SEMANAL] = data }
+    }
+
+    override suspend fun obterDataUltimoAlertaMetaMensal(): String? =
+        context.dataStore.data.first()[PreferencesKeys.DATA_ALERTA_META_MENSAL]
+
+    override suspend fun definirDataUltimoAlertaMetaMensal(data: String) {
+        context.dataStore.edit { it[PreferencesKeys.DATA_ALERTA_META_MENSAL] = data }
+    }
 
     override suspend fun limparTudo() {
         context.dataStore.edit { preferences ->

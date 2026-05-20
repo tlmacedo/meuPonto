@@ -11,8 +11,10 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
 import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
+import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesUseCase
 import br.com.tlmacedo.meuponto.presentation.widget.WidgetUpdateWorker
 import br.com.tlmacedo.meuponto.util.logging.CrashlyticsTree
+import br.com.tlmacedo.meuponto.worker.AlertaJornadaESaldoWorker
 import br.com.tlmacedo.meuponto.worker.TrashCleanupWorker
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -58,6 +60,9 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
 
     @Inject
     lateinit var assinaturaSyncManager: AssinaturaSyncManager
+
+    @Inject
+    lateinit var agendarLembretesUseCase: AgendarLembretesUseCase
 
     /**
      * Escopo de coroutine vinculado ao ciclo de vida da aplicação.
@@ -206,13 +211,18 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
     private fun agendarWorkers() {
         applicationScope.launch {
             TrashCleanupWorker.schedule(this@MeuPontoApplication)
+            agendarLembretesUseCase()
         }
-        val widgetRequest = PeriodicWorkRequestBuilder<WidgetUpdateWorker>(15, TimeUnit.MINUTES)
-            .build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+        val workManager = WorkManager.getInstance(this)
+        workManager.enqueueUniquePeriodicWork(
             "widget_update_periodic",
             ExistingPeriodicWorkPolicy.KEEP,
-            widgetRequest
+            PeriodicWorkRequestBuilder<WidgetUpdateWorker>(15, TimeUnit.MINUTES).build()
+        )
+        workManager.enqueueUniquePeriodicWork(
+            AlertaJornadaESaldoWorker.WORK_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<AlertaJornadaESaldoWorker>(15, TimeUnit.MINUTES).build()
         )
     }
 }
