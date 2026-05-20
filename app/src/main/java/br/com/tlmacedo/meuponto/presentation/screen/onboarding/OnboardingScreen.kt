@@ -86,7 +86,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -114,6 +113,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -132,6 +132,7 @@ import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
+import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
@@ -360,8 +361,7 @@ private fun OnboardingContent(
                     viewModel::onIntervaloMinimoAlmocoChange,
                     viewModel::onIntervaloMinimoDescansoChange,
                     viewModel::onIntervaloMinimoInterjornadaChange,
-                    viewModel::onToleranciaRetornoIntervaloChange,
-                    viewModel::onToleranciaIntervaloMaisChange
+                    viewModel::onToleranciaRetornoIntervaloChange
                 )
 
                 6 -> FechamentoBancoPage(
@@ -1012,7 +1012,10 @@ private fun UserProfilePage(
             placeholder = { Text("Ex: João Silva") },
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.Person, null) },
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Next
+            ),
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
@@ -1029,7 +1032,10 @@ private fun UserProfilePage(
                     "Aparece nas saudações e notificações. Pode ser seu primeiro nome ou como preferir ser chamado."
                 )
             },
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Next
+            ),
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
@@ -1045,7 +1051,10 @@ private fun UserProfilePage(
                     "Usado para identificar sua conta localmente. Não é compartilhado com terceiros."
                 )
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next
+            ),
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -1149,7 +1158,10 @@ private fun JobSetupPage(
             placeholder = { Text("Ex: Empresa ABC") },
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.Business, null) },
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Next
+            ),
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
@@ -1166,7 +1178,10 @@ private fun JobSetupPage(
                     "Um nome curto para identificar este emprego. Útil se você tiver mais de um emprego cadastrado no futuro."
                 )
             },
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Next
+            ),
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
@@ -1428,7 +1443,7 @@ private fun EditarHorarioDialog(
                         )
                         ValueChip(formatarMinutos(carga), MaterialTheme.colorScheme.primary)
                     }
-                    Slider(
+                    UnitStepperSlider(
                         value = carga.toFloat(),
                         onValueChange = { novoValor ->
                             carga = novoValor.toInt()
@@ -1685,8 +1700,7 @@ private fun IntervalosToleranciasPage(
     onIntervaloAlmocoChange: (Int) -> Unit,
     onIntervaloDescansoChange: (Int) -> Unit,
     onInterjornadaChange: (Int) -> Unit,
-    onToleranciaRetornoChange: (Int) -> Unit,
-    onToleranciaHoraExtraChange: (Int) -> Unit
+    onToleranciaRetornoChange: (Int) -> Unit
 ) {
     PageColumn {
         OnboardingHero(
@@ -1750,16 +1764,6 @@ private fun IntervalosToleranciasPage(
                 valor = uiState.toleranciaRetornoIntervaloMinutos,
                 range = 0f..40f,
                 onValorChange = { onToleranciaRetornoChange(it.toInt()) },
-                formatar = { formatarMinutos(it) }
-            )
-            SliderSpace()
-            SliderComInfo(
-                label = "Tolerância para hora extra",
-                infoTitle = "Tolerância para hora extra",
-                infoMessage = "Minutos acima da carga diária necessários para que o excedente seja contabilizado como hora extra. Ex: 10 min → até 10 min a mais não geram saldo.",
-                valor = uiState.toleranciaIntervaloMaisMinutos,
-                range = 0f..30f,
-                onValorChange = { onToleranciaHoraExtraChange(it.toInt()) },
                 formatar = { formatarMinutos(it) }
             )
         }
@@ -2367,7 +2371,7 @@ private fun SliderComInfo(
             }
             ValueChip(formatar(valor))
         }
-        Slider(
+        UnitStepperSlider(
             value = valor.toFloat(),
             onValueChange = onValorChange,
             valueRange = range,

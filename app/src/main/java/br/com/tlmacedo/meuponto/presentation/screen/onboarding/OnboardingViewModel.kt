@@ -110,7 +110,7 @@ data class OnboardingUiState(
     val jornadaMaximaDiariaMinutos: Int = 600,
     val intervaloMinimoAlmocoMinutos: Int = 60,
     val intervaloMinimoDescansoMinutos: Int = 15,
-    val toleranciaRetornoIntervaloMinutos: Int = 5,
+    val toleranciaRetornoIntervaloMinutos: Int = 20,
     val toleranciaIntervaloMaisMinutos: Int = 0,
     val intervaloMinimoInterjornadaMinutos: Int = 660,
     val turnoMaximoMinutos: Int = 360,

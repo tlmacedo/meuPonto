@@ -53,7 +53,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -82,6 +81,7 @@ import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.LocationPickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -529,7 +529,7 @@ internal fun EditarEmpregoContent(
                                     text = "Raio de Geofencing: ${uiState.raioGeofencing}m",
                                     style = MaterialTheme.typography.titleSmall
                                 )
-                                Slider(
+                                UnitStepperSlider(
                                     value = uiState.raioGeofencing.toFloat(),
                                     onValueChange = {
                                         onAction(
@@ -539,7 +539,8 @@ internal fun EditarEmpregoContent(
                                         )
                                     },
                                     valueRange = 50f..1000f,
-                                    steps = 19
+                                    steps = 18,
+                                    unitStep = 50f
                                 )
                                 Text(
                                     text = "Define a área de alcance para o registro automático ou lembretes.",

@@ -219,8 +219,8 @@ private fun GeralContent(prefs: Preferences, context: Context) {
         modifier = GlanceModifier
             .fillMaxSize()
             .background(palette.background)
-            .cornerRadius(28.dp)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .cornerRadius(24.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
             .clickable(actionStartActivityClass<MainActivity>())
     ) {
         Column(modifier = GlanceModifier.fillMaxSize()) {
@@ -231,12 +231,12 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                 context = context
             )
 
-            Spacer(modifier = GlanceModifier.height(8.dp))
+            Spacer(modifier = GlanceModifier.height(5.dp))
 
             Row(
                 modifier = GlanceModifier
                     .fillMaxWidth()
-                    .height(96.dp),
+                    .height(72.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 WidgetMetricCard(
@@ -283,7 +283,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                 )
             }
 
-            Spacer(modifier = GlanceModifier.height(6.dp))
+            Spacer(modifier = GlanceModifier.height(4.dp))
 
             WidgetDayProgressBar(
                 percent = progressoDia,
@@ -291,7 +291,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                 palette = palette
             )
 
-            Spacer(modifier = GlanceModifier.height(6.dp))
+            Spacer(modifier = GlanceModifier.height(4.dp))
 
             WidgetGeralFooter(
                 previsao = previsao,
@@ -316,28 +316,28 @@ private fun WidgetGeralHeader(
     ) {
         Box(
             modifier = GlanceModifier
-                .size(44.dp)
+                .size(34.dp)
                 .background(palette.primarySoft)
-                .cornerRadius(22.dp),
+                .cornerRadius(17.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "◔",
                 style = TextStyle(
-                    fontSize = 27.sp,
+                    fontSize = 21.sp,
                     fontWeight = FontWeight.Bold,
                     color = palette.primary
                 )
             )
         }
 
-        Spacer(modifier = GlanceModifier.width(12.dp))
+        Spacer(modifier = GlanceModifier.width(9.dp))
 
         Column(modifier = GlanceModifier.defaultWeight()) {
             Text(
                 text = apelido.uppercase(),
                 style = TextStyle(
-                    fontSize = 20.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = palette.textPrimary
                 ),
@@ -346,7 +346,7 @@ private fun WidgetGeralHeader(
             Text(
                 text = "Resumo do dia",
                 style = TextStyle(
-                    fontSize = 12.sp,
+                    fontSize = 10.sp,
                     color = palette.textSecondary
                 ),
                 maxLines = 1
@@ -355,7 +355,7 @@ private fun WidgetGeralHeader(
 
         Column(horizontalAlignment = Alignment.End) {
             RefreshButton(context = context, palette = palette)
-            Spacer(modifier = GlanceModifier.height(5.dp))
+            Spacer(modifier = GlanceModifier.height(2.dp))
             Text(
                 text = if (atualizadoAgora) "Atualizado agora" else "Toque para atualizar",
                 style = TextStyle(
@@ -377,30 +377,30 @@ private fun WidgetGeralFooter(
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(40.dp)
             .background(palette.surfaceAlt)
-            .cornerRadius(20.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .cornerRadius(16.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = GlanceModifier
-                .size(34.dp)
+                .size(26.dp)
                 .background(palette.primarySoft)
-                .cornerRadius(17.dp),
+                .cornerRadius(13.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "▦",
                 style = TextStyle(
-                    fontSize = 16.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = palette.primary
                 )
             )
         }
 
-        Spacer(modifier = GlanceModifier.width(10.dp))
+        Spacer(modifier = GlanceModifier.width(8.dp))
 
         Column(
             modifier = GlanceModifier.defaultWeight()
@@ -412,30 +412,28 @@ private fun WidgetGeralFooter(
                 Text(
                     text = "Previsão",
                     style = TextStyle(
-                        fontSize = 13.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = palette.textSecondary
                     )
                 )
 
-                Spacer(modifier = GlanceModifier.width(8.dp))
+                Spacer(modifier = GlanceModifier.width(6.dp))
 
                 Text(
                     text = "HOJE",
                     style = TextStyle(
-                        fontSize = 10.sp,
+                        fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
                         color = palette.primary
                     )
                 )
             }
 
-            Spacer(modifier = GlanceModifier.height(2.dp))
-
             Text(
                 text = previsao,
                 style = TextStyle(
-                    fontSize = 19.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = palette.textPrimary
                 )
@@ -470,7 +468,7 @@ private fun WidgetMetricCard(
         modifier = modifier
             .background(cardBg)
             .cornerRadius(18.dp)
-            .padding(horizontal = 9.dp, vertical = 8.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
@@ -478,27 +476,27 @@ private fun WidgetMetricCard(
         ) {
             Box(
                 modifier = GlanceModifier
-                    .size(30.dp)
+                    .size(23.dp)
                     .background(iconBg)
-                    .cornerRadius(15.dp),
+                    .cornerRadius(12.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = icon,
                     style = TextStyle(
-                        fontSize = 17.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = iconColor
                     )
                 )
             }
 
-            Spacer(modifier = GlanceModifier.width(6.dp))
+            Spacer(modifier = GlanceModifier.width(5.dp))
 
             Text(
                 text = titulo,
                 style = TextStyle(
-                    fontSize = 10.sp,
+                    fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
                     color = palette.textSecondary
                 )
@@ -512,7 +510,7 @@ private fun WidgetMetricCard(
             Text(
                 text = valor,
                 style = TextStyle(
-                    fontSize = 18.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = valueColor
                 )
@@ -522,7 +520,7 @@ private fun WidgetMetricCard(
         Text(
             text = sub,
             style = TextStyle(
-                fontSize = 10.sp,
+                fontSize = 8.sp,
                 fontWeight = FontWeight.Medium,
                 color = valueColor
             )

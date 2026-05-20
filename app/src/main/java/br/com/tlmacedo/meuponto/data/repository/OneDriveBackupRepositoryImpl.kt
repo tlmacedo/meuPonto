@@ -40,7 +40,8 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
 
     companion object {
         private const val GRAPH_URL = "https://graph.microsoft.com/v1.0"
-        private const val ROOT_FOLDER = "MeuPonto"
+        private const val ROOT_FOLDER = "Meu Ponto"
+        private const val LEGACY_ROOT_FOLDER = "MeuPonto"
         private const val MAX_BACKUPS = 5
         // Limite para usar upload simples vs upload em sessão (4 MB)
         private const val UPLOAD_SESSION_THRESHOLD = 4 * 1024 * 1024L
@@ -134,6 +135,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             val emprego = database.empregoDao().buscarPorId(empregoId)
                 ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+            garantirEstruturaBackup(token, hash)
 
             checkpointManager.prepareForBackup()
             val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
@@ -224,6 +226,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             val emprego = database.empregoDao().buscarPorId(empregoId)
                 ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+            garantirEstruturaBackup(token, hash)
 
             val fotosNaoSync = database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
             if (fotosNaoSync.isEmpty()) return@withContext Result.success(Unit)
@@ -236,6 +239,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     val data = foto.data
                     val ano = data.year.toString()
                     val mes = data.monthValue.toString().padStart(2, '0')
+                    garantirPastaOneDrive(token, "$ROOT_FOLDER/$hash/photos/$ano/$mes")
                     val oneDrivePath = "$ROOT_FOLDER/$hash/photos/$ano/$mes/${fotoFile.name}"
                     val uploadUrl = "$GRAPH_URL/me/drive/root:/$oneDrivePath:/content"
 
@@ -279,6 +283,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                 }
 
                 val oneDrivePath = "$ROOT_FOLDER/imagens/$relativePath"
+                garantirPastaOneDrive(token, oneDrivePath.substringBeforeLast('/', ROOT_FOLDER))
                 val uploadUrl = "$GRAPH_URL/me/drive/root:/$oneDrivePath:/content"
                 val bytes = localFile.readBytes()
                 if (localFile.length() > UPLOAD_SESSION_THRESHOLD) {
@@ -315,38 +320,9 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                 ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
-            val listUrl = "$GRAPH_URL/me/drive/root:/$ROOT_FOLDER/$hash/backups:/children"
-            val req = Request.Builder()
-                .url(listUrl)
-                .get()
-                .header("Authorization", "Bearer $token")
-                .build()
-
-            val resp = okHttpClient.newCall(req).execute()
-            if (!resp.isSuccessful) {
-                if (resp.code == 404) return@withContext Result.success(emptyList())
-                return@withContext Result.failure(Exception("OneDrive list falhou: ${resp.code}"))
-            }
-
-            val json = JSONObject(resp.body!!.string())
-            val items = json.getJSONArray("value")
-            val files = mutableListOf<CloudFile>()
-            for (i in 0 until items.length()) {
-                val item = items.getJSONObject(i)
-                val name = item.optString("name")
-                if (!name.contains("meuponto_db")) continue
-                val modifiedStr = item.optString("lastModifiedDateTime")
-                files.add(
-                    CloudFile(
-                        id = item.optString("id"),
-                        name = name,
-                        size = item.optLong("size", 0L),
-                        modifiedTime = parseIsoDate(modifiedStr),
-                        mimeType = "application/zip"
-                    )
-                )
-            }
-            Result.success(files.sortedByDescending { it.modifiedTime })
+            val files = listarBackupsOneDrive(token, "$ROOT_FOLDER/$hash/backups") +
+                    listarBackupsOneDrive(token, "$LEGACY_ROOT_FOLDER/$hash/backups")
+            Result.success(files.distinctBy { it.id }.sortedByDescending { it.modifiedTime })
         } catch (e: Exception) {
             Timber.e(e, "Erro ao listar backups OneDrive")
             Result.failure(e)
@@ -506,6 +482,78 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             Timber.w(e, "Erro ao limpar backups antigos OneDrive")
         }
+    }
+
+    private fun garantirEstruturaBackup(token: String, hash: String) {
+        garantirPastaOneDrive(token, ROOT_FOLDER)
+        garantirPastaOneDrive(token, "$ROOT_FOLDER/$hash")
+        garantirPastaOneDrive(token, "$ROOT_FOLDER/$hash/backups")
+        garantirPastaOneDrive(token, "$ROOT_FOLDER/$hash/photos")
+        garantirPastaOneDrive(token, "$ROOT_FOLDER/imagens")
+    }
+
+    private fun garantirPastaOneDrive(token: String, path: String) {
+        val partes = path.split('/').filter { it.isNotBlank() }
+        var parentPath = ""
+        partes.forEach { nome ->
+            val url = if (parentPath.isBlank()) {
+                "$GRAPH_URL/me/drive/root/children"
+            } else {
+                "$GRAPH_URL/me/drive/root:/$parentPath:/children"
+            }
+            val body = JSONObject()
+                .put("name", nome)
+                .put("folder", JSONObject())
+                .put("@microsoft.graph.conflictBehavior", "fail")
+                .toString()
+                .toRequestBody("application/json".toMediaType())
+            val req = Request.Builder()
+                .url(url)
+                .post(body)
+                .header("Authorization", "Bearer $token")
+                .build()
+            val resp = okHttpClient.newCall(req).execute()
+            if (!resp.isSuccessful && resp.code != 409) {
+                Timber.w("OneDrive create folder falhou em ${if (parentPath.isBlank()) nome else "$parentPath/$nome"}: ${resp.code}")
+            }
+            resp.close()
+            parentPath = if (parentPath.isBlank()) nome else "$parentPath/$nome"
+        }
+    }
+
+    private fun listarBackupsOneDrive(token: String, path: String): List<CloudFile> {
+        val listUrl = "$GRAPH_URL/me/drive/root:/$path:/children"
+        val req = Request.Builder()
+            .url(listUrl)
+            .get()
+            .header("Authorization", "Bearer $token")
+            .build()
+
+        val resp = okHttpClient.newCall(req).execute()
+        if (!resp.isSuccessful) {
+            if (resp.code == 404) return emptyList()
+            throw Exception("OneDrive list falhou: ${resp.code}")
+        }
+
+        val json = JSONObject(resp.body!!.string())
+        val items = json.getJSONArray("value")
+        val files = mutableListOf<CloudFile>()
+        for (i in 0 until items.length()) {
+            val item = items.getJSONObject(i)
+            val name = item.optString("name")
+            if (!name.contains("meuponto_db")) continue
+            val modifiedStr = item.optString("lastModifiedDateTime")
+            files.add(
+                CloudFile(
+                    id = item.optString("id"),
+                    name = name,
+                    size = item.optLong("size", 0L),
+                    modifiedTime = parseIsoDate(modifiedStr),
+                    mimeType = "application/zip"
+                )
+            )
+        }
+        return files
     }
 
     private fun parseIsoDate(dateStr: String): Long {

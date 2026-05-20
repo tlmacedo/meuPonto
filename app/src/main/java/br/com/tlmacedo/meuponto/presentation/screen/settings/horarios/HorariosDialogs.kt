@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.util.ajustarUltimaSaida
 import br.com.tlmacedo.meuponto.domain.util.calcularCargaMinutos
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
+import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -136,7 +136,7 @@ fun EditarHorarioDialog(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Slider(
+                UnitStepperSlider(
                     value = carga.toFloat(),
                     onValueChange = { novoValor ->
                         carga = novoValor.toInt()

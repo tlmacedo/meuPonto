@@ -42,7 +42,8 @@ class DropboxBackupRepositoryImpl @Inject constructor(
     companion object {
         private const val API_URL = "https://api.dropboxapi.com/2"
         private const val CONTENT_URL = "https://content.dropboxapi.com/2"
-        private const val ROOT_FOLDER = "/MeuPonto"
+        private const val ROOT_FOLDER = "/Meu Ponto"
+        private const val LEGACY_ROOT_FOLDER = "/MeuPonto"
         private const val MAX_BACKUPS = 5
     }
 
@@ -141,6 +142,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             val emprego = database.empregoDao().buscarPorId(empregoId)
                 ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+            garantirEstruturaBackup(token, hash)
 
             checkpointManager.prepareForBackup()
             val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
@@ -203,6 +205,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             val emprego = database.empregoDao().buscarPorId(empregoId)
                 ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+            garantirEstruturaBackup(token, hash)
 
             val fotosNaoSync = database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
             if (fotosNaoSync.isEmpty()) return@withContext Result.success(Unit)
@@ -215,6 +218,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     val data = foto.data
                     val ano = data.year.toString()
                     val mes = data.monthValue.toString().padStart(2, '0')
+                    garantirPastaDropbox(token, "$ROOT_FOLDER/$hash/photos/$ano/$mes")
                     val dropboxPath = "$ROOT_FOLDER/$hash/photos/$ano/$mes/${fotoFile.name}"
 
                     val body = fotoFile.readBytes().toRequestBody("image/jpeg".toMediaType())
@@ -265,6 +269,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 }
 
                 val dropboxPath = "$ROOT_FOLDER/imagens/$relativePath"
+                garantirPastaDropbox(token, dropboxPath.substringBeforeLast('/', ROOT_FOLDER))
                 val arg = JSONObject()
                     .put("path", dropboxPath)
                     .put("mode", "overwrite")
@@ -303,44 +308,9 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
-            val path = "$ROOT_FOLDER/$hash/backups"
-            val reqBody = JSONObject().put("path", path).toString()
-                .toRequestBody("application/json".toMediaType())
-
-            val req = Request.Builder()
-                .url("$API_URL/files/list_folder")
-                .post(reqBody)
-                .header("Authorization", "Bearer $token")
-                .build()
-
-            val resp = okHttpClient.newCall(req).execute()
-            if (!resp.isSuccessful) {
-                val errorBody = resp.body?.string() ?: ""
-                // Pasta não existe ainda — retorna lista vazia
-                if (resp.code == 409 || errorBody.contains("not_found")) {
-                    return@withContext Result.success(emptyList())
-                }
-                return@withContext Result.failure(Exception("Dropbox list falhou: ${resp.code}"))
-            }
-
-            val json = JSONObject(resp.body!!.string())
-            val entries = json.getJSONArray("entries")
-            val files = mutableListOf<CloudFile>()
-            for (i in 0 until entries.length()) {
-                val entry = entries.getJSONObject(i)
-                val name = entry.optString("name")
-                if (!name.contains("meuponto_db")) continue
-                files.add(
-                    CloudFile(
-                        id = entry.optString("id"),
-                        name = name,
-                        size = entry.optLong("size", 0L),
-                        modifiedTime = parseDropboxDate(entry.optString("server_modified")),
-                        mimeType = "application/zip"
-                    )
-                )
-            }
-            Result.success(files.sortedByDescending { it.modifiedTime })
+            val files = listarBackupsDropbox(token, "$ROOT_FOLDER/$hash/backups") +
+                    listarBackupsDropbox(token, "$LEGACY_ROOT_FOLDER/$hash/backups")
+            Result.success(files.distinctBy { it.id }.sortedByDescending { it.modifiedTime })
         } catch (e: Exception) {
             Timber.e(e, "Erro ao listar backups Dropbox")
             Result.failure(e)
@@ -505,6 +475,74 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             Timber.w(e, "Erro ao limpar backups antigos Dropbox")
         }
+    }
+
+    private fun garantirEstruturaBackup(token: String, hash: String) {
+        garantirPastaDropbox(token, ROOT_FOLDER)
+        garantirPastaDropbox(token, "$ROOT_FOLDER/$hash")
+        garantirPastaDropbox(token, "$ROOT_FOLDER/$hash/backups")
+        garantirPastaDropbox(token, "$ROOT_FOLDER/$hash/photos")
+        garantirPastaDropbox(token, "$ROOT_FOLDER/imagens")
+    }
+
+    private fun garantirPastaDropbox(token: String, path: String) {
+        val partes = path.split('/').filter { it.isNotBlank() }
+        var atual = ""
+        partes.forEach { parte ->
+            atual += "/$parte"
+            val body = JSONObject()
+                .put("path", atual)
+                .put("autorename", false)
+                .toString()
+                .toRequestBody("application/json".toMediaType())
+            val req = Request.Builder()
+                .url("$API_URL/files/create_folder_v2")
+                .post(body)
+                .header("Authorization", "Bearer $token")
+                .build()
+            val resp = okHttpClient.newCall(req).execute()
+            if (!resp.isSuccessful && resp.code != 409) {
+                Timber.w("Dropbox create_folder falhou em $atual: ${resp.code}")
+            }
+            resp.close()
+        }
+    }
+
+    private fun listarBackupsDropbox(token: String, path: String): List<CloudFile> {
+        val reqBody = JSONObject().put("path", path).toString()
+            .toRequestBody("application/json".toMediaType())
+
+        val req = Request.Builder()
+            .url("$API_URL/files/list_folder")
+            .post(reqBody)
+            .header("Authorization", "Bearer $token")
+            .build()
+
+        val resp = okHttpClient.newCall(req).execute()
+        if (!resp.isSuccessful) {
+            val errorBody = resp.body?.string().orEmpty()
+            if (resp.code == 409 || errorBody.contains("not_found")) return emptyList()
+            throw Exception("Dropbox list falhou: ${resp.code}")
+        }
+
+        val json = JSONObject(resp.body!!.string())
+        val entries = json.getJSONArray("entries")
+        val files = mutableListOf<CloudFile>()
+        for (i in 0 until entries.length()) {
+            val entry = entries.getJSONObject(i)
+            val name = entry.optString("name")
+            if (!name.contains("meuponto_db")) continue
+            files.add(
+                CloudFile(
+                    id = entry.optString("id"),
+                    name = name,
+                    size = entry.optLong("size", 0L),
+                    modifiedTime = parseDropboxDate(entry.optString("server_modified")),
+                    mimeType = "application/zip"
+                )
+            )
+        }
+        return files
     }
 
     private fun parseDropboxDate(dateStr: String): Long {

@@ -20,6 +20,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCa
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoMensalUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoSemanalUseCase
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import dagger.assisted.Assisted
@@ -29,7 +30,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
-import br.com.tlmacedo.meuponto.util.DateFormatters
 
 /**
  * Worker responsável por atualizar os dados exibidos no widget MeuPonto.
@@ -175,8 +175,10 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 MeuPontoWidgetRegistroPonto::class.java to MeuPontoWidgetRegistroPonto()
             )
             val glanceManager = GlanceAppWidgetManager(applicationContext)
+            var possuiWidgetInstalado = false
             widgetClasses.forEach { (clazz, widget) ->
                 glanceManager.getGlanceIds(clazz).forEach { glanceId ->
+                    possuiWidgetInstalado = true
                     updateAppWidgetState(applicationContext, glanceId) { state ->
                         state[KEY_APELIDO_EMPREGO] = empregoAtivo.apelido ?: empregoAtivo.nome
                         state[KEY_HORAS_HOJE] = horasHojeText
@@ -202,6 +204,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 }
             }
 
+            if (possuiWidgetInstalado) WidgetUpdateScheduler.scheduleNextMinute(applicationContext)
             Timber.d("WidgetUpdateWorker: concluído — $horasHojeText / $saldoDiaText / $saldoTotalText / semana: $saldoSemanaText / mês: $saldoMesText | regs: $reg1 $reg2 $reg3 $reg4")
             Result.success()
 
@@ -230,8 +233,10 @@ class WidgetUpdateWorker @AssistedInject constructor(
             MeuPontoWidgetRegistroPonto::class.java to MeuPontoWidgetRegistroPonto()
         )
         val glanceManager = GlanceAppWidgetManager(applicationContext)
+        var possuiWidgetInstalado = false
         widgetClasses.forEach { (clazz, widget) ->
             glanceManager.getGlanceIds(clazz).forEach { glanceId ->
+                possuiWidgetInstalado = true
                 updateAppWidgetState(applicationContext, glanceId) { state ->
                     state[KEY_APELIDO_EMPREGO] = "Sem emprego ativo"
                     state[KEY_HORAS_HOJE] = "--h --min"
@@ -255,6 +260,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 widget.update(applicationContext, glanceId)
             }
         }
+        if (possuiWidgetInstalado) WidgetUpdateScheduler.scheduleNextMinute(applicationContext)
     }
 
     companion object {

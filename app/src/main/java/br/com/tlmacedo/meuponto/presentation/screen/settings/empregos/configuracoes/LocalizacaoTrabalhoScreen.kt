@@ -13,7 +13,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import com.google.android.gms.maps.model.CameraPosition
@@ -159,11 +159,12 @@ private fun LocalizacaoTrabalhoContent(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
-                Slider(
+                UnitStepperSlider(
                     value = uiState.raioMetros.toFloat(),
                     onValueChange = { onAction(LocalizacaoTrabalhoAction.AlterarRaio(it.toInt())) },
                     valueRange = 50f..1000f,
-                    steps = 18 // Passos de 50 metros (1000-50)/50 = 19 intervalos -> 18 steps
+                    steps = 18,
+                    unitStep = 50f
                 )
                 Text(
                     text = "O registro automático/validação ocorrerá dentro deste círculo.",

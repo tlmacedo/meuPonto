@@ -611,7 +611,7 @@ private fun EditarVersaoForm(
             Spacer(modifier = Modifier.height(8.dp))
 
             SliderComLabel(
-                label = "Tolerância para hora Extra (Geral)",
+                label = "Tolerância de intervalo estendido",
                 valor = uiState.toleranciaIntervaloMaisMinutos,
                 range = 0f..30f,
                 onValorChange = { onAction(EditarVersaoAction.AlterarToleranciaIntervalo(it.toInt())) },
