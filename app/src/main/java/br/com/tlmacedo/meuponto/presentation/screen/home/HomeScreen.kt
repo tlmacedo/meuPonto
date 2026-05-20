@@ -874,8 +874,7 @@ internal fun HomeContent(
                 uiState.horaAtual,
                 {
                     when {
-                        uiState.isHoje -> onAction(HomeAction.RegistrarPontoAgora)
-                        uiState.isPassado -> onAction(HomeAction.AbrirTimePickerDialog)
+                        uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
