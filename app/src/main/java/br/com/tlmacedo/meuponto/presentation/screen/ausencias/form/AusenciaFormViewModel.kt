@@ -17,6 +17,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataF
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiEvent
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -49,7 +50,8 @@ class AusenciaFormViewModel @Inject constructor(
     private val calcularMetadataFeriasUseCase: CalcularMetadataFeriasUseCase,
     private val photoCaptureManager: br.com.tlmacedo.meuponto.util.foto.PhotoCaptureManager,
     val verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase,
-    private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase
+    private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
+    private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase
 ) : ViewModel() {
 
     private val ausenciaId: Long = savedStateHandle.get<Long>("ausenciaId") ?: 0L
@@ -112,6 +114,9 @@ class AusenciaFormViewModel @Inject constructor(
                     }
                     if (tipo == TipoAusencia.Ferias) {
                         atualizarMetadataFerias(data)
+                    }
+                    if (tipo == TipoAusencia.Declaracao) {
+                        carregarInfoDia(data)
                     }
                 }
             } else {
@@ -250,14 +255,20 @@ class AusenciaFormViewModel @Inject constructor(
                         duracaoDeclaracaoMinutos = action.minutos.coerceIn(0, 59),
                         showDuracaoDeclaracaoPicker = false
                     )
-                    if (novoState.duracaoAbonoTotalMinutos > novoState.duracaoDeclaracaoTotalMinutos) {
-                        novoState.copy(
-                            duracaoAbonoHoras = action.horas,
-                            duracaoAbonoMinutos = action.minutos
-                        )
-                    } else {
-                        novoState
+                    when {
+                        novoState.abonoAutoCompletar -> recalcularAbonoAuto(novoState)
+                        novoState.duracaoAbonoTotalMinutos > novoState.duracaoDeclaracaoTotalMinutos ->
+                            novoState.copy(duracaoAbonoHoras = action.horas, duracaoAbonoMinutos = action.minutos)
+                        else -> novoState
                     }
+                }
+            }
+
+            is AusenciaFormAction.ToggleAbonoAutoCompletar -> {
+                _uiState.update { state ->
+                    val novoAuto = !state.abonoAutoCompletar
+                    val novoState = state.copy(abonoAutoCompletar = novoAuto)
+                    if (novoAuto) recalcularAbonoAuto(novoState) else novoState
                 }
             }
 
@@ -442,18 +453,19 @@ class AusenciaFormViewModel @Inject constructor(
                 descricao = if (state.descricao.isBlank()) tipo.descricao else state.descricao,
                 showTipoSelector = false,
                 tipoFolga = state.tipoFolga,
-                horaInicio = if (tipo == TipoAusencia.Declaracao) LocalTime.of(
-                    8,
-                    0
-                ) else state.horaInicio,
+                horaInicio = if (tipo == TipoAusencia.Declaracao) LocalTime.of(8, 0) else state.horaInicio,
                 periodoAquisitivo = if (tipo == TipoAusencia.Ferias) state.periodoAquisitivo else "",
-                imagemUri = if (tipo.permiteAnexo) state.imagemUri else null
+                imagemUri = if (tipo.permiteAnexo) state.imagemUri else null,
+                abonoAutoCompletar = if (tipo != TipoAusencia.Declaracao) false else state.abonoAutoCompletar
             )
         }
         if (tipo == TipoAusencia.Ferias) {
             atualizarMetadataFerias(_uiState.value.dataInicio)
         } else {
             _uiState.update { it.copy(metadataFerias = null) }
+        }
+        if (tipo == TipoAusencia.Declaracao) {
+            carregarInfoDia(_uiState.value.dataInicio)
         }
     }
 
@@ -470,7 +482,35 @@ class AusenciaFormViewModel @Inject constructor(
             if (_uiState.value.tipo == TipoAusencia.Ferias) {
                 atualizarMetadataFerias(_uiState.value.dataInicio)
             }
+            if (_uiState.value.tipo == TipoAusencia.Declaracao) {
+                carregarInfoDia(data)
+            }
         }
+    }
+
+    private fun carregarInfoDia(data: LocalDate) {
+        viewModelScope.launch {
+            val empregoId = _uiState.value.empregoId
+            if (empregoId <= 0) return@launch
+            runCatching { obterResumoDiaCompletoUseCase(empregoId, data) }
+                .onSuccess { resumo ->
+                    _uiState.update { state ->
+                        val novoState = state.copy(
+                            jornadaPrevistaMinutos = resumo.resumoDia.jornadaPrevistaMinutos,
+                            horasTrabalhadasMinutos = resumo.resumoDia.minutosTrabalhadosBrutos
+                        )
+                        if (novoState.abonoAutoCompletar) recalcularAbonoAuto(novoState) else novoState
+                    }
+                }
+        }
+    }
+
+    private fun recalcularAbonoAuto(state: AusenciaFormUiState): AusenciaFormUiState {
+        val totalAbono = state.duracaoAbonoAutoMinutos
+        return state.copy(
+            duracaoAbonoHoras = totalAbono / 60,
+            duracaoAbonoMinutos = totalAbono % 60
+        )
     }
 
     private fun selecionarDataFim(data: LocalDate) {

@@ -164,6 +164,11 @@ data class AusenciaFormUiState(
     val duracaoAbonoHoras: Int = 1,
     val duracaoAbonoMinutos: Int = 0,
 
+    // Abono automático: completar carga horária do dia
+    val abonoAutoCompletar: Boolean = false,
+    val jornadaPrevistaMinutos: Int = 0,
+    val horasTrabalhadasMinutos: Int = 0,
+
     // Textos
     val descricao: String = "",
     val observacao: String = "",
@@ -263,6 +268,17 @@ data class AusenciaFormUiState(
 
     val duracaoAbonoTotalMinutos: Int
         get() = duracaoAbonoHoras * 60 + duracaoAbonoMinutos
+
+    /** Minutos de abono calculados automaticamente para zerar o saldo do dia. */
+    val duracaoAbonoAutoMinutos: Int
+        get() {
+            val restante = (jornadaPrevistaMinutos - horasTrabalhadasMinutos).coerceAtLeast(0)
+            return minOf(duracaoDeclaracaoTotalMinutos, restante)
+        }
+
+    /** True quando há jornada prevista e o toggle faz sentido exibir. */
+    val abonoAutoDisponivel: Boolean
+        get() = jornadaPrevistaMinutos > 0
 
     val horaFimDeclaracao: LocalTime
         get() = horaInicio.plusMinutes(duracaoDeclaracaoTotalMinutos.toLong())

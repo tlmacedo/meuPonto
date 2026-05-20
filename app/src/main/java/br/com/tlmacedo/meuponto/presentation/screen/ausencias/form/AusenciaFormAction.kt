@@ -78,6 +78,11 @@ sealed interface AusenciaFormAction {
     data object AbrirGaleria : AusenciaFormAction
 
     // ========================================================================
+    // ABONO AUTOMÁTICO
+    // ========================================================================
+    data object ToggleAbonoAutoCompletar : AusenciaFormAction
+
+    // ========================================================================
     // AÇÕES PRINCIPAIS
     // ========================================================================
     data object Salvar : AusenciaFormAction
