@@ -151,7 +151,10 @@ fun AusenciasScreen(
             FotoPontoModal(
                 tipoDescricao = ausencia.tipoDescricaoCompleta,
                 fotoPath = path,
-                onDismiss = { viewModel.onAction(AusenciasAction.FecharModalFoto) }
+                onDismiss = { viewModel.onAction(AusenciasAction.FecharModalFoto) },
+                onSalvarFoto = { novoPath ->
+                    viewModel.onAction(AusenciasAction.SalvarFotoEditada(ausencia, novoPath))
+                }
             )
         }
     }
