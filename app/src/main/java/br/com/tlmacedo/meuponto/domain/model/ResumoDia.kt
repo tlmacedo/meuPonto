@@ -318,7 +318,7 @@ data class ResumoDia(
                 add("Registro de entrada ausente.")
             }
 
-            if (saidaAlmoco != null && voltaAlmoco == null) {
+            if (saidaAlmoco != null && voltaAlmoco == null && !isHoje) {
                 add("Retorno do intervalo ausente.")
             }
 
@@ -326,7 +326,7 @@ data class ResumoDia(
                 add("Saída para intervalo ausente.")
             }
 
-            if (saida == null && possuiAlgumPonto && !isFuturo) {
+            if (saida == null && possuiAlgumPonto && !isFuturo && !isHoje) {
                 add("Saída ausente.")
             }
 

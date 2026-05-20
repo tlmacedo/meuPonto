@@ -732,8 +732,8 @@ internal fun HomeContent(
         uiState.pontosHoje.any { it.dataAutoFilled }
     }
 
-    val inconsistencias = remember(uiState.resumoDia.listaInconsistencias) {
-        uiState.resumoDia.listaInconsistencias
+    val inconsistencias = remember(uiState.listaInconsistenciasVisual) {
+        uiState.listaInconsistenciasVisual
     }
 
     val tipoAlertaInconsistencia = remember(uiState.resumoDia.status) {

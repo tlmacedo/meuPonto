@@ -685,6 +685,28 @@ data class HomeUiState(
         }
 
     /**
+     * Inconsistências ajustadas para exibição na Home.
+     *
+     * "Saída ausente." e "Retorno do intervalo ausente." são suprimidos hoje enquanto o
+     * saldo visual for negativo — a pessoa ainda está trabalhando/em intervalo.
+     * Quando o saldo visual ficar positivo, os alertas voltam a aparecer como indicativo
+     * de esquecimento. Para dias passados, o domínio já inclui esses alertas normalmente.
+     */
+    val listaInconsistenciasVisual: List<String>
+        get() {
+            val base = resumoDia.listaInconsistencias.toMutableList()
+            if (resumoDia.isHoje && resumoDia.possuiAlgumPonto && saldoDiaVisualMinutos > 0) {
+                if (resumoDia.saida == null) {
+                    base.add("Saída ausente.")
+                }
+                if (resumoDia.saidaAlmoco != null && resumoDia.voltaAlmoco == null) {
+                    base.add("Retorno do intervalo ausente.")
+                }
+            }
+            return base
+        }
+
+    /**
      * Banco visual da Home.
      *
      * Regra:
