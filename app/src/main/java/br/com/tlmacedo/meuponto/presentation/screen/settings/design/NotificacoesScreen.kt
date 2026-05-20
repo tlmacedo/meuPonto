@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.Card
@@ -52,6 +54,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun NotificacoesScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToConfigurar: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: NotificacoesViewModel = hiltViewModel()
 ) {
@@ -101,6 +104,13 @@ fun NotificacoesScreen(
             }
 
             if (uiState.notificacoesHabilitadas) {
+                // ══════════════════════════════════════════════════════════════
+                // ACESSO À CONFIGURAÇÃO DETALHADA
+                // ══════════════════════════════════════════════════════════════
+                item {
+                    ConfigurarDetalhadoCard(onClick = onNavigateToConfigurar)
+                }
+
                 // ══════════════════════════════════════════════════════════════
                 // LEMBRETES
                 // ══════════════════════════════════════════════════════════════
@@ -333,6 +343,52 @@ private fun NotificacaoSwitch(
             Switch(
                 checked = checked,
                 onCheckedChange = { onCheckedChange() }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ConfigurarDetalhadoCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        ),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Settings,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Configurar detalhes",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    text = "Defina horários, antecedência e alertas específicos",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(20.dp)
             )
         }
     }

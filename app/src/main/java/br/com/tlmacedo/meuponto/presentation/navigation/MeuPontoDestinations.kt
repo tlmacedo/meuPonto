@@ -103,6 +103,7 @@ object MeuPontoDestinations {
     const val MARCADORES = "marcadores"
     const val APARENCIA = "aparencia"
     const val NOTIFICACOES = "notificacoes"
+    const val CONFIGURACAO_NOTIFICACOES = "configuracao_notificacoes"
     const val PRIVACIDADE = "privacidade"
     const val BACKUP = "backup"
 

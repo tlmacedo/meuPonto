@@ -1,6 +1,7 @@
 // file: app/src/main/java/br/com/tlmacedo/meuponto/domain/repository/PreferenciasRepository.kt
 package br.com.tlmacedo.meuponto.domain.repository
 
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -330,6 +331,28 @@ interface PreferenciasRepository {
     suspend fun obterApelidoUsuario(): String?
     suspend fun definirApelidoUsuario(apelido: String)
     fun observarApelidoUsuario(): Flow<String?>
+
+    // ========================================================================
+    // Configuração detalhada de notificações
+    // ========================================================================
+
+    fun observarConfiguracaoNotificacoes(): Flow<ConfiguracaoNotificacoes>
+    suspend fun obterConfiguracaoNotificacoes(): ConfiguracaoNotificacoes
+    suspend fun salvarConfiguracaoNotificacoes(config: ConfiguracaoNotificacoes)
+
+    // Rastreamento de alertas disparados (evita duplicatas no mesmo dia)
+    suspend fun obterDataUltimoAlertaTurnoMaximo(): String?
+    suspend fun definirDataUltimoAlertaTurnoMaximo(data: String)
+    suspend fun obterDataUltimoAlertaJornadaMaxima(): String?
+    suspend fun definirDataUltimoAlertaJornadaMaxima(data: String)
+    suspend fun obterDataUltimoAlertaSaldoMensal(): String?
+    suspend fun definirDataUltimoAlertaSaldoMensal(data: String)
+    suspend fun obterDataUltimoAlertaBancoHoras(): String?
+    suspend fun definirDataUltimoAlertaBancoHoras(data: String)
+    suspend fun obterDataUltimoAlertaMetaSemanal(): String?
+    suspend fun definirDataUltimoAlertaMetaSemanal(data: String)
+    suspend fun obterDataUltimoAlertaMetaMensal(): String?
+    suspend fun definirDataUltimoAlertaMetaMensal(data: String)
 
     /**
      * Limpa todas as preferências (reset do app).

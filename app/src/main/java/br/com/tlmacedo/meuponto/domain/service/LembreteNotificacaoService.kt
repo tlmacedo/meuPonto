@@ -1,0 +1,215 @@
+package br.com.tlmacedo.meuponto.domain.service
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.presentation.MainActivity
+import br.com.tlmacedo.meuponto.util.Constants
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class LembreteNotificacaoService @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val preferenciasRepository: PreferenciasRepository
+) {
+    companion object {
+        private const val CHANNEL_LEMBRETES_NAME = "Lembretes de Ponto"
+        private const val CHANNEL_ALERTAS_NAME = "Alertas de Jornada"
+        private const val ID_HORA_COMECA = 2001
+        private const val ID_HORA_INTERVALO = 2002
+        private const val ID_HORA_RETORNAR = 2003
+        private const val ID_HORA_IR_CASA_ANTES = 2004
+        private const val ID_HORA_IR_CASA_DEPOIS = 2005
+        private const val ID_SALDO_MENSAL = 2006
+        private const val ID_BANCO_HORAS = 2007
+        private const val ID_TURNO_MAXIMO = 2008
+        private const val ID_JORNADA_MAXIMA = 2009
+        private const val ID_META_SEMANAL = 2010
+        private const val ID_META_MENSAL = 2011
+    }
+
+    init {
+        criarCanais()
+    }
+
+    private fun criarCanais() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(
+                Constants.NotificationChannels.CHANNEL_LEMBRETES,
+                CHANNEL_LEMBRETES_NAME,
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply { description = "Lembretes para registrar ponto no horário certo" }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
+                CHANNEL_ALERTAS_NAME,
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = "Alertas sobre jornada, saldo e metas" }
+        )
+    }
+
+    suspend fun notificarHoraComeca() {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        disparar(
+            id = ID_HORA_COMECA,
+            canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
+            titulo = "Hora de começar",
+            mensagem = "Avise-me quando chegar a hora de começar o trabalho.",
+            prioridade = NotificationCompat.PRIORITY_HIGH
+        )
+    }
+
+    suspend fun notificarHoraIntervalo() {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        disparar(
+            id = ID_HORA_INTERVALO,
+            canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
+            titulo = "Hora do intervalo",
+            mensagem = "Avise-me quando chegar a hora do intervalo.",
+            prioridade = NotificationCompat.PRIORITY_HIGH
+        )
+    }
+
+    suspend fun notificarHoraRetornar() {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        disparar(
+            id = ID_HORA_RETORNAR,
+            canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
+            titulo = "Hora de retornar",
+            mensagem = "Avise-me quando o tempo de intervalo estiver completo.",
+            prioridade = NotificationCompat.PRIORITY_HIGH
+        )
+    }
+
+    suspend fun notificarHoraIrParaCasa(atrasado: Boolean = false) {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        val id = if (atrasado) ID_HORA_IR_CASA_DEPOIS else ID_HORA_IR_CASA_ANTES
+        val mensagem = if (atrasado)
+            "Você ultrapassou o horário previsto de saída. Não se esqueça de bater o ponto!"
+        else
+            "Avise-me quando a carga horária estiver completa."
+        disparar(
+            id = id,
+            canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
+            titulo = "Hora de ir para casa",
+            mensagem = mensagem,
+            prioridade = NotificationCompat.PRIORITY_HIGH
+        )
+    }
+
+    suspend fun notificarSaldoMensalPositivo() {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        disparar(
+            id = ID_SALDO_MENSAL,
+            canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
+            titulo = "Saldo mensal positivo",
+            mensagem = "O saldo do mês ficou positivo — parabéns!",
+            prioridade = NotificationCompat.PRIORITY_DEFAULT
+        )
+    }
+
+    suspend fun notificarBancoHorasPositivo() {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        disparar(
+            id = ID_BANCO_HORAS,
+            canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
+            titulo = "Banco de horas positivo",
+            mensagem = "O banco de horas ficou positivo.",
+            prioridade = NotificationCompat.PRIORITY_DEFAULT
+        )
+    }
+
+    suspend fun notificarTurnoMaximoExcedido(minutosAntecedencia: Int) {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        val mensagem = if (minutosAntecedencia > 0)
+            "Faltam $minutosAntecedencia minutos para atingir o turno máximo de trabalho."
+        else
+            "O turno máximo de trabalho foi excedido."
+        disparar(
+            id = ID_TURNO_MAXIMO,
+            canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
+            titulo = "Turno máximo de trabalho",
+            mensagem = mensagem,
+            prioridade = NotificationCompat.PRIORITY_HIGH
+        )
+    }
+
+    suspend fun notificarJornadaMaximaExcedida(minutosAntecedencia: Int) {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        val mensagem = if (minutosAntecedencia > 0)
+            "Faltam $minutosAntecedencia minutos para atingir a jornada máxima diária."
+        else
+            "A jornada máxima de trabalho foi excedida."
+        disparar(
+            id = ID_JORNADA_MAXIMA,
+            canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
+            titulo = "Jornada máxima excedida",
+            mensagem = mensagem,
+            prioridade = NotificationCompat.PRIORITY_HIGH
+        )
+    }
+
+    suspend fun notificarMetaSemanal() {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        disparar(
+            id = ID_META_SEMANAL,
+            canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
+            titulo = "Meta semanal cumprida",
+            mensagem = "Você atingiu a meta semanal de horas — ótimo trabalho!",
+            prioridade = NotificationCompat.PRIORITY_DEFAULT
+        )
+    }
+
+    suspend fun notificarMetaMensal() {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        disparar(
+            id = ID_META_MENSAL,
+            canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
+            titulo = "Meta mensal cumprida",
+            mensagem = "Você atingiu a meta mensal de horas — parabéns!",
+            prioridade = NotificationCompat.PRIORITY_DEFAULT
+        )
+    }
+
+    private suspend fun disparar(
+        id: Int,
+        canal: String,
+        titulo: String,
+        mensagem: String,
+        prioridade: Int
+    ) {
+        val config = preferenciasRepository.obterConfiguracaoNotificacoes()
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context, id, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val builder = NotificationCompat.Builder(context, canal)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(titulo)
+            .setContentText(mensagem)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(mensagem))
+            .setPriority(prioridade)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(!config.tocarIncessantemente)
+            .setOngoing(config.tocarIncessantemente)
+
+        if (config.tocarIncessantemente) {
+            builder.setCategory(NotificationCompat.CATEGORY_ALARM)
+        }
+
+        context.getSystemService(NotificationManager::class.java).notify(id, builder.build())
+    }
+}
