@@ -59,6 +59,12 @@ interface CloudBackupRepository : BackupNuvemProvider {
     override suspend fun excluirTodosBackupsNuvem(): Result<Unit>
 
     /**
+     * Usa o access token fornecido para obter o e-mail da conta Google autenticada via Drive API.
+     * Retorna null se a chamada falhar.
+     */
+    suspend fun obterEmailContaAutenticada(accessToken: String): String?
+
+    /**
      * Sincroniza a data do último backup na nuvem com o armazenamento local (DataStore).
      * Útil para garantir integridade quando o usuário troca de dispositivo.
      */
