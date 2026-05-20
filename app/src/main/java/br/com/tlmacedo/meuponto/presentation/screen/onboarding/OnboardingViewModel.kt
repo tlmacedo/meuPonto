@@ -2,7 +2,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.onboarding
 
 import android.accounts.AccountManager
 import android.content.Context
-import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.BackoffPolicy
@@ -12,6 +11,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
+import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoEmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.EmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.HorarioDiaSemanaDao
@@ -28,6 +28,7 @@ import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.util.serializePontosHorarios
 import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.PkceHelper
@@ -35,7 +36,7 @@ import br.com.tlmacedo.meuponto.worker.CloudBackupWorker
 import br.com.tlmacedo.meuponto.worker.DropboxBackupWorker
 import br.com.tlmacedo.meuponto.worker.LocalBackupWorker
 import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker
-import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.identity.AuthorizationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -47,7 +48,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import br.com.tlmacedo.meuponto.domain.util.serializePontosHorarios
+import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -493,14 +494,30 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    fun onGoogleAuthResult(data: Intent? = null) {
+    fun onGoogleAuthResult(authResult: AuthorizationResult?) {
         viewModelScope.launch {
-            data?.let {
-                runCatching { GoogleSignIn.getSignedInAccountFromIntent(it).result }
+            val token = authResult?.accessToken
+            if (token.isNullOrBlank()) {
+                val causa = IllegalStateException("Autorização Google sem access token")
+                Timber.e(causa, "Falha ao obter autorização Google Drive no onboarding")
+                finalizarAutenticacaoComErro(
+                    ProvedorNuvem.GOOGLE_DRIVE,
+                    mensagemErroGoogleDrive(causa)
+                )
+                return@launch
             }
+
             val conta = cloudBackupRepository.getContaConectada()
-            val sucesso = conta != null && cloudBackupRepository.testarConexao().isSuccess
-            if (sucesso) {
+                ?: "Google Drive autorizado"
+            val prefsAntesTeste = preferenciasGlobaisDataStore.preferenciasGlobais.first()
+            preferenciasGlobaisDataStore.salvarBackup(
+                backupAutomaticoAtivo = prefsAntesTeste.backupAutomaticoAtivo,
+                backupNuvemAtivo = prefsAntesTeste.backupNuvemAtivo,
+                contaGoogle = conta
+            )
+
+            val testeConexao = cloudBackupRepository.testarConexao()
+            if (testeConexao.isSuccess) {
                 val prefs = preferenciasGlobaisDataStore.preferenciasGlobais.first()
                 preferenciasGlobaisDataStore.salvarBackup(
                     backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
@@ -518,12 +535,40 @@ class OnboardingViewModel @Inject constructor(
                 }
                 _eventos.emit(OnboardingEvent.MostrarMensagem("Google Drive conectado com sucesso"))
             } else {
+                val causa = testeConexao.exceptionOrNull()
+                Timber.e(causa, "Não foi possível confirmar conexão com Google Drive no onboarding")
+                preferenciasGlobaisDataStore.salvarBackup(
+                    backupAutomaticoAtivo = prefsAntesTeste.backupAutomaticoAtivo,
+                    backupNuvemAtivo = false,
+                    contaGoogle = ""
+                )
                 finalizarAutenticacaoComErro(
                     ProvedorNuvem.GOOGLE_DRIVE,
-                    "Não foi possível confirmar a conexão com Google Drive"
+                    mensagemErroGoogleDrive(causa)
                 )
             }
         }
+    }
+
+    fun onGoogleAuthFailure(causa: Throwable) {
+        viewModelScope.launch {
+            Timber.e(causa, "Falha na autorização Google Drive no onboarding")
+            finalizarAutenticacaoComErro(
+                ProvedorNuvem.GOOGLE_DRIVE,
+                mensagemErroGoogleDrive(causa)
+            )
+        }
+    }
+
+    private fun mensagemErroGoogleDrive(causa: Throwable?): String {
+        val base = "Não foi possível confirmar a conexão com Google Drive"
+        if (!BuildConfig.DEBUG && BuildConfig.BUILD_TYPE != "releaseDebug") return base
+
+        val detalhe = causa?.let {
+            val mensagem = it.message?.take(140)?.takeIf { msg -> msg.isNotBlank() }
+            listOfNotNull(it::class.simpleName, mensagem).joinToString(": ")
+        } ?: "sem detalhe técnico"
+        return "$base ($detalhe)"
     }
 
     fun onDropboxAuthResult(code: String?, codeVerifier: String) {

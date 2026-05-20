@@ -8,23 +8,25 @@ import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStor
 import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.api.client.googleapis.extensions.android.gms.auth.GoogleAccountCredential
+import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
+import br.com.tlmacedo.meuponto.util.google.googleDriveScopes
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.auth.api.identity.RevokeAccessRequest
+import com.google.api.client.auth.oauth2.BearerToken
+import com.google.api.client.auth.oauth2.Credential
 import com.google.api.client.http.FileContent
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.drive.Drive
-import com.google.api.services.drive.DriveScopes
 import com.google.api.services.drive.model.File
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.util.Collections
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -39,7 +41,6 @@ import java.io.File as JavaFile
  * @since 12.0.0
  * @updated 14.2.0 - Melhorada integridade de restauração e adicionada sincronização de status.
  */
-@Suppress("DEPRECATION")
 @Singleton
 class GoogleDriveBackupRepositoryImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -49,33 +50,44 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
     private val preferencesRepository: PreferenciasRepository
 ) : CloudBackupRepository {
 
-    private val driveService: Drive?
-        get() {
-            val account = GoogleSignIn.getLastSignedInAccount(context) ?: return null
-            val credential = GoogleAccountCredential.usingOAuth2(
-                context, Collections.singleton(DriveScopes.DRIVE_FILE)
-            ).apply {
-                selectedAccount = account.account
-            }
+    private suspend fun driveService(): Drive? {
+        val token = obterAccessTokenSilencioso() ?: return null
+        val credential = Credential(BearerToken.authorizationHeaderAccessMethod())
+            .setAccessToken(token)
 
-            return Drive.Builder(
-                NetHttpTransport(),
-                GsonFactory.getDefaultInstance(),
-                credential
-            ).setApplicationName("MeuPonto").build()
+        return Drive.Builder(
+            NetHttpTransport(),
+            GsonFactory.getDefaultInstance(),
+            credential
+        ).setApplicationName("MeuPonto").build()
+    }
+
+    private suspend fun obterAccessTokenSilencioso(): String? {
+        val contaGoogle = preferencesDataStore.preferenciasGlobais.first().contaGoogleConectada
+        val result = Identity.getAuthorizationClient(context)
+            .authorize(googleDriveAuthorizationRequest(contaGoogle))
+            .await()
+
+        if (result.hasResolution()) {
+            Timber.w("Google Drive requer nova autorização interativa")
+            return null
         }
 
+        return result.accessToken
+    }
+
     override suspend fun isUsuarioAutenticado(): Boolean = withContext(Dispatchers.IO) {
-        GoogleSignIn.getLastSignedInAccount(context) != null
+        runCatching { obterAccessTokenSilencioso() != null }.getOrDefault(false)
     }
 
     override suspend fun getContaConectada(): String? = withContext(Dispatchers.IO) {
-        GoogleSignIn.getLastSignedInAccount(context)?.email
+        val prefs = preferencesDataStore.preferenciasGlobais.first()
+        prefs.contaGoogleConectada?.takeIf { it.isNotBlank() }
     }
 
     override suspend fun testarConexao(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val service = driveService
+            val service = driveService()
                 ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
             service.files().list().setPageSize(1).execute()
             Result.success(Unit)
@@ -114,7 +126,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
 
     override suspend fun uploadBackup(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val service = driveService
+            val service = driveService()
                 ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
@@ -173,7 +185,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
     override suspend fun downloadERestaurarBackup(fileId: String?): Result<Unit> =
         withContext(Dispatchers.IO) {
             try {
-                val service = driveService
+                val service = driveService()
                     ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
 
                 val targetFileId = fileId ?: run {
@@ -253,7 +265,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
 
     override suspend fun sincronizarFotos(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val service = driveService
+            val service = driveService()
                 ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
@@ -331,7 +343,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
     override suspend fun uploadImagem(relativePath: String): Result<String> =
         withContext(Dispatchers.IO) {
             try {
-                val service = driveService
+                val service = driveService()
                     ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
                 val localFile = JavaFile(context.filesDir, "comprovantes/$relativePath")
                 if (!localFile.exists()) {
@@ -374,7 +386,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
     override suspend fun listarBackupsNuvem(): Result<List<CloudFile>> =
         withContext(Dispatchers.IO) {
             try {
-                val service = driveService
+                val service = driveService()
                     ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
 
                 val empregoId = preferencesRepository.obterEmpregoAtivoId()
@@ -413,7 +425,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
     override suspend fun excluirBackupNuvem(fileId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             try {
-                val service = driveService
+                val service = driveService()
                     ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
                 service.files().delete(fileId).execute()
                 verificarELimparDataStoreNuvemSeVazio()
@@ -425,7 +437,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
 
     override suspend fun excluirTodosBackupsNuvem(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val service = driveService
+            val service = driveService()
                 ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
@@ -471,11 +483,17 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
 
     override suspend fun desconectarConta(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val signInClient = GoogleSignIn.getClient(context, GoogleSignInOptions.DEFAULT_SIGN_IN)
-            signInClient.signOut()
-            signInClient.revokeAccess()
-
             val prefs = preferencesDataStore.preferenciasGlobais.first()
+            runCatching {
+                Identity.getAuthorizationClient(context)
+                    .revokeAccess(
+                        RevokeAccessRequest.builder()
+                            .setScopes(googleDriveScopes())
+                            .build()
+                    )
+                    .await()
+            }.onFailure { Timber.w(it, "Falha ao revogar autorização Google Drive") }
+
             preferencesDataStore.salvarBackup(
                 backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
                 backupNuvemAtivo = false,

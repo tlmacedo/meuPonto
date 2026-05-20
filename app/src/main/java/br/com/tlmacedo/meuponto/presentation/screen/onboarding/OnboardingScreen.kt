@@ -1,9 +1,11 @@
 package br.com.tlmacedo.meuponto.presentation.screen.onboarding
 
 import android.Manifest
+import android.app.Activity
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
@@ -16,6 +18,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -133,10 +136,8 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.api.Scope
-import com.google.api.services.drive.DriveScopes
+import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
+import com.google.android.gms.auth.api.identity.Identity
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -162,8 +163,9 @@ fun OnboardingScreen(
     onFinish: () -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel()
 ) {
+    val premiumTheme = if (isSystemInDarkTheme()) "dark_premium" else "light_premium"
     MeuPontoTheme(
-        temaForcado = "dark_premium",
+        temaForcado = premiumTheme,
         dynamicColor = false
     ) {
         OnboardingContent(
@@ -186,6 +188,7 @@ private fun OnboardingContent(
     val mainViewModel: MainViewModel = hiltViewModel(context as FragmentActivity)
     var dropboxCodeVerifier by remember { mutableStateOf("") }
     var oneDriveCodeVerifier by remember { mutableStateOf("") }
+    val googleAuthorizationClient = remember(context) { Identity.getAuthorizationClient(context) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -194,21 +197,42 @@ private fun OnboardingContent(
     }
 
     val googleAuthLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result -> viewModel.onGoogleAuthResult(result.data) }
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            runCatching {
+                googleAuthorizationClient.getAuthorizationResultFromIntent(result.data)
+            }.onSuccess(viewModel::onGoogleAuthResult)
+                .onFailure(viewModel::onGoogleAuthFailure)
+        } else {
+            viewModel.onGoogleAuthFailure(IllegalStateException("Autorização Google cancelada"))
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
             when (evento) {
                 is OnboardingEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
                 OnboardingEvent.SolicitarAutenticacaoGoogle -> {
-                    @Suppress("DEPRECATION")
-                    val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                        .requestEmail()
-                        .requestScopes(Scope(DriveScopes.DRIVE_FILE))
-                        .build()
-                    @Suppress("DEPRECATION")
-                    googleAuthLauncher.launch(GoogleSignIn.getClient(context, gso).signInIntent)
+                    googleAuthorizationClient.authorize(googleDriveAuthorizationRequest())
+                        .addOnSuccessListener { authResult ->
+                            if (authResult.hasResolution()) {
+                                val pendingIntent = authResult.pendingIntent
+                                if (pendingIntent != null) {
+                                    googleAuthLauncher.launch(
+                                        IntentSenderRequest.Builder(pendingIntent.intentSender)
+                                            .build()
+                                    )
+                                } else {
+                                    viewModel.onGoogleAuthFailure(
+                                        IllegalStateException("Autorização Google sem resolução disponível")
+                                    )
+                                }
+                            } else {
+                                viewModel.onGoogleAuthResult(authResult)
+                            }
+                        }
+                        .addOnFailureListener(viewModel::onGoogleAuthFailure)
                 }
 
                 is OnboardingEvent.SolicitarAutenticacaoDropbox -> {
@@ -394,14 +418,14 @@ private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int, onBack: 
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .size(24.dp)
-                    .clickable(onClick = onBack)
-            )
+//            Icon(
+//                Icons.AutoMirrored.Filled.ArrowBack,
+//                contentDescription = null,
+//                tint = MaterialTheme.colorScheme.onSurface,
+//                modifier = Modifier
+//                    .size(24.dp)
+//                    .clickable(onClick = onBack)
+//            )
             Spacer(Modifier.width(16.dp))
             Box(
                 modifier = Modifier

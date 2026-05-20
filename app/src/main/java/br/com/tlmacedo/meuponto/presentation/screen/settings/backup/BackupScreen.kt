@@ -1,7 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedContent
@@ -84,10 +86,8 @@ import br.com.tlmacedo.meuponto.presentation.components.ads.rememberAdsInterstit
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.api.Scope
-import com.google.api.services.drive.DriveScopes
+import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
+import com.google.android.gms.auth.api.identity.Identity
 import kotlinx.coroutines.flow.collectLatest
 import java.time.Instant
 import java.time.LocalDateTime
@@ -111,6 +111,7 @@ fun BackupScreen(
 
     var dropboxCodeVerifier by remember { mutableStateOf("") }
     var oneDriveCodeVerifier by remember { mutableStateOf("") }
+    val googleAuthorizationClient = remember(context) { Identity.getAuthorizationClient(context) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/x-sqlite3")
@@ -153,11 +154,16 @@ fun BackupScreen(
     }
 
     val googleAuthLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
+        contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
-        @Suppress("DEPRECATION")
-        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
-        viewModel.onGoogleAuthResult(task)
+        if (result.resultCode == Activity.RESULT_OK) {
+            runCatching {
+                googleAuthorizationClient.getAuthorizationResultFromIntent(result.data)
+            }.onSuccess(viewModel::onGoogleAuthResult)
+                .onFailure(viewModel::onGoogleAuthFailure)
+        } else {
+            viewModel.onGoogleAuthFailure(IllegalStateException("Autorização Google cancelada"))
+        }
     }
 
     // Dialogs
@@ -221,12 +227,25 @@ fun BackupScreen(
                 }
                 is BackupEvent.SolicitarOrigemImportacao -> importLauncher.launch(arrayOf("*/*"))
                 is BackupEvent.SolicitarAutenticacaoGoogle -> {
-                    @Suppress("DEPRECATION")
-                    val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                        .requestEmail().requestScopes(Scope(DriveScopes.DRIVE_FILE)).build()
-                    @Suppress("DEPRECATION")
-                    val client = GoogleSignIn.getClient(context, gso)
-                    googleAuthLauncher.launch(client.signInIntent)
+                    googleAuthorizationClient.authorize(googleDriveAuthorizationRequest())
+                        .addOnSuccessListener { authResult ->
+                            if (authResult.hasResolution()) {
+                                val pendingIntent = authResult.pendingIntent
+                                if (pendingIntent != null) {
+                                    googleAuthLauncher.launch(
+                                        IntentSenderRequest.Builder(pendingIntent.intentSender)
+                                            .build()
+                                    )
+                                } else {
+                                    viewModel.onGoogleAuthFailure(
+                                        IllegalStateException("Autorização Google sem resolução disponível")
+                                    )
+                                }
+                            } else {
+                                viewModel.onGoogleAuthResult(authResult)
+                            }
+                        }
+                        .addOnFailureListener(viewModel::onGoogleAuthFailure)
                 }
                 is BackupEvent.SolicitarAutenticacaoDropbox -> {
                     dropboxCodeVerifier = evento.codeVerifier
