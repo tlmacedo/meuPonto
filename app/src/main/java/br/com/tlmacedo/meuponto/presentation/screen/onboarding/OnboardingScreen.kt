@@ -590,9 +590,9 @@ private fun WelcomePage() {
         ) {
             listOf(
                 Icons.Default.Person to "Perfil",
-                Icons.Default.Business to "Emprego",
-                Icons.Default.Schedule to "Jornada",
-                Icons.Default.AccountBalance to "Banco",
+                Icons.Default.Business to "Emprego atual",
+                Icons.Default.Schedule to "Jornadas diárias",
+                Icons.Default.AccountBalance to "Banco de horas",
                 Icons.Default.Lock to "Privacidade"
             ).forEachIndexed { index, (icon, label) ->
                 Surface(
@@ -918,13 +918,13 @@ private fun VigenciaHorariosPage(
     PageColumn {
         OnboardingHero(
             Icons.Default.Schedule,
-            "Vigência e horários",
+            "Versionamento de jornada e horários",
             "Defina quando esta jornada começa e quais dias fazem parte da sua escala."
         )
         Spacer(Modifier.height(24.dp))
         SectionCard(
             Icons.Default.CalendarMonth,
-            "Vigência e identificação",
+            "Identificação da versão de jornada",
             info = Pair(
                 "Versão da jornada",
                 "Identifica esta configuração de jornada. Quando você precisar alterar horários no futuro, uma nova versão será criada — esse nome ajuda a distinguir os períodos."
@@ -1212,15 +1212,15 @@ private fun CargaHorariaPage(
         Spacer(Modifier.height(24.dp))
         SectionCard(
             Icons.Default.Schedule,
-            "Jornada de trabalho",
+            "Jornada de trabalho (tempo entre Entrada e Saída)",
             info = Pair(
                 "Parâmetros da jornada",
                 "Estes valores definem a duração esperada e os tetos da sua jornada diária. São usados nos cálculos de saldo e nas alertas do app."
             )
         ) {
             SliderComInfo(
-                label = "Carga horária diária",
-                infoTitle = "Carga horária diária",
+                label = "Jornada diária",
+                infoTitle = "Jornada horária diária",
                 infoMessage = "Duração da jornada num dia de trabalho normal. É o tempo esperado entre início e fim do expediente, descontando intervalos.",
                 valor = uiState.cargaHorariaDiaria,
                 range = 15f..720f,
