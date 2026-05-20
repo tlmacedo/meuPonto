@@ -15,10 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -26,15 +25,18 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,55 +47,53 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
-import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.util.ajustarUltimaSaida
+import br.com.tlmacedo.meuponto.domain.util.calcularCargaMinutos
+import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 private val FORMATTER_HORA = DateTimeFormatter.ofPattern("HH:mm")
 
+private fun formatarMinutos(minutos: Int): String {
+    if (minutos == 0) return "0 min"
+    val h = minutos / 60
+    val m = minutos % 60
+    return when {
+        h > 0 && m > 0 -> "${h}h ${m}min"
+        h > 0 -> "${h}h"
+        else -> "${m}min"
+    }
+}
+
 @Composable
 fun EditarHorarioDialog(
     horario: HorarioDiaSemana,
     isSaving: Boolean,
-    mostrarTimePicker: Boolean,
-    campoTimePicker: CampoHorario?,
-    onAlterarCargaHoraria: (Int) -> Unit,
-    onAbrirTimePicker: (CampoHorario) -> Unit,
-    onSelecionarHorario: (LocalTime?) -> Unit,
-    onFecharTimePicker: () -> Unit,
-    onLimparHorariosIdeais: () -> Unit,
-    onSalvar: () -> Unit,
-    onDismiss: () -> Unit,
-    avisoJornadaExcedida: String? = null,
-    avisoTurnoMaximo: String? = null,
-    avisoIntervaloMinimo: String? = null,
-    canSave: Boolean = true
+    versaoJornada: VersaoJornada?,
+    onSalvar: (HorarioDiaSemana) -> Unit,
+    onDismiss: () -> Unit
 ) {
-    // Estado para TimePicker
-    val horarioAtual = when (campoTimePicker) {
-        CampoHorario.ENTRADA -> horario.entradaIdeal
-        CampoHorario.SAIDA_INTERVALO -> horario.saidaIntervaloIdeal
-        CampoHorario.VOLTA_INTERVALO -> horario.voltaIntervaloIdeal
-        CampoHorario.SAIDA -> horario.saidaIdeal
-        null -> null
-    }
+    val pontosIniciais = remember(horario) { horario.pontosHorariosEfetivos }
+    val pontos = remember(horario) { mutableStateListOf<LocalTime?>().also { it.addAll(pontosIniciais) } }
+    var carga by remember(horario) { mutableIntStateOf(calcularCargaMinutos(pontosIniciais).takeIf { it > 0 } ?: horario.cargaHorariaMinutos) }
+    var pontoEmEdicao by remember { mutableStateOf<Int?>(null) }
 
-    if (mostrarTimePicker && campoTimePicker != null) {
+    val maxJornada = versaoJornada?.jornadaMaximaDiariaMinutos ?: 720
+
+    pontoEmEdicao?.let { index ->
         TimePickerDialog(
-            title = when (campoTimePicker) {
-                CampoHorario.ENTRADA -> "Horário de Entrada"
-                CampoHorario.SAIDA_INTERVALO -> "Saída para Intervalo"
-                CampoHorario.VOLTA_INTERVALO -> "Volta do Intervalo"
-                CampoHorario.SAIDA -> "Horário de Saída"
+            titulo = if (index % 2 == 0) "Entrada — Turno ${index / 2 + 1}" else "Saída — Turno ${index / 2 + 1}",
+            horaInicial = pontos.getOrNull(index) ?: LocalTime.of(8, 0),
+            onConfirm = { hora ->
+                if (index < pontos.size) {
+                    pontos[index] = hora
+                    carga = calcularCargaMinutos(pontos.toList())
+                }
+                pontoEmEdicao = null
             },
-            initialHour = horarioAtual?.hour ?: 8,
-            initialMinute = horarioAtual?.minute ?: 0,
-            onConfirm = { h, m ->
-                val selectedTime = LocalTime.of(h, m)
-                onSelecionarHorario(selectedTime)
-            },
-            onDismiss = onFecharTimePicker,
-            onClear = { onSelecionarHorario(null) }
+            onDismiss = { pontoEmEdicao = null }
         )
     }
 
@@ -112,126 +112,148 @@ fun EditarHorarioDialog(
                     .verticalScroll(rememberScrollState())
                     .padding(24.dp)
             ) {
-                // Título
                 Text(
                     text = horario.diaSemana.descricao,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(Modifier.height(20.dp))
 
-                // Carga horária
-                DuracaoSelector(
-                    valorMinutos = horario.cargaHorariaMinutos,
-                    onValueChange = onAlterarCargaHoraria,
-                    label = "Carga Horária"
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = "Intervalo mínimo e tolerância são definidos na versão da jornada.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Horários ideais
+                // Carga do dia — slider bidirecional
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Horários Ideais",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-
-                    if (horario.temHorariosIdeais) {
-                        TextButton(onClick = onLimparHorariosIdeais) {
-                            Icon(
-                                imageVector = Icons.Default.Clear,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Limpar")
-                        }
-                    }
+                    Text("Carga do dia", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(
+                        formatarMinutos(carga),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = "Opcional: Configure os horários ideais para sugestões automáticas",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                Slider(
+                    value = carga.toFloat(),
+                    onValueChange = { novoValor ->
+                        carga = novoValor.toInt()
+                        val ajustados = ajustarUltimaSaida(pontos.toList(), carga)
+                        pontos.clear()
+                        pontos.addAll(ajustados)
+                    },
+                    valueRange = 0f..maxJornada.toFloat(),
+                    modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(16.dp))
 
-                // Grid de horários ideais
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    HorarioIdealField(
-                        label = "Entrada",
-                        valor = horario.entradaIdeal,
-                        onClick = { onAbrirTimePicker(CampoHorario.ENTRADA) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    HorarioIdealField(
-                        label = "Saída Int.",
-                        valor = horario.saidaIntervaloIdeal,
-                        onClick = { onAbrirTimePicker(CampoHorario.SAIDA_INTERVALO) },
-                        modifier = Modifier.weight(1f)
-                    )
+                // Turnos dinâmicos
+                val numTurnos = pontos.size / 2
+                repeat(numTurnos) { turnoIndex ->
+                    val entradaIndex = turnoIndex * 2
+                    val saidaIndex = entradaIndex + 1
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Turno ${turnoIndex + 1}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (numTurnos > 1) {
+                            TextButton(
+                                onClick = {
+                                    pontos.removeAt(saidaIndex)
+                                    pontos.removeAt(entradaIndex)
+                                    carga = calcularCargaMinutos(pontos.toList())
+                                }
+                            ) {
+                                Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Remover")
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+
+                    OutlinedCard(
+                        onClick = { pontoEmEdicao = entradaIndex },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Entrada", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                pontos.getOrNull(entradaIndex)?.format(FORMATTER_HORA) ?: "--:--",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+
+                    OutlinedCard(
+                        onClick = { pontoEmEdicao = saidaIndex },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.secondary)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Saída", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                pontos.getOrNull(saidaIndex)?.format(FORMATTER_HORA) ?: "--:--",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    if (turnoIndex < numTurnos - 1) {
+                        Spacer(Modifier.height(12.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Spacer(Modifier.height(12.dp))
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(16.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                // Adicionar turno
+                OutlinedButton(
+                    onClick = {
+                        val ultimaSaida = pontos.lastOrNull { it != null }
+                        val novaEntrada = ultimaSaida?.plusMinutes(30) ?: LocalTime.of(8, 0)
+                        val novaSaida = novaEntrada.plusHours(1)
+                        pontos.add(novaEntrada)
+                        pontos.add(novaSaida)
+                        carga = calcularCargaMinutos(pontos.toList())
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    HorarioIdealField(
-                        label = "Volta Int.",
-                        valor = horario.voltaIntervaloIdeal,
-                        onClick = { onAbrirTimePicker(CampoHorario.VOLTA_INTERVALO) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    HorarioIdealField(
-                        label = "Saída",
-                        valor = horario.saidaIdeal,
-                        onClick = { onAbrirTimePicker(CampoHorario.SAIDA) },
-                        modifier = Modifier.weight(1f)
-                    )
+                    Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Adicionar turno")
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(Modifier.height(24.dp))
 
-                // Mensagens de Validação
-                avisoJornadaExcedida?.let { ValidationWarning(it, isError = true) }
-                avisoTurnoMaximo?.let { ValidationWarning(it, isError = false) }
-                avisoIntervaloMinimo?.let { ValidationWarning(it, isError = false) }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Botões de ação
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
@@ -239,184 +261,29 @@ fun EditarHorarioDialog(
                     OutlinedButton(onClick = onDismiss) {
                         Text("Cancelar")
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(Modifier.width(8.dp))
                     Button(
-                        onClick = onSalvar,
-                        enabled = !isSaving && canSave
-                    ) {
-                        if (isSaving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp
+                        onClick = {
+                            onSalvar(
+                                horario.copy(
+                                    cargaHorariaMinutos = carga,
+                                    entradaIdeal = pontos.getOrNull(0),
+                                    saidaIntervaloIdeal = pontos.getOrNull(1),
+                                    voltaIntervaloIdeal = pontos.getOrNull(2),
+                                    saidaIdeal = pontos.getOrNull(3),
+                                    pontosHorarios = pontos.toList()
+                                )
                             )
-                        } else {
-                            Text("Salvar")
-                        }
+                        },
+                        enabled = !isSaving
+                    ) {
+                        if (isSaving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else Text("Salvar")
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun ValidationWarning(
-    message: String,
-    isError: Boolean = false
-) {
-    val color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
-    val icon = Icons.Default.Info
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodySmall,
-            color = color
-        )
-    }
-}
-
-@Composable
-private fun HorarioIdealField(
-    label: String,
-    valor: LocalTime?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    OutlinedTextField(
-        value = valor?.format(FORMATTER_HORA) ?: "--:--",
-        onValueChange = { },
-        label = { Text(label) },
-        readOnly = true,
-        enabled = false,
-        modifier = modifier.clickable { onClick() },
-        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-            disabledTextColor = MaterialTheme.colorScheme.onSurface,
-            disabledBorderColor = MaterialTheme.colorScheme.outline,
-            disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    )
-}
-
-@Composable
-private fun DuracaoSelector(
-    valorMinutos: Int,
-    onValueChange: (Int) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier
-) {
-    val horas = valorMinutos / 60
-    val minutos = valorMinutos % 60
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = String.format("%02dh %02dmin", horas, minutos),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NumberPicker(
-                    value = horas,
-                    onValueChange = { onValueChange(it * 60 + minutos) },
-                    range = 0..23,
-                    suffix = "h"
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                NumberPicker(
-                    value = minutos,
-                    onValueChange = { onValueChange(horas * 60 + it) },
-                    range = 0..59,
-                    suffix = "m"
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TimePickerDialog(
-    title: String,
-    initialHour: Int,
-    initialMinute: Int,
-    onConfirm: (Int, Int) -> Unit,
-    onDismiss: () -> Unit,
-    onClear: () -> Unit
-) {
-    var hour by remember { mutableIntStateOf(initialHour) }
-    var minute by remember { mutableIntStateOf(initialMinute) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                NumberPicker(
-                    value = hour,
-                    onValueChange = { hour = it },
-                    range = 0..23,
-                    suffix = "h"
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-                NumberPicker(
-                    value = minute,
-                    onValueChange = { minute = it },
-                    range = 0..59,
-                    suffix = "m"
-                )
-            }
-        },
-        confirmButton = {
-            Button(onClick = { onConfirm(hour, minute) }) {
-                Text("OK")
-            }
-        },
-        dismissButton = {
-            Row {
-                TextButton(onClick = onClear) {
-                    Text("Limpar")
-                }
-                TextButton(onClick = onDismiss) {
-                    Text("Cancelar")
-                }
-            }
-        }
-    )
 }
 
 @Composable
@@ -429,20 +296,16 @@ fun CopiarHorarioDialog(
 ) {
     val diasSelecionados = remember { mutableStateListOf<DiaSemana>() }
 
-    AlertDialog(
+    androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text("Copiar ${diaOrigem.descricao}")
-        },
+        title = { Text("Copiar ${diaOrigem.descricao}") },
         text = {
             Column {
                 Text(
                     text = "Selecione os dias para copiar as configurações:",
                     style = MaterialTheme.typography.bodyMedium
                 )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
+                Spacer(Modifier.height(16.dp))
                 diasDisponiveis
                     .filter { it != diaOrigem }
                     .forEach { dia ->
@@ -450,11 +313,8 @@ fun CopiarHorarioDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    if (dia in diasSelecionados) {
-                                        diasSelecionados.remove(dia)
-                                    } else {
-                                        diasSelecionados.add(dia)
-                                    }
+                                    if (dia in diasSelecionados) diasSelecionados.remove(dia)
+                                    else diasSelecionados.add(dia)
                                 }
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -462,52 +322,27 @@ fun CopiarHorarioDialog(
                             Checkbox(
                                 checked = dia in diasSelecionados,
                                 onCheckedChange = { checked ->
-                                    if (checked) {
-                                        diasSelecionados.add(dia)
-                                    } else {
-                                        diasSelecionados.remove(dia)
-                                    }
+                                    if (checked) diasSelecionados.add(dia) else diasSelecionados.remove(dia)
                                 }
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text(dia.descricao)
                         }
                     }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Atalhos
+                Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TextButton(
-                        onClick = {
-                            diasSelecionados.clear()
-                            diasSelecionados.addAll(
-                                diasDisponiveis.filter { it != diaOrigem && it.isDiaUtil }
-                            )
-                        }
-                    ) {
-                        Text("Dias úteis")
-                    }
-
-                    TextButton(
-                        onClick = {
-                            diasSelecionados.clear()
-                            diasSelecionados.addAll(
-                                diasDisponiveis.filter { it != diaOrigem }
-                            )
-                        }
-                    ) {
-                        Text("Todos")
-                    }
-
-                    TextButton(
-                        onClick = { diasSelecionados.clear() }
-                    ) {
-                        Text("Limpar")
-                    }
+                    TextButton(onClick = {
+                        diasSelecionados.clear()
+                        diasSelecionados.addAll(diasDisponiveis.filter { it != diaOrigem && it.isDiaUtil })
+                    }) { Text("Dias úteis") }
+                    TextButton(onClick = {
+                        diasSelecionados.clear()
+                        diasSelecionados.addAll(diasDisponiveis.filter { it != diaOrigem })
+                    }) { Text("Todos") }
+                    TextButton(onClick = { diasSelecionados.clear() }) { Text("Limpar") }
                 }
             }
         },
@@ -516,20 +351,12 @@ fun CopiarHorarioDialog(
                 onClick = { onConfirmar(diasSelecionados.toList()) },
                 enabled = diasSelecionados.isNotEmpty() && !isSaving
             ) {
-                if (isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text("Copiar (${diasSelecionados.size})")
-                }
+                if (isSaving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                else Text("Copiar (${diasSelecionados.size})")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
-            }
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
         }
     )
 }

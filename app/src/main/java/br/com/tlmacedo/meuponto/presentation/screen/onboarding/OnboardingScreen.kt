@@ -47,6 +47,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CameraAlt
@@ -90,6 +91,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -116,7 +119,8 @@ import br.com.tlmacedo.meuponto.presentation.components.CicloBancoSlider
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
-import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
+import br.com.tlmacedo.meuponto.domain.util.ajustarUltimaSaida
+import br.com.tlmacedo.meuponto.domain.util.calcularCargaMinutos
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -991,59 +995,166 @@ private fun EditarHorarioDialog(
     onDismiss: () -> Unit,
     onSalvar: (OnboardingHorarioDia) -> Unit
 ) {
-    var draft by remember(horario) { mutableStateOf(horario) }
-    var campoHora by remember { mutableStateOf<String?>(null) }
-    campoHora?.let { campo ->
-        val horaInicial = when (campo) {
-            "entrada" -> draft.entradaIdeal
-            "saida_intervalo" -> draft.saidaIntervaloIdeal
-            "volta_intervalo" -> draft.voltaIntervaloIdeal
-            else -> draft.saidaIdeal
-        } ?: LocalTime.of(8, 0)
+    val pontosIniciais = remember(horario) { horario.pontosHorarios }
+    val pontos = remember(horario) { mutableStateListOf<LocalTime?>().also { it.addAll(pontosIniciais) } }
+    var carga by remember(horario) { mutableIntStateOf(calcularCargaMinutos(pontosIniciais).takeIf { it > 0 } ?: horario.cargaHorariaMinutos) }
+    var pontoEmEdicao by remember { mutableStateOf<Int?>(null) }
+
+    pontoEmEdicao?.let { index ->
         TimePickerDialog(
-            titulo = when (campo) {
-                "entrada" -> "Entrada"
-                "saida_intervalo" -> "Saída para intervalo"
-                "volta_intervalo" -> "Volta do intervalo"
-                else -> "Saída"
-            },
-            horaInicial = horaInicial,
+            titulo = if (index % 2 == 0) "Entrada — Turno ${index / 2 + 1}" else "Saída — Turno ${index / 2 + 1}",
+            horaInicial = pontos.getOrNull(index) ?: LocalTime.of(8, 0),
             onConfirm = { hora ->
-                draft = when (campo) {
-                    "entrada" -> draft.copy(entradaIdeal = hora)
-                    "saida_intervalo" -> draft.copy(saidaIntervaloIdeal = hora)
-                    "volta_intervalo" -> draft.copy(voltaIntervaloIdeal = hora)
-                    else -> draft.copy(saidaIdeal = hora)
+                if (index < pontos.size) {
+                    pontos[index] = hora
+                    carga = calcularCargaMinutos(pontos.toList())
                 }
-                campoHora = null
+                pontoEmEdicao = null
             },
-            onDismiss = { campoHora = null }
+            onDismiss = { pontoEmEdicao = null }
         )
     }
-    AlertDialog(
+
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        title = { Text(draft.diaSemana.descricao) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SliderComLabel(
-                    "Carga do dia",
-                    draft.cargaHorariaMinutos,
-                    0f..720f,
-                    { draft = draft.copy(cargaHorariaMinutos = it.toInt()) },
-                    { formatarMinutos(it) })
-                TimeEditRow("Entrada", draft.entradaIdeal) { campoHora = "entrada" }
-                TimeEditRow("Saída p/ intervalo", draft.saidaIntervaloIdeal) {
-                    campoHora = "saida_intervalo"
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Card(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            shape = MaterialTheme.shapes.extraLarge
+        ) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp)
+            ) {
+                Text(
+                    horario.diaSemana.descricao,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(20.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Carga do dia", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(
+                        formatarMinutos(carga),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-                TimeEditRow("Volta do intervalo", draft.voltaIntervaloIdeal) {
-                    campoHora = "volta_intervalo"
+                Slider(
+                    value = carga.toFloat(),
+                    onValueChange = { novoValor ->
+                        carga = novoValor.toInt()
+                        val ajustados = ajustarUltimaSaida(pontos.toList(), carga)
+                        pontos.clear()
+                        pontos.addAll(ajustados)
+                    },
+                    valueRange = 0f..720f,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(16.dp))
+
+                val numTurnos = pontos.size / 2
+                repeat(numTurnos) { turnoIndex ->
+                    val entradaIndex = turnoIndex * 2
+                    val saidaIndex = entradaIndex + 1
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Turno ${turnoIndex + 1}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (numTurnos > 1) {
+                            TextButton(onClick = {
+                                pontos.removeAt(saidaIndex)
+                                pontos.removeAt(entradaIndex)
+                                carga = calcularCargaMinutos(pontos.toList())
+                            }) {
+                                Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Remover")
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+
+                    OutlinedCard(onClick = { pontoEmEdicao = entradaIndex }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Entrada", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                pontos.getOrNull(entradaIndex)?.format(FORMATO_HORA) ?: "--:--",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+
+                    OutlinedCard(onClick = { pontoEmEdicao = saidaIndex }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.secondary)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Saída", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                pontos.getOrNull(saidaIndex)?.format(FORMATO_HORA) ?: "--:--",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    if (turnoIndex < numTurnos - 1) {
+                        Spacer(Modifier.height(12.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Spacer(Modifier.height(12.dp))
+                    }
                 }
-                TimeEditRow("Saída", draft.saidaIdeal) { campoHora = "saida" }
+
+                Spacer(Modifier.height(16.dp))
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        val ultimaSaida = pontos.lastOrNull { it != null }
+                        val novaEntrada = ultimaSaida?.plusMinutes(30) ?: LocalTime.of(8, 0)
+                        pontos.add(novaEntrada)
+                        pontos.add(novaEntrada.plusHours(1))
+                        carga = calcularCargaMinutos(pontos.toList())
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Adicionar turno")
+                }
+
+                Spacer(Modifier.height(24.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text("Cancelar") }
+                    Spacer(Modifier.width(8.dp))
+                    Button(onClick = {
+                        onSalvar(horario.copy(cargaHorariaMinutos = carga, pontosHorarios = pontos.toList()))
+                    }) { Text("Salvar") }
+                }
             }
-        },
-        confirmButton = { Button(onClick = { onSalvar(draft) }) { Text("Salvar") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
-    )
+        }
+    }
 }
 
 @Composable
@@ -1073,31 +1184,6 @@ private fun HorarioDiaRow(
             )
         }
         Switch(checked = horario.ativo, onCheckedChange = onToggle)
-    }
-}
-
-@Composable
-private fun TimeEditRow(label: String, hora: LocalTime?, onClick: () -> Unit) {
-    OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Default.AccessTime,
-                null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                hora?.format(FORMATO_HORA) ?: "--:--",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
-            )
-        }
     }
 }
 

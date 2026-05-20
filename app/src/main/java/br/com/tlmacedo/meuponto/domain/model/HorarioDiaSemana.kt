@@ -35,7 +35,8 @@ data class HorarioDiaSemana(
     val intervaloMinimoMinutos: Int = 60,
     val toleranciaIntervaloMaisMinutos: Int = 0,
     val criadoEm: LocalDateTime = LocalDateTime.now(),
-    val atualizadoEm: LocalDateTime = LocalDateTime.now()
+    val atualizadoEm: LocalDateTime = LocalDateTime.now(),
+    val pontosHorarios: List<LocalTime?> = emptyList()
 ) {
     companion object {
         private val FORMATTER_HORA = DateTimeFormatter.ofPattern("HH:mm")
@@ -65,6 +66,10 @@ data class HorarioDiaSemana(
             return DiaSemana.entries.map { dia -> criarPadrao(empregoId, dia, versaoJornadaId) }
         }
     }
+
+    val pontosHorariosEfetivos: List<LocalTime?>
+        get() = if (pontosHorarios.isNotEmpty()) pontosHorarios
+                else listOfNotNull(entradaIdeal, saidaIntervaloIdeal, voltaIntervaloIdeal, saidaIdeal)
 
     val temHorarioIdeal: Boolean get() = entradaIdeal != null
     val temHorariosIdeais: Boolean get() = entradaIdeal != null || saidaIntervaloIdeal != null || voltaIntervaloIdeal != null || saidaIdeal != null

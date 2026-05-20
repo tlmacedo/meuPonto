@@ -125,19 +125,9 @@ fun HorariosScreen(
             EditarHorarioDialog(
                 horario = uiState.horarioEmEdicao!!,
                 isSaving = uiState.isSaving,
-                mostrarTimePicker = uiState.mostrarTimePicker,
-                campoTimePicker = uiState.campoTimePicker,
-                onAlterarCargaHoraria = { viewModel.onAction(HorariosAction.AlterarCargaHoraria(it)) },
-                onAbrirTimePicker = { viewModel.onAction(HorariosAction.AbrirTimePicker(it)) },
-                onSelecionarHorario = { viewModel.onAction(HorariosAction.SelecionarHorario(it)) },
-                onFecharTimePicker = { viewModel.onAction(HorariosAction.FecharTimePicker) },
-                onLimparHorariosIdeais = { viewModel.onAction(HorariosAction.LimparHorariosIdeais) },
-                onSalvar = { viewModel.onAction(HorariosAction.SalvarHorario) },
-                onDismiss = { viewModel.onAction(HorariosAction.FecharDialogEdicao) },
-                avisoJornadaExcedida = uiState.avisoJornadaExcedida,
-                avisoTurnoMaximo = uiState.avisoTurnoMaximo,
-                avisoIntervaloMinimo = uiState.avisoIntervaloMinimo,
-                canSave = uiState.canSaveHorario
+                versaoJornada = uiState.versaoJornada,
+                onSalvar = { updatedHorario -> viewModel.onAction(HorariosAction.SalvarHorario(updatedHorario)) },
+                onDismiss = { viewModel.onAction(HorariosAction.FecharDialogEdicao) }
             )
         }
 

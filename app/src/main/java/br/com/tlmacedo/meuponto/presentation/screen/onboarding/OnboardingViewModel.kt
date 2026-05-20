@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import br.com.tlmacedo.meuponto.domain.util.serializePontosHorarios
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -64,19 +65,21 @@ data class OnboardingHorarioDia(
     val diaSemana: DiaSemana,
     val ativo: Boolean = diaSemana in DiaSemana.DIAS_UTEIS,
     val cargaHorariaMinutos: Int = 480,
-    val entradaIdeal: LocalTime? = LocalTime.of(8, 0),
-    val saidaIntervaloIdeal: LocalTime? = LocalTime.of(12, 0),
-    val voltaIntervaloIdeal: LocalTime? = LocalTime.of(13, 0),
-    val saidaIdeal: LocalTime? = LocalTime.of(17, 0)
+    val pontosHorarios: List<LocalTime?> = listOf(
+        LocalTime.of(8, 0), LocalTime.of(12, 0),
+        LocalTime.of(13, 0), LocalTime.of(17, 0)
+    )
 ) {
     val resumo: String
-        get() = if (!ativo) {
-            "Folga"
-        } else {
-            listOfNotNull(entradaIdeal, saidaIntervaloIdeal, voltaIntervaloIdeal, saidaIdeal)
-                .joinToString(" - ") { "%02d:%02d".format(it.hour, it.minute) }
-                .ifBlank { "Sem horários definidos" }
-        }
+        get() = if (!ativo) "Folga"
+                else pontosHorarios.filterNotNull()
+                    .joinToString(" - ") { "%02d:%02d".format(it.hour, it.minute) }
+                    .ifBlank { "Sem horários definidos" }
+
+    val entradaIdeal get() = pontosHorarios.getOrNull(0)
+    val saidaIntervaloIdeal get() = pontosHorarios.getOrNull(1)
+    val voltaIntervaloIdeal get() = pontosHorarios.getOrNull(2)
+    val saidaIdeal get() = pontosHorarios.getOrNull(3)
 }
 
 private fun horariosPadrao(): List<OnboardingHorarioDia> =
@@ -688,10 +691,11 @@ class OnboardingViewModel @Inject constructor(
                         diaSemana = horario.diaSemana,
                         ativo = horario.ativo,
                         cargaHorariaMinutos = if (horario.ativo) horario.cargaHorariaMinutos else 0,
-                        entradaIdeal = if (horario.ativo) horario.entradaIdeal else null,
-                        saidaIntervaloIdeal = if (horario.ativo) horario.saidaIntervaloIdeal else null,
-                        voltaIntervaloIdeal = if (horario.ativo) horario.voltaIntervaloIdeal else null,
-                        saidaIdeal = if (horario.ativo) horario.saidaIdeal else null,
+                        entradaIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(0) else null,
+                        saidaIntervaloIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(1) else null,
+                        voltaIntervaloIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(2) else null,
+                        saidaIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(3) else null,
+                        pontosHorariosJson = if (horario.ativo) serializePontosHorarios(horario.pontosHorarios) else null,
                         criadoEm = agora,
                         atualizadoEm = agora
                     )
