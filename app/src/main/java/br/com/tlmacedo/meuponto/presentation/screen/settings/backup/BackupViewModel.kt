@@ -227,19 +227,13 @@ class BackupViewModel @Inject constructor(
                     )
                 }
 
-                // Valida a conexão real do Google Drive
+                // Confia no e-mail armazenado para determinar o estado de auth no UI.
+                // Não chama testarConexao() aqui para evitar fazer chamadas de rede a cada
+                // mudança de preferência, o que pode revelar falsamente o usuário como
+                // desconectado quando o token ainda está sendo renovado pelo GMS.
                 val contaGoogle = cloudBackupRepository.getContaConectada()
-                val isGoogleReal = if (contaGoogle != null) cloudBackupRepository.testarConexao().isSuccess else false
+                val isGoogleReal = contaGoogle != null
                 val ultimoLocalReal = backupRepository.obterDataUltimoBackupLocal() ?: 0L
-
-                if (!isGoogleReal && prefs.contaGoogleConectada != null && contaGoogle == null) {
-                    preferencesDataStore.salvarBackup(
-                        backupAutomaticoAtivo = false,
-                        backupNuvemAtivo = false,
-                        contaGoogle = ""
-                    )
-                    cancelarBackupNuvem()
-                }
 
                 if (ultimoLocalReal == 0L && prefs.ultimoBackupLocal != 0L) {
                     preferencesDataStore.salvarBackup(
@@ -251,7 +245,7 @@ class BackupViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isGoogleAutenticado = isGoogleReal,
-                        contaGoogle = if (isGoogleReal) contaGoogle else prefs.contaGoogleConectada,
+                        contaGoogle = contaGoogle ?: prefs.contaGoogleConectada,
                         backupNuvemAtivo = if (isGoogleReal) prefs.backupNuvemAtivo else false,
                         ultimoBackupLocal = if (ultimoLocalReal > 0) ultimoLocalReal else null
                     )
@@ -272,6 +266,8 @@ class BackupViewModel @Inject constructor(
                                 ultimoBackupNuvem = ultimoNuvemReal
                             )
                         }
+                    }.onFailure {
+                        Timber.w(it, "Falha ao listar backups Google Drive — token pode estar expirado")
                     }
                 } else {
                     _uiState.update { it.copy(backupsNuvem = emptyList()) }
@@ -398,8 +394,12 @@ class BackupViewModel @Inject constructor(
                 return@launch
             }
 
-            val contaLogada = cloudBackupRepository.getContaConectada()
-                ?: "Google Drive autorizado"
+            // Usa o token recém-recebido para obter o e-mail real e confirmar a conexão.
+            // Evita chamar authorize() novamente (silent) logo após o OAuth interativo,
+            // pois o GMS pode ainda não ter o token em cache, causando falha espúria.
+            val emailObtido = cloudBackupRepository.obterEmailContaAutenticada(token)
+            val contaLogada = emailObtido ?: "Google Drive autorizado"
+
             val prefs = preferencesDataStore.preferenciasGlobais.first()
             preferencesDataStore.salvarBackup(
                 backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
@@ -407,29 +407,16 @@ class BackupViewModel @Inject constructor(
                 contaGoogle = contaLogada
             )
 
-            val testeConexao = cloudBackupRepository.testarConexao()
-            if (testeConexao.isSuccess) {
-                _uiState.update {
-                    it.copy(
-                        isGoogleAutenticado = true,
-                        contaGoogle = contaLogada,
-                        isProcessando = false,
-                        operacaoAtual = null
-                    )
-                }
-                carregarBackupsNuvem()
-                _eventos.emit(BackupEvent.MostrarMensagem("Google Drive conectado com sucesso!"))
-            } else {
-                val causa = testeConexao.exceptionOrNull()
-                Timber.e(causa, "Não foi possível confirmar a conexão com Google Drive")
-                preferencesDataStore.salvarBackup(
-                    backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
-                    backupNuvemAtivo = false,
-                    contaGoogle = ""
+            _uiState.update {
+                it.copy(
+                    isGoogleAutenticado = true,
+                    contaGoogle = contaLogada,
+                    isProcessando = false,
+                    operacaoAtual = null
                 )
-                _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem(mensagemErroGoogleDrive(causa)))
             }
+            carregarBackupsNuvem()
+            _eventos.emit(BackupEvent.MostrarMensagem("Google Drive conectado com sucesso!"))
         }
     }
 

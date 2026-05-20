@@ -50,6 +50,20 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
     private val preferencesRepository: PreferenciasRepository
 ) : CloudBackupRepository {
 
+    override suspend fun obterEmailContaAutenticada(accessToken: String): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val credential = Credential(BearerToken.authorizationHeaderAccessMethod())
+                    .setAccessToken(accessToken)
+                Drive.Builder(NetHttpTransport(), GsonFactory.getDefaultInstance(), credential)
+                    .setApplicationName("MeuPonto")
+                    .build()
+                    .about().get().setFields("user(emailAddress)").execute()
+                    ?.user?.emailAddress
+            }.onFailure { Timber.w(it, "Não foi possível obter e-mail da conta Google") }
+                .getOrNull()
+        }
+
     private suspend fun driveService(): Drive? {
         val token = obterAccessTokenSilencioso() ?: return null
         val credential = Credential(BearerToken.authorizationHeaderAccessMethod())
