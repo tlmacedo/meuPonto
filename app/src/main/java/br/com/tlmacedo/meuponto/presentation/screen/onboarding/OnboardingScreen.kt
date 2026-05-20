@@ -8,13 +8,11 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,10 +41,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Comment
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CameraAlt
@@ -54,9 +56,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
@@ -66,21 +69,22 @@ import androidx.compose.material.icons.filled.PinDrop
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -100,6 +104,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -109,6 +115,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -124,6 +131,8 @@ import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.Scope
@@ -152,6 +161,22 @@ private fun formatarMinutos(minutos: Int): String {
 fun OnboardingScreen(
     onFinish: () -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel()
+) {
+    MeuPontoTheme(
+        temaForcado = "dark_premium",
+        dynamicColor = false
+    ) {
+        OnboardingContent(
+            onFinish = onFinish,
+            viewModel = viewModel
+        )
+    }
+}
+
+@Composable
+private fun OnboardingContent(
+    onFinish: () -> Unit,
+    viewModel: OnboardingViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val pagerState = rememberPagerState(pageCount = { TOTAL_PAGES })
@@ -221,7 +246,11 @@ fun OnboardingScreen(
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically()
             ) {
-                OnboardingProgressHeader(currentPage = currentPage, totalPages = TOTAL_PAGES)
+                OnboardingProgressHeader(
+                    currentPage = currentPage,
+                    totalPages = TOTAL_PAGES,
+                    onBack = { scope.launch { pagerState.animateScrollToPage(currentPage - 1) } }
+                )
             }
         },
         bottomBar = {
@@ -353,44 +382,112 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int) {
-    val progress by animateFloatAsState(
-        targetValue = currentPage.toFloat() / (totalPages - 1),
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "progress"
-    )
+private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int, onBack: () -> Unit) {
+    val stepCount = totalPages - 1
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 12.dp)
+            .padding(horizontal = 22.dp, vertical = 12.dp)
     ) {
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .size(24.dp)
+                    .clickable(onClick = onBack)
+            )
+            Spacer(Modifier.width(16.dp))
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(40.dp)
+                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            )
+            Spacer(Modifier.width(16.dp))
             Text(
                 "Configuração inicial",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                "$currentPage de ${totalPages - 1}",
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
             )
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
+            ) {
+                Text(
+                    "$currentPage de $stepCount",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                )
+            }
         }
-        Spacer(Modifier.height(8.dp))
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(CircleShape),
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            repeat(stepCount) { index ->
+                val step = index + 1
+                val completed = step < currentPage
+                val selected = step == currentPage
+                val accent = when {
+                    completed || selected -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(if (selected) 34.dp else 28.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (completed || selected) {
+                                Brush.linearGradient(
+                                    listOf(MaterialTheme.colorScheme.primary, Color(0xFF2563EB))
+                                )
+                            } else {
+                                Brush.linearGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)
+                                    )
+                                )
+                            }
+                        )
+                        .border(1.dp, accent.copy(alpha = 0.7f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (completed) {
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    } else {
+                        Text(
+                            step.toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (index < stepCount - 1) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(2.dp)
+                            .background(accent.copy(alpha = if (completed) 0.95f else 0.35f))
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -410,40 +507,94 @@ private fun OnboardingBottomBar(
         else -> "Próximo"
     }
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 16.dp)
-            .navigationBarsPadding(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 22.dp, vertical = 14.dp)
+            .navigationBarsPadding()
     ) {
         if (currentPage > 0) {
-            TextButton(onClick = onBack) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(totalPages - 1) { index ->
+                    val selected = index + 1 == currentPage
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .size(width = if (selected) 26.dp else 8.dp, height = 8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                            )
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+        if (currentPage > 0) {
+            Button(
+                onClick = onBack,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                shape = RoundedCornerShape(18.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+                modifier = Modifier.height(64.dp)
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(10.dp))
                 Text(
                     "Voltar",
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
             }
         } else {
-            Spacer(Modifier.width(72.dp))
+            Spacer(Modifier.width(1.dp))
         }
 
         Button(
             onClick = onNext,
             enabled = canContinue,
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-            shape = RoundedCornerShape(12.dp)
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+            shape = RoundedCornerShape(20.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.White,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            ),
+            modifier = Modifier
+                .height(64.dp)
+                .then(if (currentPage == 0) Modifier.fillMaxWidth() else Modifier)
         ) {
-            Text(buttonLabel, style = MaterialTheme.typography.labelLarge)
-            if (!isLastPage && currentPage > 0) {
-                Spacer(Modifier.width(6.dp))
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+            Text(
+                buttonLabel,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.width(12.dp))
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+        }
         }
     }
 }
@@ -455,35 +606,23 @@ private fun OnboardingHero(
     subtitle: String,
     modifier: Modifier = Modifier
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .size(86.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                modifier = Modifier.size(46.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        OnboardingIconTile(icon = icon, size = 92.dp, iconSize = 48.dp)
+        Spacer(Modifier.width(20.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Spacer(Modifier.height(18.dp))
-        Text(
-            title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
@@ -493,10 +632,171 @@ private fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 24.dp),
+            .padding(horizontal = 22.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content
     )
+}
+
+@Composable
+private fun OnboardingGlassCard(
+    modifier: Modifier = Modifier,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val tokens = LocalPremiumTokens.current
+    Column(
+        modifier = modifier
+            .shadow(
+                elevation = 18.dp,
+                shape = RoundedCornerShape(28.dp),
+                ambientColor = accentColor.copy(alpha = 0.18f),
+                spotColor = accentColor.copy(alpha = 0.24f)
+            )
+            .background(tokens.cardBrush, RoundedCornerShape(28.dp))
+            .border(1.dp, accentColor.copy(alpha = 0.32f), RoundedCornerShape(28.dp))
+            .padding(18.dp),
+        content = content
+    )
+}
+
+@Composable
+private fun OnboardingIconTile(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    size: Dp = 56.dp,
+    iconSize: Dp = 28.dp
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(size / 4))
+            .background(
+                Brush.radialGradient(
+                    listOf(
+                        tint.copy(alpha = 0.44f),
+                        tint.copy(alpha = 0.12f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+                    )
+                )
+            )
+            .border(1.dp, tint.copy(alpha = 0.28f), RoundedCornerShape(size / 4)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = tint)
+    }
+}
+
+@Composable
+private fun OnboardingInfoPanel(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    trailingIcon: ImageVector? = null,
+    accentColor: Color = MaterialTheme.colorScheme.primary
+) {
+    OnboardingGlassCard(
+        modifier = modifier.fillMaxWidth(),
+        accentColor = accentColor.copy(alpha = 0.8f)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OnboardingIconTile(icon = icon, tint = accentColor, size = 58.dp, iconSize = 30.dp)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            trailingIcon?.let {
+                OnboardingIconTile(
+                    icon = it,
+                    tint = accentColor,
+                    size = 46.dp,
+                    iconSize = 24.dp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnboardingAdvancedSection(
+    title: String,
+    subtitle: String,
+    initiallyExpanded: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    var expanded by remember { mutableStateOf(initiallyExpanded) }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            AnimatedVisibility(
+                expanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column {
+                    Spacer(Modifier.height(16.dp))
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ValueChip(text: String, color: Color = MaterialTheme.colorScheme.primary) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = color.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.22f))
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -504,26 +804,13 @@ private fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
 private fun WelcomePage() {
     PageColumn {
         Spacer(Modifier.height(20.dp))
-        Box(
-            modifier = Modifier
-                .size(112.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Default.Timer,
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        }
+        OnboardingIconTile(icon = Icons.Default.Timer, size = 122.dp, iconSize = 68.dp)
         Spacer(Modifier.height(24.dp))
         Text(
             "Meu Ponto",
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
         Text(
@@ -535,7 +822,8 @@ private fun WelcomePage() {
         Spacer(Modifier.height(12.dp))
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f))
         ) {
             Row(
                 Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -546,13 +834,13 @@ private fun WelcomePage() {
                     Icons.Default.AccessTime,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    tint = MaterialTheme.colorScheme.secondary
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     "Menos de 3 minutos para configurar",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
         }
@@ -584,8 +872,8 @@ private fun WelcomePage() {
         )
         Spacer(Modifier.height(10.dp))
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             listOf(
@@ -596,11 +884,15 @@ private fun WelcomePage() {
                 Icons.Default.Lock to "Privacidade"
             ).forEachIndexed { index, (icon, label) ->
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                    )
                 ) {
                     Row(
-                        Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -632,22 +924,28 @@ private fun WelcomePage() {
 
 @Composable
 private fun WelcomeFeatureItem(icon: ImageVector, title: String, description: String) {
-    ThemedCard(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBox(icon)
-            Spacer(Modifier.width(14.dp))
+    OnboardingGlassCard(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OnboardingIconTile(icon = icon)
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
+                Spacer(Modifier.height(4.dp))
                 Text(
                     description,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            )
         }
     }
 }
@@ -974,6 +1272,41 @@ private fun VigenciaHorariosPage(
                 "Defina quais dias fazem parte da sua jornada. Toque em um dia ativo para ajustar os horários de entrada, intervalos e saída individualmente."
             )
         ) {
+            OutlinedButton(
+                onClick = {
+                    DiaSemana.TODOS_ORDENADOS.forEach { dia ->
+                        val ativo = dia in DiaSemana.DIAS_UTEIS
+                        onHorarioChange(
+                            OnboardingHorarioDia(
+                                diaSemana = dia,
+                                ativo = ativo,
+                                cargaHorariaMinutos = if (ativo) 480 else 0,
+                                pontosHorarios = if (ativo) {
+                                    listOf(
+                                        LocalTime.of(8, 0),
+                                        LocalTime.of(12, 0),
+                                        LocalTime.of(13, 0),
+                                        LocalTime.of(17, 0)
+                                    )
+                                } else {
+                                    emptyList()
+                                }
+                            )
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.primary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Horários rápidos", fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(14.dp))
             uiState.horarios.forEachIndexed { index, horario ->
                 HorarioDiaRow(
                     horario = horario,
@@ -1019,56 +1352,81 @@ private fun EditarHorarioDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        androidx.compose.material3.Card(
+        OnboardingGlassCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            shape = MaterialTheme.shapes.extraLarge
+                .padding(16.dp)
         ) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(24.dp)
             ) {
-                Text(
-                    horario.diaSemana.descricao,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                Box(
+                    modifier = Modifier
+                        .width(72.dp)
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                        .align(Alignment.CenterHorizontally)
                 )
+                Spacer(Modifier.height(24.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OnboardingIconTile(Icons.Default.Timer, size = 64.dp, iconSize = 34.dp)
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            horario.diaSemana.descricao,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Configure sua jornada de trabalho neste dia.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.ExpandMore, contentDescription = "Fechar")
+                    }
+                }
                 Spacer(Modifier.height(20.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Jornada do dia",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
+                OnboardingGlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Jornada do dia",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        ValueChip(formatarMinutos(carga), MaterialTheme.colorScheme.primary)
+                    }
+                    Slider(
+                        value = carga.toFloat(),
+                        onValueChange = { novoValor ->
+                            carga = novoValor.toInt()
+                            val ajustados = ajustarUltimaSaida(pontos.toList(), carga)
+                            pontos.clear()
+                            pontos.addAll(ajustados)
+                        },
+                        valueRange = 0f..720f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                            inactiveTrackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Text(
-                        formatarMinutos(carga),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("0h", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("12h", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-                Slider(
-                    value = carga.toFloat(),
-                    onValueChange = { novoValor ->
-                        carga = novoValor.toInt()
-                        val ajustados = ajustarUltimaSaida(pontos.toList(), carga)
-                        pontos.clear()
-                        pontos.addAll(ajustados)
-                    },
-                    valueRange = 0f..720f,
-                    modifier = Modifier.fillMaxWidth()
-                )
 
                 Spacer(Modifier.height(8.dp))
-                HorizontalDivider()
-                Spacer(Modifier.height(16.dp))
 
                 val numTurnos = pontos.size / 2
                 repeat(numTurnos) { turnoIndex ->
@@ -1100,7 +1458,10 @@ private fun EditarHorarioDialog(
                     }
                     Spacer(Modifier.height(6.dp))
 
-                    OutlinedCard(onClick = { pontoEmEdicao = entradaIndex }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedCard(
+                        onClick = { pontoEmEdicao = entradaIndex },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(10.dp))
@@ -1137,7 +1498,7 @@ private fun EditarHorarioDialog(
                 }
 
                 Spacer(Modifier.height(16.dp))
-                androidx.compose.material3.OutlinedButton(
+                OutlinedButton(
                     onClick = {
                         val ultimaSaida = pontos.lastOrNull { it != null }
                         val novaEntrada = ultimaSaida?.plusMinutes(30) ?: LocalTime.of(8, 0)
@@ -1145,7 +1506,12 @@ private fun EditarHorarioDialog(
                         pontos.add(novaEntrada.plusHours(1))
                         carga = calcularCargaMinutos(pontos.toList())
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                    )
                 ) {
                     Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
@@ -1158,7 +1524,7 @@ private fun EditarHorarioDialog(
                     Spacer(Modifier.width(8.dp))
                     Button(onClick = {
                         onSalvar(horario.copy(cargaHorariaMinutos = carga, pontosHorarios = pontos.toList()))
-                    }) { Text("Salvar") }
+                    }) { Text("Salvar alterações") }
                 }
             }
         }
@@ -1171,27 +1537,50 @@ private fun HorarioDiaRow(
     onClick: () -> Unit,
     onToggle: (Boolean) -> Unit
 ) {
-    Row(
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = if (horario.ativo) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.46f)
+        else MaterialTheme.colorScheme.surface.copy(alpha = 0.24f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = horario.ativo, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically
+            .clickable(enabled = horario.ativo, onClick = onClick)
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                horario.diaSemana.descricao,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                "${formatarMinutos(horario.cargaHorariaMinutos)} • ${horario.resumo}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = if (horario.ativo) 0.35f else 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    horario.diaSemana.descricaoCurta.take(1),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (horario.ativo) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    horario.diaSemana.descricao,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "${formatarMinutos(horario.cargaHorariaMinutos)} • ${horario.resumo}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Switch(checked = horario.ativo, onCheckedChange = onToggle)
         }
-        Switch(checked = horario.ativo, onCheckedChange = onToggle)
     }
 }
 
@@ -1227,7 +1616,12 @@ private fun CargaHorariaPage(
                 onValorChange = { onCargaChange(it.toInt()) },
                 formatar = { formatarMinutos(it) }
             )
-            SliderSpace()
+        }
+        Spacer(Modifier.height(16.dp))
+        OnboardingAdvancedSection(
+            title = "Limites avançados",
+            subtitle = "Ajuste tetos, turno contínuo e acréscimo de dias ponte."
+        ) {
             SliderComInfo(
                 label = "Jornada máxima diária",
                 infoTitle = "Jornada máxima diária",
@@ -1294,7 +1688,12 @@ private fun IntervalosToleranciasPage(
                 onValorChange = { onIntervaloAlmocoChange(it.toInt()) },
                 formatar = { formatarMinutos(it) }
             )
-            SliderSpace()
+        }
+        Spacer(Modifier.height(16.dp))
+        OnboardingAdvancedSection(
+            title = "Pausas e descanso avançados",
+            subtitle = "Configure descanso adicional e interjornada quando necessário."
+        ) {
             SliderComInfo(
                 label = "Intervalo mínimo descanso",
                 infoTitle = "Intervalo mínimo descanso",
@@ -1316,13 +1715,9 @@ private fun IntervalosToleranciasPage(
             )
         }
         Spacer(Modifier.height(16.dp))
-        SectionCard(
-            Icons.Default.Tune,
-            "Tolerâncias",
-            info = Pair(
-                "O que são tolerâncias",
-                "Margem de flexibilidade antes que o app contabilize atraso ou hora extra. Valores maiores geram menos alertas; menores tornam o controle mais rigoroso."
-            )
+        OnboardingAdvancedSection(
+            title = "Tolerâncias",
+            subtitle = "Defina margens antes de marcar atraso ou hora extra."
         ) {
             SliderComInfo(
                 label = "Tolerância retorno almoço",
@@ -1420,28 +1815,33 @@ private fun FechamentoBancoPage(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            ToggleItem(
-                Icons.Default.AccountBalance,
-                "Zerar saldo no fechamento RH",
-                "Reinicia o saldo ao fim de cada período.",
-                uiState.zerarSaldoPeriodoRH,
-                onZerarSaldoChange,
-                info = Pair(
-                    "Zerar saldo no fechamento",
-                    "Quando ativado, o saldo de horas é zerado ao fim de cada período RH. O histórico é mantido, mas o acumulado recomeça do zero."
+            OnboardingAdvancedSection(
+                title = "Preferências de saldo",
+                subtitle = "Opções para zerar ou ocultar saldos acumulados."
+            ) {
+                ToggleItem(
+                    Icons.Default.AccountBalance,
+                    "Zerar saldo no fechamento RH",
+                    "Reinicia o saldo ao fim de cada período.",
+                    uiState.zerarSaldoPeriodoRH,
+                    onZerarSaldoChange,
+                    info = Pair(
+                        "Zerar saldo no fechamento",
+                        "Quando ativado, o saldo de horas é zerado ao fim de cada período RH. O histórico é mantido, mas o acumulado recomeça do zero."
+                    )
                 )
-            )
-            ToggleItem(
-                Icons.Default.AccountBalance,
-                "Ocultar saldo total na home",
-                "Esconde o saldo acumulado na tela inicial.",
-                uiState.ocultarSaldoTotal,
-                onOcultarSaldoChange,
-                info = Pair(
-                    "Ocultar saldo total",
-                    "Esconde o número total acumulado na tela principal, exibindo apenas o saldo do período atual."
+                ToggleItem(
+                    Icons.Default.AccountBalance,
+                    "Ocultar saldo total na home",
+                    "Esconde o saldo acumulado na tela inicial.",
+                    uiState.ocultarSaldoTotal,
+                    onOcultarSaldoChange,
+                    info = Pair(
+                        "Ocultar saldo total",
+                        "Esconde o número total acumulado na tela principal, exibindo apenas o saldo do período atual."
+                    )
                 )
-            )
+            }
         }
         Spacer(Modifier.height(16.dp))
         SectionCard(
@@ -1470,6 +1870,10 @@ private fun FechamentoBancoPage(
             ) {
                 Column {
                     Spacer(Modifier.height(16.dp))
+                    OnboardingAdvancedSection(
+                        title = "Ciclo do banco",
+                        subtitle = "Defina período de compensação e sugestões automáticas."
+                    ) {
                     CicloBancoSlider(
                         uiState.progressoCicloBanco,
                         uiState.labelCicloBanco,
@@ -1493,6 +1897,7 @@ private fun FechamentoBancoPage(
                             "Perto do fim do ciclo, o app notificará e sugerirá compensações se houver saldo positivo ou negativo significativo."
                         )
                     )
+                    }
                 }
             }
         }
@@ -1519,13 +1924,9 @@ private fun OpcoesRegistroPage(
             "Personalize o que será capturado ao bater ponto."
         )
         Spacer(Modifier.height(24.dp))
-        SectionCard(
-            Icons.Default.Info,
-            "NSR",
-            info = Pair(
-                "NSR — Número Sequencial de Registro",
-                "Identificador único sequencial para cada batida de ponto. Exigido por algumas empresas para auditoria dos registros."
-            )
+        OnboardingAdvancedSection(
+            title = "NSR",
+            subtitle = "Use se sua empresa exige Número Sequencial de Registro."
         ) {
             ToggleItem(
                 Icons.Default.Info,
@@ -1558,26 +1959,31 @@ private fun OpcoesRegistroPage(
             )
             AnimatedVisibility(uiState.localizacaoHabilitada) {
                 Column {
-                    ToggleItem(
-                        Icons.Default.LocationOn,
-                        "Localização automática",
-                        "Registra sem intervenção quando estiver no local.",
-                        uiState.localizacaoAutomatica,
-                        onLocalizacaoAutomaticaChange,
-                        info = Pair(
+                    OnboardingAdvancedSection(
+                        title = "Geofence automático",
+                        subtitle = "Ative registro automático e ajuste o raio do local."
+                    ) {
+                        ToggleItem(
+                            Icons.Default.LocationOn,
                             "Localização automática",
-                            "Quando você entrar na área definida ao redor do trabalho, o app registra o ponto automaticamente, sem precisar abrir o app."
+                            "Registra sem intervenção quando estiver no local.",
+                            uiState.localizacaoAutomatica,
+                            onLocalizacaoAutomaticaChange,
+                            info = Pair(
+                                "Localização automática",
+                                "Quando você entrar na área definida ao redor do trabalho, o app registra o ponto automaticamente, sem precisar abrir o app."
+                            )
                         )
-                    )
-                    SliderComInfo(
-                        label = "Raio de geofencing",
-                        infoTitle = "Raio de geofencing",
-                        infoMessage = "Raio em metros da área circular ao redor do endereço do trabalho. Dentro desse raio o app reconhece que você está no local.",
-                        valor = uiState.raioGeofencing,
-                        range = 50f..1000f,
-                        onValorChange = { onRaioGeofencingChange(it.toInt()) },
-                        formatar = { "${it.toInt()} m" }
-                    )
+                        SliderComInfo(
+                            label = "Raio de geofencing",
+                            infoTitle = "Raio de geofencing",
+                            infoMessage = "Raio em metros da área circular ao redor do endereço do trabalho. Dentro desse raio o app reconhece que você está no local.",
+                            valor = uiState.raioGeofencing,
+                            range = 50f..1000f,
+                            onValorChange = { onRaioGeofencingChange(it.toInt()) },
+                            formatar = { "${it.toInt()} m" }
+                        )
+                    }
                 }
             }
         }
@@ -1590,37 +1996,42 @@ private fun OpcoesRegistroPage(
                 uiState.fotoHabilitada,
                 onFotoChange
             )
-            AnimatedVisibility(uiState.fotoHabilitada) {
-                ToggleItem(
-                    Icons.Default.CameraAlt,
-                    "Foto obrigatória",
-                    "Impede registro sem foto.",
-                    uiState.fotoObrigatoria,
-                    onFotoObrigatoriaChange,
-                    info = Pair(
-                        "Foto obrigatória",
-                        "Se ativado, não é possível salvar o registro de ponto sem tirar uma foto no momento."
-                    )
-                )
-            }
             ToggleItem(
-                Icons.Default.Comment,
+                Icons.AutoMirrored.Filled.Comment,
                 "Comentários",
                 "Permite observações no registro.",
                 uiState.comentarioHabilitado,
                 onComentarioChange
             )
-            ToggleItem(
-                Icons.Default.ErrorOutline,
-                "Justificativa em inconsistências",
-                "Solicita justificativa quando algo foge do padrão.",
-                uiState.exigeJustificativaInconsistencia,
-                onExigeJustificativaChange,
-                info = Pair(
+            OnboardingAdvancedSection(
+                title = "Regras de comprovação",
+                subtitle = "Foto obrigatória e justificativas para inconsistências."
+            ) {
+                AnimatedVisibility(uiState.fotoHabilitada) {
+                    ToggleItem(
+                        Icons.Default.CameraAlt,
+                        "Foto obrigatória",
+                        "Impede registro sem foto.",
+                        uiState.fotoObrigatoria,
+                        onFotoObrigatoriaChange,
+                        info = Pair(
+                            "Foto obrigatória",
+                            "Se ativado, não é possível salvar o registro de ponto sem tirar uma foto no momento."
+                        )
+                    )
+                }
+                ToggleItem(
+                    Icons.Default.ErrorOutline,
                     "Justificativa em inconsistências",
-                    "Quando o registro não segue o padrão esperado (fora do horário usual, sem localização, etc.), o app pedirá uma explicação."
+                    "Solicita justificativa quando algo foge do padrão.",
+                    uiState.exigeJustificativaInconsistencia,
+                    onExigeJustificativaChange,
+                    info = Pair(
+                        "Justificativa em inconsistências",
+                        "Quando o registro não segue o padrão esperado (fora do horário usual, sem localização, etc.), o app pedirá uma explicação."
+                    )
                 )
-            )
+            }
         }
     }
 }
@@ -1930,18 +2341,18 @@ private fun SliderComInfo(
                 )
                 InfoTooltipIcon(infoTitle, infoMessage)
             }
-            Text(
-                text = formatar(valor),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
-            )
+            ValueChip(formatar(valor))
         }
         Slider(
             value = valor.toFloat(),
             onValueChange = onValorChange,
             valueRange = range,
             steps = steps,
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+            ),
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -1954,24 +2365,22 @@ private fun SectionCard(
     info: Pair<String, String>? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    ThemedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBox(icon, size = 38)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                if (info != null) {
-                    InfoTooltipIcon(info.first, info.second)
-                }
+    OnboardingGlassCard(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBox(icon, size = 44)
+            Spacer(Modifier.width(12.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            if (info != null) {
+                InfoTooltipIcon(info.first, info.second)
             }
-            Spacer(Modifier.height(16.dp))
-            content()
         }
+        Spacer(Modifier.height(16.dp))
+        content()
     }
 }
 
@@ -1986,8 +2395,14 @@ private fun ToggleItem(
 ) {
     Surface(
         onClick = { onCheckedChange(!checked) },
-        shape = RoundedCornerShape(14.dp),
-        color = if (checked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(18.dp),
+        color = if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f),
+        border = BorderStroke(
+            1.dp,
+            if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+            else MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
@@ -1996,11 +2411,11 @@ private fun ToggleItem(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                icon,
-                null,
-                modifier = Modifier.size(24.dp),
-                tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            OnboardingIconTile(
+                icon = icon,
+                tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                size = 46.dp,
+                iconSize = 23.dp
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -2034,28 +2449,26 @@ private fun InfoCard(
     action: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    ThemedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBox(icon, size = 38)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+    OnboardingGlassCard(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBox(icon, size = 44)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            if (action != null && onAction != null) {
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = onAction, modifier = Modifier.fillMaxWidth()) { Text(action) }
-            }
+        }
+        if (action != null && onAction != null) {
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onAction, modifier = Modifier.fillMaxWidth()) { Text(action) }
         }
     }
 }
@@ -2091,20 +2504,11 @@ private fun BulletText(text: String) {
 
 @Composable
 private fun IconBox(icon: ImageVector, size: Int = 44) {
-    Box(
-        modifier = Modifier
-            .size(size.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            modifier = Modifier.size((size - 18).dp),
-            tint = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-    }
+    OnboardingIconTile(
+        icon = icon,
+        size = size.dp,
+        iconSize = (size - 18).dp
+    )
 }
 
 @Composable

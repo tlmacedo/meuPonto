@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -302,7 +303,7 @@ fun MeuPontoTheme(
         "sidia_premium_dark" -> SidiaPremiumDarkColorScheme
 
         "system" -> {
-            if (dynamicColor) {
+            if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             } else {
                 if (darkTheme) SidiaDarkColorScheme else SidiaLightColorScheme
