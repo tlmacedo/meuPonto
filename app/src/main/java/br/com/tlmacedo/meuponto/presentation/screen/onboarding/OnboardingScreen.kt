@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CameraAlt
@@ -72,6 +74,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -79,10 +82,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -90,6 +92,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -116,7 +119,8 @@ import br.com.tlmacedo.meuponto.presentation.components.CicloBancoSlider
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
-import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
+import br.com.tlmacedo.meuponto.domain.util.ajustarUltimaSaida
+import br.com.tlmacedo.meuponto.domain.util.calcularCargaMinutos
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -130,7 +134,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-private const val TOTAL_PAGES = 9
+private const val TOTAL_PAGES = 10
 private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
 
 private fun formatarMinutos(minutos: Int): String {
@@ -161,7 +165,7 @@ fun OnboardingScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
-        scope.launch { pagerState.animateScrollToPage(8) }
+        scope.launch { pagerState.animateScrollToPage(9) }
     }
 
     val googleAuthLauncher = rememberLauncherForActivityResult(
@@ -228,13 +232,13 @@ fun OnboardingScreen(
                     1 -> uiState.nomeUsuario.isNotBlank()
                     2 -> uiState.nomeEmprego.isNotBlank()
                     3 -> uiState.horarios.any { it.ativo }
-                    8 -> uiState.consentimentoLgpdAceito
+                    9 -> uiState.consentimentoLgpdAceito
                     else -> true
                 },
                 onNext = {
                     when (currentPage) {
-                        in 0..6 -> scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
-                        7 -> {
+                        in 0..7 -> scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
+                        8 -> {
                             val perms = mutableListOf(
                                 Manifest.permission.ACCESS_FINE_LOCATION,
                                 Manifest.permission.ACCESS_COARSE_LOCATION
@@ -245,7 +249,7 @@ fun OnboardingScreen(
                             permissionLauncher.launch(perms.toTypedArray())
                         }
 
-                        8 -> viewModel.concluirOnboarding()
+                        9 -> viewModel.concluirOnboarding()
                     }
                 },
                 onBack = { scope.launch { pagerState.animateScrollToPage(currentPage - 1) } }
@@ -290,20 +294,24 @@ fun OnboardingScreen(
                     viewModel::onHorarioDiaToggle
                 )
 
-                4 -> JornadaCargaPage(
+                4 -> CargaHorariaPage(
                     uiState,
                     viewModel::onCargaHorariaDiariaChange,
                     viewModel::onAcrescimoDiasPontesChange,
                     viewModel::onJornadaMaximaDiariaChange,
-                    viewModel::onIntervaloMinimoAlmocoChange,
-                    viewModel::onIntervaloMinimoDescansoChange,
-                    viewModel::onToleranciaRetornoIntervaloChange,
-                    viewModel::onToleranciaIntervaloMaisChange,
-                    viewModel::onIntervaloMinimoInterjornadaChange,
                     viewModel::onTurnoMaximoChange
                 )
 
-                5 -> FechamentoBancoPage(
+                5 -> IntervalosToleranciasPage(
+                    uiState,
+                    viewModel::onIntervaloMinimoAlmocoChange,
+                    viewModel::onIntervaloMinimoDescansoChange,
+                    viewModel::onIntervaloMinimoInterjornadaChange,
+                    viewModel::onToleranciaRetornoIntervaloChange,
+                    viewModel::onToleranciaIntervaloMaisChange
+                )
+
+                6 -> FechamentoBancoPage(
                     uiState,
                     viewModel::onDiaFechamentoRHChange,
                     viewModel::onPrimeiroDiaSemanaChange,
@@ -315,7 +323,7 @@ fun OnboardingScreen(
                     viewModel::onHabilitarSugestaoAjusteChange
                 )
 
-                6 -> OpcoesRegistroPage(
+                7 -> OpcoesRegistroPage(
                     uiState,
                     viewModel::onNsrHabilitadoChange,
                     viewModel::onTipoNsrChange,
@@ -328,14 +336,14 @@ fun OnboardingScreen(
                     viewModel::onExigeJustificativaChange
                 )
 
-                7 -> CloudSyncPage(
+                8 -> CloudSyncPage(
                     uiState,
                     viewModel::onBackupNuvemHabilitadoChange,
                     viewModel::onProvedorSelecionadoChange,
                     viewModel::autenticarProvedor
                 )
 
-                8 -> PrivacidadePage(
+                9 -> PrivacidadePage(
                     uiState.consentimentoLgpdAceito,
                     viewModel::onConsentimentoLgpdAceito
                 )
@@ -397,7 +405,7 @@ private fun OnboardingBottomBar(
     val isLastPage = currentPage == totalPages - 1
     val buttonLabel = when {
         currentPage == 0 -> "Começar configuração"
-        currentPage == 7 -> "Permissões e privacidade"
+        currentPage == 8 -> "Permissões e privacidade"
         isLastPage -> "Finalizar"
         else -> "Próximo"
     }
@@ -491,6 +499,7 @@ private fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WelcomePage() {
     PageColumn {
@@ -509,7 +518,7 @@ private fun WelcomePage() {
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(24.dp))
         Text(
             "Meu Ponto",
             style = MaterialTheme.typography.displaySmall,
@@ -523,31 +532,101 @@ private fun WelcomePage() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(36.dp))
+        Spacer(Modifier.height(12.dp))
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer
+        ) {
+            Row(
+                Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    Icons.Default.AccessTime,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "Menos de 3 minutos para configurar",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+        }
+        Spacer(Modifier.height(28.dp))
         WelcomeFeatureItem(
             Icons.Default.AccessTime,
             "Registre ponto com precisão",
             "Entrada, saída e intervalos com foto, GPS e NSR opcionais"
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         WelcomeFeatureItem(
             Icons.Default.AccountBalance,
             "Banco de horas completo",
             "Saldo diário, mensal e acumulado sempre atualizado"
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         WelcomeFeatureItem(
             Icons.Default.CloudUpload,
             "Backup opcional na nuvem",
             "Conecte Google Drive, Dropbox ou OneDrive durante a configuração"
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(24.dp))
         Text(
-            "Levará menos de 3 minutos para configurar.",
-            style = MaterialTheme.typography.bodySmall,
+            "O que você vai configurar:",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            modifier = Modifier.fillMaxWidth()
         )
+        Spacer(Modifier.height(10.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            listOf(
+                Icons.Default.Person to "Perfil",
+                Icons.Default.Business to "Emprego",
+                Icons.Default.Schedule to "Jornada",
+                Icons.Default.AccountBalance to "Banco",
+                Icons.Default.Lock to "Privacidade"
+            ).forEachIndexed { index, (icon, label) ->
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "${index + 1}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -622,6 +701,12 @@ private fun UserProfilePage(
             placeholder = { Text("Ex: João") },
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.Person, null) },
+            trailingIcon = {
+                InfoTooltipIcon(
+                    "Apelido",
+                    "Aparece nas saudações e notificações. Pode ser seu primeiro nome ou como preferir ser chamado."
+                )
+            },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             modifier = Modifier.fillMaxWidth()
         )
@@ -632,6 +717,12 @@ private fun UserProfilePage(
             label = { Text("E-mail") },
             placeholder = { Text("Ex: joao@gmail.com") },
             singleLine = true,
+            trailingIcon = {
+                InfoTooltipIcon(
+                    "E-mail",
+                    "Usado para identificar sua conta localmente. Não é compartilhado com terceiros."
+                )
+            },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth()
         )
@@ -747,27 +838,48 @@ private fun JobSetupPage(
             placeholder = { Text("Ex: Trabalho principal") },
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.Business, null) },
+            trailingIcon = {
+                InfoTooltipIcon(
+                    "Apelido do emprego",
+                    "Um nome curto para identificar este emprego. Útil se você tiver mais de um emprego cadastrado no futuro."
+                )
+            },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Box(Modifier.weight(1f)) {
-                OutlinedDatePicker(
-                    value = uiState.dataAdmissao,
-                    onValueChange = onDataAdmissaoChange,
-                    label = "Data início"
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Datas do contrato",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                InfoTooltipIcon(
+                    "Datas do contrato",
+                    "Datas de início e fim do contrato. A data de início define a primeira competência nos relatórios."
                 )
             }
-            Box(Modifier.weight(1f)) {
-                OutlinedDatePicker(
-                    value = uiState.dataTerminoTrabalho,
-                    onValueChange = onDataTerminoChange,
-                    label = "Data término"
-                )
+            Spacer(Modifier.height(4.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(Modifier.weight(1f)) {
+                    OutlinedDatePicker(
+                        value = uiState.dataAdmissao,
+                        onValueChange = onDataAdmissaoChange,
+                        label = "Data início"
+                    )
+                }
+                Box(Modifier.weight(1f)) {
+                    OutlinedDatePicker(
+                        value = uiState.dataTerminoTrabalho,
+                        onValueChange = onDataTerminoChange,
+                        label = "Data término"
+                    )
+                }
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -810,13 +922,26 @@ private fun VigenciaHorariosPage(
             "Defina quando esta jornada começa e quais dias fazem parte da sua escala."
         )
         Spacer(Modifier.height(24.dp))
-        SectionCard(Icons.Default.CalendarMonth, "Vigência e identificação") {
+        SectionCard(
+            Icons.Default.CalendarMonth,
+            "Vigência e identificação",
+            info = Pair(
+                "Versão da jornada",
+                "Identifica esta configuração de jornada. Quando você precisar alterar horários no futuro, uma nova versão será criada — esse nome ajuda a distinguir os períodos."
+            )
+        ) {
             OutlinedTextField(
                 value = uiState.versaoDescricao,
                 onValueChange = onDescricaoChange,
                 label = { Text("Descrição da versão") },
                 placeholder = { Text("Ex: Contrato atual") },
                 singleLine = true,
+                trailingIcon = {
+                    InfoTooltipIcon(
+                        "Descrição da versão",
+                        "Nome para identificar este conjunto de horários. Útil para diferenciar versões quando você alterar a jornada no futuro."
+                    )
+                },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
@@ -841,7 +966,14 @@ private fun VigenciaHorariosPage(
             }
         }
         Spacer(Modifier.height(16.dp))
-        SectionCard(Icons.Default.Timer, "Escala e horários padrão") {
+        SectionCard(
+            Icons.Default.Timer,
+            "Escala e horários padrão",
+            info = Pair(
+                "Escala de trabalho",
+                "Defina quais dias fazem parte da sua jornada. Toque em um dia ativo para ajustar os horários de entrada, intervalos e saída individualmente."
+            )
+        ) {
             uiState.horarios.forEachIndexed { index, horario ->
                 HorarioDiaRow(
                     horario = horario,
@@ -863,59 +995,166 @@ private fun EditarHorarioDialog(
     onDismiss: () -> Unit,
     onSalvar: (OnboardingHorarioDia) -> Unit
 ) {
-    var draft by remember(horario) { mutableStateOf(horario) }
-    var campoHora by remember { mutableStateOf<String?>(null) }
-    campoHora?.let { campo ->
-        val horaInicial = when (campo) {
-            "entrada" -> draft.entradaIdeal
-            "saida_intervalo" -> draft.saidaIntervaloIdeal
-            "volta_intervalo" -> draft.voltaIntervaloIdeal
-            else -> draft.saidaIdeal
-        } ?: LocalTime.of(8, 0)
+    val pontosIniciais = remember(horario) { horario.pontosHorarios }
+    val pontos = remember(horario) { mutableStateListOf<LocalTime?>().also { it.addAll(pontosIniciais) } }
+    var carga by remember(horario) { mutableIntStateOf(calcularCargaMinutos(pontosIniciais).takeIf { it > 0 } ?: horario.cargaHorariaMinutos) }
+    var pontoEmEdicao by remember { mutableStateOf<Int?>(null) }
+
+    pontoEmEdicao?.let { index ->
         TimePickerDialog(
-            titulo = when (campo) {
-                "entrada" -> "Entrada"
-                "saida_intervalo" -> "Saída para intervalo"
-                "volta_intervalo" -> "Volta do intervalo"
-                else -> "Saída"
-            },
-            horaInicial = horaInicial,
+            titulo = if (index % 2 == 0) "Entrada — Turno ${index / 2 + 1}" else "Saída — Turno ${index / 2 + 1}",
+            horaInicial = pontos.getOrNull(index) ?: LocalTime.of(8, 0),
             onConfirm = { hora ->
-                draft = when (campo) {
-                    "entrada" -> draft.copy(entradaIdeal = hora)
-                    "saida_intervalo" -> draft.copy(saidaIntervaloIdeal = hora)
-                    "volta_intervalo" -> draft.copy(voltaIntervaloIdeal = hora)
-                    else -> draft.copy(saidaIdeal = hora)
+                if (index < pontos.size) {
+                    pontos[index] = hora
+                    carga = calcularCargaMinutos(pontos.toList())
                 }
-                campoHora = null
+                pontoEmEdicao = null
             },
-            onDismiss = { campoHora = null }
+            onDismiss = { pontoEmEdicao = null }
         )
     }
-    AlertDialog(
+
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        title = { Text(draft.diaSemana.descricao) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SliderComLabel(
-                    "Carga do dia",
-                    draft.cargaHorariaMinutos,
-                    0f..720f,
-                    { draft = draft.copy(cargaHorariaMinutos = it.toInt()) },
-                    { formatarMinutos(it) })
-                TimeEditRow("Entrada", draft.entradaIdeal) { campoHora = "entrada" }
-                TimeEditRow("Saída p/ intervalo", draft.saidaIntervaloIdeal) {
-                    campoHora = "saida_intervalo"
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Card(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            shape = MaterialTheme.shapes.extraLarge
+        ) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp)
+            ) {
+                Text(
+                    horario.diaSemana.descricao,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(20.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Carga do dia", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(
+                        formatarMinutos(carga),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-                TimeEditRow("Volta do intervalo", draft.voltaIntervaloIdeal) {
-                    campoHora = "volta_intervalo"
+                Slider(
+                    value = carga.toFloat(),
+                    onValueChange = { novoValor ->
+                        carga = novoValor.toInt()
+                        val ajustados = ajustarUltimaSaida(pontos.toList(), carga)
+                        pontos.clear()
+                        pontos.addAll(ajustados)
+                    },
+                    valueRange = 0f..720f,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(16.dp))
+
+                val numTurnos = pontos.size / 2
+                repeat(numTurnos) { turnoIndex ->
+                    val entradaIndex = turnoIndex * 2
+                    val saidaIndex = entradaIndex + 1
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Turno ${turnoIndex + 1}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (numTurnos > 1) {
+                            TextButton(onClick = {
+                                pontos.removeAt(saidaIndex)
+                                pontos.removeAt(entradaIndex)
+                                carga = calcularCargaMinutos(pontos.toList())
+                            }) {
+                                Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Remover")
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+
+                    OutlinedCard(onClick = { pontoEmEdicao = entradaIndex }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Entrada", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                pontos.getOrNull(entradaIndex)?.format(FORMATO_HORA) ?: "--:--",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+
+                    OutlinedCard(onClick = { pontoEmEdicao = saidaIndex }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.secondary)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Saída", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                pontos.getOrNull(saidaIndex)?.format(FORMATO_HORA) ?: "--:--",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    if (turnoIndex < numTurnos - 1) {
+                        Spacer(Modifier.height(12.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Spacer(Modifier.height(12.dp))
+                    }
                 }
-                TimeEditRow("Saída", draft.saidaIdeal) { campoHora = "saida" }
+
+                Spacer(Modifier.height(16.dp))
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        val ultimaSaida = pontos.lastOrNull { it != null }
+                        val novaEntrada = ultimaSaida?.plusMinutes(30) ?: LocalTime.of(8, 0)
+                        pontos.add(novaEntrada)
+                        pontos.add(novaEntrada.plusHours(1))
+                        carga = calcularCargaMinutos(pontos.toList())
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Adicionar turno")
+                }
+
+                Spacer(Modifier.height(24.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text("Cancelar") }
+                    Spacer(Modifier.width(8.dp))
+                    Button(onClick = {
+                        onSalvar(horario.copy(cargaHorariaMinutos = carga, pontosHorarios = pontos.toList()))
+                    }) { Text("Salvar") }
+                }
             }
-        },
-        confirmButton = { Button(onClick = { onSalvar(draft) }) { Text("Salvar") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
-    )
+        }
+    }
 }
 
 @Composable
@@ -949,113 +1188,153 @@ private fun HorarioDiaRow(
 }
 
 @Composable
-private fun TimeEditRow(label: String, hora: LocalTime?, onClick: () -> Unit) {
-    OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Default.AccessTime,
-                null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.primary
+private fun CargaHorariaPage(
+    uiState: OnboardingUiState,
+    onCargaChange: (Int) -> Unit,
+    onAcrescimoChange: (Int) -> Unit,
+    onJornadaMaximaChange: (Int) -> Unit,
+    onTurnoMaximoChange: (Int) -> Unit
+) {
+    PageColumn {
+        OnboardingHero(
+            Icons.Default.Schedule,
+            "Carga horária",
+            "Defina os limites de duração da sua jornada diária."
+        )
+        Spacer(Modifier.height(24.dp))
+        SectionCard(
+            Icons.Default.Schedule,
+            "Jornada de trabalho",
+            info = Pair(
+                "Parâmetros da jornada",
+                "Estes valores definem a duração esperada e os tetos da sua jornada diária. São usados nos cálculos de saldo e nas alertas do app."
             )
-            Spacer(Modifier.width(10.dp))
-            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                hora?.format(FORMATO_HORA) ?: "--:--",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+        ) {
+            SliderComInfo(
+                label = "Carga horária diária",
+                infoTitle = "Carga horária diária",
+                infoMessage = "Duração da jornada num dia de trabalho normal. É o tempo esperado entre início e fim do expediente, descontando intervalos.",
+                valor = uiState.cargaHorariaDiaria,
+                range = 15f..720f,
+                onValorChange = { onCargaChange(it.toInt()) },
+                formatar = { formatarMinutos(it) }
+            )
+            SliderSpace()
+            SliderComInfo(
+                label = "Jornada máxima diária",
+                infoTitle = "Jornada máxima diária",
+                infoMessage = "Teto de horas que podem ser registradas por dia, incluindo horas extras. Registros acima deste limite serão sinalizados.",
+                valor = uiState.jornadaMaximaDiariaMinutos,
+                range = 15f..720f,
+                onValorChange = { onJornadaMaximaChange(it.toInt()) },
+                formatar = { formatarMinutos(it) }
+            )
+            SliderSpace()
+            SliderComInfo(
+                label = "Turno máximo",
+                infoTitle = "Turno máximo",
+                infoMessage = "Tempo máximo de trabalho contínuo sem intervalo. Ao ultrapassar esse valor, o app pode sinalizar a necessidade de descanso.",
+                valor = uiState.turnoMaximoMinutos,
+                range = 0f..uiState.cargaHorariaDiaria.coerceAtLeast(1).toFloat(),
+                onValorChange = { onTurnoMaximoChange(it.toInt()) },
+                formatar = { formatarMinutos(it) }
+            )
+            SliderSpace()
+            SliderComInfo(
+                label = "Acréscimo — dias ponte",
+                infoTitle = "Acréscimo dias ponte",
+                infoMessage = "Carga horária adicional aplicada nos dias que fazem ponte entre feriados. Permite ajustar o saldo sem alterar a jornada padrão.",
+                valor = uiState.acrescimoMinutosDiasPontes,
+                range = 0f..60f,
+                onValorChange = { onAcrescimoChange(it.toInt()) },
+                formatar = { uiState.acrescimoMinutosDiasPontesFormatado }
             )
         }
     }
 }
 
 @Composable
-private fun JornadaCargaPage(
+private fun IntervalosToleranciasPage(
     uiState: OnboardingUiState,
-    onCargaChange: (Int) -> Unit,
-    onAcrescimoChange: (Int) -> Unit,
-    onJornadaMaximaChange: (Int) -> Unit,
     onIntervaloAlmocoChange: (Int) -> Unit,
     onIntervaloDescansoChange: (Int) -> Unit,
-    onToleranciaRetornoChange: (Int) -> Unit,
-    onToleranciaHoraExtraChange: (Int) -> Unit,
     onInterjornadaChange: (Int) -> Unit,
-    onTurnoMaximoChange: (Int) -> Unit
+    onToleranciaRetornoChange: (Int) -> Unit,
+    onToleranciaHoraExtraChange: (Int) -> Unit
 ) {
     PageColumn {
         OnboardingHero(
-            Icons.Default.Tune,
-            "Jornada e carga horária",
-            "Ajuste limites, intervalos e tolerâncias usados nos cálculos."
+            Icons.Default.AccessTime,
+            "Intervalos e tolerâncias",
+            "Configure os tempos de pausa e as margens de flexibilidade aceitas nos cálculos."
         )
         Spacer(Modifier.height(24.dp))
-        SectionCard(Icons.Default.Schedule, "Jornada e carga horária") {
-            SliderComLabel(
-                "Carga horária diária",
-                uiState.cargaHorariaDiaria,
-                15f..720f,
-                { onCargaChange(it.toInt()) },
-                { formatarMinutos(it) })
+        SectionCard(
+            Icons.Default.AccessTime,
+            "Intervalos mínimos",
+            info = Pair(
+                "O que são intervalos mínimos",
+                "Tempo mínimo que cada pausa deve ter para ser considerada regular. Pausas abaixo do mínimo serão sinalizadas no relatório."
+            )
+        ) {
+            SliderComInfo(
+                label = "Intervalo mínimo almoço",
+                infoTitle = "Intervalo mínimo almoço",
+                infoMessage = "Duração mínima que o intervalo de almoço deve ter. Se o retorno for antes deste tempo, o registro será marcado como irregular.",
+                valor = uiState.intervaloMinimoAlmocoMinutos,
+                range = 15f..120f,
+                onValorChange = { onIntervaloAlmocoChange(it.toInt()) },
+                formatar = { formatarMinutos(it) }
+            )
             SliderSpace()
-            SliderComLabel(
-                "Acréscimo diário (dias ponte)",
-                uiState.acrescimoMinutosDiasPontes,
-                0f..60f,
-                { onAcrescimoChange(it.toInt()) },
-                { uiState.acrescimoMinutosDiasPontesFormatado })
+            SliderComInfo(
+                label = "Intervalo mínimo descanso",
+                infoTitle = "Intervalo mínimo descanso",
+                infoMessage = "Pausa obrigatória de descanso além do almoço, quando previsto no contrato ou convenção coletiva.",
+                valor = uiState.intervaloMinimoDescansoMinutos,
+                range = 0f..30f,
+                onValorChange = { onIntervaloDescansoChange(it.toInt()) },
+                formatar = { formatarMinutos(it) }
+            )
             SliderSpace()
-            SliderComLabel(
-                "Jornada máxima diária",
-                uiState.jornadaMaximaDiariaMinutos,
-                15f..720f,
-                { onJornadaMaximaChange(it.toInt()) },
-                { formatarMinutos(it) })
+            SliderComInfo(
+                label = "Interjornada mínima",
+                infoTitle = "Interjornada mínima",
+                infoMessage = "Tempo mínimo obrigatório entre o fim de um turno e o início do próximo dia de trabalho. A CLT prevê 11 horas (660 minutos).",
+                valor = uiState.intervaloMinimoInterjornadaMinutos,
+                range = 0f..720f,
+                onValorChange = { onInterjornadaChange(it.toInt()) },
+                formatar = { formatarMinutos(it) }
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        SectionCard(
+            Icons.Default.Tune,
+            "Tolerâncias",
+            info = Pair(
+                "O que são tolerâncias",
+                "Margem de flexibilidade antes que o app contabilize atraso ou hora extra. Valores maiores geram menos alertas; menores tornam o controle mais rigoroso."
+            )
+        ) {
+            SliderComInfo(
+                label = "Tolerância retorno almoço",
+                infoTitle = "Tolerância retorno do almoço",
+                infoMessage = "Atraso tolerado no retorno do intervalo antes de ser contabilizado como atraso. Ex: 5 min → retorno até 5 min atrasado é aceito.",
+                valor = uiState.toleranciaRetornoIntervaloMinutos,
+                range = 0f..40f,
+                onValorChange = { onToleranciaRetornoChange(it.toInt()) },
+                formatar = { formatarMinutos(it) }
+            )
             SliderSpace()
-            SliderComLabel(
-                "Intervalo mínimo almoço",
-                uiState.intervaloMinimoAlmocoMinutos,
-                15f..120f,
-                { onIntervaloAlmocoChange(it.toInt()) },
-                { formatarMinutos(it) })
-            SliderSpace()
-            SliderComLabel(
-                "Intervalo mínimo de descanso",
-                uiState.intervaloMinimoDescansoMinutos,
-                0f..30f,
-                { onIntervaloDescansoChange(it.toInt()) },
-                { formatarMinutos(it) })
-            SliderSpace()
-            SliderComLabel(
-                "Tolerância de retorno do almoço",
-                uiState.toleranciaRetornoIntervaloMinutos,
-                0f..40f,
-                { onToleranciaRetornoChange(it.toInt()) },
-                { formatarMinutos(it) })
-            SliderSpace()
-            SliderComLabel(
-                "Tolerância para hora extra",
-                uiState.toleranciaIntervaloMaisMinutos,
-                0f..30f,
-                { onToleranciaHoraExtraChange(it.toInt()) },
-                { formatarMinutos(it) })
-            SliderSpace()
-            SliderComLabel(
-                "Interjornada mínima",
-                uiState.intervaloMinimoInterjornadaMinutos,
-                0f..720f,
-                { onInterjornadaChange(it.toInt()) },
-                { formatarMinutos(it) })
-            SliderSpace()
-            SliderComLabel(
-                "Turno máximo",
-                uiState.turnoMaximoMinutos,
-                0f..uiState.cargaHorariaDiaria.coerceAtLeast(1).toFloat(),
-                { onTurnoMaximoChange(it.toInt()) },
-                { formatarMinutos(it) })
+            SliderComInfo(
+                label = "Tolerância para hora extra",
+                infoTitle = "Tolerância para hora extra",
+                infoMessage = "Minutos acima da carga diária necessários para que o excedente seja contabilizado como hora extra. Ex: 10 min → até 10 min a mais não geram saldo.",
+                valor = uiState.toleranciaIntervaloMaisMinutos,
+                range = 0f..30f,
+                onValorChange = { onToleranciaHoraExtraChange(it.toInt()) },
+                formatar = { formatarMinutos(it) }
+            )
         }
     }
 }
@@ -1080,12 +1359,26 @@ private fun FechamentoBancoPage(
             "Configure como o saldo será exibido e quando o ciclo recomeça."
         )
         Spacer(Modifier.height(24.dp))
-        SectionCard(Icons.Default.AccountBalance, "Fechamento e saldo") {
-            Text(
-                "Dia de início do mês RH",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+        SectionCard(
+            Icons.Default.AccountBalance,
+            "Fechamento e saldo",
+            info = Pair(
+                "Período de apuração",
+                "Define como o app divide o mês para fins de cálculo de saldo e geração de relatórios."
             )
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Dia de início do mês RH",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                InfoTooltipIcon(
+                    "Mês RH",
+                    "Dia do mês em que começa o período de apuração do RH. Ex: dia 16 significa que o 'mês' de maio vai de 16/mai a 15/jun."
+                )
+            }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 NumberPicker(
@@ -1124,24 +1417,43 @@ private fun FechamentoBancoPage(
                 "Zerar saldo no fechamento RH",
                 "Reinicia o saldo ao fim de cada período.",
                 uiState.zerarSaldoPeriodoRH,
-                onZerarSaldoChange
+                onZerarSaldoChange,
+                info = Pair(
+                    "Zerar saldo no fechamento",
+                    "Quando ativado, o saldo de horas é zerado ao fim de cada período RH. O histórico é mantido, mas o acumulado recomeça do zero."
+                )
             )
             ToggleItem(
                 Icons.Default.AccountBalance,
                 "Ocultar saldo total na home",
                 "Esconde o saldo acumulado na tela inicial.",
                 uiState.ocultarSaldoTotal,
-                onOcultarSaldoChange
+                onOcultarSaldoChange,
+                info = Pair(
+                    "Ocultar saldo total",
+                    "Esconde o número total acumulado na tela principal, exibindo apenas o saldo do período atual."
+                )
             )
         }
         Spacer(Modifier.height(16.dp))
-        SectionCard(Icons.Default.History, "Banco de horas") {
+        SectionCard(
+            Icons.Default.History,
+            "Banco de horas",
+            info = Pair(
+                "O que é banco de horas",
+                "Controla créditos e débitos de horas. Horas extras viram créditos; saídas antecipadas geram débitos. O saldo acumulado pode ser compensado com folgas."
+            )
+        ) {
             ToggleItem(
                 Icons.Default.History,
                 "Habilitar banco de horas",
                 "Controla créditos, débitos e saldo acumulado.",
                 uiState.bancoHorasHabilitado,
-                onBancoHorasChange
+                onBancoHorasChange,
+                info = Pair(
+                    "Banco de horas",
+                    "Controla créditos e débitos de horas. Horas extras viram créditos; saídas antecipadas geram débitos. O saldo acumulado pode ser compensado com folgas ou pagamentos."
+                )
             )
             AnimatedVisibility(
                 uiState.bancoHorasHabilitado,
@@ -1167,7 +1479,11 @@ private fun FechamentoBancoPage(
                         "Sugestão de ajuste automático",
                         "Sugere compensações perto do fim do ciclo.",
                         uiState.habilitarSugestaoAjuste,
-                        onHabilitarSugestaoAjusteChange
+                        onHabilitarSugestaoAjusteChange,
+                        info = Pair(
+                            "Sugestão de ajuste",
+                            "Perto do fim do ciclo, o app notificará e sugerirá compensações se houver saldo positivo ou negativo significativo."
+                        )
                     )
                 }
             }
@@ -1195,7 +1511,14 @@ private fun OpcoesRegistroPage(
             "Personalize o que será capturado ao bater ponto."
         )
         Spacer(Modifier.height(24.dp))
-        SectionCard(Icons.Default.Info, "NSR") {
+        SectionCard(
+            Icons.Default.Info,
+            "NSR",
+            info = Pair(
+                "NSR — Número Sequencial de Registro",
+                "Identificador único sequencial para cada batida de ponto. Exigido por algumas empresas para auditoria dos registros."
+            )
+        ) {
             ToggleItem(
                 Icons.Default.Info,
                 "Habilitar NSR",
@@ -1232,14 +1555,21 @@ private fun OpcoesRegistroPage(
                         "Localização automática",
                         "Registra sem intervenção quando estiver no local.",
                         uiState.localizacaoAutomatica,
-                        onLocalizacaoAutomaticaChange
+                        onLocalizacaoAutomaticaChange,
+                        info = Pair(
+                            "Localização automática",
+                            "Quando você entrar na área definida ao redor do trabalho, o app registra o ponto automaticamente, sem precisar abrir o app."
+                        )
                     )
-                    SliderComLabel(
-                        "Raio de geofencing",
-                        uiState.raioGeofencing,
-                        50f..1000f,
-                        { onRaioGeofencingChange(it.toInt()) },
-                        { "$it m" })
+                    SliderComInfo(
+                        label = "Raio de geofencing",
+                        infoTitle = "Raio de geofencing",
+                        infoMessage = "Raio em metros da área circular ao redor do endereço do trabalho. Dentro desse raio o app reconhece que você está no local.",
+                        valor = uiState.raioGeofencing,
+                        range = 50f..1000f,
+                        onValorChange = { onRaioGeofencingChange(it.toInt()) },
+                        formatar = { "${it.toInt()} m" }
+                    )
                 }
             }
         }
@@ -1258,7 +1588,11 @@ private fun OpcoesRegistroPage(
                     "Foto obrigatória",
                     "Impede registro sem foto.",
                     uiState.fotoObrigatoria,
-                    onFotoObrigatoriaChange
+                    onFotoObrigatoriaChange,
+                    info = Pair(
+                        "Foto obrigatória",
+                        "Se ativado, não é possível salvar o registro de ponto sem tirar uma foto no momento."
+                    )
                 )
             }
             ToggleItem(
@@ -1273,7 +1607,11 @@ private fun OpcoesRegistroPage(
                 "Justificativa em inconsistências",
                 "Solicita justificativa quando algo foge do padrão.",
                 uiState.exigeJustificativaInconsistencia,
-                onExigeJustificativaChange
+                onExigeJustificativaChange,
+                info = Pair(
+                    "Justificativa em inconsistências",
+                    "Quando o registro não segue o padrão esperado (fora do horário usual, sem localização, etc.), o app pedirá uma explicação."
+                )
             )
         }
     }
@@ -1286,7 +1624,6 @@ private fun CloudSyncPage(
     onProvedorChange: (ProvedorNuvem) -> Unit,
     onAutenticar: (ProvedorNuvem) -> Unit
 ) {
-    var selectedTab by remember(uiState.provedorSelecionado) { mutableIntStateOf(uiState.provedorSelecionado.ordinal) }
     PageColumn {
         OnboardingHero(
             Icons.Default.CloudUpload,
@@ -1299,7 +1636,11 @@ private fun CloudSyncPage(
             "Backup automático",
             "Ativa o backup depois que a configuração for finalizada.",
             uiState.backupNuvemHabilitado,
-            onHabilitadoChange
+            onHabilitadoChange,
+            info = Pair(
+                "Backup automático",
+                "O app enviará uma cópia criptografada dos seus dados para a nuvem escolhida após cada atualização importante. Acontece silenciosamente em segundo plano."
+            )
         )
         AnimatedVisibility(
             uiState.backupNuvemHabilitado,
@@ -1307,21 +1648,36 @@ private fun CloudSyncPage(
             exit = shrinkVertically() + fadeOut()
         ) {
             Column(Modifier.padding(top = 16.dp)) {
-                TabRow(selectedTabIndex = selectedTab) {
-                    ProvedorNuvem.entries.forEachIndexed { index, provedor ->
-                        Tab(
-                            selected = selectedTab == index,
-                            onClick = {
-                                selectedTab = index
-                                onProvedorChange(provedor)
-                            },
-                            text = { Text(provedor.titulo, maxLines = 1) }
-                        )
+                Text(
+                    "Escolha um provedor:",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                ProvedorNuvem.entries.forEach { provedor ->
+                    val isSelected = uiState.provedorSelecionado == provedor
+                    val conta = when (provedor) {
+                        ProvedorNuvem.GOOGLE_DRIVE -> uiState.contaGoogle
+                        ProvedorNuvem.DROPBOX -> uiState.contaDropbox
+                        ProvedorNuvem.ONEDRIVE -> uiState.contaOneDrive
                     }
+                    val conectado = when (provedor) {
+                        ProvedorNuvem.GOOGLE_DRIVE -> uiState.isGoogleAutenticado
+                        ProvedorNuvem.DROPBOX -> uiState.isDropboxAutenticado
+                        ProvedorNuvem.ONEDRIVE -> uiState.isOneDriveAutenticado
+                    }
+                    CloudProviderSelectionCard(
+                        provedor = provedor,
+                        isSelected = isSelected,
+                        isConnected = conectado,
+                        conta = conta,
+                        onClick = { onProvedorChange(provedor) }
+                    )
+                    Spacer(Modifier.height(8.dp))
                 }
-                Spacer(Modifier.height(14.dp))
-                val provedor = ProvedorNuvem.entries[selectedTab]
-                CloudProviderCard(uiState, provedor, onAutenticar)
+                Spacer(Modifier.height(8.dp))
+                CloudProviderCard(uiState, uiState.provedorSelecionado, onAutenticar)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -1330,6 +1686,65 @@ private fun CloudSyncPage(
             "Sem envio agora",
             "A conexão é opcional. O primeiro backup só será agendado depois que o emprego e a jornada forem criados."
         )
+    }
+}
+
+@Composable
+private fun CloudProviderSelectionCard(
+    provedor: ProvedorNuvem,
+    isSelected: Boolean,
+    isConnected: Boolean,
+    conta: String?,
+    onClick: () -> Unit
+) {
+    val borderModifier = if (isSelected) {
+        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
+    } else {
+        Modifier
+    }
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = if (isSelected)
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+        else
+            MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth().then(borderModifier)
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                if (isConnected) Icons.Default.CloudDone else Icons.Default.Cloud,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    provedor.titulo,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    if (isConnected && conta != null) conta else "Não conectado",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (isConnected) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = "Conectado",
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            RadioButton(selected = isSelected, onClick = onClick)
+        }
     }
 }
 
@@ -1440,9 +1855,93 @@ private fun PrivacidadePage(
 }
 
 @Composable
+private fun InfoTooltipIcon(infoTitle: String, infoMessage: String) {
+    var showDialog by remember { mutableStateOf(false) }
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = {
+                Text(
+                    infoTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    infoMessage,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) { Text("Entendi") }
+            }
+        )
+    }
+    IconButton(
+        onClick = { showDialog = true },
+        modifier = Modifier.size(32.dp)
+    ) {
+        Icon(
+            Icons.Default.Info,
+            contentDescription = "Mais informações sobre $infoTitle",
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+        )
+    }
+}
+
+@Composable
+private fun SliderComInfo(
+    label: String,
+    infoTitle: String,
+    infoMessage: String,
+    valor: Int,
+    range: ClosedFloatingPointRange<Float>,
+    onValorChange: (Float) -> Unit,
+    formatar: (Int) -> String,
+    steps: Int = 0
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                InfoTooltipIcon(infoTitle, infoMessage)
+            }
+            Text(
+                text = formatar(valor),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Slider(
+            value = valor.toFloat(),
+            onValueChange = onValorChange,
+            valueRange = range,
+            steps = steps,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
 private fun SectionCard(
     icon: ImageVector,
     title: String,
+    info: Pair<String, String>? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     ThemedCard(modifier = Modifier.fillMaxWidth()) {
@@ -1453,8 +1952,12 @@ private fun SectionCard(
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
                 )
+                if (info != null) {
+                    InfoTooltipIcon(info.first, info.second)
+                }
             }
             Spacer(Modifier.height(16.dp))
             content()
@@ -1468,7 +1971,8 @@ private fun ToggleItem(
     title: String,
     description: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    info: Pair<String, String>? = null
 ) {
     Surface(
         onClick = { onCheckedChange(!checked) },
@@ -1490,11 +1994,17 @@ private fun ToggleItem(
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (info != null) {
+                        InfoTooltipIcon(info.first, info.second)
+                    }
+                }
                 Text(
                     description,
                     style = MaterialTheme.typography.bodySmall,
