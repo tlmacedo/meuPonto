@@ -33,6 +33,7 @@ sealed interface AusenciasAction {
     // Visualização de foto
     data class VisualizarFoto(val ausencia: Ausencia) : AusenciasAction
     data object FecharModalFoto : AusenciasAction
+    data class SalvarFotoEditada(val ausencia: Ausencia, val novoPath: String) : AusenciasAction
 
     // Geral
     data object LimparErro : AusenciasAction

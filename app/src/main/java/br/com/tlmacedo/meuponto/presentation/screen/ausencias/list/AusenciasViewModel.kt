@@ -99,6 +99,7 @@ class AusenciasViewModel @Inject constructor(
             // Visualização de foto
             is AusenciasAction.VisualizarFoto -> visualizarFoto(action.ausencia)
             is AusenciasAction.FecharModalFoto -> fecharModalFoto()
+            is AusenciasAction.SalvarFotoEditada -> salvarFotoEditada(action.ausencia, action.novoPath)
 
             // Geral
             is AusenciasAction.LimparErro -> limparErro()
@@ -281,6 +282,14 @@ class AusenciasViewModel @Inject constructor(
 
     private fun fecharModalFoto() {
         _uiState.update { it.copy(ausenciaParaVerFoto = null, ausenciaFotoPathResolvido = null) }
+    }
+
+    private fun salvarFotoEditada(ausencia: Ausencia, novoPath: String) {
+        viewModelScope.launch {
+            val atualizada = ausencia.copy(imagemUri = novoPath)
+            atualizarAusenciaUseCase(atualizada)
+            _uiState.update { it.copy(ausenciaParaVerFoto = null, ausenciaFotoPathResolvido = null) }
+        }
     }
 
     private fun resolverPathAusencia(imagemUri: String): String = when {

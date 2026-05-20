@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -129,8 +130,9 @@ fun FotoPontoModal(
     val drawPaths = remember { mutableStateListOf<PathInfo>() }
     var currentPath by remember { mutableStateOf<Path?>(null) }
 
-    // Área de corte (relativa 0.0 a 1.0)
+    // Área de corte (relativa 0.0 a 1.0) e tamanho da Box do editor
     var cropRect by remember { mutableStateOf(Rect(0.1f, 0.1f, 0.9f, 0.9f)) }
+    var editorBoxSize by remember { mutableStateOf(IntSize.Zero) }
 
     val scope = rememberCoroutineScope()
 
@@ -270,6 +272,10 @@ fun FotoPontoModal(
                                     isDrawMode = false
                                     if (isCropMode) {
                                         scale = 1f; offset = Offset.Zero
+                                        val bmp = bitmapEditado
+                                        if (bmp != null && editorBoxSize != IntSize.Zero) {
+                                            cropRect = calcularBoundsImagem(bmp, editorBoxSize.width, editorBoxSize.height)
+                                        }
                                     }
                                 },
                                 enabled = !isSaving
@@ -305,11 +311,15 @@ fun FotoPontoModal(
                                                 bmp
                                             )
                                         }
+                                        val bmp2 = bitmapEditado
+                                        val imageBounds2 = if (bmp2 != null && editorBoxSize != IntSize.Zero)
+                                            calcularBoundsImagem(bmp2, editorBoxSize.width, editorBoxSize.height)
+                                        else Rect(0f, 0f, 1f, 1f)
                                         cropRect = Rect(
-                                            bounds.left,
-                                            bounds.top,
-                                            bounds.right,
-                                            bounds.bottom
+                                            imageBounds2.left + bounds.left * imageBounds2.width,
+                                            imageBounds2.top + bounds.top * imageBounds2.height,
+                                            imageBounds2.left + bounds.right * imageBounds2.width,
+                                            imageBounds2.top + bounds.bottom * imageBounds2.height
                                         )
                                         isCropMode = true
                                         isImproved = true
@@ -385,7 +395,8 @@ fun FotoPontoModal(
                             .fillMaxWidth()
                             .weight(1f)
                             .background(Color.Black)
-                            .clip(RoundedCornerShape(0.dp)),
+                            .clip(RoundedCornerShape(0.dp))
+                            .onGloballyPositioned { editorBoxSize = it.size },
                         contentAlignment = Alignment.Center
                     ) {
                         // Editor Viewport
@@ -508,8 +519,15 @@ fun FotoPontoModal(
 
                             // Camada de Corte (Overlay)
                             if (isCropMode) {
+                                val imageBounds = bitmapEditado?.let { bmp ->
+                                    if (editorBoxSize != IntSize.Zero)
+                                        calcularBoundsImagem(bmp, editorBoxSize.width, editorBoxSize.height)
+                                    else Rect(0f, 0f, 1f, 1f)
+                                } ?: Rect(0f, 0f, 1f, 1f)
+
                                 CropOverlay(
                                     rect = cropRect,
+                                    imageBounds = imageBounds,
                                     onRectChange = { cropRect = it }
                                 )
 
@@ -518,11 +536,19 @@ fun FotoPontoModal(
                                     onClick = {
                                         val currentBmp = bitmapEditado ?: return@IconButton
                                         addToHistory(currentBmp)
+                                        // Converter coordenadas do cropRect (relativas à Box)
+                                        // para coordenadas relativas à imagem renderizada
+                                        val relLeft = (cropRect.left - imageBounds.left) / imageBounds.width
+                                        val relTop = (cropRect.top - imageBounds.top) / imageBounds.height
+                                        val relWidth = cropRect.width / imageBounds.width
+                                        val relHeight = cropRect.height / imageBounds.height
                                         val cropped =
                                             br.com.tlmacedo.meuponto.util.ImageProcessor.crop(
                                                 currentBmp,
-                                                cropRect.left, cropRect.top,
-                                                cropRect.width, cropRect.height
+                                                relLeft.coerceIn(0f, 1f),
+                                                relTop.coerceIn(0f, 1f),
+                                                relWidth.coerceIn(0.01f, 1f - relLeft.coerceIn(0f, 1f)),
+                                                relHeight.coerceIn(0.01f, 1f - relTop.coerceIn(0f, 1f))
                                             )
                                         bitmapEditado = cropped
                                         isCropMode = false
@@ -707,9 +733,25 @@ fun FotoPontoModal(
     }
 }
 
+private fun calcularBoundsImagem(bmp: Bitmap, boxW: Int, boxH: Int): Rect {
+    if (boxW <= 0 || boxH <= 0) return Rect(0f, 0f, 1f, 1f)
+    val imgAR = bmp.width.toFloat() / bmp.height
+    val boxAR = boxW.toFloat() / boxH
+    return if (imgAR > boxAR) {
+        val h = boxW / imgAR
+        val top = (boxH - h) / 2f / boxH
+        Rect(0f, top, 1f, 1f - top)
+    } else {
+        val w = boxH * imgAR
+        val left = (boxW - w) / 2f / boxW
+        Rect(left, 0f, 1f - left, 1f)
+    }
+}
+
 @Composable
 private fun CropOverlay(
     rect: Rect,
+    imageBounds: Rect,
     onRectChange: (Rect) -> Unit
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -770,30 +812,32 @@ private fun CropOverlay(
                             val dx = dragAmount.x / width
                             val dy = dragAmount.y / height
 
+                            val minW = 0.05f
+                            val minH = 0.05f
                             val newRect = when (dragType) {
                                 DragType.TopLeft -> rect.copy(
-                                    left = (rect.left + dx).coerceIn(0f, rect.right - 0.05f),
-                                    top = (rect.top + dy).coerceIn(0f, rect.bottom - 0.05f)
+                                    left = (rect.left + dx).coerceIn(imageBounds.left, rect.right - minW),
+                                    top = (rect.top + dy).coerceIn(imageBounds.top, rect.bottom - minH)
                                 )
 
                                 DragType.TopRight -> rect.copy(
-                                    right = (rect.right + dx).coerceIn(rect.left + 0.05f, 1f),
-                                    top = (rect.top + dy).coerceIn(0f, rect.bottom - 0.05f)
+                                    right = (rect.right + dx).coerceIn(rect.left + minW, imageBounds.right),
+                                    top = (rect.top + dy).coerceIn(imageBounds.top, rect.bottom - minH)
                                 )
 
                                 DragType.BottomLeft -> rect.copy(
-                                    left = (rect.left + dx).coerceIn(0f, rect.right - 0.05f),
-                                    bottom = (rect.bottom + dy).coerceIn(rect.top + 0.05f, 1f)
+                                    left = (rect.left + dx).coerceIn(imageBounds.left, rect.right - minW),
+                                    bottom = (rect.bottom + dy).coerceIn(rect.top + minH, imageBounds.bottom)
                                 )
 
                                 DragType.BottomRight -> rect.copy(
-                                    right = (rect.right + dx).coerceIn(rect.left + 0.05f, 1f),
-                                    bottom = (rect.bottom + dy).coerceIn(rect.top + 0.05f, 1f)
+                                    right = (rect.right + dx).coerceIn(rect.left + minW, imageBounds.right),
+                                    bottom = (rect.bottom + dy).coerceIn(rect.top + minH, imageBounds.bottom)
                                 )
 
                                 DragType.Move -> {
-                                    val newLeft = (rect.left + dx).coerceIn(0f, 1f - rect.width)
-                                    val newTop = (rect.top + dy).coerceIn(0f, 1f - rect.height)
+                                    val newLeft = (rect.left + dx).coerceIn(imageBounds.left, imageBounds.right - rect.width)
+                                    val newTop = (rect.top + dy).coerceIn(imageBounds.top, imageBounds.bottom - rect.height)
                                     Rect(
                                         newLeft,
                                         newTop,
