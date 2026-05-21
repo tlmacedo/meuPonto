@@ -32,8 +32,6 @@ import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -57,7 +55,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.PremiumBadge
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.theme.AppTheme
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import kotlinx.coroutines.flow.collectLatest
@@ -171,10 +171,7 @@ fun AparenciaScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SectionHeader(title = "Material You", icon = Icons.Outlined.AutoAwesome)
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                            ),
+                        ThemedSectionSurface(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -211,10 +208,7 @@ fun AparenciaScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader(title = "Acessibilidade", icon = Icons.Outlined.Contrast)
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                        ),
+                    ThemedSectionSurface(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -347,15 +341,9 @@ private fun TemaOption(
 ) {
     val bloqueado = tema.isPremium && !isPremiumAtivo
 
-    Card(
+    ThemedSectionSurface(
         onClick = onClick,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            }
-        ),
+        selected = isSelected,
         modifier = modifier.fillMaxWidth()
     ) {
         Box {
@@ -363,14 +351,9 @@ private fun TemaOption(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(16.dp)
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (isSelected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                ThemedIconTile(
+                    icon = icon,
+                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.width(16.dp))
@@ -380,20 +363,12 @@ private fun TemaOption(
                         text = tema.titulo,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        }
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = tema.subtitulo,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -401,7 +376,7 @@ private fun TemaOption(
                     isSelected -> Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = "Selecionado",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        tint = MaterialTheme.colorScheme.primary
                     )
 
                     bloqueado -> PremiumBadge()

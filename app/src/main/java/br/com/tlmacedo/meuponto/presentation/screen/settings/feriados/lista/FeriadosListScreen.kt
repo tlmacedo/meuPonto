@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ViewModule
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -64,6 +63,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.FeriadoCard
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.FeriadoFilterChips
@@ -143,7 +143,7 @@ fun FeriadosListContent(
 
     // Dialog de exclusão
     if (uiState.showDeleteDialog && uiState.feriadoParaExcluir != null) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = {
                 onEvent(FeriadosListEvent.OnDismissDeleteDialog)
             },

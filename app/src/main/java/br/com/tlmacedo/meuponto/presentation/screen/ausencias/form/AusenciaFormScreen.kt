@@ -9,7 +9,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CameraAlt
@@ -39,21 +39,16 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WorkHistory
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -63,7 +58,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
@@ -81,12 +75,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import java.io.File
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -105,7 +96,11 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.presentation.components.AusenciaBanner
 import br.com.tlmacedo.meuponto.presentation.components.DurationInputField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.TipoAusenciaChip
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.TipoAusenciaSelector
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiEvent
@@ -115,6 +110,7 @@ import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.flow.collectLatest
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -259,10 +255,9 @@ fun AusenciaFormScreen(
                                 )
                             }
                         }
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                            )
+                        ThemedSectionSurface(
+                            selected = true,
+                            accentColor = MaterialTheme.colorScheme.secondary
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
@@ -364,10 +359,8 @@ fun AusenciaFormScreen(
                             }
                         }
 
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                            )
+                        ThemedSectionSurface(
+                            selected = true
                         ) {
                             Row(
                                 modifier = Modifier
@@ -545,12 +538,9 @@ fun AusenciaFormScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("No banco", style = MaterialTheme.typography.labelMedium)
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Card(
+                                ThemedSectionSurface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                    ),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    accentColor = MaterialTheme.colorScheme.outlineVariant
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -615,7 +605,7 @@ fun AusenciaFormScreen(
                         SectionTitle(stringResource(R.string.ausencia_anexo_opcional))
 
                         if (imagemModel != null) {
-                            Card(modifier = Modifier.fillMaxWidth()) {
+                            ThemedSectionSurface(modifier = Modifier.fillMaxWidth()) {
                                 Box {
                                     AsyncImage(
                                         model = ImageRequest.Builder(context)
@@ -712,8 +702,9 @@ fun AusenciaFormScreen(
                 // ERRO
                 // ============================================================
                 uiState.erro?.let { erro ->
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    ThemedSectionSurface(
+                        selected = true,
+                        accentColor = MaterialTheme.colorScheme.error
                     ) {
                         Text(
                             text = erro,
@@ -813,7 +804,7 @@ fun AusenciaFormScreen(
     }
 
     if (uiState.showImagePicker && uiState.imagemUri != null) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = { viewModel.onAction(AusenciaFormAction.FecharImagePicker) },
             title = { Text("Substituir comprovante") },
             text = {
@@ -855,7 +846,7 @@ fun AusenciaFormScreen(
     }
 
     if (uiState.showDeleteImagemDialog) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = { viewModel.onAction(AusenciaFormAction.FecharDeleteImagemDialog) },
             title = { Text("Remover comprovante") },
             text = { Text("Deseja remover a imagem do comprovante?") },
@@ -884,7 +875,7 @@ fun AusenciaFormScreen(
                 uri.startsWith("/") -> File(uri)
                 else -> File(context.filesDir, "comprovantes/$uri")
             }
-            AlertDialog(
+            ThemedAlertDialog(
                 onDismissRequest = { viewModel.onAction(AusenciaFormAction.FecharImagemFullScreen) },
                 title = { Text("Comprovante") },
                 text = {
@@ -924,52 +915,35 @@ private fun FormSectionCard(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     content: @Composable () -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 6.dp,
-                shape = RoundedCornerShape(20.dp),
-                ambientColor = accentColor.copy(alpha = 0.08f),
-                spotColor = accentColor.copy(alpha = 0.12f)
-            )
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
-            .border(1.dp, accentColor.copy(alpha = 0.18f), RoundedCornerShape(20.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ThemedSectionSurface(
+        modifier = modifier.fillMaxWidth(),
+        accentColor = accentColor
     ) {
-        // Cabeçalho da seção
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(
-                                accentColor.copy(alpha = 0.28f),
-                                accentColor.copy(alpha = 0.06f)
-                            )
-                        ),
-                        RoundedCornerShape(10.dp)
-                    )
-                    .border(1.dp, accentColor.copy(alpha = 0.2f), RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(icon, null, tint = accentColor, modifier = Modifier.size(18.dp))
+                ThemedIconTile(
+                    icon = icon,
+                    tint = accentColor,
+                    size = 38.dp,
+                    iconSize = 19.dp
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = accentColor,
+                    modifier = Modifier.semantics { heading() }
+                )
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = accentColor,
-                modifier = Modifier.semantics { heading() }
-            )
-        }
 
-        content()
+            content()
+        }
     }
 }
 
@@ -1081,11 +1055,9 @@ private fun DeclaracaoResumoCard(
     duracaoAbono: String,
     abonoAuto: Boolean
 ) {
-    ElevatedCard(
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
-        ),
-        shape = RoundedCornerShape(14.dp)
+    ThemedSectionSurface(
+        selected = true,
+        accentColor = MaterialTheme.colorScheme.primary
     ) {
         Row(
             modifier = Modifier
@@ -1134,11 +1106,8 @@ private fun DeclaracaoResumoCard(
  */
 @Composable
 private fun ImpactoCard(titulo: String, descricao: String) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        ),
-        shape = RoundedCornerShape(14.dp)
+    ThemedSectionSurface(
+        accentColor = MaterialTheme.colorScheme.primary
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -1301,7 +1270,7 @@ private fun TimePickerDialogWrapper(
         is24Hour = true
     )
 
-    ModalBottomSheet(
+    ThemedModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Numbers
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 
 /**
  * Dialog para entrada do NSR (Número Sequencial de Registro).
@@ -53,7 +53,7 @@ fun NsrInputDialog(
         TipoNsr.ALFANUMERICO -> "NSR (letras e números)"
     }
 
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(

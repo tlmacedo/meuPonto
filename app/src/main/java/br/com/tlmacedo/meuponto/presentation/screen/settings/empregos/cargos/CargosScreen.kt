@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Work
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -62,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.AjusteSalarial
 import br.com.tlmacedo.meuponto.domain.model.HistoricoCargo
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import kotlinx.coroutines.flow.collectLatest
@@ -210,7 +210,7 @@ internal fun CargosContent(
 
     // Dialog de confirmação de exclusão
     uiState.cargoParaExcluir?.let { cargo ->
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = { onAction(CargosAction.CancelarExclusao) },
             title = { Text("Excluir Cargo") },
             text = {

@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -61,11 +60,12 @@ import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.ListarAjustesUseCase
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.collectLatest
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun AjusteSaldoEmpregoScreen(
@@ -111,7 +111,7 @@ private fun AjusteSaldoEmpregoContent(
     }
 
     uiState.ajusteParaExcluir?.let { ajuste ->
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = { onAction(AjusteSaldoEmpregoAction.CancelarExclusao) },
             title = { Text("Excluir ajuste?") },
             text = { Text("Deseja excluir o ajuste ${ajuste.descricaoResumida} de ${ajuste.dataFormatada}? Esta ação não pode ser desfeita.") },
@@ -354,7 +354,7 @@ private fun AjusteFormDialog(
         }
     }
 
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = { onAction(AjusteSaldoEmpregoAction.FecharDialog) },
         title = {
             Text(if (uiState.ajusteEmEdicao != null) "Editar Ajuste" else "Novo Ajuste")

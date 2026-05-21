@@ -49,6 +49,7 @@ import br.com.tlmacedo.meuponto.domain.util.ajustarUltimaSaida
 import br.com.tlmacedo.meuponto.domain.util.calcularCargaMinutos
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -298,7 +299,7 @@ fun CopiarHorarioDialog(
 ) {
     val diasSelecionados = remember { mutableStateListOf<DiaSemana>() }
 
-    androidx.compose.material3.AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Copiar ${diaOrigem.descricao}") },
         text = {

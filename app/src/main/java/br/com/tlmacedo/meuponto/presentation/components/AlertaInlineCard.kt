@@ -12,8 +12,6 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 
 enum class TipoAlertaInline {
     INFO,
@@ -41,13 +40,11 @@ fun AlertaInlineCard(
     onDismiss: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val (containerColor, contentColor, icone) = alertaEstilo(tipo)
+    val (_, contentColor, icone) = alertaEstilo(tipo)
 
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor
-        ),
+    ThemedSectionSurface(
+        selected = true,
+        accentColor = contentColor,
         modifier = modifier.fillMaxWidth()
     ) {
         Row(

@@ -2,7 +2,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,13 +20,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -45,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.mapper.toTipoAusenciaCor
 import br.com.tlmacedo.meuponto.presentation.model.TipoAusenciaCor
 
@@ -64,10 +62,9 @@ fun TipoAusenciaSelector(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    ThemedModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
@@ -152,18 +149,6 @@ private fun TipoAusenciaItem(
     onClick: () -> Unit
 ) {
     if (tipo == null) return
-    val containerColor = when {
-        isSelected -> {
-            if (tipo.toTipoAusenciaCor() == TipoAusenciaCor.VERDE) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.tertiaryContainer
-            }
-        }
-
-        else -> MaterialTheme.colorScheme.surface
-    }
-
     val borderColor = when {
         isSelected -> MaterialTheme.colorScheme.primary
         tipo.toTipoAusenciaCor() == TipoAusenciaCor.VERDE -> MaterialTheme.colorScheme.primaryContainer
@@ -174,15 +159,10 @@ private fun TipoAusenciaItem(
     val estadoSelecionado = stringResource(R.string.estado_selecionado)
     val clickLabel = stringResource(R.string.ausencia_selecionar_tipo, tipo.descricao)
 
-    Card(
+    ThemedSectionSurface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(12.dp)
-            )
             .semantics(mergeDescendants = true) {
                 role = Role.RadioButton
             }
@@ -190,8 +170,8 @@ private fun TipoAusenciaItem(
                 onClick = onClick,
                 onClickLabel = clickLabel
             ),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(12.dp)
+        selected = isSelected,
+        accentColor = borderColor
     ) {
         Column(
             modifier = Modifier
@@ -339,19 +319,7 @@ fun TipoAusenciaChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val backgroundColor = if (tipo.zeraJornada) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.tertiaryContainer
-    }
-
-    val contentColor = if (tipo.zeraJornada) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onTertiaryContainer
-    }
-
-    Card(
+    ThemedSectionSurface(
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
@@ -361,8 +329,8 @@ fun TipoAusenciaChip(
                 onClick = onClick,
                 onClickLabel = stringResource(R.string.ausencia_alterar_tipo)
             ),
-        colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        shape = RoundedCornerShape(12.dp)
+        selected = true,
+        accentColor = if (tipo.zeraJornada) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
     ) {
         Row(
             modifier = Modifier
@@ -384,12 +352,12 @@ fun TipoAusenciaChip(
                         text = tipo.descricao,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Medium,
-                        color = contentColor
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = tipo.impactoResumido,
                         style = MaterialTheme.typography.labelSmall,
-                        color = contentColor.copy(alpha = 0.8f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -397,7 +365,7 @@ fun TipoAusenciaChip(
             Text(
                 text = stringResource(R.string.btn_alterar),
                 style = MaterialTheme.typography.labelMedium,
-                color = contentColor.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }

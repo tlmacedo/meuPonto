@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Work
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +59,7 @@ import br.com.tlmacedo.meuponto.domain.model.feriado.AbrangenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.EmpregoSelectorDialog
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -245,7 +245,7 @@ fun EditarFeriadoContent(
     }
 
     if (uiState.showDeleteConfirmation) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = onHideDeleteConfirmation,
             title = { Text("Excluir feriado?") },
             text = { Text("Esta ação não pode ser desfeita. O feriado \"${uiState.nome}\" será removido permanentemente.") },
@@ -266,7 +266,7 @@ fun EditarFeriadoContent(
     }
 
     if (uiState.showDiscardConfirmation) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = onHideDiscardConfirmation,
             title = { Text("Descartar alterações?") },
             text = { Text("Você tem alterações não salvas. Deseja descartá-las?") },
@@ -857,7 +857,7 @@ private fun EmpregoSelectorDialog(
     onEmpregoSelected: (br.com.tlmacedo.meuponto.domain.model.Emprego) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Selecionar Emprego") },
         text = {

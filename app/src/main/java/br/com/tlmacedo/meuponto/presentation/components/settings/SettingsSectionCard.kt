@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 
 @Composable
 fun SettingsSectionCard(
@@ -30,11 +30,7 @@ fun SettingsSectionCard(
     modifier: Modifier = Modifier,
     badge: String? = null
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        shape = MaterialTheme.shapes.extraLarge,
+    ThemedSectionSurface(
         onClick = onClick,
         modifier = modifier
     ) {
@@ -44,11 +40,7 @@ fun SettingsSectionCard(
                 .fillMaxWidth()
                 .padding(20.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
+            ThemedIconTile(icon = icon)
 
             Spacer(modifier = Modifier.width(16.dp))
 

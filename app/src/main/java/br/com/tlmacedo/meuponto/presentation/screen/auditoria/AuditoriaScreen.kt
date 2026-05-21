@@ -51,7 +51,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -82,11 +81,12 @@ import br.com.tlmacedo.meuponto.domain.model.AcaoAuditoria
 import br.com.tlmacedo.meuponto.domain.model.AuditLog
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.PremiumBadge
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 
 /**
@@ -656,7 +656,7 @@ private fun LogDetalhesBottomSheet(
             .toLocalDateTime()
     }
 
-    ModalBottomSheet(
+    ThemedModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {

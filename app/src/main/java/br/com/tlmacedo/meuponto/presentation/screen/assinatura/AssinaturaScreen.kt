@@ -1,7 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.assinatura
 
 import android.app.Activity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,15 +24,12 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,6 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.domain.model.assinatura.EstadoCompraAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ProdutoAssinatura
+import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 
 /**
  * Paywall completo para assinatura premium.
@@ -59,15 +59,13 @@ fun AssinaturaScreen(
     val context = LocalContext.current
     val activity = context as? Activity
 
-    Scaffold(
+    ThemedScaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("MeuPonto Premium") },
-                navigationIcon = {
-                    OutlinedButton(onClick = onNavigateBack) {
-                        Text("Voltar")
-                    }
-                }
+            MeuPontoTopBar(
+                title = "MeuPonto Premium",
+                subtitle = "RECURSOS AVANÇADOS",
+                showBackButton = true,
+                onBackClick = onNavigateBack
             )
         }
     ) { padding ->
@@ -147,22 +145,12 @@ fun AssinaturaScreen(
 
 @Composable
 private fun PremiumHero() {
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp)
-    ) {
+    ThemedSectionSurface(modifier = Modifier.fillMaxWidth(), selected = true) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .padding(24.dp),
+            modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.AutoAwesome,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
+            ThemedIconTile(icon = Icons.Default.AutoAwesome, size = 56.dp, iconSize = 28.dp)
 
             Text(
                 text = "Desbloqueie o controle completo do seu ponto",
@@ -180,11 +168,10 @@ private fun PremiumHero() {
 
 @Composable
 private fun PremiumAtivoCard() {
-    Surface(
+    ThemedSectionSurface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        shape = RoundedCornerShape(18.dp)
+        selected = true,
+        accentColor = MaterialTheme.colorScheme.tertiary
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -246,11 +233,7 @@ private fun BeneficioItem(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary
-        )
+        ThemedIconTile(icon = icon, size = 42.dp, iconSize = 21.dp)
 
         Column {
             Text(titulo, fontWeight = FontWeight.SemiBold)
@@ -271,7 +254,7 @@ private fun PlanoCard(
 ) {
     val shape = RoundedCornerShape(24.dp)
 
-    ElevatedCard(
+    ThemedSectionSurface(
         modifier = Modifier
             .fillMaxWidth()
             .then(
@@ -285,7 +268,7 @@ private fun PlanoCard(
                     Modifier
                 }
             ),
-        shape = shape
+        selected = produto.destaque
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -339,4 +322,3 @@ private fun PlanoCard(
         }
     }
 }
-

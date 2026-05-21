@@ -36,7 +36,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -83,6 +82,7 @@ import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.ads.rememberAdsInterstitialManager
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
@@ -274,7 +274,7 @@ fun BackupScreen(
     // ── Dialogs ──────────────────────────────────────────────────────────────
 
     if (showConfirmLimpeza) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = { showConfirmLimpeza = false },
             icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
             title = { Text("Limpar Dados Antigos") },
@@ -332,7 +332,7 @@ fun BackupScreen(
     }
 
     if (backupLocalParaRestaurar != null) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = { backupLocalParaRestaurar = null },
             icon = { Icon(Icons.Outlined.Restore, null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text("Restaurar Backup Local") },
@@ -349,7 +349,7 @@ fun BackupScreen(
     }
 
     if (showConfirmExcluirTudo) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = { showConfirmExcluirTudo = false },
             icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
             title = { Text("Excluir Todos os Backups") },
@@ -363,7 +363,7 @@ fun BackupScreen(
     }
 
     if (backupLocalParaExcluir != null) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = { backupLocalParaExcluir = null },
             icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
             title = { Text("Excluir Backup") },
@@ -1023,7 +1023,7 @@ private fun ConfirmRestaurarDialog(
     onDismiss: () -> Unit
 ) {
     if (backup == null) return
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Restore, null, tint = MaterialTheme.colorScheme.primary) },
         title = { Text("Restaurar Backup — $provedor") },
@@ -1045,7 +1045,7 @@ private fun ConfirmExcluirCloudDialog(
     onDismiss: () -> Unit
 ) {
     if (backup == null) return
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
         title = { Text("Excluir Backup — $provedor") },
@@ -1067,7 +1067,7 @@ private fun ConfirmExcluirTudoDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
         title = { Text("Excluir Todos — $provedor") },

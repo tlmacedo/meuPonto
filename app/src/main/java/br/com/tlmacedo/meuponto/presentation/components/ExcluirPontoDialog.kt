@@ -12,11 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import java.time.format.DateTimeFormatter
 
 /**
@@ -66,7 +65,7 @@ fun ExclusaoModal(
     val motivoValido = motivo.trim().length >= 5
     val podeConfirmar = motivoValido && !isDeleting
 
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = { if (!isDeleting) onDismiss() },
         icon = {
             Icon(
@@ -91,10 +90,9 @@ fun ExclusaoModal(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Informações do ponto
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
-                    )
+                ThemedSectionSurface(
+                    selected = true,
+                    accentColor = MaterialTheme.colorScheme.error
                 ) {
                     Column(
                         modifier = Modifier

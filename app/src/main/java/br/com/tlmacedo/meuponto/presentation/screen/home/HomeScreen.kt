@@ -47,7 +47,6 @@ import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
@@ -59,8 +58,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -114,9 +111,10 @@ import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
-import br.com.tlmacedo.meuponto.presentation.components.ads.AdBannerHost
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedBackground
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
 import br.com.tlmacedo.meuponto.util.findActivity
@@ -301,12 +299,9 @@ fun HomeScreen(
             )
         }
 
-        ThemedBackground(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Scaffold(
-                bottomBar = { AdBannerHost() },
-                floatingActionButton = {
+        ThemedScaffold(
+            showAdBanner = true,
+            floatingActionButton = {
                     val fabRotacao by animateFloatAsState(
                         targetValue = if (fabMenuExpandido) 45f else 0f,
                         animationSpec = tween(durationMillis = 300),
@@ -363,11 +358,10 @@ fun HomeScreen(
                             )
                         }
                     }
-                },
-                modifier = Modifier.fillMaxSize(),
-                containerColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onBackground,
-                topBar = {
+            },
+            modifier = Modifier.fillMaxSize(),
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            topBar = {
                     MeuPontoTopBar(
                         title = "Meu Ponto",
                         subtitle = uiState.empregoAtivo?.apelido?.uppercase(),
@@ -396,9 +390,9 @@ fun HomeScreen(
                             }
                         }
                     )
-                },
-                snackbarHost = { SnackbarHost(snackbarHostState) }
-            ) { paddingValues ->
+            },
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { paddingValues ->
                 if (uiState.isLoading && uiState.pontosHoje.isEmpty()) {
                     Box(
                         contentAlignment = Alignment.Center,
@@ -421,7 +415,6 @@ fun HomeScreen(
                     )
                 }
             }
-        }
     }
 }
 
@@ -450,7 +443,7 @@ private fun InconsistenciaBottomSheet(
         else -> MaterialTheme.colorScheme.primary
     }
 
-    ModalBottomSheet(
+    ThemedModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
@@ -697,7 +690,7 @@ internal fun HomeContent(
     ausenciaRepository: AusenciaRepository?,
 ) {
     uiState.ausenciaParaRemoverImagem?.let { ausencia ->
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = {
                 onAction(HomeAction.CancelarRemocaoImagemAusencia)
             },
@@ -746,7 +739,7 @@ internal fun HomeContent(
     }
 
     uiState.ausenciaParaExcluir?.let { ausencia ->
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = {
                 onAction(HomeAction.CancelarExcluirAusencia)
             },
@@ -1078,4 +1071,3 @@ private fun SpeedDialItem(
         }
     }
 }
-

@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -50,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 
 @Composable
@@ -263,7 +263,7 @@ fun PrivacidadeScreen(
     // DIALOG DE CONFIRMAÇÃO DE EXCLUSÃO
     // ══════════════════════════════════════════════════════════════
     if (uiState.mostrarDialogExclusao) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = { viewModel.fecharDialogExclusao() },
             icon = {
                 Icon(

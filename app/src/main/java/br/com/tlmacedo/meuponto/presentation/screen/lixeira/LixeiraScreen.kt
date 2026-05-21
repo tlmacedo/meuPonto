@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -74,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 
 /**
@@ -828,7 +828,7 @@ private fun ConfirmacaoRestaurarDialog(
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit
 ) {
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onCancelar,
         icon = {
             Icon(
@@ -860,7 +860,7 @@ private fun ConfirmacaoExcluirDialog(
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit
 ) {
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onCancelar,
         icon = {
             Icon(
@@ -907,7 +907,7 @@ private fun ConfirmacaoEsvaziarDialog(
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit
 ) {
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onCancelar,
         icon = {
             Icon(

@@ -65,8 +65,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Warning as WarningIcon
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -125,6 +123,7 @@ import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.Cyan
@@ -138,15 +137,15 @@ import br.com.tlmacedo.meuponto.presentation.theme.SidiaMediumGray
 import br.com.tlmacedo.meuponto.presentation.theme.Success
 import br.com.tlmacedo.meuponto.presentation.theme.Teal
 import br.com.tlmacedo.meuponto.presentation.theme.Warning
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
-import br.com.tlmacedo.meuponto.util.DateFormatters
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import androidx.compose.material.icons.outlined.Warning as WarningIcon
 
 @Composable
 fun HistoryScreen(
@@ -483,7 +482,7 @@ private fun PeriodoSelectorDialog(
     onToggle: (PeriodoHistorico) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Selecionar Períodos") },
         text = {
@@ -1009,7 +1008,7 @@ private fun AusenciasDetalheDialog(
     resumoPeriodo: ResumoPeriodo,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(Icons.Default.LocalHospital, null, tint = PurpleFeriado)
@@ -1075,7 +1074,7 @@ private fun DescansoDetalheDialog(
     resumoPeriodo: ResumoPeriodo,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(Icons.Default.BeachAccess, null, tint = Teal)

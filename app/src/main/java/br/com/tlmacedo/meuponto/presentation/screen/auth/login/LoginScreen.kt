@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,6 +46,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.flow.collectLatest
 
@@ -125,7 +125,7 @@ fun LoginScreen(
 
     // Dialog para habilitar biometria
     if (uiState.showDialogHabilitarBiometria) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = { viewModel.onAction(LoginAction.HabilitarBiometriaCancelado) },
             title = { Text("Habilitar Biometria") },
             text = { Text("Deseja utilizar biometria para seus próximos acessos?") },
