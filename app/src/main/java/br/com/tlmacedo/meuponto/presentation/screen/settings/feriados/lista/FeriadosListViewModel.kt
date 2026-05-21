@@ -96,8 +96,9 @@ class FeriadosListViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         filtroTipos = emptySet(),
-                        filtroAno = LocalDate.now().year,
-                        searchQuery = ""
+                        filtroAno = null,
+                        searchQuery = "",
+                        ordemData = OrdemData.CRESCENTE
                     )
                 }
                 aplicarFiltros()

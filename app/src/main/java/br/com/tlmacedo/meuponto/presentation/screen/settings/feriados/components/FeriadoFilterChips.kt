@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -39,13 +40,14 @@ fun FeriadoFilterChips(
     anoSelecionado: Int?,
     anosDisponiveis: List<Int>,
     ordemData: OrdemData,
+    buscaAtiva: Boolean = false,
     onToggleTipo: (TipoFeriado) -> Unit,
     onAnoChange: (Int?) -> Unit,
     onToggleOrdem: () -> Unit,
     onLimparFiltros: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val temFiltrosAtivos = tiposSelecionados.isNotEmpty() || anoSelecionado != null
+    val temFiltrosAtivos = tiposSelecionados.isNotEmpty() || anoSelecionado != null || buscaAtiva
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -145,15 +147,27 @@ fun FeriadoFilterChips(
 
             // Chips de ano
             anosDisponiveis.forEach { ano ->
+                val selecionado = anoSelecionado == ano
                 FilterChip(
-                    selected = anoSelecionado == ano,
+                    selected = selecionado,
                     onClick = {
                         onAnoChange(if (anoSelecionado == ano) null else ano)
                     },
                     label = { Text(ano.toString()) },
+                    leadingIcon = if (selecionado) {
+                        {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null
+                            )
+                        }
+                    } else {
+                        null
+                    },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
                     )
                 )
             }

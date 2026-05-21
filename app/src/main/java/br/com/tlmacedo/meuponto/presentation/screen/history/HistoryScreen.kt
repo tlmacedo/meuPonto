@@ -1570,9 +1570,22 @@ fun ProgressoMeta(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(meta)
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
                 Spacer(Modifier.width(4.dp))
-                Text("Meta", style = MaterialTheme.typography.labelSmall)
+                Text(
+                    text = "Meta",
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
 
             Spacer(Modifier.height(2.dp))
@@ -1582,9 +1595,23 @@ fun ProgressoMeta(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(realizado, fontWeight = FontWeight.Bold)
+                Text(
+                    text = realizado,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
                 Spacer(Modifier.width(4.dp))
-                Text("Feito", style = MaterialTheme.typography.labelSmall)
+                Text(
+                    text = "Feito",
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
     }
@@ -2323,4 +2350,3 @@ private fun getStatusColor(status: StatusDiaResumo): Color {
         StatusDiaResumo.DESCANSO_TRABALHADO -> SidiaMediumGray
     }
 }
-

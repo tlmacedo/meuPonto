@@ -301,23 +301,25 @@ private fun SwipeableEmpregoCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
     ) {
-        // Background com ações (sempre visível atrás do card)
-        SwipeActionsBackground(
-            isAtivo = isAtivo,
-            onAtivarDesativar = {
-                scope.launch {
-                    offsetX.animateTo(0f, tween(200))
-                }
-                if (isAtivo) onArquivar() else onDefinirAtivo()
-            },
-            onEditar = {
-                scope.launch {
-                    offsetX.animateTo(0f, tween(200))
-                }
-                onEditar()
-            },
-            modifier = Modifier.matchParentSize()
-        )
+        // Background com ações: só entra em cena quando o gesto começa a revelar o card.
+        if (offsetX.value > 0f) {
+            SwipeActionsBackground(
+                isAtivo = isAtivo,
+                onAtivarDesativar = {
+                    scope.launch {
+                        offsetX.animateTo(0f, tween(200))
+                    }
+                    if (isAtivo) onArquivar() else onDefinirAtivo()
+                },
+                onEditar = {
+                    scope.launch {
+                        offsetX.animateTo(0f, tween(200))
+                    }
+                    onEditar()
+                },
+                modifier = Modifier.matchParentSize()
+            )
+        }
 
         // Card principal que desliza
         EmpregoCardContent(

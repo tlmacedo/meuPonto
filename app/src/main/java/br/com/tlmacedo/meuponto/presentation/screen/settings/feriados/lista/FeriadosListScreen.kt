@@ -294,6 +294,7 @@ fun FeriadosListContent(
                         anoSelecionado = uiState.filtroAno,
                         anosDisponiveis = uiState.anosDisponiveis,
                         ordemData = uiState.ordemData,
+                        buscaAtiva = uiState.searchQuery.isNotBlank(),
                         onToggleTipo = { onEvent(FeriadosListEvent.OnToggleTipo(it)) },
                         onAnoChange = { onEvent(FeriadosListEvent.OnFiltroAnoChange(it)) },
                         onToggleOrdem = { onEvent(FeriadosListEvent.OnToggleOrdem) },
@@ -333,7 +334,7 @@ fun FeriadosListContent(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 80.dp)
+                        contentPadding = PaddingValues(bottom = 144.dp)
                     ) {
                         itemsIndexed(months) { _, month ->
                             val locale = Locale.forLanguageTag("pt-BR")
@@ -383,14 +384,27 @@ fun FeriadosListContent(
                 }
 
                 else -> {
+                    val listState = rememberLazyListState()
+
+                    LaunchedEffect(
+                        uiState.filtroTipos,
+                        uiState.filtroAno,
+                        uiState.searchQuery,
+                        uiState.ordemData
+                    ) {
+                        listState.scrollToItem(0)
+                    }
+
                     LazyColumn(
+                        state = listState,
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,
                             top = 8.dp,
-                            bottom = 88.dp // Espaço para o FAB
+                            bottom = 144.dp // Espaço para o FAB estendido e a margem inferior
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
                     ) {
                         // Header com contagem
                         item {
