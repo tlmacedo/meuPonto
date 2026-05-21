@@ -55,11 +55,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.platform.LocalContext
 import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.domain.model.FonteLocalizacao
 import br.com.tlmacedo.meuponto.domain.model.Localizacao
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -87,6 +90,11 @@ fun LocationPickerDialog(
     locationService: LocationService
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val mapasDisponiveis = remember {
+        GoogleApiAvailability.getInstance()
+            .isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
+    }
 
     // Estado da localização selecionada
     var localizacaoSelecionada by remember { mutableStateOf(localizacaoInicial) }
@@ -197,34 +205,59 @@ fun LocationPickerDialog(
 
                 // Conteúdo principal com mapa
                 Box(modifier = Modifier.weight(1f)) {
-                    // Mapa
-                    GoogleMap(
-                        modifier = Modifier.fillMaxSize(),
-                        cameraPositionState = cameraPositionState,
-                        properties = MapProperties(
-                            isMyLocationEnabled = locationPermissions.allPermissionsGranted,
-                            mapType = MapType.NORMAL
-                        ),
-                        uiSettings = MapUiSettings(
-                            zoomControlsEnabled = false,
-                            myLocationButtonEnabled = false,
-                            compassEnabled = true
-                        ),
-                        onMapClick = { latLng ->
-                            localizacaoSelecionada = Localizacao(
-                                latitude = latLng.latitude,
-                                longitude = latLng.longitude,
-                                fonte = FonteLocalizacao.MANUAL
-                            )
-                            buscarEndereco(latLng.latitude, latLng.longitude)
+                    if (mapasDisponiveis) {
+                        GoogleMap(
+                            modifier = Modifier.fillMaxSize(),
+                            cameraPositionState = cameraPositionState,
+                            properties = MapProperties(
+                                isMyLocationEnabled = locationPermissions.allPermissionsGranted,
+                                mapType = MapType.NORMAL
+                            ),
+                            uiSettings = MapUiSettings(
+                                zoomControlsEnabled = false,
+                                myLocationButtonEnabled = false,
+                                compassEnabled = true
+                            ),
+                            onMapClick = { latLng ->
+                                localizacaoSelecionada = Localizacao(
+                                    latitude = latLng.latitude,
+                                    longitude = latLng.longitude,
+                                    fonte = FonteLocalizacao.MANUAL
+                                )
+                                buscarEndereco(latLng.latitude, latLng.longitude)
+                            }
+                        ) {
+                            localizacaoSelecionada?.let { loc ->
+                                Marker(
+                                    state = MarkerState(position = LatLng(loc.latitude, loc.longitude)),
+                                    title = "Local selecionado",
+                                    snippet = loc.enderecoOuCoordenadas
+                                )
+                            }
                         }
-                    ) {
-                        // Marcador da localização selecionada
-                        localizacaoSelecionada?.let { loc ->
-                            Marker(
-                                state = MarkerState(position = LatLng(loc.latitude, loc.longitude)),
-                                title = "Local selecionado",
-                                snippet = loc.enderecoOuCoordenadas
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                Icons.Default.LocationOff,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.size(8.dp))
+                            Text(
+                                "Mapa indisponível",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                "Use o GPS para capturar sua localização atual.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

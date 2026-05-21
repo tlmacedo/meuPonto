@@ -229,6 +229,7 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.androidx.security.crypto)
     implementation(libs.play.review)
+    implementation(libs.androidx.splashscreen)
 
     // Timber
     implementation(libs.timber)

@@ -74,7 +74,7 @@ class CriarEmpregoUseCase @Inject constructor(
         val habilitarNsr: Boolean = false,
         val tipoNsr: TipoNsr = TipoNsr.NUMERICO,
         val habilitarLocalizacao: Boolean = false,
-        val localizacaoAutomatica: Boolean = false,
+        val localizacaoAutomatica: Boolean = true,
         val latitude: Double? = null,
         val longitude: Double? = null,
         val raioGeofencing: Int = 200,

@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,6 +54,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -369,7 +372,9 @@ internal fun EditarEmpregoContent(
                     )
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedTextField(
@@ -387,6 +392,7 @@ internal fun EditarEmpregoContent(
                             },
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .clickable { onSetShowInicioTrabalhoPicker(true) }
                         )
 
@@ -405,6 +411,7 @@ internal fun EditarEmpregoContent(
                             },
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .clickable { onSetShowTerminoTrabalhoPicker(true) }
                         )
                     }
@@ -415,6 +422,9 @@ internal fun EditarEmpregoContent(
                         label = { Text("Endereço") },
                         placeholder = { Text("Ex: Av. Paulista, 1000 - São Paulo/SP") },
                         leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -823,6 +833,8 @@ private fun FormSection(
                 )
             }
 
+            HorizontalDivider()
+
             AnimatedVisibility(
                 visible = isExpanded,
                 enter = expandVertically(),
@@ -832,10 +844,10 @@ private fun FormSection(
                     modifier = Modifier.padding(
                         start = 16.dp,
                         end = 16.dp,
+                        top = 16.dp,
                         bottom = 16.dp
                     )
                 ) {
-                    HorizontalDivider(modifier = Modifier.padding(bottom = 16.dp))
                     content()
                 }
             }

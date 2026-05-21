@@ -326,7 +326,7 @@ fun HomeScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 SpeedDialItem(
-                                    label = "Lançar ausência",
+                                    label = "Registrar ausência",
                                     icon = Icons.Default.NoteAlt,
                                     onClick = {
                                         fabMenuExpandido = false
@@ -334,7 +334,7 @@ fun HomeScreen(
                                     }
                                 )
                                 SpeedDialItem(
-                                    label = "Lançar feriado",
+                                    label = "Registrar feriado",
                                     icon = Icons.Default.Event,
                                     onClick = {
                                         fabMenuExpandido = false
