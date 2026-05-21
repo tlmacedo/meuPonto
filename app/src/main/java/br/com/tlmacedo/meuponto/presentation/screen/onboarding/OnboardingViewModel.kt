@@ -11,7 +11,6 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
-import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoEmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.EmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.HorarioDiaSemanaDao
@@ -28,7 +27,9 @@ import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.usecase.backup.ConcluirAutenticacaoGoogleDriveUseCase
 import br.com.tlmacedo.meuponto.domain.util.serializePontosHorarios
+import br.com.tlmacedo.meuponto.presentation.util.mensagemErroAutenticacaoGoogleDrive
 import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.PkceHelper
@@ -209,6 +210,7 @@ class OnboardingViewModel @Inject constructor(
     private val cloudBackupRepository: CloudBackupRepository,
     private val dropboxBackupRepository: DropboxBackupRepository,
     private val oneDriveBackupRepository: OneDriveBackupRepository,
+    private val concluirAutenticacaoGoogleDriveUseCase: ConcluirAutenticacaoGoogleDriveUseCase,
     private val dropboxOAuthHelper: DropboxOAuthHelper,
     private val oneDriveOAuthHelper: OneDriveOAuthHelper
 ) : ViewModel() {
@@ -492,56 +494,31 @@ class OnboardingViewModel @Inject constructor(
 
     fun onGoogleAuthResult(authResult: AuthorizationResult?) {
         viewModelScope.launch {
-            val token = authResult?.accessToken
-            if (token.isNullOrBlank()) {
-                val causa = IllegalStateException("Autorização Google sem access token")
-                Timber.e(causa, "Falha ao obter autorização Google Drive no onboarding")
-                finalizarAutenticacaoComErro(
-                    ProvedorNuvem.GOOGLE_DRIVE,
-                    mensagemErroGoogleDrive(causa)
-                )
-                return@launch
-            }
+            when (val resultado = concluirAutenticacaoGoogleDriveUseCase(authResult?.accessToken)) {
+                is ConcluirAutenticacaoGoogleDriveUseCase.Resultado.Sucesso -> {
+                    val conta = resultado.conta
+                    _uiState.update {
+                        it.copy(
+                            contaGoogle = conta,
+                            isGoogleAutenticado = true,
+                            provedorSelecionado = ProvedorNuvem.GOOGLE_DRIVE,
+                            autenticandoProvedor = null,
+                            erroNuvem = null
+                        )
+                    }
+                    _eventos.emit(OnboardingEvent.MostrarMensagem("Google Drive conectado com sucesso"))
+                }
 
-            val conta = cloudBackupRepository.getContaConectada()
-                ?: "Google Drive autorizado"
-            val prefsAntesTeste = preferenciasGlobaisDataStore.preferenciasGlobais.first()
-            preferenciasGlobaisDataStore.salvarBackup(
-                backupAutomaticoAtivo = prefsAntesTeste.backupAutomaticoAtivo,
-                backupNuvemAtivo = prefsAntesTeste.backupNuvemAtivo,
-                contaGoogle = conta
-            )
-
-            val testeConexao = cloudBackupRepository.testarConexao()
-            if (testeConexao.isSuccess) {
-                val prefs = preferenciasGlobaisDataStore.preferenciasGlobais.first()
-                preferenciasGlobaisDataStore.salvarBackup(
-                    backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
-                    backupNuvemAtivo = prefs.backupNuvemAtivo,
-                    contaGoogle = conta
-                )
-                _uiState.update {
-                    it.copy(
-                        contaGoogle = conta,
-                        isGoogleAutenticado = true,
-                        provedorSelecionado = ProvedorNuvem.GOOGLE_DRIVE,
-                        autenticandoProvedor = null,
-                        erroNuvem = null
+                is ConcluirAutenticacaoGoogleDriveUseCase.Resultado.Erro -> {
+                    Timber.e(
+                        resultado.causa,
+                        "Não foi possível confirmar conexão com Google Drive no onboarding"
+                    )
+                    finalizarAutenticacaoComErro(
+                        ProvedorNuvem.GOOGLE_DRIVE,
+                        mensagemErroAutenticacaoGoogleDrive(resultado.causa)
                     )
                 }
-                _eventos.emit(OnboardingEvent.MostrarMensagem("Google Drive conectado com sucesso"))
-            } else {
-                val causa = testeConexao.exceptionOrNull()
-                Timber.e(causa, "Não foi possível confirmar conexão com Google Drive no onboarding")
-                preferenciasGlobaisDataStore.salvarBackup(
-                    backupAutomaticoAtivo = prefsAntesTeste.backupAutomaticoAtivo,
-                    backupNuvemAtivo = false,
-                    contaGoogle = ""
-                )
-                finalizarAutenticacaoComErro(
-                    ProvedorNuvem.GOOGLE_DRIVE,
-                    mensagemErroGoogleDrive(causa)
-                )
             }
         }
     }
@@ -551,20 +528,9 @@ class OnboardingViewModel @Inject constructor(
             Timber.e(causa, "Falha na autorização Google Drive no onboarding")
             finalizarAutenticacaoComErro(
                 ProvedorNuvem.GOOGLE_DRIVE,
-                mensagemErroGoogleDrive(causa)
+                mensagemErroAutenticacaoGoogleDrive(causa)
             )
         }
-    }
-
-    private fun mensagemErroGoogleDrive(causa: Throwable?): String {
-        val base = "Não foi possível confirmar a conexão com Google Drive"
-        if (!BuildConfig.DEBUG && BuildConfig.BUILD_TYPE != "releaseDebug") return base
-
-        val detalhe = causa?.let {
-            val mensagem = it.message?.take(140)?.takeIf { msg -> msg.isNotBlank() }
-            listOfNotNull(it::class.simpleName, mensagem).joinToString(": ")
-        } ?: "sem detalhe técnico"
-        return "$base ($detalhe)"
     }
 
     fun onDropboxAuthResult(code: String?, codeVerifier: String) {

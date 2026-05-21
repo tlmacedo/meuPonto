@@ -23,11 +23,13 @@ import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.backup.BackupNuvemCoordinator
+import br.com.tlmacedo.meuponto.domain.usecase.backup.ConcluirAutenticacaoGoogleDriveUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.backup.RestaurarBackupComIntegridadeUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.backup.SincronizarBackupNuvemUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.backup.TestarIntegridadeBackupUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.preferencias.SalvarPreferenciasGlobaisUseCase
+import br.com.tlmacedo.meuponto.presentation.util.mensagemErroAutenticacaoGoogleDrive
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
@@ -36,8 +38,6 @@ import br.com.tlmacedo.meuponto.worker.CloudBackupWorker
 import br.com.tlmacedo.meuponto.worker.DropboxBackupWorker
 import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker
 import com.google.android.gms.auth.api.identity.AuthorizationResult
-import com.google.android.gms.common.api.ApiException
-import com.google.android.gms.common.api.CommonStatusCodes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -172,6 +172,7 @@ class BackupViewModel @Inject constructor(
     private val sincronizarBackupNuvemUseCase: SincronizarBackupNuvemUseCase,
     private val restaurarBackupComIntegridadeUseCase: RestaurarBackupComIntegridadeUseCase,
     private val testarIntegridadeBackupUseCase: TestarIntegridadeBackupUseCase,
+    private val concluirAutenticacaoGoogleDriveUseCase: ConcluirAutenticacaoGoogleDriveUseCase,
     private val dropboxOAuthHelper: DropboxOAuthHelper,
     private val oneDriveOAuthHelper: OneDriveOAuthHelper,
     private val backupNuvemCoordinator: BackupNuvemCoordinator
@@ -385,38 +386,30 @@ class BackupViewModel @Inject constructor(
     fun onGoogleAuthResult(authResult: AuthorizationResult?) {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_conexao") }
-            val token = authResult?.accessToken
-            if (token.isNullOrBlank()) {
-                val causa = IllegalStateException("Autorização Google sem access token")
-                Timber.e(causa, "Falha ao obter autorização Google Drive")
-                _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem(mensagemErroGoogleDrive(causa)))
-                return@launch
+            when (val resultado = concluirAutenticacaoGoogleDriveUseCase(authResult?.accessToken)) {
+                is ConcluirAutenticacaoGoogleDriveUseCase.Resultado.Sucesso -> {
+                    _uiState.update {
+                        it.copy(
+                            isGoogleAutenticado = true,
+                            contaGoogle = resultado.conta,
+                            isProcessando = false,
+                            operacaoAtual = null
+                        )
+                    }
+                    carregarBackupsNuvem()
+                    _eventos.emit(BackupEvent.MostrarMensagem("Google Drive conectado com sucesso!"))
+                }
+
+                is ConcluirAutenticacaoGoogleDriveUseCase.Resultado.Erro -> {
+                    Timber.e(resultado.causa, "Falha ao obter autorização Google Drive")
+                    _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+                    _eventos.emit(
+                        BackupEvent.MostrarMensagem(
+                            mensagemErroAutenticacaoGoogleDrive(resultado.causa)
+                        )
+                    )
+                }
             }
-
-            // Usa o token recém-recebido para obter o e-mail real e confirmar a conexão.
-            // Evita chamar authorize() novamente (silent) logo após o OAuth interativo,
-            // pois o GMS pode ainda não ter o token em cache, causando falha espúria.
-            val emailObtido = cloudBackupRepository.obterEmailContaAutenticada(token)
-            val contaLogada = emailObtido ?: "Google Drive autorizado"
-
-            val prefs = preferencesDataStore.preferenciasGlobais.first()
-            preferencesDataStore.salvarBackup(
-                backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
-                backupNuvemAtivo = prefs.backupNuvemAtivo,
-                contaGoogle = contaLogada
-            )
-
-            _uiState.update {
-                it.copy(
-                    isGoogleAutenticado = true,
-                    contaGoogle = contaLogada,
-                    isProcessando = false,
-                    operacaoAtual = null
-                )
-            }
-            carregarBackupsNuvem()
-            _eventos.emit(BackupEvent.MostrarMensagem("Google Drive conectado com sucesso!"))
         }
     }
 
@@ -424,22 +417,9 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             Timber.e(causa, "Falha na autorização Google Drive")
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-            _eventos.emit(BackupEvent.MostrarMensagem(mensagemErroGoogleDrive(causa)))
+            _eventos.emit(BackupEvent.MostrarMensagem(mensagemErroAutenticacaoGoogleDrive(causa)))
         }
     }
-
-    private fun mensagemErroGoogleDrive(causa: Throwable?): String =
-        when (val apiException = causa as? ApiException) {
-            null -> causa?.message?.takeIf { it.isNotBlank() }
-                ?: "Erro ao conectar Google Drive"
-
-            else -> when (apiException.statusCode) {
-                CommonStatusCodes.CANCELED -> "Login cancelado"
-                CommonStatusCodes.NETWORK_ERROR -> "Erro de rede. Verifique sua conexão"
-                10 -> "Erro de configuração OAuth (código 10). Verifique o Google Cloud Console"
-                else -> "Erro ao conectar Google Drive (código ${apiException.statusCode})"
-            }
-        }
 
     fun onDropboxAuthResult(code: String?, codeVerifier: String) {
         viewModelScope.launch {
