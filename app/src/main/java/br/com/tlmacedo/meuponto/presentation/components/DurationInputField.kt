@@ -39,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
@@ -64,23 +66,27 @@ enum class DurationUnit(val minutes: Int, val label: String) {
 }
 
 /**
- * Campo de entrada de duração com suporte a:
- * - Digitação direta no formato HH:MM
- * - Incremento/decremento por botões + e - (com long-press para repetição)
- * - Unidade configurável (1min, 5min, 15min, 30min, 1h)
+ * Campo de entrada de duração com comportamento de "push de dígitos":
+ *
+ * - Digitar `1` → `00:01`
+ * - Digitar `1` → `00:11`
+ * - Digitar `5` → `01:15`
+ *
+ * Limitado a 4 dígitos (HH:MM). Minutos validados (0–59).
+ * Não é horário — é um valor de tempo (horas e minutos).
+ * Suporta incremento/decremento por botões + e - com long-press.
  *
  * @param totalMinutos Valor atual em minutos
  * @param onValueChange Callback quando o valor muda (retorna minutos totais)
  * @param modifier Modificador do componente
  * @param label Label do campo
  * @param minValue Valor mínimo em minutos (default: 0)
- * @param maxValue Valor máximo em minutos (default: 24h = 1440)
+ * @param maxValue Valor máximo em minutos (default: 5940 = 99h)
  * @param enabled Se o campo está habilitado
  * @param showUnitSelector Se deve mostrar o seletor de unidade
  *
  * @author Thiago
- * @since 6.0.0
- * @updated 7.0.0 - Modernização visual + long-press + correção de bug
+ * @since 7.1.0
  */
 @Composable
 fun DurationInputField(
@@ -89,16 +95,23 @@ fun DurationInputField(
     modifier: Modifier = Modifier,
     label: String? = null,
     minValue: Int = 0,
-    maxValue: Int = 1440,
+    maxValue: Int = 5940, // 99h59min
     enabled: Boolean = true,
     showUnitSelector: Boolean = true
 ) {
     var unit by remember { mutableStateOf(DurationUnit.MINUTE_15) }
-    var textValue by remember(totalMinutos) {
-        mutableStateOf(formatMinutesToHHMM(totalMinutos))
+
+    // Buffer de 4 dígitos: [h1, h2, m1, m2] → exibe "h1h2:m1m2"
+    var digits by remember(totalMinutos) {
+        mutableStateOf(minutesToDigits(totalMinutos.coerceIn(0, maxValue)))
     }
+
     var isFocused by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+
+    // Texto exibido sempre no formato "HH:MM"
+    val displayText = digitsToDisplay(digits)
 
     val borderColor by animateColorAsState(
         targetValue = if (isFocused) MaterialTheme.colorScheme.primary
@@ -129,10 +142,12 @@ fun DurationInputField(
             // Botão diminuir com long-press
             RepeatableIconButton(
                 onClick = {
-                    val newValue = (totalMinutos - unit.minutes).coerceIn(minValue, maxValue)
-                    onValueChange(newValue)
+                    val newTotal = (digitsToMinutes(digits) - unit.minutes)
+                        .coerceIn(minValue, maxValue)
+                    digits = minutesToDigits(newTotal)
+                    onValueChange(newTotal)
                 },
-                enabled = enabled && totalMinutos > minValue,
+                enabled = enabled && digitsToMinutes(digits) > minValue,
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ) {
@@ -143,7 +158,7 @@ fun DurationInputField(
                 )
             }
 
-            // Campo de texto central
+            // Campo de texto com digit-push
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = if (enabled)
@@ -163,21 +178,29 @@ fun DurationInputField(
                     .border(borderWidth, borderColor, RoundedCornerShape(16.dp))
             ) {
                 BasicTextField(
-                    value = textValue,
+                    value = displayText,
                     onValueChange = { newText ->
-                        val filtered = newText.filter { it.isDigit() }
-                        textValue = when {
-                            filtered.length <= 2 -> filtered
-                            filtered.length <= 4 -> {
-                                val hours = filtered.take(2)
-                                val mins = filtered.drop(2)
-                                "$hours:$mins"
+                        if (!enabled) return@BasicTextField
+
+                        val newDigitStr = newText.filter { it.isDigit() }
+                        val oldDigitStr = displayText.filter { it.isDigit() }
+
+                        when {
+                            // Dígito digitado
+                            newDigitStr.length > oldDigitStr.length -> {
+                                val newDigit = newDigitStr.last().digitToInt()
+                                val pushed = pushDigit(digits, newDigit, maxValue)
+                                if (pushed != digits) {
+                                    digits = pushed
+                                    onValueChange(digitsToMinutes(pushed).coerceIn(minValue, maxValue))
+                                }
                             }
-                            else -> textValue
-                        }
-                        parseHHMMToMinutes(textValue)?.let { minutes ->
-                            val clamped = minutes.coerceIn(minValue, maxValue)
-                            if (clamped != totalMinutos) onValueChange(clamped)
+                            // Backspace
+                            newDigitStr.length < oldDigitStr.length -> {
+                                val popped = popDigit(digits)
+                                digits = popped
+                                onValueChange(digitsToMinutes(popped).coerceIn(minValue, maxValue))
+                            }
                         }
                     },
                     enabled = enabled,
@@ -186,7 +209,8 @@ fun DurationInputField(
                         color = if (enabled) MaterialTheme.colorScheme.onSurface
                         else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                         fontSize = MaterialTheme.typography.headlineSmall.fontSize,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum" // dígitos de largura fixa
                     ),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
@@ -194,31 +218,17 @@ fun DurationInputField(
                     ),
                     keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     singleLine = true,
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    cursorBrush = SolidColor(androidx.compose.ui.graphics.Color.Transparent),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .onFocusChanged { focusState ->
-                            isFocused = focusState.isFocused
-                            if (!focusState.isFocused) {
-                                textValue = formatMinutesToHHMM(totalMinutos)
-                            }
-                        },
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { isFocused = it.isFocused },
                     decorationBox = { innerTextField ->
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            if (textValue.isEmpty()) {
-                                Text(
-                                    text = "00:00",
-                                    style = LocalTextStyle.current.copy(
-                                        textAlign = TextAlign.Center,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                        fontSize = MaterialTheme.typography.headlineSmall.fontSize
-                                    )
-                                )
-                            }
                             innerTextField()
                         }
                     }
@@ -228,10 +238,12 @@ fun DurationInputField(
             // Botão aumentar com long-press
             RepeatableIconButton(
                 onClick = {
-                    val newValue = (totalMinutos + unit.minutes).coerceIn(minValue, maxValue)
-                    onValueChange(newValue)
+                    val newTotal = (digitsToMinutes(digits) + unit.minutes)
+                        .coerceIn(minValue, maxValue)
+                    digits = minutesToDigits(newTotal)
+                    onValueChange(newTotal)
                 },
-                enabled = enabled && totalMinutos < maxValue,
+                enabled = enabled && digitsToMinutes(digits) < maxValue,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
@@ -262,7 +274,6 @@ fun DurationInputField(
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         label = "chipContent"
                     )
-
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -292,10 +303,10 @@ fun DurationInputField(
             }
         }
 
-        // Texto legível do valor
+        // Texto legível
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = formatMinutesToReadable(totalMinutos),
+            text = minutesToReadable(digitsToMinutes(digits)),
             style = MaterialTheme.typography.bodySmall,
             color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant
             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
@@ -305,9 +316,62 @@ fun DurationInputField(
     }
 }
 
+// ── Lógica de digit-push ──────────────────────────────────────────────────────
+
 /**
- * Botão circular com suporte a long-press para repetição contínua.
+ * Converte minutos totais em buffer de 4 dígitos [h1, h2, m1, m2].
  */
+private fun minutesToDigits(minutes: Int): List<Int> {
+    val h = (minutes / 60).coerceIn(0, 99)
+    val m = minutes % 60
+    return listOf(h / 10, h % 10, m / 10, m % 10)
+}
+
+/** Exibe o buffer como "HH:MM". */
+private fun digitsToDisplay(d: List<Int>): String = "${d[0]}${d[1]}:${d[2]}${d[3]}"
+
+/** Converte o buffer em minutos totais. */
+private fun digitsToMinutes(d: List<Int>): Int = (d[0] * 10 + d[1]) * 60 + d[2] * 10 + d[3]
+
+/**
+ * Empurra um novo dígito pelo lado direito do buffer.
+ *
+ * Validações:
+ * - Os dois últimos dígitos formam os minutos → devem resultar em 00–59.
+ *   Equivale a verificar se o dígito atual em [3] seria o novo [2] (dezena dos minutos).
+ *   A dezena dos minutos só pode ser 0–5, portanto d[3] ≥ 6 invalida o push.
+ * - O total resultante não pode exceder maxValue.
+ *
+ * Retorna o buffer inalterado se o dígito for inválido.
+ */
+private fun pushDigit(d: List<Int>, n: Int, maxValue: Int): List<Int> {
+    // d[3] virará a dezena dos minutos → deve ser 0–5
+    if (d[3] >= 6) return d
+    val novo = listOf(d[1], d[2], d[3], n)
+    if (digitsToMinutes(novo) > maxValue) return d
+    return novo
+}
+
+/**
+ * Remove o último dígito (backspace), deslocando à direita com 0 no início.
+ */
+private fun popDigit(d: List<Int>): List<Int> = listOf(0, d[0], d[1], d[2])
+
+// ── Formatação de texto legível ───────────────────────────────────────────────
+
+private fun minutesToReadable(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h == 0 && m == 0 -> "0 minutos"
+        h == 0 -> "$m minuto${if (m != 1) "s" else ""}"
+        m == 0 -> "$h hora${if (h != 1) "s" else ""}"
+        else -> "$h hora${if (h != 1) "s" else ""} e $m minuto${if (m != 1) "s" else ""}"
+    }
+}
+
+// ── Botão circular com long-press ─────────────────────────────────────────────
+
 @Composable
 private fun RepeatableIconButton(
     onClick: () -> Unit,
@@ -321,10 +385,10 @@ private fun RepeatableIconButton(
 
     LaunchedEffect(isPressed) {
         if (isPressed) {
-            delay(400L) // Espera inicial antes de repetir
+            delay(400L)
             while (isPressed) {
                 currentOnClick()
-                delay(100L) // Intervalo entre repetições
+                delay(100L)
             }
         }
     }
@@ -338,9 +402,11 @@ private fun RepeatableIconButton(
     Box(
         modifier = Modifier
             .size(52.dp)
-            .shadow(elevation, CircleShape,
+            .shadow(
+                elevation, CircleShape,
                 ambientColor = containerColor.copy(alpha = 0.3f),
-                spotColor = containerColor.copy(alpha = 0.4f))
+                spotColor = containerColor.copy(alpha = 0.4f)
+            )
             .background(
                 brush = Brush.radialGradient(
                     listOf(
@@ -374,58 +440,18 @@ private fun RepeatableIconButton(
     }
 }
 
-private fun formatMinutesToHHMM(minutes: Int): String {
-    val hours = minutes / 60
-    val mins = minutes % 60
-    return "%02d:%02d".format(hours, mins)
-}
-
-private fun parseHHMMToMinutes(text: String): Int? {
-    return try {
-        when {
-            text.contains(":") -> {
-                val parts = text.split(":")
-                val hours = parts.getOrNull(0)?.toIntOrNull() ?: 0
-                val minutes = parts.getOrNull(1)?.toIntOrNull() ?: 0
-                if (hours in 0..23 && minutes in 0..59) hours * 60 + minutes else null
-            }
-            text.length <= 2 -> {
-                val value = text.toIntOrNull() ?: 0
-                if (value <= 23) value * 60 else null
-            }
-            else -> null
-        }
-    } catch (e: Exception) {
-        null
-    }
-}
-
-private fun formatMinutesToReadable(minutes: Int): String {
-    val hours = minutes / 60
-    val mins = minutes % 60
-    return when {
-        hours == 0 && mins == 0 -> "0 minutos"
-        hours == 0 -> "$mins minuto${if (mins != 1) "s" else ""}"
-        mins == 0 -> "$hours hora${if (hours != 1) "s" else ""}"
-        else -> "$hours hora${if (hours != 1) "s" else ""} e $mins minuto${if (mins != 1) "s" else ""}"
-    }
-}
-
-// ══════════════════════════════════════════════════════════════════════
-// PREVIEW
-// ══════════════════════════════════════════════════════════════════════
+// ── Previews ──────────────────────────────────────────────────────────────────
 
 @Preview(showBackground = true)
 @Composable
 private fun DurationInputFieldPreview() {
-    var value by remember { mutableStateOf(90) }
+    var value by remember { mutableStateOf(75) } // 01:15
     MaterialTheme {
         Surface(modifier = Modifier.padding(16.dp)) {
             DurationInputField(
                 totalMinutos = value,
                 onValueChange = { value = it },
-                label = "Tempo de declaração",
-                showUnitSelector = true
+                label = "Tempo de declaração"
             )
         }
     }
