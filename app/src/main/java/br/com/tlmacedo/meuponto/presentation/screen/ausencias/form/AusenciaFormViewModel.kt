@@ -193,6 +193,9 @@ class AusenciaFormViewModel @Inject constructor(
                 if (ausencia.tipo == TipoAusencia.Ferias) {
                     atualizarMetadataFerias(ausencia.dataInicio)
                 }
+                if (ausencia.tipo == TipoAusencia.Declaracao) {
+                    carregarInfoDia(ausencia.dataInicio)
+                }
             } else {
                 _uiState.update { it.copy(isLoading = false, erro = "Ausência não encontrada") }
             }
