@@ -29,16 +29,11 @@ data class ToleranciasDia(
             horarioDia: HorarioDiaSemana?
         ): ToleranciasDia {
             return ToleranciasDia(
-                intervaloMaisMinutos = versaoJornada?.toleranciaIntervaloMaisMinutos ?: 0
+                intervaloMaisMinutos = versaoJornada?.toleranciaRetornoIntervaloMinutos ?: 0
             )
         }
 
-        /**
-         * Overload legado.
-         *
-         * Não usa mais HorarioDiaSemana.toleranciaIntervaloMaisMinutos para evitar
-         * duplicidade funcional com VersaoJornada.
-         */
+        /** Overload legado. Tolerância sempre zero sem versão de jornada. */
         fun criar(horarioDia: HorarioDiaSemana?): ToleranciasDia {
             return ToleranciasDia(intervaloMaisMinutos = 0)
         }

@@ -73,7 +73,7 @@ class ObterToleranciasEfetivasUseCase @Inject constructor(
         // Tolerância de intervalo: dia específico > versão jornada > padrão
         // Fonte de verdade: VersaoJornada.
         // O campo equivalente em HorarioDiaSemana/configDia é legado.
-        val intervaloMaisEfetivo = versaoJornada?.toleranciaIntervaloMaisMinutos
+        val intervaloMaisEfetivo = versaoJornada?.toleranciaRetornoIntervaloMinutos
             ?: 0
 
         val fonte = when {

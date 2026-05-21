@@ -37,8 +37,6 @@ data class VersaoJornada(
     val intervaloMinimoAlmocoMinutos: Int = 60,
     /** Intervalo mínimo de descanso (curtos). Default: 15min */
     val intervaloMinimoDescansoMinutos: Int = 15,
-    /** Tolerância de intervalo para mais (Global). Default: 0min */
-    val toleranciaIntervaloMaisMinutos: Int = 0,
     /** Tolerância de retorno de intervalo. Default: 5min */
     val toleranciaRetornoIntervaloMinutos: Int = 5,
 

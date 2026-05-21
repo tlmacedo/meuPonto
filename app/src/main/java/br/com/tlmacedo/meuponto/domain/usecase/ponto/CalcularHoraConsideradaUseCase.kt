@@ -117,7 +117,7 @@ class CalcularHoraConsideradaUseCase @Inject constructor(
         saidaIntervaloIdeal: LocalTime?
     ): LocalTime {
         val horaReal = dataHora.toLocalTime()
-        val toleranciaMinutos = versao.toleranciaIntervaloMaisMinutos
+        val toleranciaMinutos = versao.toleranciaRetornoIntervaloMinutos
 
         if (toleranciaMinutos <= 0) return horaReal
 

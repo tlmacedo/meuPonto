@@ -65,7 +65,7 @@ class RecalcularHoraConsideradaPontosDiaUseCaseTest {
             empregoId = 1L,
             dataInicio = data.minusDays(30),
             intervaloMinimoAlmocoMinutos = intervaloMinimoMinutos,
-            toleranciaIntervaloMaisMinutos = toleranciaVoltaIntervaloMinutos,
+            toleranciaRetornoIntervaloMinutos = toleranciaVoltaIntervaloMinutos,
             cargaHorariaDiariaMinutos = 480
         )
 
@@ -80,8 +80,7 @@ class RecalcularHoraConsideradaPontosDiaUseCaseTest {
             saidaIntervaloIdeal = saidaIntervaloIdeal,
             voltaIntervaloIdeal = LocalTime.of(13, 0),
             saidaIdeal = LocalTime.of(17, 0),
-            intervaloMinimoMinutos = 15,
-            toleranciaIntervaloMaisMinutos = 0
+            intervaloMinimoMinutos = 15
         )
 
         return ContextoJornadaDia(

@@ -104,8 +104,8 @@ class ValidarHorarioPontoUseCase @Inject constructor() {
     fun validarIntervalo(
         saidaIntervalo: Ponto,
         voltaIntervalo: Ponto,
-        horario: HorarioDiaSemana
-
+        horario: HorarioDiaSemana,
+        toleranciaMinutos: Int = 0
     ): List<InconsistenciaDetectada> {
         val inconsistencias = mutableListOf<InconsistenciaDetectada>()
 
@@ -113,7 +113,7 @@ class ValidarHorarioPontoUseCase @Inject constructor() {
             Duration.between(saidaIntervalo.dataHora, voltaIntervalo.dataHora).toMinutes()
 
         val intervaloMinimoEfetivoMinutos = horario.intervaloMinimoMinutos
-        val toleranciaIntervaloEfetivaMinutos = horario.toleranciaIntervaloMaisMinutos
+        val toleranciaIntervaloEfetivaMinutos = toleranciaMinutos
         if (duracaoIntervalo < intervaloMinimoEfetivoMinutos) {
             inconsistencias.add(
                 InconsistenciaDetectada(

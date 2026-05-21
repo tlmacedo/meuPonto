@@ -361,7 +361,7 @@ class CalcularBancoHorasUseCase @Inject constructor(
                         jornadaDoDiaMinutos = jornadaDoDia,
                         acrescimoDiasPontesMinutos = versao.acrescimoMinutosDiasPontes,
                         intervaloMinimoMinutos = versao.intervaloMinimoAlmocoMinutos,
-                        toleranciaVoltaIntervaloMinutos = versao.toleranciaIntervaloMaisMinutos,
+                        toleranciaVoltaIntervaloMinutos = versao.toleranciaRetornoIntervaloMinutos,
                         turnoMaximoMinutos = versao.turnoMaximoMinutos,
                         jornadaMaximaDiariaMinutos = versao.jornadaMaximaDiariaMinutos,
                         intervaloMinimoInterjornadaMinutos = versao.intervaloMinimoInterjornadaMinutos,

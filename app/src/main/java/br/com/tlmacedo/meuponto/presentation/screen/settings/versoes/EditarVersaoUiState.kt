@@ -25,7 +25,6 @@ data class EditarVersaoUiState(
     val intervaloMinimoInterjornadaMinutos: Int = 660,
     val intervaloMinimoAlmocoMinutos: Int = 60,
     val intervaloMinimoDescansoMinutos: Int = 15,
-    val toleranciaIntervaloMaisMinutos: Int = 0,
     val toleranciaRetornoIntervaloMinutos: Int = 5,
     val turnoMaximoMinutos: Int = 360,
 
@@ -70,7 +69,6 @@ data class EditarVersaoUiState(
     val originalIntervaloMinimoInterjornadaMinutos: Int = 660,
     val originalIntervaloMinimoAlmocoMinutos: Int = 60,
     val originalIntervaloMinimoDescansoMinutos: Int = 15,
-    val originalToleranciaIntervaloMaisMinutos: Int = 0,
     val originalToleranciaRetornoIntervaloMinutos: Int = 5,
     val originalTurnoMaximoMinutos: Int = 360,
     val originalCargaHorariaDiariaMinutos: Int = 480,
@@ -127,9 +125,6 @@ data class EditarVersaoUiState(
             usarFormatoReduzido = true
         )
 
-    val toleranciaIntervaloFormatada: String
-        get() = formatarMinutosEmHoras(toleranciaIntervaloMaisMinutos, usarFormatoReduzido = true)
-
     val podeSalvar: Boolean
         get() = !isSaving && empregoId > 0L
 
@@ -172,8 +167,7 @@ data class EditarVersaoUiState(
             )
 
     val temMudancasValidacao: Boolean = !isNovaVersao && (
-            exigeJustificativaInconsistencia != originalExigeJustificativaInconsistencia ||
-                    toleranciaIntervaloMaisMinutos != originalToleranciaIntervaloMaisMinutos
+            exigeJustificativaInconsistencia != originalExigeJustificativaInconsistencia
             )
 
     // BANCO DE HORAS - COMPUTADOS

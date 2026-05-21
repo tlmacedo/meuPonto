@@ -75,9 +75,6 @@ data class VersaoJornadaEntity(
     /** Intervalo mínimo de descanso (curtos). Default: 15min */
     @ColumnInfo(defaultValue = "15")
     val intervaloMinimoDescansoMinutos: Int = 15,
-    /** Tolerância para mais no intervalo de almoço. Default: 0min */
-    @ColumnInfo(defaultValue = "0")
-    val toleranciaIntervaloMaisMinutos: Int = 0,
     /** Tolerância de retorno de intervalo. Default: 5min */
     @ColumnInfo(defaultValue = "5")
     val toleranciaRetornoIntervaloMinutos: Int = 5,
@@ -172,7 +169,6 @@ fun VersaoJornadaEntity.toDomain(): br.com.tlmacedo.meuponto.domain.model.Versao
         intervaloMinimoInterjornadaMinutos = intervaloMinimoInterjornadaMinutos,
         intervaloMinimoAlmocoMinutos = intervaloMinimoAlmocoMinutos,
         intervaloMinimoDescansoMinutos = intervaloMinimoDescansoMinutos,
-        toleranciaIntervaloMaisMinutos = toleranciaIntervaloMaisMinutos,
         toleranciaRetornoIntervaloMinutos = toleranciaRetornoIntervaloMinutos,
         turnoMaximoMinutos = turnoMaximoMinutos,
         // Carga Horária
@@ -216,7 +212,6 @@ fun br.com.tlmacedo.meuponto.domain.model.VersaoJornada.toEntity(): VersaoJornad
         intervaloMinimoInterjornadaMinutos = intervaloMinimoInterjornadaMinutos,
         intervaloMinimoAlmocoMinutos = intervaloMinimoAlmocoMinutos,
         intervaloMinimoDescansoMinutos = intervaloMinimoDescansoMinutos,
-        toleranciaIntervaloMaisMinutos = toleranciaIntervaloMaisMinutos,
         toleranciaRetornoIntervaloMinutos = toleranciaRetornoIntervaloMinutos,
         turnoMaximoMinutos = turnoMaximoMinutos,
         // Carga Horária

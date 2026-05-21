@@ -381,7 +381,7 @@ class HistoryViewModel @Inject constructor(
             } else {
                 val cargaBasePadrao = versaoJornada?.cargaHorariaDiariaMinutos ?: 480
                 val acrescimoPontes = versaoJornada?.acrescimoMinutosDiasPontes ?: 0
-                val toleranciaGlobal = versaoJornada?.toleranciaIntervaloMaisMinutos ?: 0
+                val toleranciaGlobal = versaoJornada?.toleranciaRetornoIntervaloMinutos ?: 0
                 obterResumoDiaCompletoUseCase.invokeComDados(
                     data = dataAtual,
                     pontos = pontosNoDia,
@@ -517,7 +517,7 @@ class HistoryViewModel @Inject constructor(
             jornadaDoDiaMinutos = jornadaDoDia,
             acrescimoDiasPontesMinutos = versaoJornada.acrescimoMinutosDiasPontes,
             intervaloMinimoMinutos = versaoJornada.intervaloMinimoAlmocoMinutos,
-            toleranciaVoltaIntervaloMinutos = versaoJornada.toleranciaIntervaloMaisMinutos,
+            toleranciaVoltaIntervaloMinutos = versaoJornada.toleranciaRetornoIntervaloMinutos,
             turnoMaximoMinutos = versaoJornada.turnoMaximoMinutos,
             jornadaMaximaDiariaMinutos = versaoJornada.jornadaMaximaDiariaMinutos,
             intervaloMinimoInterjornadaMinutos = versaoJornada.intervaloMinimoInterjornadaMinutos,
