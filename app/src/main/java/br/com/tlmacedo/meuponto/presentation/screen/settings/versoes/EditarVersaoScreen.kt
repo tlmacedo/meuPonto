@@ -608,15 +608,6 @@ private fun EditarVersaoForm(
                 }
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            SliderComLabel(
-                label = "Tolerância de intervalo estendido",
-                valor = uiState.toleranciaIntervaloMaisMinutos,
-                range = 0f..30f,
-                onValorChange = { onAction(EditarVersaoAction.AlterarToleranciaIntervalo(it.toInt())) },
-                formatar = { uiState.toleranciaIntervaloFormatada }
-            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))

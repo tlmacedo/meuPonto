@@ -223,7 +223,7 @@ class ValidarIntegridadeDiaUseCaseTest {
             dataInicio = data.minusDays(30),
             cargaHorariaDiariaMinutos = jornadaMinutos,
             intervaloMinimoAlmocoMinutos = intervaloPrevistoMinutos,
-            toleranciaIntervaloMaisMinutos = toleranciaIntervaloMinutos,
+            toleranciaRetornoIntervaloMinutos = toleranciaIntervaloMinutos,
             turnoMaximoMinutos = 360,
             jornadaMaximaDiariaMinutos = 600,
             intervaloMinimoInterjornadaMinutos = 660

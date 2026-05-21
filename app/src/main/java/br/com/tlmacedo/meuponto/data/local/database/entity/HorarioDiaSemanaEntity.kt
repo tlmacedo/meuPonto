@@ -62,12 +62,9 @@ data class HorarioDiaSemanaEntity(
     val pontosHorariosJson: String? = null,
 ) {
     // Removido do schema em Migration_45_46; mantido com @Ignore para compatibilidade de código.
-    // A fonte de verdade é VersaoJornada.intervaloMinimoAlmocoMinutos /
-    //   VersaoJornada.toleranciaIntervaloMaisMinutos.
+    // A fonte de verdade é VersaoJornada.intervaloMinimoAlmocoMinutos.
     @Ignore
     val intervaloMinimoMinutos: Int = 60
-    @Ignore
-    val toleranciaIntervaloMaisMinutos: Int = 0
 }
 
 fun HorarioDiaSemanaEntity.toDomain(): br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana =
@@ -83,7 +80,6 @@ fun HorarioDiaSemanaEntity.toDomain(): br.com.tlmacedo.meuponto.domain.model.Hor
         voltaIntervaloIdeal = voltaIntervaloIdeal,
         saidaIdeal = saidaIdeal,
         intervaloMinimoMinutos = intervaloMinimoMinutos,
-        toleranciaIntervaloMaisMinutos = toleranciaIntervaloMaisMinutos,
         criadoEm = criadoEm,
         atualizadoEm = atualizadoEm,
         pontosHorarios = if (pontosHorariosJson != null) parsePontosHorarios(pontosHorariosJson)

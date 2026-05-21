@@ -31,7 +31,7 @@ class ObterToleranciasEfetivasUseCaseTest {
     private fun versao(intervaloMais: Int = 0) = VersaoJornada(
         empregoId = 1L,
         dataInicio = LocalDate.of(2026, 1, 1),
-        toleranciaIntervaloMaisMinutos = intervaloMais
+        toleranciaRetornoIntervaloMinutos = intervaloMais
     )
 
     private fun horario(diaSemana: DiaSemana = DiaSemana.SEGUNDA) = HorarioDiaSemana(
@@ -42,7 +42,7 @@ class ObterToleranciasEfetivasUseCaseTest {
     // ── calcularToleranciasEfetivas (lógica pura) ──────────────────────────
 
     @Test
-    fun `calcularToleranciasEfetivas deve usar toleranciaIntervaloMaisMinutos da versao`() {
+    fun `calcularToleranciasEfetivas deve usar toleranciaRetornoIntervaloMinutos da versao`() {
         val versao = versao(intervaloMais = 15)
         val tolerancias = useCase.calcularToleranciasEfetivas(versao, null, DiaSemana.SEGUNDA)
         assertEquals(15, tolerancias.intervaloMaisMinutos)

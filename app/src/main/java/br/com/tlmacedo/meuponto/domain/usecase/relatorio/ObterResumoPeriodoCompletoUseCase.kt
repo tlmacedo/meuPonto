@@ -216,7 +216,7 @@ class ObterResumoPeriodoCompletoUseCase @Inject constructor(
 
             intervaloMinimoMinutos = versao.intervaloMinimoAlmocoMinutos,
 
-            toleranciaVoltaIntervaloMinutos = versao.toleranciaIntervaloMaisMinutos,
+            toleranciaVoltaIntervaloMinutos = versao.toleranciaRetornoIntervaloMinutos,
 
             turnoMaximoMinutos = versao.turnoMaximoMinutos,
             jornadaMaximaDiariaMinutos = versao.jornadaMaximaDiariaMinutos,

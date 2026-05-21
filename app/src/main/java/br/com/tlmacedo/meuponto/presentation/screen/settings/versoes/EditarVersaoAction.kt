@@ -13,7 +13,6 @@ sealed interface EditarVersaoAction {
     data class AlterarIntervaloInterjornada(val minutos: Int) : EditarVersaoAction
     data class AlterarIntervaloAlmoco(val minutos: Int) : EditarVersaoAction
     data class AlterarIntervaloDescanso(val minutos: Int) : EditarVersaoAction
-    data class AlterarToleranciaIntervalo(val minutos: Int) : EditarVersaoAction
     data class AlterarToleranciaRetornoIntervalo(val minutos: Int) : EditarVersaoAction
     data class AlterarTurnoMaximo(val minutos: Int) : EditarVersaoAction
 

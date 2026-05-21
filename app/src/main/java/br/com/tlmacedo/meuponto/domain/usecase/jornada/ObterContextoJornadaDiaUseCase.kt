@@ -125,7 +125,7 @@ class ObterContextoJornadaDiaUseCase @Inject constructor(
                     // a VersaoJornada governa intervalo mínimo e tolerância de retorno.
                     intervaloMinimoMinutos = versao.intervaloMinimoAlmocoMinutos,
 
-                    toleranciaVoltaIntervaloMinutos = versao.toleranciaIntervaloMaisMinutos,
+                    toleranciaVoltaIntervaloMinutos = versao.toleranciaRetornoIntervaloMinutos,
 
                     turnoMaximoMinutos = versao.turnoMaximoMinutos,
                     jornadaMaximaDiariaMinutos = versao.jornadaMaximaDiariaMinutos,

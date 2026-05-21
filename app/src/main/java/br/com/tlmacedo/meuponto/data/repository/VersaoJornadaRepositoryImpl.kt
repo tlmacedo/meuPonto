@@ -62,7 +62,6 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
         "descricao" to descricao,
         "jornadaMaximaDiariaMinutos" to jornadaMaximaDiariaMinutos,
         "intervaloMinimoInterjornadaMinutos" to intervaloMinimoInterjornadaMinutos,
-        "toleranciaIntervaloMaisMinutos" to toleranciaIntervaloMaisMinutos,
         "turnoMaximoMinutos" to turnoMaximoMinutos,
         "cargaHorariaDiariaMinutos" to cargaHorariaDiariaMinutos,
         "acrescimoMinutosDiasPontes" to acrescimoMinutosDiasPontes,
@@ -212,7 +211,6 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
             jornadaMaximaDiariaMinutos = anterior?.jornadaMaximaDiariaMinutos ?: 600,
             intervaloMinimoInterjornadaMinutos = anterior?.intervaloMinimoInterjornadaMinutos
                 ?: 660,
-            toleranciaIntervaloMaisMinutos = anterior?.toleranciaIntervaloMaisMinutos ?: 0,
             turnoMaximoMinutos = anterior?.turnoMaximoMinutos ?: 360,
 
             cargaHorariaDiariaMinutos = anterior?.cargaHorariaDiariaMinutos ?: 480,

@@ -58,8 +58,6 @@ class CriarEmpregoUseCase @Inject constructor(
         val intervaloMinimoAlmocoMinutos: Int = 60, // 1h
         val intervaloMinimoInterjornadaMinutos: Int = 660, // 11h
         val turnoMaximoMinutos: Int = 360, // 6h
-        val toleranciaIntervaloMaisMinutos: Int = 0,
-
         // RH e Banco
         val diaInicioFechamentoRH: Int = 1,
         val zerarSaldoPeriodoRH: Boolean = false,
@@ -156,7 +154,6 @@ class CriarEmpregoUseCase @Inject constructor(
                 intervaloMinimoAlmocoMinutos = parametros.intervaloMinimoAlmocoMinutos,
                 intervaloMinimoInterjornadaMinutos = parametros.intervaloMinimoInterjornadaMinutos,
                 turnoMaximoMinutos = parametros.turnoMaximoMinutos,
-                toleranciaIntervaloMaisMinutos = parametros.toleranciaIntervaloMaisMinutos,
                 // RH e Banco
                 primeiroDiaSemana = parametros.primeiroDiaSemana,
                 diaInicioFechamentoRH = parametros.diaInicioFechamentoRH,
@@ -229,7 +226,6 @@ class CriarEmpregoUseCase @Inject constructor(
                     voltaIntervaloIdeal = voltaIntervalo,
                     saidaIdeal = saidaFinal,
                     intervaloMinimoMinutos = parametros.intervaloMinimoAlmocoMinutos,
-                    toleranciaIntervaloMaisMinutos = parametros.toleranciaIntervaloMaisMinutos
                 )
             } else {
                 HorarioDiaSemana.criarPadrao(empregoId, dia, versaoJornadaId)

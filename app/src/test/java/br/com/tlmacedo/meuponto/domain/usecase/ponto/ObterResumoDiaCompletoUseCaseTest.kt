@@ -89,7 +89,7 @@ class ObterResumoDiaCompletoUseCaseTest {
             empregoId = 1L,
             dataInicio = DATA.minusDays(30),
             intervaloMinimoAlmocoMinutos = intervaloMinimoMinutos,
-            toleranciaIntervaloMaisMinutos = toleranciaVoltaIntervaloMinutos,
+            toleranciaRetornoIntervaloMinutos = toleranciaVoltaIntervaloMinutos,
             cargaHorariaDiariaMinutos = jornadaMinutos
         )
 
@@ -109,8 +109,7 @@ class ObterResumoDiaCompletoUseCaseTest {
             // Eles ficam propositalmente diferentes da versão para garantir
             // que o cálculo esteja usando ContextoJornadaDia/VersaoJornada
             // como fonte de verdade.
-            intervaloMinimoMinutos = 15,
-            toleranciaIntervaloMaisMinutos = 0
+            intervaloMinimoMinutos = 15
         )
 
         return ContextoJornadaDia(

@@ -122,7 +122,6 @@ class EditarVersaoViewModel @Inject constructor(
                 )
             }
 
-            is EditarVersaoAction.AlterarToleranciaIntervalo -> alterarToleranciaIntervalo(action.minutos)
             is EditarVersaoAction.AlterarToleranciaRetornoIntervalo -> _uiState.update {
                 it.copy(
                     toleranciaRetornoIntervaloMinutos = action.minutos
@@ -308,7 +307,6 @@ class EditarVersaoViewModel @Inject constructor(
                             intervaloMinimoInterjornadaMinutos = versao.intervaloMinimoInterjornadaMinutos,
                             intervaloMinimoAlmocoMinutos = versao.intervaloMinimoAlmocoMinutos,
                             intervaloMinimoDescansoMinutos = versao.intervaloMinimoDescansoMinutos,
-                            toleranciaIntervaloMaisMinutos = versao.toleranciaIntervaloMaisMinutos,
                             toleranciaRetornoIntervaloMinutos = versao.toleranciaRetornoIntervaloMinutos,
                             turnoMaximoMinutos = versao.turnoMaximoMinutos,
 
@@ -345,7 +343,6 @@ class EditarVersaoViewModel @Inject constructor(
                             originalIntervaloMinimoInterjornadaMinutos = versao.intervaloMinimoInterjornadaMinutos,
                             originalIntervaloMinimoAlmocoMinutos = versao.intervaloMinimoAlmocoMinutos,
                             originalIntervaloMinimoDescansoMinutos = versao.intervaloMinimoDescansoMinutos,
-                            originalToleranciaIntervaloMaisMinutos = versao.toleranciaIntervaloMaisMinutos,
                             originalToleranciaRetornoIntervaloMinutos = versao.toleranciaRetornoIntervaloMinutos,
                             originalTurnoMaximoMinutos = versao.turnoMaximoMinutos,
                             originalCargaHorariaDiariaMinutos = versao.cargaHorariaDiariaMinutos,
@@ -405,10 +402,6 @@ class EditarVersaoViewModel @Inject constructor(
 
     private fun alterarIntervaloInterjornada(minutos: Int) {
         _uiState.update { it.copy(intervaloMinimoInterjornadaMinutos = minutos) }
-    }
-
-    private fun alterarToleranciaIntervalo(minutos: Int) {
-        _uiState.update { it.copy(toleranciaIntervaloMaisMinutos = minutos) }
     }
 
     private fun mostrarDataInicioPicker(mostrar: Boolean) {
@@ -489,8 +482,7 @@ class EditarVersaoViewModel @Inject constructor(
         val state = _uiState.value
         executarAtualizacaoGranular(
             criarParams(state).copy(
-                exigeJustificativaInconsistencia = state.exigeJustificativaInconsistencia,
-                toleranciaIntervaloMaisMinutos = state.toleranciaIntervaloMaisMinutos
+                exigeJustificativaInconsistencia = state.exigeJustificativaInconsistencia
             ),
             "Regras de validação atualizadas"
         )
@@ -506,7 +498,6 @@ class EditarVersaoViewModel @Inject constructor(
         intervaloMinimoInterjornadaMinutos = state.originalIntervaloMinimoInterjornadaMinutos,
         intervaloMinimoAlmocoMinutos = state.originalIntervaloMinimoAlmocoMinutos,
         intervaloMinimoDescansoMinutos = state.originalIntervaloMinimoDescansoMinutos,
-        toleranciaIntervaloMaisMinutos = state.originalToleranciaIntervaloMaisMinutos,
         toleranciaRetornoIntervaloMinutos = state.originalToleranciaRetornoIntervaloMinutos,
         turnoMaximoMinutos = state.originalTurnoMaximoMinutos,
         cargaHorariaDiariaMinutos = state.originalCargaHorariaDiariaMinutos,
@@ -610,7 +601,6 @@ class EditarVersaoViewModel @Inject constructor(
                         intervaloMinimoInterjornadaMinutos = state.intervaloMinimoInterjornadaMinutos,
                         intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
                         intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
-                        toleranciaIntervaloMaisMinutos = state.toleranciaIntervaloMaisMinutos,
                         toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
                         turnoMaximoMinutos = state.turnoMaximoMinutos,
 
@@ -654,7 +644,6 @@ class EditarVersaoViewModel @Inject constructor(
                         intervaloMinimoInterjornadaMinutos = state.intervaloMinimoInterjornadaMinutos,
                         intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
                         intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
-                        toleranciaIntervaloMaisMinutos = state.toleranciaIntervaloMaisMinutos,
                         toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
                         turnoMaximoMinutos = state.turnoMaximoMinutos,
 

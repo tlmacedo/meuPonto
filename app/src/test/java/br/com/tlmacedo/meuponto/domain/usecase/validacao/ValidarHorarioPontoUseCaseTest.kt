@@ -130,13 +130,12 @@ class ValidarHorarioPontoUseCaseTest {
         val horario = HorarioDiaSemana(
             empregoId = 1L,
             diaSemana = DiaSemana.SEGUNDA,
-            intervaloMinimoMinutos = 60,
-            toleranciaIntervaloMaisMinutos = 0
+            intervaloMinimoMinutos = 60
         )
         val saida = ponto(LocalDateTime.of(data, LocalTime.of(12, 0)))
         val volta = ponto(LocalDateTime.of(data, LocalTime.of(13, 0)))
 
-        val inconsistencias = useCase.validarIntervalo(saida, volta, horario)
+        val inconsistencias = useCase.validarIntervalo(saida, volta, horario, toleranciaMinutos = 0)
         assertFalse(inconsistencias.any { it.inconsistencia == Inconsistencia.INTERVALO_ALMOCO_INSUFICIENTE })
     }
 
@@ -145,13 +144,12 @@ class ValidarHorarioPontoUseCaseTest {
         val horario = HorarioDiaSemana(
             empregoId = 1L,
             diaSemana = DiaSemana.SEGUNDA,
-            intervaloMinimoMinutos = 60,
-            toleranciaIntervaloMaisMinutos = 30
+            intervaloMinimoMinutos = 60
         )
         val saida = ponto(LocalDateTime.of(data, LocalTime.of(12, 0)))
         val volta = ponto(LocalDateTime.of(data, LocalTime.of(14, 0)))
 
-        val inconsistencias = useCase.validarIntervalo(saida, volta, horario)
+        val inconsistencias = useCase.validarIntervalo(saida, volta, horario, toleranciaMinutos = 30)
         assertTrue(inconsistencias.any { it.inconsistencia == Inconsistencia.INTERVALO_MUITO_LONGO })
     }
 

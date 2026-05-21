@@ -111,7 +111,6 @@ data class OnboardingUiState(
     val intervaloMinimoAlmocoMinutos: Int = 60,
     val intervaloMinimoDescansoMinutos: Int = 15,
     val toleranciaRetornoIntervaloMinutos: Int = 20,
-    val toleranciaIntervaloMaisMinutos: Int = 0,
     val intervaloMinimoInterjornadaMinutos: Int = 660,
     val turnoMaximoMinutos: Int = 360,
     val primeiroDiaSemana: DiaSemana = DiaSemana.SEGUNDA,
@@ -332,9 +331,6 @@ class OnboardingViewModel @Inject constructor(
 
     fun onToleranciaRetornoIntervaloChange(minutos: Int) =
         _uiState.update { it.copy(toleranciaRetornoIntervaloMinutos = minutos) }
-
-    fun onToleranciaIntervaloMaisChange(minutos: Int) =
-        _uiState.update { it.copy(toleranciaIntervaloMaisMinutos = minutos) }
 
     fun onIntervaloMinimoInterjornadaChange(minutos: Int) =
         _uiState.update { it.copy(intervaloMinimoInterjornadaMinutos = minutos) }
@@ -710,7 +706,6 @@ class OnboardingViewModel @Inject constructor(
                     intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
                     intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
                     toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
-                    toleranciaIntervaloMaisMinutos = state.toleranciaIntervaloMaisMinutos,
                     primeiroDiaSemana = state.primeiroDiaSemana,
                     diaInicioFechamentoRH = state.diaFechamentoRH,
                     zerarSaldoPeriodoRH = state.zerarSaldoPeriodoRH,
