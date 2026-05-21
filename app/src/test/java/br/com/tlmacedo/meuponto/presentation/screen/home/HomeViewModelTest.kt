@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import android.content.Context
+import androidx.lifecycle.ViewModelStore
 import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
@@ -12,7 +13,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -103,10 +103,12 @@ class HomeViewModelTest {
         mockk<br.com.tlmacedo.meuponto.worker.CloudImageSyncScheduler>(relaxed = true)
 
     private lateinit var viewModel: HomeViewModel
+    private lateinit var viewModelStore: ViewModelStore
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        viewModelStore = ViewModelStore()
 
         // Flows coletados no init precisam retornar valores válidos para não travar
         every { authRepository.observarUsuarioLogado() } returns flowOf(null)
@@ -152,53 +154,55 @@ class HomeViewModelTest {
             deveExibirAvaliacaoUseCase = deveExibirAvaliacaoUseCase,
             cloudImageSyncScheduler = cloudImageSyncScheduler
         )
+        viewModelStore.put("home", viewModel)
     }
 
     @After
     fun tearDown() {
+        viewModelStore.clear()
         Dispatchers.resetMain()
     }
 
     @Test
-    fun `estado inicial deve ter data de hoje selecionada`() = runTest {
-        testDispatcher.scheduler.advanceUntilIdle()
+    fun `estado inicial deve ter data de hoje selecionada`() {
+        testDispatcher.scheduler.runCurrent()
         assertEquals(LocalDate.now(), viewModel.uiState.value.dataSelecionada)
     }
 
     @Test
-    fun `SelecionarData deve atualizar dataSelecionada no estado`() = runTest {
+    fun `SelecionarData deve atualizar dataSelecionada no estado`() {
         val novaData = LocalDate.of(2026, 3, 15)
         viewModel.onAction(HomeAction.SelecionarData(novaData))
-        testDispatcher.scheduler.advanceUntilIdle()
+        testDispatcher.scheduler.runCurrent()
         assertEquals(novaData, viewModel.uiState.value.dataSelecionada)
     }
 
     @Test
-    fun `DiaAnterior deve recuar um dia na data selecionada`() = runTest {
+    fun `DiaAnterior deve recuar um dia na data selecionada`() {
         val dataInicial = LocalDate.of(2026, 5, 10)
         viewModel.onAction(HomeAction.SelecionarData(dataInicial))
-        testDispatcher.scheduler.advanceUntilIdle()
+        testDispatcher.scheduler.runCurrent()
         viewModel.onAction(HomeAction.DiaAnterior)
-        testDispatcher.scheduler.advanceUntilIdle()
+        testDispatcher.scheduler.runCurrent()
         assertEquals(LocalDate.of(2026, 5, 9), viewModel.uiState.value.dataSelecionada)
     }
 
     @Test
-    fun `ProximoDia deve avancar um dia na data selecionada`() = runTest {
+    fun `ProximoDia deve avancar um dia na data selecionada`() {
         val dataInicial = LocalDate.of(2026, 5, 10)
         viewModel.onAction(HomeAction.SelecionarData(dataInicial))
-        testDispatcher.scheduler.advanceUntilIdle()
+        testDispatcher.scheduler.runCurrent()
         viewModel.onAction(HomeAction.ProximoDia)
-        testDispatcher.scheduler.advanceUntilIdle()
+        testDispatcher.scheduler.runCurrent()
         assertEquals(LocalDate.of(2026, 5, 11), viewModel.uiState.value.dataSelecionada)
     }
 
     @Test
-    fun `IrParaHoje deve resetar dataSelecionada para hoje`() = runTest {
+    fun `IrParaHoje deve resetar dataSelecionada para hoje`() {
         viewModel.onAction(HomeAction.SelecionarData(LocalDate.of(2026, 1, 1)))
-        testDispatcher.scheduler.advanceUntilIdle()
+        testDispatcher.scheduler.runCurrent()
         viewModel.onAction(HomeAction.IrParaHoje)
-        testDispatcher.scheduler.advanceUntilIdle()
+        testDispatcher.scheduler.runCurrent()
         assertEquals(LocalDate.now(), viewModel.uiState.value.dataSelecionada)
     }
 }

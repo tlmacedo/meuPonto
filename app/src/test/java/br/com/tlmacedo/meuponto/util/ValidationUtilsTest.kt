@@ -8,8 +8,8 @@ class ValidationUtilsTest {
 
     @Test
     fun `validarPis deve aceitar PIS valido com ou sem mascara`() {
-        assertTrue(ValidationUtils.validarPis("120.44592.58-1"))
-        assertTrue(ValidationUtils.validarPis("12044592581"))
+        assertTrue(ValidationUtils.validarPis("120.44592.58-6"))
+        assertTrue(ValidationUtils.validarPis("12044592586"))
     }
 
     @Test
