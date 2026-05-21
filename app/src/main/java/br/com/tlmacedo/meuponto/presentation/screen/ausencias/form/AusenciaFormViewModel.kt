@@ -499,8 +499,9 @@ class AusenciaFormViewModel @Inject constructor(
                 .onSuccess { resumo ->
                     _uiState.update { state ->
                         val novoState = state.copy(
-                            jornadaPrevistaMinutos = resumo.resumoDia.jornadaPrevistaMinutos,
-                            horasTrabalhadasMinutos = resumo.resumoDia.minutosTrabalhadosBrutos
+                            jornadaPrevistaMinutos = resumo.contextoJornadaDia?.jornadaDoDiaMinutos
+                                ?: resumo.cargaHorariaEfetivaMinutos,
+                            horasTrabalhadasMinutos = resumo.horasTrabalhadasMinutos
                         )
                         if (novoState.abonoAutoCompletar) recalcularAbonoAuto(novoState) else novoState
                     }
