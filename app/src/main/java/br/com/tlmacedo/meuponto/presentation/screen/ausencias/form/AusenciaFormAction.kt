@@ -76,6 +76,11 @@ sealed interface AusenciaFormAction {
     data object AbrirCamera : AusenciaFormAction
     data class OnCameraCaptureResult(val success: Boolean) : AusenciaFormAction
     data object AbrirGaleria : AusenciaFormAction
+    data object AbrirDeleteImagemDialog : AusenciaFormAction
+    data object FecharDeleteImagemDialog : AusenciaFormAction
+    data object ConfirmarDeleteImagem : AusenciaFormAction
+    data object AbrirImagemFullScreen : AusenciaFormAction
+    data object FecharImagemFullScreen : AusenciaFormAction
 
     // ========================================================================
     // ABONO AUTOMÁTICO

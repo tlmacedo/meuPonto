@@ -198,6 +198,8 @@ data class AusenciaFormUiState(
     val showDuracaoDeclaracaoPicker: Boolean = false,
     val showDuracaoAbonoPicker: Boolean = false,
     val showImagePicker: Boolean = false,
+    val showDeleteImagemDialog: Boolean = false,
+    val showImagemFullScreen: Boolean = false,
 
     // Ciclos e Férias
     val ciclosDisponiveisPA: List<String> = emptyList(),
