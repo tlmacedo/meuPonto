@@ -34,9 +34,9 @@ sealed class EventoEspecialPF {
     data class FaltaSemAbono(val obs: String?) : EventoEspecialPF()
     data class FolgaCompensacao(val obs: String?) : EventoEspecialPF()
     data class DayOff(val obs: String?) : EventoEspecialPF()
-    data class AjusteManual(val descricao: String) : EventoEspecialPF()
+    data class AjusteManual(val descricao: String, val duracaoMinutos: Int? = null) : EventoEspecialPF()
     object BancoZerado : EventoEspecialPF()
-    data class Desconhecido(val textoOriginal: String) : EventoEspecialPF()
+    data class Desconhecido(val textoOriginal: String, val duracaoMinutos: Int? = null) : EventoEspecialPF()
 }
 
 data class PontoFacilExtrato(

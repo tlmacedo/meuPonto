@@ -15,7 +15,9 @@ import br.com.tlmacedo.meuponto.domain.model.importacao.TipoPendenciaImportacao
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import timber.log.Timber
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlin.math.abs
@@ -51,12 +53,20 @@ class ImportarPontoFacilUseCase @Inject constructor(
 
                 for (evento in (listOfNotNull(dia.eventoEspecial) + dia.eventosAdicionais)) {
                     when (evento) {
-                        is EventoEspecialPF.AjusteManual ->
-                            pendencias.add(PendenciaImportacao(dia.data, evento.descricao, TipoPendenciaImportacao.AJUSTE_MANUAL))
+                        is EventoEspecialPF.AjusteManual -> {
+                            if (importarComoDeclaracao(dia.data, empregoId, evento.duracaoMinutos, evento.descricao))
+                                ausenciasImportadas++
+                            else
+                                pendencias.add(PendenciaImportacao(dia.data, evento.descricao, TipoPendenciaImportacao.AJUSTE_MANUAL))
+                        }
                         is EventoEspecialPF.BancoZerado ->
                             pendencias.add(PendenciaImportacao(dia.data, "Banco de horas zerado", TipoPendenciaImportacao.BANCO_ZERADO))
-                        is EventoEspecialPF.Desconhecido ->
-                            pendencias.add(PendenciaImportacao(dia.data, evento.textoOriginal, TipoPendenciaImportacao.EVENTO_DESCONHECIDO))
+                        is EventoEspecialPF.Desconhecido -> {
+                            if (importarComoDeclaracao(dia.data, empregoId, evento.duracaoMinutos, evento.textoOriginal))
+                                ausenciasImportadas++
+                            else
+                                pendencias.add(PendenciaImportacao(dia.data, evento.textoOriginal, TipoPendenciaImportacao.EVENTO_DESCONHECIDO))
+                        }
                         else -> Unit
                     }
                 }
@@ -226,16 +236,20 @@ class ImportarPontoFacilUseCase @Inject constructor(
 
         when (evento) {
             is EventoEspecialPF.AjusteManual -> {
-                novasPendencias.add(PendenciaImportacao(dataInicio, evento.descricao, TipoPendenciaImportacao.AJUSTE_MANUAL))
-                return Triple(0, 0, novasPendencias)
+                val (imp, ign) = importarDeclaracoesParaGrupo(grupo, empregoId, evento.duracaoMinutos, evento.descricao)
+                if (imp == 0 && ign == 0)
+                    novasPendencias.add(PendenciaImportacao(dataInicio, evento.descricao, TipoPendenciaImportacao.AJUSTE_MANUAL))
+                return Triple(imp, ign, novasPendencias)
             }
             is EventoEspecialPF.BancoZerado -> {
                 novasPendencias.add(PendenciaImportacao(dataInicio, "Banco de horas zerado", TipoPendenciaImportacao.BANCO_ZERADO))
                 return Triple(0, 0, novasPendencias)
             }
             is EventoEspecialPF.Desconhecido -> {
-                novasPendencias.add(PendenciaImportacao(dataInicio, evento.textoOriginal, TipoPendenciaImportacao.EVENTO_DESCONHECIDO))
-                return Triple(0, 0, novasPendencias)
+                val (imp, ign) = importarDeclaracoesParaGrupo(grupo, empregoId, evento.duracaoMinutos, evento.textoOriginal)
+                if (imp == 0 && ign == 0)
+                    novasPendencias.add(PendenciaImportacao(dataInicio, evento.textoOriginal, TipoPendenciaImportacao.EVENTO_DESCONHECIDO))
+                return Triple(imp, ign, novasPendencias)
             }
             else -> Unit
         }
@@ -263,10 +277,20 @@ class ImportarPontoFacilUseCase @Inject constructor(
         for (dia in grupo) {
             for (adicional in dia.eventosAdicionais) {
                 when (adicional) {
-                    is EventoEspecialPF.AjusteManual ->
-                        novasPendencias.add(PendenciaImportacao(dia.data, adicional.descricao, TipoPendenciaImportacao.AJUSTE_MANUAL))
+                    is EventoEspecialPF.AjusteManual -> {
+                        if (importarComoDeclaracao(dia.data, empregoId, adicional.duracaoMinutos, adicional.descricao))
+                            importados++
+                        else
+                            novasPendencias.add(PendenciaImportacao(dia.data, adicional.descricao, TipoPendenciaImportacao.AJUSTE_MANUAL))
+                    }
                     is EventoEspecialPF.BancoZerado ->
                         novasPendencias.add(PendenciaImportacao(dia.data, "Banco de horas zerado", TipoPendenciaImportacao.BANCO_ZERADO))
+                    is EventoEspecialPF.Desconhecido -> {
+                        if (importarComoDeclaracao(dia.data, empregoId, adicional.duracaoMinutos, adicional.textoOriginal))
+                            importados++
+                        else
+                            novasPendencias.add(PendenciaImportacao(dia.data, adicional.textoOriginal, TipoPendenciaImportacao.EVENTO_DESCONHECIDO))
+                    }
                     else -> Unit
                 }
             }
@@ -286,6 +310,51 @@ class ImportarPontoFacilUseCase @Inject constructor(
             is EventoEspecialPF.DayOff -> TipoAusencia.DayOff
             else -> TipoAusencia.Feriado.Oficial
         }
+    }
+
+    private suspend fun importarComoDeclaracao(
+        data: LocalDate,
+        empregoId: Long,
+        duracaoMinutos: Int?,
+        motivo: String,
+    ): Boolean {
+        val minutos = duracaoMinutos ?: return false
+        val ausencia = Ausencia.criarDeclaracao(
+            empregoId = empregoId,
+            data = data,
+            horaInicio = LocalTime.of(0, 0),
+            duracaoDeclaracaoMinutos = minutos,
+            duracaoAbonoMinutos = minutos,
+            motivo = "Importado do Ponto Fácil: $motivo",
+        )
+        ausenciaRepository.inserir(ausencia)
+        return true
+    }
+
+    private suspend fun importarDeclaracoesParaGrupo(
+        grupo: List<PontoFacilDia>,
+        empregoId: Long,
+        duracaoMinutos: Int?,
+        motivo: String,
+    ): Pair<Int, Int> {
+        val minutos = duracaoMinutos ?: return Pair(0, 0)
+        var importados = 0
+        var ignorados = 0
+        for (dia in grupo) {
+            val temSobreposicao = ausenciaRepository.existeSobreposicao(empregoId, dia.data, dia.data)
+            if (temSobreposicao) { ignorados++; continue }
+            val ausencia = Ausencia.criarDeclaracao(
+                empregoId = empregoId,
+                data = dia.data,
+                horaInicio = LocalTime.of(0, 0),
+                duracaoDeclaracaoMinutos = minutos,
+                duracaoAbonoMinutos = minutos,
+                motivo = "Importado do Ponto Fácil: $motivo",
+            )
+            ausenciaRepository.inserir(ausencia)
+            importados++
+        }
+        return Pair(importados, ignorados)
     }
 
     private fun eventoParaObservacao(evento: EventoEspecialPF): String? {

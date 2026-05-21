@@ -48,6 +48,9 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
         // "Gerado por Ponto Fácil (v3.2.22) em 14/05/2026 22:31"
         private val REGEX_CABECALHO = Regex("""^Gerado por Ponto Fácil \((v[\d.]+)\) em (.+)$""")
 
+        // "+01:30" or "-02:15" — signed duration in ajuste manual / unknown events
+        private val REGEX_DURACAO_AJUSTE = Regex("""[+-](\d{1,3}):(\d{2})""")
+
         private const val MARKER_PONTO_FACIL = "Ponto fácil"
         private const val MARKER_RESUMO = "Resumo:"
         private const val MAX_FILE_SIZE_BYTES = 50L * 1024 * 1024
@@ -377,12 +380,21 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
                 EventoEspecialPF.FolgaCompensacao(obs)
 
             principal.startsWith("Ajuste manual") ->
-                EventoEspecialPF.AjusteManual(texto)
+                EventoEspecialPF.AjusteManual(texto, parseDuracaoMinutos(texto))
 
             principal.startsWith("Banco de horas zerado") ->
                 EventoEspecialPF.BancoZerado
 
-            else -> EventoEspecialPF.Desconhecido(texto)
+            else -> EventoEspecialPF.Desconhecido(texto, parseDuracaoMinutos(texto))
+        }
+    }
+
+    private fun parseDuracaoMinutos(texto: String): Int? {
+        val m = REGEX_DURACAO_AJUSTE.find(texto) ?: return null
+        return try {
+            m.groupValues[1].toInt() * 60 + m.groupValues[2].toInt()
+        } catch (e: Exception) {
+            null
         }
     }
 
