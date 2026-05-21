@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.MainActivity
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -70,6 +71,7 @@ class MeuPontoFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     private fun mostrarNotificacao(titulo: String, corpo: String, pendingIntent: PendingIntent) {
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return
         val notificationManager = getSystemService(NotificationManager::class.java)
         val notificacao = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
