@@ -2,10 +2,10 @@
 package br.com.tlmacedo.meuponto.presentation.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,8 +46,8 @@ sealed class BottomNavItem(
     data object History : BottomNavItem(
         route = MeuPontoDestinations.HISTORY_BASE,
         label = "Histórico",
-        selectedIcon = Icons.Filled.DateRange,
-        unselectedIcon = Icons.Outlined.DateRange
+        selectedIcon = Icons.Filled.History,
+        unselectedIcon = Icons.Outlined.History
     )
 
     /**

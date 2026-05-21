@@ -267,64 +267,6 @@ fun RegistrarPontoModal(
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Fit
                             )
-                            Surface(
-                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(8.dp)
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable(!state.isProcessingOcr) { onRemoverFoto() },
-                            ) {
-                                Icon(
-                                    Icons.Default.Delete,
-                                    contentDescription = "Remover foto",
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.padding(6.dp)
-                                )
-                            }
-
-                            // Botão Tirar Outra Foto (Câmera)
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(
-                                        top = 8.dp,
-                                        end = 88.dp
-                                    ) // Posicionado antes do reprocessar
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable(!state.isProcessingOcr) { onCapturarFoto() },
-                            ) {
-                                Icon(
-                                    Icons.Default.AddAPhoto,
-                                    contentDescription = "Tirar outra foto",
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(6.dp)
-                                )
-                            }
-
-                            // Botão Reprocessar OCR
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f),
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(
-                                        top = 8.dp,
-                                        end = 48.dp
-                                    ) // Posicionado ao lado da lixeira
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable(!state.isProcessingOcr) { onReprocessarOcr() },
-                            ) {
-                                Icon(
-                                    Icons.Default.Refresh,
-                                    contentDescription = "Reprocessar OCR",
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.padding(6.dp)
-                                )
-                            }
 
                             if (state.isProcessingOcr) {
                                 Box(
@@ -347,6 +289,56 @@ fun RegistrarPontoModal(
                                         )
                                     }
                                 }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                        ) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable(!state.isProcessingOcr) { onCapturarFoto() },
+                            ) {
+                                Icon(
+                                    Icons.Default.AddAPhoto,
+                                    contentDescription = "Tirar outra foto",
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(6.dp)
+                                )
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable(!state.isProcessingOcr) { onReprocessarOcr() },
+                            ) {
+                                Icon(
+                                    Icons.Default.Refresh,
+                                    contentDescription = "Reprocessar OCR",
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(6.dp)
+                                )
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable(!state.isProcessingOcr) { onRemoverFoto() },
+                            ) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = "Remover foto",
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(6.dp)
+                                )
                             }
                         }
                     } else {
@@ -483,6 +475,12 @@ fun RegistrarPontoModal(
                                         text = state.endereco,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                } else if (state.latitude != null && state.longitude != null) {
+                                    Text(
+                                        text = "%.5f, %.5f".format(state.latitude, state.longitude),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 } else {
                                     Text(

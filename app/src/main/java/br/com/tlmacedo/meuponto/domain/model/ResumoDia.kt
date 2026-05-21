@@ -282,9 +282,12 @@ data class ResumoDia(
     val isJornadaZerada: Boolean
         get() = jornadaConsideradaMinutos == 0
 
+    val isJornadaEmAndamento: Boolean
+        get() = isHoje && entrada != null && saida == null
+
     val temProblemas: Boolean
-        get() = status == StatusDiaResumo.NEGATIVO ||
-                status == StatusDiaResumo.FALTA
+        get() = !isJornadaEmAndamento &&
+                (status == StatusDiaResumo.NEGATIVO || status == StatusDiaResumo.FALTA)
 
     val statusDia: StatusDiaResumo
         get() = status

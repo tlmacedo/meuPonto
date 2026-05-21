@@ -46,8 +46,8 @@ data class ConfiguracaoEmpregoEntity(
 
     @ColumnInfo(defaultValue = "0")
     val habilitarLocalizacao: Boolean = false,
-    @ColumnInfo(defaultValue = "0")
-    val localizacaoAutomatica: Boolean = false,
+    @ColumnInfo(defaultValue = "1")
+    val localizacaoAutomatica: Boolean = true,
     @ColumnInfo(defaultValue = "1")
     val exibirLocalizacaoDetalhes: Boolean = true,
     val latitude: Double? = null,

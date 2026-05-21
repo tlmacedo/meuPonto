@@ -31,7 +31,7 @@ data class ConfiguracaoEmprego(
     // ════════════════════════════════════════════════════════════════════════
 
     val habilitarLocalizacao: Boolean = false,
-    val localizacaoAutomatica: Boolean = false,
+    val localizacaoAutomatica: Boolean = true,
     val exibirLocalizacaoDetalhes: Boolean = true,
     val latitude: Double? = null,
     val longitude: Double? = null,

@@ -349,7 +349,7 @@ private fun MeuPontoLineChart(
             val leftPad = 4.dp.toPx()
             val rightPad = 4.dp.toPx()
             val topPad = 16.dp.toPx()
-            val bottomPad = 28.dp.toPx()
+            val bottomPad = 36.dp.toPx()
 
             val chartWidth = size.width - leftPad - rightPad
             val chartHeight = size.height - topPad - bottomPad
@@ -392,6 +392,7 @@ private fun MeuPontoLineChart(
             }
 
             // Horizontal grid lines + Y labels inside
+            // Skip label on last (bottom) grid line to avoid overlap with X-axis date labels
             repeat(5) { idx ->
                 val y = topPad + chartHeight * (idx / 4f)
                 val valorMarcador = maxY - ((range * idx) / 4f).roundToInt()
@@ -403,14 +404,15 @@ private fun MeuPontoLineChart(
                     strokeWidth = 1.dp.toPx()
                 )
 
-                // Label inside, just below the grid line
-                drawIntoCanvas { canvas ->
-                    canvas.nativeCanvas.drawText(
-                        formatarValorGrafico(serie.tipo, valorMarcador),
-                        leftPad + 4.dp.toPx(),
-                        y + 10.sp.toPx() * 0.9f + 2.dp.toPx(),
-                        eixoYPaint
-                    )
+                if (idx < 4) {
+                    drawIntoCanvas { canvas ->
+                        canvas.nativeCanvas.drawText(
+                            formatarValorGrafico(serie.tipo, valorMarcador),
+                            leftPad + 4.dp.toPx(),
+                            y + 10.sp.toPx() * 0.9f + 2.dp.toPx(),
+                            eixoYPaint
+                        )
+                    }
                 }
             }
 

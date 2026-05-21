@@ -197,6 +197,8 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
             val colC = row["C"]?.trim() ?: ""
             val colD = row["D"]?.trim() ?: ""
 
+            Timber.d("ParsearXlsx | row=%d colB='%s' colC='%s' colD='%s'", rowNum, colB, colC, colD)
+
             // Date range header (cycle header) — skip
             if (REGEX_DATA_CICLO.matches(colB)) continue
 
