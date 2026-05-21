@@ -12,6 +12,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,14 +34,17 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WorkHistory
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -77,6 +81,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import java.io.File
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -130,7 +135,7 @@ fun AusenciaFormScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
-    LocalContext.current
+    val context = LocalContext.current
 
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
@@ -596,38 +601,82 @@ fun AusenciaFormScreen(
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically()
                 ) {
+                    val imagemModel = remember(uiState.imagemUri) {
+                        uiState.imagemUri?.let { uri ->
+                            when {
+                                uri.startsWith("content://") || uri.startsWith("file://") -> uri
+                                uri.startsWith("/") -> File(uri)
+                                else -> File(context.filesDir, "comprovantes/$uri")
+                            }
+                        }
+                    }
+
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SectionTitle(stringResource(R.string.ausencia_anexo_opcional))
 
-                        if (uiState.imagemUri != null) {
+                        if (imagemModel != null) {
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 Box {
                                     AsyncImage(
-                                        model = ImageRequest.Builder(LocalContext.current)
-                                            .data(uiState.imagemUri)
-                                            .allowHardware(true)
+                                        model = ImageRequest.Builder(context)
+                                            .data(imagemModel)
+                                            .crossfade(true)
                                             .build(),
                                         contentDescription = "Anexo",
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(200.dp),
+                                            .height(200.dp)
+                                            .clickable {
+                                                viewModel.onAction(AusenciaFormAction.AbrirImagemFullScreen)
+                                            },
                                         contentScale = ContentScale.Crop
                                     )
-                                    IconButton(
-                                        onClick = { viewModel.onAction(AusenciaFormAction.RemoverImagem) },
+                                    Row(
                                         modifier = Modifier
                                             .align(Alignment.TopEnd)
-                                            .padding(8.dp)
-                                            .background(
-                                                MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                                                CircleShape
-                                            )
+                                            .padding(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Icon(
-                                            Icons.Default.Close,
-                                            stringResource(R.string.foto_excluir),
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
+                                        IconButton(
+                                            onClick = { viewModel.onAction(AusenciaFormAction.AbrirImagemFullScreen) },
+                                            modifier = Modifier
+                                                .background(
+                                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                                                    CircleShape
+                                                )
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Visibility,
+                                                contentDescription = "Ver imagem em tela cheia"
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { viewModel.onAction(AusenciaFormAction.AbrirImagePicker) },
+                                            modifier = Modifier
+                                                .background(
+                                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                                                    CircleShape
+                                                )
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Edit,
+                                                contentDescription = stringResource(R.string.btn_editar)
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { viewModel.onAction(AusenciaFormAction.AbrirDeleteImagemDialog) },
+                                            modifier = Modifier
+                                                .background(
+                                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                                                    CircleShape
+                                                )
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Delete,
+                                                contentDescription = stringResource(R.string.foto_excluir),
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -761,6 +810,102 @@ fun AusenciaFormScreen(
             onDateSelected = { viewModel.onAction(AusenciaFormAction.SelecionarDataFimPeriodoAquisitivo(it)) },
             onDismiss = { viewModel.onAction(AusenciaFormAction.FecharDatePickerFimPeriodoAquisitivo) }
         )
+    }
+
+    if (uiState.showImagePicker && uiState.imagemUri != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.onAction(AusenciaFormAction.FecharImagePicker) },
+            title = { Text("Substituir comprovante") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Escolha como substituir o comprovante:")
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.onAction(AusenciaFormAction.FecharImagePicker)
+                            viewModel.onAction(AusenciaFormAction.AbrirCamera)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Default.CameraAlt, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.ausencia_camera))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.onAction(AusenciaFormAction.FecharImagePicker)
+                            viewModel.onAction(AusenciaFormAction.AbrirGaleria)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Default.Image, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.ausencia_galeria))
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { viewModel.onAction(AusenciaFormAction.FecharImagePicker) }) {
+                    Text(stringResource(R.string.btn_cancelar))
+                }
+            }
+        )
+    }
+
+    if (uiState.showDeleteImagemDialog) {
+        AlertDialog(
+            onDismissRequest = { viewModel.onAction(AusenciaFormAction.FecharDeleteImagemDialog) },
+            title = { Text("Remover comprovante") },
+            text = { Text("Deseja remover a imagem do comprovante?") },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.onAction(AusenciaFormAction.ConfirmarDeleteImagem) }
+                ) {
+                    Text(
+                        stringResource(R.string.btn_excluir),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.onAction(AusenciaFormAction.FecharDeleteImagemDialog) }) {
+                    Text(stringResource(R.string.btn_cancelar))
+                }
+            }
+        )
+    }
+
+    uiState.imagemUri?.let { uri ->
+        if (uiState.showImagemFullScreen) {
+            val fullScreenModel = when {
+                uri.startsWith("content://") || uri.startsWith("file://") -> uri
+                uri.startsWith("/") -> File(uri)
+                else -> File(context.filesDir, "comprovantes/$uri")
+            }
+            AlertDialog(
+                onDismissRequest = { viewModel.onAction(AusenciaFormAction.FecharImagemFullScreen) },
+                title = { Text("Comprovante") },
+                text = {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(fullScreenModel)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Comprovante em tela cheia",
+                        modifier = Modifier.fillMaxWidth(),
+                        contentScale = ContentScale.Fit
+                    )
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { viewModel.onAction(AusenciaFormAction.FecharImagemFullScreen) }) {
+                        Text(stringResource(R.string.btn_cancelar))
+                    }
+                }
+            )
+        }
     }
 }
 

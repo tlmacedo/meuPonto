@@ -386,9 +386,6 @@ fun AusenciasScreen(
                                             )
                                         )
                                     },
-                                    onToggleAtivo = {
-                                        viewModel.onAction(AusenciasAction.ToggleAtivo(ausencia))
-                                    },
                                     onVisualizarFoto = if (!ausencia.imagemUri.isNullOrBlank()) {
                                         { viewModel.onAction(AusenciasAction.VisualizarFoto(ausencia)) }
                                     } else null

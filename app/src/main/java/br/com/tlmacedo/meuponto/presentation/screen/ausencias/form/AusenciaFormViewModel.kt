@@ -436,6 +436,26 @@ class AusenciaFormViewModel @Inject constructor(
                 }
             }
 
+            is AusenciaFormAction.AbrirDeleteImagemDialog -> {
+                _uiState.update { it.copy(showDeleteImagemDialog = true) }
+            }
+
+            is AusenciaFormAction.FecharDeleteImagemDialog -> {
+                _uiState.update { it.copy(showDeleteImagemDialog = false) }
+            }
+
+            is AusenciaFormAction.ConfirmarDeleteImagem -> {
+                _uiState.update { it.copy(imagemUri = null, imagemNome = null, showDeleteImagemDialog = false) }
+            }
+
+            is AusenciaFormAction.AbrirImagemFullScreen -> {
+                _uiState.update { it.copy(showImagemFullScreen = true) }
+            }
+
+            is AusenciaFormAction.FecharImagemFullScreen -> {
+                _uiState.update { it.copy(showImagemFullScreen = false) }
+            }
+
             is AusenciaFormAction.Salvar -> salvar()
             is AusenciaFormAction.Cancelar -> {
                 viewModelScope.launch {

@@ -16,21 +16,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -69,11 +61,9 @@ fun AusenciaCard(
     ausencia: Ausencia,
     onEditar: () -> Unit,
     onExcluir: () -> Unit,
-    onToggleAtivo: () -> Unit,
     onVisualizarFoto: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    var showMenu by remember { mutableStateOf(false) }
 
     if (ausencia.ativo) 1f else 0.6f
 
@@ -277,79 +267,27 @@ fun AusenciaCard(
                 }
             }
 
-            // Menu de ações
-            Box {
-                IconButton(onClick = { showMenu = true }) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.ausencia_mais_opcoes)
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = showMenu,
-                    onDismissRequest = { showMenu = false }
-                ) {
-                    if (!ausencia.imagemUri.isNullOrBlank() && onVisualizarFoto != null) {
-                        DropdownMenuItem(
-                            text = { Text("Ver comprovante") },
-                            onClick = {
-                                showMenu = false
-                                onVisualizarFoto()
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Default.Visibility, contentDescription = null)
-                            }
+            // Ações diretas
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!ausencia.imagemUri.isNullOrBlank() && onVisualizarFoto != null) {
+                    IconButton(onClick = onVisualizarFoto) {
+                        Icon(
+                            Icons.Default.Visibility,
+                            contentDescription = "Ver comprovante"
                         )
                     }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.btn_editar)) },
-                        onClick = {
-                            showMenu = false
-                            onEditar()
-                        },
-                        leadingIcon = {
-                            Icon(Icons.Default.Edit, contentDescription = null)
-                        }
+                }
+                IconButton(onClick = onEditar) {
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.btn_editar)
                     )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                if (ausencia.ativo) stringResource(R.string.ausencia_desativar) else stringResource(
-                                    R.string.ausencia_ativar
-                                )
-                            )
-                        },
-                        onClick = {
-                            showMenu = false
-                            onToggleAtivo()
-                        },
-                        leadingIcon = {
-                            Switch(
-                                checked = ausencia.ativo,
-                                onCheckedChange = null,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(R.string.btn_excluir),
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        onClick = {
-                            showMenu = false
-                            onExcluir()
-                        },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.Delete,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
+                }
+                IconButton(onClick = onExcluir) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.btn_excluir),
+                        tint = MaterialTheme.colorScheme.error
                     )
                 }
             }
