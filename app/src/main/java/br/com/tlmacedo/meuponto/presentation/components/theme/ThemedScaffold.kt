@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -43,7 +44,7 @@ fun ThemedScaffold(
         topBar = topBar,
         bottomBar = {
             if (showAdBanner) {
-                Column {
+                Column(modifier = Modifier.navigationBarsPadding()) {
                     bottomBar()
                     AdBannerHost()
                 }
