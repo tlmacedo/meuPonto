@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
+import br.com.tlmacedo.meuponto.domain.usecase.chamado.PopularChamadosInicialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RecalcularToleranciasPontosUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -27,13 +28,16 @@ private val Context.migracaoDataStore by preferencesDataStore(name = "migracoes"
 @Singleton
 class MigracaoManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val recalcularToleranciasPontosUseCase: RecalcularToleranciasPontosUseCase
+    private val recalcularToleranciasPontosUseCase: RecalcularToleranciasPontosUseCase,
+    private val popularChamadosInicialUseCase: PopularChamadosInicialUseCase
 ) {
 
     companion object {
         // Chaves das migrações - adicione novas migrações aqui
         private val MIGRACAO_V7_1_TOLERANCIA_INTERVALO =
             booleanPreferencesKey("migracao_v7_1_tolerancia_intervalo")
+        private val SEED_CHAMADOS_WHATSAPP_20260521 =
+            booleanPreferencesKey("seed_chamados_whatsapp_20260521")
     }
 
     /**
@@ -44,9 +48,7 @@ class MigracaoManager @Inject constructor(
         Timber.i("Verificando migrações pendentes...")
 
         executarMigracaoToleranciaIntervalo()
-
-        // Adicione novas migrações aqui no futuro
-        // executarMigracaoV7_2_xxx()
+        executarSeedChamadosWhatsapp()
 
         Timber.i("Verificação de migrações concluída")
     }
@@ -94,6 +96,35 @@ class MigracaoManager @Inject constructor(
         }
     }
 
+    private suspend fun executarSeedChamadosWhatsapp() {
+        val jaExecutada = context.migracaoDataStore.data
+            .map { preferences -> preferences[SEED_CHAMADOS_WHATSAPP_20260521] ?: false }
+            .first()
+
+        if (jaExecutada) {
+            Timber.d("Seed chamados WhatsApp 21/05/2026 já executado")
+            return
+        }
+
+        Timber.i("Executando seed de chamados do WhatsApp (21/05/2026)...")
+
+        try {
+            val resultado = popularChamadosInicialUseCase()
+
+            Timber.i(
+                "Seed chamados concluído: %d inseridos, %d ignorados (já existiam)",
+                resultado.inseridos,
+                resultado.ignorados
+            )
+
+            context.migracaoDataStore.edit { preferences ->
+                preferences[SEED_CHAMADOS_WHATSAPP_20260521] = true
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao executar seed de chamados")
+        }
+    }
+
     /**
      * Força a reexecução de uma migração específica.
      * Útil para debug ou correções manuais.
@@ -101,6 +132,7 @@ class MigracaoManager @Inject constructor(
     suspend fun resetarMigracao(chave: String) {
         val preferencesKey = when (chave) {
             "v7.1_tolerancia_intervalo" -> MIGRACAO_V7_1_TOLERANCIA_INTERVALO
+            "seed_chamados_whatsapp_20260521" -> SEED_CHAMADOS_WHATSAPP_20260521
             else -> {
                 Timber.w("Chave de migração desconhecida: $chave")
                 return
