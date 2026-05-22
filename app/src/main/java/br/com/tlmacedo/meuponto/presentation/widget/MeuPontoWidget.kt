@@ -377,10 +377,9 @@ private fun WidgetGeralFooter(
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
-            .height(40.dp)
             .background(palette.surfaceAlt)
             .cornerRadius(16.dp)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(

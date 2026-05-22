@@ -853,7 +853,6 @@ internal fun HomeContent(
                 bancoHoras = uiState.bancoHoras,
                 horaAtual = uiState.horaAtual,
                 versaoJornada = uiState.versaoJornadaAtual,
-                onEditarJornada = { onAction(HomeAction.NavegarParaEditarJornada) },
                 horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
                 tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos ?: 0,
                 saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
@@ -871,7 +870,8 @@ internal fun HomeContent(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                habilitado = uiState.podeRegistrarPonto
+                habilitado = uiState.podeRegistrarPonto,
+                dataHoraInicioIntervalo = uiState.dataHoraInicioIntervaloEmAndamento
             )
         }
 

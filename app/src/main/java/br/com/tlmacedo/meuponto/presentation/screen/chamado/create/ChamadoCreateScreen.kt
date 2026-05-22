@@ -46,6 +46,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,10 +75,18 @@ import coil.request.ImageRequest
 @Composable
 fun ChamadoCreateScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToChamados: () -> Unit = {},
     onNavigateToDetail: (Long) -> Unit = {},
     viewModel: ChamadoViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    // Navega automaticamente para a lista de chamados após o envio bem-sucedido
+    LaunchedEffect(uiState.chamadoCriadoId) {
+        if (uiState.chamadoCriadoId != null) {
+            onNavigateToChamados()
+        }
+    }
 
     ChamadoCreateContent(
         uiState = uiState,

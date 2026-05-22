@@ -1,6 +1,11 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ResumoCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.TrendingDown
@@ -28,8 +34,13 @@ import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,7 +75,6 @@ fun ResumoCard(
     versaoJornada: VersaoJornada? = null,
     dataHoraInicioContador: LocalDateTime? = null,
     mostrarContador: Boolean = false,
-    onEditarJornada: (() -> Unit)? = null,
     horasTrabalhadasCalculadasMinutos: Int? = null,
     tempoAbonadoMinutos: Int = 0,
     saldoDiaCalculadoMinutos: Int? = null,
@@ -93,16 +103,11 @@ fun ResumoCard(
 
     val status = resumoDiaStatus(resumoDia)
 
+    var isExpandido by rememberSaveable { mutableStateOf(true) }
+
     ThemedCard(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (onEditarJornada != null) {
-                    Modifier.clickable { onEditarJornada() }
-                } else {
-                    Modifier
-                }
-            )
     ) {
         Column(
             modifier = Modifier
@@ -115,20 +120,26 @@ fun ResumoCard(
                 status = status,
                 jornadaMinutos = jornadaMinutos,
                 classificacaoDia = classificacaoDia,
-                onEditarJornada = onEditarJornada
+                isExpandido = isExpandido,
+                onToggle = { isExpandido = !isExpandido }
             )
 
             // Três métricas em linha (sem barra de progresso individual)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.Top
+            AnimatedVisibility(
+                visible = isExpandido,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
             ) {
-                ResumoMetricItem(
-                    modifier = Modifier.weight(1f),
-                    title = if (temAbono) "Total computado" else status.tituloTrabalhado,
-                    value = status.valorTrabalhado ?: formatarMinutos(minutosComputados),
-                    subtitle = "",
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    ResumoMetricItem(
+                        modifier = Modifier.weight(1f),
+                        title = if (temAbono) "Total computado" else status.tituloTrabalhado,
+                        value = status.valorTrabalhado ?: formatarMinutos(minutosComputados),
+                        subtitle = "",
 //                    when {
 //                        status.valorTrabalhado != null -> status.subtituloTrabalhado
 //                        temAbono -> "${formatarMinutos(minutosTrabalhados)} + ${
@@ -140,39 +151,63 @@ fun ResumoCard(
 //                        jornadaMinutos > 0 -> "${(progressoTrabalhado * 100f).roundToInt()}% da meta"
 //                        else -> status.subtituloTrabalhado
 //                    },
-                    icon = status.iconeTrabalhado,
-                    color = status.corTrabalhado
-                )
+                        icon = status.iconeTrabalhado,
+                        color = status.corTrabalhado
+                    )
 
-                ResumoMetricItem(
-                    modifier = Modifier.weight(1f),
-                    title = "Saldo do dia",
-                    value = formatarSaldo(saldoDiaMinutos),
-                    subtitle = "",
+                    ResumoMetricItem(
+                        modifier = Modifier.weight(1f),
+                        title = "Saldo do dia",
+                        value = formatarSaldo(saldoDiaMinutos),
+                        subtitle = "",
 //                        when {
 //                        saldoDiaMinutos > 0 -> "Positivo"
 //                        saldoDiaMinutos < 0 -> "Negativo"
 //                        else -> "Neutro"
 //                    },
-                    icon = when {
-                        saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
-                        saldoDiaMinutos < 0 -> Icons.Default.TrendingDown
-                        else -> Icons.Default.TrendingFlat
-                    },
-                    color = when {
+                        icon = when {
+                            saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
+                            saldoDiaMinutos < 0 -> Icons.Default.TrendingDown
+                            else -> Icons.Default.TrendingFlat
+                        },
+                        color = when {
+                            saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
+                            saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
+                            else -> MaterialTheme.colorScheme.primary
+                        }
+                    )
+
+                    ResumoMetricItem(
+                        modifier = Modifier.weight(1f),
+                        title = "Banco de horas",
+                        value = formatarSaldo(bancoTotalMinutos),
+                        subtitle = "", // "Acumulado",
+                        icon = Icons.Default.AccountBalance,
+                        color = when {
+                            bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
+                            bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
+                            else -> MaterialTheme.colorScheme.primary
+                        }
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = !isExpandido,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                CompactMetricRow(
+                    minutosTrabalhados = minutosComputados,
+                    saldoDiaMinutos = saldoDiaMinutos,
+                    bancoTotalMinutos = bancoTotalMinutos,
+                    corTrabalhado = status.corTrabalhado,
+                    corSaldo = when {
                         saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
                         saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
                         else -> MaterialTheme.colorScheme.primary
-                    }
-                )
-
-                ResumoMetricItem(
-                    modifier = Modifier.weight(1f),
-                    title = "Banco de horas",
-                    value = formatarSaldo(bancoTotalMinutos),
-                    subtitle = "", // "Acumulado",
-                    icon = Icons.Default.AccountBalance,
-                    color = when {
+                    },
+                    corBanco = when {
                         bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
                         bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
                         else -> MaterialTheme.colorScheme.primary
@@ -185,10 +220,69 @@ fun ResumoCard(
                 ResumoProgressBar(
                     minutosComputados = minutosComputados,
                     jornadaMinutos = jornadaMinutos,
-                    corProgresso = status.corTrabalhado
+                    corProgresso = status.corTrabalhado,
+                    compact = !isExpandido
                 )
             }
 
+        }
+    }
+}
+
+@Composable
+private fun CompactMetricRow(
+    minutosTrabalhados: Int,
+    saldoDiaMinutos: Int,
+    bancoTotalMinutos: Int,
+    corTrabalhado: Color,
+    corSaldo: Color,
+    corBanco: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "Trabalhado",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = formatarMinutos(minutosTrabalhados),
+                style = MaterialTheme.typography.titleSmall,
+                color = corTrabalhado,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+        VerticalDivider(modifier = Modifier.height(32.dp))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "Saldo",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = formatarSaldo(saldoDiaMinutos),
+                style = MaterialTheme.typography.titleSmall,
+                color = corSaldo,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+        VerticalDivider(modifier = Modifier.height(32.dp))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "Banco",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = formatarSaldo(bancoTotalMinutos),
+                style = MaterialTheme.typography.titleSmall,
+                color = corBanco,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
     }
 }
@@ -201,7 +295,8 @@ fun ResumoCard(
 private fun ResumoProgressBar(
     minutosComputados: Int,
     jornadaMinutos: Int,
-    corProgresso: Color
+    corProgresso: Color,
+    compact: Boolean = false
 ) {
     val totalMinutosBarra = maxOf(minutosComputados, jornadaMinutos)
     if (totalMinutosBarra <= 0) return
@@ -221,39 +316,41 @@ private fun ResumoProgressBar(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Linha de info: Jornada do dia à esquerda e percentual da jornada à direita.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Column {
-                Text(
-                    text = "Jornada do Dia",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = formatarMinutos(jornadaMinutos),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+        if (!compact) {
+            // Linha de info: Jornada do dia à esquerda e percentual da jornada à direita.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column {
+                    Text(
+                        text = "Jornada do Dia",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = formatarMinutos(jornadaMinutos),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
 
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "Trabalhado ${formatarMinutos(minutosComputados)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 10.sp
-                )
-                Text(
-                    text = "$porcentagemJornada% da jornada",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (minutosExtra > 0) corSaldoPositivo else MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Black
-                )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "Trabalhado ${formatarMinutos(minutosComputados)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 10.sp
+                    )
+                    Text(
+                        text = "$porcentagemJornada% da jornada",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (minutosExtra > 0) corSaldoPositivo else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Black
+                    )
+                }
             }
         }
 
@@ -398,7 +495,8 @@ private fun ResumoHeader(
     status: ResumoVisualStatus,
     jornadaMinutos: Int,
     classificacaoDia: String?,
-    onEditarJornada: (() -> Unit)?
+    isExpandido: Boolean,
+    onToggle: () -> Unit
 ) {
     val textPrimary = MaterialTheme.colorScheme.onSurface
     val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
@@ -444,16 +542,15 @@ private fun ResumoHeader(
             }
         }
 
-        if (onEditarJornada != null) {
-            Icon(
-                imageVector = Icons.Default.Edit,
-                contentDescription = "Editar jornada",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(top = 4.dp)
-                    .size(22.dp)
-            )
-        }
+        Icon(
+            imageVector = if (isExpandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            contentDescription = if (isExpandido) "Recolher" else "Expandir",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .size(22.dp)
+                .clickable { onToggle() }
+        )
     }
 }
 
