@@ -17,7 +17,371 @@ PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT"
 
 BUILD_GRADLE="app/build.gradle.kts"
+DATABASE_FILE="app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/MeuPontoDatabase.kt"
 BUNDLE_PATH="app/build/outputs/bundle/release/app-release.aab"
+NOTES_ONLY=false
+
+if [[ "${1:-}" == "--notes-only" || "${1:-}" == "-n" ]]; then
+    NOTES_ONLY=true
+elif [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    echo "Uso: $0 [--notes-only]"
+    echo ""
+    echo "  --notes-only, -n  Gera as informações e notas da versão sem alterar arquivos nem compilar."
+    echo ""
+    echo "Variáveis opcionais:"
+    echo "  RELEASE_NOTES_BASE=tag-ou-commit  Define a base para gerar as notas."
+    exit 0
+elif [[ -n "${1:-}" ]]; then
+    echo "❌ Opção desconhecida: $1"
+    echo "Use --help para ver as opções disponíveis."
+    exit 1
+fi
+
+APPLICATION_ID=""
+ROOM_DATABASE_VERSION=""
+RELEASE_NOTES_BASE_EFFECTIVE=""
+RELEASE_NOTES_BASE_LABEL=""
+RELEASE_NOTES_RANGE_LABEL=""
+COMMITS_ANALYZED=0
+FEATURE_ITEMS=()
+FIX_ITEMS=()
+TECH_ITEMS=()
+OTHER_ITEMS=()
+DOC_ITEMS=()
+
+read_gradle_string_value() {
+    local key="$1"
+
+    grep -E "^[[:space:]]*$key[[:space:]]*=" "$BUILD_GRADLE" \
+        | head -n 1 \
+        | sed -E 's/^[[:space:]]*[^=]+=[[:space:]]*"([^"]+)".*/\1/'
+}
+
+read_gradle_number_value() {
+    local key="$1"
+
+    grep -E "^[[:space:]]*$key[[:space:]]*=" "$BUILD_GRADLE" \
+        | head -n 1 \
+        | sed -E 's/^[[:space:]]*[^=]+=[[:space:]]*([0-9]+).*/\1/'
+}
+
+extract_application_id() {
+    grep -E '^[[:space:]]*applicationId[[:space:]]*=' "$BUILD_GRADLE" \
+        | head -n 1 \
+        | sed -E 's/^[[:space:]]*applicationId[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/'
+}
+
+extract_room_database_version() {
+    if [[ ! -f "$DATABASE_FILE" ]]; then
+        echo "não encontrado"
+        return
+    fi
+
+    grep -E '^[[:space:]]*version[[:space:]]*=[[:space:]]*[0-9]+' "$DATABASE_FILE" \
+        | head -n 1 \
+        | sed -E 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*([0-9]+).*/\1/'
+}
+
+git_value_or_default() {
+    local default_value="$1"
+    shift
+
+    if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        "$@" 2>/dev/null || echo "$default_value"
+    else
+        echo "$default_value"
+    fi
+}
+
+git_has_uncommitted_changes() {
+    if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        echo "não disponível"
+        return
+    fi
+
+    if [[ -n "$(git status --porcelain)" ]]; then
+        echo "sim"
+    else
+        echo "não"
+    fi
+}
+
+detect_release_notes_base() {
+    RELEASE_NOTES_BASE_EFFECTIVE=""
+    RELEASE_NOTES_BASE_LABEL="sem histórico Git disponível"
+    RELEASE_NOTES_RANGE_LABEL="HEAD"
+
+    if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        return
+    fi
+
+    local manual_base="${RELEASE_NOTES_BASE:-}"
+    if [[ -n "$manual_base" ]]; then
+        if git rev-parse --verify --quiet "${manual_base}^{commit}" >/dev/null; then
+            RELEASE_NOTES_BASE_EFFECTIVE="$manual_base"
+            RELEASE_NOTES_BASE_LABEL="manual: $manual_base"
+            RELEASE_NOTES_RANGE_LABEL="$manual_base..HEAD"
+            return
+        fi
+
+        echo "⚠️  RELEASE_NOTES_BASE inválido: $manual_base"
+        echo "   Usando detecção automática."
+    fi
+
+    local last_tag
+    last_tag="$(git describe --tags --match 'v[0-9]*' --abbrev=0 2>/dev/null || true)"
+    if [[ -n "$last_tag" ]]; then
+        RELEASE_NOTES_BASE_EFFECTIVE="$last_tag"
+        RELEASE_NOTES_BASE_LABEL="tag detectada: $last_tag"
+        RELEASE_NOTES_RANGE_LABEL="$last_tag..HEAD"
+        return
+    fi
+
+    if git rev-parse --verify --quiet HEAD~30 >/dev/null; then
+        RELEASE_NOTES_BASE_EFFECTIVE="HEAD~30"
+        RELEASE_NOTES_BASE_LABEL="fallback: desde HEAD~30"
+        RELEASE_NOTES_RANGE_LABEL="HEAD~30..HEAD"
+    else
+        RELEASE_NOTES_BASE_EFFECTIVE=""
+        RELEASE_NOTES_BASE_LABEL="fallback: histórico disponível"
+        RELEASE_NOTES_RANGE_LABEL="HEAD"
+    fi
+}
+
+humanize_commit_subject() {
+    local subject="$1"
+
+    subject="$(
+        printf '%s' "$subject" \
+            | sed -E 's/^[[:space:]]*(feat|feature|fix|bugfix|perf|refactor|build|chore|ci|test|docs)(\([^)]+\))?!?:[[:space:]]*//I' \
+            | sed -E 's/[[:space:]]+/ /g' \
+            | sed -E 's/[[:space:]]+$//'
+    )"
+
+    if [[ -z "$subject" ]]; then
+        return
+    fi
+
+    printf '%s' "$subject" | awk '{ print toupper(substr($0, 1, 1)) substr($0, 2) }'
+}
+
+add_commit_to_release_notes() {
+    local subject="$1"
+    local subject_lower
+    local item
+
+    subject_lower="$(printf '%s' "$subject" | tr '[:upper:]' '[:lower:]')"
+    item="$(humanize_commit_subject "$subject")"
+
+    if [[ -z "$item" ]]; then
+        return
+    fi
+
+    case "$subject_lower" in
+        feat:*|feat\(*|feature:*|feature\(*)
+            FEATURE_ITEMS+=("$item")
+            ;;
+        fix:*|fix\(*|bugfix:*|bugfix\(*)
+            FIX_ITEMS+=("$item")
+            ;;
+        perf:*|perf\(*|refactor:*|refactor\(*|build:*|build\(*|chore:*|chore\(*|ci:*|ci\(*|test:*|test\(*)
+            TECH_ITEMS+=("$item")
+            ;;
+        docs:*|docs\(*)
+            DOC_ITEMS+=("$item")
+            ;;
+        *)
+            OTHER_ITEMS+=("$item")
+            ;;
+    esac
+}
+
+collect_release_notes() {
+    FEATURE_ITEMS=()
+    FIX_ITEMS=()
+    TECH_ITEMS=()
+    OTHER_ITEMS=()
+    DOC_ITEMS=()
+    COMMITS_ANALYZED=0
+
+    if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        return
+    fi
+
+    local range_arg="HEAD"
+    if [[ -n "$RELEASE_NOTES_BASE_EFFECTIVE" ]]; then
+        range_arg="$RELEASE_NOTES_BASE_EFFECTIVE..HEAD"
+    fi
+
+    while IFS= read -r subject; do
+        [[ -z "$subject" ]] && continue
+        COMMITS_ANALYZED=$((COMMITS_ANALYZED + 1))
+        add_commit_to_release_notes "$subject"
+    done < <(git log --no-merges --pretty=format:'%s' "$range_arg" 2>/dev/null || true)
+
+    if [[ ${#FEATURE_ITEMS[@]} -eq 0 && ${#FIX_ITEMS[@]} -eq 0 && ${#TECH_ITEMS[@]} -eq 0 ]]; then
+        if [[ ${#OTHER_ITEMS[@]} -gt 0 ]]; then
+            TECH_ITEMS=("${OTHER_ITEMS[@]}")
+        elif [[ ${#DOC_ITEMS[@]} -gt 0 ]]; then
+            TECH_ITEMS=("${DOC_ITEMS[@]}")
+        fi
+    fi
+}
+
+print_release_notes_group() {
+    local title="$1"
+    local max_items="$2"
+    shift 2
+
+    if [[ $# -eq 0 ]]; then
+        return
+    fi
+
+    local printed=0
+    local lines=()
+    local item
+    local localized_item
+    for item in "$@"; do
+        [[ $printed -ge $max_items ]] && break
+        localized_item="$(localize_release_note_item "$item")"
+        if is_probably_english_note "$localized_item"; then
+            continue
+        fi
+
+        localized_item="${localized_item%.}"
+        lines+=("- $localized_item.")
+        printed=$((printed + 1))
+    done
+
+    if [[ ${#lines[@]} -eq 0 ]]; then
+        return
+    fi
+
+    echo "$title:"
+    printf '%s\n' "${lines[@]}"
+    PLAY_CONSOLE_BULLETS_PRINTED=$((PLAY_CONSOLE_BULLETS_PRINTED + printed))
+}
+
+localize_release_note_item() {
+    local item="$1"
+
+    case "$item" in
+        "Implementar geração de pacote ZIP para chamados e fluxos de compartilhamento")
+            echo "Novo pacote ZIP de chamados com relato, anexos e logs para compartilhamento"
+            ;;
+        "Importar AJUSTE_MANUAL e EVENTO_DESCONHECIDO como ausência declaração")
+            echo "Melhoria na importação de ajustes manuais e eventos desconhecidos como declarações de ausência"
+            ;;
+        "Implementar notificações locais do dispositivo com tela de configuração")
+            echo "Novas notificações locais do dispositivo com tela de configuração"
+            ;;
+        "Replace DurationInputField with digit-push time input")
+            echo "Melhoria na digitação de duração e horários"
+            ;;
+        "Corrige bugs backlog e adiciona melhorias iterativas")
+            echo "Correções diversas identificadas no backlog e melhorias de uso"
+            ;;
+        "Guardar areNotificationsEnabled() antes de notify()")
+            echo "Correção no envio de notificações quando elas estão desabilitadas no dispositivo"
+            ;;
+        "Corrigir exibição de imagem de ausência e redesign do card")
+            echo "Correção na exibição de imagens de ausência e melhoria visual do card"
+            ;;
+        "Use correct fields for auto-abono workload calculation")
+            echo "Correção dos campos usados no cálculo automático de abono"
+            ;;
+        "Load jornadaPrevista on edit mode for Declaracao")
+            echo "Correção do carregamento da jornada prevista ao editar declaração"
+            ;;
+        "Modernize absence screen + add auto-abono toggle")
+            echo "Modernização da tela de ausências com novo controle de autoabono"
+            ;;
+        "Atualizar versão do banco de dados para 53 e corrigir valor padrão de localização")
+            echo "Correção de compatibilidade do banco de dados para evitar falhas ao abrir o app"
+            ;;
+        "Documentar setup de OAuth do Google Drive e atualizar padrões de localização no banco de dados")
+            echo "Ajustes internos na integração com Google Drive e nos padrões de localização automática"
+            ;;
+        "Aprimorar gestão de feriados e otimizar componentes de interface")
+            echo "Melhorias na gestão de feriados e otimizações de interface"
+            ;;
+        *)
+            echo "$item"
+            ;;
+    esac
+}
+
+is_probably_english_note() {
+    local item_lower
+
+    item_lower="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+
+    case "$item_lower" in
+        *" with "*|*" for "*|*" from "*|*" on "*|*" to "*|*" and "*|replace\ *|use\ *|load\ *|modernize\ *)
+            return 0
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+print_play_console_release_notes() {
+    cat <<EOF
+<pt-BR>
+Versão $NEW_VERSION_NAME ($NEW_VERSION_CODE) do Meu Ponto.
+
+Inclui:
+EOF
+
+    if [[ ${#FEATURE_ITEMS[@]} -eq 0 && ${#FIX_ITEMS[@]} -eq 0 && ${#TECH_ITEMS[@]} -eq 0 ]]; then
+        cat <<EOF
+- Melhorias gerais de estabilidade e desempenho.
+- Ajustes internos para preparar novas evoluções do aplicativo.
+EOF
+    else
+        PLAY_CONSOLE_BULLETS_PRINTED=0
+        print_release_notes_group "Melhorias" 4 "${FEATURE_ITEMS[@]}"
+        print_release_notes_group "Correções" 4 "${FIX_ITEMS[@]}"
+        print_release_notes_group "Estabilidade e manutenção" 3 "${TECH_ITEMS[@]}"
+        if [[ $PLAY_CONSOLE_BULLETS_PRINTED -eq 0 ]]; then
+            cat <<EOF
+- Melhorias gerais de estabilidade e desempenho.
+- Ajustes internos para preparar novas evoluções do aplicativo.
+EOF
+        fi
+    fi
+
+    cat <<EOF
+
+Esta versão é destinada a testes internos.
+</pt-BR>
+EOF
+}
+
+print_internal_release_notes_group() {
+    local title="$1"
+    shift
+
+    echo "$title"
+    if [[ $# -eq 0 ]]; then
+        echo "   - Nenhum item identificado."
+        return
+    fi
+
+    local item
+    for item in "$@"; do
+        echo "   - ${item%.}."
+    done
+}
+
+bundle_size_label() {
+    if [[ -f "$BUNDLE_PATH" ]]; then
+        ls -lh "$BUNDLE_PATH" | awk '{ print $5 }'
+    else
+        echo "não gerado"
+    fi
+}
 
 echo "============================================================"
 echo " MEUPONTO - BUILD RELEASE"
@@ -35,23 +399,11 @@ echo "🔍 Lendo configuração atual em $BUILD_GRADLE..."
 # version = "1.2"
 # versionCode = 2
 # versionName = "1.2.2"
-CURRENT_VERSION="$(
-    grep -E '^[[:space:]]*version[[:space:]]*=' "$BUILD_GRADLE" \
-    | head -n 1 \
-    | sed -E 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/'
-)"
-
-CURRENT_VERSION_CODE="$(
-    grep -E '^[[:space:]]*versionCode[[:space:]]*=' "$BUILD_GRADLE" \
-    | head -n 1 \
-    | sed -E 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/'
-)"
-
-CURRENT_VERSION_NAME="$(
-    grep -E '^[[:space:]]*versionName[[:space:]]*=' "$BUILD_GRADLE" \
-    | head -n 1 \
-    | sed -E 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/'
-)"
+CURRENT_VERSION="$(read_gradle_string_value "version")"
+CURRENT_VERSION_CODE="$(read_gradle_number_value "versionCode")"
+CURRENT_VERSION_NAME="$(read_gradle_string_value "versionName")"
+APPLICATION_ID="$(extract_application_id)"
+ROOM_DATABASE_VERSION="$(extract_room_database_version)"
 
 # Pega o valor da propaganda apenas no defaultConfig (geralmente o primeiro que aparece)
 CURRENT_ADS="$(
@@ -74,9 +426,18 @@ echo "version               = \"$CURRENT_VERSION\""
 echo "versionCode           = $CURRENT_VERSION_CODE"
 echo "versionName           = \"$CURRENT_VERSION_NAME\""
 echo "Propaganda habilitada = \"$CURRENT_ADS\""
+echo "applicationId         = \"${APPLICATION_ID:-não encontrado}\""
+echo "Banco Room            = versão ${ROOM_DATABASE_VERSION:-não encontrada}"
 echo "------------------------------------------------------------"
 echo ""
 
+if [[ "$NOTES_ONLY" == "true" ]]; then
+    NEW_VERSION_CODE="$CURRENT_VERSION_CODE"
+    NEW_VERSION_NAME="$CURRENT_VERSION_NAME"
+    NEW_ADS="$CURRENT_ADS"
+    detect_release_notes_base
+    collect_release_notes
+else
 # 1. Pergunta sobre o Version Code
 SUGGESTED_VERSION_CODE=$((CURRENT_VERSION_CODE + 1))
 read -r -p "Informe o novo versionCode [Sugerido: $SUGGESTED_VERSION_CODE]: " NEW_VERSION_CODE
@@ -98,6 +459,20 @@ else
     NEW_ADS="true"
 fi
 
+detect_release_notes_base
+read -r -p "Base para notas da versão [Auto: $RELEASE_NOTES_BASE_LABEL]: " CUSTOM_RELEASE_NOTES_BASE
+if [[ -n "$CUSTOM_RELEASE_NOTES_BASE" ]]; then
+    if git rev-parse --verify --quiet "${CUSTOM_RELEASE_NOTES_BASE}^{commit}" >/dev/null; then
+        RELEASE_NOTES_BASE_EFFECTIVE="$CUSTOM_RELEASE_NOTES_BASE"
+        RELEASE_NOTES_BASE_LABEL="manual: $CUSTOM_RELEASE_NOTES_BASE"
+        RELEASE_NOTES_RANGE_LABEL="$CUSTOM_RELEASE_NOTES_BASE..HEAD"
+    else
+        echo "❌ Base inválida para notas da versão: $CUSTOM_RELEASE_NOTES_BASE"
+        exit 1
+    fi
+fi
+collect_release_notes
+
 echo ""
 echo "------------------------------------------------------------"
 echo "Nova configuração"
@@ -106,6 +481,8 @@ echo "version               = \"$CURRENT_VERSION\""
 echo "versionCode           = $NEW_VERSION_CODE"
 echo "versionName           = \"$NEW_VERSION_NAME\""
 echo "Propaganda habilitada = \"$NEW_ADS\""
+echo "Base das notas        = $RELEASE_NOTES_BASE_LABEL"
+echo "Commits analisados    = $COMMITS_ANALYZED"
 echo "------------------------------------------------------------"
 echo ""
 
@@ -151,36 +528,68 @@ fi
 
 echo "✅ Release Bundle gerado com sucesso!"
 ls -lh "$BUNDLE_PATH"
+fi
 
 echo ""
 echo "----------------------------------------------------------------------"
 echo "📝 INFORMAÇÕES PARA GOOGLE PLAY CONSOLE"
 echo "----------------------------------------------------------------------"
 echo "1. ARQUIVO PARA UPLOAD:"
-echo "   $(pwd)/$BUNDLE_PATH"
+if [[ "$NOTES_ONLY" == "true" ]]; then
+    echo "   $([[ -f "$BUNDLE_PATH" ]] && echo "$(pwd)/$BUNDLE_PATH" || echo "não gerado no modo --notes-only")"
+else
+    echo "   $(pwd)/$BUNDLE_PATH"
+fi
+echo ""
+echo "   Tamanho do AAB: $(bundle_size_label)"
 echo ""
 echo "2. NOME DA VERSÃO:"
 echo "   $NEW_VERSION_NAME (build $NEW_VERSION_CODE)"
 echo ""
-echo "3. PROPAGANDA:"
-echo "   $([[ "$NEW_ADS" == "true" ]] && echo "✅ HABILITADA" || echo "❌ DESABILITADA")"
+echo "3. IDENTIFICAÇÃO DA RELEASE:"
+echo "   Pacote: ${APPLICATION_ID:-não encontrado}"
+echo "   Banco Room: versão ${ROOM_DATABASE_VERSION:-não encontrada}"
+echo "   Branch: $(git_value_or_default "não disponível" git rev-parse --abbrev-ref HEAD)"
+echo "   Commit: $(git_value_or_default "não disponível" git rev-parse --short HEAD)"
+echo "   Data da geração: $(date '+%Y-%m-%d %H:%M:%S %Z')"
+echo "   Propaganda: $([[ "$NEW_ADS" == "true" ]] && echo "HABILITADA" || echo "DESABILITADA")"
+echo "   Alterações não commitadas: $(git_has_uncommitted_changes)"
 echo ""
 echo "4. NOTAS DA VERSÃO:"
-cat <<EOF
-<pt-BR>
-Versão $NEW_VERSION_NAME ($NEW_VERSION_CODE) de teste interno do Meu Ponto.
+print_play_console_release_notes
+echo ""
+echo "5. RESUMO INTERNO DOS COMMITS:"
+echo "   Base usada: $RELEASE_NOTES_BASE_LABEL"
+echo "   Range: $RELEASE_NOTES_RANGE_LABEL"
+echo "   Commits analisados: $COMMITS_ANALYZED"
+if [[ ${#FEATURE_ITEMS[@]} -eq 0 ]]; then
+    print_internal_release_notes_group "   Melhorias e novidades:"
+else
+    print_internal_release_notes_group "   Melhorias e novidades:" "${FEATURE_ITEMS[@]}"
+fi
 
-Inclui:
-- Registro de ponto.
-- Visualização de resumo diário.
-- Controle de banco de horas.
-- Configuração de jornada.
-- Histórico de registros.
-- Correções iniciais de estabilidade.
+if [[ ${#FIX_ITEMS[@]} -eq 0 ]]; then
+    print_internal_release_notes_group "   Correções:"
+else
+    print_internal_release_notes_group "   Correções:" "${FIX_ITEMS[@]}"
+fi
 
-Esta versão é destinada apenas para testes internos.
-</pt-BR>
-EOF
+if [[ ${#TECH_ITEMS[@]} -eq 0 ]]; then
+    print_internal_release_notes_group "   Estabilidade e manutenção:"
+else
+    print_internal_release_notes_group "   Estabilidade e manutenção:" "${TECH_ITEMS[@]}"
+fi
+
+if [[ ${#OTHER_ITEMS[@]} -gt 0 || ${#DOC_ITEMS[@]} -gt 0 ]]; then
+    REVIEW_ONLY_ITEMS=()
+    if [[ ${#OTHER_ITEMS[@]} -gt 0 ]]; then
+        REVIEW_ONLY_ITEMS+=("${OTHER_ITEMS[@]}")
+    fi
+    if [[ ${#DOC_ITEMS[@]} -gt 0 ]]; then
+        REVIEW_ONLY_ITEMS+=("${DOC_ITEMS[@]}")
+    fi
+    print_internal_release_notes_group "   Outros commits considerados apenas para revisão:" "${REVIEW_ONLY_ITEMS[@]}"
+fi
 echo "----------------------------------------------------------------------"
 echo "🚀 PRÓXIMOS PASSOS NO PLAY CONSOLE:"
 echo "1. Arraste o arquivo .aab para a área 'Pacotes de apps'."

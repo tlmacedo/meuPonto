@@ -192,8 +192,8 @@ tasks.register("checkGoogleDriveOAuthConfig") {
 
         val projectNumber = projectInfo["project_number"]?.toString()
         val projectId = projectInfo["project_id"]?.toString()
-        val expectedProjectNumber = "889141402925"
-        val expectedProjectId = "meuponto-7ac8f"
+        val expectedProjectNumber = "330325447853"
+        val expectedProjectId = "meuponto-54c95"
 
         if (projectNumber != expectedProjectNumber || projectId != expectedProjectId) {
             throw GradleException(
