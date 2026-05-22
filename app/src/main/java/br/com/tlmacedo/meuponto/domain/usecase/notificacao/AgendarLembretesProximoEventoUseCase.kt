@@ -8,13 +8,12 @@ import androidx.work.workDataOf
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
-import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterConfiguracaoJornadaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
 import br.com.tlmacedo.meuponto.worker.LembreteHoraComecaWorker
 import br.com.tlmacedo.meuponto.worker.LembreteHoraIntervaloWorker
 import br.com.tlmacedo.meuponto.worker.LembreteHoraIrCasaWorker
 import br.com.tlmacedo.meuponto.worker.LembreteHoraRetornarWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.first
 import timber.log.Timber
 import java.time.Duration
 import java.time.LocalDate
@@ -30,12 +29,19 @@ import javax.inject.Inject
  * Ao contrário de [AgendarLembretesUseCase] (que usa o horário ideal da configuração),
  * este caso de uso recalcula os horários previstos dinamicamente:
  *
- * - Após **entrada** (1 ponto): agenda lembrete de intervalo em `entrada + carga/2`.
+ * - Após **entrada** (1 ponto): agenda lembrete de intervalo em `entrada_real + jornada_dia/2`.
  * - Após **saída almoço** (2 pontos): agenda lembrete de retorno em
- *   `saidaAlmoco + intervaloMinutos − antecedencia`.
+ *   `saidaAlmoco_real + intervaloMinutos − antecedencia`.
  * - Após **volta almoço** (3 pontos): calcula tempo restante de trabalho e agenda
- *   lembrete de "hora de ir pra casa" em `voltaAlmoco + tempoRestante ± config`.
+ *   lembrete de "hora de ir pra casa" em `voltaAlmoco_real + tempoRestante ± config`.
  * - Após **saída final** (≥4 pontos, par): cancela todos os lembretes pendentes.
+ *
+ * A jornada do dia é obtida via [ObterContextoJornadaDiaUseCase], que combina:
+ *   - `HorarioDiaSemana.cargaHorariaMinutos` (carga específica do dia da semana)
+ *   - `VersaoJornada.acrescimoMinutosDiasPontes` (acréscimo para dias ponte)
+ *
+ * O intervalo de almoço usa `VersaoJornada.intervaloMinimoAlmocoMinutos` (não o
+ * valor genérico de `ConfiguracaoJornada`).
  *
  * @author Claude
  * @since 1.2.10
@@ -45,7 +51,7 @@ class AgendarLembretesProximoEventoUseCase @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository,
     private val pontoRepository: PontoRepository,
     private val empregoRepository: EmpregoRepository,
-    private val obterConfiguracaoJornada: ObterConfiguracaoJornadaUseCase
+    private val obterContextoJornadaDia: ObterContextoJornadaDiaUseCase
 ) {
 
     private val workManager get() = WorkManager.getInstance(context)
@@ -59,7 +65,8 @@ class AgendarLembretesProximoEventoUseCase @Inject constructor(
         dataHoraRegistrada: LocalDateTime = LocalDateTime.now()
     ) {
         // Só reagenda para registros de hoje
-        if (dataHoraRegistrada.toLocalDate() != LocalDate.now()) return
+        val data = dataHoraRegistrada.toLocalDate()
+        if (data != LocalDate.now()) return
 
         if (!preferenciasRepository.isNotificacoesHabilitadas()) return
 
@@ -69,8 +76,21 @@ class AgendarLembretesProximoEventoUseCase @Inject constructor(
             ?: return
 
         val config = preferenciasRepository.obterConfiguracaoNotificacoes()
-        val jornada = obterConfiguracaoJornada().first()
-        val pontos = pontoRepository.buscarPorEmpregoEData(empId, LocalDate.now())
+
+        // Obtém contexto completo da jornada do dia:
+        // inclui jornada do dia da semana (HorarioDiaSemana) + acréscimo dias ponte (VersaoJornada)
+        val contexto = when (val resultado = obterContextoJornadaDia(empId, data)) {
+            is ObterContextoJornadaDiaUseCase.Resultado.Sucesso -> resultado.contexto
+            else -> {
+                Timber.w("AgendarLembretesProximoEventoUseCase: contexto não encontrado para emprego=$empId data=$data — abortando reagendamento.")
+                return
+            }
+        }
+
+        val jornadaDoDiaMin = contexto.jornadaDoDiaMinutos.toLong()
+        val intervaloMinimoMin = contexto.intervaloMinimoMinutos.toLong()
+
+        val pontos = pontoRepository.buscarPorEmpregoEData(empId, data)
 
         try {
             when (pontos.size) {
@@ -78,10 +98,10 @@ class AgendarLembretesProximoEventoUseCase @Inject constructor(
                     // Entrada registrada: cancela lembrete de entrada e agenda lembrete de intervalo
                     workManager.cancelUniqueWork(LembreteHoraComecaWorker.WORK_NAME)
 
-                    if (config.horaIntervaloAtivo) {
+                    if (config.horaIntervaloAtivo && jornadaDoDiaMin > 0) {
                         val entradaReal = pontos[0].dataHora.toLocalTime()
-                        val cargaMetade = jornada.cargaHorariaDiariaMinutos / 2L
-                        val alvo = entradaReal.plusMinutes(cargaMetade)
+                        // Notifica quando o usuário está na metade da jornada do dia
+                        val alvo = entradaReal.plusMinutes(jornadaDoDiaMin / 2)
                         val delay = calcularDelayMs(alvo)
                         if (delay > 0) {
                             agendarOneTime(
@@ -90,8 +110,9 @@ class AgendarLembretesProximoEventoUseCase @Inject constructor(
                                 delayMs = delay
                             )
                             Timber.d(
-                                "Lembrete intervalo (re)agendado: entrada=$entradaReal → " +
-                                        "alvo=$alvo (delay=${delay / 60_000} min)"
+                                "Lembrete intervalo (re)agendado: " +
+                                        "entrada=$entradaReal + ${jornadaDoDiaMin / 2}min (metade da jornada ${jornadaDoDiaMin}min) " +
+                                        "→ alvo=$alvo (delay=${delay / 60_000}min)"
                             )
                         }
                     }
@@ -103,10 +124,10 @@ class AgendarLembretesProximoEventoUseCase @Inject constructor(
 
                     if (config.horaRetornarAtivo) {
                         val saidaAlmocoReal = pontos[1].dataHora.toLocalTime()
-                        val intervaloMinutos = jornada.intervaloMinimoMinutos.toLong()
                         val antecedencia = config.horaRetornarAntecedenciaMinutos.toLong()
+                        // Previsão de retorno = hora real de saída + intervalo mínimo configurado na versão da jornada
                         val alvo = saidaAlmocoReal
-                            .plusMinutes(intervaloMinutos)
+                            .plusMinutes(intervaloMinimoMin)
                             .minusMinutes(if (antecedencia > 0) antecedencia else 0)
                         val delay = calcularDelayMs(alvo)
                         if (delay > 0) {
@@ -116,9 +137,9 @@ class AgendarLembretesProximoEventoUseCase @Inject constructor(
                                 delayMs = delay
                             )
                             Timber.d(
-                                "Lembrete retornar (re)agendado: saidaAlmoco=$saidaAlmocoReal " +
-                                        "+ ${intervaloMinutos}min − ${antecedencia}min → " +
-                                        "alvo=$alvo (delay=${delay / 60_000} min)"
+                                "Lembrete retornar (re)agendado: " +
+                                        "saidaAlmoco=$saidaAlmocoReal + ${intervaloMinimoMin}min − ${antecedencia}min " +
+                                        "→ alvo=$alvo (delay=${delay / 60_000}min)"
                             )
                         }
                     }
@@ -128,24 +149,24 @@ class AgendarLembretesProximoEventoUseCase @Inject constructor(
                     // Volta almoço registrada: cancela lembrete de retorno e agenda "hora de ir pra casa"
                     workManager.cancelUniqueWork(LembreteHoraRetornarWorker.WORK_NAME)
 
-                    if (config.horaIrCasaAtivo) {
+                    if (config.horaIrCasaAtivo && jornadaDoDiaMin > 0) {
                         val entradaReal = pontos[0].dataHora.toLocalTime()
                         val saidaAlmocoReal = pontos[1].dataHora.toLocalTime()
                         val voltaAlmocoReal = pontos[2].dataHora.toLocalTime()
 
-                        // Tempo trabalhado antes do intervalo
+                        // Tempo trabalhado antes do intervalo (usando horário real registrado)
                         val tempoAntesIntervaloMin = Duration.between(entradaReal, saidaAlmocoReal)
                             .toMinutes()
                             .coerceAtLeast(0)
 
                         // Tempo restante de trabalho após o retorno
-                        val tempoRestanteMin =
-                            (jornada.cargaHorariaDiariaMinutos - tempoAntesIntervaloMin)
-                                .coerceAtLeast(0)
+                        // Jornada do dia = HorarioDiaSemana.cargaHorariaMinutos + VersaoJornada.acrescimoMinutosDiasPontes
+                        val tempoRestanteMin = (jornadaDoDiaMin - tempoAntesIntervaloMin)
+                            .coerceAtLeast(0)
 
                         val previsaoSaida = voltaAlmocoReal.plusMinutes(tempoRestanteMin)
 
-                        // Notificação ANTES (antecedência)
+                        // Notificação ANTES (antecedência configurada)
                         val antecedencia = config.horaIrCasaAntecedenciaMinutos.toLong()
                         val alvoAntes = previsaoSaida
                             .minusMinutes(if (antecedencia > 0) antecedencia else 0)
@@ -158,9 +179,10 @@ class AgendarLembretesProximoEventoUseCase @Inject constructor(
                                 inputData = workDataOf(LembreteHoraIrCasaWorker.KEY_ATRASADO to false)
                             )
                             Timber.d(
-                                "Lembrete ir pra casa (antes) (re)agendado: volta=$voltaAlmocoReal " +
-                                        "+ ${tempoRestanteMin}min − ${antecedencia}min → " +
-                                        "alvo=$alvoAntes (delay=${delayAntes / 60_000} min)"
+                                "Lembrete ir pra casa (antes) (re)agendado: " +
+                                        "volta=$voltaAlmocoReal + ${tempoRestanteMin}min (jornada=${jornadaDoDiaMin}min, " +
+                                        "acrescimoPontes=${contexto.acrescimoDiasPontesMinutos}min) " +
+                                        "− ${antecedencia}min → alvo=$alvoAntes (delay=${delayAntes / 60_000}min)"
                             )
                         }
 
@@ -178,7 +200,7 @@ class AgendarLembretesProximoEventoUseCase @Inject constructor(
                                 )
                                 Timber.d(
                                     "Lembrete ir pra casa (depois) (re)agendado: " +
-                                            "alvo=$alvoDepois (delay=${delayDepois / 60_000} min)"
+                                            "alvo=$alvoDepois (delay=${delayDepois / 60_000}min)"
                                 )
                             }
                         }
