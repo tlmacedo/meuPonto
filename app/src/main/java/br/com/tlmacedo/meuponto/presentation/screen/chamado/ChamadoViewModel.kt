@@ -6,22 +6,22 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageParams
+import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
+import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageService
+import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoUsuarioResolver
 import br.com.tlmacedo.meuponto.domain.model.chamado.AvaliacaoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
-import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.service.ChamadoIdentificadorService
-import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,16 +31,13 @@ import javax.inject.Inject
 @HiltViewModel
 class ChamadoViewModel @Inject constructor(
     private val chamadoRepository: ChamadoRepository,
-    private val authRepository: AuthRepository,
-    private val sistemaNotificacaoService: SistemaNotificacaoService,
-    private val chamadoIdentificadorService: ChamadoIdentificadorService
+    private val chamadoIdentificadorService: ChamadoIdentificadorService,
+    private val chamadoUsuarioResolver: ChamadoUsuarioResolver,
+    private val chamadoPackageService: ChamadoPackageService
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChamadoUiState())
     val uiState: StateFlow<ChamadoUiState> = _uiState.asStateFlow()
-
-    val usuarioLogado = authRepository.observarUsuarioLogado()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun criarChamado(
         titulo: String,
@@ -51,27 +48,26 @@ class ChamadoViewModel @Inject constructor(
         anexos: List<Uri>
     ) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, erro = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    erro = null,
+                    sucesso = null,
+                    pacote = null
+                )
+            }
 
-            val usuario = usuarioLogado.value
+            val usuario = withContext(Dispatchers.IO) {
+                chamadoUsuarioResolver.resolver()
+            }
             if (usuario == null) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = "Usuário não identificado. Por favor, verifique se você está logado."
+                        erro = "Nenhum usuário cadastrado encontrado. Cadastre um usuário no app antes de abrir chamados."
                     )
                 }
                 return@launch
-            }
-
-            // Coleta logs em background para não travar a UI
-            val logs = withContext(Dispatchers.IO) {
-                try {
-                    val process = Runtime.getRuntime().exec("logcat -d")
-                    process.inputStream.bufferedReader().use { it.readText() }.takeLast(20000)
-                } catch (e: Exception) {
-                    "Erro ao coletar logs: ${e.message}"
-                }
             }
 
             val deviceInfo = """
@@ -80,18 +76,14 @@ class ChamadoViewModel @Inject constructor(
                 Device: ${Build.MANUFACTURER} ${Build.MODEL}
             """.trimIndent()
 
-            val descricaoComLogs = """
-                $descricao
-                
-                --- LOGS DO SISTEMA ---
-                $logs
-            """.trimIndent()
+            val identificador = chamadoIdentificadorService.gerar()
+            val criadoEm = LocalDateTime.now()
 
             val chamado = Chamado(
                 id = 0L,
-                identificador = chamadoIdentificadorService.gerar(),
+                identificador = identificador,
                 titulo = titulo,
-                descricao = descricaoComLogs,
+                descricao = descricao,
                 passosParaReproduzir = passosParaReproduzir,
                 deviceInfo = deviceInfo,
                 categoria = categoria,
@@ -100,8 +92,8 @@ class ChamadoViewModel @Inject constructor(
                 empregoId = null,
                 usuarioEmail = usuario.email,
                 usuarioNome = usuario.nome,
-                criadoEm = LocalDateTime.now(),
-                atualizadoEm = LocalDateTime.now(),
+                criadoEm = criadoEm,
+                atualizadoEm = criadoEm,
                 resposta = null,
                 anexos = null,
                 resolvidoEm = null,
@@ -112,10 +104,26 @@ class ChamadoViewModel @Inject constructor(
 
             chamadoRepository.criar(chamado, anexos)
                 .onSuccess { chamadoCriado ->
+                    val pacote = withContext(Dispatchers.IO) {
+                        chamadoPackageService.criarPacote(
+                            ChamadoPackageParams(
+                                identificador = chamadoCriado.identificador,
+                                titulo = titulo,
+                                descricao = descricao,
+                                passosParaReproduzir = passosParaReproduzir,
+                                categoria = categoria,
+                                prioridade = prioridade,
+                                usuario = usuario,
+                                anexos = anexos,
+                                criadoEm = chamadoCriado.criadoEm
+                            )
+                        )
+                    }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            sucesso = "Chamado ${chamadoCriado.identificador} criado com sucesso!"
+                            sucesso = "Chamado ${chamadoCriado.identificador} criado. O pacote está pronto para compartilhar.",
+                            pacote = pacote
                         )
                     }
                 }
@@ -146,5 +154,6 @@ class ChamadoViewModel @Inject constructor(
 data class ChamadoUiState(
     val isLoading: Boolean = false,
     val sucesso: String? = null,
-    val erro: String? = null
+    val erro: String? = null,
+    val pacote: ChamadoPackageResult? = null
 )

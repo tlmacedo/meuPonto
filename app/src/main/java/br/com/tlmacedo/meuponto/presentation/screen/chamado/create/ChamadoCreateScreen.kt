@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.create
 
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -8,18 +11,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,7 +46,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,13 +78,6 @@ fun ChamadoCreateScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(uiState.sucesso) {
-        if (uiState.sucesso != null) {
-            onNavigateBack()
-            viewModel.limparMensagens()
-        }
-    }
-
     ChamadoCreateContent(
         uiState = uiState,
         onBackClick = onNavigateBack,
@@ -106,6 +107,7 @@ fun ChamadoCreateContent(
     var categoria by remember { mutableStateOf(CategoriaChamado.SUPORTE) }
     var prioridade by remember { mutableStateOf(PrioridadeChamado.MEDIA) }
     var anexos by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    val context = LocalContext.current
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(),
@@ -185,7 +187,7 @@ fun ChamadoCreateContent(
                 item {
                     Card(
                         onClick = {
-                            launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                         },
                         modifier = Modifier.size(80.dp),
                         colors = CardDefaults.cardColors(
@@ -235,6 +237,11 @@ fun ChamadoCreateContent(
                     }
                 }
             }
+            Text(
+                text = "${anexos.size}/5 anexos selecionados. Imagens e vídeos são aceitos.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             if (uiState.erro != null) {
                 Text(
@@ -244,10 +251,82 @@ fun ChamadoCreateContent(
                 )
             }
 
+            if (uiState.sucesso != null && uiState.pacote != null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = uiState.sucesso,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = uiState.pacote.fileName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    compartilharPacote(
+                                        context,
+                                        uiState.pacote.uri,
+                                        uiState.pacote.fileName
+                                    )
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Outlined.Share, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Compartilhar")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    compartilharPacotePorEmail(
+                                        context,
+                                        uiState.pacote.uri,
+                                        uiState.pacote.fileName
+                                    )
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Outlined.Email, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("E-mail")
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                compartilharPacotePorWhatsApp(
+                                    context,
+                                    uiState.pacote.uri,
+                                    uiState.pacote.fileName
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("WhatsApp")
+                        }
+                    }
+                }
+            }
+
             Button(
                 onClick = { onSubmit(titulo, descricao, passos, categoria, prioridade, anexos) },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = titulo.isNotBlank() && descricao.isNotBlank() && !uiState.isLoading
+                enabled = titulo.isNotBlank() &&
+                        descricao.isNotBlank() &&
+                        !uiState.isLoading &&
+                        uiState.pacote == null
             ) {
                 if (uiState.isLoading) {
                     CircularProgressIndicator(
@@ -255,7 +334,7 @@ fun ChamadoCreateContent(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
-                    Text("Enviar Solicitação")
+                    Text("Gerar pacote do chamado")
                 }
             }
 
@@ -269,6 +348,50 @@ fun ChamadoCreateContent(
         }
     }
 }
+
+private const val SUPORTE_EMAIL = "tl.macedo@hotmail.com"
+
+private fun compartilharPacote(context: Context, uri: Uri, fileName: String) {
+    val intent = criarIntentCompartilhamento(context, uri, fileName)
+    context.startActivity(Intent.createChooser(intent, "Compartilhar pacote do chamado"))
+}
+
+private fun compartilharPacotePorEmail(context: Context, uri: Uri, fileName: String) {
+    val intent = criarIntentCompartilhamento(context, uri, fileName).apply {
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPORTE_EMAIL))
+        putExtra(Intent.EXTRA_SUBJECT, "Meu Ponto - Chamado $fileName")
+        putExtra(
+            Intent.EXTRA_TEXT,
+            "Olá, segue em anexo o pacote do chamado gerado pelo app Meu Ponto."
+        )
+    }
+    context.startActivity(Intent.createChooser(intent, "Enviar chamado por e-mail"))
+}
+
+private fun compartilharPacotePorWhatsApp(context: Context, uri: Uri, fileName: String) {
+    val baseIntent = criarIntentCompartilhamento(context, uri, fileName).apply {
+        putExtra(Intent.EXTRA_TEXT, "Pacote do chamado Meu Ponto: $fileName")
+    }
+
+    val enviado = listOf("com.whatsapp", "com.whatsapp.w4b").any { pacote ->
+        runCatching {
+            context.startActivity(Intent(baseIntent).setPackage(pacote))
+        }.isSuccess
+    }
+
+    if (!enviado) {
+        context.startActivity(Intent.createChooser(baseIntent, "Compartilhar pacote do chamado"))
+    }
+}
+
+private fun criarIntentCompartilhamento(context: Context, uri: Uri, fileName: String): Intent =
+    Intent(Intent.ACTION_SEND).apply {
+        type = "application/zip"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, "Meu Ponto - Chamado $fileName")
+        clipData = ClipData.newUri(context.contentResolver, fileName, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
 
 @Composable
 fun CategoryDropdown(

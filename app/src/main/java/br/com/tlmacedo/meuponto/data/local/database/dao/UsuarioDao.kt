@@ -16,4 +16,7 @@ interface UsuarioDao {
 
     @Query("SELECT * FROM usuarios WHERE id = :id LIMIT 1")
     suspend fun buscarPorId(id: String): UsuarioEntity?
+
+    @Query("SELECT * FROM usuarios ORDER BY email ASC LIMIT 1")
+    suspend fun buscarPrimeiro(): UsuarioEntity?
 }
