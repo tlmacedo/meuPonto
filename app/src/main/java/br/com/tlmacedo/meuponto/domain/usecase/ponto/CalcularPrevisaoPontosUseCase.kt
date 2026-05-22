@@ -101,10 +101,21 @@ class CalcularPrevisaoPontosUseCase @Inject constructor() {
                 )
             }
 
-            3 -> PrevisaoPontos(
-                saidaShiftAtual = saidaFinalPrevisao,
-                proximosShifts = emptyList()
-            )
+            3 -> {
+                val sorted = pontosRegistrados.sortedBy { it.dataHora }
+                val horaSaidaIntervalo = sorted[1].hora
+                val horaVoltaIntervalo = sorted[2].hora
+                val minutosTrabalhadosPrimeiro =
+                    ChronoUnit.MINUTES.between(horaEntrada, horaSaidaIntervalo)
+                val minutosRestantes = maxOf(
+                    0L,
+                    contextoJornadaDia.jornadaDoDiaMinutos.toLong() - minutosTrabalhadosPrimeiro
+                )
+                PrevisaoPontos(
+                    saidaShiftAtual = horaVoltaIntervalo.plusMinutes(minutosRestantes),
+                    proximosShifts = emptyList()
+                )
+            }
 
             else -> PrevisaoPontos()
         }

@@ -107,6 +107,34 @@ class CalcularPrevisaoPontosUseCaseTest {
     }
 
     @Test
+    fun `com 3 pontos e almoco estendido deve calcular saida baseada no retorno real`() {
+        // Cenário do bug CHM-20260522-4295E4C8:
+        // entrada 06:20, saída almoço 11:45, retorno 13:57 (2h12 de almoço real vs 1h ideal)
+        // A previsão anterior retornava 15:32 (já no passado às 15:54).
+        // O correto é: 13:57 + (492 − 325) = 13:57 + 167min = 16:44
+        every { contexto.jornadaDoDiaMinutos } returns 492   // 8h 12min
+        every { contexto.entradaIdeal } returns LocalTime.of(6, 20)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(11, 45)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(12, 45) // ideal 1h
+
+        val pontos = listOf(
+            ponto(LocalTime.of(6, 20)),
+            ponto(LocalTime.of(11, 45)),
+            ponto(LocalTime.of(13, 57))  // retornou 1h12 além do intervalo mínimo
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        assertNotNull("Com 3 pontos, deve haver saída final prevista.", resultado.saidaShiftAtual)
+        assertEquals(
+            "Saída deve ser baseada no retorno real do almoço, não no intervalo ideal configurado",
+            LocalTime.of(16, 44),
+            resultado.saidaShiftAtual
+        )
+        assertTrue("Com 3 pontos, nenhum próximo shift.", resultado.proximosShifts.isEmpty())
+    }
+
+    @Test
     fun `com 4 pontos (jornada completa) deve retornar previsao vazia`() {
         val pontos = listOf(
             ponto(LocalTime.of(8, 0)),
