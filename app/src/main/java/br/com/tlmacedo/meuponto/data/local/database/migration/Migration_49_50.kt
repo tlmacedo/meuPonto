@@ -16,7 +16,7 @@ val MIGRATION_49_50 = object : Migration(49, 50) {
                 `habilitarNsr` INTEGER NOT NULL DEFAULT 0,
                 `tipoNsr` TEXT NOT NULL DEFAULT 'NUMERICO',
                 `habilitarLocalizacao` INTEGER NOT NULL DEFAULT 0,
-                `localizacaoAutomatica` INTEGER NOT NULL DEFAULT 0,
+                `localizacaoAutomatica` INTEGER NOT NULL DEFAULT 1,
                 `exibirLocalizacaoDetalhes` INTEGER NOT NULL DEFAULT 1,
                 `latitude` REAL,
                 `longitude` REAL,

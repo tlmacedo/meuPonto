@@ -356,6 +356,33 @@ class MigrationTest {
 
     @Test
     @Throws(IOException::class)
+    fun migrate49To52() {
+        helper.createDatabase(TEST_DB, 49).close()
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB, 52, true,
+            MIGRATION_49_50, MIGRATION_50_51, MIGRATION_51_52
+        )
+
+        assert(db.tableColumnDefault("configuracoes_emprego", "localizacaoAutomatica") == "1") {
+            "default de localizacaoAutomatica deveria ser 1 após migração 49->52"
+        }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate51To52() {
+        helper.createDatabase(TEST_DB, 51).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 52, true, MIGRATION_51_52)
+
+        assert(db.tableColumnDefault("configuracoes_emprego", "localizacaoAutomatica") == "1") {
+            "default de localizacaoAutomatica deveria ser 1 após migração 51->52"
+        }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
     fun migrate30To46() {
         helper.createDatabase(TEST_DB, 30).close()
         helper.runMigrationsAndValidate(
@@ -389,5 +416,23 @@ class MigrationTest {
         while (cursor.moveToNext()) cols.add(cursor.getString(nameIndex))
         cursor.close()
         return cols
+    }
+
+    private fun androidx.sqlite.db.SupportSQLiteDatabase.tableColumnDefault(
+        table: String,
+        column: String
+    ): String? {
+        val cursor = query("PRAGMA table_info(`$table`)")
+        val nameIndex = cursor.getColumnIndexOrThrow("name")
+        val defaultIndex = cursor.getColumnIndexOrThrow("dflt_value")
+        while (cursor.moveToNext()) {
+            if (cursor.getString(nameIndex) == column) {
+                val defaultValue = cursor.getString(defaultIndex)
+                cursor.close()
+                return defaultValue
+            }
+        }
+        cursor.close()
+        return null
     }
 }

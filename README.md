@@ -287,6 +287,14 @@ MAPS_API_KEY=sua_chave_aqui
 **3. Configure o Firebase**
 
 Baixe o `google-services.json` do seu projeto Firebase e coloque em `app/`.
+Para Google Drive, cadastre os packages/SHA do app e valide o arquivo local:
+
+```bash
+./gradlew :app:checkGoogleDriveOAuthConfig
+```
+
+Veja o passo a passo completo em [
+`docs/security/google_drive_oauth_setup.md`](docs/security/google_drive_oauth_setup.md).
 
 **4. Build e execução**
 ```bash
