@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,6 +20,11 @@ import br.com.tlmacedo.meuponto.presentation.components.ads.AdBannerHost
  *
  * Substitui o Scaffold padrão em todas as telas para garantir que o fundo
  * responda corretamente ao tema selecionado pelo usuário.
+ *
+ * O padding da barra de navegação do sistema é centralizado aqui via
+ * [navigationBarsPadding] no bottomBar, e [contentWindowInsets] é zerado
+ * para evitar dupla contagem. Os TopAppBars do Material3 gerenciam a
+ * status bar via seus próprios windowInsets.
  *
  * @author Thiago
  * @since 14.0.0
@@ -36,20 +40,20 @@ fun ThemedScaffold(
     floatingActionButtonPosition: FabPosition = FabPosition.End,
     containerColor: Color = MaterialTheme.colorScheme.background,
     contentColor: Color = contentColorFor(containerColor),
-    contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
         modifier = modifier,
         topBar = topBar,
         bottomBar = {
-            if (showAdBanner) {
-                Column(modifier = Modifier.navigationBarsPadding()) {
-                    bottomBar()
+            // Sempre envolve o bottomBar com navigationBarsPadding para garantir
+            // que o FAB e o conteúdo nunca fiquem atrás da barra de navegação
+            // do sistema, independentemente do modo de navegação do dispositivo.
+            Column(modifier = Modifier.navigationBarsPadding()) {
+                bottomBar()
+                if (showAdBanner) {
                     AdBannerHost()
                 }
-            } else {
-                bottomBar()
             }
         },
         snackbarHost = snackbarHost,
@@ -57,7 +61,11 @@ fun ThemedScaffold(
         floatingActionButtonPosition = floatingActionButtonPosition,
         containerColor = Color.Transparent,
         contentColor = contentColor,
-        contentWindowInsets = contentWindowInsets
+        // Zeramos os contentWindowInsets pois o bottomBar já cuida da
+        // navigation bar via navigationBarsPadding(), e o topBar cuida
+        // da status bar via seus próprios windowInsets. Isso evita
+        // dupla contagem de insets no cálculo do Scaffold.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { paddingValues ->
         ThemedBackground(modifier = Modifier.fillMaxSize()) {
             content(paddingValues)
