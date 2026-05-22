@@ -383,6 +383,71 @@ class MigrationTest {
 
     @Test
     @Throws(IOException::class)
+    fun migrate52To53CorrigeDefaultLocalizacaoAutomaticaPreservandoDados() {
+        var db = helper.createDatabase(TEST_DB, 52)
+        db.execSQL(
+            """
+            INSERT INTO `empregos` (
+                `id`, `nome`, `razaoSocial`, `cnpj`, `apelido`, `endereco`,
+                `dataInicioTrabalho`, `dataTerminoTrabalho`, `descricao`,
+                `ativo`, `arquivado`, `ordem`, `logo`, `criadoEm`, `atualizadoEm`
+            ) VALUES (
+                1, 'Empresa Teste', NULL, NULL, 'Teste', NULL,
+                '2026-01-01', NULL, NULL,
+                1, 0, 0, NULL, '2026-01-01T00:00', '2026-01-01T00:00'
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            INSERT INTO `configuracoes_emprego` (
+                `id`, `empregoId`,
+                `habilitarNsr`, `tipoNsr`,
+                `habilitarLocalizacao`, `localizacaoAutomatica`, `exibirLocalizacaoDetalhes`,
+                `latitude`, `longitude`, `raioGeofencing`,
+                `fotoHabilitada`, `fotoObrigatoria`, `fotoFormato`, `fotoQualidade`,
+                `fotoResolucaoMaxima`, `fotoTamanhoMaximoKb`, `fotoCorrecaoOrientacao`,
+                `fotoApenasCamera`, `fotoIncluirLocalizacaoExif`,
+                `fotoBackupNuvemHabilitado`, `fotoBackupApenasWifi`, `fotoLocalArmazenamento`,
+                `fotoRegistrarPontoOcr`, `fotoValidarComprovante`,
+                `exibirDuracaoTurno`, `exibirDuracaoIntervalo`,
+                `comentarioHabilitado`, `comentarioObrigatorioHoraExtra`, `limiteHoraExtraSemComentario`,
+                `criadoEm`, `atualizadoEm`
+            ) VALUES (
+                1, 1,
+                0, 'NUMERICO',
+                1, 0, 1,
+                -3.1, -60.0, 300,
+                0, 0, 'JPEG', 85,
+                1920, 1024, 1,
+                0, 1,
+                0, 1, NULL,
+                0, 0,
+                1, 1,
+                1, 0, 0,
+                '2026-01-01T00:00', '2026-01-01T00:00'
+            )
+            """.trimIndent()
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 53, true, MIGRATION_52_53)
+
+        assert(db.tableColumnDefault("configuracoes_emprego", "localizacaoAutomatica") == "1") {
+            "default de localizacaoAutomatica deveria ser 1 após migração 52->53"
+        }
+
+        val cursor =
+            db.query("SELECT localizacaoAutomatica, raioGeofencing FROM configuracoes_emprego WHERE id = 1")
+        assert(cursor.moveToFirst()) { "configuração de emprego deveria ter sido preservada" }
+        assert(cursor.getInt(0) == 0) { "valor existente de localizacaoAutomatica deveria ser preservado" }
+        assert(cursor.getInt(1) == 300) { "demais dados da configuração deveriam ser preservados" }
+        cursor.close()
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
     fun migrate30To46() {
         helper.createDatabase(TEST_DB, 30).close()
         helper.runMigrationsAndValidate(
