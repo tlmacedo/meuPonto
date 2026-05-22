@@ -49,6 +49,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.DeterminarProximoTipoPontoU
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterPontosDoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesProximoEventoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import br.com.tlmacedo.meuponto.util.DateFormatters
@@ -129,7 +130,8 @@ class HomeViewModel @Inject constructor(
     private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase,
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
     private val deveExibirAvaliacaoUseCase: DeveExibirAvaliacaoUseCase,
-    private val cloudImageSyncScheduler: CloudImageSyncScheduler
+    private val cloudImageSyncScheduler: CloudImageSyncScheduler,
+    private val agendarLembretesProximoEventoUseCase: AgendarLembretesProximoEventoUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -1113,6 +1115,15 @@ class HomeViewModel @Inject constructor(
             _uiEvent.emit(HomeUiEvent.MostrarMensagem("Registrados $registrados pontos com sucesso.${if (erros > 0) " $erros ignorados por divergência de dados." else ""}"))
             carregarPontosDoDia()
             carregarBancoHoras()
+
+            // Reagenda notificações com base no horário real do último ponto registrado
+            if (registrados > 0 && dataSelecionada == LocalDate.now()) {
+                val ultimoDataHora = pontosParaRegistrar.last().dataHora ?: LocalDateTime.now()
+                agendarLembretesProximoEventoUseCase(
+                    empregoId = empregoAtivo?.id,
+                    dataHoraRegistrada = ultimoDataHora
+                )
+            }
         } else if (erros > 0) {
             _uiEvent.emit(HomeUiEvent.MostrarErro("Nenhum comprovante válido encontrado na imagem."))
         }
@@ -1374,6 +1385,14 @@ class HomeViewModel @Inject constructor(
                     carregarPontosDoDia()
                     carregarBancoHoras()
                     atualizarWidget()
+
+                    // Reagenda notificações com base no horário real registrado
+                    if (modalState.dataHora.toLocalDate() == LocalDate.now()) {
+                        agendarLembretesProximoEventoUseCase(
+                            empregoId = empregoId,
+                            dataHoraRegistrada = modalState.dataHora
+                        )
+                    }
                 }
 
                 is RegistrarPontoUseCase.Resultado.LocalizacaoObrigatoria -> {
