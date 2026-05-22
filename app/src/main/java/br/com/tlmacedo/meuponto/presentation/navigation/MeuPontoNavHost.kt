@@ -166,7 +166,13 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     composable(MeuPontoDestinations.CHAMADO_CREATE) {
         ChamadoCreateScreen(
-            onNavigateBack = { navController.popBackStack() })
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToDetail = { chamadoId ->
+                navController.navigate(MeuPontoDestinations.chamadoDetail(chamadoId)) {
+                    popUpTo(MeuPontoDestinations.CHAMADO_CREATE) { inclusive = true }
+                }
+            }
+        )
     }
 
     // ===== HISTÓRICO DE CICLOS =====

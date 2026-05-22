@@ -74,6 +74,7 @@ import coil.request.ImageRequest
 @Composable
 fun ChamadoCreateScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToDetail: (Long) -> Unit = {},
     viewModel: ChamadoViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -81,6 +82,7 @@ fun ChamadoCreateScreen(
     ChamadoCreateContent(
         uiState = uiState,
         onBackClick = onNavigateBack,
+        onNavigateToDetail = onNavigateToDetail,
         onSubmit = { titulo, descricao, passos, categoria, prioridade, anexos ->
             viewModel.criarChamado(
                 titulo = titulo,
@@ -99,6 +101,7 @@ fun ChamadoCreateScreen(
 fun ChamadoCreateContent(
     uiState: ChamadoUiState,
     onBackClick: () -> Unit,
+    onNavigateToDetail: (Long) -> Unit = {},
     onSubmit: (String, String, String, CategoriaChamado, PrioridadeChamado, List<Uri>) -> Unit
 ) {
     var titulo by remember { mutableStateOf("") }
@@ -315,6 +318,14 @@ fun ChamadoCreateContent(
                             Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("WhatsApp")
+                        }
+                        if (uiState.chamadoCriadoId != null) {
+                            OutlinedButton(
+                                onClick = { onNavigateToDetail(uiState.chamadoCriadoId) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Ver chamado")
+                            }
                         }
                     }
                 }

@@ -123,7 +123,8 @@ class ChamadoViewModel @Inject constructor(
                         it.copy(
                             isLoading = false,
                             sucesso = "Chamado ${chamadoCriado.identificador} criado. O pacote está pronto para compartilhar.",
-                            pacote = pacote
+                            pacote = pacote,
+                            chamadoCriadoId = chamadoCriado.id
                         )
                     }
                 }
@@ -155,5 +156,6 @@ data class ChamadoUiState(
     val isLoading: Boolean = false,
     val sucesso: String? = null,
     val erro: String? = null,
-    val pacote: ChamadoPackageResult? = null
+    val pacote: ChamadoPackageResult? = null,
+    val chamadoCriadoId: Long? = null
 )

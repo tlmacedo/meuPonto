@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.data.repository
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntity
 import br.com.tlmacedo.meuponto.data.mapper.toDomain
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
+import java.io.File
 import java.time.LocalDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -46,11 +48,32 @@ class ChamadoRepositoryImpl @Inject constructor(
         chamadoDao.observarHistorico(chamadoId).map { list -> list.map { it.toDomain() } }
 
     override suspend fun criar(chamado: Chamado, anexos: List<Uri>): Result<Chamado> {
+        val paths = copiarAnexosParaStorage(chamado.identificador, anexos)
         val chamadoComAnexos = chamado.copy(
-            anexos = if (anexos.isNotEmpty()) ArrayList(anexos.map { it.toString() }) else null
+            anexos = if (paths.isNotEmpty()) ArrayList(paths) else null
         )
         return criarChamado(chamadoComAnexos)
     }
+
+    private fun copiarAnexosParaStorage(identificador: String, uris: List<Uri>): List<String> {
+        val dir = File(context.filesDir, "chamados/$identificador").also { it.mkdirs() }
+        return uris.mapIndexedNotNull { index, uri ->
+            runCatching {
+                val nome = resolverNomeArquivo(uri) ?: "anexo_${index + 1}"
+                val destino = File(dir, nome)
+                context.contentResolver.openInputStream(uri)?.use { entrada ->
+                    destino.outputStream().use { saida -> entrada.copyTo(saida) }
+                }
+                destino.absolutePath
+            }.onFailure { e ->
+                Timber.e(e, "Erro ao copiar anexo $uri para storage interno")
+            }.getOrNull()
+        }
+    }
+
+    private fun resolverNomeArquivo(uri: Uri): String? =
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
 
     override suspend fun atualizarStatus(
         chamadoId: Long,

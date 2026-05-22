@@ -55,4 +55,13 @@
     <external-files-path
         name="external_comprovantes"
         path="comprovantes/" />
+
+    <!--
+        Diretório de arquivos internos para anexos de chamados de suporte.
+        Corresponde a: context.filesDir/chamados/
+        Usado por: ChamadoRepositoryImpl para persistir anexos entre sessões
+    -->
+    <files-path
+        name="chamados"
+        path="chamados/" />
 </paths>
