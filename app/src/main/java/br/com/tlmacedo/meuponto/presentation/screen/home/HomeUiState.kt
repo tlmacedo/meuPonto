@@ -608,6 +608,31 @@ data class HomeUiState(
         get() = isHoje && ((resumoDiaCompleto?.pontos?.size ?: pontosHoje.size) % 2 != 0)
 
     /**
+     * true quando hoje tem pontos em quantidade par ≥ 2 (última ação foi saída),
+     * a jornada ainda não foi cumprida (saldo negativo) e o dia tem carga horária.
+     * Usado para exibir o contador de tempo de intervalo no ProximoPontoCard.
+     */
+    val temIntervaloEmAndamento: Boolean
+        get() {
+            if (!isHoje) return false
+            val count = (resumoDiaCompleto?.pontos?.size ?: pontosHoje.size)
+            if (count < 2 || count % 2 != 0) return false
+            if (saldoDiaVisualMinutos >= 0) return false
+            return resumoDia.cargaHorariaEfetivaMinutos > 0
+        }
+
+    /**
+     * Data/hora do início do intervalo em andamento (último ponto registrado = saída).
+     * Null quando não há intervalo em andamento.
+     */
+    val dataHoraInicioIntervaloEmAndamento: LocalDateTime?
+        get() {
+            if (!temIntervaloEmAndamento) return null
+            val pontos = (resumoDiaCompleto?.pontos ?: pontosHoje).sortedBy { it.dataHora }
+            return pontos.lastOrNull()?.dataHora
+        }
+
+    /**
      * Total trabalhado visual para a Home.
      *
      * Para hoje com turno aberto, inclui o tempo corrido até horaAtual.
