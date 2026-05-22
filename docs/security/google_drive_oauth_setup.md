@@ -5,8 +5,8 @@ processo de verificação do Google" ao conectar o backup do Google Drive.
 
 ## Diagnóstico confirmado
 
-- Projeto Firebase/Google Cloud esperado: `meuponto-7ac8f`
-- Project number esperado: `889141402925`
+- Projeto Firebase/Google Cloud esperado: `meuponto-54c95`
+- Project number esperado: `330325447853`
 - App release: `br.com.tlmacedo.meuponto`
 - App debug: `br.com.tlmacedo.meuponto.debug`
 - Versão atual do app: `versionName=1.2.7`, `versionCode=7`
@@ -16,7 +16,7 @@ processo de verificação do Google" ao conectar o backup do Google Drive.
 
 ## Configuração no Google Cloud
 
-1. Abra o projeto `meuponto-7ac8f` no Google Cloud Console.
+1. Abra o projeto `meuponto-54c95` no Google Cloud Console.
 2. Acesse APIs & Services > Library e habilite a Google Drive API.
 3. Acesse Google Auth Platform / OAuth consent screen.
 4. Configure o app como External.
