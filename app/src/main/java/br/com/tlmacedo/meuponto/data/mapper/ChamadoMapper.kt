@@ -4,11 +4,12 @@ package br.com.tlmacedo.meuponto.data.mapper
 import br.com.tlmacedo.meuponto.data.local.database.entity.ChamadoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntity
 import br.com.tlmacedo.meuponto.domain.model.chamado.AvaliacaoChamado
-import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.SeveridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.TipoChamado
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.time.LocalDateTime
@@ -20,15 +21,26 @@ fun ChamadoEntity.toDomain(): Chamado = Chamado(
     descricao = descricao,
     passosParaReproduzir = passosParaReproduzir,
     deviceInfo = deviceInfo,
-    categoria = runCatching { CategoriaChamado.valueOf(categoria) }
-        .getOrDefault(CategoriaChamado.OUTRO),
-    status = runCatching { StatusChamado.valueOf(status) }
-        .getOrDefault(StatusChamado.ABERTO),
+    tipo = runCatching { TipoChamado.valueOf(tipo) }.getOrDefault(TipoChamado.SUPORTE),
+    severidade = severidade?.let { runCatching { SeveridadeChamado.valueOf(it) }.getOrNull() },
+    status = runCatching { StatusChamado.valueOf(status) }.getOrDefault(StatusChamado.ABERTO),
     prioridade = runCatching { PrioridadeChamado.valueOf(prioridade) }
-        .getOrDefault(PrioridadeChamado.MEDIA),
+        .getOrDefault(PrioridadeChamado.P3_BACKLOG),
+    area = area,
     empregoId = empregoId,
     usuarioEmail = usuarioEmail,
     usuarioNome = usuarioNome,
+    responsavelQA = responsavelQA,
+    responsavelDev = responsavelDev,
+    buildEncontrado = buildEncontrado,
+    buildAlvo = buildAlvo,
+    resultadoAtual = resultadoAtual,
+    resultadoEsperado = resultadoEsperado,
+    hipoteseInicial = hipoteseInicial,
+    causaRaiz = causaRaiz,
+    solucaoAplicada = solucaoAplicada,
+    criteriosAceite = criteriosAceite,
+    versaoCorrigida = versaoCorrigida,
     resposta = resposta,
     anexos = anexos?.let { json ->
         Gson().fromJson(json, object : TypeToken<ArrayList<String>>() {}.type)
@@ -54,12 +66,25 @@ fun Chamado.toEntity(): ChamadoEntity = ChamadoEntity(
     descricao = descricao,
     passosParaReproduzir = passosParaReproduzir,
     deviceInfo = deviceInfo,
-    categoria = categoria.name,
+    tipo = (tipo ?: TipoChamado.SUPORTE).name,
     status = status.name,
     prioridade = prioridade.name,
+    severidade = severidade?.name,
+    area = area,
     empregoId = empregoId,
     usuarioNome = usuarioNome,
     usuarioEmail = usuarioEmail,
+    responsavelQA = responsavelQA,
+    responsavelDev = responsavelDev,
+    buildEncontrado = buildEncontrado,
+    buildAlvo = buildAlvo,
+    resultadoAtual = resultadoAtual,
+    resultadoEsperado = resultadoEsperado,
+    hipoteseInicial = hipoteseInicial,
+    causaRaiz = causaRaiz,
+    solucaoAplicada = solucaoAplicada,
+    criteriosAceite = criteriosAceite,
+    versaoCorrigida = versaoCorrigida,
     resposta = resposta,
     anexos = anexos?.let { list -> Gson().toJson(list) },
     avaliacaoNota = avaliacaoNota?.nota?.toString(),
@@ -76,17 +101,20 @@ fun List<Chamado>.toEntity(): List<ChamadoEntity> = map { it.toEntity() }
 fun HistoricoChamadoEntity.toDomain(): HistoricoChamado = HistoricoChamado(
     id = id,
     chamadoId = chamadoId,
-    statusAnterior = statusAnterior?.let { StatusChamado.valueOf(it) },
-    statusNovo = StatusChamado.valueOf(statusNovo),
+    statusAnterior = statusAnterior?.let {
+        runCatching { StatusChamado.valueOf(it) }.getOrNull()
+    },
+    statusNovo = runCatching { StatusChamado.valueOf(statusNovo) }
+        .getOrDefault(StatusChamado.ABERTO),
     mensagem = mensagem,
     autor = autor,
-    criadoEm = LocalDateTime.parse(criadoEm)
+    criadoEm = runCatching { LocalDateTime.parse(criadoEm) }.getOrDefault(LocalDateTime.now())
 )
 
 fun HistoricoChamado.toEntity(): HistoricoChamadoEntity = HistoricoChamadoEntity(
     id = id,
     chamadoId = chamadoId,
-    chamadoIdentificador = "", // Preencher se necessário
+    chamadoIdentificador = "",
     statusAnterior = statusAnterior?.name,
     statusNovo = statusNovo.name,
     mensagem = mensagem,

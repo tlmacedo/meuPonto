@@ -1,11 +1,10 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/remote/dto/chamado/ChamadoDto.kt
 package br.com.tlmacedo.meuponto.data.remote.dto.chamado
 
-
-import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.TipoChamado
 import com.google.gson.annotations.SerializedName
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -17,7 +16,7 @@ data class ChamadoDto(
     @SerializedName("descricao") val descricao: String,
     @SerializedName("passos_para_reproduzir") val passosParaReproduzir: String? = null,
     @SerializedName("device_info") val deviceInfo: String? = null,
-    @SerializedName("categoria") val categoria: CategoriaChamado,
+    @SerializedName("categoria") val tipo: TipoChamado?,
     @SerializedName("prioridade") val prioridade: PrioridadeChamado,
     @SerializedName("status") val status: StatusChamado,
     @SerializedName("emprego_id") val empregoId: Long?,
@@ -36,7 +35,7 @@ data class ChamadoDto(
             descricao = descricao,
             passosParaReproduzir = passosParaReproduzir,
             deviceInfo = deviceInfo,
-            categoria = categoria,
+            tipo = tipo,
             prioridade = prioridade,
             status = status,
             empregoId = empregoId,
@@ -58,7 +57,7 @@ data class ChamadoDto(
                 descricao = chamado.descricao,
                 passosParaReproduzir = chamado.passosParaReproduzir,
                 deviceInfo = chamado.deviceInfo,
-                categoria = chamado.categoria,
+                tipo = chamado.tipo,
                 prioridade = chamado.prioridade,
                 status = chamado.status,
                 empregoId = chamado.empregoId,

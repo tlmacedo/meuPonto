@@ -87,8 +87,19 @@ class SistemaNotificacaoService @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val mensagem = "Chamado $identificador: " +
-                "$statusAnterior → $statusNovo"
+        val mensagem = when (statusNovo) {
+            StatusChamado.EM_TRIAGEM_QA -> "Chamado $identificador em triagem pelo QA."
+            StatusChamado.PRECISA_EVIDENCIAS -> "Chamado $identificador: precisamos de mais informações."
+            StatusChamado.REPRODUZIDO -> "Chamado $identificador reproduzido pelo QA."
+            StatusChamado.EM_DESENVOLVIMENTO -> "Correção do chamado $identificador iniciada."
+            StatusChamado.EM_QA_INTERNO -> "Chamado $identificador em teste interno de QA."
+            StatusChamado.DISPONIVEL_EM_BUILD -> "Correção do chamado $identificador disponível em build."
+            StatusChamado.VALIDADO -> "Chamado $identificador validado pelo QA."
+            StatusChamado.CONCLUIDO -> "Chamado $identificador concluído."
+            StatusChamado.REABERTO -> "Chamado $identificador reaberto após nova falha."
+            StatusChamado.CANCELADO -> "Chamado $identificador cancelado."
+            else -> "Chamado $identificador: ${statusAnterior.label} → ${statusNovo.label}"
+        }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)

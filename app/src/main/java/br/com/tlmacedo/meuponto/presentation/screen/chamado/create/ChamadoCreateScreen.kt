@@ -32,9 +32,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,8 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
-import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.TipoChamado
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
@@ -80,13 +76,15 @@ fun ChamadoCreateScreen(
     ChamadoCreateContent(
         uiState = uiState,
         onBackClick = onNavigateBack,
-        onSubmit = { titulo, descricao, passos, categoria, prioridade, anexos ->
+        onSubmit = { titulo, descricao, passos, tipo, area, resultadoAtual, resultadoEsperado, anexos ->
             viewModel.criarChamado(
                 titulo = titulo,
                 descricao = descricao,
-                passosParaReproduzir = passos,
-                categoria = categoria,
-                prioridade = prioridade,
+                passosParaReproduzir = passos.ifBlank { null },
+                tipo = tipo,
+                area = area.ifBlank { null },
+                resultadoAtual = resultadoAtual.ifBlank { null },
+                resultadoEsperado = resultadoEsperado.ifBlank { null },
                 anexos = anexos
             )
         }
@@ -98,24 +96,23 @@ fun ChamadoCreateScreen(
 fun ChamadoCreateContent(
     uiState: ChamadoUiState,
     onBackClick: () -> Unit,
-    onSubmit: (String, String, String, CategoriaChamado, PrioridadeChamado, List<Uri>) -> Unit
+    onSubmit: (String, String, String, TipoChamado, String, String, String, List<Uri>) -> Unit
 ) {
     var titulo by remember { mutableStateOf("") }
     var descricao by remember { mutableStateOf("") }
     var passos by remember { mutableStateOf("") }
-    var categoria by remember { mutableStateOf(CategoriaChamado.SUPORTE) }
-    var prioridade by remember { mutableStateOf(PrioridadeChamado.MEDIA) }
+    var tipo by remember { mutableStateOf(TipoChamado.BUG) }
+    var area by remember { mutableStateOf("") }
+    var resultadoAtual by remember { mutableStateOf("") }
+    var resultadoEsperado by remember { mutableStateOf("") }
     var anexos by remember { mutableStateOf<List<Uri>>(emptyList()) }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(),
-        onResult = { uris ->
-            anexos = (anexos + uris).distinct().take(5)
-        }
+        onResult = { uris -> anexos = (anexos + uris).distinct().take(5) }
     )
 
     val scrollState = rememberScrollState()
-
     val topBarState = rememberEmpregoTopBarState()
 
     ThemedScaffold(
@@ -164,16 +161,34 @@ fun ChamadoCreateContent(
                 minLines = 2
             )
 
-            Text("Categoria", style = MaterialTheme.typography.titleSmall)
-            CategoryDropdown(
-                selected = categoria,
-                onSelected = { categoria = it }
+            OutlinedTextField(
+                value = resultadoAtual,
+                onValueChange = { resultadoAtual = it },
+                label = { Text("Resultado atual (Opcional)") },
+                placeholder = { Text("O que o app faz hoje...") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2
             )
 
-            Text("Prioridade", style = MaterialTheme.typography.titleSmall)
-            PrioritySegmentedButton(
-                selected = prioridade,
-                onSelected = { prioridade = it }
+            OutlinedTextField(
+                value = resultadoEsperado,
+                onValueChange = { resultadoEsperado = it },
+                label = { Text("Resultado esperado (Opcional)") },
+                placeholder = { Text("O que deveria acontecer...") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2
+            )
+
+            Text("Tipo", style = MaterialTheme.typography.titleSmall)
+            TipoDropdown(selected = tipo, onSelected = { tipo = it })
+
+            OutlinedTextField(
+                value = area,
+                onValueChange = { area = it },
+                label = { Text("Área do app (Opcional)") },
+                placeholder = { Text("Ex: Histórico, Feriados, Configurações...") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
             )
 
             Text("Anexos e Evidências", style = MaterialTheme.typography.titleSmall)
@@ -185,17 +200,16 @@ fun ChamadoCreateContent(
                 item {
                     Card(
                         onClick = {
-                            launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            launcher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
                         },
                         modifier = Modifier.size(80.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant
                         )
                     ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Icon(Icons.Outlined.AttachFile, contentDescription = "Anexar")
                         }
                     }
@@ -205,9 +219,7 @@ fun ChamadoCreateContent(
                     Box(modifier = Modifier.size(80.dp)) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
-                                .data(uri)
-                                .allowHardware(true)
-                                .build(),
+                                .data(uri).allowHardware(true).build(),
                             contentDescription = null,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -245,7 +257,9 @@ fun ChamadoCreateContent(
             }
 
             Button(
-                onClick = { onSubmit(titulo, descricao, passos, categoria, prioridade, anexos) },
+                onClick = {
+                    onSubmit(titulo, descricao, passos, tipo, area, resultadoAtual, resultadoEsperado, anexos)
+                },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = titulo.isNotBlank() && descricao.isNotBlank() && !uiState.isLoading
             ) {
@@ -271,17 +285,10 @@ fun ChamadoCreateContent(
 }
 
 @Composable
-fun CategoryDropdown(
-    selected: CategoriaChamado,
-    onSelected: (CategoriaChamado) -> Unit
-) {
+fun TipoDropdown(selected: TipoChamado, onSelected: (TipoChamado) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-
     Box(modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(
-            onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
             Text(selected.label)
         }
         DropdownMenu(
@@ -289,36 +296,11 @@ fun CategoryDropdown(
             onDismissRequest = { expanded = false },
             modifier = Modifier.fillMaxWidth()
         ) {
-            CategoriaChamado.entries.forEach { cat ->
+            TipoChamado.entries.forEach { t ->
                 DropdownMenuItem(
-                    text = { Text(cat.label) },
-                    onClick = {
-                        onSelected(cat)
-                        expanded = false
-                    }
+                    text = { Text(t.label) },
+                    onClick = { onSelected(t); expanded = false }
                 )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PrioritySegmentedButton(
-    selected: PrioridadeChamado,
-    onSelected: (PrioridadeChamado) -> Unit
-) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        PrioridadeChamado.entries.forEachIndexed { index, prioridade ->
-            SegmentedButton(
-                selected = selected == prioridade,
-                onClick = { onSelected(prioridade) },
-                shape = SegmentedButtonDefaults.itemShape(
-                    index = index,
-                    count = PrioridadeChamado.entries.size
-                )
-            ) {
-                Text(prioridade.label)
             }
         }
     }
@@ -331,7 +313,7 @@ fun ChamadoCreateContentPreview() {
         ChamadoCreateContent(
             uiState = ChamadoUiState(),
             onBackClick = {},
-            onSubmit = { _, _, _, _, _, _ -> }
+            onSubmit = { _, _, _, _, _, _, _, _ -> }
         )
     }
 }

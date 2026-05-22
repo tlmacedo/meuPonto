@@ -14,6 +14,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.AvaliacaoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.TipoChamado
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -65,7 +66,6 @@ class ChamadoRepositoryImpl @Inject constructor(
 
             chamadoDao.atualizarStatus(chamadoId, novoStatus.name, agora)
 
-            // Registrar no histórico local
             chamadoDao.inserirHistorico(
                 HistoricoChamadoEntity(
                     id = 0,
@@ -84,6 +84,71 @@ class ChamadoRepositoryImpl @Inject constructor(
             else Result.failure(Exception("Chamado não encontrado após atualização"))
         } catch (e: Exception) {
             Timber.e(e, "Erro ao atualizar status do chamado")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun atualizarCamposQA(
+        chamado: Chamado,
+        mensagemHistorico: String
+    ): Result<Chamado> {
+        return try {
+            val agora = LocalDateTime.now().toString()
+            val anterior = chamadoDao.buscarPorId(chamado.id)
+            val usuario = authRepository.observarUsuarioLogado().firstOrNull()
+
+            chamadoDao.atualizarCamposQA(
+                id = chamado.id,
+                tipo = chamado.tipo?.name,
+                severidade = chamado.severidade?.name,
+                prioridade = chamado.prioridade.name,
+                area = chamado.area,
+                responsavelQA = chamado.responsavelQA,
+                responsavelDev = chamado.responsavelDev,
+                buildEncontrado = chamado.buildEncontrado,
+                buildAlvo = chamado.buildAlvo,
+                resultadoAtual = chamado.resultadoAtual,
+                resultadoEsperado = chamado.resultadoEsperado,
+                hipoteseInicial = chamado.hipoteseInicial,
+                causaRaiz = chamado.causaRaiz,
+                solucaoAplicada = chamado.solucaoAplicada,
+                criteriosAceite = chamado.criteriosAceite,
+                versaoCorrigida = chamado.versaoCorrigida,
+                resposta = chamado.resposta,
+                status = chamado.status.name,
+                atualizadoEm = agora
+            )
+
+            if (anterior != null && anterior.status != chamado.status.name) {
+                chamadoDao.inserirHistorico(
+                    HistoricoChamadoEntity(
+                        id = 0,
+                        chamadoId = chamado.id,
+                        chamadoIdentificador = chamado.identificador,
+                        statusAnterior = anterior.status,
+                        statusNovo = chamado.status.name,
+                        mensagem = mensagemHistorico.ifBlank { "Status atualizado pelo QA." },
+                        autor = usuario?.nome ?: "QA",
+                        criadoEm = agora
+                    )
+                )
+            }
+
+            val atualizado = chamadoDao.buscarPorId(chamado.id)?.toDomain()
+            if (atualizado != null) Result.success(atualizado)
+            else Result.failure(Exception("Chamado não encontrado após atualização"))
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao atualizar campos QA do chamado")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun inserirLocal(chamado: Chamado): Result<Chamado> {
+        return try {
+            val localId = chamadoDao.inserir(chamado.toEntity())
+            Result.success(chamado.copy(id = localId))
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao inserir chamado localmente")
             Result.failure(e)
         }
     }
@@ -108,27 +173,23 @@ class ChamadoRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun sincronizarChamado(identificador: String): Result<Chamado> {
-        return sincronizarStatus(identificador)
-    }
+    override suspend fun sincronizarChamado(identificador: String): Result<Chamado> =
+        sincronizarStatus(identificador)
 
     override suspend fun buscarPorId(id: Long): Chamado? =
         chamadoDao.buscarPorId(id)?.toDomain()
 
     override suspend fun criarChamado(chamado: Chamado): Result<Chamado> {
         return try {
-            // Salva localmente primeiro e captura o ID gerado pelo Room
             val localId = chamadoDao.inserir(chamado.toEntity())
             val chamadoComId = chamado.copy(id = localId)
 
-            // Envia para a API
             val request = CriarChamadoRequest(
                 titulo = chamadoComId.titulo,
                 descricao = chamadoComId.descricao,
                 passosParaReproduzir = chamadoComId.passosParaReproduzir,
                 deviceInfo = chamadoComId.deviceInfo,
-                categoria = chamadoComId.categoria,
-                prioridade = chamadoComId.prioridade,
+                tipo = chamadoComId.tipo ?: TipoChamado.SUPORTE,
                 empregoId = chamadoComId.empregoId,
                 usuarioEmail = chamadoComId.usuarioEmail,
                 usuarioNome = chamadoComId.usuarioNome
@@ -137,15 +198,11 @@ class ChamadoRepositoryImpl @Inject constructor(
             val response = chamadoApiService.criarChamado(request)
             if (response.isSuccessful) {
                 val body = response.body()!!
-                // Atualizamos com os dados retornados pela API (ID remoto e Identificador oficial)
-                val chamadoSincronizado = chamadoComId.copy(
-                    identificador = body.identificador
-                )
+                val chamadoSincronizado = chamadoComId.copy(identificador = body.identificador)
                 chamadoDao.atualizar(chamadoSincronizado.toEntity())
                 Result.success(chamadoSincronizado)
             } else {
                 Timber.w("Falha ao criar chamado na API: ${response.code()}")
-                // Retorna o chamado com o ID local mesmo se falhar na API
                 Result.success(chamadoComId)
             }
         } catch (e: Exception) {
@@ -159,15 +216,11 @@ class ChamadoRepositoryImpl @Inject constructor(
             val response = chamadoApiService.buscarChamado(id)
             if (response.isSuccessful) {
                 val chamadoRemoto = response.body()!!.toDomain()
-                // Busca se já existe localmente para manter o ID interno
                 val existente = chamadoDao.buscarPorIdentificador(id)
                 val entityParaSalvar = chamadoRemoto.copy(id = existente?.id ?: 0).toEntity()
 
-                if (existente != null) {
-                    chamadoDao.atualizar(entityParaSalvar)
-                } else {
-                    chamadoDao.inserir(entityParaSalvar)
-                }
+                if (existente != null) chamadoDao.atualizar(entityParaSalvar)
+                else chamadoDao.inserir(entityParaSalvar)
 
                 Result.success(chamadoRemoto)
             } else {
@@ -188,7 +241,6 @@ class ChamadoRepositoryImpl @Inject constructor(
             val request = AvaliacaoRequest(nota = nota, comentario = comentario)
             val response = chamadoApiService.avaliarChamado(id, request)
             if (response.isSuccessful) {
-                // Se enviou para a API com sucesso, atualiza localmente se encontrar pelo identificador
                 val existente = chamadoDao.buscarPorIdentificador(id)
                 if (existente != null) {
                     salvarAvaliacao(

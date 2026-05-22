@@ -7,14 +7,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.domain.model.chamado.AvaliacaoChamado
-import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.TipoChamado
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.service.ChamadoIdentificadorService
-import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +31,6 @@ import javax.inject.Inject
 class ChamadoViewModel @Inject constructor(
     private val chamadoRepository: ChamadoRepository,
     private val authRepository: AuthRepository,
-    private val sistemaNotificacaoService: SistemaNotificacaoService,
     private val chamadoIdentificadorService: ChamadoIdentificadorService
 ) : ViewModel() {
 
@@ -46,8 +44,10 @@ class ChamadoViewModel @Inject constructor(
         titulo: String,
         descricao: String,
         passosParaReproduzir: String? = null,
-        categoria: CategoriaChamado,
-        prioridade: PrioridadeChamado,
+        tipo: TipoChamado,
+        area: String? = null,
+        resultadoAtual: String? = null,
+        resultadoEsperado: String? = null,
         anexos: List<Uri>
     ) {
         viewModelScope.launch {
@@ -64,7 +64,6 @@ class ChamadoViewModel @Inject constructor(
                 return@launch
             }
 
-            // Coleta logs em background para não travar a UI
             val logs = withContext(Dispatchers.IO) {
                 try {
                     val process = Runtime.getRuntime().exec("logcat -d")
@@ -80,12 +79,12 @@ class ChamadoViewModel @Inject constructor(
                 Device: ${Build.MANUFACTURER} ${Build.MODEL}
             """.trimIndent()
 
-            val descricaoComLogs = """
-                $descricao
-                
-                --- LOGS DO SISTEMA ---
-                $logs
-            """.trimIndent()
+            val descricaoComLogs = buildString {
+                append(descricao)
+                if (resultadoAtual != null) append("\n\nResultado atual:\n$resultadoAtual")
+                if (resultadoEsperado != null) append("\n\nResultado esperado:\n$resultadoEsperado")
+                append("\n\n--- LOGS DO SISTEMA ---\n$logs")
+            }
 
             val chamado = Chamado(
                 id = 0L,
@@ -94,20 +93,18 @@ class ChamadoViewModel @Inject constructor(
                 descricao = descricaoComLogs,
                 passosParaReproduzir = passosParaReproduzir,
                 deviceInfo = deviceInfo,
-                categoria = categoria,
-                prioridade = prioridade,
+                tipo = tipo,
+                prioridade = PrioridadeChamado.P3_BACKLOG,
                 status = StatusChamado.ABERTO,
+                area = area,
+                resultadoAtual = resultadoAtual,
+                resultadoEsperado = resultadoEsperado,
                 empregoId = null,
                 usuarioEmail = usuario.email,
                 usuarioNome = usuario.nome,
                 criadoEm = LocalDateTime.now(),
                 atualizadoEm = LocalDateTime.now(),
-                resposta = null,
-                anexos = null,
-                resolvidoEm = null,
-                avaliacaoNota = null,
-                avaliacaoComentario = null,
-                avaliadoEm = null
+                resposta = null
             )
 
             chamadoRepository.criar(chamado, anexos)
@@ -120,9 +117,7 @@ class ChamadoViewModel @Inject constructor(
                     }
                 }
                 .onFailure { e ->
-                    _uiState.update {
-                        it.copy(isLoading = false, erro = e.message)
-                    }
+                    _uiState.update { it.copy(isLoading = false, erro = e.message) }
                 }
         }
     }

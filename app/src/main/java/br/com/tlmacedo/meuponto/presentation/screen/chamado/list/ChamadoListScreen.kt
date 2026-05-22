@@ -32,10 +32,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.TipoChamado
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
@@ -184,8 +184,8 @@ fun ChamadoListContentPreview() {
             identificador = "MP-2024-001",
             titulo = "Erro no backup",
             descricao = "O backup em nuvem não está funcionando.",
-            categoria = CategoriaChamado.SUPORTE_TECNICO,
-            prioridade = PrioridadeChamado.ALTA,
+            tipo = TipoChamado.SUPORTE,
+            prioridade = PrioridadeChamado.P1_PROXIMA_BUILD,
             status = StatusChamado.ABERTO,
             usuarioEmail = "user@test.com",
             usuarioNome = "User Test",

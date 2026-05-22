@@ -19,7 +19,8 @@ interface ChamadoRepository {
         novoStatus: StatusChamado,
         mensagem: String
     ): Result<Chamado>
-
+    suspend fun atualizarCamposQA(chamado: Chamado, mensagemHistorico: String): Result<Chamado>
+    suspend fun inserirLocal(chamado: Chamado): Result<Chamado>
     suspend fun salvarAvaliacao(chamadoId: Long, avaliacao: AvaliacaoChamado): Result<Unit>
     suspend fun sincronizarChamado(identificador: String): Result<Chamado>
     suspend fun avaliarChamado(id: String, nota: Int, comentario: String?): Result<Unit>

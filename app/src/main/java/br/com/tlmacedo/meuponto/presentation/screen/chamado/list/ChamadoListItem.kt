@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -27,10 +28,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.SeveridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.TipoChamado
 import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.DeepPurple
 import br.com.tlmacedo.meuponto.presentation.theme.Error
@@ -42,10 +44,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun ChamadoListItem(
-    chamado: Chamado,
-    onItemClick: (Long) -> Unit
-) {
+fun ChamadoListItem(chamado: Chamado, onItemClick: (Long) -> Unit) {
     val statusColor = getStatusColor(chamado.status)
     val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
 
@@ -63,7 +62,6 @@ fun ChamadoListItem(
                 .height(IntrinsicSize.Min)
                 .fillMaxWidth()
         ) {
-            // Barra lateral de status
             Box(
                 modifier = Modifier
                     .width(6.dp)
@@ -87,14 +85,14 @@ fun ChamadoListItem(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
-
                     StatusChip(status = chamado.status, color = statusColor)
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -103,18 +101,18 @@ fun ChamadoListItem(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("•", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
-                        text = "•",
+                        text = chamado.tipo?.label ?: "—",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = chamado.categoria.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    chamado.severidade?.let { sev ->
+                        Text("•", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SeveridadeChip(severidade = sev)
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -149,16 +147,57 @@ fun StatusChip(status: StatusChamado, color: Color) {
 }
 
 @Composable
-fun getStatusColor(status: StatusChamado): Color {
-    return when (status) {
-        StatusChamado.ABERTO -> Info
-        StatusChamado.EM_PROGRESSO -> Warning
-        StatusChamado.EM_ANALISE -> DeepPurple // Roxo (Especial)
-        StatusChamado.RESOLVIDO -> Success
-        StatusChamado.AGUARDANDO_USUARIO -> Amber // Laranja
-        StatusChamado.FECHADO -> MaterialTheme.colorScheme.outline
-        StatusChamado.CANCELADO -> Error
+fun SeveridadeChip(severidade: SeveridadeChamado) {
+    val color = getSeveridadeColor(severidade)
+    Surface(
+        color = color.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.4f))
+    ) {
+        Text(
+            text = severidade.name.take(2),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            fontSize = 9.sp
+        )
     }
+}
+
+@Composable
+fun getSeveridadeColor(severidade: SeveridadeChamado): Color = when (severidade) {
+    SeveridadeChamado.S0_BLOQUEANTE -> Error
+    SeveridadeChamado.S1_ALTA -> Warning
+    SeveridadeChamado.S2_MEDIA -> Amber
+    SeveridadeChamado.S3_BAIXA -> Info
+    SeveridadeChamado.S4_IDEIA -> DeepPurple
+}
+
+@Composable
+fun getStatusColor(status: StatusChamado): Color = when (status) {
+    StatusChamado.ABERTO -> Info
+    StatusChamado.EM_TRIAGEM_QA -> DeepPurple
+    StatusChamado.PRECISA_EVIDENCIAS -> Warning
+    StatusChamado.REPRODUZIDO -> Amber
+    StatusChamado.NAO_REPRODUZIDO -> MaterialTheme.colorScheme.outline
+    StatusChamado.DUPLICADO -> MaterialTheme.colorScheme.outline
+    StatusChamado.PRIORIZADO -> Info
+    StatusChamado.EM_DESENVOLVIMENTO -> Warning
+    StatusChamado.AGUARDANDO_CODE_REVIEW -> DeepPurple
+    StatusChamado.EM_QA_INTERNO -> Amber
+    StatusChamado.AGUARDANDO_BUILD -> Warning
+    StatusChamado.DISPONIVEL_EM_BUILD -> Success
+    StatusChamado.VALIDADO -> Success
+    StatusChamado.CONCLUIDO -> MaterialTheme.colorScheme.outline
+    StatusChamado.REABERTO -> Error
+    StatusChamado.CANCELADO -> Error
+    // Legado
+    StatusChamado.EM_ANALISE -> DeepPurple
+    StatusChamado.EM_PROGRESSO -> Warning
+    StatusChamado.AGUARDANDO_USUARIO -> Amber
+    StatusChamado.RESOLVIDO -> Success
+    StatusChamado.FECHADO -> MaterialTheme.colorScheme.outline
 }
 
 @Preview(showBackground = true)
@@ -166,23 +205,19 @@ fun getStatusColor(status: StatusChamado): Color {
 fun ChamadoListItemPreview() {
     val sampleChamado = Chamado(
         id = 1,
-        identificador = "CH-2023-001",
-        titulo = "Problema com registro de ponto",
-        descricao = "Não consigo registrar meu ponto hoje.",
-        categoria = CategoriaChamado.SUPORTE_TECNICO,
+        identificador = "MP-CRASH-011",
+        titulo = "App fecha ao clicar em Ajuda",
+        descricao = "Crash ao abrir a tela de ajuda.",
+        tipo = TipoChamado.CRASH,
+        severidade = SeveridadeChamado.S0_BLOQUEANTE,
         status = StatusChamado.ABERTO,
-        prioridade = PrioridadeChamado.ALTA,
-        empregoId = 101,
-        usuarioEmail = "thiago@example.com",
-        usuarioNome = "Thiago Macedo",
+        prioridade = PrioridadeChamado.P0_AGORA,
+        empregoId = null,
+        usuarioEmail = "qa@meuponto.internal",
+        usuarioNome = "QA",
         resposta = null,
-        anexos = null,
-        avaliacaoNota = null,
-        avaliacaoComentario = null,
-        avaliadoEm = null,
-        resolvidoEm = null,
         criadoEm = LocalDateTime.now().minusDays(2),
-        atualizadoEm = LocalDateTime.now().minusHours(5)
+        atualizadoEm = LocalDateTime.now()
     )
     MaterialTheme {
         ChamadoListItem(chamado = sampleChamado) {}

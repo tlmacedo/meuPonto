@@ -17,6 +17,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.calculadora.CalculadoraSalar
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.create.ChamadoCreateScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.detail.ChamadoDetailScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.ChamadoListScreen
+import br.com.tlmacedo.meuponto.presentation.screen.chamado.update.ChamadoAtualizarScreen
 import br.com.tlmacedo.meuponto.presentation.screen.editponto.EditPontoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.graficos.GraficosRoute
 import br.com.tlmacedo.meuponto.presentation.screen.historicociclos.HistoricoCiclosScreen
@@ -161,11 +162,27 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     ) {
         ChamadoDetailScreen(
-            onNavigateBack = { navController.popBackStack() })
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToUpdate = { chamadoId ->
+                navController.navigate(MeuPontoDestinations.chamadoUpdate(chamadoId))
+            }
+        )
     }
 
     composable(MeuPontoDestinations.CHAMADO_CREATE) {
         ChamadoCreateScreen(
+            onNavigateBack = { navController.popBackStack() })
+    }
+
+    composable(
+        route = MeuPontoDestinations.CHAMADO_UPDATE,
+        arguments = listOf(
+            navArgument(MeuPontoDestinations.ARG_CHAMADO_ID) {
+                type = NavType.LongType
+            }
+        )
+    ) {
+        ChamadoAtualizarScreen(
             onNavigateBack = { navController.popBackStack() })
     }
 

@@ -12,9 +12,9 @@ import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.chamado.AvaliacaoChamado
-import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.TipoChamado
 import br.com.tlmacedo.meuponto.domain.model.feriado.AbrangenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
@@ -246,12 +246,12 @@ class Converters {
     // ════════════════════════════════════════════════════════════════════════
 
     @TypeConverter
-    fun fromCategoriaChamado(categoria: CategoriaChamado?): String? = categoria?.name
+    fun fromTipoChamado(tipo: TipoChamado?): String? = tipo?.name
 
     @TypeConverter
-    fun toCategoriaChamado(value: String?): CategoriaChamado? = value?.let {
+    fun toTipoChamado(value: String?): TipoChamado? = value?.let {
         try {
-            CategoriaChamado.valueOf(it)
+            TipoChamado.valueOf(it)
         } catch (e: Exception) {
             null
         }

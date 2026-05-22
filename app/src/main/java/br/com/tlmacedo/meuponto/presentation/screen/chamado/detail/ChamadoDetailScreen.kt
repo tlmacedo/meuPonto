@@ -20,10 +20,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,11 +41,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.SeveridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.TipoChamado
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
@@ -56,20 +59,18 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun ChamadoDetailScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToUpdate: (Long) -> Unit = {},
     viewModel: ChamadoDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-
-    ChamadoDetailContent(
-        uiState = uiState,
-        onBackClick = onNavigateBack
-    )
+    ChamadoDetailContent(uiState = uiState, onBackClick = onNavigateBack, onEditClick = onNavigateToUpdate)
 }
 
 @Composable
 fun ChamadoDetailContent(
     uiState: ChamadoDetailUiState,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onEditClick: (Long) -> Unit = {}
 ) {
     val topBarState = rememberEmpregoTopBarState()
 
@@ -82,6 +83,15 @@ fun ChamadoDetailContent(
                 showBackButton = true,
                 onBackClick = onBackClick
             )
+        },
+        floatingActionButton = {
+            if (uiState is ChamadoDetailUiState.Success) {
+                ExtendedFloatingActionButton(
+                    onClick = { onEditClick(uiState.chamado.id) },
+                    icon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                    text = { Text("Triar / Atualizar") }
+                )
+            }
         }
     ) { paddingValues ->
         Box(
@@ -93,17 +103,13 @@ fun ChamadoDetailContent(
                 ChamadoDetailUiState.Loading -> {
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
-
                 is ChamadoDetailUiState.Error -> {
                     Text(
                         text = uiState.message,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(16.dp)
+                        modifier = Modifier.align(Alignment.Center).padding(16.dp)
                     )
                 }
-
                 is ChamadoDetailUiState.Success -> {
                     ChamadoDetailSuccessContent(uiState.chamado, uiState.historico)
                 }
@@ -122,7 +128,6 @@ fun ChamadoDetailSuccessContent(chamado: Chamado, historico: List<HistoricoChama
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Cabeçalho do Chamado
         item {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -138,18 +143,14 @@ fun ChamadoDetailSuccessContent(chamado: Chamado, historico: List<HistoricoChama
                     )
                     StatusChip(status = chamado.status, color = statusColor)
                 }
-
                 Spacer(modifier = Modifier.height(8.dp))
-
                 Text(
                     text = chamado.titulo,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-
                 Spacer(modifier = Modifier.height(4.dp))
-
                 Text(
                     text = "Aberto em ${chamado.criadoEm.format(dateFormatter)}",
                     style = MaterialTheme.typography.bodySmall,
@@ -158,32 +159,44 @@ fun ChamadoDetailSuccessContent(chamado: Chamado, historico: List<HistoricoChama
             }
         }
 
-        // Informações Adicionais
+        // Classificação
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
-                        alpha = 0.3f
-                    )
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+            SectionCard(title = "Classificação") {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    DetailItem("Tipo", chamado.tipo?.label ?: "—", Modifier.weight(1f))
+                    DetailItem("Severidade", chamado.severidade?.label ?: "—", Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    DetailItem("Prioridade", chamado.prioridade.label, Modifier.weight(1f))
+                    DetailItem("Área", chamado.area ?: "—", Modifier.weight(1f))
+                }
+            }
+        }
+
+        // Responsáveis
+        if (chamado.responsavelQA != null || chamado.responsavelDev != null) {
+            item {
+                SectionCard(title = "Responsáveis") {
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        DetailItem(
-                            label = "Categoria",
-                            value = chamado.categoria.label,
-                            modifier = Modifier.weight(1f)
-                        )
-                        DetailItem(
-                            label = "Prioridade",
-                            value = chamado.prioridade.label,
-                            modifier = Modifier.weight(1f)
-                        )
+                        DetailItem("QA", chamado.responsavelQA ?: "—", Modifier.weight(1f))
+                        DetailItem("Dev", chamado.responsavelDev ?: "—", Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        // Builds
+        if (chamado.buildEncontrado != null || chamado.buildAlvo != null || chamado.versaoCorrigida != null) {
+            item {
+                SectionCard(title = "Builds") {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        DetailItem("Encontrado em", chamado.buildEncontrado ?: "—", Modifier.weight(1f))
+                        DetailItem("Alvo", chamado.buildAlvo ?: "—", Modifier.weight(1f))
+                    }
+                    if (chamado.versaoCorrigida != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        DetailItem("Corrigido em", chamado.versaoCorrigida)
                     }
                 }
             }
@@ -193,7 +206,7 @@ fun ChamadoDetailSuccessContent(chamado: Chamado, historico: List<HistoricoChama
         item {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Descrição da solicitação",
+                    text = "Descrição",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -206,16 +219,59 @@ fun ChamadoDetailSuccessContent(chamado: Chamado, historico: List<HistoricoChama
             }
         }
 
-        // Resposta Técnica
+        // Resultado atual / esperado
+        if (chamado.resultadoAtual != null || chamado.resultadoEsperado != null) {
+            item {
+                SectionCard(title = "Comportamento") {
+                    if (chamado.resultadoAtual != null) {
+                        DetailItem("Resultado atual", chamado.resultadoAtual)
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    if (chamado.resultadoEsperado != null) {
+                        DetailItem("Resultado esperado", chamado.resultadoEsperado)
+                    }
+                }
+            }
+        }
+
+        // Análise técnica
+        if (chamado.hipoteseInicial != null || chamado.causaRaiz != null || chamado.solucaoAplicada != null) {
+            item {
+                SectionCard(title = "Análise técnica") {
+                    chamado.hipoteseInicial?.let {
+                        DetailItem("Hipótese inicial", it)
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    chamado.causaRaiz?.let {
+                        DetailItem("Causa raiz", it)
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    chamado.solucaoAplicada?.let { DetailItem("Solução aplicada", it) }
+                }
+            }
+        }
+
+        // Critérios de aceite
+        if (chamado.criteriosAceite != null) {
+            item {
+                SectionCard(title = "Critérios de aceite") {
+                    Text(
+                        text = chamado.criteriosAceite,
+                        style = MaterialTheme.typography.bodyMedium,
+                        lineHeight = 20.sp
+                    )
+                }
+            }
+        }
+
+        // Resposta técnica
         if (chamado.resposta != null) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
-                            alpha = 0.5f
-                        )
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                     )
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -256,15 +312,12 @@ fun ChamadoDetailSuccessContent(chamado: Chamado, historico: List<HistoricoChama
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        chamado.anexos.forEach { anexo ->
-                            AttachmentItem(anexo)
-                        }
+                        chamado.anexos.forEach { anexo -> AttachmentItem(anexo) }
                     }
                 }
             }
         }
 
-        // Histórico (Timeline)
         item {
             Text(
                 text = "Histórico de atualizações",
@@ -281,7 +334,29 @@ fun ChamadoDetailSuccessContent(chamado: Chamado, historico: List<HistoricoChama
             )
         }
 
-        item { Spacer(modifier = Modifier.height(32.dp)) }
+        item { Spacer(modifier = Modifier.height(80.dp)) }
+    }
+}
+
+@Composable
+fun SectionCard(title: String, content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            content()
+        }
     }
 }
 
@@ -307,15 +382,9 @@ fun AttachmentItem(fileName: String) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.InsertDriveFile,
                 contentDescription = null,
@@ -341,11 +410,7 @@ fun AttachmentItem(fileName: String) {
 }
 
 @Composable
-fun TimelineItem(
-    item: HistoricoChamado,
-    isLast: Boolean,
-    dateFormatter: DateTimeFormatter
-) {
+fun TimelineItem(item: HistoricoChamado, isLast: Boolean, dateFormatter: DateTimeFormatter) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -417,28 +482,25 @@ fun TimelineItem(
 fun ChamadoDetailContentPreview() {
     val chamado = Chamado(
         id = 1,
-        identificador = "MP-2024-001",
-        titulo = "Erro no backup",
-        descricao = "O backup em nuvem não está funcionando desde a última atualização.",
-        categoria = CategoriaChamado.SUPORTE_TECNICO,
-        prioridade = PrioridadeChamado.ALTA,
-        status = StatusChamado.ABERTO,
-        usuarioEmail = "user@test.com",
-        usuarioNome = "User Test",
-        resposta = "Estamos analisando o logs do sistema.",
-        anexos = arrayListOf("log_backup.txt", "print_erro.png"),
+        identificador = "MP-CRASH-011",
+        titulo = "App fecha ao clicar em Ajuda",
+        descricao = "O app encerra inesperadamente ao tocar no item Ajuda.",
+        tipo = TipoChamado.CRASH,
+        severidade = SeveridadeChamado.S0_BLOQUEANTE,
+        prioridade = PrioridadeChamado.P0_AGORA,
+        status = StatusChamado.EM_TRIAGEM_QA,
+        area = "Configurações / Ajuda",
+        responsavelQA = "Thiago",
+        resposta = "Estamos investigando.",
         criadoEm = LocalDateTime.now(),
         atualizadoEm = LocalDateTime.now(),
         empregoId = null
     )
     val historico = listOf(
         HistoricoChamado(
-            id = 1,
-            chamadoId = 1,
-            statusAnterior = null,
-            statusNovo = StatusChamado.ABERTO,
-            mensagem = "Chamado aberto pelo usuário.",
-            autor = "User Test",
+            id = 1, chamadoId = 1,
+            statusAnterior = null, statusNovo = StatusChamado.ABERTO,
+            mensagem = "Chamado aberto.", autor = "QA",
             criadoEm = LocalDateTime.now().minusHours(2)
         )
     )

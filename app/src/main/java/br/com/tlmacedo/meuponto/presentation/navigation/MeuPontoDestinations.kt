@@ -47,6 +47,7 @@ object MeuPontoDestinations {
     const val CHAMADOS_LIST = "chamados_list"
     const val CHAMADO_DETAIL = "chamado_detail/{$ARG_CHAMADO_ID}"
     const val CHAMADO_CREATE = "chamado_create"
+    const val CHAMADO_UPDATE = "chamado_update/{$ARG_CHAMADO_ID}"
 
     // Pontos
     const val EDIT_PONTO = "edit_ponto/{$ARG_PONTO_ID}"
@@ -167,6 +168,7 @@ object MeuPontoDestinations {
     fun localizacaoTrabalho(empregoId: Long) = "emprego/$empregoId/localizacao_trabalho"
 
     fun chamadoDetail(chamadoId: Long) = "chamado_detail/$chamadoId"
+    fun chamadoUpdate(chamadoId: Long) = "chamado_update/$chamadoId"
 
     /**
      * Rota da tela MeuPonto Premium / assinatura.

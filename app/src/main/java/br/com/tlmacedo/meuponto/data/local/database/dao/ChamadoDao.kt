@@ -27,13 +27,17 @@ interface ChamadoDao {
     @Query("SELECT * FROM chamados WHERE usuarioEmail = :usuarioEmail ORDER BY criadoEm DESC")
     fun observarTodosPorUsuario(usuarioEmail: String): Flow<List<ChamadoEntity>>
 
-    @Query("SELECT * FROM chamados WHERE status IN ('ABERTO', 'EM_ANDAMENTO') ORDER BY criadoEm DESC")
+    @Query(
+        """SELECT * FROM chamados WHERE status NOT IN (
+            'CONCLUIDO','CANCELADO','VALIDADO','FECHADO','RESOLVIDO'
+        ) ORDER BY criadoEm DESC"""
+    )
     fun observarAbertos(): Flow<List<ChamadoEntity>>
 
     @Query("SELECT * FROM chamados WHERE id = :id")
     fun observarPorId(id: Long): Flow<ChamadoEntity?>
 
-    @Query("SELECT * FROM chamados WHERE identificador = :identificador")
+    @Query("SELECT * FROM chamados WHERE identificador = :identificador LIMIT 1")
     suspend fun buscarPorIdentificador(identificador: String): ChamadoEntity?
 
     @Query("SELECT * FROM chamados WHERE id = :id")
@@ -44,11 +48,57 @@ interface ChamadoDao {
 
     @Query(
         """
-        UPDATE chamados 
-        SET avaliacaoNota = :nota, avaliacaoComentario = :comentario, 
-            avaliadoEm = :avaliadoEm, atualizadoEm = :atualizadoEm 
+        UPDATE chamados
+        SET categoria = :tipo,
+            severidade = :severidade,
+            prioridade = :prioridade,
+            area = :area,
+            responsavelQA = :responsavelQA,
+            responsavelDev = :responsavelDev,
+            buildEncontrado = :buildEncontrado,
+            buildAlvo = :buildAlvo,
+            resultadoAtual = :resultadoAtual,
+            resultadoEsperado = :resultadoEsperado,
+            hipoteseInicial = :hipoteseInicial,
+            causaRaiz = :causaRaiz,
+            solucaoAplicada = :solucaoAplicada,
+            criteriosAceite = :criteriosAceite,
+            versaoCorrigida = :versaoCorrigida,
+            resposta = :resposta,
+            status = :status,
+            atualizadoEm = :atualizadoEm
         WHERE id = :id
-    """
+        """
+    )
+    suspend fun atualizarCamposQA(
+        id: Long,
+        tipo: String?,
+        severidade: String?,
+        prioridade: String,
+        area: String?,
+        responsavelQA: String?,
+        responsavelDev: String?,
+        buildEncontrado: String?,
+        buildAlvo: String?,
+        resultadoAtual: String?,
+        resultadoEsperado: String?,
+        hipoteseInicial: String?,
+        causaRaiz: String?,
+        solucaoAplicada: String?,
+        criteriosAceite: String?,
+        versaoCorrigida: String?,
+        resposta: String?,
+        status: String,
+        atualizadoEm: String
+    )
+
+    @Query(
+        """
+        UPDATE chamados
+        SET avaliacaoNota = :nota, avaliacaoComentario = :comentario,
+            avaliadoEm = :avaliadoEm, atualizadoEm = :atualizadoEm
+        WHERE id = :id
+        """
     )
     suspend fun registrarAvaliacao(
         id: Long,
