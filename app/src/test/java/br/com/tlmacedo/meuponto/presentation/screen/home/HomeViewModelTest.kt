@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesProximoEventoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
 import io.mockk.every
 import io.mockk.mockk
@@ -101,6 +102,8 @@ class HomeViewModelTest {
     private val deveExibirAvaliacaoUseCase = mockk<DeveExibirAvaliacaoUseCase>(relaxed = true)
     private val cloudImageSyncScheduler =
         mockk<br.com.tlmacedo.meuponto.worker.CloudImageSyncScheduler>(relaxed = true)
+    private val agendarLembretesProximoEventoUseCase =
+        mockk<AgendarLembretesProximoEventoUseCase>(relaxed = true)
 
     private lateinit var viewModel: HomeViewModel
     private lateinit var viewModelStore: ViewModelStore
@@ -152,7 +155,8 @@ class HomeViewModelTest {
             validarIntegridadeDiaUseCase = validarIntegridadeDiaUseCase,
             resolverFotoPontoUseCase = resolverFotoPontoUseCase,
             deveExibirAvaliacaoUseCase = deveExibirAvaliacaoUseCase,
-            cloudImageSyncScheduler = cloudImageSyncScheduler
+            cloudImageSyncScheduler = cloudImageSyncScheduler,
+            agendarLembretesProximoEventoUseCase = agendarLembretesProximoEventoUseCase
         )
         viewModelStore.put("home", viewModel)
     }
