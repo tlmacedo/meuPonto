@@ -3,7 +3,7 @@
     <shortcut
         android:shortcutId="registrar_ponto"
         android:enabled="true"
-        android:icon="@drawable/icone_meu_ponto_back"
+        android:icon="@drawable/icone_meu_ponto_debug"
         android:shortcutShortLabel="@string/shortcut_registrar_ponto_short"
         android:shortcutLongLabel="@string/shortcut_registrar_ponto_long">
         <intent
@@ -17,7 +17,7 @@
     <shortcut
         android:shortcutId="historico_pontos"
         android:enabled="true"
-        android:icon="@drawable/icone_meu_ponto_back"
+        android:icon="@drawable/icone_meu_ponto_debug"
         android:shortcutShortLabel="@string/shortcut_historico_pontos_short"
         android:shortcutLongLabel="@string/shortcut_historico_pontos_long">
         <intent

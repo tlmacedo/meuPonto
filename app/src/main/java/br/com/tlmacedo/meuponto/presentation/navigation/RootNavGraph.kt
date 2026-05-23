@@ -6,9 +6,11 @@ import android.net.Uri
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -120,11 +122,18 @@ fun RootNavGraph(
             versionName = alerta.versionName,
             chamados = alerta.chamados.map { chamado ->
                 ChamadoIntegradoDialogItem(
+                    id = chamado.id,
                     identificador = chamado.identificador,
                     titulo = chamado.titulo
                 )
             },
-            onDismiss = viewModel::confirmarAlertaUpdateChamados
+            onDismiss = viewModel::confirmarAlertaUpdateChamados,
+            onOpenChamado = { chamadoId ->
+                viewModel.confirmarAlertaUpdateChamados()
+                navController.navigate(MeuPontoDestinations.chamadoDetail(chamadoId = chamadoId)) {
+                    launchSingleTop = true
+                }
+            }
         )
     }
 
@@ -156,6 +165,7 @@ fun RootNavGraph(
 }
 
 private data class ChamadoIntegradoDialogItem(
+    val id: Long,
     val identificador: String,
     val titulo: String
 )
@@ -164,7 +174,8 @@ private data class ChamadoIntegradoDialogItem(
 private fun ChamadosIntegradosNaVersaoDialog(
     versionName: String,
     chamados: List<ChamadoIntegradoDialogItem>,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onOpenChamado: (Long) -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -216,6 +227,10 @@ private fun ChamadosIntegradosNaVersaoDialog(
                     ) {
                         chamados.take(5).forEach { chamado ->
                             Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenChamado(chamado.id) }
+                                    .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -257,6 +272,15 @@ private fun ChamadosIntegradosNaVersaoDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        },
+        dismissButton = {
+            if (chamados.size == 1) {
+                OutlinedButton(
+                    onClick = { onOpenChamado(chamados.first().id) }
+                ) {
+                    Text("Ir para chamado")
+                }
             }
         },
         confirmButton = {

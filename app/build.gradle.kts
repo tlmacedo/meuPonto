@@ -45,8 +45,8 @@ android {
         minSdk = 26
         targetSdk = 36
         version = "1.2"
-        versionCode = 9
-        versionName = "1.2.9"
+        versionCode = 10
+        versionName = "1.2.10"
 
         testInstrumentationRunner = "br.com.tlmacedo.meuponto.HiltTestRunner"
         vectorDrawables {
@@ -78,12 +78,16 @@ android {
 
     buildTypes {
         debug {
+            manifestPlaceholders["appIcon"] = "@drawable/icone_meu_ponto_debug"
+            manifestPlaceholders["appRoundIcon"] = "@drawable/icone_meu_ponto_debug"
             applicationIdSuffix = ".debug"
             isDebuggable = true
             buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
         }
 
         release {
+            manifestPlaceholders["appIcon"] = "@drawable/icone_meu_ponto"
+            manifestPlaceholders["appRoundIcon"] = "@drawable/icone_meu_ponto"
             manifestPlaceholders["ADMOB_APP_ID"] = "\"${secrets("ADMOB_APP_ID")}\""
             buildConfigField(
                 "String", "ADMOB_BANNER_ID", "\"${secrets("ADMOB_BANNER_ID")}\""
