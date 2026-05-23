@@ -44,7 +44,9 @@ fun ChamadoEntity.toDomain(): Chamado = Chamado(
     avaliadoEm = avaliadoEm?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() },
     resolvidoEm = resolvidoEm?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() },
     criadoEm = runCatching { LocalDateTime.parse(criadoEm) }.getOrDefault(LocalDateTime.now()),
-    atualizadoEm = runCatching { LocalDateTime.parse(atualizadoEm) }.getOrDefault(LocalDateTime.now())
+    atualizadoEm = runCatching { LocalDateTime.parse(atualizadoEm) }.getOrDefault(LocalDateTime.now()),
+    tokenSync = tokenSync,
+    sequenciaSync = sequenciaSync
 )
 
 fun Chamado.toEntity(): ChamadoEntity = ChamadoEntity(
@@ -67,7 +69,9 @@ fun Chamado.toEntity(): ChamadoEntity = ChamadoEntity(
     avaliadoEm = avaliadoEm?.toString(),
     resolvidoEm = resolvidoEm?.toString(),
     criadoEm = criadoEm.toString(),
-    atualizadoEm = atualizadoEm.toString()
+    atualizadoEm = atualizadoEm.toString(),
+    tokenSync = tokenSync,
+    sequenciaSync = sequenciaSync
 )
 
 fun List<ChamadoEntity>.toDomain(): List<Chamado> = map { it.toDomain() }

@@ -115,7 +115,9 @@ class ChamadoViewModel @Inject constructor(
                                 prioridade = prioridade,
                                 usuario = usuario,
                                 anexos = anexos,
-                                criadoEm = chamadoCriado.criadoEm
+                                criadoEm = chamadoCriado.criadoEm,
+                                tokenSync = chamadoCriado.tokenSync,
+                                sequencia = 1
                             )
                         )
                     }

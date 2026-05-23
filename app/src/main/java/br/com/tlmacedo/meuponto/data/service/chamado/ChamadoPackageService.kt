@@ -6,9 +6,13 @@ import android.os.Build
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import br.com.tlmacedo.meuponto.BuildConfig
-import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.ManifestSaida
+import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_CHAMADO_USUARIO
+import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
+import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import java.io.File
@@ -23,13 +27,17 @@ import javax.inject.Singleton
 
 @Singleton
 class ChamadoPackageService @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val syncHasher: ChamadoSyncHasher
 ) {
+    private val gson = Gson()
+
     fun criarPacote(params: ChamadoPackageParams): ChamadoPackageResult {
         val outputDir = File(context.cacheDir, CHAMADOS_DIR).apply { mkdirs() }
-        val zipFile = File(outputDir, "${nomeArquivoZip(params.identificador, params.titulo)}.zip")
+        val zipFile = File(outputDir, "${nomeArquivoZip(params.identificador, params.titulo, params.tipo)}.zip")
         val logs = coletarLogs()
         val relato = criarRelato(params)
+        val manifest = criarManifest(params)
         val anexos = params.anexos.mapIndexed { index, uri ->
             ChamadoAnexoZipInput(
                 name = "anexos/${nomeAnexo(index, uri)}",
@@ -38,7 +46,7 @@ class ChamadoPackageService @Inject constructor(
             )
         }
 
-        ChamadoZipWriter.escrever(zipFile, relato, logs, anexos)
+        ChamadoZipWriter.escrever(zipFile, manifest, relato, logs, anexos, gson)
 
         val uri = FileProvider.getUriForFile(
             context,
@@ -49,25 +57,41 @@ class ChamadoPackageService @Inject constructor(
         return ChamadoPackageResult(fileName = zipFile.name, uri = uri)
     }
 
+    private fun criarManifest(params: ChamadoPackageParams): ManifestSaida = ManifestSaida(
+        tipo = params.tipo,
+        identificador = params.identificador,
+        sequencia = params.sequencia,
+        tokenSync = params.tokenSync,
+        usuarioEmailHash = syncHasher.hashEmail(params.usuario.email),
+        criadoEm = params.criadoEm.toString(),
+        appVersion = BuildConfig.VERSION_NAME,
+        appVersionCode = BuildConfig.VERSION_CODE
+    )
+
     private fun criarRelato(params: ChamadoPackageParams): String {
         val criadoEm = params.criadoEm.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"))
+        val tipoLabel = when (params.tipo) {
+            TIPO_CHAMADO_USUARIO -> "Abertura"
+            else -> "Resposta do usuário"
+        }
         return """
             Chamado: ${params.identificador}
+            Tipo: $tipoLabel (sequência ${params.sequencia})
             Criado em: $criadoEm
-            
+
             Usuário: ${params.usuario.nome}
             E-mail: ${params.usuario.email}
-            
+
             Título: ${params.titulo}
             Categoria: ${params.categoria.label}
             Prioridade: ${params.prioridade.label}
-            
+
             Descrição:
             ${params.descricao}
-            
+
             Passos para reproduzir:
             ${params.passosParaReproduzir?.takeIf { it.isNotBlank() } ?: "Não informado"}
-            
+
             Informações do aplicativo e dispositivo:
             App: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})
             Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})
@@ -83,9 +107,10 @@ class ChamadoPackageService @Inject constructor(
             "Erro ao coletar logs: ${erro.message ?: erro::class.java.simpleName}"
         }
 
-    private fun nomeArquivoZip(identificador: String, titulo: String): String {
+    private fun nomeArquivoZip(identificador: String, titulo: String, tipo: String): String {
+        val prefixo = if (tipo == TIPO_CHAMADO_USUARIO) "chamado" else "resposta"
         val tituloSeguro = sanitizarNome(titulo).ifBlank { "sem_titulo" }.take(60)
-        return "chamado_${sanitizarNome(identificador)}_$tituloSeguro"
+        return "${prefixo}_${sanitizarNome(identificador)}_$tituloSeguro"
     }
 
     private fun nomeAnexo(index: Int, uri: Uri): String {
@@ -129,13 +154,17 @@ class ChamadoPackageService @Inject constructor(
 internal object ChamadoZipWriter {
     fun escrever(
         zipFile: File,
+        manifest: ManifestSaida,
         relato: String,
         logs: String,
-        anexos: List<ChamadoAnexoZipInput>
+        anexos: List<ChamadoAnexoZipInput>,
+        gson: Gson
     ) {
         val falhasAnexos = mutableListOf<String>()
 
         ZipOutputStream(zipFile.outputStream().buffered()).use { zip ->
+            // manifest.json — lido pelo app ao importar resposta
+            zip.putTextEntry("manifest.json", gson.toJson(manifest))
             zip.putTextEntry("relato.txt", relato)
             zip.putTextEntry("logs.txt", logs)
 
@@ -175,7 +204,13 @@ data class ChamadoPackageParams(
     val prioridade: PrioridadeChamado,
     val usuario: Usuario,
     val anexos: List<Uri>,
-    val criadoEm: LocalDateTime
+    val criadoEm: LocalDateTime,
+    /** Token HMAC-SHA256 gerado na criação do chamado. Incluído no manifest.json. */
+    val tokenSync: String = "",
+    /** Número de sequência deste ZIP (1 = abertura, 3+ = respostas do usuário). */
+    val sequencia: Int = 1,
+    /** Tipo do ZIP: CHAMADO_USUARIO para abertura, CHAMADO_RESPOSTA_USUARIO para respostas. */
+    val tipo: String = TIPO_CHAMADO_USUARIO
 )
 
 data class ChamadoPackageResult(

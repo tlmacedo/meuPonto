@@ -58,6 +58,37 @@ interface ChamadoDao {
         atualizadoEm: String
     )
 
+    @Query(
+        """
+        UPDATE chamados
+        SET status = :status, resposta = :resposta, sequenciaSync = :sequenciaSync,
+            atualizadoEm = :atualizadoEm, resolvidoEm = :resolvidoEm
+        WHERE id = :id
+    """
+    )
+    suspend fun aplicarRespostaImportada(
+        id: Long,
+        status: String,
+        resposta: String,
+        sequenciaSync: Int,
+        atualizadoEm: String,
+        resolvidoEm: String?
+    )
+
+    @Query(
+        """
+        UPDATE chamados
+        SET tokenSync = :tokenSync, sequenciaSync = :sequenciaSync, atualizadoEm = :atualizadoEm
+        WHERE id = :id
+    """
+    )
+    suspend fun atualizarTokenSync(
+        id: Long,
+        tokenSync: String,
+        sequenciaSync: Int,
+        atualizadoEm: String
+    )
+
     // ── Histórico ─────────────────────────────────────────────────────────────
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
