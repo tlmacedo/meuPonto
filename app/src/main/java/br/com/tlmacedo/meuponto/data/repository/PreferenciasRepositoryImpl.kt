@@ -94,6 +94,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val TOTAL_PONTOS_REGISTRADOS = intPreferencesKey("total_pontos_registrados")
         val AVALIACAO_SOLICITADA = booleanPreferencesKey("avaliacao_solicitada")
         val CORES_DINAMICAS = booleanPreferencesKey("cores_dinamicas")
+        val HOME_RESUMO_DIA_EXPANDIDO = booleanPreferencesKey("home_resumo_dia_expandido")
         val APELIDO_USUARIO = stringPreferencesKey("apelido_usuario")
     }
 
@@ -137,6 +138,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
         const val NOTIF_META_MENSAL_ATIVO = false
         const val NOTIF_TOCAR_INCESSANTEMENTE = false
         const val NOTIF_PERMITIR_VER_AGENDADAS = false
+        const val HOME_RESUMO_DIA_EXPANDIDO = true
     }
 
     // ========================================================================
@@ -510,6 +512,23 @@ class PreferenciasRepositoryImpl @Inject constructor(
     override suspend fun definirCorDinamica(enabled: Boolean) {
         context.dataStore.edit { it[PreferencesKeys.CORES_DINAMICAS] = enabled }
     }
+
+    override suspend fun isResumoDiaExpandido(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.HOME_RESUMO_DIA_EXPANDIDO]
+            ?: Defaults.HOME_RESUMO_DIA_EXPANDIDO
+    }
+
+    override suspend fun definirResumoDiaExpandido(expandido: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_RESUMO_DIA_EXPANDIDO] = expandido
+        }
+    }
+
+    override fun observarResumoDiaExpandido(): Flow<Boolean> =
+        context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.HOME_RESUMO_DIA_EXPANDIDO]
+                ?: Defaults.HOME_RESUMO_DIA_EXPANDIDO
+        }
 
     override suspend fun obterApelidoUsuario(): String? =
         context.dataStore.data.first()[PreferencesKeys.APELIDO_USUARIO]

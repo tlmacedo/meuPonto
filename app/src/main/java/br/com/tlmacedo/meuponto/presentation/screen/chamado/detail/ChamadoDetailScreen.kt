@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -23,16 +24,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -69,6 +74,7 @@ import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTo
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.StatusChip
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.getStatusColor
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -82,6 +88,7 @@ fun ChamadoDetailScreen(
     val importState by viewModel.importState.collectAsState()
     val exportState by viewModel.exportState.collectAsState()
     val context = LocalContext.current
+    var anexosResposta by remember { mutableStateOf<List<Uri>>(emptyList()) }
 
     // Launcher de seleção de arquivo ZIP (importação de resposta)
     val importLauncher = rememberLauncherForActivityResult(
@@ -90,15 +97,16 @@ fun ChamadoDetailScreen(
         if (uri != null) viewModel.onArquivoRespostaSelecionado(uri)
     }
 
+    val anexosRespostaLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        anexosResposta = (anexosResposta + uris).distinct().take(10)
+    }
+
     // Compartilhar ZIP de resposta do usuário quando gerado
     LaunchedEffect(exportState.pacote) {
         exportState.pacote?.let { pacote ->
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "application/zip"
-                putExtra(Intent.EXTRA_STREAM, pacote.uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(Intent.createChooser(shareIntent, "Enviar resposta ao suporte"))
+            compartilharPacoteChamado(context, pacote.uri, pacote.fileName)
             viewModel.onExportacaoMensagemLida()
         }
     }
@@ -112,7 +120,27 @@ fun ChamadoDetailScreen(
         onConfirmarImportacao = viewModel::onConfirmarImportacao,
         onCancelarImportacao = viewModel::onCancelarImportacao,
         onImportacaoMensagemLida = viewModel::onImportacaoMensagemLida,
-        onExportarResposta = { descricao -> viewModel.onExportarResposta(descricao) },
+        anexosResposta = anexosResposta,
+        onAdicionarAnexosResposta = {
+            anexosRespostaLauncher.launch(
+                arrayOf(
+                    "image/*",
+                    "video/*",
+                    "application/pdf",
+                    "text/*",
+                    "application/json",
+                    "application/zip",
+                    "application/octet-stream"
+                )
+            )
+        },
+        onRemoverAnexoResposta = { uri -> anexosResposta = anexosResposta - uri },
+        onExportarResposta = { descricao ->
+            viewModel.onExportarResposta(descricao, anexosResposta)
+            anexosResposta = emptyList()
+        },
+        onGerarPacoteAtual = viewModel::onGerarPacoteAtual,
+        onFecharChamadoResolvido = viewModel::onFecharChamadoResolvido,
         onExportacaoMensagemLida = viewModel::onExportacaoMensagemLida
     )
 }
@@ -127,7 +155,12 @@ fun ChamadoDetailContent(
     onConfirmarImportacao: () -> Unit = {},
     onCancelarImportacao: () -> Unit = {},
     onImportacaoMensagemLida: () -> Unit = {},
+    anexosResposta: List<Uri> = emptyList(),
+    onAdicionarAnexosResposta: () -> Unit = {},
+    onRemoverAnexoResposta: (Uri) -> Unit = {},
     onExportarResposta: (String) -> Unit = {},
+    onGerarPacoteAtual: () -> Unit = {},
+    onFecharChamadoResolvido: () -> Unit = {},
     onExportacaoMensagemLida: () -> Unit = {}
 ) {
     val topBarState = rememberEmpregoTopBarState()
@@ -145,6 +178,9 @@ fun ChamadoDetailContent(
     var mostrarDialogExportacao by rememberSaveable { mutableStateOf(false) }
     if (mostrarDialogExportacao) {
         ExportacaoRespostaDialog(
+            anexos = anexosResposta,
+            onAdicionarAnexos = onAdicionarAnexosResposta,
+            onRemoverAnexo = onRemoverAnexoResposta,
             onConfirmar = { descricao ->
                 mostrarDialogExportacao = false
                 onExportarResposta(descricao)
@@ -192,6 +228,8 @@ fun ChamadoDetailContent(
                         exportState = exportState,
                         onImportarResposta = onImportarResposta,
                         onExportarResposta = { mostrarDialogExportacao = true },
+                        onGerarPacoteAtual = onGerarPacoteAtual,
+                        onFecharChamadoResolvido = onFecharChamadoResolvido,
                         onImportacaoMensagemLida = onImportacaoMensagemLida,
                         onExportacaoMensagemLida = onExportacaoMensagemLida
                     )
@@ -209,6 +247,8 @@ fun ChamadoDetailSuccessContent(
     exportState: ChamadoExportState = ChamadoExportState(),
     onImportarResposta: () -> Unit = {},
     onExportarResposta: () -> Unit = {},
+    onGerarPacoteAtual: () -> Unit = {},
+    onFecharChamadoResolvido: () -> Unit = {},
     onImportacaoMensagemLida: () -> Unit = {},
     onExportacaoMensagemLida: () -> Unit = {}
 ) {
@@ -269,9 +309,52 @@ fun ChamadoDetailSuccessContent(
                     exportState = exportState,
                     onImportarResposta = onImportarResposta,
                     onExportarResposta = onExportarResposta,
+                    onGerarPacoteAtual = onGerarPacoteAtual,
                     onImportacaoMensagemLida = onImportacaoMensagemLida,
                     onExportacaoMensagemLida = onExportacaoMensagemLida
                 )
+            }
+        }
+
+        if (chamado.status == StatusChamado.RESOLVIDO) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Chamado resolvido",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = "Se a solução da equipe técnica atendeu sua solicitação, feche o chamado para concluir o atendimento.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                        )
+                        Button(
+                            onClick = onFecharChamadoResolvido,
+                            enabled = !importState.processando,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Fechar chamado")
+                        }
+                    }
+                }
             }
         }
 
@@ -450,6 +533,7 @@ private fun SincronizacaoZipCard(
     exportState: ChamadoExportState,
     onImportarResposta: () -> Unit,
     onExportarResposta: () -> Unit,
+    onGerarPacoteAtual: () -> Unit,
     onImportacaoMensagemLida: () -> Unit,
     onExportacaoMensagemLida: () -> Unit
 ) {
@@ -472,8 +556,7 @@ private fun SincronizacaoZipCard(
             )
 
             Text(
-                text = "Quando a equipe de suporte enviar uma resposta em arquivo .zip, " +
-                    "importe-a aqui para atualizar o chamado.",
+                text = "Compartilhe o pacote ZIP com a equipe técnica ou importe o arquivo de retorno para atualizar o chamado.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
             )
@@ -522,6 +605,26 @@ private fun SincronizacaoZipCard(
 
             // Botão principal: Importar Resposta
             OutlinedButton(
+                onClick = onGerarPacoteAtual,
+                enabled = !importState.processando && !exportState.processando,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (exportState.processando) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Gerando ZIP...")
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.Share,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Compartilhar Pacote do Chamado")
+                }
+            }
+
+            OutlinedButton(
                 onClick = onImportarResposta,
                 enabled = !importState.processando && !exportState.processando,
                 modifier = Modifier.fillMaxWidth()
@@ -543,6 +646,14 @@ private fun SincronizacaoZipCard(
 
             // Botão secundário: Enviar Informações (só para AGUARDANDO_USUARIO)
             if (chamado.status == StatusChamado.AGUARDANDO_USUARIO) {
+                if (!chamado.resposta.isNullOrBlank()) {
+                    Text(
+                        text = "A equipe solicitou novas informações. Responda com detalhes, evidências e novos logs automáticos.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
                 Button(
                     onClick = onExportarResposta,
                     enabled = !importState.processando && !exportState.processando,
@@ -675,6 +786,9 @@ private fun ImportacaoConfirmacaoDialog(
 
 @Composable
 private fun ExportacaoRespostaDialog(
+    anexos: List<Uri>,
+    onAdicionarAnexos: () -> Unit,
+    onRemoverAnexo: (Uri) -> Unit,
     onConfirmar: (String) -> Unit,
     onCancelar: () -> Unit
 ) {
@@ -700,6 +814,60 @@ private fun ExportacaoRespostaDialog(
                     minLines = 3,
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedButton(
+                    onClick = onAdicionarAnexos,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AttachFile,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Anexar evidências")
+                }
+
+                if (anexos.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        anexos.forEachIndexed { index, uri ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.InsertDriveFile,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = uri.lastPathSegment ?: "Evidência ${index + 1}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1
+                                )
+                                IconButton(
+                                    onClick = { onRemoverAnexo(uri) },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Close,
+                                        contentDescription = "Remover anexo",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Text(
+                    text = "O ZIP incluirá logs coletados automaticamente no momento do envio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },

@@ -37,10 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +76,8 @@ fun ResumoCard(
     saldoDiaCalculadoMinutos: Int? = null,
     bancoHorasCalculadoMinutos: Int? = null,
     classificacaoDia: String? = null,
+    isExpandido: Boolean = true,
+    onToggleExpandido: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val theme = LocalAppThemeController.current
@@ -103,8 +101,6 @@ fun ResumoCard(
 
     val status = resumoDiaStatus(resumoDia)
 
-    var isExpandido by rememberSaveable { mutableStateOf(true) }
-
     ThemedCard(
         modifier = modifier
             .fillMaxWidth()
@@ -121,7 +117,7 @@ fun ResumoCard(
                 jornadaMinutos = jornadaMinutos,
                 classificacaoDia = classificacaoDia,
                 isExpandido = isExpandido,
-                onToggle = { isExpandido = !isExpandido }
+                onToggle = onToggleExpandido
             )
 
             // Três métricas em linha (sem barra de progresso individual)

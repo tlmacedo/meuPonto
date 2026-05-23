@@ -5,26 +5,35 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +49,10 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
 @Composable
 fun ChamadoListScreen(
@@ -58,7 +70,15 @@ fun ChamadoListScreen(
         onRefresh = viewModel::refresh,
         onBackClick = onNavigateBack,
         onItemClick = onNavigateToDetail,
-        onAddClick = onNavigateToCreate
+        onAddClick = onNavigateToCreate,
+        onBuscaChange = viewModel::alterarBusca,
+        onStatusFiltroChange = viewModel::alterarStatusFiltro,
+        onPeriodoFiltroChange = viewModel::alterarPeriodoFiltro,
+        onCategoriaFiltroChange = viewModel::alterarCategoriaFiltro,
+        onPrioridadeFiltroChange = viewModel::alterarPrioridadeFiltro,
+        onDataInicialChange = viewModel::alterarDataInicial,
+        onDataFinalChange = viewModel::alterarDataFinal,
+        onLimparFiltros = viewModel::limparFiltros
     )
 }
 
@@ -70,7 +90,15 @@ fun ChamadoListContent(
     onRefresh: () -> Unit,
     onBackClick: () -> Unit,
     onItemClick: (Long) -> Unit,
-    onAddClick: () -> Unit
+    onAddClick: () -> Unit,
+    onBuscaChange: (String) -> Unit = {},
+    onStatusFiltroChange: (ChamadoStatusFiltro) -> Unit = {},
+    onPeriodoFiltroChange: (ChamadoPeriodoFiltro) -> Unit = {},
+    onCategoriaFiltroChange: (CategoriaChamado?) -> Unit = {},
+    onPrioridadeFiltroChange: (PrioridadeChamado?) -> Unit = {},
+    onDataInicialChange: (LocalDate?) -> Unit = {},
+    onDataFinalChange: (LocalDate?) -> Unit = {},
+    onLimparFiltros: () -> Unit = {}
 ) {
     val topBarState = rememberEmpregoTopBarState()
 
@@ -142,6 +170,46 @@ fun ChamadoListContent(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(vertical = 12.dp)
                     ) {
+                        item {
+                            ChamadoFilters(
+                                filtros = uiState.filtros,
+                                total = uiState.total,
+                                totalFiltrado = uiState.totalFiltrado,
+                                onBuscaChange = onBuscaChange,
+                                onStatusFiltroChange = onStatusFiltroChange,
+                                onPeriodoFiltroChange = onPeriodoFiltroChange,
+                                onCategoriaFiltroChange = onCategoriaFiltroChange,
+                                onPrioridadeFiltroChange = onPrioridadeFiltroChange,
+                                onDataInicialChange = onDataInicialChange,
+                                onDataFinalChange = onDataFinalChange,
+                                onLimparFiltros = onLimparFiltros
+                            )
+                        }
+                        if (uiState.chamados.isEmpty()) {
+                            item {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(32.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = "Nenhum chamado encontrado",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Ajuste os filtros para ampliar a busca.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        textAlign = TextAlign.Center,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    TextButton(onClick = onLimparFiltros) {
+                                        Text("Limpar filtros")
+                                    }
+                                }
+                            }
+                        }
                         items(uiState.chamados) { chamado ->
                             ChamadoListItem(chamado = chamado, onItemClick = onItemClick)
                         }
@@ -175,6 +243,173 @@ fun ChamadoListContent(
     }
 }
 
+@Composable
+private fun ChamadoFilters(
+    filtros: ChamadoListFiltros,
+    total: Int,
+    totalFiltrado: Int,
+    onBuscaChange: (String) -> Unit,
+    onStatusFiltroChange: (ChamadoStatusFiltro) -> Unit,
+    onPeriodoFiltroChange: (ChamadoPeriodoFiltro) -> Unit,
+    onCategoriaFiltroChange: (CategoriaChamado?) -> Unit,
+    onPrioridadeFiltroChange: (PrioridadeChamado?) -> Unit,
+    onDataInicialChange: (LocalDate?) -> Unit,
+    onDataFinalChange: (LocalDate?) -> Unit,
+    onLimparFiltros: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OutlinedTextField(
+            value = filtros.busca,
+            onValueChange = onBuscaChange,
+            label = { Text("Buscar chamado") },
+            placeholder = { Text("ID, título ou descrição") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        FilterChipRow {
+            ChamadoStatusFiltro.entries.forEach { filtro ->
+                FilterChip(
+                    selected = filtros.status == filtro,
+                    onClick = { onStatusFiltroChange(filtro) },
+                    label = { Text(filtro.label) }
+                )
+            }
+        }
+
+        FilterChipRow {
+            ChamadoPeriodoFiltro.entries.forEach { filtro ->
+                FilterChip(
+                    selected = filtros.periodo == filtro,
+                    onClick = { onPeriodoFiltroChange(filtro) },
+                    label = { Text(filtro.label) }
+                )
+            }
+        }
+
+        if (filtros.periodo == ChamadoPeriodoFiltro.PERSONALIZADO) {
+            DateRangeFields(
+                dataInicial = filtros.dataInicial,
+                dataFinal = filtros.dataFinal,
+                onDataInicialChange = onDataInicialChange,
+                onDataFinalChange = onDataFinalChange
+            )
+        }
+
+        FilterChipRow {
+            FilterChip(
+                selected = filtros.categoria == null,
+                onClick = { onCategoriaFiltroChange(null) },
+                label = { Text("Todas categorias") }
+            )
+            CategoriaChamado.entries.forEach { categoria ->
+                FilterChip(
+                    selected = filtros.categoria == categoria,
+                    onClick = { onCategoriaFiltroChange(categoria) },
+                    label = { Text(categoria.label) }
+                )
+            }
+        }
+
+        FilterChipRow {
+            FilterChip(
+                selected = filtros.prioridade == null,
+                onClick = { onPrioridadeFiltroChange(null) },
+                label = { Text("Todas prioridades") }
+            )
+            PrioridadeChamado.entries.forEach { prioridade ->
+                FilterChip(
+                    selected = filtros.prioridade == prioridade,
+                    onClick = { onPrioridadeFiltroChange(prioridade) },
+                    label = { Text(prioridade.label) }
+                )
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "$totalFiltrado de $total chamado(s)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            if (filtros.possuiFiltrosAtivos) {
+                TextButton(onClick = onLimparFiltros) {
+                    Text("Limpar")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterChipRow(content: @Composable () -> Unit) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun DateRangeFields(
+    dataInicial: LocalDate?,
+    dataFinal: LocalDate?,
+    onDataInicialChange: (LocalDate?) -> Unit,
+    onDataFinalChange: (LocalDate?) -> Unit
+) {
+    var dataInicialTexto by remember(dataInicial) {
+        mutableStateOf(dataInicial?.format(INPUT_DATE_FORMATTER).orEmpty())
+    }
+    var dataFinalTexto by remember(dataFinal) {
+        mutableStateOf(dataFinal?.format(INPUT_DATE_FORMATTER).orEmpty())
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = dataInicialTexto,
+            onValueChange = { value ->
+                dataInicialTexto = value
+                onDataInicialChange(parseDateOrNull(value))
+            },
+            label = { Text("Inicial") },
+            placeholder = { Text("dd/MM/aaaa") },
+            singleLine = true,
+            modifier = Modifier.weight(1f)
+        )
+        OutlinedTextField(
+            value = dataFinalTexto,
+            onValueChange = { value ->
+                dataFinalTexto = value
+                onDataFinalChange(parseDateOrNull(value))
+            },
+            label = { Text("Final") },
+            placeholder = { Text("dd/MM/aaaa") },
+            singleLine = true,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+private val INPUT_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
+private fun parseDateOrNull(value: String): LocalDate? =
+    try {
+        if (value.isBlank()) null else LocalDate.parse(value, INPUT_DATE_FORMATTER)
+    } catch (_: DateTimeParseException) {
+        null
+    }
+
 @Preview(showBackground = true)
 @Composable
 fun ChamadoListContentPreview() {
@@ -197,7 +432,12 @@ fun ChamadoListContentPreview() {
     )
     MeuPontoTheme {
         ChamadoListContent(
-            uiState = ChamadoListUiState.Success(chamados),
+            uiState = ChamadoListUiState.Success(
+                chamados = chamados,
+                filtros = ChamadoListFiltros(),
+                total = chamados.size,
+                totalFiltrado = chamados.size
+            ),
             isRefreshing = false,
             onRefresh = {},
             onBackClick = {},

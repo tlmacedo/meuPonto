@@ -308,6 +308,14 @@ interface PreferenciasRepository {
     suspend fun definirCorDinamica(enabled: Boolean)
 
     // ========================================================================
+    // Preferências de UI da Home
+    // ========================================================================
+
+    suspend fun isResumoDiaExpandido(): Boolean
+    suspend fun definirResumoDiaExpandido(expandido: Boolean)
+    fun observarResumoDiaExpandido(): Flow<Boolean>
+
+    // ========================================================================
     // Avaliação na Play Store
     // ========================================================================
 

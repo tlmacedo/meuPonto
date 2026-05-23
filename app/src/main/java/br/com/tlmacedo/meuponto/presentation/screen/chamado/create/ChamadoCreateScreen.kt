@@ -1,8 +1,5 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.create
 
-import android.content.ClipData
-import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -46,7 +43,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +65,9 @@ import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTo
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.ChamadoUiState
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.ChamadoViewModel
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
+import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamadoPorEmail
+import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamadoPorWhatsApp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 
@@ -80,13 +79,6 @@ fun ChamadoCreateScreen(
     viewModel: ChamadoViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-
-    // Navega automaticamente para a lista de chamados após o envio bem-sucedido
-    LaunchedEffect(uiState.chamadoCriadoId) {
-        if (uiState.chamadoCriadoId != null) {
-            onNavigateToChamados()
-        }
-    }
 
     ChamadoCreateContent(
         uiState = uiState,
@@ -287,7 +279,7 @@ fun ChamadoCreateContent(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
                                 onClick = {
-                                    compartilharPacote(
+                                    compartilharPacoteChamado(
                                         context,
                                         uiState.pacote.uri,
                                         uiState.pacote.fileName
@@ -301,7 +293,7 @@ fun ChamadoCreateContent(
                             }
                             OutlinedButton(
                                 onClick = {
-                                    compartilharPacotePorEmail(
+                                    compartilharPacoteChamadoPorEmail(
                                         context,
                                         uiState.pacote.uri,
                                         uiState.pacote.fileName
@@ -316,7 +308,7 @@ fun ChamadoCreateContent(
                         }
                         Button(
                             onClick = {
-                                compartilharPacotePorWhatsApp(
+                                compartilharPacoteChamadoPorWhatsApp(
                                     context,
                                     uiState.pacote.uri,
                                     uiState.pacote.fileName
@@ -368,50 +360,6 @@ fun ChamadoCreateContent(
         }
     }
 }
-
-private const val SUPORTE_EMAIL = "tl.macedo@hotmail.com"
-
-private fun compartilharPacote(context: Context, uri: Uri, fileName: String) {
-    val intent = criarIntentCompartilhamento(context, uri, fileName)
-    context.startActivity(Intent.createChooser(intent, "Compartilhar pacote do chamado"))
-}
-
-private fun compartilharPacotePorEmail(context: Context, uri: Uri, fileName: String) {
-    val intent = criarIntentCompartilhamento(context, uri, fileName).apply {
-        putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPORTE_EMAIL))
-        putExtra(Intent.EXTRA_SUBJECT, "Meu Ponto - Chamado $fileName")
-        putExtra(
-            Intent.EXTRA_TEXT,
-            "Olá, segue em anexo o pacote do chamado gerado pelo app Meu Ponto."
-        )
-    }
-    context.startActivity(Intent.createChooser(intent, "Enviar chamado por e-mail"))
-}
-
-private fun compartilharPacotePorWhatsApp(context: Context, uri: Uri, fileName: String) {
-    val baseIntent = criarIntentCompartilhamento(context, uri, fileName).apply {
-        putExtra(Intent.EXTRA_TEXT, "Pacote do chamado Meu Ponto: $fileName")
-    }
-
-    val enviado = listOf("com.whatsapp", "com.whatsapp.w4b").any { pacote ->
-        runCatching {
-            context.startActivity(Intent(baseIntent).setPackage(pacote))
-        }.isSuccess
-    }
-
-    if (!enviado) {
-        context.startActivity(Intent.createChooser(baseIntent, "Compartilhar pacote do chamado"))
-    }
-}
-
-private fun criarIntentCompartilhamento(context: Context, uri: Uri, fileName: String): Intent =
-    Intent(Intent.ACTION_SEND).apply {
-        type = "application/zip"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_SUBJECT, "Meu Ponto - Chamado $fileName")
-        clipData = ClipData.newUri(context.contentResolver, fileName, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
 
 @Composable
 fun CategoryDropdown(

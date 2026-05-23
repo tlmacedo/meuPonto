@@ -3,14 +3,18 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 import android.content.Context
 import androidx.lifecycle.ViewModelStore
 import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesProximoEventoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -80,6 +84,7 @@ class HomeViewModelTest {
         mockk<br.com.tlmacedo.meuponto.domain.repository.PontoRepository>(relaxed = true)
     private val authRepository =
         mockk<br.com.tlmacedo.meuponto.domain.repository.AuthRepository>(relaxed = true)
+    private val preferenciasRepository = mockk<PreferenciasRepository>(relaxed = true)
     private val locationService =
         mockk<br.com.tlmacedo.meuponto.data.service.LocationService>(relaxed = true)
     private val ocrService = mockk<br.com.tlmacedo.meuponto.data.service.OcrService>(relaxed = true)
@@ -107,6 +112,7 @@ class HomeViewModelTest {
 
     private lateinit var viewModel: HomeViewModel
     private lateinit var viewModelStore: ViewModelStore
+    private val resumoDiaExpandidoFlow = MutableStateFlow(true)
 
     @Before
     fun setup() {
@@ -117,6 +123,11 @@ class HomeViewModelTest {
         every { authRepository.observarUsuarioLogado() } returns flowOf(null)
         every { obterEmpregoAtivoUseCase.observar() } returns flowOf(null)
         every { listarEmpregosUseCase.observarAtivos() } returns flowOf(emptyList())
+        resumoDiaExpandidoFlow.value = true
+        every { preferenciasRepository.observarResumoDiaExpandido() } returns resumoDiaExpandidoFlow
+        coEvery { preferenciasRepository.definirResumoDiaExpandido(any()) } answers {
+            resumoDiaExpandidoFlow.value = firstArg()
+        }
 
         viewModel = HomeViewModel(
             context = context,
@@ -143,6 +154,7 @@ class HomeViewModelTest {
             fechamentoPeriodoRepository = fechamentoPeriodoRepository,
             pontoRepository = pontoRepository,
             authRepository = authRepository,
+            preferenciasRepository = preferenciasRepository,
             locationService = locationService,
             ocrService = ocrService,
             fotoComprovanteDao = fotoComprovanteDao,
@@ -208,5 +220,14 @@ class HomeViewModelTest {
         viewModel.onAction(HomeAction.IrParaHoje)
         testDispatcher.scheduler.runCurrent()
         assertEquals(LocalDate.now(), viewModel.uiState.value.dataSelecionada)
+    }
+
+    @Test
+    fun `DefinirResumoDiaExpandido deve atualizar estado e persistir preferencia`() {
+        viewModel.onAction(HomeAction.DefinirResumoDiaExpandido(false))
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals(false, viewModel.uiState.value.resumoDiaExpandido)
+        coVerify { preferenciasRepository.definirResumoDiaExpandido(false) }
     }
 }

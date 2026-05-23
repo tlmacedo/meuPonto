@@ -8,7 +8,9 @@ import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.chamado.ExportarPacoteChamadoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ExportarRespostaChamadoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ImportarRespostaChamadoUseCase
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
@@ -30,6 +32,7 @@ class ChamadoDetailViewModel @Inject constructor(
     private val chamadoRepository: ChamadoRepository,
     private val importarRespostaChamadoUseCase: ImportarRespostaChamadoUseCase,
     private val exportarRespostaChamadoUseCase: ExportarRespostaChamadoUseCase,
+    private val exportarPacoteChamadoUseCase: ExportarPacoteChamadoUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -158,6 +161,54 @@ class ChamadoDetailViewModel @Inject constructor(
                         it.copy(
                             processando = false,
                             erro = e.message ?: "Erro ao gerar o arquivo de resposta."
+                        )
+                    }
+                }
+        }
+    }
+
+    fun onGerarPacoteAtual() {
+        viewModelScope.launch {
+            _exportState.update { it.copy(processando = true, erro = null, pacote = null) }
+            val resultado = withContext(Dispatchers.IO) {
+                exportarPacoteChamadoUseCase.executar(chamadoId)
+            }
+            resultado
+                .onSuccess { pacote ->
+                    _exportState.update { it.copy(processando = false, pacote = pacote) }
+                }
+                .onFailure { e ->
+                    Timber.e(e, "Erro ao gerar pacote atual de chamado")
+                    _exportState.update {
+                        it.copy(
+                            processando = false,
+                            erro = e.message ?: "Erro ao gerar o pacote do chamado."
+                        )
+                    }
+                }
+        }
+    }
+
+    fun onFecharChamadoResolvido() {
+        viewModelScope.launch {
+            _importState.update { it.copy(processando = true, erro = null) }
+            val resultado = withContext(Dispatchers.IO) {
+                chamadoRepository.atualizarStatus(
+                    chamadoId = chamadoId,
+                    novoStatus = StatusChamado.FECHADO,
+                    mensagem = "Chamado fechado pelo usuário após retorno da equipe técnica."
+                )
+            }
+            resultado
+                .onSuccess {
+                    _importState.update { it.copy(processando = false, sucesso = true) }
+                }
+                .onFailure { e ->
+                    Timber.e(e, "Erro ao fechar chamado resolvido")
+                    _importState.update {
+                        it.copy(
+                            processando = false,
+                            erro = e.message ?: "Erro ao fechar o chamado."
                         )
                     }
                 }

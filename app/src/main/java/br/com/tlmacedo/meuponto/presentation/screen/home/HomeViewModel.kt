@@ -28,6 +28,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.consulta.BuscarAusenciaPorDataUseCase
@@ -41,6 +42,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.TrocarEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesProximoEventoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
@@ -49,7 +51,6 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.DeterminarProximoTipoPontoU
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterPontosDoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesProximoEventoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import br.com.tlmacedo.meuponto.util.DateFormatters
@@ -118,6 +119,7 @@ class HomeViewModel @Inject constructor(
     private val fechamentoPeriodoRepository: FechamentoPeriodoRepository,
     private val pontoRepository: PontoRepository,
     private val authRepository: AuthRepository,
+    private val preferenciasRepository: PreferenciasRepository,
     private val locationService: LocationService,
     private val ocrService: OcrService,
     private val fotoComprovanteDao: FotoComprovanteDao,
@@ -155,6 +157,7 @@ class HomeViewModel @Inject constructor(
         iniciarRelogioAtualizado()
         observarSyncStatus()
         dispararSyncQueueWorkerSeNecessario()
+        observarResumoDiaExpandido()
     }
 
     private fun dispararSyncQueueWorkerSeNecessario() {
@@ -175,6 +178,21 @@ class HomeViewModel @Inject constructor(
                 }
                 _uiState.update { it.copy(sincronizacaoStatus = status) }
             }
+        }
+    }
+
+    private fun observarResumoDiaExpandido() {
+        viewModelScope.launch {
+            preferenciasRepository.observarResumoDiaExpandido().collectLatest { expandido ->
+                _uiState.update { it.copy(resumoDiaExpandido = expandido) }
+            }
+        }
+    }
+
+    private fun definirResumoDiaExpandido(expandido: Boolean) {
+        _uiState.update { it.copy(resumoDiaExpandido = expandido) }
+        viewModelScope.launch {
+            preferenciasRepository.definirResumoDiaExpandido(expandido)
         }
     }
 
@@ -258,6 +276,7 @@ class HomeViewModel @Inject constructor(
                     _uiEvent.emit(HomeUiEvent.MostrarMensagem(action.mensagem))
                 }
             }
+            is HomeAction.DefinirResumoDiaExpandido -> definirResumoDiaExpandido(action.expandido)
 
             is HomeAction.AbrirDatePicker -> abrirDatePicker()
             is HomeAction.FecharDatePicker -> fecharDatePicker()

@@ -12,7 +12,6 @@ import br.com.tlmacedo.meuponto.domain.extensions.isFeriasOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFolgaOrFalse
 import br.com.tlmacedo.meuponto.domain.mapper.toIntervalosPonto
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
-import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.CicloBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -23,6 +22,7 @@ import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.domain.model.TipoPonto
@@ -34,10 +34,10 @@ import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.MetadataFerias
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.PrevisaoPontos
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -252,6 +252,7 @@ data class HomeUiState(
     val showCameraCapture: Boolean = false,
     val showFotoSourceDialog: Boolean = false,
     val erro: String? = null,
+    val resumoDiaExpandido: Boolean = true,
     // Ciclo de banco de horas
     val estadoCiclo: EstadoCiclo = EstadoCiclo.Nenhum,
     val showFechamentoCicloDialog: Boolean = false,

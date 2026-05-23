@@ -27,7 +27,7 @@ interface ChamadoDao {
     @Query("SELECT * FROM chamados WHERE usuarioEmail = :usuarioEmail ORDER BY criadoEm DESC")
     fun observarTodosPorUsuario(usuarioEmail: String): Flow<List<ChamadoEntity>>
 
-    @Query("SELECT * FROM chamados WHERE status IN ('ABERTO', 'EM_ANDAMENTO') ORDER BY criadoEm DESC")
+    @Query("SELECT * FROM chamados WHERE status IN ('ABERTO', 'EM_ANALISE', 'EM_PROGRESSO', 'AGUARDANDO_USUARIO') ORDER BY criadoEm DESC")
     fun observarAbertos(): Flow<List<ChamadoEntity>>
 
     @Query("SELECT * FROM chamados WHERE id = :id")

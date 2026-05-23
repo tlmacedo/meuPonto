@@ -1,0 +1,150 @@
+package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
+
+import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.util.MainDispatcherRule
+import com.google.common.truth.Truth.assertThat
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChamadoListViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val chamadoRepository = mockk<ChamadoRepository>(relaxed = true)
+    private val agora = LocalDateTime.of(2026, 5, 23, 12, 0)
+    private lateinit var chamados: List<Chamado>
+
+    @Before
+    fun setUp() {
+        chamados = listOf(
+            chamado(
+                id = 1,
+                identificador = "CHM-001",
+                titulo = "Erro no backup",
+                descricao = "Falha ao anexar zip",
+                status = StatusChamado.ABERTO,
+                categoria = CategoriaChamado.BUG,
+                prioridade = PrioridadeChamado.ALTA,
+                criadoEm = agora.minusDays(2)
+            ),
+            chamado(
+                id = 2,
+                identificador = "CHM-002",
+                titulo = "Enviar evidência",
+                descricao = "Equipe pediu logs",
+                status = StatusChamado.AGUARDANDO_USUARIO,
+                categoria = CategoriaChamado.SUPORTE_TECNICO,
+                prioridade = PrioridadeChamado.MEDIA,
+                criadoEm = agora.minusDays(10)
+            ),
+            chamado(
+                id = 3,
+                identificador = "CHM-003",
+                titulo = "Dúvida concluída",
+                descricao = "Chamado fechado",
+                status = StatusChamado.FECHADO,
+                categoria = CategoriaChamado.DUVIDA,
+                prioridade = PrioridadeChamado.BAIXA,
+                criadoEm = agora.minusDays(40)
+            )
+        )
+    }
+
+    @Test
+    fun `filtrarChamados filtra por status aguardando usuario`() {
+        val resultado = filtrarChamados(
+            chamados,
+            ChamadoListFiltros(status = ChamadoStatusFiltro.AGUARDANDO_USUARIO),
+            agora
+        )
+
+        assertThat(resultado.map { it.id }).containsExactly(2L)
+    }
+
+    @Test
+    fun `filtrarChamados filtra por periodo categoria prioridade e busca`() {
+        val resultado = filtrarChamados(
+            chamados,
+            ChamadoListFiltros(
+                busca = "backup",
+                periodo = ChamadoPeriodoFiltro.ULTIMOS_7_DIAS,
+                categoria = CategoriaChamado.BUG,
+                prioridade = PrioridadeChamado.ALTA
+            ),
+            agora
+        )
+
+        assertThat(resultado.map { it.id }).containsExactly(1L)
+    }
+
+    @Test
+    fun `filtrarChamados respeita periodo personalizado`() {
+        val resultado = filtrarChamados(
+            chamados,
+            ChamadoListFiltros(
+                periodo = ChamadoPeriodoFiltro.PERSONALIZADO,
+                dataInicial = LocalDate.of(2026, 5, 1),
+                dataFinal = LocalDate.of(2026, 5, 20)
+            ),
+            agora
+        )
+
+        assertThat(resultado.map { it.id }).containsExactly(2L)
+    }
+
+    @Test
+    fun `viewModel aplica e limpa filtros`() = runTest {
+        every { chamadoRepository.observarTodos() } returns flowOf(chamados)
+
+        val viewModel = ChamadoListViewModel(chamadoRepository)
+
+        viewModel.alterarStatusFiltro(ChamadoStatusFiltro.RESOLVIDOS)
+        val filtrado = viewModel.uiState.value as ChamadoListUiState.Success
+        assertThat(filtrado.chamados.map { it.id }).containsExactly(3L)
+        assertThat(filtrado.filtros.possuiFiltrosAtivos).isTrue()
+
+        viewModel.limparFiltros()
+        val limpo = viewModel.uiState.value as ChamadoListUiState.Success
+        assertThat(limpo.chamados).hasSize(3)
+        assertThat(limpo.filtros.possuiFiltrosAtivos).isFalse()
+    }
+
+    private fun chamado(
+        id: Long,
+        identificador: String,
+        titulo: String,
+        descricao: String,
+        status: StatusChamado,
+        categoria: CategoriaChamado,
+        prioridade: PrioridadeChamado,
+        criadoEm: LocalDateTime
+    ) = Chamado(
+        id = id,
+        identificador = identificador,
+        titulo = titulo,
+        descricao = descricao,
+        categoria = categoria,
+        prioridade = prioridade,
+        status = status,
+        empregoId = null,
+        usuarioEmail = "usuario@test.com",
+        usuarioNome = "Usuário",
+        resposta = null,
+        criadoEm = criadoEm,
+        atualizadoEm = criadoEm
+    )
+}

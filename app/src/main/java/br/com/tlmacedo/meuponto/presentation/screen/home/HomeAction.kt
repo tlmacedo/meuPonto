@@ -189,6 +189,7 @@ sealed interface HomeAction {
     data class SetErroInline(val mensagem: String?) : HomeAction
     data object RecarregarDados : HomeAction
     data class MostrarMensagem(val mensagem: String) : HomeAction
+    data class DefinirResumoDiaExpandido(val expandido: Boolean) : HomeAction
 
     // ══════════════════════════════════════════════════════════════════════
     // AÇÕES DE CICLO DE BANCO DE HORAS

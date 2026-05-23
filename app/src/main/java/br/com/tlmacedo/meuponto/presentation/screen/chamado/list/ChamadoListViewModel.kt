@@ -2,19 +2,26 @@ package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.time.LocalDate
+import java.time.LocalDateTime
 import javax.inject.Inject
 
 @HiltViewModel
@@ -25,8 +32,11 @@ class ChamadoListViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<ChamadoListUiState>(ChamadoListUiState.Loading)
     val uiState: StateFlow<ChamadoListUiState> = _uiState.asStateFlow()
 
+    private val filtros = MutableStateFlow(ChamadoListFiltros())
+
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+    private var loadJob: Job? = null
 
     init {
         loadChamados()
@@ -41,14 +51,25 @@ class ChamadoListViewModel @Inject constructor(
     }
 
     fun loadChamados() {
-        chamadoRepository.observarTodos()
-            .map { chamados ->
-                if (chamados.isEmpty()) {
-                    ChamadoListUiState.Empty
-                } else {
-                    ChamadoListUiState.Success(chamados.sortedByDescending { it.criadoEm })
-                }
+        loadJob?.cancel()
+        loadJob = combine(chamadoRepository.observarTodos(), filtros) { chamados, filtrosAtuais ->
+            val chamadosOrdenados = chamados.sortedWith(
+                compareByDescending<Chamado> { it.atualizadoEm }
+                    .thenByDescending { it.criadoEm }
+            )
+            val filtrados = filtrarChamados(chamadosOrdenados, filtrosAtuais)
+
+            if (chamados.isEmpty()) {
+                ChamadoListUiState.Empty
+            } else {
+                ChamadoListUiState.Success(
+                    chamados = filtrados,
+                    filtros = filtrosAtuais,
+                    total = chamados.size,
+                    totalFiltrado = filtrados.size
+                )
             }
+        }
             .onStart { if (!_isRefreshing.value) _uiState.value = ChamadoListUiState.Loading }
             .catch { e ->
                 Timber.e(e, "Erro ao carregar chamados")
@@ -60,11 +81,141 @@ class ChamadoListViewModel @Inject constructor(
             }
             .launchIn(viewModelScope)
     }
+
+    fun alterarBusca(value: String) {
+        filtros.update { it.copy(busca = value) }
+    }
+
+    fun alterarStatusFiltro(value: ChamadoStatusFiltro) {
+        filtros.update { it.copy(status = value) }
+    }
+
+    fun alterarPeriodoFiltro(value: ChamadoPeriodoFiltro) {
+        filtros.update { it.copy(periodo = value) }
+    }
+
+    fun alterarCategoriaFiltro(value: CategoriaChamado?) {
+        filtros.update { it.copy(categoria = value) }
+    }
+
+    fun alterarPrioridadeFiltro(value: PrioridadeChamado?) {
+        filtros.update { it.copy(prioridade = value) }
+    }
+
+    fun alterarDataInicial(value: LocalDate?) {
+        filtros.update {
+            it.copy(
+                dataInicial = value,
+                periodo = ChamadoPeriodoFiltro.PERSONALIZADO
+            )
+        }
+    }
+
+    fun alterarDataFinal(value: LocalDate?) {
+        filtros.update { it.copy(dataFinal = value, periodo = ChamadoPeriodoFiltro.PERSONALIZADO) }
+    }
+
+    fun limparFiltros() {
+        filtros.value = ChamadoListFiltros()
+    }
 }
 
 sealed class ChamadoListUiState {
     object Loading : ChamadoListUiState()
     object Empty : ChamadoListUiState()
-    data class Success(val chamados: List<Chamado>) : ChamadoListUiState()
+    data class Success(
+        val chamados: List<Chamado>,
+        val filtros: ChamadoListFiltros,
+        val total: Int,
+        val totalFiltrado: Int
+    ) : ChamadoListUiState()
     data class Error(val message: String) : ChamadoListUiState()
+}
+
+data class ChamadoListFiltros(
+    val busca: String = "",
+    val status: ChamadoStatusFiltro = ChamadoStatusFiltro.TODOS,
+    val periodo: ChamadoPeriodoFiltro = ChamadoPeriodoFiltro.TODOS,
+    val categoria: CategoriaChamado? = null,
+    val prioridade: PrioridadeChamado? = null,
+    val dataInicial: LocalDate? = null,
+    val dataFinal: LocalDate? = null
+) {
+    val possuiFiltrosAtivos: Boolean
+        get() = busca.isNotBlank() ||
+                status != ChamadoStatusFiltro.TODOS ||
+                periodo != ChamadoPeriodoFiltro.TODOS ||
+                categoria != null ||
+                prioridade != null ||
+                dataInicial != null ||
+                dataFinal != null
+}
+
+enum class ChamadoStatusFiltro(val label: String) {
+    TODOS("Todos"),
+    ABERTOS("Abertos"),
+    AGUARDANDO_USUARIO("Aguardando usuário"),
+    RESOLVIDOS("Resolvidos"),
+    CANCELADOS("Cancelados")
+}
+
+enum class ChamadoPeriodoFiltro(val label: String) {
+    TODOS("Todas as datas"),
+    ULTIMOS_7_DIAS("7 dias"),
+    ULTIMOS_30_DIAS("30 dias"),
+    PERSONALIZADO("Personalizado")
+}
+
+fun filtrarChamados(
+    chamados: List<Chamado>,
+    filtros: ChamadoListFiltros,
+    agora: LocalDateTime = LocalDateTime.now()
+): List<Chamado> {
+    val buscaNormalizada = filtros.busca.trim().lowercase()
+    val hoje = agora.toLocalDate()
+    val periodoInicial = when (filtros.periodo) {
+        ChamadoPeriodoFiltro.TODOS -> null
+        ChamadoPeriodoFiltro.ULTIMOS_7_DIAS -> hoje.minusDays(7)
+        ChamadoPeriodoFiltro.ULTIMOS_30_DIAS -> hoje.minusDays(30)
+        ChamadoPeriodoFiltro.PERSONALIZADO -> filtros.dataInicial
+    }
+    val periodoFinal = when (filtros.periodo) {
+        ChamadoPeriodoFiltro.PERSONALIZADO -> filtros.dataFinal
+        else -> null
+    }
+
+    return chamados.filter { chamado ->
+        val data = chamado.criadoEm.toLocalDate()
+        val matchesStatus = when (filtros.status) {
+            ChamadoStatusFiltro.TODOS -> true
+            ChamadoStatusFiltro.ABERTOS -> chamado.status in setOf(
+                StatusChamado.ABERTO,
+                StatusChamado.EM_ANALISE,
+                StatusChamado.EM_PROGRESSO
+            )
+
+            ChamadoStatusFiltro.AGUARDANDO_USUARIO ->
+                chamado.status == StatusChamado.AGUARDANDO_USUARIO
+
+            ChamadoStatusFiltro.RESOLVIDOS -> chamado.status in setOf(
+                StatusChamado.RESOLVIDO,
+                StatusChamado.FECHADO
+            )
+
+            ChamadoStatusFiltro.CANCELADOS -> chamado.status == StatusChamado.CANCELADO
+        }
+        val matchesBusca = buscaNormalizada.isBlank() ||
+                chamado.identificador.lowercase().contains(buscaNormalizada) ||
+                chamado.titulo.lowercase().contains(buscaNormalizada) ||
+                chamado.descricao.lowercase().contains(buscaNormalizada)
+        val matchesPeriodoInicial = periodoInicial == null || !data.isBefore(periodoInicial)
+        val matchesPeriodoFinal = periodoFinal == null || !data.isAfter(periodoFinal)
+
+        matchesStatus &&
+                matchesBusca &&
+                matchesPeriodoInicial &&
+                matchesPeriodoFinal &&
+                (filtros.categoria == null || chamado.categoria == filtros.categoria) &&
+                (filtros.prioridade == null || chamado.prioridade == filtros.prioridade)
+    }
 }

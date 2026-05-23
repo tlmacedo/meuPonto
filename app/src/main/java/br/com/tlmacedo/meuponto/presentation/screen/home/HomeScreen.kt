@@ -858,6 +858,10 @@ internal fun HomeContent(
                 saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
                 bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
                 classificacaoDia = uiState.classificacaoResumoDia,
+                isExpandido = uiState.resumoDiaExpandido,
+                onToggleExpandido = {
+                    onAction(HomeAction.DefinirResumoDiaExpandido(!uiState.resumoDiaExpandido))
+                },
                 modifier = Modifier.fillMaxWidth()
             )
 
