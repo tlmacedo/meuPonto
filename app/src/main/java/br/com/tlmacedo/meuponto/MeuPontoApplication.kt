@@ -6,7 +6,9 @@ import android.app.Application
 import android.os.Bundle
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
@@ -15,6 +17,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesUseCa
 import br.com.tlmacedo.meuponto.presentation.widget.WidgetUpdateWorker
 import br.com.tlmacedo.meuponto.util.logging.CrashlyticsTree
 import br.com.tlmacedo.meuponto.worker.AlertaJornadaESaldoWorker
+import br.com.tlmacedo.meuponto.worker.CheckAppUpdateWorker
 import br.com.tlmacedo.meuponto.worker.TrashCleanupWorker
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -223,6 +226,23 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
             AlertaJornadaESaldoWorker.WORK_NAME,
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<AlertaJornadaESaldoWorker>(15, TimeUnit.MINUTES).build()
+        )
+
+        val checkAppUpdateRequest = PeriodicWorkRequestBuilder<CheckAppUpdateWorker>(
+            12,
+            TimeUnit.HOURS
+        )
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .build()
+
+        workManager.enqueueUniquePeriodicWork(
+            CheckAppUpdateWorker.WORK_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            checkAppUpdateRequest
         )
     }
 }

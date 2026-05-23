@@ -54,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -598,7 +597,7 @@ private fun EmptyStateCargos(
 // PREVIEWS
 // ════════════════════════════════════════════════════════════════════════════════
 
-@Preview(showBackground = true)
+//@Preview(showBackground = true)
 @Composable
 private fun CargosScreenPreview() {
     val sampleCargos = listOf(
@@ -654,7 +653,7 @@ private fun CargosScreenPreview() {
     }
 }
 
-@Preview(showBackground = true)
+//@Preview(showBackground = true)
 @Composable
 private fun CargosEmptyPreview() {
     val uiState = CargosUiState(

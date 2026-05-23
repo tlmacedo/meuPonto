@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.data.repository
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntity
 import br.com.tlmacedo.meuponto.data.mapper.toDomain
@@ -21,7 +22,9 @@ import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import java.io.File
@@ -38,11 +41,17 @@ class ChamadoRepositoryImpl @Inject constructor(
     private val syncHasher: ChamadoSyncHasher
 ) : ChamadoRepository {
 
-    override fun observarTodos(): Flow<List<Chamado>> =
-        chamadoDao.observarTodos().map { list -> list.map { it.toDomain() } }
+    override fun observarTodos(): Flow<List<Chamado>> = flow {
+        promoverCorrecoesDisponiveisParaResolvido()
+        emitAll(chamadoDao.observarTodos().map { list -> list.map { it.toDomain() } })
+    }
 
-    override fun observarTodosPorUsuario(usuarioEmail: String): Flow<List<Chamado>> =
-        chamadoDao.observarTodosPorUsuario(usuarioEmail).map { list -> list.map { it.toDomain() } }
+    override fun observarTodosPorUsuario(usuarioEmail: String): Flow<List<Chamado>> = flow {
+        promoverCorrecoesDisponiveisParaResolvido()
+        emitAll(
+            chamadoDao.observarTodosPorUsuario(usuarioEmail)
+                .map { list -> list.map { it.toDomain() } })
+    }
 
     override fun observarPorId(id: Long): Flow<Chamado?> =
         chamadoDao.observarPorId(id).map { it?.toDomain() }
@@ -153,6 +162,53 @@ class ChamadoRepositoryImpl @Inject constructor(
         chamadoDao.marcarUpdateAlertado(chamadoIds, alertadoEm = agora, atualizadoEm = agora)
     }
 
+    /**
+     * Chamados importados como resolvidos pela equipe técnica só viram RESOLVIDO
+     * quando a versão instalada no aparelho já é igual ou superior à versão informada
+     * no ZIP de resposta.
+     */
+    private suspend fun promoverCorrecoesDisponiveisParaResolvido() {
+        val agora = LocalDateTime.now().toString()
+        val disponiveis =
+            chamadoDao.buscarCorrecoesAguardandoReleaseDisponiveis(BuildConfig.VERSION_CODE)
+        if (disponiveis.isEmpty()) return
+
+        disponiveis.forEach { chamado ->
+            chamadoDao.atualizarStatus(
+                id = chamado.id,
+                status = StatusChamado.RESOLVIDO.name,
+                atualizadoEm = agora
+            )
+
+            chamadoDao.inserirHistorico(
+                HistoricoChamadoEntity(
+                    id = 0,
+                    chamadoId = chamado.id,
+                    chamadoIdentificador = chamado.identificador,
+                    statusAnterior = chamado.status,
+                    statusNovo = StatusChamado.RESOLVIDO.name,
+                    mensagem = "Solução disponível na versão instalada (${BuildConfig.VERSION_NAME}). Chamado marcado como resolvido automaticamente.",
+                    autor = "Sistema",
+                    criadoEm = agora
+                )
+            )
+        }
+    }
+
+    override suspend fun listarChamadosComSolucaoDisponivelNaoAlertados(versionCode: Int): List<Chamado> {
+        promoverCorrecoesDisponiveisParaResolvido()
+        return chamadoDao.buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode)
+            .map { it.toDomain() }
+    }
+
+    override suspend fun marcarAlertaSolucaoExibido(chamadoIds: List<Long>) {
+        if (chamadoIds.isEmpty()) return
+        chamadoDao.marcarAlertaSolucaoExibido(
+            chamadoIds = chamadoIds.distinct(),
+            exibidoEm = LocalDateTime.now().toString()
+        )
+    }
+
     override suspend fun criarChamado(chamado: Chamado): Result<Chamado> {
         return try {
             // Salva localmente primeiro e captura o ID gerado pelo Room
@@ -256,8 +312,30 @@ class ChamadoRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun listarChamadosAbertos(): Flow<List<Chamado>> =
-        chamadoDao.observarAbertos().map { list -> list.map { it.toDomain() } }
+    override fun listarChamadosAbertos(): Flow<List<Chamado>> = flow {
+        promoverCorrecoesDisponiveisParaResolvido()
+        emitAll(chamadoDao.observarAbertos().map { list -> list.map { it.toDomain() } })
+    }
+
+    private fun calcularStatusPersistidoAposResposta(resposta: RespostaChamado): StatusChamado {
+        val statusIndicaCorrecaoTecnica = resposta.novoStatus == StatusChamado.RESOLVIDO ||
+                resposta.novoStatus == StatusChamado.FECHADO
+
+        val versaoAlvo = resposta.solucaoDisponivelVersionCode
+        val solucaoEstaEmVersaoFutura = versaoAlvo != null && versaoAlvo > BuildConfig.VERSION_CODE
+
+        return if (statusIndicaCorrecaoTecnica && solucaoEstaEmVersaoFutura) {
+            StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE
+        } else {
+            resposta.novoStatus
+        }
+    }
+
+    private fun devePreencherResolvidoEm(status: StatusChamado): Boolean {
+        return status == StatusChamado.RESOLVIDO ||
+                status == StatusChamado.FECHADO ||
+                status == StatusChamado.CANCELADO
+    }
 
     /**
      * Aplica uma resposta importada da equipe de suporte ao chamado.
@@ -275,11 +353,12 @@ class ChamadoRepositoryImpl @Inject constructor(
             val chamadoAtual = chamadoDao.buscarPorId(chamadoId)
                 ?: return Result.failure(Exception("Chamado não encontrado ao aplicar resposta."))
 
-            val resolvidoEm = if (
-                resposta.novoStatus == StatusChamado.RESOLVIDO ||
-                resposta.novoStatus == StatusChamado.FECHADO ||
-                resposta.novoStatus == StatusChamado.CANCELADO
-            ) resposta.processadoEm.toString() else null
+            val statusPersistido = calcularStatusPersistidoAposResposta(resposta)
+            val resolvidoEm = if (devePreencherResolvidoEm(statusPersistido)) {
+                resposta.processadoEm.toString()
+            } else {
+                null
+            }
 
             // Construir texto da resposta incluindo comentários e solicitações
             val textoResposta = buildString {
@@ -297,17 +376,23 @@ class ChamadoRepositoryImpl @Inject constructor(
             // Atualizar o chamado de forma atômica via query targetada
             chamadoDao.aplicarRespostaImportada(
                 id = chamadoId,
-                status = resposta.novoStatus.name,
+                status = statusPersistido.name,
                 resposta = textoResposta,
                 sequenciaSync = resposta.sequencia,
                 atualizadoEm = agora,
                 resolvidoEm = resolvidoEm,
-                solucaoDisponivelVersionName = if (resolvidoEm != null) {
+                solucaoDisponivelVersionName = if (
+                    statusPersistido == StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE ||
+                    devePreencherResolvidoEm(statusPersistido)
+                ) {
                     resposta.solucaoDisponivelVersionName
                 } else {
                     null
                 },
-                solucaoDisponivelVersionCode = if (resolvidoEm != null) {
+                solucaoDisponivelVersionCode = if (
+                    statusPersistido == StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE ||
+                    devePreencherResolvidoEm(statusPersistido)
+                ) {
                     resposta.solucaoDisponivelVersionCode
                 } else {
                     null
@@ -320,7 +405,7 @@ class ChamadoRepositoryImpl @Inject constructor(
                     chamadoId = chamadoId,
                     chamadoIdentificador = chamadoAtual.identificador,
                     statusAnterior = chamadoAtual.status,
-                    statusNovo = resposta.novoStatus.name,
+                    statusNovo = statusPersistido.name,
                     mensagem = "[${resposta.respondidoPor}] ${resposta.mensagem}",
                     autor = resposta.respondidoPor,
                     criadoEm = resposta.processadoEm.toString()
@@ -334,7 +419,7 @@ class ChamadoRepositoryImpl @Inject constructor(
                         chamadoId = chamadoId,
                         chamadoIdentificador = chamadoAtual.identificador,
                         statusAnterior = resposta.novoStatus.name,
-                        statusNovo = resposta.novoStatus.name,
+                        statusNovo = statusPersistido.name,
                         mensagem = comentario,
                         autor = resposta.respondidoPor,
                         criadoEm = resposta.processadoEm.plusSeconds(index.toLong() + 1).toString()

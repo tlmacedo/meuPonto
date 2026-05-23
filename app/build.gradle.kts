@@ -251,6 +251,7 @@ fun Any?.isNullOrBlankString(): Boolean = this?.toString()?.isBlank() ?: true
 dependencies {
     // Firebase
     implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.config)
     implementation(libs.billing.ktx)
     implementation(libs.firebase.auth)
     implementation(libs.firebase.crashlytics)
@@ -307,6 +308,7 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.androidx.security.crypto)
     implementation(libs.play.review)
+    implementation(libs.play.app.update)
     implementation(libs.androidx.splashscreen)
 
     // Timber

@@ -59,7 +59,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -673,7 +672,7 @@ private fun ConfirmacaoExclusaoDialog(
 // PREVIEWS
 // ════════════════════════════════════════════════════════════════════════════════
 
-@Preview(showBackground = true)
+//@Preview(showBackground = true)
 @Composable
 private fun GerenciarEmpregosContentPreview() {
     val uiState = GerenciarEmpregosUiState(
@@ -702,7 +701,7 @@ private fun GerenciarEmpregosContentPreview() {
     }
 }
 
-@Preview(showBackground = true)
+//@Preview(showBackground = true)
 @Composable
 private fun GerenciarEmpregosEmptyPreview() {
     val uiState = GerenciarEmpregosUiState(

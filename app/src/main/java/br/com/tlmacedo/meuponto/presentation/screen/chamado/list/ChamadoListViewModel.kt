@@ -32,6 +32,7 @@ class ChamadoListViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<ChamadoListUiState>(ChamadoListUiState.Loading)
     val uiState: StateFlow<ChamadoListUiState> = _uiState.asStateFlow()
 
+
     private val filtros = MutableStateFlow(ChamadoListFiltros())
 
     private val _isRefreshing = MutableStateFlow(false)
@@ -39,6 +40,7 @@ class ChamadoListViewModel @Inject constructor(
     private var loadJob: Job? = null
 
     init {
+
         loadChamados()
     }
 
@@ -129,6 +131,7 @@ sealed class ChamadoListUiState {
         val total: Int,
         val totalFiltrado: Int
     ) : ChamadoListUiState()
+
     data class Error(val message: String) : ChamadoListUiState()
 }
 
@@ -149,12 +152,14 @@ data class ChamadoListFiltros(
                 prioridade != null ||
                 dataInicial != null ||
                 dataFinal != null
+
 }
 
 enum class ChamadoStatusFiltro(val label: String) {
     TODOS("Todos"),
     ABERTOS("Abertos"),
     AGUARDANDO_USUARIO("Aguardando usuário"),
+    AGUARDANDO_RELEASE("Aguardando atualização"),
     RESOLVIDOS("Resolvidos"),
     CANCELADOS("Cancelados")
 }
@@ -196,6 +201,9 @@ fun filtrarChamados(
 
             ChamadoStatusFiltro.AGUARDANDO_USUARIO ->
                 chamado.status == StatusChamado.AGUARDANDO_USUARIO
+
+            ChamadoStatusFiltro.AGUARDANDO_RELEASE ->
+                chamado.status == StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE
 
             ChamadoStatusFiltro.RESOLVIDOS -> chamado.status in setOf(
                 StatusChamado.RESOLVIDO,

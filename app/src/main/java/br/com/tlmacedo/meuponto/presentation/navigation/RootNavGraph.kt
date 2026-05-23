@@ -1,19 +1,35 @@
 package br.com.tlmacedo.meuponto.presentation.navigation
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -22,6 +38,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.screen.onboarding.OnboardingScreen
+import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateAlertUiState
+import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 
@@ -34,6 +52,14 @@ fun RootNavGraph(
     val isPrimeiraExecucao by viewModel.isPrimeiraExecucao.collectAsState()
     val alertaUpdateChamados by viewModel.alertaUpdateChamados.collectAsState()
     val erroImportacaoRespostaExterna by viewModel.erroImportacaoRespostaExterna.collectAsState()
+
+    val appUpdateViewModel: AppUpdateViewModel = hiltViewModel()
+    val updateAlert by appUpdateViewModel.updateAlert.collectAsState()
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        appUpdateViewModel.verificarAtualizacaoAgora()
+    }
 
     LaunchedEffect(Unit) {
         viewModel.widgetRegistrarPonto.collect {
@@ -60,7 +86,6 @@ fun RootNavGraph(
         }
     }
 
-    // Após reinício por importação, aguarda a nav estar pronta e vai para a tela de importação
     LaunchedEffect(Unit) {
         viewModel.temImportacaoPendente.filter { it }.first()
         navController.navigate(MeuPontoDestinations.IMPORTAR_PONTO_FACIL) {
@@ -73,7 +98,6 @@ fun RootNavGraph(
             navController = navController,
             startDestination = if (isPrimeiraExecucao) MeuPontoDestinations.ONBOARDING else MeuPontoDestinations.HOME_BASE
         ) {
-            // 0. Onboarding
             composable(MeuPontoDestinations.ONBOARDING) {
                 OnboardingScreen(
                     onFinish = {
@@ -84,7 +108,6 @@ fun RootNavGraph(
                 )
             }
 
-            // 1. Módulo Principal do App
             meuPontoNavGraph(
                 navController = navController,
                 sharedTransitionScope = this@SharedTransitionLayout
@@ -93,29 +116,27 @@ fun RootNavGraph(
     }
 
     alertaUpdateChamados?.let { alerta ->
-        AlertDialog(
-            onDismissRequest = viewModel::confirmarAlertaUpdateChamados,
-            title = { Text("Correções disponíveis") },
-            text = {
-                Column {
-                    Text(
-                        text = "A versão ${alerta.versionName} já inclui correções para chamados que você abriu. Teste novamente e, se o problema continuar, abra um novo chamado relacionado a partir do chamado fechado.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    alerta.chamados.forEach { chamado ->
-                        Text(
-                            text = "${chamado.identificador} - ${chamado.titulo}",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
+        ChamadosIntegradosNaVersaoDialog(
+            versionName = alerta.versionName,
+            chamados = alerta.chamados.map { chamado ->
+                ChamadoIntegradoDialogItem(
+                    identificador = chamado.identificador,
+                    titulo = chamado.titulo
+                )
             },
-            confirmButton = {
-                TextButton(onClick = viewModel::confirmarAlertaUpdateChamados) {
-                    Text("Entendi")
-                }
+            onDismiss = viewModel::confirmarAlertaUpdateChamados
+        )
+    }
+
+    updateAlert?.let { alerta ->
+        NovaVersaoDisponivelDialog(
+            alerta = alerta,
+            onDismiss = {
+                appUpdateViewModel.marcarAlertaAtualizacaoExibido(alerta.versionCode)
+            },
+            onAtualizarAgora = {
+                appUpdateViewModel.marcarAlertaAtualizacaoExibido(alerta.versionCode)
+                abrirPlayStore(context)
             }
         )
     }
@@ -126,10 +147,208 @@ fun RootNavGraph(
             title = { Text("Retorno não importado") },
             text = { Text(erro) },
             confirmButton = {
-                TextButton(onClick = viewModel::onErroImportacaoRespostaExternaLido) {
+                Button(onClick = viewModel::onErroImportacaoRespostaExternaLido) {
                     Text("Entendi")
                 }
             }
         )
+    }
+}
+
+private data class ChamadoIntegradoDialogItem(
+    val identificador: String,
+    val titulo: String
+)
+
+@Composable
+private fun ChamadosIntegradosNaVersaoDialog(
+    versionName: String,
+    chamados: List<ChamadoIntegradoDialogItem>,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.NewReleases,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .padding(12.dp)
+                        .size(30.dp)
+                )
+            }
+        },
+        title = {
+            Text(
+                text = "Correções integradas na versão $versionName",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = if (chamados.size == 1) {
+                        "Um chamado que você abriu foi resolvido pela equipe técnica e já está disponível nesta versão do app."
+                    } else {
+                        "${chamados.size} chamados que você abriu foram resolvidos pela equipe técnica e já estão disponíveis nesta versão do app."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.56f),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        chamados.take(5).forEach { chamado ->
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = chamado.titulo,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = chamado.identificador,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        if (chamados.size > 5) {
+                            Text(
+                                text = "E mais ${chamados.size - 5} chamado(s).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = "Teste novamente o comportamento reportado. Se estiver tudo certo, entre no chamado e feche o atendimento para confirmar que a correção resolveu o problema.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Entendi, vou testar")
+            }
+        }
+    )
+}
+
+@Composable
+private fun NovaVersaoDisponivelDialog(
+    alerta: AppUpdateAlertUiState,
+    onDismiss: () -> Unit,
+    onAtualizarAgora: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.SystemUpdate,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .padding(12.dp)
+                        .size(30.dp)
+                )
+            }
+        },
+        title = {
+            Text(
+                text = "Nova versão disponível",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Existe uma atualização disponível na Play Store.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "Versão detectada: ${alerta.versionName}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Atualizar mantém o app com as correções mais recentes, melhorias de estabilidade e ajustes enviados pela equipe.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) {
+                Text("Mais tarde")
+            }
+        },
+        confirmButton = {
+            Button(onClick = onAtualizarAgora) {
+                Text("Atualizar agora")
+            }
+        }
+    )
+}
+
+private fun abrirPlayStore(context: Context) {
+    val packageName = context.packageName.removeSuffix(".debug")
+    val marketIntent = Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse("market://details?id=$packageName")
+    ).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    val webIntent = Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
+    ).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    runCatching {
+        context.startActivity(marketIntent)
+    }.onFailure {
+        context.startActivity(webIntent)
     }
 }

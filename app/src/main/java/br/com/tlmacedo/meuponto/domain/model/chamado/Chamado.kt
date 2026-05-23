@@ -62,6 +62,7 @@ enum class StatusChamado(val label: String) {
     EM_PROGRESSO("Em progresso"),
     AGUARDANDO_USUARIO("Aguardando usuário"),
     RESOLVIDO("Resolvido"),
+    CORRIGIDO_AGUARDANDO_RELEASE("Corrigido, aguardando atualização"),
     FECHADO("Fechado"),
     CANCELADO("Cancelado"),
 }

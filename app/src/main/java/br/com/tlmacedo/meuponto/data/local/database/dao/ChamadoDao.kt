@@ -93,6 +93,17 @@ interface ChamadoDao {
 
     @Query(
         """
+        SELECT * FROM chamados
+        WHERE status = 'CORRIGIDO_AGUARDANDO_RELEASE'
+          AND solucaoDisponivelVersionCode IS NOT NULL
+          AND solucaoDisponivelVersionCode <= :versionCode
+        ORDER BY solucaoDisponivelVersionCode ASC, atualizadoEm DESC
+    """
+    )
+    suspend fun buscarCorrecoesAguardandoReleaseDisponiveis(versionCode: Int): List<ChamadoEntity>
+
+    @Query(
+        """
         UPDATE chamados
         SET updateAlertadoEm = :alertadoEm, atualizadoEm = :atualizadoEm
         WHERE id IN (:ids) AND updateAlertadoEm IS NULL
@@ -124,4 +135,18 @@ interface ChamadoDao {
 
     @Query("SELECT * FROM historico_chamados WHERE chamadoId = :chamadoId ORDER BY criadoEm ASC")
     suspend fun buscarHistorico(chamadoId: Long): List<HistoricoChamadoEntity>
+
+    @Query(
+        """
+        UPDATE chamados
+        SET updateAlertadoEm = :exibidoEm,
+            atualizadoEm = :exibidoEm
+        WHERE id IN (:chamadoIds)
+        """
+    )
+    suspend fun marcarAlertaSolucaoExibido(
+        chamadoIds: List<Long>,
+        exibidoEm: String
+    )
+
 }

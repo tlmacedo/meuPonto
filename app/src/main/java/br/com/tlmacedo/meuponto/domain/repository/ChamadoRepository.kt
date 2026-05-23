@@ -39,4 +39,16 @@ interface ChamadoRepository {
      * Pré-condição: tokenSync e sequência já foram validados pelo use case chamador.
      */
     suspend fun aplicarResposta(chamadoId: Long, resposta: RespostaChamado): Result<Chamado>
+
+    /**
+     * Lista chamados corrigidos pela equipe técnica cuja versão de solução já está
+     * disponível no app instalado, mas cujo resumo ainda não foi apresentado ao usuário.
+     */
+    suspend fun listarChamadosComSolucaoDisponivelNaoAlertados(versionCode: Int): List<Chamado>
+
+    /**
+     * Marca que o usuário já visualizou o resumo de correções integradas na versão instalada.
+     */
+    suspend fun marcarAlertaSolucaoExibido(chamadoIds: List<Long>)
+
 }

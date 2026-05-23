@@ -50,7 +50,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
@@ -442,7 +441,7 @@ private fun RepeatableIconButton(
 
 // ── Previews ──────────────────────────────────────────────────────────────────
 
-@Preview(showBackground = true)
+//@Preview(showBackground = true)
 @Composable
 private fun DurationInputFieldPreview() {
     var value by remember { mutableStateOf(75) } // 01:15
@@ -457,7 +456,7 @@ private fun DurationInputFieldPreview() {
     }
 }
 
-@Preview(showBackground = true)
+//@Preview(showBackground = true)
 @Composable
 private fun DurationInputFieldDisabledPreview() {
     MaterialTheme {
