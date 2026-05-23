@@ -11,6 +11,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.service.ChamadoIdentificadorService
 import br.com.tlmacedo.meuponto.domain.service.EmailNotificacaoService
+import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -49,8 +50,9 @@ object ChamadoModule {
         @ApplicationContext context: Context,
         chamadoDao: ChamadoDao,
         chamadoApiService: ChamadoApiService,
-        authRepository: AuthRepository
+        authRepository: AuthRepository,
+        syncHasher: ChamadoSyncHasher
     ): ChamadoRepository {
-        return ChamadoRepositoryImpl(context, chamadoDao, chamadoApiService, authRepository)
+        return ChamadoRepositoryImpl(context, chamadoDao, chamadoApiService, authRepository, syncHasher)
     }
 }

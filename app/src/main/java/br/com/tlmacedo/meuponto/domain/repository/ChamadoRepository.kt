@@ -5,6 +5,7 @@ import android.net.Uri
 import br.com.tlmacedo.meuponto.domain.model.chamado.AvaliacaoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import kotlinx.coroutines.flow.Flow
 
@@ -27,4 +28,12 @@ interface ChamadoRepository {
     suspend fun criarChamado(chamado: Chamado): Result<Chamado>
     suspend fun buscarPorId(id: Long): Chamado?
     suspend fun sincronizarStatus(id: String): Result<Chamado>
+
+    /**
+     * Aplica uma resposta da equipe de suporte importada de um ZIP ao chamado local.
+     * Atualiza status, resposta, sequenciaSync e registra entradas no histórico.
+     *
+     * Pré-condição: tokenSync e sequência já foram validados pelo use case chamador.
+     */
+    suspend fun aplicarResposta(chamadoId: Long, resposta: RespostaChamado): Result<Chamado>
 }

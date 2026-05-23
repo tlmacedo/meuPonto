@@ -27,5 +27,9 @@ data class ChamadoEntity(
     val avaliadoEm: String? = null,
     val resolvidoEm: String? = null,
     val criadoEm: String,
-    val atualizadoEm: String
+    val atualizadoEm: String,
+    /** Token HMAC-SHA256 gerado na criação do chamado. Incluído em todos os ZIPs trocados. */
+    val tokenSync: String = "",
+    /** Contador de respostas importadas com sucesso. Aumenta a cada importação válida. */
+    val sequenciaSync: Int = 0
 )

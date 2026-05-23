@@ -1,0 +1,21 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/chamado/RespostaChamado.kt
+package br.com.tlmacedo.meuponto.domain.model.chamado
+
+import java.time.LocalDateTime
+
+/**
+ * Representa uma resposta validada e parseada recebida da equipe de suporte via ZIP.
+ * É o resultado intermediário entre o parsing do arquivo e a aplicação no banco de dados —
+ * exibido ao usuário para confirmação antes de ser aplicado.
+ */
+data class RespostaChamado(
+    val identificador: String,
+    val sequencia: Int,
+    val tokenSync: String,
+    val novoStatus: StatusChamado,
+    val mensagem: String,
+    val comentarios: List<String>,
+    val solicitacoes: List<String>,
+    val respondidoPor: String,
+    val processadoEm: LocalDateTime
+)

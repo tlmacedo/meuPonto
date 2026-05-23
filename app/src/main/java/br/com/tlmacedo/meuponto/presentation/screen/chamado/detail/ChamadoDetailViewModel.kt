@@ -1,25 +1,35 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.chamado.ExportarRespostaChamadoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.chamado.ImportarRespostaChamadoUseCase
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
 class ChamadoDetailViewModel @Inject constructor(
     private val chamadoRepository: ChamadoRepository,
+    private val importarRespostaChamadoUseCase: ImportarRespostaChamadoUseCase,
+    private val exportarRespostaChamadoUseCase: ExportarRespostaChamadoUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -27,6 +37,12 @@ class ChamadoDetailViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow<ChamadoDetailUiState>(ChamadoDetailUiState.Loading)
     val uiState: StateFlow<ChamadoDetailUiState> = _uiState.asStateFlow()
+
+    private val _importState = MutableStateFlow(ChamadoImportState())
+    val importState: StateFlow<ChamadoImportState> = _importState.asStateFlow()
+
+    private val _exportState = MutableStateFlow(ChamadoExportState())
+    val exportState: StateFlow<ChamadoExportState> = _exportState.asStateFlow()
 
     init {
         loadChamadoDetails()
@@ -57,12 +73,134 @@ class ChamadoDetailViewModel @Inject constructor(
             }
         }
     }
+
+    // ── Importação ────────────────────────────────────────────────────────────
+
+    /**
+     * Passo 1: lê o ZIP e pré-visualiza o que mudará. Exibe dialog de confirmação.
+     */
+    fun onArquivoRespostaSelecionado(uri: Uri) {
+        viewModelScope.launch {
+            _importState.update { it.copy(processando = true, erro = null, previa = null) }
+            val resultado = withContext(Dispatchers.IO) {
+                importarRespostaChamadoUseCase.parsear(uri)
+            }
+            resultado
+                .onSuccess { previa ->
+                    _importState.update { it.copy(processando = false, previa = previa) }
+                }
+                .onFailure { e ->
+                    Timber.e(e, "Erro ao parsear resposta de chamado")
+                    _importState.update {
+                        it.copy(processando = false, erro = e.message ?: "Erro ao ler o arquivo.")
+                    }
+                }
+        }
+    }
+
+    /**
+     * Passo 2: usuário confirmou — valida tokenSync no BD e aplica as mudanças.
+     */
+    fun onConfirmarImportacao() {
+        val previa = _importState.value.previa ?: return
+        viewModelScope.launch {
+            _importState.update { it.copy(processando = true, previa = null) }
+            val resultado = withContext(Dispatchers.IO) {
+                importarRespostaChamadoUseCase.aplicar(chamadoId, previa)
+            }
+            resultado
+                .onSuccess {
+                    _importState.update { it.copy(processando = false, sucesso = true) }
+                }
+                .onFailure { e ->
+                    Timber.e(e, "Erro ao aplicar resposta de chamado")
+                    _importState.update {
+                        it.copy(
+                            processando = false,
+                            erro = e.message ?: "Erro ao importar a resposta."
+                        )
+                    }
+                }
+        }
+    }
+
+    /** Usuário cancelou o dialog de confirmação. */
+    fun onCancelarImportacao() {
+        _importState.update { ChamadoImportState() }
+    }
+
+    /** Limpa estado de mensagem após exibição. */
+    fun onImportacaoMensagemLida() {
+        _importState.update { it.copy(sucesso = false, erro = null) }
+    }
+
+    // ── Exportação de resposta (AGUARDANDO_USUARIO) ────────────────────────────
+
+    /**
+     * Cria um ZIP de resposta do usuário quando o status é [StatusChamado.AGUARDANDO_USUARIO].
+     *
+     * @param descricao    Informações adicionais fornecidas pelo usuário
+     * @param novosAnexos  URIs de novos arquivos a incluir
+     */
+    fun onExportarResposta(descricao: String, novosAnexos: List<Uri> = emptyList()) {
+        viewModelScope.launch {
+            _exportState.update { it.copy(processando = true, erro = null, pacote = null) }
+            val resultado = withContext(Dispatchers.IO) {
+                exportarRespostaChamadoUseCase.executar(chamadoId, descricao, novosAnexos)
+            }
+            resultado
+                .onSuccess { pacote ->
+                    _exportState.update { it.copy(processando = false, pacote = pacote) }
+                }
+                .onFailure { e ->
+                    Timber.e(e, "Erro ao exportar resposta de chamado")
+                    _exportState.update {
+                        it.copy(
+                            processando = false,
+                            erro = e.message ?: "Erro ao gerar o arquivo de resposta."
+                        )
+                    }
+                }
+        }
+    }
+
+    /** Limpa estado após compartilhar o pacote exportado. */
+    fun onExportacaoMensagemLida() {
+        _exportState.update { it.copy(pacote = null, erro = null) }
+    }
 }
 
 sealed class ChamadoDetailUiState {
     object Loading : ChamadoDetailUiState()
     data class Success(val chamado: Chamado, val historico: List<HistoricoChamado>) :
         ChamadoDetailUiState()
-
     data class Error(val message: String) : ChamadoDetailUiState()
 }
+
+/**
+ * Estado da importação de resposta.
+ *
+ * @param processando  Operação em andamento (parse ou aplicação)
+ * @param previa       Dados parseados aguardando confirmação do usuário (exibe dialog)
+ * @param sucesso      Importação concluída com sucesso
+ * @param erro         Mensagem de erro a exibir
+ */
+data class ChamadoImportState(
+    val processando: Boolean = false,
+    val previa: RespostaChamado? = null,
+    val sucesso: Boolean = false,
+    val erro: String? = null
+)
+
+/**
+ * Estado da exportação de resposta do usuário.
+ *
+ * @param processando  ZIP sendo gerado
+ * @param pacote       ZIP pronto para compartilhar (exibe chooser)
+ * @param erro         Mensagem de erro a exibir
+ */
+data class ChamadoExportState(
+    val processando: Boolean = false,
+    val pacote: ChamadoPackageResult? = null,
+    val erro: String? = null
+)

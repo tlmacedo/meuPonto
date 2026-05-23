@@ -14,9 +14,11 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoRequest
 import br.com.tlmacedo.meuponto.domain.model.chamado.AvaliacaoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
@@ -32,7 +34,8 @@ class ChamadoRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val chamadoDao: ChamadoDao,
     private val chamadoApiService: ChamadoApiService,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val syncHasher: ChamadoSyncHasher
 ) : ChamadoRepository {
 
     override fun observarTodos(): Flow<List<Chamado>> =
@@ -158,19 +161,27 @@ class ChamadoRepositoryImpl @Inject constructor(
             )
 
             val response = chamadoApiService.criarChamado(request)
-            if (response.isSuccessful) {
-                val body = response.body()!!
-                // Atualizamos com os dados retornados pela API (ID remoto e Identificador oficial)
-                val chamadoSincronizado = chamadoComId.copy(
-                    identificador = body.identificador
-                )
-                chamadoDao.atualizar(chamadoSincronizado.toEntity())
-                Result.success(chamadoSincronizado)
+            val finalIdentificador = if (response.isSuccessful) {
+                response.body()!!.identificador
             } else {
                 Timber.w("Falha ao criar chamado na API: ${response.code()}")
-                // Retorna o chamado com o ID local mesmo se falhar na API
-                Result.success(chamadoComId)
+                chamadoComId.identificador
             }
+
+            // Gerar tokenSync com o identificador final (pode ser o da API ou o local)
+            val tokenSync = syncHasher.gerarTokenSync(
+                identificador = finalIdentificador,
+                email = chamadoComId.usuarioEmail,
+                criadoEm = chamadoComId.criadoEm.toString()
+            )
+
+            val chamadoFinal = chamadoComId.copy(
+                identificador = finalIdentificador,
+                tokenSync = tokenSync,
+                sequenciaSync = 0  // 0 = nenhuma resposta importada ainda
+            )
+            chamadoDao.atualizar(chamadoFinal.toEntity())
+            Result.success(chamadoFinal)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao criar chamado")
             Result.failure(e)
@@ -235,4 +246,89 @@ class ChamadoRepositoryImpl @Inject constructor(
 
     override fun listarChamadosAbertos(): Flow<List<Chamado>> =
         chamadoDao.observarAbertos().map { list -> list.map { it.toDomain() } }
+
+    /**
+     * Aplica uma resposta importada da equipe de suporte ao chamado.
+     *
+     * - Atualiza status, resposta, sequenciaSync e timestamps na tabela `chamados`
+     * - Insere uma entrada no histórico para a mudança de status
+     * - Insere uma entrada adicional para cada comentário da equipe
+     * - Todas as escritas são feitas com `suspend` do Room (sem transação explícita;
+     *   em caso de falha parcial o chamado pode ficar com dados inconsistentes,
+     *   mas é um caso extremamente improvável e recuperável na próxima importação)
+     */
+    override suspend fun aplicarResposta(chamadoId: Long, resposta: RespostaChamado): Result<Chamado> {
+        return try {
+            val agora = LocalDateTime.now().toString()
+            val chamadoAtual = chamadoDao.buscarPorId(chamadoId)
+                ?: return Result.failure(Exception("Chamado não encontrado ao aplicar resposta."))
+
+            val resolvidoEm = if (
+                resposta.novoStatus == StatusChamado.RESOLVIDO ||
+                resposta.novoStatus == StatusChamado.FECHADO ||
+                resposta.novoStatus == StatusChamado.CANCELADO
+            ) resposta.processadoEm.toString() else null
+
+            // Construir texto da resposta incluindo comentários e solicitações
+            val textoResposta = buildString {
+                append(resposta.mensagem)
+                if (resposta.comentarios.isNotEmpty()) {
+                    append("\n\n📋 Comentários:\n")
+                    resposta.comentarios.forEach { append("• $it\n") }
+                }
+                if (resposta.solicitacoes.isNotEmpty()) {
+                    append("\n📎 Solicitações:\n")
+                    resposta.solicitacoes.forEach { append("• $it\n") }
+                }
+            }.trim()
+
+            // Atualizar o chamado de forma atômica via query targetada
+            chamadoDao.aplicarRespostaImportada(
+                id = chamadoId,
+                status = resposta.novoStatus.name,
+                resposta = textoResposta,
+                sequenciaSync = resposta.sequencia,
+                atualizadoEm = agora,
+                resolvidoEm = resolvidoEm
+            )
+
+            // Entrada principal no histórico: mudança de status
+            chamadoDao.inserirHistorico(
+                HistoricoChamadoEntity(
+                    chamadoId = chamadoId,
+                    chamadoIdentificador = chamadoAtual.identificador,
+                    statusAnterior = chamadoAtual.status,
+                    statusNovo = resposta.novoStatus.name,
+                    mensagem = "[${resposta.respondidoPor}] ${resposta.mensagem}",
+                    autor = resposta.respondidoPor,
+                    criadoEm = resposta.processadoEm.toString()
+                )
+            )
+
+            // Entradas adicionais por comentário da equipe
+            resposta.comentarios.forEachIndexed { index, comentario ->
+                chamadoDao.inserirHistorico(
+                    HistoricoChamadoEntity(
+                        chamadoId = chamadoId,
+                        chamadoIdentificador = chamadoAtual.identificador,
+                        statusAnterior = resposta.novoStatus.name,
+                        statusNovo = resposta.novoStatus.name,
+                        mensagem = comentario,
+                        autor = resposta.respondidoPor,
+                        criadoEm = resposta.processadoEm.plusSeconds(index.toLong() + 1).toString()
+                    )
+                )
+            }
+
+            val chamadoAtualizado = chamadoDao.buscarPorId(chamadoId)?.toDomain()
+            if (chamadoAtualizado != null) {
+                Result.success(chamadoAtualizado)
+            } else {
+                Result.failure(Exception("Chamado não encontrado após aplicar resposta."))
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao aplicar resposta importada ao chamado $chamadoId")
+            Result.failure(e)
+        }
+    }
 }
