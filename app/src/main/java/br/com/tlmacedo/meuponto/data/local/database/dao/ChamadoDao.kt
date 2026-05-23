@@ -62,7 +62,9 @@ interface ChamadoDao {
         """
         UPDATE chamados
         SET status = :status, resposta = :resposta, sequenciaSync = :sequenciaSync,
-            atualizadoEm = :atualizadoEm, resolvidoEm = :resolvidoEm
+            atualizadoEm = :atualizadoEm, resolvidoEm = :resolvidoEm,
+            solucaoDisponivelVersionName = :solucaoDisponivelVersionName,
+            solucaoDisponivelVersionCode = :solucaoDisponivelVersionCode
         WHERE id = :id
     """
     )
@@ -72,8 +74,31 @@ interface ChamadoDao {
         resposta: String,
         sequenciaSync: Int,
         atualizadoEm: String,
-        resolvidoEm: String?
+        resolvidoEm: String?,
+        solucaoDisponivelVersionName: String?,
+        solucaoDisponivelVersionCode: Int?
     )
+
+    @Query(
+        """
+        SELECT * FROM chamados
+        WHERE status IN ('RESOLVIDO', 'FECHADO')
+          AND solucaoDisponivelVersionCode IS NOT NULL
+          AND solucaoDisponivelVersionCode <= :versionCode
+          AND updateAlertadoEm IS NULL
+        ORDER BY solucaoDisponivelVersionCode ASC, atualizadoEm DESC
+    """
+    )
+    suspend fun buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode: Int): List<ChamadoEntity>
+
+    @Query(
+        """
+        UPDATE chamados
+        SET updateAlertadoEm = :alertadoEm, atualizadoEm = :atualizadoEm
+        WHERE id IN (:ids) AND updateAlertadoEm IS NULL
+    """
+    )
+    suspend fun marcarUpdateAlertado(ids: List<Long>, alertadoEm: String, atualizadoEm: String)
 
     @Query(
         """

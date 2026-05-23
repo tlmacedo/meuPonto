@@ -2,10 +2,20 @@ package br.com.tlmacedo.meuponto.presentation.navigation
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -22,6 +32,7 @@ fun RootNavGraph(
 ) {
     val navController = rememberNavController()
     val isPrimeiraExecucao by viewModel.isPrimeiraExecucao.collectAsState()
+    val alertaUpdateChamados by viewModel.alertaUpdateChamados.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.widgetRegistrarPonto.collect {
@@ -62,5 +73,33 @@ fun RootNavGraph(
                 sharedTransitionScope = this@SharedTransitionLayout
             )
         }
+    }
+
+    alertaUpdateChamados?.let { alerta ->
+        AlertDialog(
+            onDismissRequest = viewModel::confirmarAlertaUpdateChamados,
+            title = { Text("Correções disponíveis") },
+            text = {
+                Column {
+                    Text(
+                        text = "A versão ${alerta.versionName} já inclui correções para chamados que você abriu. Teste novamente e, se o problema continuar, abra um novo chamado relacionado a partir do chamado fechado.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    alerta.chamados.forEach { chamado ->
+                        Text(
+                            text = "${chamado.identificador} - ${chamado.titulo}",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmarAlertaUpdateChamados) {
+                    Text("Entendi")
+                }
+            }
+        )
     }
 }

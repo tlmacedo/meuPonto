@@ -1,8 +1,8 @@
 package br.com.tlmacedo.meuponto.domain.usecase.chamado
 
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoRespostaParser
-import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.ManifestEntrada
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
@@ -13,7 +13,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -65,6 +64,25 @@ class ImportarRespostaChamadoUseCaseTest {
         assertThat(resposta.novoStatus).isEqualTo(StatusChamado.EM_PROGRESSO)
         assertThat(resposta.sequencia).isEqualTo(2)
         assertThat(resposta.tokenSync).isEqualTo(tokenSyncValido)
+        assertThat(resposta.solucaoDisponivelVersionName).isEqualTo("1.2.10")
+        assertThat(resposta.solucaoDisponivelVersionCode).isEqualTo(10)
+    }
+
+    @Test
+    fun `parsear deve manter compatibilidade quando manifest nao informa versao da solucao`() =
+        runTest {
+            val manifest = manifestEntradaValido().copy(
+                solucaoDisponivelVersionName = null,
+                solucaoDisponivelVersionCode = null
+            )
+            every { parser.parsear(any()) } returns Result.success(manifest)
+
+            val resultado = useCase.parsear(mockk())
+
+            assertThat(resultado.isSuccess).isTrue()
+            val resposta = resultado.getOrThrow()
+            assertThat(resposta.solucaoDisponivelVersionName).isNull()
+            assertThat(resposta.solucaoDisponivelVersionCode).isNull()
     }
 
     @Test
@@ -208,7 +226,9 @@ class ImportarRespostaChamadoUseCaseTest {
         comentarios = listOf("Por favor aguarde."),
         solicitacoes = emptyList(),
         respondidoPor = "Equipe MeuPonto",
-        processadoEm = "2026-05-23T15:00:00"
+        processadoEm = "2026-05-23T15:00:00",
+        solucaoDisponivelVersionName = "1.2.10",
+        solucaoDisponivelVersionCode = 10
     )
 
     private fun respostaChamadoValida() = RespostaChamado(

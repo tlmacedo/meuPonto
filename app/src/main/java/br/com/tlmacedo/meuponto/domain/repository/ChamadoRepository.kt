@@ -28,6 +28,8 @@ interface ChamadoRepository {
     suspend fun criarChamado(chamado: Chamado): Result<Chamado>
     suspend fun buscarPorId(id: Long): Chamado?
     suspend fun sincronizarStatus(id: String): Result<Chamado>
+    suspend fun buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode: Int): List<Chamado>
+    suspend fun marcarUpdateAlertado(chamadoIds: List<Long>)
 
     /**
      * Aplica uma resposta da equipe de suporte importada de um ZIP ao chamado local.

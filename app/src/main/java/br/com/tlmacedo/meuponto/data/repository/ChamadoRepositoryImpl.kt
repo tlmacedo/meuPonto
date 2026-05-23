@@ -141,6 +141,15 @@ class ChamadoRepositoryImpl @Inject constructor(
     override suspend fun buscarPorId(id: Long): Chamado? =
         chamadoDao.buscarPorId(id)?.toDomain()
 
+    override suspend fun buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode: Int): List<Chamado> =
+        chamadoDao.buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode).map { it.toDomain() }
+
+    override suspend fun marcarUpdateAlertado(chamadoIds: List<Long>) {
+        if (chamadoIds.isEmpty()) return
+        val agora = LocalDateTime.now().toString()
+        chamadoDao.marcarUpdateAlertado(chamadoIds, alertadoEm = agora, atualizadoEm = agora)
+    }
+
     override suspend fun criarChamado(chamado: Chamado): Result<Chamado> {
         return try {
             // Salva localmente primeiro e captura o ID gerado pelo Room
@@ -289,7 +298,17 @@ class ChamadoRepositoryImpl @Inject constructor(
                 resposta = textoResposta,
                 sequenciaSync = resposta.sequencia,
                 atualizadoEm = agora,
-                resolvidoEm = resolvidoEm
+                resolvidoEm = resolvidoEm,
+                solucaoDisponivelVersionName = if (resolvidoEm != null) {
+                    resposta.solucaoDisponivelVersionName
+                } else {
+                    null
+                },
+                solucaoDisponivelVersionCode = if (resolvidoEm != null) {
+                    resposta.solucaoDisponivelVersionCode
+                } else {
+                    null
+                }
             )
 
             // Entrada principal no histórico: mudança de status

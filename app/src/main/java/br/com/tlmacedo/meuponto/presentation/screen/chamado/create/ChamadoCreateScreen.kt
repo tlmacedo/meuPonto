@@ -43,6 +43,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -111,7 +112,19 @@ fun ChamadoCreateContent(
     var categoria by remember { mutableStateOf(CategoriaChamado.SUPORTE) }
     var prioridade by remember { mutableStateOf(PrioridadeChamado.MEDIA) }
     var anexos by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var chamadoOrigemAplicado by remember { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
+
+    LaunchedEffect(uiState.chamadoOrigemId) {
+        val origemId = uiState.chamadoOrigemId
+        if (origemId != null && chamadoOrigemAplicado != origemId) {
+            titulo = uiState.tituloInicial
+            descricao = uiState.descricaoInicial
+            categoria = uiState.categoriaInicial
+            prioridade = uiState.prioridadeInicial
+            chamadoOrigemAplicado = origemId
+        }
+    }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(),

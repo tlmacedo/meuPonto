@@ -89,7 +89,9 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
                 respondidoPor = manifest.respondidoPor ?: "Equipe de Suporte",
                 processadoEm = manifest.processadoEm?.let {
                     runCatching { LocalDateTime.parse(it) }.getOrElse { LocalDateTime.now() }
-                } ?: LocalDateTime.now()
+                } ?: LocalDateTime.now(),
+                solucaoDisponivelVersionName = manifest.solucaoDisponivelVersionName,
+                solucaoDisponivelVersionCode = manifest.solucaoDisponivelVersionCode
             )
         )
     }

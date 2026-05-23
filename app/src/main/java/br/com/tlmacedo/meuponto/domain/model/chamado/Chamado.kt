@@ -27,7 +27,10 @@ data class Chamado(
     /** Token HMAC-SHA256 para validar ZIPs trocados com a equipe de suporte. */
     val tokenSync: String = "",
     /** Número da última resposta da equipe importada com sucesso (0 = nenhuma ainda). */
-    val sequenciaSync: Int = 0
+    val sequenciaSync: Int = 0,
+    val solucaoDisponivelVersionName: String? = null,
+    val solucaoDisponivelVersionCode: Int? = null,
+    val updateAlertadoEm: LocalDateTime? = null
 )
 
 data class AvaliacaoChamado(

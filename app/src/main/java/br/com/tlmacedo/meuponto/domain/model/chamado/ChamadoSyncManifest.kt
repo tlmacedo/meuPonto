@@ -33,7 +33,9 @@ data class ManifestEntrada(
     val comentarios: List<String>? = null,
     val solicitacoes: List<String>? = null,
     val respondidoPor: String? = null,
-    val processadoEm: String? = null
+    val processadoEm: String? = null,
+    val solucaoDisponivelVersionName: String? = null,
+    val solucaoDisponivelVersionCode: Int? = null
 )
 
 const val VERSAO_PROTOCOLO = 1

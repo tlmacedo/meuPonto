@@ -17,5 +17,7 @@ data class RespostaChamado(
     val comentarios: List<String>,
     val solicitacoes: List<String>,
     val respondidoPor: String,
-    val processadoEm: LocalDateTime
+    val processadoEm: LocalDateTime,
+    val solucaoDisponivelVersionName: String? = null,
+    val solucaoDisponivelVersionCode: Int? = null
 )

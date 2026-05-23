@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.chamado
 
 import android.net.Uri
 import android.os.Build
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
@@ -17,6 +18,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.service.ChamadoIdentificadorService
+import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,11 +35,39 @@ class ChamadoViewModel @Inject constructor(
     private val chamadoRepository: ChamadoRepository,
     private val chamadoIdentificadorService: ChamadoIdentificadorService,
     private val chamadoUsuarioResolver: ChamadoUsuarioResolver,
-    private val chamadoPackageService: ChamadoPackageService
+    private val chamadoPackageService: ChamadoPackageService,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChamadoUiState())
     val uiState: StateFlow<ChamadoUiState> = _uiState.asStateFlow()
+
+    init {
+        val chamadoOrigemId = savedStateHandle.get<Long>(MeuPontoDestinations.ARG_CHAMADO_ORIGEM_ID)
+            ?.takeIf { it > 0L }
+        if (chamadoOrigemId != null) carregarChamadoOrigem(chamadoOrigemId)
+    }
+
+    private fun carregarChamadoOrigem(chamadoOrigemId: Long) {
+        viewModelScope.launch {
+            chamadoRepository.buscarPorId(chamadoOrigemId)?.let { chamado ->
+                _uiState.update {
+                    it.copy(
+                        chamadoOrigemId = chamado.id,
+                        tituloInicial = "Retorno: ${chamado.titulo}",
+                        descricaoInicial = buildString {
+                            append("Estou reabrindo a análise do chamado ${chamado.identificador}.")
+                            append("\n\nProblema original:\n")
+                            append(chamado.descricao)
+                            append("\n\nO que aconteceu após testar novamente:\n")
+                        },
+                        categoriaInicial = chamado.categoria,
+                        prioridadeInicial = chamado.prioridade
+                    )
+                }
+            }
+        }
+    }
 
     fun criarChamado(
         titulo: String,
@@ -159,5 +189,10 @@ data class ChamadoUiState(
     val sucesso: String? = null,
     val erro: String? = null,
     val pacote: ChamadoPackageResult? = null,
-    val chamadoCriadoId: Long? = null
+    val chamadoCriadoId: Long? = null,
+    val chamadoOrigemId: Long? = null,
+    val tituloInicial: String = "",
+    val descricaoInicial: String = "",
+    val categoriaInicial: CategoriaChamado = CategoriaChamado.SUPORTE,
+    val prioridadeInicial: PrioridadeChamado = PrioridadeChamado.MEDIA
 )

@@ -82,6 +82,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun ChamadoDetailScreen(
     onNavigateBack: () -> Unit,
+    onAbrirChamadoRelacionado: (Long) -> Unit = {},
     viewModel: ChamadoDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -141,6 +142,7 @@ fun ChamadoDetailScreen(
         },
         onGerarPacoteAtual = viewModel::onGerarPacoteAtual,
         onFecharChamadoResolvido = viewModel::onFecharChamadoResolvido,
+        onAbrirChamadoRelacionado = onAbrirChamadoRelacionado,
         onExportacaoMensagemLida = viewModel::onExportacaoMensagemLida
     )
 }
@@ -161,6 +163,7 @@ fun ChamadoDetailContent(
     onExportarResposta: (String) -> Unit = {},
     onGerarPacoteAtual: () -> Unit = {},
     onFecharChamadoResolvido: () -> Unit = {},
+    onAbrirChamadoRelacionado: (Long) -> Unit = {},
     onExportacaoMensagemLida: () -> Unit = {}
 ) {
     val topBarState = rememberEmpregoTopBarState()
@@ -230,6 +233,7 @@ fun ChamadoDetailContent(
                         onExportarResposta = { mostrarDialogExportacao = true },
                         onGerarPacoteAtual = onGerarPacoteAtual,
                         onFecharChamadoResolvido = onFecharChamadoResolvido,
+                        onAbrirChamadoRelacionado = onAbrirChamadoRelacionado,
                         onImportacaoMensagemLida = onImportacaoMensagemLida,
                         onExportacaoMensagemLida = onExportacaoMensagemLida
                     )
@@ -249,6 +253,7 @@ fun ChamadoDetailSuccessContent(
     onExportarResposta: () -> Unit = {},
     onGerarPacoteAtual: () -> Unit = {},
     onFecharChamadoResolvido: () -> Unit = {},
+    onAbrirChamadoRelacionado: (Long) -> Unit = {},
     onImportacaoMensagemLida: () -> Unit = {},
     onExportacaoMensagemLida: () -> Unit = {}
 ) {
@@ -354,6 +359,23 @@ fun ChamadoDetailSuccessContent(
                             Text("Fechar chamado")
                         }
                     }
+                }
+            }
+        }
+
+        if (chamado.status == StatusChamado.RESOLVIDO || chamado.status == StatusChamado.FECHADO) {
+            item {
+                OutlinedButton(
+                    onClick = { onAbrirChamadoRelacionado(chamado.id) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.InsertDriveFile,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Abrir novo chamado relacionado")
                 }
             }
         }
@@ -743,6 +765,15 @@ private fun ImportacaoConfirmacaoDialog(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
+                }
+
+                previa.solucaoDisponivelVersionName?.let { versionName ->
+                    Text(
+                        text = "Solução prevista a partir da versão $versionName.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
 
                 // Solicitações

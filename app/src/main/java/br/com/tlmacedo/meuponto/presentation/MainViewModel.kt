@@ -3,7 +3,10 @@ package br.com.tlmacedo.meuponto.presentation
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
+import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,16 +31,21 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository,
     private val empregoRepository: EmpregoRepository,
+    private val chamadoRepository: ChamadoRepository,
     private val preferencesDataStore: PreferenciasGlobaisDataStore,
 ) : ViewModel() {
 
     private val _temImportacaoPendente = MutableStateFlow(false)
     val temImportacaoPendente: StateFlow<Boolean> = _temImportacaoPendente.asStateFlow()
 
+    private val _alertaUpdateChamados = MutableStateFlow<AlertaUpdateChamados?>(null)
+    val alertaUpdateChamados: StateFlow<AlertaUpdateChamados?> = _alertaUpdateChamados.asStateFlow()
+
     init {
         viewModelScope.launch {
             _temImportacaoPendente.value = preferencesDataStore.obterImportacaoPendente() != null
         }
+        carregarAlertasUpdateChamados()
     }
 
     private val _oauthDeepLink = MutableSharedFlow<Uri>(extraBufferCapacity = 1)
@@ -87,4 +95,33 @@ class MainViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = false
     )
+
+    private fun carregarAlertasUpdateChamados() {
+        viewModelScope.launch {
+            val chamados = chamadoRepository.buscarChamadosComSolucaoDisponivelNaoAlertados(
+                BuildConfig.VERSION_CODE
+            )
+            if (chamados.isNotEmpty()) {
+                _alertaUpdateChamados.value = AlertaUpdateChamados(
+                    versionName = BuildConfig.VERSION_NAME,
+                    versionCode = BuildConfig.VERSION_CODE,
+                    chamados = chamados
+                )
+            }
+        }
+    }
+
+    fun confirmarAlertaUpdateChamados() {
+        val alerta = _alertaUpdateChamados.value ?: return
+        _alertaUpdateChamados.value = null
+        viewModelScope.launch {
+            chamadoRepository.marcarUpdateAlertado(alerta.chamados.map { it.id })
+        }
+    }
 }
+
+data class AlertaUpdateChamados(
+    val versionName: String,
+    val versionCode: Int,
+    val chamados: List<Chamado>
+)

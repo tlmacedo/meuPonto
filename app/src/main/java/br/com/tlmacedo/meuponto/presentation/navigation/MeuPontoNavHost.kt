@@ -148,7 +148,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
                 navController.navigate(MeuPontoDestinations.chamadoDetail(chamadoId))
             },
             onNavigateToCreate = {
-                navController.navigate(MeuPontoDestinations.CHAMADO_CREATE)
+                navController.navigate(MeuPontoDestinations.chamadoCreate())
             })
     }
 
@@ -161,10 +161,22 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     ) {
         ChamadoDetailScreen(
-            onNavigateBack = { navController.popBackStack() })
+            onNavigateBack = { navController.popBackStack() },
+            onAbrirChamadoRelacionado = { chamadoId ->
+                navController.navigate(MeuPontoDestinations.chamadoCreate(chamadoId))
+            }
+        )
     }
 
-    composable(MeuPontoDestinations.CHAMADO_CREATE) {
+    composable(
+        route = MeuPontoDestinations.CHAMADO_CREATE,
+        arguments = listOf(
+            navArgument(MeuPontoDestinations.ARG_CHAMADO_ORIGEM_ID) {
+                type = NavType.LongType
+                defaultValue = -1L
+            }
+        )
+    ) {
         ChamadoCreateScreen(
             onNavigateBack = { navController.popBackStack() },
             onNavigateToChamados = {
@@ -804,4 +816,3 @@ fun NavGraphBuilder.meuPontoNavGraph(
         CalculadoraSalarioScreen(onNavigateBack = { navController.popBackStack() })
     }
 }
-

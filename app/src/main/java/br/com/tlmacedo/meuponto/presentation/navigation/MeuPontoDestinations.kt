@@ -41,12 +41,14 @@ object MeuPontoDestinations {
     const val ARG_VERSAO_ID_2 = "versaoId2"
     const val ARG_CARGO_ID = "cargoId"
     const val ARG_CHAMADO_ID = "chamadoId"
+    const val ARG_CHAMADO_ORIGEM_ID = "chamadoOrigemId"
     const val ARG_FILTRO = "filtro"
 
     // Chamados
     const val CHAMADOS_LIST = "chamados_list"
     const val CHAMADO_DETAIL = "chamado_detail/{$ARG_CHAMADO_ID}"
-    const val CHAMADO_CREATE = "chamado_create"
+    const val CHAMADO_CREATE_BASE = "chamado_create"
+    const val CHAMADO_CREATE = "chamado_create?chamadoOrigemId={$ARG_CHAMADO_ORIGEM_ID}"
 
     // Pontos
     const val EDIT_PONTO = "edit_ponto/{$ARG_PONTO_ID}"
@@ -167,6 +169,8 @@ object MeuPontoDestinations {
     fun localizacaoTrabalho(empregoId: Long) = "emprego/$empregoId/localizacao_trabalho"
 
     fun chamadoDetail(chamadoId: Long) = "chamado_detail/$chamadoId"
+    fun chamadoCreate(chamadoOrigemId: Long? = null) =
+        if (chamadoOrigemId == null) CHAMADO_CREATE_BASE else "$CHAMADO_CREATE_BASE?chamadoOrigemId=$chamadoOrigemId"
 
     /**
      * Rota da tela MeuPonto Premium / assinatura.
