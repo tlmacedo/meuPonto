@@ -141,6 +141,9 @@ class ChamadoRepositoryImpl @Inject constructor(
     override suspend fun buscarPorId(id: Long): Chamado? =
         chamadoDao.buscarPorId(id)?.toDomain()
 
+    override suspend fun buscarPorIdentificador(identificador: String): Chamado? =
+        chamadoDao.buscarPorIdentificador(identificador)?.toDomain()
+
     override suspend fun buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode: Int): List<Chamado> =
         chamadoDao.buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode).map { it.toDomain() }
 

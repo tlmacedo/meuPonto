@@ -9,7 +9,9 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.usecase.chamado.ImportarRespostaChamadoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -32,6 +35,7 @@ class MainViewModel @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository,
     private val empregoRepository: EmpregoRepository,
     private val chamadoRepository: ChamadoRepository,
+    private val importarRespostaChamadoUseCase: ImportarRespostaChamadoUseCase,
     private val preferencesDataStore: PreferenciasGlobaisDataStore,
 ) : ViewModel() {
 
@@ -40,6 +44,14 @@ class MainViewModel @Inject constructor(
 
     private val _alertaUpdateChamados = MutableStateFlow<AlertaUpdateChamados?>(null)
     val alertaUpdateChamados: StateFlow<AlertaUpdateChamados?> = _alertaUpdateChamados.asStateFlow()
+
+    private val _respostaChamadoExterna = MutableStateFlow<RespostaChamadoExterna?>(null)
+    val respostaChamadoExterna: StateFlow<RespostaChamadoExterna?> =
+        _respostaChamadoExterna.asStateFlow()
+
+    private val _erroImportacaoRespostaExterna = MutableStateFlow<String?>(null)
+    val erroImportacaoRespostaExterna: StateFlow<String?> =
+        _erroImportacaoRespostaExterna.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -60,6 +72,42 @@ class MainViewModel @Inject constructor(
 
     fun onWidgetRegistrarPonto() {
         viewModelScope.launch { _widgetRegistrarPonto.emit(Unit) }
+    }
+
+    fun onRespostaChamadoRecebida(uri: Uri) {
+        viewModelScope.launch {
+            _erroImportacaoRespostaExterna.value = null
+            val resposta = withContext(Dispatchers.IO) {
+                importarRespostaChamadoUseCase.parsear(uri)
+            }.getOrElse { erro ->
+                _erroImportacaoRespostaExterna.value =
+                    erro.message ?: "Não foi possível ler a resposta da equipe."
+                return@launch
+            }
+
+            val chamado = withContext(Dispatchers.IO) {
+                chamadoRepository.buscarPorIdentificador(resposta.identificador)
+            }
+
+            if (chamado == null) {
+                _erroImportacaoRespostaExterna.value =
+                    "O chamado ${resposta.identificador} não foi encontrado neste aparelho."
+                return@launch
+            }
+
+            _respostaChamadoExterna.value = RespostaChamadoExterna(
+                chamadoId = chamado.id,
+                uri = uri
+            )
+        }
+    }
+
+    fun onRespostaChamadoExternaConsumida() {
+        _respostaChamadoExterna.value = null
+    }
+
+    fun onErroImportacaoRespostaExternaLido() {
+        _erroImportacaoRespostaExterna.value = null
     }
 
     val corDinamica: StateFlow<Boolean> = preferenciasRepository.observarCorDinamica()
@@ -124,4 +172,9 @@ data class AlertaUpdateChamados(
     val versionName: String,
     val versionCode: Int,
     val chamados: List<Chamado>
+)
+
+data class RespostaChamadoExterna(
+    val chamadoId: Long,
+    val uri: Uri
 )

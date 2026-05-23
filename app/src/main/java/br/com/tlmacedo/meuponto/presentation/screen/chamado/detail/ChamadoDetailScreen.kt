@@ -79,6 +79,12 @@ import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
+private val TIPOS_ZIP_RETORNO_CHAMADO = arrayOf(
+    "application/zip",
+    "application/octet-stream",
+    "application/x-zip-compressed"
+)
+
 @Composable
 fun ChamadoDetailScreen(
     onNavigateBack: () -> Unit,
@@ -93,9 +99,17 @@ fun ChamadoDetailScreen(
 
     // Launcher de seleção de arquivo ZIP (importação de resposta)
     val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) viewModel.onArquivoRespostaSelecionado(uri)
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            viewModel.onArquivoRespostaSelecionado(uri)
+        }
     }
 
     val anexosRespostaLauncher = rememberLauncherForActivityResult(
@@ -117,7 +131,7 @@ fun ChamadoDetailScreen(
         importState = importState,
         exportState = exportState,
         onBackClick = onNavigateBack,
-        onImportarResposta = { importLauncher.launch("*/*") },
+        onImportarResposta = { importLauncher.launch(TIPOS_ZIP_RETORNO_CHAMADO) },
         onConfirmarImportacao = viewModel::onConfirmarImportacao,
         onCancelarImportacao = viewModel::onCancelarImportacao,
         onImportacaoMensagemLida = viewModel::onImportacaoMensagemLida,
@@ -662,7 +676,7 @@ private fun SincronizacaoZipCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Importar Resposta da Equipe")
+                    Text("Importar Retorno da Equipe")
                 }
             }
 

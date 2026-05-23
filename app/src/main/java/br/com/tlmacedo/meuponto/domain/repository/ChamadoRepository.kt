@@ -28,6 +28,7 @@ interface ChamadoRepository {
     suspend fun criarChamado(chamado: Chamado): Result<Chamado>
     suspend fun buscarPorId(id: Long): Chamado?
     suspend fun sincronizarStatus(id: String): Result<Chamado>
+    suspend fun buscarPorIdentificador(identificador: String): Chamado?
     suspend fun buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode: Int): List<Chamado>
     suspend fun marcarUpdateAlertado(chamadoIds: List<Long>)
 

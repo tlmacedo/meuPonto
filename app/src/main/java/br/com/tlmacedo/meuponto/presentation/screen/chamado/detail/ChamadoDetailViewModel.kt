@@ -37,6 +37,8 @@ class ChamadoDetailViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val chamadoId: Long = savedStateHandle[MeuPontoDestinations.ARG_CHAMADO_ID] ?: -1L
+    private val respostaUriInicial: String? =
+        savedStateHandle[MeuPontoDestinations.ARG_RESPOSTA_URI]
 
     private val _uiState = MutableStateFlow<ChamadoDetailUiState>(ChamadoDetailUiState.Loading)
     val uiState: StateFlow<ChamadoDetailUiState> = _uiState.asStateFlow()
@@ -49,6 +51,9 @@ class ChamadoDetailViewModel @Inject constructor(
 
     init {
         loadChamadoDetails()
+        respostaUriInicial
+            ?.takeIf { it.isNotBlank() }
+            ?.let { onArquivoRespostaSelecionado(Uri.parse(it)) }
     }
 
     private fun loadChamadoDetails() {

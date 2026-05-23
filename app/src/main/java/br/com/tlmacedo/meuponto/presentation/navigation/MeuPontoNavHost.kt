@@ -157,6 +157,11 @@ fun NavGraphBuilder.meuPontoNavGraph(
         arguments = listOf(
             navArgument(MeuPontoDestinations.ARG_CHAMADO_ID) {
                 type = NavType.LongType
+            },
+            navArgument(MeuPontoDestinations.ARG_RESPOSTA_URI) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
             }
         )
     ) {

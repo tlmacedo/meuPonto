@@ -6,13 +6,13 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraph
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -39,7 +39,7 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    RootNavGraph()
+                    RootNavGraph(viewModel = viewModel)
                 }
             }
         }
@@ -47,15 +47,34 @@ class MainActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntent(intent)
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.action == ACTION_REGISTRAR_PONTO) {
-            viewModel.onWidgetRegistrarPonto()
+        when (intent?.action) {
+            ACTION_REGISTRAR_PONTO -> viewModel.onWidgetRegistrarPonto()
+            Intent.ACTION_SEND -> intent.respostaChamadoUri()
+                ?.let(viewModel::onRespostaChamadoRecebida)
+
+            Intent.ACTION_VIEW -> {
+                val uri = intent.data
+                if (uri?.scheme == "meuponto") {
+                    viewModel.onOAuthDeepLink(uri)
+                } else if (uri != null) {
+                    viewModel.onRespostaChamadoRecebida(uri)
+                }
+            }
         }
-        intent?.data?.let { viewModel.onOAuthDeepLink(it) }
     }
+
+    private fun Intent.respostaChamadoUri() =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            getParcelableExtra(Intent.EXTRA_STREAM)
+        }
 
     companion object {
         const val ACTION_REGISTRAR_PONTO = "br.com.tlmacedo.meuponto.ACTION_REGISTRAR_PONTO"

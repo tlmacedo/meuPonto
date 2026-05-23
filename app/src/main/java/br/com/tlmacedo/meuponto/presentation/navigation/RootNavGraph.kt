@@ -33,12 +33,29 @@ fun RootNavGraph(
     val navController = rememberNavController()
     val isPrimeiraExecucao by viewModel.isPrimeiraExecucao.collectAsState()
     val alertaUpdateChamados by viewModel.alertaUpdateChamados.collectAsState()
+    val erroImportacaoRespostaExterna by viewModel.erroImportacaoRespostaExterna.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.widgetRegistrarPonto.collect {
             navController.navigate(MeuPontoDestinations.HOME_BASE) {
                 popUpTo(MeuPontoDestinations.HOME_BASE) { inclusive = false }
                 launchSingleTop = true
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.respostaChamadoExterna.collect { resposta ->
+            if (resposta != null) {
+                navController.navigate(
+                    MeuPontoDestinations.chamadoDetail(
+                        chamadoId = resposta.chamadoId,
+                        respostaUri = resposta.uri
+                    )
+                ) {
+                    launchSingleTop = true
+                }
+                viewModel.onRespostaChamadoExternaConsumida()
             }
         }
     }
@@ -97,6 +114,19 @@ fun RootNavGraph(
             },
             confirmButton = {
                 TextButton(onClick = viewModel::confirmarAlertaUpdateChamados) {
+                    Text("Entendi")
+                }
+            }
+        )
+    }
+
+    erroImportacaoRespostaExterna?.let { erro ->
+        AlertDialog(
+            onDismissRequest = viewModel::onErroImportacaoRespostaExternaLido,
+            title = { Text("Retorno não importado") },
+            text = { Text(erro) },
+            confirmButton = {
+                TextButton(onClick = viewModel::onErroImportacaoRespostaExternaLido) {
                     Text("Entendi")
                 }
             }

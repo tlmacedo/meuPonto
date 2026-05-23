@@ -6,9 +6,9 @@ import android.os.Build
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.ManifestSaida
-import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_CHAMADO_USUARIO
 import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
@@ -108,7 +108,7 @@ class ChamadoPackageService @Inject constructor(
         }
 
     private fun nomeArquivoZip(identificador: String, titulo: String, tipo: String): String {
-        val prefixo = if (tipo == TIPO_CHAMADO_USUARIO) "chamado" else "resposta"
+        val prefixo = if (tipo == TIPO_CHAMADO_USUARIO) "chamado" else "retorno"
         val tituloSeguro = sanitizarNome(titulo).ifBlank { "sem_titulo" }.take(60)
         return "${prefixo}_${sanitizarNome(identificador)}_$tituloSeguro"
     }

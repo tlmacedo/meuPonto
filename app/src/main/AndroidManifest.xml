@@ -86,6 +86,23 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="meuponto" android:host="onedrive-auth" />
             </intent-filter>
+            <!-- Importação de retorno de chamado aberto/compartilhado pelo WhatsApp ou Arquivos -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/x-zip-compressed" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/x-zip-compressed" />
+            </intent-filter>
             <!-- Ação do widget de registro rápido -->
             <intent-filter>
                 <action android:name="br.com.tlmacedo.meuponto.ACTION_REGISTRAR_PONTO" />

@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/navigation/MeuPontoDestinations.kt
 package br.com.tlmacedo.meuponto.presentation.navigation
 
+import android.net.Uri
+
 /**
  * Destinos de navegação do aplicativo.
  *
@@ -42,11 +44,12 @@ object MeuPontoDestinations {
     const val ARG_CARGO_ID = "cargoId"
     const val ARG_CHAMADO_ID = "chamadoId"
     const val ARG_CHAMADO_ORIGEM_ID = "chamadoOrigemId"
+    const val ARG_RESPOSTA_URI = "respostaUri"
     const val ARG_FILTRO = "filtro"
 
     // Chamados
     const val CHAMADOS_LIST = "chamados_list"
-    const val CHAMADO_DETAIL = "chamado_detail/{$ARG_CHAMADO_ID}"
+    const val CHAMADO_DETAIL = "chamado_detail/{$ARG_CHAMADO_ID}?respostaUri={$ARG_RESPOSTA_URI}"
     const val CHAMADO_CREATE_BASE = "chamado_create"
     const val CHAMADO_CREATE = "chamado_create?chamadoOrigemId={$ARG_CHAMADO_ORIGEM_ID}"
 
@@ -168,7 +171,12 @@ object MeuPontoDestinations {
     fun opcoesRegistro(empregoId: Long) = "emprego/$empregoId/opcoes_registro"
     fun localizacaoTrabalho(empregoId: Long) = "emprego/$empregoId/localizacao_trabalho"
 
-    fun chamadoDetail(chamadoId: Long) = "chamado_detail/$chamadoId"
+    fun chamadoDetail(chamadoId: Long, respostaUri: Uri? = null) =
+        if (respostaUri == null) {
+            "chamado_detail/$chamadoId"
+        } else {
+            "chamado_detail/$chamadoId?respostaUri=${Uri.encode(respostaUri.toString())}"
+        }
     fun chamadoCreate(chamadoOrigemId: Long? = null) =
         if (chamadoOrigemId == null) CHAMADO_CREATE_BASE else "$CHAMADO_CREATE_BASE?chamadoOrigemId=$chamadoOrigemId"
 
