@@ -45,8 +45,8 @@ android {
         minSdk = 26
         targetSdk = 36
         version = "1.2"
-        versionCode = 12
-        versionName = "1.2.12"
+        versionCode = 10
+        versionName = "1.2.10"
 
         testInstrumentationRunner = "br.com.tlmacedo.meuponto.HiltTestRunner"
         vectorDrawables {
@@ -255,7 +255,6 @@ fun Any?.isNullOrBlankString(): Boolean = this?.toString()?.isBlank() ?: true
 dependencies {
     // Firebase
     implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.config)
     implementation(libs.billing.ktx)
     implementation(libs.firebase.auth)
     implementation(libs.firebase.crashlytics)

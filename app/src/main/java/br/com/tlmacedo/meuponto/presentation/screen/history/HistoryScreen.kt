@@ -127,16 +127,12 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.Cyan
-import br.com.tlmacedo.meuponto.presentation.theme.Error
 import br.com.tlmacedo.meuponto.presentation.theme.Info
-import br.com.tlmacedo.meuponto.presentation.theme.MaterialGreen
-import br.com.tlmacedo.meuponto.presentation.theme.MaterialRed
 import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
 import br.com.tlmacedo.meuponto.presentation.theme.Rose
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaMediumGray
-import br.com.tlmacedo.meuponto.presentation.theme.Success
 import br.com.tlmacedo.meuponto.presentation.theme.Teal
-import br.com.tlmacedo.meuponto.presentation.theme.Warning
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
+import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
@@ -627,7 +623,7 @@ private fun SecaoFiltros(
                 ResumoSecundarioChip(
                     emoji = "❌", label = "Faltas", valor = resumoPeriodo.diasFaltas,
                     isSelected = filtrosAtivos.contains(FiltroHistorico.FALTAS),
-                    corFundo = MaterialRed.copy(alpha = 0.1f),
+                    corFundo = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
                     onClick = { onFiltroClick(FiltroHistorico.FALTAS) }
                 )
             }
@@ -877,14 +873,14 @@ private fun ResumoMes(
                             label = "SALDO INICIAL",
                             valor = saldoInicialPeriodo,
                             icon = Icons.Default.AccountBalanceWallet,
-                            color = MaterialGreen
+                            color = saldoColor(1)
                         )
                         SaldoCardInfo(
                             modifier = Modifier.weight(1f),
                             label = "BANCO DE HORAS",
                             valor = saldoAcumuladoTotal,
                             icon = Icons.Default.AccountBalance,
-                            color = if (saldoAcumuladoTotal >= 0) Success else Error
+                            color = saldoColor(saldoAcumuladoTotal)
                         )
                     }
                 }
@@ -919,7 +915,7 @@ private fun ResumoMes(
                             valor = "${resumoPeriodo.diasTrabalhados}d",
                             sublabel = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.Check,
-                            iconColor = MaterialGreen,
+                            iconColor = saldoColor(1),
                             modifier = Modifier.weight(1f),
                             onClick = onNavigateToGraficos
                         )
@@ -947,7 +943,7 @@ private fun ResumoMes(
                             valor = resumoPeriodo.saldoPeriodoMinutos.toLong()
                                 .minutosParaSaldoFormatado(),
                             icon = Icons.AutoMirrored.Filled.CompareArrows,
-                            color = if (resumoPeriodo.saldoPeriodoMinutos >= 0) Success else Error,
+                            color = saldoColor(resumoPeriodo.saldoPeriodoMinutos),
                             modifier = Modifier.weight(1f)
                         )
                         ResumoSecundarioItem(
@@ -986,14 +982,14 @@ private fun ResumoMes(
                                 label = "SALDO INICIAL",
                                 valor = saldoInicialPeriodo,
                                 icon = Icons.Default.AccountBalanceWallet,
-                                color = MaterialGreen
+                                color = saldoColor(1)
                             )
                             SaldoCardInfo(
                                 modifier = Modifier.weight(1f),
                                 label = "BANCO DE HORAS",
                                 valor = saldoAcumuladoTotal,
                                 icon = Icons.Default.AccountBalance,
-                                color = if (saldoAcumuladoTotal >= 0) Success else Error
+                                color = saldoColor(saldoAcumuladoTotal)
                             )
                         }
                     }
@@ -1051,7 +1047,7 @@ private fun AusenciasDetalheDialog(
                         label = "Falta justificada",
                         quantidade = "${resumoPeriodo.diasFaltaJustificada}d",
                         valor = resumoPeriodo.totalMinutosFaltaJustificada.minutosParaDuracaoCompacta(),
-                        color = MaterialGreen
+                        color = saldoColor(1)
                     )
                 }
                 if (resumoPeriodo.totalMinutosAusenciasTotal == 0) {
@@ -1210,7 +1206,7 @@ private fun SaldoCardInfo(
                 text = valor.toLong().minutosParaSaldoFormatado(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Black,
-                color = if (valor >= 0) Success else Error
+                color = saldoColor(valor)
             )
         }
     }
@@ -1386,8 +1382,8 @@ fun ProgressoMeta(
 
     // 🎨 Cor dinâmica
     val cor = when {
-        progresso >= 1f -> MaterialGreen // verde (meta batida)
-        progresso < 0.5f -> MaterialRed // vermelho (baixo)
+        progresso >= 1f -> saldoColor(1)
+        progresso < 0.5f -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.primary
     }
 
@@ -1948,8 +1944,8 @@ private fun DiaCard(
 private fun InconsistenciaBadge(pendenciaDia: PendenciaDia?) {
     if (pendenciaDia == null) return
     val (icon, tint) = when (pendenciaDia.status) {
-        StatusDiaPonto.BLOQUEADO -> Icons.Outlined.Error to Error
-        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> Icons.Outlined.WarningIcon to Warning
+        StatusDiaPonto.BLOQUEADO -> Icons.Outlined.Error to MaterialTheme.colorScheme.error
+        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> Icons.Outlined.WarningIcon to warningColor()
         StatusDiaPonto.INFO -> Icons.Outlined.Info to Info
         else -> return
     }
@@ -2054,9 +2050,9 @@ private fun AusenciaInfoSection(ausencia: Ausencia) {
     val corFundo = when (ausencia.tipo) {
         TipoAusencia.Ferias -> Cyan.copy(alpha = 0.1f)
         TipoAusencia.Atestado -> Rose.copy(alpha = 0.1f)
-        TipoAusencia.Falta.Justificada -> MaterialGreen.copy(alpha = 0.1f)
+        TipoAusencia.Falta.Justificada -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
         TipoAusencia.DayOff -> Amber.copy(alpha = 0.1f)
-        TipoAusencia.Falta.Injustificada -> MaterialRed.copy(alpha = 0.1f)
+        TipoAusencia.Falta.Injustificada -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val emoji = when (ausencia.tipo) {
@@ -2123,13 +2119,13 @@ private fun DeclaracoesSection(
                 if (minutosAlemJornada > 0) {
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = Success.copy(alpha = 0.15f)
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
                     ) {
                         Text(
                             "+${minutosAlemJornada.minutosParaDuracaoCompacta()} Além da jornada",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = Success,
+                            color = saldoColor(1),
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
@@ -2167,7 +2163,7 @@ private fun DeclaracoesSection(
                             "+${decl.duracaoAbonoMinutos?.minutosParaDuracaoCompacta() ?: "0min"}",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialGreen
+                            color = saldoColor(1)
                         )
                         Text(
                             "abono",
@@ -2273,7 +2269,7 @@ private fun IntervaloSection(
                             .minutosParaDuracaoCompacta(),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
-                        color = Warning
+                        color = warningColor()
                     )
                 }
             }
@@ -2301,7 +2297,7 @@ private fun SaldosSection(
                     resumoCompleto.saldoDiaFormatado,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (resumoCompleto.saldoDiaMinutos >= 0) Success else Error
+                    color = saldoColor(resumoCompleto.saldoDiaMinutos)
                 )
             }
             if (saldoBancoAcumulado != null) {
@@ -2315,7 +2311,7 @@ private fun SaldosSection(
                         saldoBancoAcumulado.toLong().minutosParaSaldoFormatado(),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (saldoBancoAcumulado >= 0) Success else Error
+                        color = saldoColor(saldoBancoAcumulado)
                     )
                 }
             }
@@ -2323,22 +2319,23 @@ private fun SaldosSection(
     }
 }
 
+@Composable
 private fun getStatusColor(status: StatusDiaResumo): Color {
     return when (status) {
-        StatusDiaResumo.SEM_REGISTRO -> SidiaMediumGray
+        StatusDiaResumo.SEM_REGISTRO -> MaterialTheme.colorScheme.onSurfaceVariant
 
         StatusDiaResumo.FOLGA,
         StatusDiaResumo.DESCANSO -> PurpleFeriado
 
         StatusDiaResumo.ABONADO -> Info
 
-        StatusDiaResumo.FALTA -> Error
+        StatusDiaResumo.FALTA -> MaterialTheme.colorScheme.error
 
-        StatusDiaResumo.POSITIVO -> Success
+        StatusDiaResumo.POSITIVO -> saldoColor(1)
 
-        StatusDiaResumo.NEGATIVO -> Warning
+        StatusDiaResumo.NEGATIVO -> warningColor()
 
-        StatusDiaResumo.NEUTRO -> SidiaMediumGray
+        StatusDiaResumo.NEUTRO -> MaterialTheme.colorScheme.onSurfaceVariant
 
         StatusDiaResumo.COMPLETO,
         StatusDiaResumo.INCOMPLETO,
@@ -2347,6 +2344,6 @@ private fun getStatusColor(status: StatusDiaResumo): Color {
         StatusDiaResumo.COM_INFORMACOES,
         StatusDiaResumo.PENDENTE_JUSTIFICATIVA,
         StatusDiaResumo.BLOQUEADO,
-        StatusDiaResumo.DESCANSO_TRABALHADO -> SidiaMediumGray
+        StatusDiaResumo.DESCANSO_TRABALHADO -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 }

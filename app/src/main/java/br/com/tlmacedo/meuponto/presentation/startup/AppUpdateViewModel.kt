@@ -61,8 +61,6 @@ class AppUpdateViewModel @Inject constructor(
     private fun sourceLabel(source: AppUpdateSource): String {
         return when (source) {
             AppUpdateSource.PLAY_STORE -> "Play Store"
-            AppUpdateSource.REMOTE_CONFIG -> "Firebase Remote Config"
-            AppUpdateSource.DEFAULT -> "Configuração padrão do app"
             AppUpdateSource.ERROR -> "Erro na verificação"
         }
     }

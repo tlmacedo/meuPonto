@@ -14,8 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +34,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
@@ -123,16 +123,15 @@ fun CalculadoraSalarioScreen(
 @Composable
 private fun BancoHorasInfoCard(minutos: Int) {
     val positivo = minutos >= 0
-    val cor = if (positivo) Color(0xFF2E7D32) else Color(0xFFC62828)
+    val cor = saldoColor(minutos)
     val h = abs(minutos) / 60
     val m = abs(minutos) % 60
     val sinal = if (positivo) "+" else "-"
 
-    Card(
+    ThemedSectionSurface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = cor.copy(alpha = 0.08f)
-        )
+        selected = true,
+        accentColor = cor
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
@@ -152,11 +151,9 @@ private fun BancoHorasInfoCard(minutos: Int) {
 
 @Composable
 private fun ResultadoCard(resultado: ResultadoCalculo) {
-    Card(
+    ThemedSectionSurface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+        accentColor = MaterialTheme.colorScheme.primary
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -179,7 +176,7 @@ private fun ResultadoCard(resultado: ResultadoCalculo) {
                 label = "Banco de horas em R$",
                 valor = (if (resultado.valorBancoReais >= 0) "+" else "") +
                         BRL.format(resultado.valorBancoReais),
-                corValor = if (resultado.bancoPosivito) Color(0xFF2E7D32) else Color(0xFFC62828)
+                corValor = saldoColor(if (resultado.bancoPosivito) 1 else -1)
             )
             LinhaResultado(
                 label = "Projeção do mês atual",
