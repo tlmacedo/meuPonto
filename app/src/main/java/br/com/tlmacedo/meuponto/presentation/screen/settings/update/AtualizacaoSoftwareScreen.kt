@@ -58,7 +58,14 @@ fun AtualizacaoSoftwareScreen(
     viewModel: AppUpdateViewModel = hiltViewModel()
 ) {
     val manualUpdateCheck = viewModel.manualUpdateCheck.collectAsStateWithLifecycle().value
-    val context = LocalContext.current
+    val persistedInfo     = viewModel.persistedUpdateInfo.collectAsStateWithLifecycle().value
+    val context           = LocalContext.current
+
+    // Exibe os dados da sessão atual se disponíveis; caso contrário usa o valor
+    // persistido no DataStore — garante que o card "Última verificação" nunca fique
+    // vazio após o primeiro check, mesmo após reiniciar o app.
+    val displayCheck = if (manualUpdateCheck.checkedAtMillis != null) manualUpdateCheck
+                       else persistedInfo
 
     manualUpdateCheck.noUpdateMessage?.let { mensagem ->
         AlertDialog(
@@ -156,10 +163,10 @@ fun AtualizacaoSoftwareScreen(
                 )
 
                 UpdateCheckInlineStatus(
-                    sourceLabel = manualUpdateCheck.sourceLabel,
-                    checkedVersionName = manualUpdateCheck.checkedVersionName,
-                    checkedVersionCode = manualUpdateCheck.checkedVersionCode,
-                    checkedAtMillis = manualUpdateCheck.checkedAtMillis,
+                    sourceLabel = displayCheck.sourceLabel,
+                    checkedVersionName = displayCheck.checkedVersionName,
+                    checkedVersionCode = displayCheck.checkedVersionCode,
+                    checkedAtMillis = displayCheck.checkedAtMillis,
                     onOpenUpdate = { abrirPlayStore(context) },
                     modifier = Modifier
                         .fillMaxWidth()

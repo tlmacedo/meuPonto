@@ -41,6 +41,26 @@ class AppUpdateViewModel @Inject constructor(
     private val _manualUpdateCheck = MutableStateFlow(ManualUpdateCheckUiState())
     val manualUpdateCheck: StateFlow<ManualUpdateCheckUiState> = _manualUpdateCheck.asStateFlow()
 
+    /**
+     * Estado persistido da última verificação de atualização, lido do DataStore.
+     * Disponível imediatamente ao abrir o app, mesmo antes de qualquer check manual.
+     * A tela usa este valor quando [manualUpdateCheck] ainda não tem dados da sessão atual.
+     */
+    val persistedUpdateInfo: StateFlow<ManualUpdateCheckUiState> = appUpdateDataStore.state
+        .map { s ->
+            ManualUpdateCheckUiState(
+                checkedAtMillis    = s.checkedAtMillis.takeIf { it > 0L },
+                sourceLabel        = s.lastCheckSourceLabel,
+                checkedVersionCode = s.lastCheckVersionCode,
+                checkedVersionName = s.lastCheckVersionName
+            )
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = ManualUpdateCheckUiState()
+        )
+
     val updateAlert = appUpdateDataStore.state
         .map { state ->
             if (state.deveMostrarAlerta && state.availableVersionCode != null) {
@@ -62,42 +82,33 @@ class AppUpdateViewModel @Inject constructor(
     private fun sourceLabel(source: AppUpdateSource): String {
         return when (source) {
             AppUpdateSource.PLAY_STORE -> "Play Store"
-            AppUpdateSource.ERROR -> "Erro na verificação"
+            AppUpdateSource.ERROR      -> "Erro na verificação"
         }
-    }
-
-    private fun detalhesVerificacao(
-        source: AppUpdateSource,
-        checkedVersionCode: Int?,
-        checkedVersionName: String?
-    ): String {
-        val fonte = sourceLabel(source)
-        val versao = if (checkedVersionCode != null) {
-            val nome =
-                checkedVersionName?.takeIf { it.isNotBlank() } ?: "versão $checkedVersionCode"
-            "$nome (build $checkedVersionCode)"
-        } else {
-            "não informada"
-        }
-
-        return "Fonte: $fonte\nVersão detectada: $versao"
     }
 
     fun verificarAtualizacaoAgora() {
         viewModelScope.launch {
             val resultado = appUpdateChecker.verificarAtualizacaoDisponivel()
+            val label = sourceLabel(resultado.source)
 
             if (resultado.errorMessage != null) {
+                // Persiste o timestamp mesmo em caso de erro, para registrar a tentativa.
+                appUpdateDataStore.salvarResultadoVerificacao(sourceLabel = label)
                 return@launch
             }
 
             if (resultado.updateAvailable && resultado.availableVersionCode != null) {
                 appUpdateDataStore.salvarAtualizacaoDisponivel(
                     versionCode = resultado.availableVersionCode,
-                    versionName = resultado.availableVersionName
+                    versionName = resultado.availableVersionName,
+                    sourceLabel = label
                 )
             } else {
-                appUpdateDataStore.salvarSemAtualizacaoDisponivel()
+                appUpdateDataStore.salvarSemAtualizacaoDisponivel(
+                    sourceLabel        = label,
+                    checkedVersionCode = resultado.checkedVersionCode,
+                    checkedVersionName = resultado.checkedVersionName
+                )
             }
         }
     }
@@ -110,17 +121,25 @@ class AppUpdateViewModel @Inject constructor(
                 appUpdateChecker.verificarAtualizacaoDisponivel()
             }.onSuccess { resultado ->
                 val checkedAtMillis = System.currentTimeMillis()
-                val source = resultado.source
-                val sourceLabel = sourceLabel(source)
+                val source          = resultado.source
+                val label           = sourceLabel(source)
 
                 if (resultado.errorMessage != null) {
+                    // Persiste o timestamp para que o card "Última verificação" fique
+                    // atualizado mesmo quando ambas as fontes falham.
+                    appUpdateDataStore.salvarResultadoVerificacao(
+                        sourceLabel        = label,
+                        checkedVersionCode = resultado.checkedVersionCode,
+                        checkedVersionName = resultado.checkedVersionName
+                    )
+
                     _manualUpdateCheck.value = ManualUpdateCheckUiState(
-                        errorMessage = resultado.errorMessage,
+                        errorMessage       = resultado.errorMessage,
                         checkedVersionCode = resultado.checkedVersionCode,
                         checkedVersionName = resultado.checkedVersionName,
-                        sourceLabel = sourceLabel,
-                        checkedAtMillis = checkedAtMillis,
-                        canOpenPlayStore = source == AppUpdateSource.PLAY_STORE ||
+                        sourceLabel        = label,
+                        checkedAtMillis    = checkedAtMillis,
+                        canOpenPlayStore   = source == AppUpdateSource.PLAY_STORE ||
                                 source == AppUpdateSource.ERROR
                     )
                     return@onSuccess
@@ -129,37 +148,48 @@ class AppUpdateViewModel @Inject constructor(
                 if (resultado.updateAvailable && resultado.availableVersionCode != null) {
                     appUpdateDataStore.salvarAtualizacaoDisponivel(
                         versionCode = resultado.availableVersionCode,
-                        versionName = resultado.availableVersionName
+                        versionName = resultado.availableVersionName,
+                        sourceLabel = label
                     )
 
                     _manualUpdateCheck.value = ManualUpdateCheckUiState(
                         checkedVersionCode = resultado.checkedVersionCode,
                         checkedVersionName = resultado.checkedVersionName,
-                        sourceLabel = sourceLabel,
-                        checkedAtMillis = checkedAtMillis
+                        sourceLabel        = label,
+                        checkedAtMillis    = checkedAtMillis
                     )
                 } else {
-                    appUpdateDataStore.salvarSemAtualizacaoDisponivel()
-
-                    val detalhes = detalhesVerificacao(
-                        source = source,
+                    appUpdateDataStore.salvarSemAtualizacaoDisponivel(
+                        sourceLabel        = label,
                         checkedVersionCode = resultado.checkedVersionCode,
                         checkedVersionName = resultado.checkedVersionName
                     )
 
+                    val versaoInfo = if (resultado.checkedVersionCode != null) {
+                        val nome = resultado.checkedVersionName
+                            ?.takeIf { it.isNotBlank() }
+                            ?: "versão ${resultado.checkedVersionCode}"
+                        " ($nome)"
+                    } else ""
+
                     _manualUpdateCheck.value = ManualUpdateCheckUiState(
-                        noUpdateMessage = "Você já está usando a versão mais recente disponível.\n\n$detalhes",
+                        noUpdateMessage    = "Você já está usando a versão mais recente disponível.$versaoInfo",
                         checkedVersionCode = resultado.checkedVersionCode,
                         checkedVersionName = resultado.checkedVersionName,
-                        sourceLabel = sourceLabel,
-                        checkedAtMillis = checkedAtMillis
+                        sourceLabel        = label,
+                        checkedAtMillis    = checkedAtMillis
                     )
                 }
             }.onFailure {
+                val checkedAtMillis = System.currentTimeMillis()
+                appUpdateDataStore.salvarResultadoVerificacao(
+                    sourceLabel = "Erro na verificação"
+                )
                 _manualUpdateCheck.value = ManualUpdateCheckUiState(
-                    errorMessage = "Não foi possível verificar atualizações agora. Verifique sua conexão e tente novamente.",
-                    sourceLabel = "Erro na verificação",
-                    checkedAtMillis = System.currentTimeMillis()
+                    errorMessage     = "Não foi possível verificar atualizações agora. Verifique sua conexão e tente novamente.",
+                    sourceLabel      = "Erro na verificação",
+                    checkedAtMillis  = checkedAtMillis,
+                    canOpenPlayStore = true
                 )
             }
         }
