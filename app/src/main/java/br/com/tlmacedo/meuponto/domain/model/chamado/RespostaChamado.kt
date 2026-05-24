@@ -19,5 +19,11 @@ data class RespostaChamado(
     val respondidoPor: String,
     val processadoEm: LocalDateTime,
     val solucaoDisponivelVersionName: String? = null,
-    val solucaoDisponivelVersionCode: Int? = null
+    val solucaoDisponivelVersionCode: Int? = null,
+    /**
+     * Nome do usuário extraído do manifest de retorno, usado para verificar
+     * se o arquivo pertence ao usuário correto neste dispositivo.
+     * Pode ser null se o manifesto antigo não incluía esse campo.
+     */
+    val usuarioNomeManifest: String? = null
 )

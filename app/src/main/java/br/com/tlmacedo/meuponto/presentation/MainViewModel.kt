@@ -81,7 +81,7 @@ class MainViewModel @Inject constructor(
                 importarRespostaChamadoUseCase.parsear(uri)
             }.getOrElse { erro ->
                 _erroImportacaoRespostaExterna.value =
-                    erro.message ?: "Não foi possível ler a resposta da equipe."
+                    erro.message ?: "Não foi possível ler o arquivo de resposta do suporte. Verifique o arquivo e tente novamente."
                 return@launch
             }
 
@@ -91,7 +91,8 @@ class MainViewModel @Inject constructor(
 
             if (chamado == null) {
                 _erroImportacaoRespostaExterna.value =
-                    "O chamado ${resposta.identificador} não foi encontrado neste aparelho."
+                    "Este arquivo de retorno não pertence a nenhum chamado registrado neste dispositivo. " +
+                    "Você pode ignorar este arquivo com segurança."
                 return@launch
             }
 

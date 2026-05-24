@@ -41,9 +41,8 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         if (manifest.tipo != TIPO_RESPOSTA_SUPORTE) {
             return Result.failure(
                 Exception(
-                    "Tipo de documento inválido: '${manifest.tipo}'. " +
-                        "Esperado: '$TIPO_RESPOSTA_SUPORTE'. " +
-                        "Certifique-se de selecionar uma resposta da equipe de suporte."
+                    "Arquivo inválido: este não é um arquivo de resposta do suporte. " +
+                        "Verifique se selecionou o arquivo correto."
                 )
             )
         }
@@ -53,27 +52,26 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         if (versao > VERSAO_MAX_SUPORTADA) {
             return Result.failure(
                 Exception(
-                    "Versão do protocolo não suportada ($versao). " +
-                        "Atualize o aplicativo para importar esta resposta."
+                    "Este arquivo de resposta requer uma versão mais recente do app. " +
+                        "Atualize o meuPonto e tente novamente."
                 )
             )
         }
 
         // Validar campos obrigatórios
         val identificador = manifest.identificador
-            ?: return Result.failure(Exception("Manifest inválido: campo 'identificador' ausente."))
+            ?: return Result.failure(Exception("Arquivo de resposta corrompido ou incompleto. Solicite um novo envio à equipe de suporte."))
         val sequencia = manifest.sequencia
-            ?: return Result.failure(Exception("Manifest inválido: campo 'sequencia' ausente."))
+            ?: return Result.failure(Exception("Arquivo de resposta corrompido ou incompleto. Solicite um novo envio à equipe de suporte."))
         val tokenSync = manifest.tokenSync
-            ?: return Result.failure(Exception("Manifest inválido: campo 'tokenSync' ausente."))
+            ?: return Result.failure(Exception("Arquivo de resposta corrompido ou incompleto. Solicite um novo envio à equipe de suporte."))
 
         // Validar status
         val novoStatus = manifest.novoStatus?.let {
             runCatching { StatusChamado.valueOf(it) }.getOrNull()
         } ?: return Result.failure(
             Exception(
-                "Status '${manifest.novoStatus}' não reconhecido. " +
-                    "Verifique se o arquivo de resposta é válido."
+                "Arquivo de resposta corrompido ou incompleto. Solicite um novo envio à equipe de suporte."
             )
         )
 
@@ -91,7 +89,8 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
                     runCatching { LocalDateTime.parse(it) }.getOrElse { LocalDateTime.now() }
                 } ?: LocalDateTime.now(),
                 solucaoDisponivelVersionName = manifest.solucaoDisponivelVersionName,
-                solucaoDisponivelVersionCode = manifest.solucaoDisponivelVersionCode
+                solucaoDisponivelVersionCode = manifest.solucaoDisponivelVersionCode,
+                usuarioNomeManifest = manifest.usuarioNome
             )
         )
     }
@@ -109,15 +108,14 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
      */
     suspend fun aplicar(chamadoId: Long, resposta: RespostaChamado): Result<Chamado> {
         val chamado = chamadoRepository.buscarPorId(chamadoId)
-            ?: return Result.failure(Exception("Chamado não encontrado."))
+            ?: return Result.failure(Exception("Chamado não encontrado neste dispositivo."))
 
         // Validar identificador
         if (chamado.identificador != resposta.identificador) {
             return Result.failure(
                 Exception(
-                    "O documento não corresponde a este chamado. " +
-                        "Identificador esperado: '${chamado.identificador}', " +
-                        "recebido: '${resposta.identificador}'."
+                    "Este arquivo de resposta não corresponde a este chamado. " +
+                        "Verifique se selecionou o arquivo correto."
                 )
             )
         }
@@ -126,16 +124,16 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         if (chamado.tokenSync.isBlank()) {
             return Result.failure(
                 Exception(
-                    "Este chamado não possui token de sincronização. " +
-                        "Pode ser um chamado antigo criado antes desta funcionalidade."
+                    "Este chamado não possui código de autenticação. " +
+                        "Pode ser um chamado antigo; entre em contato com o suporte."
                 )
             )
         }
         if (chamado.tokenSync != resposta.tokenSync) {
             return Result.failure(
                 Exception(
-                    "Token de validação inválido. " +
-                        "O arquivo não é uma resposta autêntica para este chamado."
+                    "Não foi possível autenticar o arquivo de resposta. " +
+                        "O arquivo pode ter sido alterado ou não pertence a este chamado."
                 )
             )
         }
@@ -144,8 +142,8 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         if (resposta.sequencia <= chamado.sequenciaSync) {
             return Result.failure(
                 Exception(
-                    "Este documento já foi importado anteriormente " +
-                        "(sequência ${resposta.sequencia} ≤ ${chamado.sequenciaSync})."
+                    "Esta resposta já foi importada anteriormente. " +
+                        "Não é possível importar o mesmo arquivo duas vezes."
                 )
             )
         }

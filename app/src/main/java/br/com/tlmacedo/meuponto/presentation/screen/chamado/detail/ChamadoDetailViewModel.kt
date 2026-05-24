@@ -89,18 +89,36 @@ class ChamadoDetailViewModel @Inject constructor(
      */
     fun onArquivoRespostaSelecionado(uri: Uri) {
         viewModelScope.launch {
-            _importState.update { it.copy(processando = true, erro = null, previa = null) }
+            _importState.update { it.copy(processando = true, erro = null, previa = null, avisoDivergenciaNome = null) }
             val resultado = withContext(Dispatchers.IO) {
                 importarRespostaChamadoUseCase.parsear(uri)
             }
             resultado
                 .onSuccess { previa ->
-                    _importState.update { it.copy(processando = false, previa = previa) }
+                    // Verificar se o nome do usuário no manifest bate com o registrado localmente
+                    val chamado = withContext(Dispatchers.IO) {
+                        chamadoRepository.buscarPorId(chamadoId)
+                    }
+                    val aviso = if (
+                        chamado != null &&
+                        previa.usuarioNomeManifest != null &&
+                        chamado.usuarioNome.isNotBlank() &&
+                        !chamado.usuarioNome.equals(previa.usuarioNomeManifest, ignoreCase = true)
+                    ) {
+                        "Atenção: o nome no arquivo de retorno (\"${previa.usuarioNomeManifest}\") " +
+                            "é diferente do registrado neste dispositivo (\"${chamado.usuarioNome}\"). " +
+                            "Se você reconhece este chamado, pode continuar a importação normalmente."
+                    } else null
+
+                    _importState.update { it.copy(processando = false, previa = previa, avisoDivergenciaNome = aviso) }
                 }
                 .onFailure { e ->
                     Timber.e(e, "Erro ao parsear resposta de chamado")
                     _importState.update {
-                        it.copy(processando = false, erro = e.message ?: "Erro ao ler o arquivo.")
+                        it.copy(
+                            processando = false,
+                            erro = e.message ?: "Não foi possível ler o arquivo de resposta. Verifique se o arquivo está completo e tente novamente."
+                        )
                     }
                 }
         }
@@ -125,7 +143,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _importState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: "Erro ao importar a resposta."
+                            erro = e.message ?: "Ocorreu um erro ao importar a resposta. Tente novamente ou entre em contato com o suporte."
                         )
                     }
                 }
@@ -236,16 +254,19 @@ sealed class ChamadoDetailUiState {
 /**
  * Estado da importação de resposta.
  *
- * @param processando  Operação em andamento (parse ou aplicação)
- * @param previa       Dados parseados aguardando confirmação do usuário (exibe dialog)
- * @param sucesso      Importação concluída com sucesso
- * @param erro         Mensagem de erro a exibir
+ * @param processando          Operação em andamento (parse ou aplicação)
+ * @param previa               Dados parseados aguardando confirmação do usuário (exibe dialog)
+ * @param sucesso              Importação concluída com sucesso
+ * @param erro                 Mensagem de erro a exibir
+ * @param avisoDivergenciaNome Aviso (não bloqueante) quando o nome do usuário no manifest
+ *                             diverge do nome registrado localmente no dispositivo.
  */
 data class ChamadoImportState(
     val processando: Boolean = false,
     val previa: RespostaChamado? = null,
     val sucesso: Boolean = false,
-    val erro: String? = null
+    val erro: String? = null,
+    val avisoDivergenciaNome: String? = null
 )
 
 /**

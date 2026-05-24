@@ -35,7 +35,9 @@ data class ManifestEntrada(
     val respondidoPor: String? = null,
     val processadoEm: String? = null,
     val solucaoDisponivelVersionName: String? = null,
-    val solucaoDisponivelVersionCode: Int? = null
+    val solucaoDisponivelVersionCode: Int? = null,
+    /** Nome do usuário que abriu o chamado, incluído pelo suporte para validação. */
+    val usuarioNome: String? = null
 )
 
 const val VERSAO_PROTOCOLO = 1

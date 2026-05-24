@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -185,6 +186,7 @@ fun ChamadoDetailContent(
     importState.previa?.let { previa ->
         ImportacaoConfirmacaoDialog(
             previa = previa,
+            avisoDivergenciaNome = importState.avisoDivergenciaNome,
             onConfirmar = onConfirmarImportacao,
             onCancelar = onCancelarImportacao
         )
@@ -722,6 +724,7 @@ private fun SincronizacaoZipCard(
 @Composable
 private fun ImportacaoConfirmacaoDialog(
     previa: RespostaChamado,
+    avisoDivergenciaNome: String? = null,
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit
 ) {
@@ -733,6 +736,35 @@ private fun ImportacaoConfirmacaoDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                // Aviso de divergência de nome (não bloqueante)
+                avisoDivergenciaNome?.let { aviso ->
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = aviso,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
+                }
+
                 Text(
                     text = "A resposta da equipe de suporte atualiza este chamado:",
                     style = MaterialTheme.typography.bodyMedium
