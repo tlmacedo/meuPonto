@@ -79,11 +79,10 @@ class AppUpdateViewModel @Inject constructor(
             initialValue = null
         )
 
-    private fun sourceLabel(source: AppUpdateSource): String {
-        return when (source) {
-            AppUpdateSource.PLAY_STORE -> "Play Store"
-            AppUpdateSource.ERROR      -> "Erro na verificação"
-        }
+    private fun sourceLabel(source: AppUpdateSource): String = when (source) {
+        AppUpdateSource.PLAY_STORE    -> "Play Store"
+        AppUpdateSource.REMOTE_CONFIG -> "Firebase Remote Config"
+        AppUpdateSource.ERROR         -> "Erro na verificação"
     }
 
     fun verificarAtualizacaoAgora() {

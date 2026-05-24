@@ -6,6 +6,8 @@ import br.com.tlmacedo.meuponto.BuildConfig
 import com.google.android.gms.tasks.Task
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.install.model.UpdateAvailability
+import com.google.firebase.remoteconfig.FirebaseRemoteConfig
+import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import timber.log.Timber
@@ -17,6 +19,7 @@ private const val UPDATE_LOG_TAG = "MeuPontoUpdate"
 
 enum class AppUpdateSource {
     PLAY_STORE,
+    REMOTE_CONFIG,
     ERROR
 }
 
@@ -47,8 +50,8 @@ class AppUpdateChecker @Inject constructor(
 
         return when {
             remoteResult.updateAvailable -> remoteResult
-            remoteResult.fetchSucceeded -> remoteResult
-            playResult.fetchSucceeded -> playResult
+            remoteResult.fetchSucceeded  -> remoteResult
+            playResult.fetchSucceeded    -> playResult
             playResult.errorMessage != null && remoteResult.errorMessage != null ->
                 AppUpdateCheckResult(
                     updateAvailable = false,
@@ -73,7 +76,7 @@ class AppUpdateChecker @Inject constructor(
 
             if (appUpdateInfo == null) {
                 val message = "A Play Store não retornou informações de atualização."
-                Timber.w("MeuPontoUpdate $message")
+                Timber.w("$UPDATE_LOG_TAG $message")
                 Log.w(UPDATE_LOG_TAG, message)
 
                 return AppUpdateCheckResult(
@@ -84,40 +87,105 @@ class AppUpdateChecker @Inject constructor(
             }
 
             val remoteVersionCode = appUpdateInfo.availableVersionCode()
-            val availability = appUpdateInfo.updateAvailability()
-            val updateAvailable =
-                availability == UpdateAvailability.UPDATE_AVAILABLE &&
-                        remoteVersionCode > BuildConfig.VERSION_CODE
+            val availability      = appUpdateInfo.updateAvailability()
+            val updateAvailable   = availability == UpdateAvailability.UPDATE_AVAILABLE &&
+                    remoteVersionCode > BuildConfig.VERSION_CODE
 
-            val log =
-                "PlayStore: local=${BuildConfig.VERSION_CODE}/${BuildConfig.VERSION_NAME}, remoto=$remoteVersionCode, availability=$availability, update=$updateAvailable"
-            Timber.i("MeuPontoUpdate $log")
+            val log = "PlayStore: local=${BuildConfig.VERSION_CODE}/${BuildConfig.VERSION_NAME}," +
+                    " remoto=$remoteVersionCode, availability=$availability, update=$updateAvailable"
+            Timber.i("$UPDATE_LOG_TAG $log")
             Log.i(UPDATE_LOG_TAG, log)
 
             AppUpdateCheckResult(
-                updateAvailable = updateAvailable,
+                updateAvailable      = updateAvailable,
                 availableVersionCode = remoteVersionCode.takeIf { updateAvailable },
-                availableVersionName = remoteVersionCode.takeIf { updateAvailable }
-                    ?.let { "versão $it" },
-                checkedVersionCode = remoteVersionCode,
-                checkedVersionName = "versão $remoteVersionCode",
-                source = AppUpdateSource.PLAY_STORE,
-                fetchSucceeded = true
+                availableVersionName = remoteVersionCode.takeIf { updateAvailable }?.let { "versão $it" },
+                checkedVersionCode   = remoteVersionCode,
+                checkedVersionName   = "versão $remoteVersionCode",
+                source               = AppUpdateSource.PLAY_STORE,
+                fetchSucceeded       = true
             )
         } catch (erro: Exception) {
-            val message =
-                "Falha ao consultar a Play Store: ${erro.localizedMessage ?: "erro desconhecido"}"
-            Timber.w(erro, "MeuPontoUpdate falha Play Store")
+            val message = "Falha ao consultar a Play Store: ${erro.localizedMessage ?: "erro desconhecido"}"
+            Timber.w(erro, "$UPDATE_LOG_TAG falha Play Store")
             Log.w(UPDATE_LOG_TAG, message)
 
             AppUpdateCheckResult(
                 updateAvailable = false,
-                source = AppUpdateSource.PLAY_STORE,
-                errorMessage = message
+                source          = AppUpdateSource.PLAY_STORE,
+                errorMessage    = message
             )
         }
     }
 
+    private suspend fun verificarPeloRemoteConfig(): AppUpdateCheckResult {
+        return try {
+            val remoteConfig = FirebaseRemoteConfig.getInstance()
+
+            val settingsOk = remoteConfig.setConfigSettingsAsync(
+                FirebaseRemoteConfigSettings.Builder()
+                    .setMinimumFetchIntervalInSeconds(0L)
+                    .build()
+            ).awaitSuccess()
+
+            if (!settingsOk) {
+                val message = "Não foi possível preparar o Firebase Remote Config."
+                Timber.w("$UPDATE_LOG_TAG $message")
+                return AppUpdateCheckResult(
+                    updateAvailable = false,
+                    source          = AppUpdateSource.REMOTE_CONFIG,
+                    errorMessage    = message
+                )
+            }
+
+            remoteConfig.setDefaultsAsync(
+                mapOf(
+                    KEY_LATEST_VERSION_CODE to BuildConfig.VERSION_CODE.toLong(),
+                    KEY_LATEST_VERSION_NAME to BuildConfig.VERSION_NAME
+                )
+            ).awaitSuccess()
+
+            val fetchOk   = remoteConfig.fetch(0L).awaitSuccess()
+            val activated = remoteConfig.activate().awaitResultOrNull()
+
+            val codeValue  = remoteConfig.getValue(KEY_LATEST_VERSION_CODE)
+            val nameValue  = remoteConfig.getValue(KEY_LATEST_VERSION_NAME)
+
+            val latestCode = codeValue.asLong().toInt()
+            val latestName = nameValue.asString().takeIf { it.isNotBlank() } ?: "versão $latestCode"
+            val updateAvailable = latestCode > BuildConfig.VERSION_CODE
+
+            val log = "RemoteConfig: local=${BuildConfig.VERSION_CODE}/${BuildConfig.VERSION_NAME}," +
+                    " remoto=$latestCode/$latestName, fetchOk=$fetchOk, activated=$activated, update=$updateAvailable"
+            Timber.i("$UPDATE_LOG_TAG $log")
+            Log.i(UPDATE_LOG_TAG, log)
+
+            AppUpdateCheckResult(
+                updateAvailable      = updateAvailable,
+                availableVersionCode = latestCode.takeIf { updateAvailable },
+                availableVersionName = latestName.takeIf { updateAvailable },
+                checkedVersionCode   = latestCode,
+                checkedVersionName   = latestName,
+                source               = AppUpdateSource.REMOTE_CONFIG,
+                fetchSucceeded       = fetchOk || activated != null
+            )
+        } catch (erro: Exception) {
+            val message = "Falha ao verificar atualização no Remote Config: ${erro.localizedMessage ?: "erro desconhecido"}"
+            Timber.w(erro, "$UPDATE_LOG_TAG falha Remote Config")
+            Log.w(UPDATE_LOG_TAG, message)
+
+            AppUpdateCheckResult(
+                updateAvailable = false,
+                source          = AppUpdateSource.REMOTE_CONFIG,
+                errorMessage    = message
+            )
+        }
+    }
+
+    private companion object {
+        const val KEY_LATEST_VERSION_CODE = "latest_version_code"
+        const val KEY_LATEST_VERSION_NAME = "latest_version_name"
+    }
 }
 
 private suspend fun <T> Task<T>.awaitResultOrNull(): T? =
@@ -131,4 +199,11 @@ private suspend fun <T> Task<T>.awaitResultOrNull(): T? =
         addOnCanceledListener {
             if (continuation.isActive) continuation.resume(null)
         }
+    }
+
+private suspend fun Task<Void>.awaitSuccess(): Boolean =
+    suspendCancellableCoroutine { continuation ->
+        addOnSuccessListener { if (continuation.isActive) continuation.resume(true) }
+        addOnFailureListener { if (continuation.isActive) continuation.resume(false) }
+        addOnCanceledListener { if (continuation.isActive) continuation.resume(false) }
     }
