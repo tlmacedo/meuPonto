@@ -16,7 +16,7 @@ import javax.inject.Inject
  *
  * O ZIP de resposta inclui:
  * - manifest.json com tipo [TIPO_CHAMADO_RESPOSTA_USUARIO], sequencia = atual+1, mesmo tokenSync
- * - relato.txt com descrição adicional fornecida pelo usuário
+ * - relato.json com descrição adicional fornecida pelo usuário e informações do dispositivo
  * - logs.txt com logs recentes
  * - anexos/ com novos arquivos selecionados pelo usuário
  *
@@ -80,6 +80,7 @@ class ExportarRespostaChamadoUseCase @Inject constructor(
                     usuario = usuario,
                     anexos = novosAnexos,
                     criadoEm = chamado.criadoEm,
+                    empregoId = chamado.empregoId,
                     tokenSync = chamado.tokenSync,
                     sequencia = proximaSequencia,
                     tipo = TIPO_CHAMADO_RESPOSTA_USUARIO
