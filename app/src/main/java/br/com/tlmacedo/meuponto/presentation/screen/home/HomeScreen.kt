@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,6 +79,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -397,6 +399,7 @@ fun HomeScreen(
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { paddingValues ->
+            Box(modifier = Modifier.fillMaxSize()) {
                 if (uiState.isLoading && uiState.pontosHoje.isEmpty()) {
                     Box(
                         contentAlignment = Alignment.Center,
@@ -417,6 +420,18 @@ fun HomeScreen(
                         verificarDiaEspecialUseCase = viewModel.verificarDiaEspecialUseCase,
                         ausenciaRepository = viewModel.ausenciaRepository
                     )
+                }
+
+                // Scrim transparente: fecha o FAB menu ao tocar fora da área de ação
+                if (fabMenuExpandido) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(Unit) {
+                                detectTapGestures { fabMenuExpandido = false }
+                            }
+                    )
+                }
                 }
             }
     }
