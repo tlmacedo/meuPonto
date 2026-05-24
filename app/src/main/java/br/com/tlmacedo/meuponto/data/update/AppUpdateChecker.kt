@@ -37,7 +37,31 @@ class AppUpdateChecker @Inject constructor(
 ) {
 
     suspend fun verificarAtualizacaoDisponivel(): AppUpdateCheckResult {
-        return verificarPelaPlayStore()
+        val playResult = verificarPelaPlayStore()
+
+        if (playResult.updateAvailable) {
+            return playResult
+        }
+
+        val remoteResult = verificarPeloRemoteConfig()
+
+        return when {
+            remoteResult.updateAvailable -> remoteResult
+            remoteResult.fetchSucceeded -> remoteResult
+            playResult.fetchSucceeded -> playResult
+            playResult.errorMessage != null && remoteResult.errorMessage != null ->
+                AppUpdateCheckResult(
+                    updateAvailable = false,
+                    source = AppUpdateSource.ERROR,
+                    errorMessage = "Não foi possível verificar atualizações. Verifique sua conexão ou abra a Play Store diretamente."
+                )
+            else ->
+                AppUpdateCheckResult(
+                    updateAvailable = false,
+                    source = AppUpdateSource.ERROR,
+                    errorMessage = "Não foi possível obter informações de atualização."
+                )
+        }
     }
 
     private suspend fun verificarPelaPlayStore(): AppUpdateCheckResult {

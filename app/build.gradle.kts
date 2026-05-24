@@ -40,6 +40,7 @@ android {
         buildConfigField("String", "DROPBOX_APP_KEY", "\"${secrets("DROPBOX_APP_KEY")}\"")
         buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${secrets("ONEDRIVE_CLIENT_ID")}\"")
         buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
+        buildConfigField("String", "CHAMADO_API_BASE_URL", "\"${secrets("CHAMADO_API_BASE_URL") ?: ""}\"")
 
         applicationId = "br.com.tlmacedo.meuponto"
         minSdk = 26

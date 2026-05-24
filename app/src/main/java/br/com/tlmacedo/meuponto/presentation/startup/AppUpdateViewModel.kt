@@ -28,7 +28,8 @@ data class ManualUpdateCheckUiState(
     val checkedVersionCode: Int? = null,
     val checkedVersionName: String? = null,
     val sourceLabel: String? = null,
-    val checkedAtMillis: Long? = null
+    val checkedAtMillis: Long? = null,
+    val canOpenPlayStore: Boolean = false
 )
 
 @HiltViewModel
@@ -113,18 +114,14 @@ class AppUpdateViewModel @Inject constructor(
                 val sourceLabel = sourceLabel(source)
 
                 if (resultado.errorMessage != null) {
-                    val detalhes = detalhesVerificacao(
-                        source = source,
-                        checkedVersionCode = resultado.checkedVersionCode,
-                        checkedVersionName = resultado.checkedVersionName
-                    )
-
                     _manualUpdateCheck.value = ManualUpdateCheckUiState(
-                        errorMessage = "${resultado.errorMessage}\n\n$detalhes",
+                        errorMessage = resultado.errorMessage,
                         checkedVersionCode = resultado.checkedVersionCode,
                         checkedVersionName = resultado.checkedVersionName,
                         sourceLabel = sourceLabel,
-                        checkedAtMillis = checkedAtMillis
+                        checkedAtMillis = checkedAtMillis,
+                        canOpenPlayStore = source == AppUpdateSource.PLAY_STORE ||
+                                source == AppUpdateSource.ERROR
                     )
                     return@onSuccess
                 }
