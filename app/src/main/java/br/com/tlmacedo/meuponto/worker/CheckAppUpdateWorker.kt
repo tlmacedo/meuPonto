@@ -24,17 +24,30 @@ class CheckAppUpdateWorker @AssistedInject constructor(
 
             if (resultado.errorMessage != null) {
                 Timber.w("Falha ao verificar atualização: ${resultado.errorMessage}")
+                // Persiste o timestamp para registrar a tentativa, mesmo sem sucesso.
+                appUpdateDataStore.salvarResultadoVerificacao(sourceLabel = "Erro na verificação")
                 return Result.retry()
+            }
+
+            val sourceLabel = when (resultado.source.name) {
+                "PLAY_STORE"    -> "Play Store"
+                "REMOTE_CONFIG" -> "Firebase Remote Config"
+                else            -> resultado.source.name
             }
 
             if (resultado.updateAvailable && resultado.availableVersionCode != null) {
                 appUpdateDataStore.salvarAtualizacaoDisponivel(
                     versionCode = resultado.availableVersionCode,
-                    versionName = resultado.availableVersionName
+                    versionName = resultado.availableVersionName,
+                    sourceLabel = sourceLabel
                 )
                 Timber.i("Atualização disponível detectada: ${resultado.availableVersionCode}")
             } else {
-                appUpdateDataStore.salvarSemAtualizacaoDisponivel()
+                appUpdateDataStore.salvarSemAtualizacaoDisponivel(
+                    sourceLabel        = sourceLabel,
+                    checkedVersionCode = resultado.checkedVersionCode,
+                    checkedVersionName = resultado.checkedVersionName
+                )
                 Timber.d(
                     "Nenhuma atualização disponível. Remoto=${resultado.checkedVersionCode}/${resultado.checkedVersionName}"
                 )
