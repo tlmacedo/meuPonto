@@ -18,6 +18,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import retrofit2.Retrofit
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
@@ -26,7 +27,7 @@ object ChamadoModule {
 
     @Provides
     @Singleton
-    fun provideChamadoApiService(retrofit: Retrofit): ChamadoApiService {
+    fun provideChamadoApiService(@Named("chamado") retrofit: Retrofit): ChamadoApiService {
         return retrofit.create(ChamadoApiService::class.java)
     }
 

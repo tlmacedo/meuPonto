@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -78,8 +79,24 @@ fun AtualizacaoSoftwareScreen(
             title = { Text("Não foi possível verificar") },
             text = { Text(mensagem) },
             confirmButton = {
-                Button(onClick = viewModel::limparResultadoBuscaManual) {
-                    Text("Entendi")
+                if (manualUpdateCheck.canOpenPlayStore) {
+                    Button(onClick = {
+                        abrirPlayStore(context)
+                        viewModel.limparResultadoBuscaManual()
+                    }) {
+                        Text("Abrir Play Store")
+                    }
+                } else {
+                    Button(onClick = viewModel::limparResultadoBuscaManual) {
+                        Text("Entendi")
+                    }
+                }
+            },
+            dismissButton = {
+                if (manualUpdateCheck.canOpenPlayStore) {
+                    TextButton(onClick = viewModel::limparResultadoBuscaManual) {
+                        Text("Fechar")
+                    }
                 }
             }
         )

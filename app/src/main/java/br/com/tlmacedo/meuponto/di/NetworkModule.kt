@@ -14,6 +14,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
@@ -59,5 +60,22 @@ object NetworkModule {
     @Singleton
     fun provideBrasilApiService(retrofit: Retrofit): BrasilApiService {
         return retrofit.create(BrasilApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    @Named("chamado")
+    fun provideChamadoRetrofit(okHttpClient: OkHttpClient, gson: Gson): Retrofit {
+        // URL configurada via BuildConfig (secrets.properties: CHAMADO_API_BASE_URL).
+        // Se vazia (build sem backend), as chamadas falharão graciosamente — o
+        // ChamadoRepositoryImpl já persiste tudo localmente antes de tentar a API.
+        val baseUrl = BuildConfig.CHAMADO_API_BASE_URL.takeIf { it.isNotBlank() }
+            ?: BrasilApiService.BASE_URL   // fallback não-nulo para satisfazer o Retrofit
+
+        return Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create(gson))
+            .build()
     }
 }

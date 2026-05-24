@@ -54,15 +54,18 @@ class AppUpdateChecker @Inject constructor(
             remoteResult.updateAvailable -> remoteResult
             remoteResult.fetchSucceeded -> remoteResult
             playResult.fetchSucceeded -> playResult
-            playResult.errorMessage != null && remoteResult.errorMessage != null -> {
+            playResult.errorMessage != null && remoteResult.errorMessage != null ->
                 AppUpdateCheckResult(
                     updateAvailable = false,
                     source = AppUpdateSource.ERROR,
-                    errorMessage = "Não foi possível consultar a Play Store nem o Firebase Remote Config."
+                    errorMessage = "Não foi possível verificar atualizações. Verifique sua conexão ou abra a Play Store diretamente."
                 )
-            }
-
-            else -> remoteResult
+            else ->
+                AppUpdateCheckResult(
+                    updateAvailable = false,
+                    source = AppUpdateSource.ERROR,
+                    errorMessage = "Não foi possível obter informações de atualização."
+                )
         }
     }
 
