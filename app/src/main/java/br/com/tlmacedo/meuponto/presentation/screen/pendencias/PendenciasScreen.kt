@@ -44,8 +44,6 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -86,9 +84,9 @@ import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
-import br.com.tlmacedo.meuponto.presentation.theme.OrangeWarning
+import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -198,12 +196,9 @@ private fun PeriodoSelector(
     onMesAlterado: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    ThemedSectionSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        )
+        accentColor = MaterialTheme.colorScheme.primary
     ) {
         Row(
             modifier = Modifier
@@ -246,19 +241,15 @@ private fun SaudeCard(
     saude: br.com.tlmacedo.meuponto.domain.usecase.pendencias.CalcularSaudeDoEmpregoUseCase.SaudeEmprego,
     modifier: Modifier = Modifier
 ) {
-    val theme = LocalAppThemeController.current
     val corSaude = when {
         saude.percentualSaude >= 90 -> MaterialTheme.colorScheme.tertiary
-        saude.percentualSaude >= 70 -> OrangeWarning
+        saude.percentualSaude >= 70 -> warningColor()
         else -> MaterialTheme.colorScheme.error
     }
 
-    Card(
+    ThemedSectionSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(if (theme.isPremium) 20.dp else 12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
+        accentColor = corSaude
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -472,7 +463,7 @@ private fun PendenciasTabRow(
                             if (contador > 0) {
                                 Badge(
                                     containerColor = corDoTab(tab),
-                                    contentColor = Color.White
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 ) {
                                     Text(
                                         text = contador.toString(),
@@ -535,13 +526,9 @@ private fun PendenciaCard(
         label = "borderColor"
     )
 
-    Card(
+    ThemedSectionSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        accentColor = cor
     ) {
         Column {
             Row(
@@ -792,7 +779,7 @@ private fun PendenciasVazia(tab: TabPendencias) {
 private fun corDaSeveridade(inconsistencia: InconsistenciaDetectada): Color {
     return when {
         inconsistencia.isBloqueante -> MaterialTheme.colorScheme.error
-        inconsistencia.isPendente -> OrangeWarning
+        inconsistencia.isPendente -> warningColor()
         else -> MaterialTheme.colorScheme.tertiary
     }
 }
@@ -801,7 +788,7 @@ private fun corDaSeveridade(inconsistencia: InconsistenciaDetectada): Color {
 private fun corDoTab(tab: TabPendencias): Color {
     return when (tab) {
         TabPendencias.BLOQUEADOS -> MaterialTheme.colorScheme.error
-        TabPendencias.PENDENTES -> OrangeWarning
+        TabPendencias.PENDENTES -> warningColor()
         TabPendencias.EM_ANDAMENTO -> MaterialTheme.colorScheme.primary
         TabPendencias.INFORMATIVOS -> MaterialTheme.colorScheme.tertiary
         TabPendencias.TODOS -> MaterialTheme.colorScheme.outline
@@ -812,7 +799,7 @@ private fun corDoTab(tab: TabPendencias): Color {
 private fun corDoStatus(status: StatusDiaPonto): Color {
     return when (status) {
         StatusDiaPonto.BLOQUEADO -> MaterialTheme.colorScheme.error
-        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> OrangeWarning
+        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> warningColor()
         StatusDiaPonto.EM_ANDAMENTO -> MaterialTheme.colorScheme.primary
         StatusDiaPonto.INFO -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.outline

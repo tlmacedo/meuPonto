@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.CalendarToday
@@ -22,8 +21,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,7 +42,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
+import br.com.tlmacedo.meuponto.presentation.theme.infoColor
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
+import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -74,14 +76,19 @@ fun ExplicacaoSaldoScreen(
         when {
             uiState.carregando -> {
                 Box(
-                    modifier = Modifier.fillMaxSize().padding(padding),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
                     contentAlignment = Alignment.Center
                 ) { CircularProgressIndicator() }
             }
 
             uiState.erro != null -> {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -101,7 +108,9 @@ fun ExplicacaoSaldoScreen(
 
             else -> {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(padding),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
                     verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     item {
@@ -128,19 +137,15 @@ fun ExplicacaoSaldoScreen(
 @Composable
 private fun SaldoTotalHeader(saldoTotalMinutos: Int, modifier: Modifier = Modifier) {
     val positivo = saldoTotalMinutos >= 0
-    val cor = if (positivo) Color(0xFF2E7D32) else Color(0xFFC62828)
+    val cor = saldoColor(saldoTotalMinutos)
     val horas = kotlin.math.abs(saldoTotalMinutos) / 60
     val minutos = kotlin.math.abs(saldoTotalMinutos) % 60
     val sinal = if (positivo) "+" else "-"
 
-    Card(
+    ThemedSectionSurface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (positivo)
-                Color(0xFF2E7D32).copy(alpha = 0.08f)
-            else
-                Color(0xFFC62828).copy(alpha = 0.08f)
-        )
+        selected = true,
+        accentColor = cor
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -169,8 +174,7 @@ private fun ExplicacaoDiaRow(dia: ExplicacaoDiaUI) {
 
     val corSaldo = when {
         dia.isFuturo -> MaterialTheme.colorScheme.onSurfaceVariant
-        dia.saldoDiaMinutos > 0 -> Color(0xFF2E7D32)
-        dia.saldoDiaMinutos < 0 -> Color(0xFFC62828)
+        dia.saldoDiaMinutos != 0 -> saldoColor(dia.saldoDiaMinutos)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -187,14 +191,7 @@ private fun ExplicacaoDiaRow(dia: ExplicacaoDiaUI) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Ícone do tipo do dia
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .background(corIcone.copy(alpha = 0.12f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icone, null, modifier = Modifier.size(18.dp), tint = corIcone)
-        }
+        ThemedIconTile(icon = icone, tint = corIcone, size = 36.dp, iconSize = 18.dp)
 
         Spacer(Modifier.width(12.dp))
 
@@ -254,12 +251,13 @@ private fun ExplicacaoDiaRow(dia: ExplicacaoDiaUI) {
     }
 }
 
+@Composable
 private fun iconePorTipo(tipo: TipoAusencia?): Pair<ImageVector, Color> = when (tipo) {
-    is TipoAusencia.Ferias -> Icons.Default.BeachAccess to Color(0xFF1565C0)
-    is TipoAusencia.Feriado -> Icons.Default.CalendarToday to Color(0xFF6A1B9A)
-    is TipoAusencia.Atestado, is TipoAusencia.Declaracao -> Icons.Default.LocalHospital to Color(0xFFE65100)
-    null -> Icons.Default.CheckCircle to Color(0xFF2E7D32)
-    else -> Icons.Default.CalendarToday to Color(0xFF546E7A)
+    is TipoAusencia.Ferias -> Icons.Default.BeachAccess to infoColor()
+    is TipoAusencia.Feriado -> Icons.Default.CalendarToday to MaterialTheme.colorScheme.tertiary
+    is TipoAusencia.Atestado, is TipoAusencia.Declaracao -> Icons.Default.LocalHospital to warningColor()
+    null -> Icons.Default.CheckCircle to saldoColor(1)
+    else -> Icons.Default.CalendarToday to MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 private fun formatarMinutos(minutos: Int): String {

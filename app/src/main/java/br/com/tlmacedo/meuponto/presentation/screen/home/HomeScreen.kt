@@ -76,7 +76,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -117,6 +116,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomS
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
+import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -377,7 +377,11 @@ fun HomeScreen(
                         actions = {
                             val (syncIcon, syncTint, syncDesc) = when (uiState.sincronizacaoStatus) {
                                 is SincronizacaoStatus.Sincronizado -> Triple(Icons.Outlined.CloudDone, MaterialTheme.colorScheme.primary, "Sincronizado")
-                                is SincronizacaoStatus.Pendente -> Triple(Icons.Outlined.CloudSync, Color(0xFFFFC107), "Sincronização pendente")
+                                is SincronizacaoStatus.Pendente -> Triple(
+                                    Icons.Outlined.CloudSync,
+                                    warningColor(),
+                                    "Sincronização pendente"
+                                )
                                 is SincronizacaoStatus.Erro -> Triple(Icons.Outlined.CloudOff, MaterialTheme.colorScheme.error, "Erro de sincronização")
                                 is SincronizacaoStatus.Desconhecido -> Triple(Icons.Outlined.Cloud, MaterialTheme.colorScheme.onSurfaceVariant, "Status desconhecido")
                             }

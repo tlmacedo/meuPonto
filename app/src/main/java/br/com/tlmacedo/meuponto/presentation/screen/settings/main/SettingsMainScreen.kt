@@ -7,8 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,9 +68,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -83,10 +78,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.components.TrocarEmpregoBottomSheet
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaBlue
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaDarkBlue
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -595,37 +590,11 @@ private fun ActiveEmploymentCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-
-    Card(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = Color.Transparent,
-            contentColor = if (isDark) Color.White else SidiaDarkBlue
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.04f)
-                    )
-                ),
-                shape = MaterialTheme.shapes.extraLarge
-            )
-            .border(
-                width = 1.dp,
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                    )
-                ),
-                shape = MaterialTheme.shapes.extraLarge
-            )
+    ThemedSectionSurface(
+        modifier = modifier.fillMaxWidth(),
+        selected = true,
+        accentColor = MaterialTheme.colorScheme.primary,
+        onClick = onClick
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(
@@ -636,7 +605,7 @@ private fun ActiveEmploymentCard(
                         .size(72.dp)
                         .shadow(4.dp, CircleShape),
                     shape = CircleShape,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (logoUri != null) {
@@ -649,11 +618,11 @@ private fun ActiveEmploymentCard(
                                 contentScale = ContentScale.Crop
                             )
                         } else {
-                            Icon(
-                                imageVector = Icons.Outlined.Business,
-                                contentDescription = null,
-                                modifier = Modifier.size(36.dp),
-                                tint = SidiaBlue
+                            ThemedIconTile(
+                                icon = Icons.Outlined.Business,
+                                tint = MaterialTheme.colorScheme.primary,
+                                size = 72.dp,
+                                iconSize = 36.dp
                             )
                         }
                     }
@@ -673,7 +642,7 @@ private fun ActiveEmploymentCard(
                         text = nomeEmprego,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (isDark) Color.White else SidiaDarkBlue,
+                        color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = 26.sp
                     )
                     Spacer(modifier = Modifier.height(6.dp))
@@ -825,4 +794,3 @@ private fun SettingsNavigationItem(
         }
     }
 }
-
