@@ -5,7 +5,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
-import br.com.tlmacedo.meuponto.domain.usecase.chamado.PopularChamadosInicialUseCase
+// import br.com.tlmacedo.meuponto.domain.usecase.chamado.PopularChamadosInicialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RecalcularToleranciasPontosUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -29,7 +29,7 @@ private val Context.migracaoDataStore by preferencesDataStore(name = "migracoes"
 class MigracaoManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val recalcularToleranciasPontosUseCase: RecalcularToleranciasPontosUseCase,
-    private val popularChamadosInicialUseCase: PopularChamadosInicialUseCase
+    // private val popularChamadosInicialUseCase: PopularChamadosInicialUseCase
 ) {
 
     companion object {
@@ -48,7 +48,7 @@ class MigracaoManager @Inject constructor(
         Timber.i("Verificando migrações pendentes...")
 
         executarMigracaoToleranciaIntervalo()
-        executarSeedChamadosWhatsapp()
+        // executarSeedChamadosWhatsapp()
 
         Timber.i("Verificação de migrações concluída")
     }
@@ -109,13 +109,13 @@ class MigracaoManager @Inject constructor(
         Timber.i("Executando seed de chamados do WhatsApp (21/05/2026)...")
 
         try {
-            val resultado = popularChamadosInicialUseCase()
-
-            Timber.i(
-                "Seed chamados concluído: %d inseridos, %d ignorados (já existiam)",
-                resultado.inseridos,
-                resultado.ignorados
-            )
+            // val resultado = popularChamadosInicialUseCase()
+            //
+            // Timber.i(
+            //     "Seed chamados concluído: %d inseridos, %d ignorados (já existiam)",
+            //     resultado.inseridos,
+            //     resultado.ignorados
+            // )
 
             context.migracaoDataStore.edit { preferences ->
                 preferences[SEED_CHAMADOS_WHATSAPP_20260521] = true

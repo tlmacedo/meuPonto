@@ -43,10 +43,10 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.QuestionMark
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -104,6 +104,7 @@ fun SettingsMainScreen(
     onNavigateToPrivacidade: () -> Unit,
     onNavigateToBackup: () -> Unit,
     onNavigateToSobre: () -> Unit,
+    onNavigateToAtualizacaoSoftware: () -> Unit,
     onNavigateToAjuda: () -> Unit,
     onNavigateToLixeira: () -> Unit,
     onNavigateToAuditoria: () -> Unit,
@@ -148,6 +149,7 @@ fun SettingsMainScreen(
         onNavigateToPrivacidade = onNavigateToPrivacidade,
         onNavigateToBackup = onNavigateToBackup,
         onNavigateToSobre = onNavigateToSobre,
+        onNavigateToAtualizacaoSoftware = onNavigateToAtualizacaoSoftware,
         onNavigateToAjuda = onNavigateToAjuda,
         onNavigateToLixeira = onNavigateToLixeira,
         onNavigateToAuditoria = onNavigateToAuditoria,
@@ -181,6 +183,7 @@ fun SettingsMainContent(
     onNavigateToPrivacidade: () -> Unit,
     onNavigateToBackup: () -> Unit,
     onNavigateToSobre: () -> Unit,
+    onNavigateToAtualizacaoSoftware: () -> Unit,
     onNavigateToAjuda: () -> Unit,
     onNavigateToLixeira: () -> Unit,
     onNavigateToAuditoria: () -> Unit,
@@ -432,22 +435,22 @@ fun SettingsMainContent(
                 ) {
                     SettingsItemsLayout {
                         SettingsNavigationItem(
-                            title = "Sobre o App",
-                            subtitle = "Versão, desenvolvedor e contato",
-                            icon = Icons.Outlined.Info,
-                            onClick = onNavigateToSobre
-                        )
-                        SettingsNavigationItem(
-                            title = "Ajuda",
-                            subtitle = "Suporte técnico e tutoriais",
-                            icon = Icons.Outlined.QuestionMark,
-                            onClick = onNavigateToAjuda
-                        )
-                        SettingsNavigationItem(
                             title = "Suporte e Chamados",
                             subtitle = "Dúvidas, sugestões ou problemas",
                             icon = Icons.AutoMirrored.Outlined.EventNote,
                             onClick = onNavigateToChamados
+                        )
+                        SettingsNavigationItem(
+                            title = "Atualização de software",
+                            subtitle = "Verificar nova versão do aplicativo",
+                            icon = Icons.Outlined.SystemUpdate,
+                            onClick = onNavigateToAtualizacaoSoftware
+                        )
+                        SettingsNavigationItem(
+                            title = "Sobre o App",
+                            subtitle = "Versão, desenvolvedor e contato",
+                            icon = Icons.Outlined.Info,
+                            onClick = onNavigateToSobre
                         )
                     }
                 }

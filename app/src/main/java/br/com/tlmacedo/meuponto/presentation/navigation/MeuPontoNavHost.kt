@@ -39,6 +39,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.horarios.HorariosSc
 import br.com.tlmacedo.meuponto.presentation.screen.settings.jornada.JornadaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.SettingsMainScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.SobreScreen
+import br.com.tlmacedo.meuponto.presentation.screen.settings.update.AtualizacaoSoftwareScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.EditarVersaoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.VersoesJornadaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar.CompararVersoesScreen
@@ -327,6 +328,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToSobre = {
                 navController.navigate(MeuPontoDestinations.SOBRE)
+            },
+            onNavigateToAtualizacaoSoftware = {
+                navController.navigate(MeuPontoDestinations.ATUALIZACAO_SOFTWARE)
             },
             onNavigateToAjuda = {
                 navController.navigate(MeuPontoDestinations.AJUDA)
@@ -780,6 +784,12 @@ fun NavGraphBuilder.meuPontoNavGraph(
         PlaceholderScreen(
             title = "Marcadores",
             onNavigateBack = { navController.popBackStack() })
+    }
+
+    composable(MeuPontoDestinations.ATUALIZACAO_SOFTWARE) {
+        AtualizacaoSoftwareScreen(
+            onNavigateBack = { navController.popBackStack() }
+        )
     }
 
     composable(MeuPontoDestinations.SOBRE) {

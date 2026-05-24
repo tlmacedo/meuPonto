@@ -22,6 +22,11 @@ class CheckAppUpdateWorker @AssistedInject constructor(
         return try {
             val resultado = appUpdateChecker.verificarAtualizacaoDisponivel()
 
+            if (resultado.errorMessage != null) {
+                Timber.w("Falha ao verificar atualização: ${resultado.errorMessage}")
+                return Result.retry()
+            }
+
             if (resultado.updateAvailable && resultado.availableVersionCode != null) {
                 appUpdateDataStore.salvarAtualizacaoDisponivel(
                     versionCode = resultado.availableVersionCode,
@@ -30,7 +35,9 @@ class CheckAppUpdateWorker @AssistedInject constructor(
                 Timber.i("Atualização disponível detectada: ${resultado.availableVersionCode}")
             } else {
                 appUpdateDataStore.salvarSemAtualizacaoDisponivel()
-                Timber.d("Nenhuma atualização disponível detectada")
+                Timber.d(
+                    "Nenhuma atualização disponível. Remoto=${resultado.checkedVersionCode}/${resultado.checkedVersionName}"
+                )
             }
 
             Result.success()

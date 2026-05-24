@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.chamado
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntity
 import br.com.tlmacedo.meuponto.data.local.seed.ChamadoSeedData
+//import br.com.tlmacedo.meuponto.data.local.seed.ChamadoSeedData
 import timber.log.Timber
 import javax.inject.Inject
 

@@ -137,6 +137,7 @@ object MeuPontoDestinations {
     // Sobre e Ajuda
     const val SOBRE = "sobre"
     const val AJUDA = "ajuda"
+    const val ATUALIZACAO_SOFTWARE = "atualizacao_software"
 
     // ===== Funções auxiliares =====
 

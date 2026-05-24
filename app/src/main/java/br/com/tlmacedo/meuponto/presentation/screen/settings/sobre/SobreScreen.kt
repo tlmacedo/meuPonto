@@ -20,8 +20,11 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
 
 /**
  * Tela "Sobre" do aplicativo.
@@ -54,11 +58,40 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 @Composable
 fun SobreScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToAssinatura: () -> Unit, modifier: Modifier = Modifier,
-    viewModel: SobreViewModel = hiltViewModel()
+    onNavigateToAssinatura: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SobreViewModel = hiltViewModel(),
+    appUpdateViewModel: AppUpdateViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val manualUpdateCheck by appUpdateViewModel.manualUpdateCheck.collectAsStateWithLifecycle()
+
+    manualUpdateCheck.noUpdateMessage?.let { mensagem ->
+        AlertDialog(
+            onDismissRequest = appUpdateViewModel::limparResultadoBuscaManual,
+            title = { Text("Tudo atualizado") },
+            text = { Text(mensagem) },
+            confirmButton = {
+                Button(onClick = appUpdateViewModel::limparResultadoBuscaManual) {
+                    Text("Entendi")
+                }
+            }
+        )
+    }
+
+    manualUpdateCheck.errorMessage?.let { mensagem ->
+        AlertDialog(
+            onDismissRequest = appUpdateViewModel::limparResultadoBuscaManual,
+            title = { Text("Não foi possível verificar") },
+            text = { Text(mensagem) },
+            confirmButton = {
+                Button(onClick = appUpdateViewModel::limparResultadoBuscaManual) {
+                    Text("Entendi")
+                }
+            }
+        )
+    }
 
     ThemedScaffold(
         topBar = {
@@ -265,6 +298,69 @@ fun SobreScreen(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+/**
+ * Card de ação com ícone.
+ */
+@Composable
+private fun ActionInfoCard(
+    icon: ImageVector,
+    title: String,
+    value: String,
+    subtitle: String? = null,
+    isLoading: Boolean = false,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedCard(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(32.dp),
+                    strokeWidth = 3.dp
+                )
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+
+            Spacer(Modifier.width(16.dp))
+
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                subtitle?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }
