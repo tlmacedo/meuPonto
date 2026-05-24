@@ -41,6 +41,8 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NoteAlt
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
@@ -112,6 +114,7 @@ import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
@@ -364,37 +367,67 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
+                // Resolver cores composable antes de montar a lista overflowActions
+                val syncPrimary = MaterialTheme.colorScheme.primary
+                val syncError = MaterialTheme.colorScheme.error
+                val syncVariant = MaterialTheme.colorScheme.onSurfaceVariant
+                val syncWarning = warningColor()
+                val (syncIcon, syncTint, syncDesc) = when (uiState.sincronizacaoStatus) {
+                    is SincronizacaoStatus.Sincronizado -> Triple(
+                        Icons.Outlined.CloudDone,
+                        syncPrimary,
+                        "Sincronizado"
+                    )
+
+                    is SincronizacaoStatus.Pendente -> Triple(
+                        Icons.Outlined.CloudSync,
+                        syncWarning,
+                        "Sincronização pendente"
+                    )
+
+                    is SincronizacaoStatus.Erro -> Triple(
+                        Icons.Outlined.CloudOff,
+                        syncError,
+                        "Erro de sincronização"
+                    )
+
+                    is SincronizacaoStatus.Desconhecido -> Triple(
+                        Icons.Outlined.Cloud,
+                        syncVariant,
+                        "Status desconhecido"
+                    )
+                }
                     MeuPontoTopBar(
                         title = "Meu Ponto",
                         subtitle = uiState.empregoAtivo?.apelido?.uppercase(),
                         logo = uiState.empregoAtivo?.logo,
-                        showTodayButton = !uiState.isHoje,
-                        showHistoryButton = true,
-                        showSettingsButton = true,
                         showBackButton = onBack != null,
                         onBackClick = { onBack?.invoke() },
-                        onTodayClick = { viewModel.onAction(HomeAction.IrParaHoje) },
-                        onHistoryClick = { viewModel.onAction(HomeAction.NavegarParaHistorico) },
-                        onSettingsClick = { viewModel.onAction(HomeAction.NavegarParaConfiguracoes) },
+                        // ── Fixos: "Ir para hoje" e "Histórico" sempre visíveis ──────────
                         actions = {
-                            val (syncIcon, syncTint, syncDesc) = when (uiState.sincronizacaoStatus) {
-                                is SincronizacaoStatus.Sincronizado -> Triple(Icons.Outlined.CloudDone, MaterialTheme.colorScheme.primary, "Sincronizado")
-                                is SincronizacaoStatus.Pendente -> Triple(
-                                    Icons.Outlined.CloudSync,
-                                    warningColor(),
-                                    "Sincronização pendente"
-                                )
-                                is SincronizacaoStatus.Erro -> Triple(Icons.Outlined.CloudOff, MaterialTheme.colorScheme.error, "Erro de sincronização")
-                                is SincronizacaoStatus.Desconhecido -> Triple(Icons.Outlined.Cloud, MaterialTheme.colorScheme.onSurfaceVariant, "Status desconhecido")
+                            if (!uiState.isHoje) {
+                                IconButton(onClick = { viewModel.onAction(HomeAction.IrParaHoje) }) {
+                                    Icon(Icons.Default.Today, contentDescription = "Ir para hoje")
+                                }
                             }
-                            IconButton(onClick = { viewModel.onAction(HomeAction.NavegarParaBackup) }) {
-                                Icon(
-                                    imageVector = syncIcon,
-                                    contentDescription = syncDesc,
-                                    tint = syncTint
-                                )
+                            IconButton(onClick = { viewModel.onAction(HomeAction.NavegarParaHistorico) }) {
+                                Icon(Icons.Default.History, contentDescription = "Histórico")
                             }
-                        }
+                        },
+                        // ── Adaptativos: diretos quando há espaço, MoreVert quando apertado
+                        overflowActions = listOf(
+                            TopBarOverflowAction(
+                                label = syncDesc,
+                                icon = syncIcon,
+                                tint = syncTint,
+                                onClick = { viewModel.onAction(HomeAction.NavegarParaBackup) },
+                            ),
+                            TopBarOverflowAction(
+                                label = "Configurações",
+                                icon = Icons.Default.Settings,
+                                onClick = { viewModel.onAction(HomeAction.NavegarParaConfiguracoes) },
+                            ),
+                        ),
                     )
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }
