@@ -38,6 +38,7 @@ class ExportarPacoteChamadoUseCase @Inject constructor(
                     usuario = usuario,
                     anexos = anexosSalvos,
                     criadoEm = chamado.criadoEm,
+                    empregoId = chamado.empregoId,
                     tokenSync = chamado.tokenSync,
                     sequencia = 1
                 )
