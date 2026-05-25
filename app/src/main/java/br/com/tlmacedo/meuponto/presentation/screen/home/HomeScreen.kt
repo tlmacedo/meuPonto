@@ -154,6 +154,7 @@ fun HomeScreen(
     onNavigateToHistoricoCiclos: () -> Unit = {},
     onNavigateToFotoVisualizacao: (Long) -> Unit = {},
     onNavigateToEditorImagemAusencia: (Long) -> Unit = {},
+    onNavigateToEditarAusencia: (Long) -> Unit = {},
     onNavigateToNovaAusencia: (String) -> Unit = {},
     onNavigateToNovoFeriado: (String) -> Unit = {},
     onNavigateToPendencias: () -> Unit = {},
@@ -237,6 +238,7 @@ fun HomeScreen(
                     event.ausenciaId
                 )
 
+                is HomeUiEvent.NavegarParaEditarAusencia -> onNavigateToEditarAusencia(event.ausenciaId)
                 is HomeUiEvent.NavegarParaNovaAusencia -> onNavigateToNovaAusencia(event.data)
                 is HomeUiEvent.NavegarParaNovoFeriado -> onNavigateToNovoFeriado(event.data)
 
@@ -993,6 +995,9 @@ internal fun HomeContent(
                     },
                     onRemoverImagem = {
                         onAction(HomeAction.SolicitarRemocaoImagemAusencia(ausencia))
+                    },
+                    onEditar = {
+                        onAction(HomeAction.EditarAusencia(ausencia))
                     },
                     onExcluir = {
                         onAction(HomeAction.SolicitarExcluirAusencia(ausencia))

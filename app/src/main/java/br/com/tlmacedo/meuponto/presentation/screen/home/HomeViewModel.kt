@@ -373,6 +373,8 @@ class HomeViewModel @Inject constructor(
             HomeAction.CancelarRemocaoImagemAusencia -> cancelarRemocaoImagemAusencia()
             is HomeAction.ConfirmarRemocaoImagemAusencia -> confirmarRemocaoImagemAusencia(action.ausencia)
 
+            is HomeAction.EditarAusencia -> editarAusencia(action.ausencia)
+
             is HomeAction.SolicitarExcluirAusencia -> solicitarExcluirAusencia(action.ausencia)
             HomeAction.CancelarExcluirAusencia -> cancelarExcluirAusencia()
             is HomeAction.ConfirmarExcluirAusencia -> confirmarExcluirAusencia(action.ausencia)
@@ -2390,6 +2392,12 @@ class HomeViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao remover comprovante."))
             }
+        }
+    }
+
+    private fun editarAusencia(ausencia: Ausencia) {
+        viewModelScope.launch {
+            _uiEvent.emit(HomeUiEvent.NavegarParaEditarAusencia(ausencia.id))
         }
     }
 

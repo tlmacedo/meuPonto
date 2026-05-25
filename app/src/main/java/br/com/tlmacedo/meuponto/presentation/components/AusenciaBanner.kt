@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -105,7 +106,8 @@ fun AusenciaBanner(
     onAdicionarImagemCamera: (() -> Unit)? = null,
     onAdicionarImagemGaleria: (() -> Unit)? = null,
     onRemoverImagem: (() -> Unit)? = null,
-    onExcluir: (() -> Unit)? = null
+    onExcluir: (() -> Unit)? = null,
+    onEditar: (() -> Unit)? = null
 ) {
     val theme = LocalAppThemeController.current
     val systemInDark = isSystemInDarkTheme()
@@ -278,7 +280,8 @@ fun AusenciaBanner(
                     onAdicionarImagemCamera = onAdicionarImagemCamera,
                     onAdicionarImagemGaleria = onAdicionarImagemGaleria,
                     onRemoverImagem = onRemoverImagem,
-                    onExcluir = onExcluir
+                    onExcluir = onExcluir,
+                    onEditar = onEditar
                 )
             }
 
@@ -615,7 +618,8 @@ private fun AusenciaBannerActions(
     onAdicionarImagemCamera: (() -> Unit)?,
     onAdicionarImagemGaleria: (() -> Unit)?,
     onRemoverImagem: (() -> Unit)?,
-    onExcluir: (() -> Unit)?
+    onExcluir: (() -> Unit)?,
+    onEditar: (() -> Unit)?
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -687,6 +691,19 @@ private fun AusenciaBannerActions(
                     modifier = Modifier.size(18.dp)
                 )
             }
+        }
+
+        IconButton(
+            onClick = { onEditar?.invoke() },
+            enabled = onEditar != null,
+            modifier = Modifier.size(34.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.EditNote,
+                contentDescription = "Editar ausência",
+                tint = contentColor,
+                modifier = Modifier.size(18.dp)
+            )
         }
 
         IconButton(

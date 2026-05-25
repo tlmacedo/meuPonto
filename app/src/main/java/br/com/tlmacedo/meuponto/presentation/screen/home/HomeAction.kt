@@ -219,6 +219,10 @@ sealed interface HomeAction {
         val ausencia: Ausencia
     ) : HomeAction
 
+    data class EditarAusencia(
+        val ausencia: Ausencia
+    ) : HomeAction
+
     data class SolicitarExcluirAusencia(
         val ausencia: Ausencia
     ) : HomeAction
