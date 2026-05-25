@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -87,7 +88,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.R
@@ -520,10 +524,10 @@ fun AusenciaFormScreen(
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
-                            Column(modifier = Modifier.weight(1.5f)) {
+                            Column(modifier = Modifier.weight(1.55f)) {
                                 Text("Ciclo", style = MaterialTheme.typography.labelMedium)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 CicloSelector(
@@ -535,30 +539,47 @@ fun AusenciaFormScreen(
                                 )
                             }
 
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1.05f)) {
                                 Text("No banco", style = MaterialTheme.typography.labelMedium)
                                 Spacer(modifier = Modifier.height(4.dp))
+                                val periodoNoBanco = montarPeriodoAquisitivoNoBancoUiText(
+                                    dataInicioFormatada = uiState.dataInicioPeriodoAquisitivoFormatada,
+                                    dataFimFormatada = uiState.dataFimPeriodoAquisitivoFormatada
+                                )
+
                                 ThemedSectionSurface(
                                     modifier = Modifier.fillMaxWidth(),
                                     accentColor = MaterialTheme.colorScheme.outlineVariant
                                 ) {
-                                    Row(
+                                    Column(
                                         modifier = Modifier
                                             .padding(horizontal = 12.dp, vertical = 10.dp)
                                             .fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Text(
-                                            text = uiState.dataInicioPeriodoAquisitivoFormatada,
+                                            text = periodoNoBanco.dataInicio,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Clip
                                         )
-                                        Text(" - ", style = MaterialTheme.typography.bodyMedium)
                                         Text(
-                                            text = uiState.dataFimPeriodoAquisitivoFormatada,
+                                            text = periodoNoBanco.separador,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                        Text(
+                                            text = periodoNoBanco.dataFim,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Clip
                                         )
                                     }
                                 }
@@ -901,6 +922,64 @@ fun AusenciaFormScreen(
 }
 
 // ============================================================================
+// MODELOS E FORMATADORES INTERNOS DA TELA
+// ============================================================================
+
+/**
+ * Texto renderizado no card "No banco" do Período Aquisitivo.
+ *
+ * A tela exibe as datas em linhas separadas para evitar quebra vertical em telas
+ * estreitas ou cards com pouca largura disponível.
+ */
+internal data class PeriodoAquisitivoNoBancoUiText(
+    val dataInicio: String,
+    val separador: String,
+    val dataFim: String
+)
+
+/**
+ * Monta os textos do card "No banco" preservando as datas completas.
+ *
+ * O separador textual "até" deixa a leitura natural quando as datas são exibidas
+ * em coluna, evitando o layout anterior no formato "início - fim", que podia
+ * quebrar caractere por caractere em alguns aparelhos.
+ */
+internal fun montarPeriodoAquisitivoNoBancoUiText(
+    dataInicioFormatada: String,
+    dataFimFormatada: String
+): PeriodoAquisitivoNoBancoUiText {
+    return PeriodoAquisitivoNoBancoUiText(
+        dataInicio = dataInicioFormatada.trim(),
+        separador = "até",
+        dataFim = dataFimFormatada.trim()
+    )
+}
+
+
+/**
+ * Compacta o texto exibido em botões de data/hora.
+ *
+ * Datas no formato dd/MM/yyyy são preservadas sem alteração. A função existe
+ * para centralizar a regra visual e facilitar testes contra regressões de layout.
+ */
+internal fun montarTextoCompactoBotaoDataHora(texto: String): String {
+    return texto.trim()
+}
+
+/**
+ * Compacta o ciclo exibido no campo fechado do seletor de Período Aquisitivo.
+ *
+ * O valor original continua sendo usado no callback de seleção. Apenas o texto
+ * visível no campo fechado é reduzido para evitar quebra como "2021/2022"
+ * em uma linha e "utilizado" em outra.
+ */
+internal fun montarTextoCompactoCicloPeriodoAquisitivo(ciclo: String): String {
+    val texto = ciclo.trim()
+    val periodo = Regex("""\d{4}/\d{4}""").find(texto)?.value
+    return periodo ?: texto
+}
+
+// ============================================================================
 // COMPONENTES AUXILIARES
 // ============================================================================
 
@@ -957,17 +1036,32 @@ private fun DateTimeButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val textoVisual = montarTextoCompactoBotaoDataHora(text)
+
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.height(46.dp),
+        modifier = modifier.defaultMinSize(minHeight = 56.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
         )
     ) {
-        Icon(icon, null, Modifier.size(17.dp))
-        Spacer(Modifier.width(7.dp))
-        Text(text, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(icon, null, Modifier.size(17.dp))
+            Text(
+                text = textoVisual,
+                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                softWrap = true,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -1191,6 +1285,7 @@ private fun CicloSelector(
     onCicloSelected: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val cicloSelecionadoVisual = montarTextoCompactoCicloPeriodoAquisitivo(selectedCiclo)
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -1198,9 +1293,14 @@ private fun CicloSelector(
         modifier = Modifier.fillMaxWidth()
     ) {
         OutlinedTextField(
-            value = selectedCiclo,
+            value = cicloSelecionadoVisual,
             onValueChange = {},
             readOnly = true,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium
+            ),
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
             modifier = Modifier
@@ -1214,7 +1314,13 @@ private fun CicloSelector(
         ) {
             ciclos.forEach { ciclo ->
                 DropdownMenuItem(
-                    text = { Text(ciclo) },
+                    text = {
+                        Text(
+                            text = ciclo,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     onClick = {
                         onCicloSelected(ciclo)
                         expanded = false
