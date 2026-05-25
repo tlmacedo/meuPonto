@@ -1,0 +1,269 @@
+package br.com.tlmacedo.meuponto.domain.usecase.notificacao
+
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
+import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
+import br.com.tlmacedo.meuponto.domain.model.DiaSemana
+import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.model.notificacao.NotificacaoDia
+import br.com.tlmacedo.meuponto.domain.model.notificacao.StatusNotificacaoDia
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
+import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.service.LembreteAlarmScheduler
+import br.com.tlmacedo.meuponto.domain.service.LembreteWorkCanceller
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import com.google.common.truth.Truth.assertThat
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import org.junit.Before
+import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
+class OrquestrarLembretesDiaUseCaseTest {
+
+    private val data = LocalDate.of(2026, 5, 5)
+    private val zone = ZoneId.of("America/Manaus")
+    private val clock = Clock.fixed(Instant.parse("2026-05-05T11:00:00Z"), zone)
+    private val empregoId = 1L
+
+    private val preferenciasRepository = mockk<PreferenciasRepository>()
+    private val empregoRepository = mockk<EmpregoRepository>(relaxed = true)
+    private val obterResumoDiaCompleto = mockk<ObterResumoDiaCompletoUseCase>()
+    private val alarmScheduler = mockk<LembreteAlarmScheduler>(relaxed = true)
+    private val workCanceller = mockk<LembreteWorkCanceller>(relaxed = true)
+    private lateinit var notificacaoRepository: FakeNotificacaoDiaRepository
+    private lateinit var useCase: OrquestrarLembretesDiaUseCase
+
+    @Before
+    fun setup() {
+        notificacaoRepository = FakeNotificacaoDiaRepository()
+        every { alarmScheduler.podeAgendarExato() } returns true
+        coEvery { preferenciasRepository.isNotificacoesHabilitadas() } returns true
+        coEvery { preferenciasRepository.obterEmpregoAtivoId() } returns empregoId
+        coEvery { preferenciasRepository.obterApelidoUsuario() } returns "Thiago"
+        coEvery { preferenciasRepository.obterConfiguracaoNotificacoes() } returns ConfiguracaoNotificacoes(
+            horaComecaAtivo = true,
+            horaIntervaloAtivo = true,
+            horaRetornarAtivo = true,
+            horaRetornarAntecedenciaMinutos = 10,
+            horaIrCasaAtivo = true,
+            horaIrCasaAntecedenciaMinutos = 10
+        )
+
+        useCase = OrquestrarLembretesDiaUseCase(
+            preferenciasRepository = preferenciasRepository,
+            empregoRepository = empregoRepository,
+            obterResumoDiaCompleto = obterResumoDiaCompleto,
+            notificacaoDiaRepository = notificacaoRepository,
+            alarmScheduler = alarmScheduler,
+            lembreteWorkCanceller = workCanceller,
+            clock = clock
+        )
+    }
+
+    @Test
+    fun `sem pontos agenda inicio no horario exato da jornada`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(pontos = emptyList())
+
+        useCase(empregoId = empregoId, data = data)
+
+        val inicio = notificacao(TipoNotificacaoDia.INICIO)
+        assertThat(inicio.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
+        assertThat(inicio.horario).isEqualTo(data.atTime(8, 0))
+        assertThat(inicio.mensagem).isEqualTo("Bom dia Thiago, vamos começar a trabalhar!")
+    }
+
+    @Test
+    fun `entrada as 08h20 agenda intervalo as 12h20 e cancela inicio`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:20"))
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val inicio = notificacao(TipoNotificacaoDia.INICIO)
+        val intervalo = notificacao(TipoNotificacaoDia.INTERVALO)
+
+        assertThat(inicio.status).isEqualTo(StatusNotificacaoDia.CANCELADA)
+        assertThat(intervalo.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
+        assertThat(intervalo.horario).isEqualTo(data.atTime(12, 20))
+        assertThat(intervalo.mensagem)
+            .isEqualTo("Olá Thiago, lembrando você, para não esquecer de se alimentar")
+    }
+
+    @Test
+    fun `saida para almoco as 12h30 agenda retorno as 13h20`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:20"), ponto("12:30"))
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val retorno = notificacao(TipoNotificacaoDia.RETORNO)
+        assertThat(retorno.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
+        assertThat(retorno.horario).isEqualTo(data.atTime(13, 20))
+        assertThat(retorno.mensagem)
+            .isEqualTo("Olá Thiago, está faltando 10 minutos, para acabar o seu horário de almoço")
+    }
+
+    @Test
+    fun `volta do almoco dentro da tolerancia usa almoco minimo para saida`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:20"), ponto("13:00"), ponto("14:18")),
+            toleranciaIntervaloMinutos = 20
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val saida = notificacao(TipoNotificacaoDia.SAIDA)
+        assertThat(saida.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
+        assertThat(saida.horario).isEqualTo(data.atTime(17, 22))
+    }
+
+    @Test
+    fun `volta do almoco fora da tolerancia usa almoco real para saida`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:30"), ponto("13:00"), ponto("14:30")),
+            toleranciaIntervaloMinutos = 20
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val saida = notificacao(TipoNotificacaoDia.SAIDA)
+        assertThat(saida.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
+        assertThat(saida.horario).isEqualTo(data.atTime(18, 2))
+    }
+
+    @Test
+    fun `dia sem jornada util nao agenda lembretes mesmo com ponto`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:00")),
+            diaUtil = false
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        assertThat(notificacaoRepository.salvas).hasSize(4)
+        assertThat(notificacaoRepository.salvas.map { it.status }.distinct())
+            .containsExactly(StatusNotificacaoDia.INDISPONIVEL)
+        assertThat(notificacaoRepository.salvas.map { it.motivo }.distinct())
+            .containsExactly("Dia sem jornada útil")
+    }
+
+    @Test
+    fun `saida final cancela lembrete de saida pendente`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:20"), ponto("13:00"), ponto("14:18"), ponto("17:00"))
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val saida = notificacao(TipoNotificacaoDia.SAIDA)
+        assertThat(saida.status).isEqualTo(StatusNotificacaoDia.CANCELADA)
+        assertThat(saida.motivo).isEqualTo("Saída final já registrada")
+    }
+
+    private fun notificacao(tipo: TipoNotificacaoDia): NotificacaoDia =
+        notificacaoRepository.salvas.first { it.tipo == tipo }
+
+    private fun ponto(hora: String): Ponto {
+        val localTime = LocalTime.parse(hora)
+        return Ponto(
+            empregoId = empregoId,
+            dataHora = LocalDateTime.of(data, localTime),
+            horaConsiderada = localTime
+        )
+    }
+
+    private fun resumo(
+        pontos: List<Ponto>,
+        diaUtil: Boolean = true,
+        jornadaMinutos: Int = 492,
+        intervaloMinimoMinutos: Int = 60,
+        toleranciaIntervaloMinutos: Int = 20
+    ): ResumoDiaCompleto {
+        val horario = HorarioDiaSemana(
+            id = 1L,
+            empregoId = empregoId,
+            versaoJornadaId = 1L,
+            diaSemana = DiaSemana.TERCA,
+            ativo = diaUtil,
+            cargaHorariaMinutos = if (diaUtil) jornadaMinutos else 0,
+            entradaIdeal = LocalTime.of(8, 0),
+            saidaIntervaloIdeal = LocalTime.of(12, 0),
+            voltaIntervaloIdeal = LocalTime.of(13, 0),
+            saidaIdeal = LocalTime.of(17, 12),
+            intervaloMinimoMinutos = intervaloMinimoMinutos
+        )
+        val versao = VersaoJornada(
+            id = 1L,
+            empregoId = empregoId,
+            dataInicio = data.minusDays(30),
+            jornadaMaximaDiariaMinutos = 600,
+            intervaloMinimoAlmocoMinutos = intervaloMinimoMinutos,
+            toleranciaRetornoIntervaloMinutos = toleranciaIntervaloMinutos,
+            turnoMaximoMinutos = 360,
+            cargaHorariaDiariaMinutos = jornadaMinutos
+        )
+        val contexto = ContextoJornadaDia(
+            empregoId = empregoId,
+            data = data,
+            diaSemana = DiaSemana.TERCA,
+            emprego = Emprego(id = empregoId, nome = "Empresa"),
+            configuracaoEmprego = mockk<ConfiguracaoEmprego>(relaxed = true),
+            versaoJornada = versao,
+            horarioDiaSemana = horario,
+            jornadaDoDiaMinutos = if (diaUtil) jornadaMinutos else 0,
+            acrescimoDiasPontesMinutos = 0,
+            intervaloMinimoMinutos = intervaloMinimoMinutos,
+            toleranciaVoltaIntervaloMinutos = toleranciaIntervaloMinutos,
+            turnoMaximoMinutos = 360,
+            jornadaMaximaDiariaMinutos = 600,
+            intervaloMinimoInterjornadaMinutos = 660,
+            entradaIdeal = horario.entradaIdeal,
+            saidaIntervaloIdeal = horario.saidaIntervaloIdeal,
+            voltaIntervaloIdeal = horario.voltaIntervaloIdeal,
+            saidaIdeal = horario.saidaIdeal
+        )
+        return ResumoDiaCompleto(
+            data = data,
+            resumoDia = ResumoDia(
+                data = data,
+                jornadaPrevistaMinutos = if (diaUtil) jornadaMinutos else 0,
+                intervaloPrevistoMinutos = intervaloMinimoMinutos,
+                toleranciaIntervaloMinutos = toleranciaIntervaloMinutos
+            ),
+            pontos = pontos,
+            horarioDiaSemana = horario,
+            contextoJornadaDia = contexto
+        )
+    }
+
+    private class FakeNotificacaoDiaRepository : NotificacaoDiaRepository {
+        var salvas: List<NotificacaoDia> = emptyList()
+
+        override fun observar(data: LocalDate): Flow<List<NotificacaoDia>> = flowOf(salvas)
+
+        override suspend fun listar(data: LocalDate): List<NotificacaoDia> = salvas
+
+        override suspend fun salvar(data: LocalDate, notificacoes: List<NotificacaoDia>) {
+            salvas = notificacoes
+        }
+    }
+}

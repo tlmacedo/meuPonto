@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.service
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -8,6 +9,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.presentation.MainActivity
 import br.com.tlmacedo.meuponto.util.Constants
@@ -60,22 +62,24 @@ class LembreteNotificacaoService @Inject constructor(
 
     suspend fun notificarHoraComeca() {
         if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        val apelido = obterApelido()
         disparar(
             id = ID_HORA_COMECA,
             canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
             titulo = "Hora de começar",
-            mensagem = "Avise-me quando chegar a hora de começar o trabalho.",
+            mensagem = "Bom dia $apelido, vamos começar a trabalhar!",
             prioridade = NotificationCompat.PRIORITY_HIGH
         )
     }
 
     suspend fun notificarHoraIntervalo() {
         if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        val apelido = obterApelido()
         disparar(
             id = ID_HORA_INTERVALO,
             canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
             titulo = "Hora do intervalo",
-            mensagem = "Avise-me quando chegar a hora do intervalo.",
+            mensagem = "Olá $apelido, lembrando você, para não esquecer de se alimentar",
             prioridade = NotificationCompat.PRIORITY_HIGH
         )
     }
@@ -102,6 +106,23 @@ class LembreteNotificacaoService @Inject constructor(
             id = id,
             canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
             titulo = "Hora de ir para casa",
+            mensagem = mensagem,
+            prioridade = NotificationCompat.PRIORITY_HIGH
+        )
+    }
+
+    suspend fun notificarLembreteHorario(tipo: TipoNotificacaoDia, mensagem: String) {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        val id = when (tipo) {
+            TipoNotificacaoDia.INICIO -> ID_HORA_COMECA
+            TipoNotificacaoDia.INTERVALO -> ID_HORA_INTERVALO
+            TipoNotificacaoDia.RETORNO -> ID_HORA_RETORNAR
+            TipoNotificacaoDia.SAIDA -> ID_HORA_IR_CASA_ANTES
+        }
+        disparar(
+            id = id,
+            canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
+            titulo = tipo.titulo,
             mensagem = mensagem,
             prioridade = NotificationCompat.PRIORITY_HIGH
         )
@@ -207,11 +228,20 @@ class LembreteNotificacaoService @Inject constructor(
             .setContentIntent(pendingIntent)
             .setAutoCancel(!config.tocarIncessantemente)
             .setOngoing(config.tocarIncessantemente)
+            .setOnlyAlertOnce(false)
 
         if (config.tocarIncessantemente) {
             builder.setCategory(NotificationCompat.CATEGORY_ALARM)
+            builder.setDefaults(NotificationCompat.DEFAULT_ALL)
         }
 
-        context.getSystemService(NotificationManager::class.java).notify(id, builder.build())
+        val notification = builder.build()
+        if (config.tocarIncessantemente) {
+            notification.flags = notification.flags or Notification.FLAG_INSISTENT
+        }
+        context.getSystemService(NotificationManager::class.java).notify(id, notification)
     }
+
+    private suspend fun obterApelido(): String =
+        preferenciasRepository.obterApelidoUsuario()?.takeIf { it.isNotBlank() } ?: "Tudo bem"
 }

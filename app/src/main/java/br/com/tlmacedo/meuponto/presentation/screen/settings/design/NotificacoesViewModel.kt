@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,7 +66,8 @@ sealed interface NotificacoesEvent {
 @HiltViewModel
 class NotificacoesViewModel @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository,
-    private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase
+    private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
+    private val agendarLembretesUseCase: AgendarLembretesUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NotificacoesUiState())
@@ -110,25 +112,23 @@ class NotificacoesViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 preferenciasRepository.observarNotificacoesHabilitadas(),
-                preferenciasRepository.observarLembreteEntrada(),
-                preferenciasRepository.observarLembreteSaida(),
-                preferenciasRepository.observarLembreteIntervalo(),
-                preferenciasRepository.observarAlertaHoraExtra(),
-                preferenciasRepository.observarAlertaJornadaMaxima(),
+                preferenciasRepository.observarConfiguracaoNotificacoes(),
                 preferenciasRepository.observarVibracao(),
                 preferenciasRepository.observarSom()
             ) { values ->
+                val config =
+                    values[1] as br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         notificacoesHabilitadas = values[0] as Boolean,
-                        lembreteEntrada = values[1] as Boolean,
-                        lembreteSaida = values[2] as Boolean,
-                        lembreteIntervalo = values[3] as Boolean,
-                        alertaHoraExtra = values[4] as Boolean,
-                        alertaJornadaMaxima = values[5] as Boolean,
-                        vibracaoHabilitada = values[6] as Boolean,
-                        somHabilitado = values[7] as Boolean
+                        lembreteEntrada = config.horaComecaAtivo,
+                        lembreteSaida = config.horaIrCasaAtivo,
+                        lembreteIntervalo = config.horaIntervaloAtivo || config.horaRetornarAtivo,
+                        alertaHoraExtra = config.turnoMaximoExcedidoAtivo,
+                        alertaJornadaMaxima = config.jornadaMaximaExcedidaAtivo,
+                        vibracaoHabilitada = values[2] as Boolean,
+                        somHabilitado = values[3] as Boolean
                     )
                 }
             }.collectLatest { }
@@ -139,6 +139,7 @@ class NotificacoesViewModel @Inject constructor(
         viewModelScope.launch {
             val novoValor = !_uiState.value.notificacoesHabilitadas
             preferenciasRepository.definirNotificacoesHabilitadas(novoValor)
+            agendarLembretesUseCase()
             val mensagem = if (novoValor) "Notificações ativadas" else "Notificações desativadas"
             _eventos.emit(NotificacoesEvent.MostrarMensagem(mensagem))
         }
@@ -146,36 +147,55 @@ class NotificacoesViewModel @Inject constructor(
 
     private fun toggleLembreteEntrada() {
         viewModelScope.launch {
-            val novoValor = !_uiState.value.lembreteEntrada
-            preferenciasRepository.definirLembreteEntrada(novoValor)
+            val config = preferenciasRepository.obterConfiguracaoNotificacoes()
+            preferenciasRepository.salvarConfiguracaoNotificacoes(
+                config.copy(horaComecaAtivo = !_uiState.value.lembreteEntrada)
+            )
+            agendarLembretesUseCase()
         }
     }
 
     private fun toggleLembreteSaida() {
         viewModelScope.launch {
-            val novoValor = !_uiState.value.lembreteSaida
-            preferenciasRepository.definirLembreteSaida(novoValor)
+            val config = preferenciasRepository.obterConfiguracaoNotificacoes()
+            preferenciasRepository.salvarConfiguracaoNotificacoes(
+                config.copy(horaIrCasaAtivo = !_uiState.value.lembreteSaida)
+            )
+            agendarLembretesUseCase()
         }
     }
 
     private fun toggleLembreteIntervalo() {
         viewModelScope.launch {
             val novoValor = !_uiState.value.lembreteIntervalo
-            preferenciasRepository.definirLembreteIntervalo(novoValor)
+            val config = preferenciasRepository.obterConfiguracaoNotificacoes()
+            preferenciasRepository.salvarConfiguracaoNotificacoes(
+                config.copy(
+                    horaIntervaloAtivo = novoValor,
+                    horaRetornarAtivo = novoValor
+                )
+            )
+            agendarLembretesUseCase()
         }
     }
 
     private fun toggleAlertaHoraExtra() {
         viewModelScope.launch {
-            val novoValor = !_uiState.value.alertaHoraExtra
-            preferenciasRepository.definirAlertaHoraExtra(novoValor)
+            val config = preferenciasRepository.obterConfiguracaoNotificacoes()
+            preferenciasRepository.salvarConfiguracaoNotificacoes(
+                config.copy(turnoMaximoExcedidoAtivo = !_uiState.value.alertaHoraExtra)
+            )
+            agendarLembretesUseCase()
         }
     }
 
     private fun toggleAlertaJornadaMaxima() {
         viewModelScope.launch {
-            val novoValor = !_uiState.value.alertaJornadaMaxima
-            preferenciasRepository.definirAlertaJornadaMaxima(novoValor)
+            val config = preferenciasRepository.obterConfiguracaoNotificacoes()
+            preferenciasRepository.salvarConfiguracaoNotificacoes(
+                config.copy(jornadaMaximaExcedidaAtivo = !_uiState.value.alertaJornadaMaxima)
+            )
+            agendarLembretesUseCase()
         }
     }
 

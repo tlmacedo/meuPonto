@@ -18,6 +18,7 @@ import br.com.tlmacedo.meuponto.data.repository.HorarioPadraoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.LixeiraRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.LogImportacaoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.MarcadorRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.NotificacaoDiaRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.OneDriveBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.PontoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.VersaoJornadaRepositoryImpl
@@ -38,6 +39,7 @@ import br.com.tlmacedo.meuponto.domain.repository.HorarioPadraoRepository
 import br.com.tlmacedo.meuponto.domain.repository.LixeiraRepository
 import br.com.tlmacedo.meuponto.domain.repository.LogImportacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.MarcadorRepository
+import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -129,4 +131,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindLogImportacaoRepository(impl: LogImportacaoRepositoryImpl): LogImportacaoRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindNotificacaoDiaRepository(impl: NotificacaoDiaRepositoryImpl): NotificacaoDiaRepository
 }

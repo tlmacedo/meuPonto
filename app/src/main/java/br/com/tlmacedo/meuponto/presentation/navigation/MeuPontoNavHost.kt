@@ -606,11 +606,17 @@ fun NavGraphBuilder.meuPontoNavGraph(
     composable(MeuPontoDestinations.NOTIFICACOES) {
         br.com.tlmacedo.meuponto.presentation.screen.settings.design.NotificacoesScreen(
             onNavigateBack = { navController.popBackStack() },
-            onNavigateToConfigurar = { navController.navigate(MeuPontoDestinations.CONFIGURACAO_NOTIFICACOES) })
+            onNavigateToConfigurar = { navController.navigate(MeuPontoDestinations.CONFIGURACAO_NOTIFICACOES) },
+            onNavigateToDia = { navController.navigate(MeuPontoDestinations.NOTIFICACOES_DIA) })
     }
 
     composable(MeuPontoDestinations.CONFIGURACAO_NOTIFICACOES) {
         br.com.tlmacedo.meuponto.presentation.screen.notificacoes.ConfiguracaoNotificacoesScreen(
+            onNavigateBack = { navController.popBackStack() })
+    }
+
+    composable(MeuPontoDestinations.NOTIFICACOES_DIA) {
+        br.com.tlmacedo.meuponto.presentation.screen.notificacoes.NotificacoesDiaScreen(
             onNavigateBack = { navController.popBackStack() })
     }
 

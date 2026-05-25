@@ -60,6 +60,7 @@ import kotlinx.coroutines.flow.collectLatest
 fun NotificacoesScreen(
     onNavigateBack: () -> Unit,
     onNavigateToConfigurar: () -> Unit = {},
+    onNavigateToDia: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: NotificacoesViewModel = hiltViewModel()
 ) {
@@ -131,6 +132,10 @@ fun NotificacoesScreen(
                 // ══════════════════════════════════════════════════════════════
                 item {
                     ConfigurarDetalhadoCard(onClick = onNavigateToConfigurar)
+                }
+
+                item {
+                    VerDiaCard(onClick = onNavigateToDia)
                 }
 
                 // ══════════════════════════════════════════════════════════════
@@ -234,6 +239,52 @@ fun NotificacoesScreen(
             item {
                 Spacer(modifier = Modifier.height(16.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun VerDiaCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+        ),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Alarm,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Dia",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                Text(
+                    text = "Veja as próximas notificações calculadas para hoje",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.75f)
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
