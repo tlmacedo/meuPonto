@@ -372,7 +372,10 @@ private fun OnboardingContent(
                     viewModel::onBancoHorasHabilitadoChange,
                     viewModel::onProgressoCicloBancoChange,
                     viewModel::onDataInicioCicloBancoChange,
-                    viewModel::onHabilitarSugestaoAjusteChange
+                    viewModel::onHabilitarSugestaoAjusteChange,
+                    viewModel::onSaldoInicialHorasChange,
+                    viewModel::onSaldoInicialMinutosChange,
+                    viewModel::onSaldoInicialIsCreditoChange
                 )
 
                 7 -> OpcoesRegistroPage(
@@ -1779,7 +1782,10 @@ private fun FechamentoBancoPage(
     onBancoHorasChange: (Boolean) -> Unit,
     onProgressoCicloBancoChange: (Float) -> Unit,
     onDataInicioCicloBancoChange: (LocalDate?) -> Unit,
-    onHabilitarSugestaoAjusteChange: (Boolean) -> Unit
+    onHabilitarSugestaoAjusteChange: (Boolean) -> Unit,
+    onSaldoInicialHorasChange: (Int) -> Unit,
+    onSaldoInicialMinutosChange: (Int) -> Unit,
+    onSaldoInicialIsCreditoChange: (Boolean) -> Unit
 ) {
     PageColumn {
         OnboardingHero(
@@ -1923,6 +1929,104 @@ private fun FechamentoBancoPage(
                             "Perto do fim do ciclo, o app notificará e sugerirá compensações se houver saldo positivo ou negativo significativo."
                         )
                     )
+                    }
+                }
+            }
+            AnimatedVisibility(
+                uiState.bancoHorasHabilitado,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column {
+                    Spacer(Modifier.height(16.dp))
+                    androidx.compose.material3.HorizontalDivider()
+                    Spacer(Modifier.height(16.dp))
+                    // Saldo Inicial
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "🏁 Saldo Inicial (opcional)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        InfoTooltipIcon(
+                            "Saldo Inicial",
+                            "Se você já tem horas acumuladas em outro sistema antes de começar a usar o app, informe aqui. O app somará esse valor ao banco de horas."
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Já tinha horas acumuladas antes de instalar o app? Informe para que o banco de horas comece correto.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    // Toggle Crédito / Débito
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = uiState.saldoInicialIsCredito,
+                            onClick = { onSaldoInicialIsCreditoChange(true) },
+                            label = { Text("Crédito (+)") }
+                        )
+                        FilterChip(
+                            selected = !uiState.saldoInicialIsCredito,
+                            onClick = { onSaldoInicialIsCreditoChange(false) },
+                            label = { Text("Débito (-)") }
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    // Pickers de horas e minutos
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(24.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Horas",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            NumberPicker(
+                                value = uiState.saldoInicialHoras,
+                                onValueChange = onSaldoInicialHorasChange,
+                                range = 0..999,
+                                suffix = "h"
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Minutos",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            NumberPicker(
+                                value = uiState.saldoInicialMinutos,
+                                onValueChange = onSaldoInicialMinutosChange,
+                                range = 0..59,
+                                suffix = "min"
+                            )
+                        }
+                    }
+                    if (uiState.temSaldoInicial) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Saldo: ${if (uiState.saldoInicialIsCredito) "+" else "-"}${uiState.saldoInicialHoras}h ${uiState.saldoInicialMinutos}min",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (uiState.saldoInicialIsCredito)
+                                MaterialTheme.colorScheme.primary
+                            else
+                                MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 }
             }

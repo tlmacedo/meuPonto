@@ -27,6 +27,7 @@ import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ajuste.DefinirSaldoInicialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.backup.ConcluirAutenticacaoGoogleDriveUseCase
 import br.com.tlmacedo.meuponto.domain.util.serializePontosHorarios
 import br.com.tlmacedo.meuponto.presentation.util.mensagemErroAutenticacaoGoogleDrive
@@ -136,6 +137,9 @@ data class OnboardingUiState(
     val periodoBancoAnos: Int = 0,
     val dataInicioCicloBancoAtual: LocalDate? = null,
     val habilitarSugestaoAjuste: Boolean = false,
+    val saldoInicialHoras: Int = 0,
+    val saldoInicialMinutos: Int = 0,
+    val saldoInicialIsCredito: Boolean = true,
 
     val backupNuvemHabilitado: Boolean = true,
     val provedorSelecionado: ProvedorNuvem = ProvedorNuvem.GOOGLE_DRIVE,
@@ -174,6 +178,15 @@ data class OnboardingUiState(
 
     val acrescimoMinutosDiasPontesFormatado: String
         get() = formatarMinutosState(acrescimoMinutosDiasPontes, zero = "Nenhum")
+
+    /** Total de minutos do saldo inicial (positivo = crédito, negativo = débito). */
+    val saldoInicialMinutosTotal: Int
+        get() = (saldoInicialHoras * 60 + saldoInicialMinutos)
+            .let { if (saldoInicialIsCredito) it else -it }
+
+    /** Verdadeiro se um saldo inicial foi informado (diferente de zero). */
+    val temSaldoInicial: Boolean
+        get() = saldoInicialHoras > 0 || saldoInicialMinutos > 0
 }
 
 sealed interface OnboardingEvent {
@@ -211,6 +224,7 @@ class OnboardingViewModel @Inject constructor(
     private val dropboxBackupRepository: DropboxBackupRepository,
     private val oneDriveBackupRepository: OneDriveBackupRepository,
     private val concluirAutenticacaoGoogleDriveUseCase: ConcluirAutenticacaoGoogleDriveUseCase,
+    private val definirSaldoInicialUseCase: DefinirSaldoInicialUseCase,
     private val dropboxOAuthHelper: DropboxOAuthHelper,
     private val oneDriveOAuthHelper: OneDriveOAuthHelper
 ) : ViewModel() {
@@ -418,6 +432,15 @@ class OnboardingViewModel @Inject constructor(
 
     fun onHabilitarSugestaoAjusteChange(habilitar: Boolean) =
         _uiState.update { it.copy(habilitarSugestaoAjuste = habilitar) }
+
+    fun onSaldoInicialHorasChange(horas: Int) =
+        _uiState.update { it.copy(saldoInicialHoras = horas) }
+
+    fun onSaldoInicialMinutosChange(minutos: Int) =
+        _uiState.update { it.copy(saldoInicialMinutos = minutos) }
+
+    fun onSaldoInicialIsCreditoChange(credito: Boolean) =
+        _uiState.update { it.copy(saldoInicialIsCredito = credito) }
 
     fun onBackupNuvemHabilitadoChange(habilitado: Boolean) =
         _uiState.update { it.copy(backupNuvemHabilitado = habilitado) }
@@ -636,6 +659,11 @@ class OnboardingViewModel @Inject constructor(
                 atualizadoEm = agora
             )
             val empregoId = empregoDao.inserir(novoEmprego)
+
+            // Saldo inicial de banco de horas — cria AjusteSaldo tipo SALDO_INICIAL se informado
+            if (state.bancoHorasHabilitado && state.temSaldoInicial) {
+                definirSaldoInicialUseCase(empregoId, state.saldoInicialMinutosTotal)
+            }
 
             configuracaoEmpregoDao.inserir(
                 ConfiguracaoEmpregoEntity(
