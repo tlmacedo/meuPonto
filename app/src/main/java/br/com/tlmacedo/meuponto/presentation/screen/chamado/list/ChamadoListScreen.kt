@@ -13,25 +13,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -49,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
@@ -197,7 +193,6 @@ fun ChamadoListContent(
                                 total = uiState.total,
                                 totalFiltrado = uiState.totalFiltrado,
                                 onBuscaChange = onBuscaChange,
-                                onStatusFiltroChange = onStatusFiltroChange,
                                 onOpenFilters = { showFilters = true }
                             )
                         }
@@ -256,7 +251,6 @@ private fun SupportSearchAndFilterHeader(
     total: Int,
     totalFiltrado: Int,
     onBuscaChange: (String) -> Unit,
-    onStatusFiltroChange: (ChamadoStatusFiltro) -> Unit,
     onOpenFilters: () -> Unit
 ) {
     Column(
@@ -265,36 +259,55 @@ private fun SupportSearchAndFilterHeader(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        OutlinedTextField(
+            value = filtros.busca,
+            onValueChange = onBuscaChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Outlined.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            placeholder = {
+                Text(
+                    text = "Buscar chamado",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            shape = RoundedCornerShape(18.dp)
+        )
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                value = filtros.busca,
-                onValueChange = onBuscaChange,
+            Surface(
                 modifier = Modifier.weight(1f),
-                singleLine = true,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                placeholder = {
-                    Text("Buscar chamado")
-                },
-                shape = RoundedCornerShape(18.dp)
-            )
-
-            QuickStatusFilterButton(
-                status = filtros.status,
-                onStatusFiltroChange = onStatusFiltroChange
-            )
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)
+                )
+            ) {
+                Text(
+                    text = formatarResumoFiltrosChamado(filtros),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                )
+            }
 
             OutlinedIconButton(
                 onClick = onOpenFilters,
+                modifier = Modifier.size(56.dp),
                 colors = IconButtonDefaults.outlinedIconButtonColors(
                     containerColor = if (filtros.possuiFiltrosAtivos) {
                         MaterialTheme.colorScheme.primaryContainer
@@ -318,13 +331,13 @@ private fun SupportSearchAndFilterHeader(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Tune,
-                    contentDescription = "Filtros avançados"
+                    contentDescription = "Abrir filtros"
                 )
             }
         }
 
         Text(
-            text = "$totalFiltrado de $total chamado(s)",
+            text = formatarResumoChamados(totalFiltrado = totalFiltrado, total = total),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -346,21 +359,19 @@ private fun ActiveSupportFiltersInfo(
 ) {
     if (!filtros.possuiFiltrosAtivos) return
 
-    val ocultos = (total - totalFiltrado).coerceAtLeast(0)
-    val mensagem = if (ocultos > 0) {
-        "$ocultos chamado(s) oculto(s) pelos filtros aplicados."
-    } else {
-        "Filtros aplicados. Todos os chamados continuam visíveis."
-    }
+    val mensagem = formatarMensagemFiltrosAtivos(
+        total = total,
+        totalFiltrado = totalFiltrado
+    )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         border = BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)
+            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.34f)
         )
     ) {
         Row(
@@ -387,49 +398,7 @@ private fun ActiveSupportFiltersInfo(
                 Text(
                     text = mensagem,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickStatusFilterButton(
-    status: ChamadoStatusFiltro,
-    onStatusFiltroChange: (ChamadoStatusFiltro) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        OutlinedButton(
-            onClick = { expanded = true },
-            shape = RoundedCornerShape(18.dp),
-            modifier = Modifier.widthIn(min = 98.dp)
-        ) {
-            Text(
-                text = status.label,
-                maxLines = 1
-            )
-            Spacer(modifier = Modifier.size(6.dp))
-            Icon(
-                imageVector = Icons.Outlined.KeyboardArrowDown,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            ChamadoStatusFiltro.entries.forEach { filtro ->
-                DropdownMenuItem(
-                    text = { Text(filtro.label) },
-                    onClick = {
-                        expanded = false
-                        onStatusFiltroChange(filtro)
-                    }
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
         }
@@ -669,6 +638,82 @@ private fun NoFilteredSupportState(
             Text("Limpar filtros")
         }
     }
+}
+
+/**
+ * Formata o contador da lista de chamados sem usar o padrão "chamado(s)".
+ *
+ * Manter essa regra isolada facilita testes unitários e evita regressões visuais
+ * em telas com filtros aplicados.
+ */
+internal fun formatarResumoChamados(totalFiltrado: Int, total: Int): String {
+    return "$totalFiltrado de $total ${pluralChamado(total)}"
+}
+
+
+/**
+ * Resume os filtros aplicados na listagem de chamados.
+ *
+ * A tela mantém apenas o modal como ponto de edição dos filtros. Este texto
+ * funciona como leitura rápida do estado atual, evitando duplicidade entre
+ * combo de status e modal completo.
+ */
+internal fun formatarResumoFiltrosChamado(filtros: ChamadoListFiltros): String {
+    val partes = mutableListOf<String>()
+
+    if (filtros.status != ChamadoStatusFiltro.TODOS) {
+        partes += filtros.status.label
+    }
+
+    if (filtros.periodo != ChamadoPeriodoFiltro.TODOS) {
+        partes += filtros.periodo.label
+    }
+
+    filtros.categoria?.let { categoria ->
+        partes += categoria.label
+    }
+
+    filtros.prioridade?.let { prioridade ->
+        partes += prioridade.label
+    }
+
+    if (filtros.periodo == ChamadoPeriodoFiltro.PERSONALIZADO) {
+        val dataInicial = filtros.dataInicial?.format(INPUT_DATE_FORMATTER)
+        val dataFinal = filtros.dataFinal?.format(INPUT_DATE_FORMATTER)
+
+        when {
+            dataInicial != null && dataFinal != null -> partes += "$dataInicial até $dataFinal"
+            dataInicial != null -> partes += "A partir de $dataInicial"
+            dataFinal != null -> partes += "Até $dataFinal"
+        }
+    }
+
+    return if (partes.isEmpty()) {
+        "Sem filtros ativos"
+    } else {
+        partes.joinToString(separator = " • ")
+    }
+}
+
+/**
+ * Formata a mensagem do card de filtros ativos com singular/plural correto.
+ */
+internal fun formatarMensagemFiltrosAtivos(total: Int, totalFiltrado: Int): String {
+    val ocultos = (total - totalFiltrado).coerceAtLeast(0)
+
+    return if (ocultos > 0) {
+        "$ocultos ${pluralChamado(ocultos)} ${pluralOculto(ocultos)} pelos filtros aplicados."
+    } else {
+        "Filtros aplicados. Todos os chamados continuam visíveis."
+    }
+}
+
+private fun pluralChamado(quantidade: Int): String {
+    return if (quantidade == 1) "chamado" else "chamados"
+}
+
+private fun pluralOculto(quantidade: Int): String {
+    return if (quantidade == 1) "oculto" else "ocultos"
 }
 
 private val INPUT_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
