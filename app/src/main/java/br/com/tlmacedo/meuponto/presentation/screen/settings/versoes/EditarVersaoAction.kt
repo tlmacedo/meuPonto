@@ -42,6 +42,9 @@ sealed interface EditarVersaoAction {
     data class AlterarZerarBancoAntesPeriodo(val zerar: Boolean) : EditarVersaoAction
     data class AlterarHabilitarSugestaoAjuste(val habilitar: Boolean) : EditarVersaoAction
     data class AlterarDiasUteisLembreteFechamento(val dias: Int) : EditarVersaoAction
+    data class AlterarSaldoInicialHoras(val horas: Int) : EditarVersaoAction
+    data class AlterarSaldoInicialMinutos(val minutos: Int) : EditarVersaoAction
+    data class AlterarSaldoInicialIsCredito(val credito: Boolean) : EditarVersaoAction
     data class AlterarExigeJustificativaInconsistencia(val exige: Boolean) : EditarVersaoAction
 
     data class MostrarDataInicioPicker(val mostrar: Boolean) : EditarVersaoAction
