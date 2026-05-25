@@ -52,7 +52,7 @@ class CalcularPrevisaoPontosUseCase @Inject constructor() {
 
         val horaEntrada = pontosRegistrados
             .minByOrNull { it.dataHora }
-            ?.hora
+            ?.horaEfetiva
             ?: return PrevisaoPontos()
 
         // Offset usado apenas para os horários intermediários
@@ -87,24 +87,24 @@ class CalcularPrevisaoPontosUseCase @Inject constructor() {
 
             2 -> {
                 // Quando o usuário já saiu para o intervalo, a volta é calculada a partir
-                // do horário real da saída + intervalo mínimo configurado na jornada.
-                val saidaIntervaloReal = pontosRegistrados.sortedBy { it.dataHora }[1].hora
-                val voltaIntervaloReal = saidaIntervaloReal
+                // da hora CONSIDERADA da saída + intervalo mínimo configurado na jornada.
+                val saidaIntervaloEfetiva = pontosRegistrados.sortedBy { it.dataHora }[1].horaEfetiva
+                val voltaIntervaloEfetiva = saidaIntervaloEfetiva
                     .plusMinutes(contextoJornadaDia.intervaloMinimoMinutos.toLong())
                 PrevisaoPontos(
                     saidaShiftAtual = null,
                     proximosShifts = if (contextoJornadaDia.intervaloMinimoMinutos > 0 ||
                         contextoJornadaDia.voltaIntervaloIdeal != null
                     ) {
-                        listOf(PrevisaoShift(voltaIntervaloReal, saidaFinalPrevisao))
+                        listOf(PrevisaoShift(voltaIntervaloEfetiva, saidaFinalPrevisao))
                     } else emptyList()
                 )
             }
 
             3 -> {
                 val sorted = pontosRegistrados.sortedBy { it.dataHora }
-                val horaSaidaIntervalo = sorted[1].hora
-                val horaVoltaIntervalo = sorted[2].hora
+                val horaSaidaIntervalo = sorted[1].horaEfetiva
+                val horaVoltaIntervalo = sorted[2].horaEfetiva
                 val minutosTrabalhadosPrimeiro =
                     ChronoUnit.MINUTES.between(horaEntrada, horaSaidaIntervalo)
                 val minutosRestantes = maxOf(
