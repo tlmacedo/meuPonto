@@ -51,6 +51,11 @@ data class EditarVersaoUiState(
     val habilitarSugestaoAjuste: Boolean = false,
     val zerarBancoAntesPeriodo: Boolean = false,
 
+    // Saldo Inicial de Banco de Horas
+    val saldoInicialHoras: Int = 0,
+    val saldoInicialMinutos: Int = 0,
+    val saldoInicialIsCredito: Boolean = true,
+
     // Validação
     val exigeJustificativaInconsistencia: Boolean = false,
 
@@ -88,6 +93,9 @@ data class EditarVersaoUiState(
     val originalDiasUteisLembreteFechamento: Int = 3,
     val originalHabilitarSugestaoAjuste: Boolean = false,
     val originalZerarBancoAntesPeriodo: Boolean = false,
+    val originalSaldoInicialHoras: Int = 0,
+    val originalSaldoInicialMinutos: Int = 0,
+    val originalSaldoInicialIsCredito: Boolean = true,
     val originalExigeJustificativaInconsistencia: Boolean = false
 ) {
     private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
@@ -163,12 +171,26 @@ data class EditarVersaoUiState(
                     periodoBancoMeses != originalPeriodoBancoMeses ||
                     periodoBancoAnos != originalPeriodoBancoAnos ||
                     dataInicioCicloBancoAtual != originalDataInicioCicloBancoAtual ||
-                    habilitarSugestaoAjuste != originalHabilitarSugestaoAjuste
+                    habilitarSugestaoAjuste != originalHabilitarSugestaoAjuste ||
+                    saldoInicialHoras != originalSaldoInicialHoras ||
+                    saldoInicialMinutos != originalSaldoInicialMinutos ||
+                    saldoInicialIsCredito != originalSaldoInicialIsCredito
             )
 
     val temMudancasValidacao: Boolean = !isNovaVersao && (
             exigeJustificativaInconsistencia != originalExigeJustificativaInconsistencia
             )
+
+    // SALDO INICIAL - COMPUTADOS
+
+    /** Total de minutos do saldo inicial (positivo = crédito, negativo = débito). */
+    val saldoInicialMinutosTotal: Int
+        get() = (saldoInicialHoras * 60 + saldoInicialMinutos)
+            .let { if (saldoInicialIsCredito) it else -it }
+
+    /** Verdadeiro se um saldo inicial foi informado (diferente de zero). */
+    val temSaldoInicial: Boolean
+        get() = saldoInicialHoras > 0 || saldoInicialMinutos > 0
 
     // BANCO DE HORAS - COMPUTADOS
     val temBancoHoras: Boolean

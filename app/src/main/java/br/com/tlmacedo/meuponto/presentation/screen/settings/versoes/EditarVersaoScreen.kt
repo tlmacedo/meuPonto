@@ -580,6 +580,109 @@ private fun EditarVersaoForm(
                             )
                         }
                     )
+
+                    androidx.compose.material3.HorizontalDivider()
+
+                    // Saldo Inicial
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "🏁 Saldo Inicial (opcional)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Text(
+                            text = "Informe o saldo que você já possuía antes de começar a usar o app. Isso garante que o banco de horas reflita seu histórico real.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        // Toggle Crédito / Débito
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = uiState.saldoInicialIsCredito,
+                                onClick = {
+                                    onAction(
+                                        EditarVersaoAction.AlterarSaldoInicialIsCredito(true)
+                                    )
+                                },
+                                label = { Text("Crédito (+)") }
+                            )
+                            FilterChip(
+                                selected = !uiState.saldoInicialIsCredito,
+                                onClick = {
+                                    onAction(
+                                        EditarVersaoAction.AlterarSaldoInicialIsCredito(false)
+                                    )
+                                },
+                                label = { Text("Débito (-)") }
+                            )
+                        }
+
+                        // Pickers de horas e minutos
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Horas",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                NumberPicker(
+                                    value = uiState.saldoInicialHoras,
+                                    onValueChange = {
+                                        onAction(
+                                            EditarVersaoAction.AlterarSaldoInicialHoras(it)
+                                        )
+                                    },
+                                    range = 0..999,
+                                    suffix = "h"
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Minutos",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                NumberPicker(
+                                    value = uiState.saldoInicialMinutos,
+                                    onValueChange = {
+                                        onAction(
+                                            EditarVersaoAction.AlterarSaldoInicialMinutos(it)
+                                        )
+                                    },
+                                    range = 0..59,
+                                    suffix = "min"
+                                )
+                            }
+                        }
+
+                        if (uiState.temSaldoInicial) {
+                            Text(
+                                text = "Saldo: ${if (uiState.saldoInicialIsCredito) "+" else "-"}${uiState.saldoInicialHoras}h ${uiState.saldoInicialMinutos}min",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (uiState.saldoInicialIsCredito)
+                                    MaterialTheme.colorScheme.primary
+                                else
+                                    MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -3,13 +3,17 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
+import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ajuste.DefinirSaldoInicialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.AtualizarVersaoJornadaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.CriarVersaoJornadaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.VersaoJornadaUseCases
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
+import kotlin.math.abs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +41,9 @@ class EditarVersaoViewModel @Inject constructor(
     private val empregoRepository: EmpregoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
-    private val versaoJornadaUseCases: VersaoJornadaUseCases
+    private val versaoJornadaUseCases: VersaoJornadaUseCases,
+    private val ajusteSaldoRepository: AjusteSaldoRepository,
+    private val definirSaldoInicialUseCase: DefinirSaldoInicialUseCase
 ) : ViewModel() {
 
     private val empregoId: Long =
@@ -94,9 +100,41 @@ class EditarVersaoViewModel @Inject constructor(
                         empregoLogo = emprego?.logo
                     )
                 }
+                carregarSaldoInicial(id)
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar dados do emprego")
             }
+        }
+    }
+
+    /**
+     * Carrega o saldo inicial do banco de horas do emprego, se existir,
+     * e popula os campos correspondentes no estado da UI.
+     */
+    private suspend fun carregarSaldoInicial(empId: Long) {
+        try {
+            val saldoInicial = ajusteSaldoRepository.buscarPorEmprego(empId)
+                .firstOrNull { it.tipo == TipoAjusteSaldo.SALDO_INICIAL }
+
+            if (saldoInicial != null) {
+                val minutos = saldoInicial.minutos
+                val isCredito = minutos >= 0
+                val totalAbs = abs(minutos)
+                val horas = totalAbs / 60
+                val mins = totalAbs % 60
+                _uiState.update {
+                    it.copy(
+                        saldoInicialHoras = horas,
+                        saldoInicialMinutos = mins,
+                        saldoInicialIsCredito = isCredito,
+                        originalSaldoInicialHoras = horas,
+                        originalSaldoInicialMinutos = mins,
+                        originalSaldoInicialIsCredito = isCredito
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao carregar saldo inicial do emprego %d", empId)
         }
     }
 
@@ -237,6 +275,19 @@ class EditarVersaoViewModel @Inject constructor(
                 )
             }
 
+            // Saldo Inicial
+            is EditarVersaoAction.AlterarSaldoInicialHoras -> _uiState.update {
+                it.copy(saldoInicialHoras = action.horas)
+            }
+
+            is EditarVersaoAction.AlterarSaldoInicialMinutos -> _uiState.update {
+                it.copy(saldoInicialMinutos = action.minutos)
+            }
+
+            is EditarVersaoAction.AlterarSaldoInicialIsCredito -> _uiState.update {
+                it.copy(saldoInicialIsCredito = action.credito)
+            }
+
             // Validação
             is EditarVersaoAction.AlterarExigeJustificativaInconsistencia -> _uiState.update {
                 it.copy(
@@ -367,6 +418,8 @@ class EditarVersaoViewModel @Inject constructor(
                             horarios = horarios
                         )
                     }
+                    // Carrega o saldo inicial separadamente (AjusteSaldo)
+                    carregarSaldoInicial(empregoId)
                 } else {
                     _uiState.update { it.copy(isLoading = false) }
                     _eventos.emit(EditarVersaoEvent.MostrarMensagem("Versão não encontrada"))
@@ -464,18 +517,37 @@ class EditarVersaoViewModel @Inject constructor(
 
     private fun salvarBancoHoras() {
         val state = _uiState.value
-        executarAtualizacaoGranular(
-            criarParams(state).copy(
-                bancoHorasHabilitado = state.bancoHorasHabilitado,
-                periodoBancoDias = state.periodoBancoDias,
-                periodoBancoSemanas = state.periodoBancoSemanas,
-                periodoBancoMeses = state.periodoBancoMeses,
-                periodoBancoAnos = state.periodoBancoAnos,
-                dataInicioCicloBancoAtual = state.dataInicioCicloBancoAtual,
-                habilitarSugestaoAjuste = state.habilitarSugestaoAjuste
-            ),
-            "Banco de horas atualizado"
-        )
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            try {
+                // 1. Salva as configurações da versão de jornada
+                val params = criarParams(state).copy(
+                    bancoHorasHabilitado = state.bancoHorasHabilitado,
+                    periodoBancoDias = state.periodoBancoDias,
+                    periodoBancoSemanas = state.periodoBancoSemanas,
+                    periodoBancoMeses = state.periodoBancoMeses,
+                    periodoBancoAnos = state.periodoBancoAnos,
+                    dataInicioCicloBancoAtual = state.dataInicioCicloBancoAtual,
+                    habilitarSugestaoAjuste = state.habilitarSugestaoAjuste
+                )
+                versaoJornadaUseCases.atualizar(params).onSuccess {
+                    // 2. Salva o saldo inicial (mesmo quando banco de horas está desabilitado,
+                    //    permite ao usuário limpar o saldo ao desabilitar)
+                    definirSaldoInicialUseCase(
+                        empregoId = state.empregoId,
+                        minutos = state.saldoInicialMinutosTotal
+                    )
+                    _eventos.emit(EditarVersaoEvent.MostrarMensagem("Banco de horas atualizado"))
+                    carregarVersao(params.versaoId)
+                }.onFailure { e ->
+                    _eventos.emit(EditarVersaoEvent.MostrarMensagem(e.message ?: "Erro ao salvar"))
+                }
+            } catch (e: Exception) {
+                _eventos.emit(EditarVersaoEvent.MostrarMensagem("Erro ao salvar: ${e.message}"))
+            } finally {
+                _uiState.update { it.copy(isSaving = false) }
+            }
+        }
     }
 
     private fun salvarValidacao() {
@@ -677,6 +749,13 @@ class EditarVersaoViewModel @Inject constructor(
                 }
 
                 resultado.onSuccess {
+                    // Salva o saldo inicial se banco de horas estiver habilitado e houver valor
+                    if (state.bancoHorasHabilitado && state.temSaldoInicial) {
+                        definirSaldoInicialUseCase(
+                            empregoId = state.empregoId,
+                            minutos = state.saldoInicialMinutosTotal
+                        )
+                    }
                     _eventos.emit(EditarVersaoEvent.MostrarMensagem("Versão salva com sucesso"))
                     _eventos.emit(EditarVersaoEvent.SalvoComSucesso)
                 }.onFailure { e ->

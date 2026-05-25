@@ -49,6 +49,6 @@ enum class TipoAjusteSaldo(
          * Tipos disponíveis para seleção manual pelo usuário.
          */
         val disponiveisParaUsuario: List<TipoAjusteSaldo>
-            get() = listOf(MANUAL, CORRECAO, COMPENSACAO, ABONO, DESCONTO, OUTRO)
+            get() = listOf(SALDO_INICIAL, MANUAL, CORRECAO, COMPENSACAO, ABONO, DESCONTO, OUTRO)
     }
 }
