@@ -30,6 +30,16 @@ class CalcularPrevisaoPontosUseCaseTest {
         horaConsiderada = hora
     )
 
+    private fun pontoComTolerancia(
+        horaReal: LocalTime,
+        horaConsiderada: LocalTime,
+        empregoId: Long = 1L
+    ): Ponto = Ponto(
+        empregoId = empregoId,
+        dataHora = LocalDateTime.of(LocalDate.of(2026, 5, 5), horaReal),
+        horaConsiderada = horaConsiderada
+    )
+
     @Before
     fun setup() {
         useCase = CalcularPrevisaoPontosUseCase()
@@ -132,6 +142,94 @@ class CalcularPrevisaoPontosUseCaseTest {
             resultado.saidaShiftAtual
         )
         assertTrue("Com 3 pontos, nenhum próximo shift.", resultado.proximosShifts.isEmpty())
+    }
+
+    @Test
+    fun `com 3 pontos e tolerancia no retorno do almoco deve usar hora considerada para saida prevista`() {
+        // Cenário exato do chamado CHM-20260525-24E03719:
+        // Entrada 08:32, saída almoço 12:28, retorno real 13:42 → considerado 13:28 (14min tolerância)
+        // Jornada: 8h12 = 492min
+        // Minutos trabalhados 1º turno: 08:32→12:28 = 236min
+        // Minutos restantes: 492 − 236 = 256min
+        // Saída CORRETA: 13:28 + 256min = 17:44 (usa hora considerada)
+        // Saída ERRADA (bug): 13:42 + 256min = 17:58 (usava hora real)
+        every { contexto.jornadaDoDiaMinutos } returns 492  // 8h12min
+        every { contexto.entradaIdeal } returns LocalTime.of(8, 32)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(12, 28)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(13, 28)
+
+        val pontos = listOf(
+            ponto(LocalTime.of(8, 32)),
+            ponto(LocalTime.of(12, 28)),
+            pontoComTolerancia(
+                horaReal = LocalTime.of(13, 42),
+                horaConsiderada = LocalTime.of(13, 28)
+            )
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        assertNotNull("Com 3 pontos, deve haver saída final prevista.", resultado.saidaShiftAtual)
+        assertEquals(
+            "Saída deve usar hora CONSIDERADA do retorno (13:28), não a hora REAL (13:42)",
+            LocalTime.of(17, 44),
+            resultado.saidaShiftAtual
+        )
+        assertTrue("Com 3 pontos, nenhum próximo shift.", resultado.proximosShifts.isEmpty())
+    }
+
+    @Test
+    fun `com 3 pontos e tolerancia na entrada deve usar hora considerada no calculo da jornada`() {
+        // Entrada real 08:05 → considerada 08:00 (5min de tolerância na entrada)
+        // Saída almoço: 12:00, Retorno: 13:00
+        // Minutos trabalhados com hora considerada (08:00): 08:00→12:00 = 240min
+        // Minutos restantes: 480 − 240 = 240min
+        // Saída CORRETA: 13:00 + 240min = 17:00 (usa hora considerada)
+        // Saída ERRADA (bug): 13:00 + (480 − 235) = 13:00 + 245min = 17:05 (usava hora real 08:05)
+        val pontos = listOf(
+            pontoComTolerancia(
+                horaReal = LocalTime.of(8, 5),
+                horaConsiderada = LocalTime.of(8, 0)
+            ),
+            ponto(LocalTime.of(12, 0)),
+            ponto(LocalTime.of(13, 0))
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        assertNotNull("Com 3 pontos, deve haver saída final prevista.", resultado.saidaShiftAtual)
+        assertEquals(
+            "Saída deve usar hora CONSIDERADA da entrada (08:00), não a hora REAL (08:05)",
+            LocalTime.of(17, 0),
+            resultado.saidaShiftAtual
+        )
+        assertTrue("Com 3 pontos, nenhum próximo shift.", resultado.proximosShifts.isEmpty())
+    }
+
+    @Test
+    fun `com 2 pontos e tolerancia na saida para almoco deve usar hora considerada para calcular volta`() {
+        // Saída para almoço: real 12:14 → considerada 12:00 (14min tolerância)
+        // voltaIntervaloEfetiva = horaConsiderada(12:00) + intervaloMinimo(60min) = 13:00
+        // saidaFinal = horaEntrada(08:00) + jornada(480) + intervalo(60) = 17:00
+        // COM BUG: voltaIntervalo = 12:14 + 60min = 13:14 (errado)
+        val pontos = listOf(
+            ponto(LocalTime.of(8, 0)),
+            pontoComTolerancia(
+                horaReal = LocalTime.of(12, 14),
+                horaConsiderada = LocalTime.of(12, 0)
+            )
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        assertNull("Com 2 pontos, usuário no intervalo — sem turno aberto.", resultado.saidaShiftAtual)
+        assertEquals(1, resultado.proximosShifts.size)
+        assertEquals(
+            "Volta prevista deve usar hora CONSIDERADA da saída almoço (12:00), não real (12:14)",
+            LocalTime.of(13, 0),
+            resultado.proximosShifts[0].horaEntrada
+        )
+        assertEquals(LocalTime.of(17, 0), resultado.proximosShifts[0].horaSaida)
     }
 
     @Test
