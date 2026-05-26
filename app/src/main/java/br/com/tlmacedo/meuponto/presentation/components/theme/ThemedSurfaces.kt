@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -117,6 +120,225 @@ fun ThemedSectionSurface(
                 Box(content = content)
             }
         }
+    }
+}
+
+@Composable
+fun ThemedTopBarSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val theme = LocalAppThemeController.current
+    val premium = LocalPremiumTokens.current
+    val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
+    val shape = RoundedCornerShape(if (theme.isPremium) 22.dp else 18.dp)
+    val borderColor = when {
+        theme.isPremium -> premium.cardBorder
+        darkSurface -> MaterialTheme.colorScheme.outline.copy(alpha = 0.58f)
+        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.14f)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .shadow(
+                elevation = if (darkSurface) 0.dp else 10.dp,
+                shape = shape,
+                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+            )
+            .background(
+                brush = if (theme.isPremium) {
+                    premium.cardBrush
+                } else {
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.surface.copy(alpha = if (darkSurface) 0.74f else 0.98f),
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (darkSurface) 0.18f else 0.20f)
+                        )
+                    )
+                },
+                shape = shape
+            )
+            .border(1.dp, borderColor, shape)
+            .clip(shape),
+        content = content
+    )
+}
+
+@Composable
+fun ThemedBottomBarSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val theme = LocalAppThemeController.current
+    val premium = LocalPremiumTokens.current
+    val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
+    val shape = RoundedCornerShape(if (theme.isPremium) 22.dp else 18.dp)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .shadow(
+                elevation = if (darkSurface) 0.dp else 10.dp,
+                shape = shape,
+                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+            )
+            .background(
+                brush = if (theme.isPremium) {
+                    premium.cardBrush
+                } else {
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.surface.copy(alpha = if (darkSurface) 0.78f else 0.98f),
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (darkSurface) 0.16f else 0.18f)
+                        )
+                    )
+                },
+                shape = shape
+            )
+            .border(
+                1.dp,
+                if (theme.isPremium) premium.cardBorder else MaterialTheme.colorScheme.outline.copy(
+                    alpha = if (darkSurface) 0.48f else 0.12f
+                ),
+                shape
+            )
+            .clip(shape),
+        content = content
+    )
+}
+
+@Composable
+fun ThemedOutlinedSurface(
+    modifier: Modifier = Modifier,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    shape: RoundedCornerShape = RoundedCornerShape(18.dp),
+    content: @Composable BoxScope.() -> Unit
+) {
+    val theme = LocalAppThemeController.current
+    val premium = LocalPremiumTokens.current
+    val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
+    val borderColor = when {
+        selected -> accentColor.copy(alpha = 0.52f)
+        theme.isPremium -> premium.cardBorder
+        else -> MaterialTheme.colorScheme.outline.copy(alpha = if (darkSurface) 0.46f else 0.18f)
+    }
+
+    Box(
+        modifier = modifier
+            .background(
+                brush = if (theme.isPremium) {
+                    if (selected) premium.elevatedCardBrush else premium.cardBrush
+                } else {
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.surface.copy(alpha = if (darkSurface) 0.74f else 0.98f),
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (darkSurface) 0.18f else 0.20f)
+                        )
+                    )
+                },
+                shape = shape
+            )
+            .border(1.dp, borderColor, shape)
+            .clip(shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        content = content
+    )
+}
+
+@Composable
+fun ThemedMetricCard(
+    modifier: Modifier = Modifier,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    content: @Composable BoxScope.() -> Unit
+) {
+    ThemedOutlinedSurface(
+        modifier = modifier,
+        accentColor = accentColor,
+        shape = RoundedCornerShape(16.dp),
+        content = content
+    )
+}
+
+@Composable
+fun ThemedStatusChip(
+    text: String,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)? = null
+) {
+    val alpha = if (enabled) 1f else 0.48f
+    Surface(
+        modifier = modifier.then(
+            if (onClick != null) Modifier.clickable(
+                enabled = enabled,
+                onClick = onClick
+            ) else Modifier
+        ),
+        shape = RoundedCornerShape(50),
+        color = if (selected) accentColor.copy(alpha = 0.14f * alpha) else Color.Transparent,
+        contentColor = if (selected) accentColor.copy(alpha = alpha) else MaterialTheme.colorScheme.onSurfaceVariant.copy(
+            alpha = alpha
+        ),
+        border = BorderStroke(
+            1.dp,
+            if (selected) accentColor.copy(alpha = 0.62f * alpha) else MaterialTheme.colorScheme.outline.copy(
+                alpha = 0.34f * alpha
+            )
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            leadingIcon?.let {
+                Icon(
+                    imageVector = it,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+fun ThemedSectionHeader(
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    trailing: @Composable RowScope.() -> Unit = {}
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        ThemedIconTile(icon = icon, tint = accentColor, size = 34.dp, iconSize = 18.dp)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        trailing()
     }
 }
 

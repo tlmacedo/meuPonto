@@ -40,8 +40,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -50,7 +48,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -83,7 +80,10 @@ import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.ads.rememberAdsInterstitialManager
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionHeader
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
@@ -425,21 +425,30 @@ fun BackupScreen(
                         "onedrive" -> "OneDrive"
                         else -> "Google Drive"
                     }
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    ThemedOutlinedSurface(
+                        accentColor = MaterialTheme.colorScheme.primary,
+                        selected = true,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.Cloud, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            ThemedIconTile(
+                                icon = Icons.Outlined.Cloud,
+                                tint = MaterialTheme.colorScheme.primary,
+                                size = 44.dp,
+                                iconSize = 22.dp
+                            )
                             Spacer(Modifier.width(12.dp))
                             Column {
                                 Text("Último backup em nuvem", style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                                 Text("$data • $provedorNome", style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             }
                         }
                     }
@@ -481,8 +490,7 @@ fun BackupScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SectionHeader("Backups Internos", Icons.Outlined.History)
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        ThemedOutlinedSurface(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -544,7 +552,7 @@ fun BackupScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader("Migração de Dados", Icons.Outlined.SwapHoriz)
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    ThemedOutlinedSurface(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text("Importe seus pontos e ausências de outro app diretamente para o MeuPonto.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(16.dp))
@@ -560,7 +568,10 @@ fun BackupScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader("Manutenção", Icons.Outlined.DeleteSweep)
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    ThemedOutlinedSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        accentColor = MaterialTheme.colorScheme.error
+                    ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error)
@@ -633,7 +644,7 @@ private fun NuvemTabSection(
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader("Backup em Nuvem", Icons.Outlined.Cloud)
-        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        ThemedOutlinedSurface(modifier = Modifier.fillMaxWidth()) {
             Column {
                 TabRow(selectedTabIndex = tabSelecionado) {
                     Tab(
@@ -811,7 +822,7 @@ private fun ArquivoLocalSection(
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader("Arquivo Local", Icons.Outlined.Storage)
-        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        ThemedOutlinedSurface(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
 
                 // ── Exportar ─────────────────────────────────────────────────
@@ -858,8 +869,8 @@ private fun ArquivoLocalSection(
                     Icon(Icons.Outlined.Storage, null); Spacer(Modifier.width(8.dp)); Text("Importar Imagens de Arquivo")
                 }
                 Spacer(Modifier.height(8.dp))
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f)),
+                ThemedOutlinedSurface(
+                    accentColor = MaterialTheme.colorScheme.error,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -894,8 +905,8 @@ private fun CloudProviderCard(
     modifier: Modifier = Modifier
 ) {
     if (!isAutenticado) {
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+        ThemedOutlinedSurface(
+            accentColor = MaterialTheme.colorScheme.primary,
             modifier = modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -917,7 +928,7 @@ private fun CloudProviderCard(
             }
         }
     } else {
-        OutlinedCard(modifier = modifier.fillMaxWidth()) {
+        ThemedOutlinedSurface(modifier = modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.AccountCircle, null, tint = MaterialTheme.colorScheme.primary)
@@ -972,8 +983,7 @@ private fun HistoricoCloudSection(
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(titulo, Icons.Outlined.History)
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ThemedOutlinedSurface(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -1081,11 +1091,7 @@ private fun ConfirmExcluirTudoDialog(
 
 @Composable
 private fun SectionHeader(title: String, icon: ImageVector, modifier: Modifier = Modifier) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-    }
+    ThemedSectionHeader(title = title, icon = icon, modifier = modifier)
 }
 
 @Composable
@@ -1094,7 +1100,7 @@ private fun EstatisticasCard(
     tamanhoEstimado: String, tamanhoBanco: String, tamanhoImagens: String,
     isLoading: Boolean, modifier: Modifier = Modifier
 ) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = modifier.fillMaxWidth()) {
+    ThemedOutlinedSurface(modifier = modifier.fillMaxWidth()) {
         if (isLoading) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier
                 .fillMaxWidth()

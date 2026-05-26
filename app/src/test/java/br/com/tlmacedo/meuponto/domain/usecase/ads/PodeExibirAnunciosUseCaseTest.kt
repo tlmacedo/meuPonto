@@ -41,6 +41,23 @@ class PodeExibirAnunciosUseCaseTest {
     }
 
     @Test
+    fun `deve bloquear anuncios para usuario pro ativo`() = runTest {
+        val repository = FakeAssinaturaRepository().apply {
+            assinaturaFlow.value = AssinaturaUsuario(
+                usuarioId = "local_user",
+                plano = PlanoAssinatura.PRO,
+                origem = OrigemAssinatura.ADMIN
+            )
+        }
+        val useCase = PodeExibirAnunciosUseCase(repository)
+
+        useCase().test {
+            assertThat(awaitItem()).isFalse()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `deve permitir anuncios quando assinatura premium estiver expirada`() = runTest {
         val repository = FakeAssinaturaRepository().apply {
             assinaturaFlow.value = AssinaturaUsuario(

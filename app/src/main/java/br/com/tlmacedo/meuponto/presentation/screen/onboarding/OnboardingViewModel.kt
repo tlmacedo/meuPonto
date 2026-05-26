@@ -737,10 +737,47 @@ class OnboardingViewModel @Inject constructor(
             }
 
             preferenciasRepository.definirEmpregoAtivoId(empregoId)
+            persistirPreferenciasGlobaisDoOnboarding(state)
             configurarBackupInicial(state)
             preferenciasRepository.marcarOnboardingConcluido()
             _uiState.update { it.copy(isConcluido = true) }
         }
+    }
+
+
+    /**
+     * Persiste preferências globais escolhidas durante o onboarding.
+     *
+     * Importante:
+     * - não grava valores fixos quando o onboarding não expõe o campo;
+     * - preserva o valor atual do DataStore nesses casos;
+     * - evita sobrescrever escolha real do usuário com defaults invisíveis.
+     */
+    private suspend fun persistirPreferenciasGlobaisDoOnboarding(state: OnboardingUiState) {
+        val prefsAtuais = preferenciasGlobaisDataStore.preferenciasGlobais.first()
+
+        preferenciasGlobaisDataStore.salvarNotificacoes(
+            lembretePontoAtivo = prefsAtuais.lembretePontoAtivo,
+            alertaFeriadoAtivo = prefsAtuais.alertaFeriadoAtivo,
+            alertaBancoHorasAtivo = prefsAtuais.alertaBancoHorasAtivo,
+            antecedenciaAlertaFeriadoDias = prefsAtuais.antecedenciaAlertaFeriadoDias
+        )
+
+        preferenciasGlobaisDataStore.salvarLocalizacao(
+            nome = state.enderecoEmprego.takeIf { state.localizacaoHabilitada }
+                ?: prefsAtuais.localizacaoPadraoNome,
+            latitude = null.takeIf { state.localizacaoHabilitada }
+                ?: prefsAtuais.localizacaoPadraoLatitude,
+            longitude = null.takeIf { state.localizacaoHabilitada }
+                ?: prefsAtuais.localizacaoPadraoLongitude,
+            raioGeofencing = state.raioGeofencing,
+            registroAutomatico = state.localizacaoAutomatica
+        )
+
+        preferenciasGlobaisDataStore.salvarBackup(
+            backupAutomaticoAtivo = prefsAtuais.backupAutomaticoAtivo,
+            backupNuvemAtivo = state.backupNuvemHabilitado
+        )
     }
 
     private suspend fun configurarBackupInicial(state: OnboardingUiState) {
