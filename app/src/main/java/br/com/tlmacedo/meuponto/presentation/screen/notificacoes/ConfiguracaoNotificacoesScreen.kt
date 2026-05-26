@@ -381,40 +381,32 @@ private fun PaginaLembretesHorario(
 
         // Hora de retornar
         NotificacoesGlassCard {
-            ItemNotificacaoComMultiplosOffsets(
+            ItemNotificacaoComComboboxes(
                 icon = Icons.Default.Schedule,
                 titulo = "Hora de retornar",
                 descricao = "Avise-me quando o tempo de intervalo estiver completo",
                 ativo = config.horaRetornarAtivo,
                 onToggle = { onUpdate(config.copy(horaRetornarAtivo = it)) },
-                offsets = config.retornoOffsets,
-                onOffsetsChange = { onUpdate(config.copy(retornoOffsets = it)) },
-                opcoesDisponiveis = listOf(
-                    OffsetOpcao(-10, "10 minutos antes", ""),
-                    OffsetOpcao(-5, "5 minutos antes", ""),
-                    OffsetOpcao(0, "Horário exato", "")
-                )
+                antesMinutos = config.retornoAntesMinutos,
+                onAntesChange = { onUpdate(config.copy(retornoAntesMinutos = it)) },
+                depoisMinutos = config.retornoDepoisMinutos,
+                onDepoisChange = { onUpdate(config.copy(retornoDepoisMinutos = it)) }
             )
         }
         Spacer(Modifier.height(12.dp))
 
         // Hora de ir para casa
         NotificacoesGlassCard {
-            ItemNotificacaoComMultiplosOffsets(
+            ItemNotificacaoComComboboxes(
                 icon = Icons.Default.Home,
                 titulo = "Hora de ir para casa",
                 descricao = "Avise-me quando a carga horária estiver completa",
                 ativo = config.horaIrCasaAtivo,
                 onToggle = { onUpdate(config.copy(horaIrCasaAtivo = it)) },
-                offsets = config.saidaOffsets,
-                onOffsetsChange = { onUpdate(config.copy(saidaOffsets = it)) },
-                opcoesDisponiveis = listOf(
-                    OffsetOpcao(-10, "10 minutos antes", ""),
-                    OffsetOpcao(-5, "5 minutos antes", ""),
-                    OffsetOpcao(0, "Horário exato", ""),
-                    OffsetOpcao(5, "5 minutos depois", ""),
-                    OffsetOpcao(10, "10 minutos depois", "")
-                )
+                antesMinutos = config.saidaAntesMinutos,
+                onAntesChange = { onUpdate(config.copy(saidaAntesMinutos = it)) },
+                depoisMinutos = config.saidaDepoisMinutos,
+                onDepoisChange = { onUpdate(config.copy(saidaDepoisMinutos = it)) }
             )
         }
     }
@@ -779,6 +771,46 @@ private fun ItemNotificacaoComAntecedenciaEAtraso(
 }
 
 @Composable
+private fun ItemNotificacaoComComboboxes(
+    icon: ImageVector,
+    titulo: String,
+    descricao: String,
+    ativo: Boolean,
+    onToggle: (Boolean) -> Unit,
+    antesMinutos: Int,
+    onAntesChange: (Int) -> Unit,
+    depoisMinutos: Int,
+    onDepoisChange: (Int) -> Unit
+) {
+    ItemNotificacaoSimples(icon, titulo, descricao, ativo, onToggle)
+
+    AnimatedVisibility(
+        visible = ativo,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut()
+    ) {
+        Column(modifier = Modifier.padding(top = 12.dp)) {
+            Text(
+                "Notificar em:",
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            SeletorTempo(
+                label = "Antes do horário",
+                minutosAtual = antesMinutos,
+                onChange = onAntesChange
+            )
+            Spacer(Modifier.height(8.dp))
+            SeletorTempo(
+                label = "Depois do horário",
+                minutosAtual = depoisMinutos,
+                onChange = onDepoisChange
+            )
+        }
+    }
+}
+
+@Composable
 private fun ItemNotificacaoLink(
     icon: ImageVector,
     titulo: String,
@@ -882,81 +914,71 @@ private fun <T> SeletorAntecedencia(
     }
 }
 
-// ─── Componente para notificações com múltiplos offsets ─────────────────────────
+// ─── Seletor de tempo (combobox) ───────────────────────────────────────────────
 
 @Composable
-private fun ItemNotificacaoComMultiplosOffsets(
-    icon: ImageVector,
-    titulo: String,
-    descricao: String,
-    ativo: Boolean,
-    onToggle: (Boolean) -> Unit,
-    offsets: List<Int>,
-    onOffsetsChange: (List<Int>) -> Unit,
-    opcoesDisponiveis: List<OffsetOpcao>
+private fun SeletorTempo(
+    label: String,
+    minutosAtual: Int,
+    onChange: (Int) -> Unit
 ) {
-    ItemNotificacaoSimples(icon, titulo, descricao, ativo, onToggle)
+    var expanded by remember { mutableStateOf(false) }
+    val opcoes = listOf(0, 5, 10, 15, 20, 25, 30)
+    val labelAtual = if (minutosAtual == 0) "Desativado" else "$minutosAtual min"
 
-    AnimatedVisibility(
-        visible = ativo,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut()
+    Surface(
+        onClick = { expanded = true },
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(top = 12.dp)) {
-            Text(
-                "Notificar em:",
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(bottom = 8.dp)
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    labelAtual,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Icon(
+                Icons.Default.ArrowDropDown,
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
-            opcoesDisponiveis.forEach { opcao ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            val novasOpcoes = if (offsets.contains(opcao.offset)) {
-                                offsets.filter { it != opcao.offset }
-                            } else {
-                                offsets + opcao.offset
-                            }.sorted()
-                            onOffsetsChange(novasOpcoes)
-                        }
-                        .padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    androidx.compose.material3.Checkbox(
-                        checked = offsets.contains(opcao.offset),
-                        onCheckedChange = { checked ->
-                            val novasOpcoes = if (checked) {
-                                offsets + opcao.offset
-                            } else {
-                                offsets.filter { it != opcao.offset }
-                            }.sorted()
-                            onOffsetsChange(novasOpcoes)
-                        },
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            opcoes.forEach { minutos ->
+                DropdownMenuItem(
+                    text = {
                         Text(
-                            opcao.label,
-                            style = MaterialTheme.typography.bodySmall
+                            if (minutos == 0) "Desativado" else "$minutos minutos",
+                            fontWeight = if (minutos == minutosAtual) FontWeight.Bold else FontWeight.Normal
                         )
-                        if (opcao.descricao.isNotEmpty()) {
-                            Text(
-                                opcao.descricao,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    },
+                    trailingIcon = if (minutos == minutosAtual) {
+                        { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+                    } else null,
+                    onClick = {
+                        onChange(minutos)
+                        expanded = false
                     }
-                }
+                )
             }
         }
     }
 }
 
-data class OffsetOpcao(
-    val offset: Int,
-    val label: String,
-    val descricao: String = ""
-)
