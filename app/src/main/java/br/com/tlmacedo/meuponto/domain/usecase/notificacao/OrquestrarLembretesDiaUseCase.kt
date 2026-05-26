@@ -152,21 +152,28 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             data.atTime(saidaAlmoco)
                 .plusMinutes(contexto.intervaloMinimoMinutos.toLong())
         }
+
+        val retornoOffsets = mutableListOf<Int>().apply {
+            if (config.retornoAntesMinutos > 0) add(-config.retornoAntesMinutos)
+            add(0)
+            if (config.retornoDepoisMinutos > 0) add(config.retornoDepoisMinutos)
+        }
+
         val podeAgendarRetorno = config.horaRetornarAtivo &&
             pontos.size == 2 &&
             horarioRetornoBase != null &&
             horarioRetornoBase.isAfter(agora)
 
         if (podeAgendarRetorno && horarioRetornoBase != null) {
-            config.retornoOffsets.forEach { offset ->
-                val horarioComOffset = horarioRetornoBase.minusMinutes(offset.toLong())
+            retornoOffsets.forEach { offset ->
+                val horarioComOffset = horarioRetornoBase.plusMinutes(offset.toLong())
                 if (horarioComOffset.isAfter(agora)) {
                     val offsetMsg = when {
                         offset == 0 -> ""
                         offset < 0 -> " (em ${-offset} min)"
                         else -> " (atrasado $offset min)"
                     }
-                    val msg = "Olá $apelido, está faltando ${formatarMinutos(offset)}, para acabar o seu horário de almoço$offsetMsg"
+                    val msg = "Olá $apelido, está faltando ${formatarMinutos(-offset)}, para acabar o seu horário de almoço$offsetMsg"
                     registrar(
                         tipo = TipoNotificacaoDia.RETORNO,
                         horario = horarioComOffset,
@@ -206,13 +213,20 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
                 false
             )
         val sufixo = if (amanhaUtil) " não se preocupe que amanhã tem mais" else ""
+
+        val saidaOffsets = mutableListOf<Int>().apply {
+            if (config.saidaAntesMinutos > 0) add(-config.saidaAntesMinutos)
+            add(0)
+            if (config.saidaDepoisMinutos > 0) add(config.saidaDepoisMinutos)
+        }
+
         val podeAgendarSaida = config.horaIrCasaAtivo &&
             pontos.size >= 3 &&
             pontos.size % 2 == 1 &&
             horarioSaidaBase != null
 
         if (podeAgendarSaida && horarioSaidaBase != null) {
-            config.saidaOffsets.forEach { offset ->
+            saidaOffsets.forEach { offset ->
                 val horarioComOffset = horarioSaidaBase.plusMinutes(offset.toLong())
                 if (horarioComOffset.isAfter(agora)) {
                     val offsetMsg = when {

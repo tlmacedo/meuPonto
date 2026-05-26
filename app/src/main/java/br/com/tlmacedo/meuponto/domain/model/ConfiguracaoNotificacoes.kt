@@ -9,12 +9,14 @@ data class ConfiguracaoNotificacoes(
 
     val horaRetornarAtivo: Boolean = true,
     val horaRetornarAntecedenciaMinutos: Int = 10,
-    val retornoOffsets: List<Int> = listOf(0),
+    val retornoAntesMinutos: Int = 5,
+    val retornoDepoisMinutos: Int = 0,
 
     val horaIrCasaAtivo: Boolean = true,
     val horaIrCasaAntecedenciaMinutos: Int = 10,
     val horaIrCasaAtrasoMinutos: Int = -1,
-    val saidaOffsets: List<Int> = listOf(0),
+    val saidaAntesMinutos: Int = 10,
+    val saidaDepoisMinutos: Int = 0,
 
     // Alertas de saldo
     val saldoMensalPositivoAtivo: Boolean = false,
