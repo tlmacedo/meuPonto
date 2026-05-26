@@ -1,54 +1,63 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/TimePickerDialog.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import br.com.tlmacedo.meuponto.presentation.components.input.TimeCompactField
 import java.time.LocalTime
 
 /**
- * Dialog para seleção de horário.
+ * Dialog customizado para ajuste de horário de ponto.
  *
- * Permite ao usuário selecionar um horário específico
- * para registro de ponto manual.
- *
- * @param titulo Título do dialog
- * @param horaInicial Hora inicial selecionada
- * @param onConfirm Callback com o horário selecionado
- * @param onDismiss Callback para fechar o dialog
- *
- * @author Thiago
- * @since 1.0.0
+ * Mantém a assinatura pública usada pelas telas existentes, mas renderiza
+ * o layout próprio do Meu Ponto com campo central HH:mm.
  */
 @Composable
 fun TimePickerDialog(
@@ -57,125 +66,327 @@ fun TimePickerDialog(
     onConfirm: (LocalTime) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var horaSelecionada by remember(horaInicial) {
-        mutableStateOf(
-            horaInicial.withSecond(0).withNano(0)
+    var horaTexto by rememberSaveable {
+        mutableStateOf(formatarHoraDigitada(horaInicial))
+    }
+
+    val horaSelecionada = parseHoraDigitada(horaTexto)
+    val baseHora = horaSelecionada ?: horaInicial
+    val temErro = horaTexto.isNotBlank() && horaSelecionada == null
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false
         )
-    }
-    var horaTexto by remember(horaInicial) { mutableStateOf(formatarHoraDigitada(horaSelecionada)) }
-    var erro by remember { mutableStateOf<String?>(null) }
-
-    fun atualizarHora(hora: LocalTime) {
-        horaSelecionada = hora
-        horaTexto = formatarHoraDigitada(hora)
-        erro = null
-    }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Text(
-                    text = titulo,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 420.dp)
+                .padding(horizontal = 16.dp)
+                .shadow(
+                    elevation = 18.dp,
+                    shape = RoundedCornerShape(28.dp),
+                    clip = false
                 )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    IconButton(
-                        onClick = {
-                            atualizarHora(
-                                ajustarHoraPorMinuto(
-                                    parseHoraDigitada(horaTexto) ?: horaSelecionada,
-                                    -1
-                                )
-                            )
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Remove,
-                            contentDescription = "Diminuir 1 minuto"
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                    shape = RoundedCornerShape(28.dp)
+                ),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
+            tonalElevation = 8.dp
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                                Color.Transparent
+                            ),
+                            radius = 640f
                         )
-                    }
-
-                    OutlinedTextField(
-                        value = horaTexto,
-                        onValueChange = { novoValor ->
-                            horaTexto = filtrarEntradaHora(novoValor)
-                            erro = null
-                            parseHoraDigitada(horaTexto)?.let { horaSelecionada = it }
-                        },
-                        label = { Text("HH:mm") },
-                        isError = erro != null,
-                        supportingText = erro?.let { mensagem -> { Text(mensagem) } },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        textStyle = MaterialTheme.typography.displaySmall.copy(
-                            textAlign = TextAlign.Center,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        modifier = Modifier.weight(1f)
                     )
-
-                    IconButton(
-                        onClick = {
-                            atualizarHora(
-                                ajustarHoraPorMinuto(
-                                    parseHoraDigitada(horaTexto) ?: horaSelecionada,
-                                    1
-                                )
-                            )
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Aumentar 1 minuto"
-                        )
-                    }
+            ) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 12.dp, end = 12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = "Fechar",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = 18.dp,
+                            top = 22.dp,
+                            end = 18.dp,
+                            bottom = 18.dp
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f)
+                    TimeDialogIcon()
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Text(
+                        text = titulo,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(
+                            space = 6.dp,
+                            alignment = Alignment.CenterHorizontally
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Cancelar")
-                    }
-                    Button(
-                        onClick = {
-                            val hora = parseHoraDigitada(horaTexto)
-                            if (hora == null) {
-                                erro = "Informe um horário válido"
-                            } else {
-                                onConfirm(hora)
+                        TimeSideButton(
+                            icon = Icons.Outlined.Remove,
+                            contentDescription = "Diminuir 1 minuto",
+                            onClick = {
+                                horaTexto = formatarHoraDigitada(
+                                    ajustarHoraPorMinuto(baseHora, -1)
+                                )
                             }
+                        )
+
+                        TimeCompactField(
+                            value = horaTexto,
+                            onValueChange = { horaTexto = it },
+                            enabled = true,
+                            isError = temErro,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+
+                        TimeSideButton(
+                            icon = Icons.Outlined.Add,
+                            contentDescription = "Aumentar 1 minuto",
+                            onClick = {
+                                horaTexto = formatarHoraDigitada(
+                                    ajustarHoraPorMinuto(baseHora, 1)
+                                )
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = if (temErro) "Use valores de 00:00 até 23:59" else "Formato HH:mm",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = if (temErro) FontWeight.SemiBold else FontWeight.Normal
+                        ),
+                        color = if (temErro) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        modifier = Modifier.weight(1f)
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(
+                            space = 6.dp,
+                            alignment = Alignment.CenterHorizontally
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Confirmar")
+                        QuickAdjustButton(
+                            modifier = Modifier.weight(1f),
+                            label = "-5 min",
+                            icon = Icons.Outlined.Schedule,
+                            onClick = {
+                                horaTexto = formatarHoraDigitada(
+                                    ajustarHoraPorMinuto(baseHora, -5)
+                                )
+                            }
+                        )
+
+                        QuickAdjustButton(
+                            modifier = Modifier.weight(1f),
+                            label = "Agora",
+                            icon = Icons.Outlined.Schedule,
+                            onClick = {
+                                horaTexto = formatarHoraDigitada(LocalTime.now())
+                            }
+                        )
+
+                        QuickAdjustButton(
+                            modifier = Modifier.weight(1f),
+                            label = "+5 min",
+                            icon = Icons.Outlined.Update,
+                            onClick = {
+                                horaTexto = formatarHoraDigitada(
+                                    ajustarHoraPorMinuto(baseHora, 5)
+                                )
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = onDismiss,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+                            )
+                        ) {
+                            Text(
+                                text = "Cancelar",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                horaSelecionada?.let(onConfirm)
+                            },
+                            enabled = horaSelecionada != null,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
+                                    alpha = 0.35f
+                                ),
+                                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                    alpha = 0.45f
+                                )
+                            )
+                        ) {
+                            Text(
+                                text = "Confirmar",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TimeDialogIcon() {
+    Box(
+        modifier = Modifier
+            .size(54.dp)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.26f),
+                shape = CircleShape
+            )
+            .background(
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
+                shape = CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.AccessTime,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(26.dp)
+        )
+    }
+}
+
+@Composable
+private fun TimeSideButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(40.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.70f),
+            contentColor = MaterialTheme.colorScheme.primary
+        )
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(19.dp)
+        )
+    }
+}
+
+@Composable
+private fun QuickAdjustButton(
+    modifier: Modifier = Modifier,
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier
+            .defaultMinSize(minHeight = 42.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.34f)
+        ),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(15.dp)
+        )
+
+        Spacer(modifier = Modifier.size(5.dp))
+
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.SemiBold
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }
 
@@ -207,16 +418,8 @@ internal fun parseHoraDigitada(valor: String): LocalTime? {
 
     val hora = partes[0].toIntOrNull() ?: return null
     val minuto = partes[1].toIntOrNull() ?: return null
+
     if (hora !in 0..23 || minuto !in 0..59) return null
 
     return LocalTime.of(hora, minuto)
-}
-
-internal fun filtrarEntradaHora(valor: String): String {
-    val filtrado = valor.filter { it.isDigit() || it == ':' }
-    return if (filtrado.contains(":")) {
-        filtrado.take(5)
-    } else {
-        filtrado.take(4)
-    }
 }
