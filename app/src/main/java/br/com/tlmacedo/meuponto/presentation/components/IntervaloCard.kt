@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -204,12 +203,12 @@ private fun ContadorIntervaloEmAndamento(
         horizontalArrangement = Arrangement.Center,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(WarningLight.copy(alpha = 0.18f))
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Icon(
-            imageVector = Icons.Default.Pause,
+            imageVector = Icons.Default.Restaurant,
             contentDescription = null,
             tint = Warning,
             modifier = Modifier.size(14.dp)
