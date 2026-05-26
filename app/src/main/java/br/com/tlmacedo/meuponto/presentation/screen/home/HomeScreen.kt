@@ -928,8 +928,7 @@ internal fun HomeContent(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                habilitado = uiState.podeRegistrarPonto,
-                dataHoraInicioIntervalo = uiState.dataHoraInicioIntervaloEmAndamento
+                habilitado = uiState.podeRegistrarPonto
             )
         }
 
@@ -1065,6 +1064,7 @@ internal fun HomeContent(
                 items = uiState.intervalos,
                 key = { intervalo -> "intervalo-${intervalo.entrada.id}" }
             ) { intervalo ->
+                val isUltimoIntervalo = intervalo == uiState.intervalos.lastOrNull()
                 IntervaloCard(
                     intervalo = intervalo,
                     sharedTransitionScope = sharedTransitionScope,
@@ -1073,6 +1073,9 @@ internal fun HomeContent(
                     mostrarNsr = uiState.nsrHabilitado,
                     horaPrevisaoSaida = if (intervalo == ultimoIntervaloAberto) {
                         uiState.previsaoPontos?.saidaShiftAtual
+                    } else null,
+                    dataHoraInicioIntervalo = if (isUltimoIntervalo) {
+                        uiState.dataHoraInicioIntervaloParaCard
                     } else null,
                     onEditar = { ponto -> onAction(HomeAction.AbrirEdicaoModal(ponto)) },
                     onExcluir = { ponto -> onAction(HomeAction.AbrirExclusaoModal(ponto)) },

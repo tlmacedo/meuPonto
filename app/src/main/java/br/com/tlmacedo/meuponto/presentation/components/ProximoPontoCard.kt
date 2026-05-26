@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -48,9 +47,6 @@ import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
-import br.com.tlmacedo.meuponto.presentation.theme.Warning
-import br.com.tlmacedo.meuponto.presentation.theme.WarningLight
-import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -72,8 +68,7 @@ fun ProximoPontoCard(
     horaAtual: LocalTime,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    habilitado: Boolean = true,
-    dataHoraInicioIntervalo: LocalDateTime? = null
+    habilitado: Boolean = true
 ) {
     val isEntrada = proximo.isEntrada
     val corPrincipal = if (isEntrada) EntradaColor else SaidaColor
@@ -95,13 +90,6 @@ fun ProximoPontoCard(
     )
 
     val gradientBrush = when {
-        dataHoraInicioIntervalo != null -> Brush.linearGradient(
-            colors = listOf(
-                Warning.copy(alpha = 0.95f),
-                Warning.copy(alpha = 0.75f)
-            )
-        )
-
         !habilitado -> Brush.linearGradient(
             colors = listOf(
                 MaterialTheme.colorScheme.surfaceVariant,
@@ -183,92 +171,52 @@ fun ProximoPontoCard(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                if (dataHoraInicioIntervalo != null) {
-                    // ── Estado: intervalo em andamento ──
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth()
+                // ── Estado: normal (entrada / saída) ──
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f))
                     ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f))
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Pause,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(13.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Em Intervalo",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
+                        Icon(
+                            imageVector = icone,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(13.dp)
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    LiveCounter(
-                        dataHoraInicio = dataHoraInicioIntervalo,
-                        fontSize = 22.sp,
-                        showIcon = false,
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Registrar ${proximo.descricao}",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimary
                     )
-                } else {
-                    // ── Estado: normal (entrada / saída) ──
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f))
-                        ) {
-                            Icon(
-                                imageVector = icone,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(13.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Registrar ${proximo.descricao}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
+                }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
+                Text(
+                    text = horaAtual.format(formatadorHora),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    letterSpacing = 0.5.sp
+                )
+
+                if (!habilitado) {
                     Text(
-                        text = horaAtual.format(formatadorHora),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        letterSpacing = 0.5.sp
+                        text = "Indisponível",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(top = 4.dp)
                     )
-
-                    if (!habilitado) {
-                        Text(
-                            text = "Indisponível",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
                 }
             }
         }
