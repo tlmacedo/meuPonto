@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,6 +58,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.SaidaBg
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import br.com.tlmacedo.meuponto.presentation.theme.Warning
 import br.com.tlmacedo.meuponto.presentation.theme.WarningLight
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -68,6 +70,13 @@ fun IntervaloCard(
     mostrarContadorTempoReal: Boolean = true,
     mostrarNsr: Boolean = false,
     horaPrevisaoSaida: LocalTime? = null,
+    /**
+     * Quando não-nulo, exibe um contador de tempo de intervalo abaixo do card,
+     * indicando há quanto tempo o usuário está fora desde a última saída.
+     * Só deve ser passado para o último IntervaloCard do dia e apenas quando
+     * o saldo for negativo e o intervalo for < 4h.
+     */
+    dataHoraInicioIntervalo: LocalDateTime? = null,
     onEditar: (Ponto) -> Unit = {},
     onExcluir: (Ponto) -> Unit = {},
     onVerFoto: (Ponto) -> Unit = {},
@@ -162,12 +171,61 @@ fun IntervaloCard(
                 }
             }
         }
+
+        // ── Contador de intervalo em andamento ──────────────────────────────
+        // Exibido abaixo do card do turno fechado quando o usuário está
+        // em intervalo (saldo negativo, break < 4h).
+        if (dataHoraInicioIntervalo != null) {
+            Spacer(modifier = Modifier.height(6.dp))
+            ContadorIntervaloEmAndamento(dataHoraInicio = dataHoraInicioIntervalo)
+        }
     }
 }
 
 private enum class TipoRegistro {
     ENTRADA,
     SAIDA
+}
+
+/**
+ * Faixa abaixo do IntervaloCard mostrando há quanto tempo o usuário
+ * está em intervalo (desde a última saída).
+ *
+ * Só é exibida quando o saldo do dia é negativo e o intervalo é < 4h —
+ * condição verificada em HomeUiState.dataHoraInicioIntervaloParaCard.
+ */
+@Composable
+private fun ContadorIntervaloEmAndamento(
+    dataHoraInicio: LocalDateTime,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
+            .background(WarningLight.copy(alpha = 0.18f))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Pause,
+            contentDescription = null,
+            tint = Warning,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = "Em intervalo",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = Warning
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        LiveCounterCompact(
+            dataHoraInicio = dataHoraInicio
+        )
+    }
 }
 
 @Composable

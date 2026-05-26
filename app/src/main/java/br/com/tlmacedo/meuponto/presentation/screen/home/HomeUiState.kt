@@ -35,6 +35,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.PrevisaoPontos
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.util.DateFormatters
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -609,28 +610,30 @@ data class HomeUiState(
         get() = isHoje && ((resumoDiaCompleto?.pontos?.size ?: pontosHoje.size) % 2 != 0)
 
     /**
-     * true quando hoje tem pontos em quantidade par ≥ 2 (última ação foi saída),
-     * a jornada ainda não foi cumprida (saldo negativo) e o dia tem carga horária.
-     * Usado para exibir o contador de tempo de intervalo no ProximoPontoCard.
+     * Data/hora de início do intervalo em andamento para exibição no IntervaloCard.
+     *
+     * Retorna a hora real da última saída quando todas as condições são satisfeitas:
+     * - É hoje
+     * - Quantidade de pontos é par e ≥ 2 (última ação foi saída)
+     * - Saldo do dia é negativo (jornada ainda não cumprida)
+     * - Duração do intervalo atual é < 4 horas (acima disso o usuário foi embora
+     *   e compensará pelo banco de horas — não há mais necessidade de contar)
+     * - Dia tem carga horária > 0
+     *
+     * Null em qualquer outro caso.
      */
-    val temIntervaloEmAndamento: Boolean
+    val dataHoraInicioIntervaloParaCard: LocalDateTime?
         get() {
-            if (!isHoje) return false
-            val count = (resumoDiaCompleto?.pontos?.size ?: pontosHoje.size)
-            if (count < 2 || count % 2 != 0) return false
-            if (saldoDiaVisualMinutos >= 0) return false
-            return resumoDia.cargaHorariaEfetivaMinutos > 0
-        }
-
-    /**
-     * Data/hora do início do intervalo em andamento (último ponto registrado = saída).
-     * Null quando não há intervalo em andamento.
-     */
-    val dataHoraInicioIntervaloEmAndamento: LocalDateTime?
-        get() {
-            if (!temIntervaloEmAndamento) return null
+            if (!isHoje) return null
             val pontos = (resumoDiaCompleto?.pontos ?: pontosHoje).sortedBy { it.dataHora }
-            return pontos.lastOrNull()?.dataHora
+            val count = pontos.size
+            if (count < 2 || count % 2 != 0) return null
+            if (resumoDia.cargaHorariaEfetivaMinutos <= 0) return null
+            if (saldoDiaVisualMinutos >= 0) return null
+            val ultimaSaida = pontos.last().dataHora
+            val minutosEmIntervalo = Duration.between(ultimaSaida, LocalDateTime.now()).toMinutes()
+            if (minutosEmIntervalo >= 240) return null  // > 4h: usuário foi embora
+            return ultimaSaida
         }
 
     /**
@@ -638,14 +641,20 @@ data class HomeUiState(
      *
      * Para hoje com turno aberto, inclui o tempo corrido até horaAtual.
      * Para dias passados/futuros, usa o valor consolidado do ResumoDiaCompleto.
+     *
+     * Usa pontosHoje como fallback quando resumoDiaCompleto ainda não carregou,
+     * evitando depender do ResumoDia legado (modelo de 4 pontos fixos) que retornaria
+     * 0 horas trabalhadas quando a última ação foi saída para intervalo (count=2,
+     * saida==null no ResumoDia).
      */
     val horasTrabalhadasDiaVisualMinutos: Int
         get() {
-            val resumo = resumoDiaCompleto ?: return resumoDia.horasTrabalhadasMinutos
-            val pontosOrdenados = resumo.pontos.sortedBy { it.dataHora }
+            // Fallback para pontosHoje quando resumoDiaCompleto ainda não carregou.
+            val pontosBase = resumoDiaCompleto?.pontos ?: pontosHoje
+            val pontosOrdenados = pontosBase.sortedBy { it.dataHora }
 
             if (pontosOrdenados.isEmpty()) {
-                return resumo.horasTrabalhadasMinutos
+                return resumoDiaCompleto?.horasTrabalhadasMinutos ?: 0
             }
 
             var totalMinutos = 0
@@ -691,10 +700,17 @@ data class HomeUiState(
      *
      * Para hoje com turno aberto, usa o mesmo cálculo visual do trabalhado:
      * trabalhado até agora + abonos - jornada do dia.
+     *
+     * Quando resumoDiaCompleto ainda não carregou (null), calcula diretamente de
+     * horasTrabalhadasDiaVisualMinutos (que usa pontosHoje como fallback) para evitar
+     * o valor incorreto de ResumoDia.saldoDiaMinutos. O ResumoDia é um modelo legado
+     * de 4 slots fixos: com count=2 (saída para intervalo), saida==null →
+     * minutosTrabalhadosBrutos=0 → saldo falso = −cargaHorária.
      */
     val saldoDiaVisualMinutos: Int
         get() {
-            val resumo = resumoDiaCompleto ?: return resumoDia.saldoDiaMinutos
+            val resumo = resumoDiaCompleto
+                ?: return horasTrabalhadasDiaVisualMinutos - resumoDia.jornadaConsideradaMinutos
 
             // Regra:
             // saldo do dia = horas trabalhadas - jornada do dia (+ abonos, se houver).
