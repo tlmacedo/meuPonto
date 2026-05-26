@@ -4,24 +4,15 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import br.com.tlmacedo.meuponto.domain.model.assinatura.PlanoAssinatura
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import javax.inject.Inject
-
-private val Context.assinaturaTestOverrideDataStore by preferencesDataStore("assinatura_test_override_prefs")
-
-import br.com.tlmacedo.meuponto.domain.model.assinatura.PlanoAssinatura
-import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.assinaturaTestOverrideDataStore by preferencesDataStore(
-    "assinatura_teste_override_prefs"
-)
+private val Context.assinaturaTestOverrideDataStore by preferencesDataStore("assinatura_test_override_prefs")
 
 /**
  * Override local usado somente em builds de teste para validar gates Free/Premium/PRO.
@@ -32,6 +23,7 @@ class AssinaturaTestOverrideDataSource @Inject constructor(
 ) {
     private object Keys {
         val OVERRIDE_PLANO = stringPreferencesKey("override_plano")
+        val PLANO = stringPreferencesKey("plano")
     }
 
     fun observarOverride(): Flow<String?> {
@@ -58,7 +50,7 @@ class AssinaturaTestOverrideDataSource @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "AssinaturaTestOverrideDataSource: Erro ao salvar override")
             throw e
-        val PLANO = stringPreferencesKey("plano")
+        }
     }
 
     fun observarPlanoOverride(): Flow<PlanoAssinatura?> {

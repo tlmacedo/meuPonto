@@ -1,8 +1,10 @@
 package br.com.tlmacedo.meuponto.domain.model.assinatura
 
 import timber.log.Timber
+import java.time.LocalDateTime
 
 object AssinaturaTestOverrideResolver {
+
     fun combinar(assinatureReal: AssinaturaUsuario, overrideString: String?): AssinaturaUsuario {
         Timber.d("AssinaturaTestOverrideResolver: Combinando assinatura real com override=$overrideString")
 
@@ -26,9 +28,7 @@ object AssinaturaTestOverrideResolver {
         )
         Timber.i("AssinaturaTestOverrideResolver: Assinatura combinada: plano=$planoCombinado (override=$overrideString)")
         return resultado
-import java.time.LocalDateTime
-
-object AssinaturaTestOverrideResolver {
+    }
 
     fun resolver(
         assinaturaReal: AssinaturaUsuario,

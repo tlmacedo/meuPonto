@@ -30,8 +30,6 @@ class AssinaturaRepositoryImpl @Inject constructor(
     private val localDataSource: AssinaturaLocalDataSource,
     private val billingDataSource: GooglePlayBillingDataSource,
     private val testOverrideDataSource: AssinaturaTestOverrideDataSource
-    private val testOverrideDataSource: AssinaturaTestOverrideDataSource,
-    private val billingDataSource: GooglePlayBillingDataSource
 ) : AssinaturaRepository {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
