@@ -13,7 +13,9 @@ object AssinaturaTestOverrideResolver {
 
         val planoCombinado = runCatching {
             PlanoAssinatura.valueOf(overrideString)
-        }.getOrNull() ?: run {
+        }.getOrNull()
+
+        if (planoCombinado == null) {
             Timber.w("AssinaturaTestOverrideResolver: Plano inválido: $overrideString, usando real")
             return assinatureReal
         }

@@ -10,8 +10,6 @@ import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import javax.inject.Inject
 
-private val Context.assinaturaTestOverrideDataStore by preferencesDataStore("assinatura_test_override_prefs")
-
 class AssinaturaTestOverrideDataSource @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
@@ -19,9 +17,13 @@ class AssinaturaTestOverrideDataSource @Inject constructor(
         val OVERRIDE_PLANO = stringPreferencesKey("override_plano")
     }
 
+    private val dataStore by lazy {
+        context.preferencesDataStore
+    }
+
     fun observarOverride(): Flow<String?> {
         Timber.d("AssinaturaTestOverrideDataSource: Iniciando observação do override")
-        return context.assinaturaTestOverrideDataStore.data.map { prefs ->
+        return dataStore.data.map { prefs ->
             val valor = prefs[Keys.OVERRIDE_PLANO]
             Timber.d("AssinaturaTestOverrideDataSource: Override observado: $valor")
             valor
@@ -31,7 +33,7 @@ class AssinaturaTestOverrideDataSource @Inject constructor(
     suspend fun salvarOverride(plano: String?) {
         Timber.i("AssinaturaTestOverrideDataSource: Salvando override: $plano")
         try {
-            context.assinaturaTestOverrideDataStore.edit { prefs ->
+            dataStore.edit { prefs ->
                 if (plano == null) {
                     prefs.remove(Keys.OVERRIDE_PLANO)
                     Timber.d("AssinaturaTestOverrideDataSource: Override removido")
@@ -46,3 +48,5 @@ class AssinaturaTestOverrideDataSource @Inject constructor(
         }
     }
 }
+
+private val Context.preferencesDataStore by preferencesDataStore("assinatura_test_override_prefs")
