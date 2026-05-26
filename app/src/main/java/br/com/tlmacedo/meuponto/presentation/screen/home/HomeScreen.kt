@@ -64,7 +64,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -117,7 +116,9 @@ import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
@@ -840,65 +841,72 @@ internal fun HomeContent(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Row(
+            ThemedOutlinedSurface(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                accentColor = MaterialTheme.colorScheme.primary
             ) {
-                IconButton(
-                    onClick = { onAction(HomeAction.DiaAnterior) },
-                    enabled = uiState.podeNavegaAnterior
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBackIos,
-                        contentDescription = "Anterior",
-                        modifier = Modifier.size(20.dp),
-                        tint = if (uiState.podeNavegaAnterior) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outline.copy(0.3f)
-                        }
-                    )
-                }
-
-                TextButton(
-                    onClick = { onAction(HomeAction.AbrirDatePicker) },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.CalendarToday, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-
-                    Text(
-                        uiState.dataFormatada,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    if (possuiPontoAutoFilled) {
-                        Spacer(modifier = Modifier.width(4.dp))
+                    IconButton(
+                        onClick = { onAction(HomeAction.DiaAnterior) },
+                        enabled = uiState.podeNavegaAnterior
+                    ) {
                         Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = "Extraído do comprovante",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                            Icons.AutoMirrored.Filled.ArrowBackIos,
+                            contentDescription = "Anterior",
+                            modifier = Modifier.size(20.dp),
+                            tint = if (uiState.podeNavegaAnterior) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(0.3f)
+                            }
                         )
                     }
-                }
 
-                IconButton(
-                    onClick = { onAction(HomeAction.ProximoDia) },
-                    enabled = uiState.podeNavegarProximo
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowForwardIos,
-                        contentDescription = "Próximo",
-                        modifier = Modifier.size(20.dp),
-                        tint = if (uiState.podeNavegarProximo) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outline.copy(0.3f)
+                    TextButton(
+                        onClick = { onAction(HomeAction.AbrirDatePicker) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.CalendarToday, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+
+                        Text(
+                            uiState.dataFormatada,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        if (possuiPontoAutoFilled) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = "Extraído do comprovante",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
-                    )
+                    }
+
+                    IconButton(
+                        onClick = { onAction(HomeAction.ProximoDia) },
+                        enabled = uiState.podeNavegarProximo
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            contentDescription = "Próximo",
+                            modifier = Modifier.size(20.dp),
+                            tint = if (uiState.podeNavegarProximo) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(0.3f)
+                            }
+                        )
+                    }
                 }
             }
 
@@ -1035,27 +1043,34 @@ internal fun HomeContent(
                 !uiState.isLoading
             ) {
                 item(key = "empty") {
-                    Column(
+                    ThemedOutlinedSurface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 48.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                            .padding(vertical = 24.dp)
                     ) {
-                        Icon(
-                            Icons.Default.History,
-                            contentDescription = null,
-                            modifier = Modifier.size(64.dp),
-                            tint = MaterialTheme.colorScheme.outline.copy(0.3f)
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 32.dp, horizontal = 20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            ThemedIconTile(
+                                icon = Icons.Default.History,
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
+                                size = 72.dp,
+                                iconSize = 34.dp
+                            )
 
-                        Spacer(Modifier.height(16.dp))
+                            Spacer(Modifier.height(16.dp))
 
-                        Text(
-                            text = "Nenhum registro para esta data",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.outline
-                        )
+                            Text(
+                                text = "Nenhum registro para esta data",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
             }
@@ -1111,17 +1126,12 @@ private fun SpeedDialItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shadowElevation = 2.dp,
-            tonalElevation = 2.dp
-        ) {
+        ThemedOutlinedSurface(shape = RoundedCornerShape(10.dp)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
         SmallFloatingActionButton(

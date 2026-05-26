@@ -1,11 +1,13 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ResumoCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -108,6 +110,9 @@ fun ResumoCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .animateContentSize(
+                    animationSpec = tween(durationMillis = 240)
+                )
                 .padding(if (theme.isPremium) 18.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -120,22 +125,26 @@ fun ResumoCard(
                 onToggle = onToggleExpandido
             )
 
-            // Três métricas em linha (sem barra de progresso individual)
-            AnimatedVisibility(
-                visible = isExpandido,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
+            AnimatedContent(
+                targetState = isExpandido,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(durationMillis = 160)) togetherWith
+                            fadeOut(animationSpec = tween(durationMillis = 120)) using
+                            SizeTransform(clip = false)
+                },
+                label = "ResumoCardMetrics"
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    ResumoMetricItem(
-                        modifier = Modifier.weight(1f),
-                        title = if (temAbono) "Total computado" else status.tituloTrabalhado,
-                        value = status.valorTrabalhado ?: formatarMinutos(minutosComputados),
-                        subtitle = "",
+                if (it) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        ResumoMetricItem(
+                            modifier = Modifier.weight(1f),
+                            title = if (temAbono) "Total computado" else status.tituloTrabalhado,
+                            value = status.valorTrabalhado ?: formatarMinutos(minutosComputados),
+                            subtitle = "",
 //                    when {
 //                        status.valorTrabalhado != null -> status.subtituloTrabalhado
 //                        temAbono -> "${formatarMinutos(minutosTrabalhados)} + ${
@@ -147,68 +156,63 @@ fun ResumoCard(
 //                        jornadaMinutos > 0 -> "${(progressoTrabalhado * 100f).roundToInt()}% da meta"
 //                        else -> status.subtituloTrabalhado
 //                    },
-                        icon = status.iconeTrabalhado,
-                        color = status.corTrabalhado
-                    )
+                            icon = status.iconeTrabalhado,
+                            color = status.corTrabalhado
+                        )
 
-                    ResumoMetricItem(
-                        modifier = Modifier.weight(1f),
-                        title = "Saldo do dia",
-                        value = formatarSaldo(saldoDiaMinutos),
-                        subtitle = "",
+                        ResumoMetricItem(
+                            modifier = Modifier.weight(1f),
+                            title = "Saldo do dia",
+                            value = formatarSaldo(saldoDiaMinutos),
+                            subtitle = "",
 //                        when {
 //                        saldoDiaMinutos > 0 -> "Positivo"
 //                        saldoDiaMinutos < 0 -> "Negativo"
 //                        else -> "Neutro"
 //                    },
-                        icon = when {
-                            saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
-                            saldoDiaMinutos < 0 -> Icons.Default.TrendingDown
-                            else -> Icons.Default.TrendingFlat
-                        },
-                        color = when {
+                            icon = when {
+                                saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
+                                saldoDiaMinutos < 0 -> Icons.Default.TrendingDown
+                                else -> Icons.Default.TrendingFlat
+                            },
+                            color = when {
+                                saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
+                                saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
+                                else -> MaterialTheme.colorScheme.primary
+                            }
+                        )
+
+                        ResumoMetricItem(
+                            modifier = Modifier.weight(1f),
+                            title = "Banco de horas",
+                            value = formatarSaldo(bancoTotalMinutos),
+                            subtitle = "", // "Acumulado",
+                            icon = Icons.Default.AccountBalance,
+                            color = when {
+                                bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
+                                bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
+                                else -> MaterialTheme.colorScheme.primary
+                            }
+                        )
+                    }
+                } else {
+                    CompactMetricRow(
+                        minutosTrabalhados = minutosComputados,
+                        saldoDiaMinutos = saldoDiaMinutos,
+                        bancoTotalMinutos = bancoTotalMinutos,
+                        corTrabalhado = status.corTrabalhado,
+                        corSaldo = when {
                             saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
                             saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
                             else -> MaterialTheme.colorScheme.primary
-                        }
-                    )
-
-                    ResumoMetricItem(
-                        modifier = Modifier.weight(1f),
-                        title = "Banco de horas",
-                        value = formatarSaldo(bancoTotalMinutos),
-                        subtitle = "", // "Acumulado",
-                        icon = Icons.Default.AccountBalance,
-                        color = when {
+                        },
+                        corBanco = when {
                             bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
                             bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
                             else -> MaterialTheme.colorScheme.primary
                         }
                     )
                 }
-            }
-
-            AnimatedVisibility(
-                visible = !isExpandido,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                CompactMetricRow(
-                    minutosTrabalhados = minutosComputados,
-                    saldoDiaMinutos = saldoDiaMinutos,
-                    bancoTotalMinutos = bancoTotalMinutos,
-                    corTrabalhado = status.corTrabalhado,
-                    corSaldo = when {
-                        saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
-                        saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
-                        else -> MaterialTheme.colorScheme.primary
-                    },
-                    corBanco = when {
-                        bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
-                        bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
-                        else -> MaterialTheme.colorScheme.primary
-                    }
-                )
             }
 
             // Barra de progresso única com escala de horas

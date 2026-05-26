@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -21,10 +22,8 @@ import br.com.tlmacedo.meuponto.presentation.components.ads.AdBannerHost
  * Substitui o Scaffold padrão em todas as telas para garantir que o fundo
  * responda corretamente ao tema selecionado pelo usuário.
  *
- * O padding da barra de navegação do sistema é centralizado aqui via
- * [navigationBarsPadding] no bottomBar, e [contentWindowInsets] é zerado
- * para evitar dupla contagem. Os TopAppBars do Material3 gerenciam a
- * status bar via seus próprios windowInsets.
+ * Mantém o fundo em edge-to-edge, mas centraliza a proteção dos system bars:
+ * [statusBarsPadding] no topBar e [navigationBarsPadding] no bottomBar.
  *
  * @author Thiago
  * @since 14.0.0
@@ -44,7 +43,11 @@ fun ThemedScaffold(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = topBar,
+        topBar = {
+            Column(modifier = Modifier.statusBarsPadding()) {
+                topBar()
+            }
+        },
         bottomBar = {
             // Sempre envolve o bottomBar com navigationBarsPadding para garantir
             // que o FAB e o conteúdo nunca fiquem atrás da barra de navegação
@@ -61,10 +64,9 @@ fun ThemedScaffold(
         floatingActionButtonPosition = floatingActionButtonPosition,
         containerColor = Color.Transparent,
         contentColor = contentColor,
-        // Zeramos os contentWindowInsets pois o bottomBar já cuida da
-        // navigation bar via navigationBarsPadding(), e o topBar cuida
-        // da status bar via seus próprios windowInsets. Isso evita
-        // dupla contagem de insets no cálculo do Scaffold.
+        // O Scaffold calcula o padding a partir do tamanho real dos slots.
+        // Os slots já incluem system-bar padding, preservando o fundo
+        // edge-to-edge sem deixar conteúdo por baixo das barras do Android.
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { paddingValues ->
         ThemedBackground(modifier = Modifier.fillMaxSize()) {

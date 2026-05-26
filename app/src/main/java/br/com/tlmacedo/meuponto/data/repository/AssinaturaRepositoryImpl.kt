@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -29,6 +30,8 @@ class AssinaturaRepositoryImpl @Inject constructor(
     private val localDataSource: AssinaturaLocalDataSource,
     private val billingDataSource: GooglePlayBillingDataSource,
     private val testOverrideDataSource: AssinaturaTestOverrideDataSource
+    private val testOverrideDataSource: AssinaturaTestOverrideDataSource,
+    private val billingDataSource: GooglePlayBillingDataSource
 ) : AssinaturaRepository {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -46,7 +49,20 @@ class AssinaturaRepositoryImpl @Inject constructor(
     }
 
     override fun observarAssinatura(): Flow<AssinaturaUsuario> {
-        return localDataSource.observar()
+        if (!BuildConfig.ASSINATURA_TEST_OVERRIDE_ENABLED) {
+            return localDataSource.observar()
+        }
+
+        return combine(
+            localDataSource.observar(),
+            testOverrideDataSource.observarPlanoOverride()
+        ) { assinaturaReal, planoOverride ->
+            AssinaturaTestOverrideResolver.resolver(
+                assinaturaReal = assinaturaReal,
+                planoOverride = planoOverride,
+                overrideHabilitado = BuildConfig.ASSINATURA_TEST_OVERRIDE_ENABLED
+            )
+        }
     }
 
     override fun observarProdutos(): Flow<List<ProdutoAssinatura>> {
@@ -154,4 +170,3 @@ class AssinaturaRepositoryImpl @Inject constructor(
         }
     }
 }
-

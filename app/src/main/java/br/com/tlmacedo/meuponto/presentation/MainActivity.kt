@@ -1,18 +1,22 @@
 package br.com.tlmacedo.meuponto.presentation
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraph
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -30,11 +34,33 @@ class MainActivity : FragmentActivity() {
         setContent {
             val tema by viewModel.tema.collectAsState()
             val corDinamica by viewModel.corDinamica.collectAsState()
+            val systemDark = isSystemInDarkTheme()
+            val useDarkSystemBars = when (tema) {
+                "dark", "dark_premium", "darkula", "amoled_dark",
+                "sidia_dark", "sidia_premium_dark" -> true
+
+                "light", "light_premium", "sidia" -> false
+                "system" -> systemDark
+                else -> systemDark
+            }
 
             MeuPontoTheme(
                 temaForcado = tema,
                 dynamicColor = corDinamica && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             ) {
+                SideEffect {
+                    window.statusBarColor = Color.TRANSPARENT
+                    window.navigationBarColor = Color.TRANSPARENT
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        window.isNavigationBarContrastEnforced = false
+                    }
+
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !useDarkSystemBars
+                        isAppearanceLightNavigationBars = !useDarkSystemBars
+                    }
+                }
+
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

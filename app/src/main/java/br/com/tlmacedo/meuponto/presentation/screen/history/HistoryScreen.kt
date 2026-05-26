@@ -124,6 +124,7 @@ import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.Cyan
@@ -645,9 +646,9 @@ private fun FiltroAtivoIndicator(
     quantidadeResultados: Int,
     onLimparFiltro: () -> Unit
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = RoundedCornerShape(8.dp),
+    ThemedOutlinedSurface(
+        accentColor = MaterialTheme.colorScheme.primary,
+        selected = true,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -664,14 +665,14 @@ private fun FiltroAtivoIndicator(
                     modifier = Modifier
                         .size(16.dp)
                         .clickable { onLimparFiltro() },
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = if (filtros.size == 1) "Filtro: ${filtros.first().descricao}" else "${filtros.size} filtros ativos",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.width(8.dp))
                 Surface(
@@ -699,11 +700,10 @@ private fun MonthNavigator(
     onIrParaAtual: () -> Unit,
     onShowSelector: () -> Unit
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
+    ThemedOutlinedSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(4.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -798,14 +798,12 @@ private fun ResumoMes(
             onDismiss = { showDescansoDialog = false })
     }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(18.dp),
+    ThemedOutlinedSurface(
+        accentColor = if (isPeriodoFuturo) PurpleFeriado else MaterialTheme.colorScheme.primary,
+        onClick = onToggle,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clickable { onToggle() }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // Header

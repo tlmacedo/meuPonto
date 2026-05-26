@@ -24,7 +24,7 @@ class AusenciaCardTest {
     fun `comportamento esperado para sequencia de icones sem imagem`() {
         val ausencia = criarAusenciaSemImagem()
         // Sem imagem: deve mostrar câmera (AddAPhoto) + editar + excluir
-        assertThat(ausencia.imagemUri).isNullOrEmpty()
+        assertThat(ausencia.imagemUri).isNull()
     }
 
     @Test
@@ -37,6 +37,7 @@ class AusenciaCardTest {
     private fun criarAusenciaSemImagem(): Ausencia {
         return Ausencia(
             id = 1L,
+            empregoId = 1L,
             tipo = TipoAusencia.Atestado,
             dataInicio = LocalDate.now(),
             dataFim = LocalDate.now(),
@@ -48,6 +49,7 @@ class AusenciaCardTest {
     private fun criarAusenciaComImagem(): Ausencia {
         return Ausencia(
             id = 2L,
+            empregoId = 1L,
             tipo = TipoAusencia.Atestado,
             dataInicio = LocalDate.now(),
             dataFim = LocalDate.now(),
