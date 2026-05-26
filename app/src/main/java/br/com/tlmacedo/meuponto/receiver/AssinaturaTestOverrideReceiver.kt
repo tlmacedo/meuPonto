@@ -20,7 +20,8 @@ class AssinaturaTestOverrideReceiver : BroadcastReceiver() {
             return
         }
 
-        val plano = intent.getStringExtra("plano") ?: run {
+        val plano = intent.getStringExtra("plano")
+        if (plano == null) {
             Timber.w("AssinaturaTestOverrideReceiver: plano extra não fornecido")
             return
         }
