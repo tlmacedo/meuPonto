@@ -35,10 +35,12 @@ class AssinaturaRepositoryImpl @Inject constructor(
 
     private val produtos = MutableStateFlow<List<ProdutoAssinatura>>(emptyList())
     private var assinaturaSemOverride: AssinaturaUsuario? = null
+    private val testOverride = MutableStateFlow<String?>(null)
 
     init {
         observarComprasEmBackground()
         if (BuildConfig.ASSINATURA_TEST_OVERRIDE_ENABLED) {
+            sincronizarTestOverride()
             observarTestOverrideEmBackground()
         }
     }
@@ -106,12 +108,27 @@ class AssinaturaRepositoryImpl @Inject constructor(
 
         Timber.i("Assinatura premium ativa via Google Play: $productId")
         assinaturaSemOverride = assinatura
-        localDataSource.salvar(assinatura)
+
+        val assinaturaFinal = if (BuildConfig.ASSINATURA_TEST_OVERRIDE_ENABLED) {
+            AssinaturaTestOverrideResolver.combinar(assinatura, testOverride.value)
+        } else {
+            assinatura
+        }
+
+        localDataSource.salvar(assinaturaFinal)
+    }
+
+    private fun sincronizarTestOverride() {
+        scope.launch {
+            testOverrideDataSource.observarOverride().collect { overrideString ->
+                testOverride.value = overrideString
+            }
+        }
     }
 
     private fun observarTestOverrideEmBackground() {
         scope.launch {
-            testOverrideDataSource.observarOverride().collect { overrideString ->
+            testOverride.collect { overrideString ->
                 val assinaturaReal = assinaturaSemOverride ?: return@collect
                 val assinaturaFinal = AssinaturaTestOverrideResolver.combinar(assinaturaReal, overrideString)
                 localDataSource.salvar(assinaturaFinal)
