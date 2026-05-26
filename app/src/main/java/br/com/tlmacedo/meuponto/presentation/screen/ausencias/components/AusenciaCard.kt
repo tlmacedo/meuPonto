@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Visibility
@@ -62,6 +63,7 @@ fun AusenciaCard(
     onEditar: () -> Unit,
     onExcluir: () -> Unit,
     onVisualizarFoto: (() -> Unit)? = null,
+    onAdicionarFoto: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
 
@@ -269,7 +271,14 @@ fun AusenciaCard(
 
             // Ações diretas
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!ausencia.imagemUri.isNullOrBlank() && onVisualizarFoto != null) {
+                if (ausencia.imagemUri.isNullOrBlank() && onAdicionarFoto != null) {
+                    IconButton(onClick = onAdicionarFoto) {
+                        Icon(
+                            Icons.Default.AddAPhoto,
+                            contentDescription = "Adicionar comprovante"
+                        )
+                    }
+                } else if (!ausencia.imagemUri.isNullOrBlank() && onVisualizarFoto != null) {
                     IconButton(onClick = onVisualizarFoto) {
                         Icon(
                             Icons.Default.Visibility,

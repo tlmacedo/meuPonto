@@ -382,6 +382,9 @@ fun AusenciasScreen(
                                     },
                                     onVisualizarFoto = if (!ausencia.imagemUri.isNullOrBlank()) {
                                         { viewModel.onAction(AusenciasAction.VisualizarFoto(ausencia)) }
+                                    } else null,
+                                    onAdicionarFoto = if (ausencia.imagemUri.isNullOrBlank()) {
+                                        { viewModel.onAction(AusenciasAction.EditarAusencia(ausencia)) }
                                     } else null
                                 )
                             }
