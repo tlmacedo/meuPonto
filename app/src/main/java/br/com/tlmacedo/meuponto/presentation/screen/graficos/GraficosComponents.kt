@@ -391,8 +391,8 @@ private fun MeuPontoLineChart(
                 textAlign = Paint.Align.CENTER
             }
 
-            // Horizontal grid lines + Y labels inside
-            // Skip label on last (bottom) grid line to avoid overlap with X-axis date labels
+            // Horizontal grid lines (labels drawn later to fix z-order)
+            val yAxisLabels = mutableListOf<Pair<Float, String>>()
             repeat(5) { idx ->
                 val y = topPad + chartHeight * (idx / 4f)
                 val valorMarcador = maxY - ((range * idx) / 4f).roundToInt()
@@ -405,14 +405,7 @@ private fun MeuPontoLineChart(
                 )
 
                 if (idx < 4) {
-                    drawIntoCanvas { canvas ->
-                        canvas.nativeCanvas.drawText(
-                            formatarValorGrafico(serie.tipo, valorMarcador),
-                            leftPad + 4.dp.toPx(),
-                            y + 10.sp.toPx() * 0.9f + 2.dp.toPx(),
-                            eixoYPaint
-                        )
-                    }
+                    yAxisLabels.add(y to formatarValorGrafico(serie.tipo, valorMarcador))
                 }
             }
 
@@ -472,6 +465,18 @@ private fun MeuPontoLineChart(
                         size.width - rightPad,
                         y + 9.sp.toPx() * 0.38f,
                         refLabelPaint
+                    )
+                }
+            }
+
+            // Render Y-axis labels after all grid/reference lines to fix z-order
+            drawIntoCanvas { canvas ->
+                yAxisLabels.forEach { (y, label) ->
+                    canvas.nativeCanvas.drawText(
+                        label,
+                        leftPad + 4.dp.toPx(),
+                        y + 10.sp.toPx() * 0.9f + 2.dp.toPx(),
+                        eixoYPaint
                     )
                 }
             }
