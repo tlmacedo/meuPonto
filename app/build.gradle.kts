@@ -42,6 +42,7 @@ android {
         buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
         buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "false")
         buildConfigField("String", "CHAMADO_API_BASE_URL", "\"${secrets("CHAMADO_API_BASE_URL") ?: ""}\"")
+        buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "false")
 
         applicationId = "br.com.tlmacedo.meuponto"
         minSdk = 26
@@ -128,6 +129,7 @@ android {
             buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "true")
             signingConfig = signingConfigs.getByName("release")
             matchingFallbacks += listOf("release")
+            buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "true")
         }
     }
 

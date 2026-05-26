@@ -1,4 +1,3 @@
-// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/AssinaturaRepositoryImpl.kt
 package br.com.tlmacedo.meuponto.data.repository
 
 import android.app.Activity
@@ -26,12 +25,11 @@ import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Implementação da assinatura usando Google Play Billing + cache local.
- */
 @Singleton
 class AssinaturaRepositoryImpl @Inject constructor(
     private val localDataSource: AssinaturaLocalDataSource,
+    private val billingDataSource: GooglePlayBillingDataSource,
+    private val testOverrideDataSource: AssinaturaTestOverrideDataSource
     private val testOverrideDataSource: AssinaturaTestOverrideDataSource,
     private val billingDataSource: GooglePlayBillingDataSource
 ) : AssinaturaRepository {
@@ -39,9 +37,15 @@ class AssinaturaRepositoryImpl @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val produtos = MutableStateFlow<List<ProdutoAssinatura>>(emptyList())
+    private var assinaturaSemOverride: AssinaturaUsuario? = null
+    private val testOverride = MutableStateFlow<String?>(null)
 
     init {
         observarComprasEmBackground()
+        if (BuildConfig.ASSINATURA_TEST_OVERRIDE_ENABLED) {
+            sincronizarTestOverride()
+            observarTestOverrideEmBackground()
+        }
     }
 
     override fun observarAssinatura(): Flow<AssinaturaUsuario> {
@@ -102,6 +106,7 @@ class AssinaturaRepositoryImpl @Inject constructor(
 
         if (compraAtiva == null) {
             localDataSource.limpar()
+            assinaturaSemOverride = null
             return
         }
 
@@ -118,6 +123,50 @@ class AssinaturaRepositoryImpl @Inject constructor(
         )
 
         Timber.i("Assinatura premium ativa via Google Play: $productId")
-        localDataSource.salvar(assinatura)
+        assinaturaSemOverride = assinatura
+
+        val assinaturaFinal = if (BuildConfig.ASSINATURA_TEST_OVERRIDE_ENABLED) {
+            AssinaturaTestOverrideResolver.combinar(assinatura, testOverride.value)
+        } else {
+            assinatura
+        }
+
+        localDataSource.salvar(assinaturaFinal)
+    }
+
+    private fun sincronizarTestOverride() {
+        scope.launch {
+            Timber.d("AssinaturaRepositoryImpl: Iniciando sincronização do test override")
+            try {
+                testOverrideDataSource.observarOverride().collect { overrideString ->
+                    Timber.d("AssinaturaRepositoryImpl: Test override coletado: $overrideString")
+                    testOverride.value = overrideString
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "AssinaturaRepositoryImpl: Erro ao sincronizar test override")
+            }
+        }
+    }
+
+    private fun observarTestOverrideEmBackground() {
+        scope.launch {
+            Timber.d("AssinaturaRepositoryImpl: Iniciando observação de mudanças no test override")
+            try {
+                testOverride.collect { overrideString ->
+                    Timber.d("AssinaturaRepositoryImpl: Test override coletado (observação): $overrideString, assinaturaSemOverride=$assinaturaSemOverride")
+
+                    val assinaturaReal = assinaturaSemOverride ?: run {
+                        Timber.d("AssinaturaRepositoryImpl: Assinatura real ainda não disponível, ignorando")
+                        return@collect
+                    }
+
+                    val assinaturaFinal = AssinaturaTestOverrideResolver.combinar(assinaturaReal, overrideString)
+                    Timber.i("AssinaturaRepositoryImpl: Salvando assinatura com override aplicado: $assinaturaFinal")
+                    localDataSource.salvar(assinaturaFinal)
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "AssinaturaRepositoryImpl: Erro ao observar test override")
+            }
+        }
     }
 }

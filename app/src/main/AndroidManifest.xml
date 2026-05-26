@@ -137,6 +137,15 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".receiver.AssinaturaTestOverrideReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="br.com.tlmacedo.meuponto.DEBUG_ASSINATURA" />
+            </intent-filter>
+        </receiver>
+
         <!-- Widget 4x1: Geral -->
         <receiver
             android:name=".presentation.widget.MeuPontoWidgetReceiver"
