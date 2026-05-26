@@ -78,7 +78,9 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             horario: LocalDateTime?,
             mensagem: String,
             ativo: Boolean,
-            motivoCancelado: String? = null
+            motivoCancelado: String? = null,
+            offset: Int = 0,
+            dataHora: LocalDate = data
         ) {
             val status = when {
                 !ativo -> StatusNotificacaoDia.INDISPONIVEL
@@ -98,7 +100,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             }
             val notificacao = NotificacaoDia(
                 tipo = tipo,
-                data = data,
+                data = dataHora,
                 horario = horario,
                 mensagem = mensagem,
                 status = status,
@@ -106,7 +108,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             )
             notificacoes += notificacao
             if (status == StatusNotificacaoDia.AGENDADA && horario != null) {
-                alarmScheduler.agendar(tipo, empId, horario, mensagem)
+                alarmScheduler.agendar(tipo, empId, horario, mensagem, offset)
             }
         }
 
@@ -146,53 +148,105 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             }
         )
 
-        val antecedenciaRetorno = config.horaRetornarAntecedenciaMinutos.coerceAtLeast(0)
-        val horarioRetorno = pontos.getOrNull(1)?.hora?.let { saidaAlmoco ->
+        val horarioRetornoBase = pontos.getOrNull(1)?.hora?.let { saidaAlmoco ->
             data.atTime(saidaAlmoco)
                 .plusMinutes(contexto.intervaloMinimoMinutos.toLong())
-                .minusMinutes(antecedenciaRetorno.toLong())
         }
-        registrar(
-            tipo = TipoNotificacaoDia.RETORNO,
-            horario = horarioRetorno,
-            mensagem = "Olá $apelido, está faltando ${formatarMinutos(antecedenciaRetorno)}, para acabar o seu horário de almoço",
-            ativo = config.horaRetornarAtivo,
-            motivoCancelado = when {
-                pontos.size < 2 -> "Aguardando saída para almoço"
-                pontos.size >= 3 -> "Retorno do almoço já registrado"
-                else -> null
-            }
-        )
+        val podeAgendarRetorno = config.horaRetornarAtivo &&
+            pontos.size == 2 &&
+            horarioRetornoBase != null &&
+            horarioRetornoBase.isAfter(agora)
 
-        val antecedenciaSaida = config.horaIrCasaAntecedenciaMinutos.coerceAtLeast(0)
-        val horarioSaida = calcularHorarioSaida(
+        if (podeAgendarRetorno && horarioRetornoBase != null) {
+            config.retornoOffsets.forEach { offset ->
+                val horarioComOffset = horarioRetornoBase.minusMinutes(offset.toLong())
+                if (horarioComOffset.isAfter(agora)) {
+                    val offsetMsg = when {
+                        offset == 0 -> ""
+                        offset < 0 -> " (em ${-offset} min)"
+                        else -> " (atrasado $offset min)"
+                    }
+                    val msg = "Olá $apelido, está faltando ${formatarMinutos(offset)}, para acabar o seu horário de almoço$offsetMsg"
+                    registrar(
+                        tipo = TipoNotificacaoDia.RETORNO,
+                        horario = horarioComOffset,
+                        mensagem = msg,
+                        ativo = true,
+                        offset = offset,
+                        dataHora = data
+                    )
+                    if (alarmScheduler.podeAgendarExato()) {
+                        alarmScheduler.agendar(TipoNotificacaoDia.RETORNO, empId, horarioComOffset, msg, offset)
+                    }
+                }
+            }
+        } else if (config.horaRetornarAtivo) {
+            registrar(
+                tipo = TipoNotificacaoDia.RETORNO,
+                horario = null,
+                mensagem = "",
+                ativo = config.horaRetornarAtivo,
+                motivoCancelado = when {
+                    pontos.size < 2 -> "Aguardando saída para almoço"
+                    pontos.size >= 3 -> "Retorno do almoço já registrado"
+                    else -> "Não foi possível calcular o horário"
+                }
+            )
+        }
+
+        val horarioSaidaBase = calcularHorarioSaida(
             data,
             pontos.map { it.hora },
             contexto.jornadaDoDiaMinutos,
             contexto.intervaloMinimoMinutos,
             contexto.toleranciaVoltaIntervaloMinutos
         )
-            ?.minusMinutes(antecedenciaSaida.toLong())
         val amanhaUtil =
             runCatching { obterResumoDiaCompleto(empId, data.plusDays(1)).isDiaUtil }.getOrDefault(
                 false
             )
         val sufixo = if (amanhaUtil) " não se preocupe que amanhã tem mais" else ""
-        registrar(
-            tipo = TipoNotificacaoDia.SAIDA,
-            horario = horarioSaida,
-            mensagem = "$apelido, está chegando o horário de ir para casa. Preparar para sair em ${
-                formatarMinutos(
-                    antecedenciaSaida
-                )
-            }$sufixo",
-            ativo = config.horaIrCasaAtivo,
-            motivoCancelado = when {
-                pontos.size < 3 -> "Aguardando retorno do almoço"
-                pontos.size >= 4 && pontos.size % 2 == 0 -> "Saída final já registrada"
-                else -> null
+        val podeAgendarSaida = config.horaIrCasaAtivo &&
+            pontos.size >= 3 &&
+            pontos.size % 2 == 1 &&
+            horarioSaidaBase != null
+
+        if (podeAgendarSaida && horarioSaidaBase != null) {
+            config.saidaOffsets.forEach { offset ->
+                val horarioComOffset = horarioSaidaBase.plusMinutes(offset.toLong())
+                if (horarioComOffset.isAfter(agora)) {
+                    val offsetMsg = when {
+                        offset == 0 -> ""
+                        offset < 0 -> " (em ${-offset} min)"
+                        else -> " (atrasado $offset min)"
+                    }
+                    val msg = "$apelido, está chegando o horário de ir para casa. Preparar para sair em ${formatarMinutos(-offset)}$sufixo$offsetMsg"
+                    registrar(
+                        tipo = TipoNotificacaoDia.SAIDA,
+                        horario = horarioComOffset,
+                        mensagem = msg,
+                        ativo = true,
+                        offset = offset,
+                        dataHora = data
+                    )
+                    if (alarmScheduler.podeAgendarExato()) {
+                        alarmScheduler.agendar(TipoNotificacaoDia.SAIDA, empId, horarioComOffset, msg, offset)
+                    }
+                }
             }
-        )
+        } else if (config.horaIrCasaAtivo) {
+            registrar(
+                tipo = TipoNotificacaoDia.SAIDA,
+                horario = null,
+                mensagem = "",
+                ativo = config.horaIrCasaAtivo,
+                motivoCancelado = when {
+                    pontos.size < 3 -> "Aguardando retorno do almoço"
+                    pontos.size >= 4 && pontos.size % 2 == 0 -> "Saída final já registrada"
+                    else -> "Não foi possível calcular o horário"
+                }
+            )
+        }
 
         notificacaoDiaRepository.salvar(data, notificacoes)
     }

@@ -30,7 +30,8 @@ class LembreteAlarmScheduler @Inject constructor(
         tipo: TipoNotificacaoDia,
         empregoId: Long,
         horario: LocalDateTime,
-        mensagem: String
+        mensagem: String,
+        offset: Int = 0
     ) {
         val intent = Intent(context, LembreteAlarmReceiver::class.java).apply {
             action = ACTION_LEMBRETE
@@ -38,10 +39,11 @@ class LembreteAlarmScheduler @Inject constructor(
             putExtra(EXTRA_EMPREGO_ID, empregoId)
             putExtra(EXTRA_DATA_HORA, horario.toString())
             putExtra(EXTRA_MENSAGEM, mensagem)
+            putExtra(EXTRA_OFFSET, offset)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            requestCode(tipo),
+            requestCode(tipo, offset),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -58,22 +60,27 @@ class LembreteAlarmScheduler @Inject constructor(
     }
 
     fun cancelar(tipo: TipoNotificacaoDia) {
-        val intent = Intent(context, LembreteAlarmReceiver::class.java).apply {
-            action = ACTION_LEMBRETE
-        }
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            requestCode(tipo),
-            intent,
-            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-        )
-        if (pendingIntent != null) {
-            alarmManager.cancel(pendingIntent)
-            pendingIntent.cancel()
+        for (offsetIndex in 0..99) {
+            val intent = Intent(context, LembreteAlarmReceiver::class.java).apply {
+                action = ACTION_LEMBRETE
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                requestCode(tipo, offsetIndex - 50),
+                intent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            )
+            if (pendingIntent != null) {
+                alarmManager.cancel(pendingIntent)
+                pendingIntent.cancel()
+            }
         }
     }
 
-    private fun requestCode(tipo: TipoNotificacaoDia): Int = 3100 + tipo.ordinal
+    private fun requestCode(tipo: TipoNotificacaoDia, offset: Int = 0): Int {
+        val offsetIndex = offset + 50
+        return 3100 + (tipo.ordinal * 100) + offsetIndex
+    }
 
     companion object {
         const val ACTION_LEMBRETE = "br.com.tlmacedo.meuponto.action.LEMBRETE_HORARIO"
@@ -81,5 +88,6 @@ class LembreteAlarmScheduler @Inject constructor(
         const val EXTRA_EMPREGO_ID = "empregoId"
         const val EXTRA_DATA_HORA = "dataHora"
         const val EXTRA_MENSAGEM = "mensagem"
+        const val EXTRA_OFFSET = "offset"
     }
 }

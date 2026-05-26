@@ -62,6 +62,8 @@ class LembreteAlarmReceiver : BroadcastReceiver() {
         val data = dataHora.toLocalDate()
         if (data != LocalDate.now()) return
 
+        val offset = intent.getIntExtra(LembreteAlarmScheduler.EXTRA_OFFSET, 0)
+
         val config = preferenciasRepository.obterConfiguracaoNotificacoes()
         val ativo = when (tipo) {
             TipoNotificacaoDia.INICIO -> config.horaComecaAtivo
@@ -81,7 +83,7 @@ class LembreteAlarmReceiver : BroadcastReceiver() {
         if (!podeNotificar) return
 
         val mensagem = intent.getStringExtra(LembreteAlarmScheduler.EXTRA_MENSAGEM).orEmpty()
-        lembreteService.notificarLembreteHorario(tipo, mensagem)
+        lembreteService.notificarLembreteHorario(tipo, mensagem, offset)
         marcarDisparada(data, tipo)
     }
 
