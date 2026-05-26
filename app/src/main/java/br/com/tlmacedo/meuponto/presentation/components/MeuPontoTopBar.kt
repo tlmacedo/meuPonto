@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedTopBarSurface
 
 /**
  * Ação que pode ir para o menu overflow (MoreVert) ou ser exibida diretamente,
@@ -215,138 +216,140 @@ fun MeuPontoTopBar(
 
         // ── Fase 7: compor e medir o TopBar final ────────────────────────────
         val topBarPlaceable = subcompose("topbar") {
-            CenterAlignedTopAppBar(
-                title = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = displayTitle,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        subtitle?.let {
+            ThemedTopBarSurface {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = it.uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                fontWeight = FontWeight.Medium,
+                                text = displayTitle,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(start = 4.dp),
-                    ) {
-                        if (showBackButton) {
-                            IconButton(onClick = onBackClick) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Voltar",
+                            subtitle?.let {
+                                Text(
+                                    text = it.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
-                        logo?.let {
-                            Box(
-                                modifier = Modifier.padding(
-                                    start = if (showBackButton) 0.dp else 8.dp,
-                                )
-                            ) {
-                                LocalImage(
-                                    imagePath = it,
-                                    contentDescription = "Logo",
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(MaterialTheme.shapes.small),
-                                    contentScale = ContentScale.Crop,
-                                )
-                            }
-                        }
-                    }
-                },
-                actions = {
-                    // 1. Lambda de ações primárias — SEMPRE visível
-                    actions?.invoke(this)
-
-                    // 2. overflowActions mostrados diretamente quando há espaço
-                    if (showOverflowDirectly) {
-                        overflowActions.forEach { item ->
-                            if (item.icon != null) {
-                                IconButton(onClick = item.onClick, enabled = item.enabled) {
-                                    Icon(
-                                        imageVector = item.icon,
-                                        contentDescription = item.label,
-                                        tint = item.tint ?: LocalContentColor.current,
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // 3. Built-ins que cabem no orçamento de espaço
-                    visibleBuiltIn.forEach { btn ->
-                        IconButton(
-                            onClick = when (btn) {
-                                BuiltInBtn.TODAY -> onTodayClick
-                                BuiltInBtn.HISTORY -> onHistoryClick
-                                BuiltInBtn.SETTINGS -> onSettingsClick
-                            },
+                    },
+                    navigationIcon = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(start = 4.dp),
                         ) {
-                            Icon(
-                                imageVector = btn.icon,
-                                contentDescription = btn.label,
-                            )
-                        }
-                    }
-
-                    // 4. MoreVert — aparece somente quando há itens em overflow
-                    if (allOverflowItems.isNotEmpty()) {
-                        var overflowExpanded by remember { mutableStateOf(false) }
-                        Box {
-                            IconButton(onClick = { overflowExpanded = true }) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = "Mais opções",
-                                )
+                            if (showBackButton) {
+                                IconButton(onClick = onBackClick) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Voltar",
+                                    )
+                                }
                             }
-                            DropdownMenu(
-                                expanded = overflowExpanded,
-                                onDismissRequest = { overflowExpanded = false },
-                            ) {
-                                allOverflowItems.forEach { item ->
-                                    DropdownMenuItem(
-                                        text = { Text(item.label) },
-                                        onClick = {
-                                            overflowExpanded = false
-                                            item.onClick()
-                                        },
-                                        enabled = item.enabled,
-                                        leadingIcon = item.icon?.let { icon ->
-                                            {
-                                                Icon(
-                                                    imageVector = icon,
-                                                    contentDescription = null,
-                                                    tint = item.tint
-                                                        ?: LocalContentColor.current,
-                                                )
-                                            }
-                                        },
+                            logo?.let {
+                                Box(
+                                    modifier = Modifier.padding(
+                                        start = if (showBackButton) 0.dp else 8.dp,
+                                    )
+                                ) {
+                                    LocalImage(
+                                        imagePath = it,
+                                        contentDescription = "Logo",
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(MaterialTheme.shapes.small),
+                                        contentScale = ContentScale.Crop,
                                     )
                                 }
                             }
                         }
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent,
-                ),
-            )
+                    },
+                    actions = {
+                        // 1. Lambda de ações primárias — SEMPRE visível
+                        actions?.invoke(this)
+
+                        // 2. overflowActions mostrados diretamente quando há espaço
+                        if (showOverflowDirectly) {
+                            overflowActions.forEach { item ->
+                                if (item.icon != null) {
+                                    IconButton(onClick = item.onClick, enabled = item.enabled) {
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = item.label,
+                                            tint = item.tint ?: LocalContentColor.current,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // 3. Built-ins que cabem no orçamento de espaço
+                        visibleBuiltIn.forEach { btn ->
+                            IconButton(
+                                onClick = when (btn) {
+                                    BuiltInBtn.TODAY -> onTodayClick
+                                    BuiltInBtn.HISTORY -> onHistoryClick
+                                    BuiltInBtn.SETTINGS -> onSettingsClick
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = btn.icon,
+                                    contentDescription = btn.label,
+                                )
+                            }
+                        }
+
+                        // 4. MoreVert — aparece somente quando há itens em overflow
+                        if (allOverflowItems.isNotEmpty()) {
+                            var overflowExpanded by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { overflowExpanded = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = "Mais opções",
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = overflowExpanded,
+                                    onDismissRequest = { overflowExpanded = false },
+                                ) {
+                                    allOverflowItems.forEach { item ->
+                                        DropdownMenuItem(
+                                            text = { Text(item.label) },
+                                            onClick = {
+                                                overflowExpanded = false
+                                                item.onClick()
+                                            },
+                                            enabled = item.enabled,
+                                            leadingIcon = item.icon?.let { icon ->
+                                                {
+                                                    Icon(
+                                                        imageVector = icon,
+                                                        contentDescription = null,
+                                                        tint = item.tint
+                                                            ?: LocalContentColor.current,
+                                                    )
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
+                )
+            }
         }.first().measure(constraints)
 
         layout(topBarPlaceable.width, topBarPlaceable.height) {

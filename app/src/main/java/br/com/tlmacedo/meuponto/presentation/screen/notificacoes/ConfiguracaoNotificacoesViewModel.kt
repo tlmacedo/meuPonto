@@ -40,6 +40,8 @@ class ConfiguracaoNotificacoesViewModel @Inject constructor(
     private val _eventos = MutableSharedFlow<ConfiguracaoNotificacoesEvent>()
     val eventos: SharedFlow<ConfiguracaoNotificacoesEvent> = _eventos.asSharedFlow()
 
+    private var salvarConfigJob: kotlinx.coroutines.Job? = null
+
     init {
         viewModelScope.launch {
             preferenciasRepository.observarConfiguracaoNotificacoes().collectLatest { config ->
@@ -50,6 +52,24 @@ class ConfiguracaoNotificacoesViewModel @Inject constructor(
 
     fun atualizarConfig(config: ConfiguracaoNotificacoes) {
         _uiState.update { it.copy(config = config) }
+
+        // Autosave com pequeno debounce: cada switch/slider deixa de depender
+        // apenas do botão final de salvar e passa a persistir no DataStore.
+        salvarConfigJob?.cancel()
+        salvarConfigJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(250)
+            try {
+                preferenciasRepository.salvarConfiguracaoNotificacoes(config)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _eventos.emit(
+                    ConfiguracaoNotificacoesEvent.MostrarMensagem(
+                        "Erro ao salvar configuração: ${e.message}"
+                    )
+                )
+            }
+        }
     }
 
     fun salvar() {

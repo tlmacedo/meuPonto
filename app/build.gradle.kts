@@ -40,6 +40,7 @@ android {
         buildConfigField("String", "DROPBOX_APP_KEY", "\"${secrets("DROPBOX_APP_KEY")}\"")
         buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${secrets("ONEDRIVE_CLIENT_ID")}\"")
         buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
+        buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "false")
         buildConfigField("String", "CHAMADO_API_BASE_URL", "\"${secrets("CHAMADO_API_BASE_URL") ?: ""}\"")
 
         applicationId = "br.com.tlmacedo.meuponto"
@@ -84,6 +85,7 @@ android {
             applicationIdSuffix = ".debug"
             isDebuggable = true
             buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
+            buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "true")
         }
 
         release {
@@ -103,6 +105,7 @@ android {
             )
             buildConfigField("String", "DROPBOX_APP_KEY", "\"${secrets("DROPBOX_APP_KEY")}\"")
             buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${secrets("ONEDRIVE_CLIENT_ID")}\"")
+            buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "false")
 
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
@@ -122,6 +125,7 @@ android {
         create("releaseDebug") {
             initWith(getByName("release"))
             isDebuggable = true
+            buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "true")
             signingConfig = signingConfigs.getByName("release")
             matchingFallbacks += listOf("release")
         }

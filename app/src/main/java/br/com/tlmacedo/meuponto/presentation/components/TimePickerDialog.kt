@@ -32,7 +32,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.presentation.components.input.TimeCompactField
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import java.time.LocalTime
 
 /**
@@ -80,7 +80,7 @@ fun TimePickerDialog(
             usePlatformDefaultWidth = false
         )
     ) {
-        Surface(
+        ThemedOutlinedSurface(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 420.dp)
@@ -89,15 +89,9 @@ fun TimePickerDialog(
                     elevation = 18.dp,
                     shape = RoundedCornerShape(28.dp),
                     clip = false
-                )
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                    shape = RoundedCornerShape(28.dp)
                 ),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-            tonalElevation = 8.dp
+            accentColor = MaterialTheme.colorScheme.primary
         ) {
             Box(
                 modifier = Modifier
