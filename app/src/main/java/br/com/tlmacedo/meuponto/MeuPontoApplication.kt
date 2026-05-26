@@ -11,6 +11,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import br.com.tlmacedo.meuponto.data.local.datastore.AssinaturaTestOverrideDataSource
 import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
 import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
 import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesUseCase
@@ -67,11 +68,16 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
     @Inject
     lateinit var agendarLembretesUseCase: AgendarLembretesUseCase
 
+    @Inject
+    lateinit var assinaturaTestOverrideDataSource: AssinaturaTestOverrideDataSource
+
     /**
      * Escopo de coroutine vinculado ao ciclo de vida da aplicação.
      * Usa [SupervisorJob] para que falhas em uma coroutine não cancelem as demais.
      */
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    var assinaturaTestOverrideDataSourceProvider: (() -> AssinaturaTestOverrideDataSource?)? = null
 
     /**
      * Configuração do WorkManager com suporte a injeção de dependências via Hilt.
@@ -113,6 +119,13 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
         executarMigracoes()
         agendarWorkers()
         inicializarSincronizacaoAssinatura()
+        inicializarProviderDataSources()
+    }
+
+    private fun inicializarProviderDataSources() {
+        assinaturaTestOverrideDataSourceProvider = {
+            assinaturaTestOverrideDataSource
+        }
     }
 
     /**

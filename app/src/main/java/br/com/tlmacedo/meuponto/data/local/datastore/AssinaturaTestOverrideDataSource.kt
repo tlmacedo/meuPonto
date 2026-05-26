@@ -7,6 +7,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import timber.log.Timber
 import javax.inject.Inject
 
 private val Context.assinaturaTestOverrideDataStore by preferencesDataStore("assinatura_test_override_prefs")
@@ -19,18 +20,29 @@ class AssinaturaTestOverrideDataSource @Inject constructor(
     }
 
     fun observarOverride(): Flow<String?> {
+        Timber.d("AssinaturaTestOverrideDataSource: Iniciando observação do override")
         return context.assinaturaTestOverrideDataStore.data.map { prefs ->
-            prefs[Keys.OVERRIDE_PLANO]
+            val valor = prefs[Keys.OVERRIDE_PLANO]
+            Timber.d("AssinaturaTestOverrideDataSource: Override observado: $valor")
+            valor
         }
     }
 
     suspend fun salvarOverride(plano: String?) {
-        context.assinaturaTestOverrideDataStore.edit { prefs ->
-            if (plano == null) {
-                prefs.remove(Keys.OVERRIDE_PLANO)
-            } else {
-                prefs[Keys.OVERRIDE_PLANO] = plano
+        Timber.i("AssinaturaTestOverrideDataSource: Salvando override: $plano")
+        try {
+            context.assinaturaTestOverrideDataStore.edit { prefs ->
+                if (plano == null) {
+                    prefs.remove(Keys.OVERRIDE_PLANO)
+                    Timber.d("AssinaturaTestOverrideDataSource: Override removido")
+                } else {
+                    prefs[Keys.OVERRIDE_PLANO] = plano
+                    Timber.d("AssinaturaTestOverrideDataSource: Override salvo: $plano")
+                }
             }
+        } catch (e: Exception) {
+            Timber.e(e, "AssinaturaTestOverrideDataSource: Erro ao salvar override")
+            throw e
         }
     }
 }

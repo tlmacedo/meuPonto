@@ -120,18 +120,36 @@ class AssinaturaRepositoryImpl @Inject constructor(
 
     private fun sincronizarTestOverride() {
         scope.launch {
-            testOverrideDataSource.observarOverride().collect { overrideString ->
-                testOverride.value = overrideString
+            Timber.d("AssinaturaRepositoryImpl: Iniciando sincronização do test override")
+            try {
+                testOverrideDataSource.observarOverride().collect { overrideString ->
+                    Timber.d("AssinaturaRepositoryImpl: Test override coletado: $overrideString")
+                    testOverride.value = overrideString
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "AssinaturaRepositoryImpl: Erro ao sincronizar test override")
             }
         }
     }
 
     private fun observarTestOverrideEmBackground() {
         scope.launch {
-            testOverride.collect { overrideString ->
-                val assinaturaReal = assinaturaSemOverride ?: return@collect
-                val assinaturaFinal = AssinaturaTestOverrideResolver.combinar(assinaturaReal, overrideString)
-                localDataSource.salvar(assinaturaFinal)
+            Timber.d("AssinaturaRepositoryImpl: Iniciando observação de mudanças no test override")
+            try {
+                testOverride.collect { overrideString ->
+                    Timber.d("AssinaturaRepositoryImpl: Test override coletado (observação): $overrideString, assinaturaSemOverride=$assinaturaSemOverride")
+
+                    val assinaturaReal = assinaturaSemOverride ?: run {
+                        Timber.d("AssinaturaRepositoryImpl: Assinatura real ainda não disponível, ignorando")
+                        return@collect
+                    }
+
+                    val assinaturaFinal = AssinaturaTestOverrideResolver.combinar(assinaturaReal, overrideString)
+                    Timber.i("AssinaturaRepositoryImpl: Salvando assinatura com override aplicado: $assinaturaFinal")
+                    localDataSource.salvar(assinaturaFinal)
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "AssinaturaRepositoryImpl: Erro ao observar test override")
             }
         }
     }
