@@ -381,33 +381,40 @@ private fun PaginaLembretesHorario(
 
         // Hora de retornar
         NotificacoesGlassCard {
-            ItemNotificacaoComAntecedencia(
+            ItemNotificacaoComMultiplosOffsets(
                 icon = Icons.Default.Schedule,
                 titulo = "Hora de retornar",
                 descricao = "Avise-me quando o tempo de intervalo estiver completo",
                 ativo = config.horaRetornarAtivo,
                 onToggle = { onUpdate(config.copy(horaRetornarAtivo = it)) },
-                antecedenciaMinutos = config.horaRetornarAntecedenciaMinutos,
-                labelAntecedencia = "Notificar antes sobre o retorno",
-                onAntecedenciaChange = { onUpdate(config.copy(horaRetornarAntecedenciaMinutos = it)) }
+                offsets = config.retornoOffsets,
+                onOffsetsChange = { onUpdate(config.copy(retornoOffsets = it)) },
+                opcoesDisponiveis = listOf(
+                    OffsetOpcao(-10, "10 minutos antes", ""),
+                    OffsetOpcao(-5, "5 minutos antes", ""),
+                    OffsetOpcao(0, "Horário exato", "")
+                )
             )
         }
         Spacer(Modifier.height(12.dp))
 
         // Hora de ir para casa
         NotificacoesGlassCard {
-            ItemNotificacaoComAntecedenciaEAtraso(
+            ItemNotificacaoComMultiplosOffsets(
                 icon = Icons.Default.Home,
                 titulo = "Hora de ir para casa",
                 descricao = "Avise-me quando a carga horária estiver completa",
                 ativo = config.horaIrCasaAtivo,
                 onToggle = { onUpdate(config.copy(horaIrCasaAtivo = it)) },
-                antecedenciaMinutos = config.horaIrCasaAntecedenciaMinutos,
-                labelAntecedencia = "Antecipar a notificação de ir para casa",
-                onAntecedenciaChange = { onUpdate(config.copy(horaIrCasaAntecedenciaMinutos = it)) },
-                atrasoMinutos = config.horaIrCasaAtrasoMinutos,
-                labelAtraso = "Atrasar a notificação de ir para casa",
-                onAtrasoChange = { onUpdate(config.copy(horaIrCasaAtrasoMinutos = it)) }
+                offsets = config.saidaOffsets,
+                onOffsetsChange = { onUpdate(config.copy(saidaOffsets = it)) },
+                opcoesDisponiveis = listOf(
+                    OffsetOpcao(-10, "10 minutos antes", ""),
+                    OffsetOpcao(-5, "5 minutos antes", ""),
+                    OffsetOpcao(0, "Horário exato", ""),
+                    OffsetOpcao(5, "5 minutos depois", ""),
+                    OffsetOpcao(10, "10 minutos depois", "")
+                )
             )
         }
     }
@@ -874,3 +881,82 @@ private fun <T> SeletorAntecedencia(
         }
     }
 }
+
+// ─── Componente para notificações com múltiplos offsets ─────────────────────────
+
+@Composable
+private fun ItemNotificacaoComMultiplosOffsets(
+    icon: ImageVector,
+    titulo: String,
+    descricao: String,
+    ativo: Boolean,
+    onToggle: (Boolean) -> Unit,
+    offsets: List<Int>,
+    onOffsetsChange: (List<Int>) -> Unit,
+    opcoesDisponiveis: List<OffsetOpcao>
+) {
+    ItemNotificacaoSimples(icon, titulo, descricao, ativo, onToggle)
+
+    AnimatedVisibility(
+        visible = ativo,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut()
+    ) {
+        Column(modifier = Modifier.padding(top = 12.dp)) {
+            Text(
+                "Notificar em:",
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            opcoesDisponiveis.forEach { opcao ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            val novasOpcoes = if (offsets.contains(opcao.offset)) {
+                                offsets.filter { it != opcao.offset }
+                            } else {
+                                offsets + opcao.offset
+                            }.sorted()
+                            onOffsetsChange(novasOpcoes)
+                        }
+                        .padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    androidx.compose.material3.Checkbox(
+                        checked = offsets.contains(opcao.offset),
+                        onCheckedChange = { checked ->
+                            val novasOpcoes = if (checked) {
+                                offsets + opcao.offset
+                            } else {
+                                offsets.filter { it != opcao.offset }
+                            }.sorted()
+                            onOffsetsChange(novasOpcoes)
+                        },
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            opcao.label,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        if (opcao.descricao.isNotEmpty()) {
+                            Text(
+                                opcao.descricao,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+data class OffsetOpcao(
+    val offset: Int,
+    val label: String,
+    val descricao: String = ""
+)

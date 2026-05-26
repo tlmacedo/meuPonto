@@ -112,18 +112,40 @@ class LembreteNotificacaoService @Inject constructor(
     }
 
     suspend fun notificarLembreteHorario(tipo: TipoNotificacaoDia, mensagem: String) {
+        notificarLembreteHorario(tipo, mensagem, offset = 0)
+    }
+
+    suspend fun notificarLembreteHorario(
+        tipo: TipoNotificacaoDia,
+        mensagem: String,
+        offset: Int = 0
+    ) {
         if (!preferenciasRepository.isNotificacoesHabilitadas()) return
-        val id = when (tipo) {
+        val baseId = when (tipo) {
             TipoNotificacaoDia.INICIO -> ID_HORA_COMECA
             TipoNotificacaoDia.INTERVALO -> ID_HORA_INTERVALO
             TipoNotificacaoDia.RETORNO -> ID_HORA_RETORNAR
             TipoNotificacaoDia.SAIDA -> ID_HORA_IR_CASA_ANTES
         }
+        val offsetIndex = offset + 50
+        val notificationId = baseId + (tipo.ordinal * 1000) + offsetIndex
+
+        val mensagemComOffset = if (offset != 0) {
+            val minutos = kotlin.math.abs(offset)
+            if (offset < 0) {
+                "$mensagem (em $minutos min)"
+            } else {
+                "$mensagem (atrasado $minutos min)"
+            }
+        } else {
+            mensagem
+        }
+
         disparar(
-            id = id,
+            id = notificationId,
             canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
             titulo = tipo.titulo,
-            mensagem = mensagem,
+            mensagem = mensagemComOffset,
             prioridade = NotificationCompat.PRIORITY_HIGH
         )
     }
