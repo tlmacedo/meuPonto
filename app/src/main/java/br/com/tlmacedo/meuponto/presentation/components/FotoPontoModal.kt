@@ -74,13 +74,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
@@ -156,7 +157,8 @@ fun FotoPontoModal(
         Card(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
-                .fillMaxHeight(0.9f),
+                .fillMaxHeight(0.9f)
+                .safeDialogBounds(horizontal = 12.dp, vertical = 12.dp),
             shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
@@ -816,28 +818,58 @@ private fun CropOverlay(
                             val minH = 0.05f
                             val newRect = when (dragType) {
                                 DragType.TopLeft -> rect.copy(
-                                    left = (rect.left + dx).coerceIn(imageBounds.left, rect.right - minW),
-                                    top = (rect.top + dy).coerceIn(imageBounds.top, rect.bottom - minH)
+                                    left = (rect.left + dx).coerceIn(
+                                        imageBounds.left,
+                                        rect.right - minW
+                                    ),
+                                    top = (rect.top + dy).coerceIn(
+                                        imageBounds.top,
+                                        rect.bottom - minH
+                                    )
                                 )
 
                                 DragType.TopRight -> rect.copy(
-                                    right = (rect.right + dx).coerceIn(rect.left + minW, imageBounds.right),
-                                    top = (rect.top + dy).coerceIn(imageBounds.top, rect.bottom - minH)
+                                    right = (rect.right + dx).coerceIn(
+                                        rect.left + minW,
+                                        imageBounds.right
+                                    ),
+                                    top = (rect.top + dy).coerceIn(
+                                        imageBounds.top,
+                                        rect.bottom - minH
+                                    )
                                 )
 
                                 DragType.BottomLeft -> rect.copy(
-                                    left = (rect.left + dx).coerceIn(imageBounds.left, rect.right - minW),
-                                    bottom = (rect.bottom + dy).coerceIn(rect.top + minH, imageBounds.bottom)
+                                    left = (rect.left + dx).coerceIn(
+                                        imageBounds.left,
+                                        rect.right - minW
+                                    ),
+                                    bottom = (rect.bottom + dy).coerceIn(
+                                        rect.top + minH,
+                                        imageBounds.bottom
+                                    )
                                 )
 
                                 DragType.BottomRight -> rect.copy(
-                                    right = (rect.right + dx).coerceIn(rect.left + minW, imageBounds.right),
-                                    bottom = (rect.bottom + dy).coerceIn(rect.top + minH, imageBounds.bottom)
+                                    right = (rect.right + dx).coerceIn(
+                                        rect.left + minW,
+                                        imageBounds.right
+                                    ),
+                                    bottom = (rect.bottom + dy).coerceIn(
+                                        rect.top + minH,
+                                        imageBounds.bottom
+                                    )
                                 )
 
                                 DragType.Move -> {
-                                    val newLeft = (rect.left + dx).coerceIn(imageBounds.left, imageBounds.right - rect.width)
-                                    val newTop = (rect.top + dy).coerceIn(imageBounds.top, imageBounds.bottom - rect.height)
+                                    val newLeft = (rect.left + dx).coerceIn(
+                                        imageBounds.left,
+                                        imageBounds.right - rect.width
+                                    )
+                                    val newTop = (rect.top + dy).coerceIn(
+                                        imageBounds.top,
+                                        imageBounds.bottom - rect.height
+                                    )
                                     Rect(
                                         newLeft,
                                         newTop,

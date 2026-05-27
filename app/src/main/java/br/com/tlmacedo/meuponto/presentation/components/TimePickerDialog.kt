@@ -51,6 +51,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.presentation.components.input.TimeCompactField
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
+import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import java.time.LocalTime
 
 /**
@@ -84,7 +85,7 @@ fun TimePickerDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 420.dp)
-                .padding(horizontal = 16.dp)
+                .safeDialogBounds(horizontal = 16.dp, vertical = 16.dp)
                 .shadow(
                     elevation = 18.dp,
                     shape = RoundedCornerShape(28.dp),

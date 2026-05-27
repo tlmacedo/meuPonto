@@ -3,13 +3,13 @@ package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,7 +32,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Pin
+import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
@@ -67,6 +66,7 @@ import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
+import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import br.com.tlmacedo.meuponto.presentation.screen.home.RegistrarPontoModalState
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import coil.compose.AsyncImage
@@ -139,8 +139,8 @@ fun RegistrarPontoModal(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 460.dp)
-                .wrapContentHeight()
-                .padding(horizontal = 16.dp, vertical = 20.dp)
+                .fillMaxHeight(0.94f)
+                .safeDialogBounds(horizontal = 16.dp, vertical = 16.dp)
                 .shadow(
                     elevation = 18.dp,
                     shape = RoundedCornerShape(28.dp),
@@ -151,542 +151,222 @@ fun RegistrarPontoModal(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .fillMaxSize()
                     .padding(20.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(48.dp),
-                            shape = CircleShape,
-                            color = corContainer,
-                            contentColor = corOnContainer
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Verified,
-                                contentDescription = null,
-                                modifier = Modifier.padding(12.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "Registrar ${proximoTipo.descricao}",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = state.dataFormatada,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    if (!state.isSaving) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
-                        ) {
-                            IconButton(onClick = onDismiss) {
-                                Icon(
-                                    Icons.Default.Close,
-                                    contentDescription = "Fechar",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
+                RegistrarModalHeader(
+                    title = "Registrar ${proximoTipo.descricao}",
+                    date = state.dataFormatada,
+                    accentColor = corPrincipal,
+                    iconContainerColor = corContainer,
+                    iconContentColor = corOnContainer,
+                    showClose = !state.isSaving,
+                    onDismiss = onDismiss
+                )
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                Surface(
+                Column(
                     modifier = Modifier
+                        .weight(1f)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .clickable(!state.isSaving) { onAbrirTimePicker() },
-                    shape = RoundedCornerShape(24.dp),
-                    color = corContainer.copy(alpha = 0.58f),
-                    contentColor = corOnContainer
+                        .verticalScroll(rememberScrollState())
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(
-                                width = 1.dp,
-                                color = corPrincipal.copy(alpha = 0.18f),
-                                shape = RoundedCornerShape(24.dp)
-                            )
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AccessTime,
-                                contentDescription = null,
-                                tint = corPrincipal,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Horário do ponto",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = corOnContainer
-                            )
-                        }
+                    RegistrarTimeHeroCard(
+                        hora = state.horaFormatada,
+                        enabled = !state.isSaving,
+                        horaAutoFilled = state.horaAutoFilled,
+                        ocrSucesso = state.ocrSucesso,
+                        confianca = state.confianca,
+                        accentColor = corPrincipal,
+                        containerColor = corContainer,
+                        contentColor = corOnContainer,
+                        onClick = onAbrirTimePicker
+                    )
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(18.dp))
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = state.horaFormatada,
-                                style = MaterialTheme.typography.displayMedium,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.70f),
-                                contentColor = corPrincipal
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(
-                                        horizontal = 10.dp,
-                                        vertical = 6.dp
-                                    ),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.Edit,
-                                        contentDescription = "Editar horário",
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    if (state.horaAutoFilled) {
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Icon(
-                                            imageVector = Icons.Default.AutoAwesome,
-                                            contentDescription = "Extraído do comprovante",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(15.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Text(
-                            text = "Toque para ajustar",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    if (fotoHabilitada) {
+                        RegistrarModalSectionHeader(
+                            text = "Foto do comprovante" + if (fotoObrigatoria) " *" else "",
+                            icon = Icons.Default.AddAPhoto,
+                            color = corPrincipal
                         )
 
-                        if (state.ocrSucesso) {
-                            val corConfianca = when {
-                                state.confianca > 0.8f -> MaterialTheme.appColors.positive
-                                state.confianca > 0.5f -> MaterialTheme.appColors.amber
-                                else -> MaterialTheme.appColors.negative
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(top = 10.dp)
-                            ) {
-                                LinearProgressIndicator(
-                                    progress = { state.confianca },
-                                    modifier = Modifier
-                                        .width(72.dp)
-                                        .height(5.dp)
-                                        .clip(CircleShape),
-                                    color = corConfianca,
-                                    trackColor = corConfianca.copy(alpha = 0.18f)
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        RegistrarPhotoPickerCard(
+                            fotoUri = state.fotoUri,
+                            isProcessingOcr = state.isProcessingOcr,
+                            accentColor = corPrincipal,
+                            onCapturarFoto = onCapturarFoto,
+                            onReprocessarOcr = onReprocessarOcr,
+                            onRemoverFoto = onRemoverFoto
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp))
+                    }
+
+                    if (nsrHabilitado) {
+                        RegistrarModalSectionHeader(
+                            text = "NSR",
+                            icon = Icons.Default.Numbers,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = state.nsr,
+                            onValueChange = onNsrChange,
+                            label = { Text("NSR *") },
+                            placeholder = { Text("NSR *") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = if (tipoNsr == TipoNsr.NUMERICO) KeyboardType.Number else KeyboardType.Text
+                            ),
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Numbers,
+                                    contentDescription = "Campo NSR"
                                 )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "Confiança: ${(state.confianca * 100).toInt()}%",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = corConfianca,
-                                    fontWeight = FontWeight.SemiBold
+                            },
+                            trailingIcon = if (state.nsrAutoFilled) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Default.AutoAwesome,
+                                        contentDescription = "Extraído do comprovante",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            } else null
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                    }
+
+                    if (comentarioHabilitado) {
+                        RegistrarModalSectionHeader(
+                            text = "Observação" + if (comentarioObrigatorio) " *" else "",
+                            icon = Icons.AutoMirrored.Filled.Comment,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = state.observacao,
+                            onValueChange = onObservacaoChange,
+                            label = { Text("Observação" + if (comentarioObrigatorio) " *" else "") },
+                            placeholder = { Text("Observação" + if (comentarioObrigatorio) " *" else "") },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(112.dp),
+                            minLines = 3,
+                            maxLines = 4,
+                            leadingIcon = {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.Comment,
+                                    contentDescription = "Campo Observação"
                                 )
                             }
-                        }
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                    }
+
+                    if (configLocalizacaoHabilitada || temDadosLocalizacao) {
+                        RegistrarModalSectionHeader(
+                            text = "Localização",
+                            icon = if (state.erroLocalizacao != null) Icons.Default.LocationOff else Icons.Default.LocationOn,
+                            color = if (state.erroLocalizacao != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        RegistrarLocationCard(
+                            state = state,
+                            accentColor = corPrincipal,
+                            containerColor = corContainer,
+                            contentColor = corOnContainer,
+                            onCapturarLocalizacao = onCapturarLocalizacao
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                if (fotoHabilitada) {
-                    SectionTitle(
-                        text = "Foto do comprovante" + if (fotoObrigatoria) " *" else "",
-                        icon = Icons.Default.AddAPhoto,
-                        color = corPrincipal
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    if (state.fotoUri != null) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f),
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
-                            )
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(168.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(
-                                                alpha = 0.28f
-                                            )
-                                        )
-                                ) {
-                                    AsyncImage(
-                                        model = ImageRequest.Builder(LocalContext.current)
-                                            .data(state.fotoUri)
-                                            .allowHardware(true)
-                                            .build(),
-                                        contentDescription = "Comprovante",
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Fit
-                                    )
-
-                                    if (state.isProcessingOcr) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .background(
-                                                    MaterialTheme.colorScheme.surface.copy(
-                                                        alpha = 0.72f
-                                                    )
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                CircularProgressIndicator(
-                                                    modifier = Modifier.size(32.dp),
-                                                    color = corPrincipal
-                                                )
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                Text(
-                                                    text = "Analisando comprovante...",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = corPrincipal,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(10.dp))
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(
-                                        8.dp,
-                                        Alignment.End
-                                    )
-                                ) {
-                                    ModalIconAction(
-                                        icon = Icons.Default.AddAPhoto,
-                                        contentDescription = "Tirar outra foto",
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        enabled = !state.isProcessingOcr,
-                                        onClick = onCapturarFoto
-                                    )
-                                    ModalIconAction(
-                                        icon = Icons.Default.Refresh,
-                                        contentDescription = "Reprocessar OCR",
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        enabled = !state.isProcessingOcr,
-                                        onClick = onReprocessarOcr
-                                    )
-                                    ModalIconAction(
-                                        icon = Icons.Default.Delete,
-                                        contentDescription = "Remover foto",
-                                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                        enabled = !state.isProcessingOcr,
-                                        onClick = onRemoverFoto
-                                    )
-                                }
-                            }
-                        }
+                RegistrarModalActions(
+                    enabled = !state.isSaving,
+                    confirmEnabled = podeConfirmar,
+                    isSaving = state.isSaving,
+                    accentColor = corPrincipal,
+                    confirmContentColor = if (proximoTipo.isEntrada) {
+                        MaterialTheme.colorScheme.onSecondary
                     } else {
-                        OutlinedCard(
-                            onClick = onCapturarFoto,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(108.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.outlinedCardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f)
-                            ),
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = corPrincipal.copy(alpha = 0.32f)
-                            )
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxSize(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.AddAPhoto,
-                                    contentDescription = "Ícone de câmera",
-                                    tint = corPrincipal,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "Tirar ou selecionar foto",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(18.dp))
-                }
+                        MaterialTheme.colorScheme.onError
+                    },
+                    onDismiss = onDismiss,
+                    onConfirmar = onConfirmar
+                )
+            }
+        }
+    }
+}
 
-                if (nsrHabilitado) {
-                    SectionTitle(
-                        text = "NSR",
-                        icon = Icons.Default.Pin,
-                        color = corPrincipal
+@Composable
+private fun RegistrarModalHeader(
+    title: String,
+    date: String,
+    accentColor: Color,
+    iconContainerColor: Color,
+    iconContentColor: Color,
+    showClose: Boolean,
+    onDismiss: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RegistrarCircleIcon(
+                icon = Icons.Default.Verified,
+                color = accentColor,
+                containerColor = iconContainerColor,
+                contentColor = iconContentColor,
+                size = 64.dp,
+                iconSize = 34.dp
+            )
+            Spacer(modifier = Modifier.width(14.dp))
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = date,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        if (showClose) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
+                )
+            ) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(54.dp)) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Fechar",
+                        modifier = Modifier.size(30.dp)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = state.nsr,
-                        onValueChange = onNsrChange,
-                        label = { Text("NSR *") },
-                        placeholder = { Text("Número Sequencial de Registro") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = if (tipoNsr == TipoNsr.NUMERICO) KeyboardType.Number else KeyboardType.Text
-                        ),
-                        leadingIcon = { Icon(Icons.Default.Pin, contentDescription = "Campo NSR") },
-                        trailingIcon = if (state.nsrAutoFilled) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = "Extraído do comprovante",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        } else null
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
-                }
-
-                if (comentarioHabilitado) {
-                    SectionTitle(
-                        text = "Observação" + if (comentarioObrigatorio) " *" else "",
-                        icon = Icons.AutoMirrored.Filled.Comment,
-                        color = corPrincipal
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = state.observacao,
-                        onValueChange = onObservacaoChange,
-                        label = { Text("Observação" + if (comentarioObrigatorio) " *" else "") },
-                        placeholder = { Text("Adicione um comentário opcional") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 2,
-                        maxLines = 4,
-                        leadingIcon = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.Comment,
-                                contentDescription = "Campo Observação"
-                            )
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
-                }
-
-                if (configLocalizacaoHabilitada || temDadosLocalizacao) {
-                    SectionTitle(
-                        text = "Localização",
-                        icon = if (state.erroLocalizacao != null) Icons.Default.LocationOff else Icons.Default.LocationOn,
-                        color = if (state.erroLocalizacao != null) MaterialTheme.colorScheme.error else corPrincipal
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    OutlinedCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.outlinedCardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.16f)
-                        ),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                modifier = Modifier.size(42.dp),
-                                shape = CircleShape,
-                                color = if (state.erroLocalizacao != null) {
-                                    MaterialTheme.colorScheme.errorContainer
-                                } else {
-                                    corContainer.copy(alpha = 0.72f)
-                                },
-                                contentColor = if (state.erroLocalizacao != null) {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                } else {
-                                    corOnContainer
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = if (state.erroLocalizacao != null) Icons.Default.LocationOff
-                                    else Icons.Default.LocationOn,
-                                    contentDescription = if (state.erroLocalizacao != null) "Erro na localização" else "Localização ativa",
-                                    modifier = Modifier.padding(9.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                if (state.isCapturingLocation) {
-                                    LinearProgressIndicator(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(2.dp),
-                                        color = corPrincipal
-                                    )
-                                    Text(
-                                        text = "Obtendo localização...",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                } else if (state.erroLocalizacao != null) {
-                                    Text(
-                                        text = state.erroLocalizacao,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                } else if (state.endereco != null) {
-                                    Text(
-                                        text = state.endereco,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                } else if (state.latitude != null && state.longitude != null) {
-                                    Text(
-                                        text = "%.5f, %.5f".format(state.latitude, state.longitude),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                } else {
-                                    Text(
-                                        text = "Localização não capturada",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-
-                            if (!state.isCapturingLocation && !state.isSaving) {
-                                IconButton(onClick = onCapturarLocalizacao) {
-                                    Icon(
-                                        Icons.Default.Refresh,
-                                        contentDescription = "Atualizar localização",
-                                        modifier = Modifier.size(20.dp),
-                                        tint = corPrincipal
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp),
-                        enabled = !state.isSaving,
-                        shape = RoundedCornerShape(18.dp)
-                    ) {
-                        Text("Cancelar")
-                    }
-
-                    Button(
-                        onClick = onConfirmar,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp),
-                        enabled = podeConfirmar,
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = corPrincipal,
-                            contentColor = if (proximoTipo.isEntrada) {
-                                MaterialTheme.colorScheme.onSecondary
-                            } else {
-                                MaterialTheme.colorScheme.onError
-                            },
-                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
-                                alpha = 0.45f
-                            ),
-                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                alpha = 0.58f
-                            )
-                        )
-                    ) {
-                        if (state.isSaving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                color = if (proximoTipo.isEntrada) {
-                                    MaterialTheme.colorScheme.onSecondary
-                                } else {
-                                    MaterialTheme.colorScheme.onError
-                                },
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Text("Confirmar")
-                        }
-                    }
                 }
             }
         }
@@ -694,7 +374,416 @@ fun RegistrarPontoModal(
 }
 
 @Composable
-private fun SectionTitle(
+private fun RegistrarTimeHeroCard(
+    hora: String,
+    enabled: Boolean,
+    horaAutoFilled: Boolean,
+    ocrSucesso: Boolean,
+    confianca: Float,
+    accentColor: Color,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = RoundedCornerShape(24.dp),
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.52f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.AccessTime,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Horário do ponto",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = accentColor
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = hora,
+                    style = MaterialTheme.typography.displayLarge,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.width(14.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = accentColor,
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Editar horário",
+                            modifier = Modifier.size(22.dp)
+                        )
+                        if (horaAutoFilled) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = "Extraído do comprovante",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Toque para ajustar",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            if (ocrSucesso) {
+                val corConfianca = when {
+                    confianca > 0.8f -> MaterialTheme.appColors.positive
+                    confianca > 0.5f -> MaterialTheme.appColors.amber
+                    else -> MaterialTheme.appColors.negative
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 10.dp)
+                ) {
+                    LinearProgressIndicator(
+                        progress = { confianca },
+                        modifier = Modifier
+                            .width(72.dp)
+                            .height(5.dp)
+                            .clip(CircleShape),
+                        color = corConfianca,
+                        trackColor = corConfianca.copy(alpha = 0.18f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Confiança: ${(confianca * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = corConfianca,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RegistrarPhotoPickerCard(
+    fotoUri: android.net.Uri?,
+    isProcessingOcr: Boolean,
+    accentColor: Color,
+    onCapturarFoto: () -> Unit,
+    onReprocessarOcr: () -> Unit,
+    onRemoverFoto: () -> Unit
+) {
+    if (fotoUri != null) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
+            )
+        ) {
+            Column(modifier = Modifier.padding(10.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(168.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(fotoUri)
+                            .allowHardware(true)
+                            .build(),
+                        contentDescription = "Comprovante",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+
+                    if (isProcessingOcr) {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(32.dp),
+                                    color = accentColor
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Analisando comprovante...",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = accentColor,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                ) {
+                    ModalIconAction(
+                        icon = Icons.Default.AddAPhoto,
+                        contentDescription = "Tirar outra foto",
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        enabled = !isProcessingOcr,
+                        onClick = onCapturarFoto
+                    )
+                    ModalIconAction(
+                        icon = Icons.Default.Refresh,
+                        contentDescription = "Reprocessar OCR",
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        enabled = !isProcessingOcr,
+                        onClick = onReprocessarOcr
+                    )
+                    ModalIconAction(
+                        icon = Icons.Default.Delete,
+                        contentDescription = "Remover foto",
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        enabled = !isProcessingOcr,
+                        onClick = onRemoverFoto
+                    )
+                }
+            }
+        }
+    } else {
+        OutlinedCard(
+            onClick = onCapturarFoto,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(118.dp),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.outlinedCardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            ),
+            border = BorderStroke(width = 1.dp, color = accentColor.copy(alpha = 0.50f))
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    Icons.Default.AddAPhoto,
+                    contentDescription = "Ícone de câmera",
+                    tint = accentColor,
+                    modifier = Modifier.size(34.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Tirar ou selecionar foto",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Toque para adicionar",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RegistrarLocationCard(
+    state: RegistrarPontoModalState,
+    accentColor: Color,
+    containerColor: Color,
+    contentColor: Color,
+    onCapturarLocalizacao: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RegistrarCircleIcon(
+                icon = if (state.erroLocalizacao != null) Icons.Default.LocationOff else Icons.Default.LocationOn,
+                color = if (state.erroLocalizacao != null) MaterialTheme.colorScheme.error else accentColor,
+                containerColor = if (state.erroLocalizacao != null) {
+                    MaterialTheme.colorScheme.errorContainer
+                } else {
+                    containerColor
+                },
+                contentColor = if (state.erroLocalizacao != null) {
+                    MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    contentColor
+                },
+                size = 50.dp,
+                iconSize = 27.dp
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                if (state.isCapturingLocation) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.dp),
+                        color = accentColor
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Obtendo localização...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (state.erroLocalizacao != null) {
+                    Text(
+                        text = state.erroLocalizacao,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else if (state.endereco != null) {
+                    Text(
+                        text = state.endereco,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                } else if (state.latitude != null && state.longitude != null) {
+                    Text(
+                        text = "%.5f, %.5f".format(state.latitude, state.longitude),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = "Localização não capturada",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            if (!state.isCapturingLocation && !state.isSaving) {
+                IconButton(onClick = onCapturarLocalizacao) {
+                    Icon(
+                        Icons.Default.Refresh,
+                        contentDescription = "Atualizar localização",
+                        modifier = Modifier.size(22.dp),
+                        tint = accentColor
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RegistrarModalActions(
+    enabled: Boolean,
+    confirmEnabled: Boolean,
+    isSaving: Boolean,
+    accentColor: Color,
+    confirmContentColor: Color,
+    onDismiss: () -> Unit,
+    onConfirmar: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        OutlinedButton(
+            onClick = onDismiss,
+            modifier = Modifier
+                .weight(1f)
+                .height(52.dp),
+            enabled = enabled,
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.72f))
+        ) {
+            Text("Cancelar", fontWeight = FontWeight.Bold)
+        }
+
+        Button(
+            onClick = onConfirmar,
+            modifier = Modifier
+                .weight(1f)
+                .height(52.dp),
+            enabled = confirmEnabled,
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = accentColor,
+                contentColor = confirmContentColor,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        ) {
+            if (isSaving) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = confirmContentColor,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Confirmar", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RegistrarModalSectionHeader(
     text: String,
     icon: ImageVector,
     color: Color
@@ -702,25 +791,40 @@ private fun SectionTitle(
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            modifier = Modifier.size(28.dp),
-            shape = CircleShape,
-            color = color.copy(alpha = 0.12f),
-            contentColor = color
-        ) {
+        RegistrarCircleIcon(icon = icon, color = color, size = 36.dp, iconSize = 20.dp)
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun RegistrarCircleIcon(
+    icon: ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier,
+    containerColor: Color = color.copy(alpha = 0.18f),
+    contentColor: Color = color,
+    size: androidx.compose.ui.unit.Dp = 42.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 22.dp
+) {
+    Surface(
+        modifier = modifier.size(size),
+        shape = CircleShape,
+        color = containerColor,
+        contentColor = contentColor
+    ) {
+        Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.padding(6.dp)
+                modifier = Modifier.size(iconSize)
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
     }
 }
 

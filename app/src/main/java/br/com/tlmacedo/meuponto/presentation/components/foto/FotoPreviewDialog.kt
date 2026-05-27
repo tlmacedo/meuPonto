@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import br.com.tlmacedo.meuponto.presentation.viewmodel.ImageInfo
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -61,7 +62,7 @@ fun FotoPreviewDialog(
         Card(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
-                .padding(16.dp),
+                .safeDialogBounds(horizontal = 16.dp, vertical = 16.dp),
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface

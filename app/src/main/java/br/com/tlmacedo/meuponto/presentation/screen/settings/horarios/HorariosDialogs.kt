@@ -50,6 +50,7 @@ import br.com.tlmacedo.meuponto.domain.util.calcularCargaMinutos
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -103,7 +104,7 @@ fun EditarHorarioDialog(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .safeDialogBounds(horizontal = 16.dp, vertical = 16.dp),
             shape = MaterialTheme.shapes.extraLarge
         ) {
             Column(

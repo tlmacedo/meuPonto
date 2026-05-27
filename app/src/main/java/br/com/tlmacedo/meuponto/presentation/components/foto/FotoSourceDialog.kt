@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 
 /**
  * Diálogo para seleção de fonte da foto (câmera ou galeria).
@@ -48,7 +49,9 @@ fun FotoSourceDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .safeDialogBounds(horizontal = 0.dp, vertical = 0.dp),
             shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface

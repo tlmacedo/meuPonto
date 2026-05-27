@@ -233,13 +233,13 @@ fun ThemedOutlinedSurface(
     Box(
         modifier = modifier
             .background(
-                brush = if (theme.isPremium) {
+                brush = if (theme.isPremium && MaterialTheme.colorScheme.background.luminance() >= 0.35f) {
                     if (selected) premium.elevatedCardBrush else premium.cardBrush
                 } else {
                     Brush.linearGradient(
                         listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = if (darkSurface) 0.74f else 0.98f),
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (darkSurface) 0.18f else 0.20f)
+                            MaterialTheme.colorScheme.surface,
+                            MaterialTheme.colorScheme.surfaceVariant
                         )
                     )
                 },

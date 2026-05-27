@@ -133,7 +133,7 @@ import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
+import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
@@ -667,7 +667,6 @@ private fun OnboardingGlassCard(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val tokens = LocalPremiumTokens.current
     Column(
         modifier = modifier
             .shadow(
@@ -676,7 +675,15 @@ private fun OnboardingGlassCard(
                 ambientColor = accentColor.copy(alpha = 0.18f),
                 spotColor = accentColor.copy(alpha = 0.24f)
             )
-            .background(tokens.cardBrush, RoundedCornerShape(28.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.surface,
+                        MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ),
+                RoundedCornerShape(28.dp)
+            )
             .border(1.dp, accentColor.copy(alpha = 0.32f), RoundedCornerShape(28.dp))
             .padding(18.dp),
         content = content
@@ -1393,7 +1400,7 @@ private fun EditarHorarioDialog(
         OnboardingGlassCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .safeDialogBounds(horizontal = 16.dp, vertical = 16.dp)
         ) {
             Column(
                 modifier = Modifier
