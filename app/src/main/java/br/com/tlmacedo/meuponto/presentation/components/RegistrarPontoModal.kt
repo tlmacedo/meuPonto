@@ -176,11 +176,11 @@ fun RegistrarPontoModal(
             Spacer(modifier = Modifier.height(if (adaptive.isShortHeight) 12.dp else 18.dp))
 
             if (fotoHabilitada) {
-                RegistrarModalSectionHeader(
-                    text = "Foto do comprovante" + if (fotoObrigatoria) " *" else "",
-                    icon = Icons.Default.AddAPhoto,
-                    color = corPrincipal
-                )
+//                RegistrarModalSectionHeader(
+//                    text = "Foto do comprovante" + if (fotoObrigatoria) " *" else "",
+//                    icon = Icons.Default.AddAPhoto,
+//                    color = corPrincipal
+//                )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -234,8 +234,8 @@ fun RegistrarPontoModal(
                     required = comentarioObrigatorio,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 112.dp),
-                    minLines = 3,
+                        .heightIn(min = 60.dp),
+                    minLines = 2,
                     maxLines = 6,
                     leadingIcon = {
                         Icon(
@@ -248,12 +248,12 @@ fun RegistrarPontoModal(
             }
 
             if (configLocalizacaoHabilitada || temDadosLocalizacao) {
-                RegistrarModalSectionHeader(
-                    text = "Localização",
-                    icon = if (state.erroLocalizacao != null) Icons.Default.LocationOff else Icons.Default.LocationOn,
-                    color = if (state.erroLocalizacao != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(10.dp))
+//                RegistrarModalSectionHeader(
+//                    text = "Localização",
+//                    icon = if (state.erroLocalizacao != null) Icons.Default.LocationOff else Icons.Default.LocationOn,
+//                    color = if (state.erroLocalizacao != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+//                )
+//                Spacer(modifier = Modifier.height(10.dp))
 
                 RegistrarLocationCard(
                     state = state,
