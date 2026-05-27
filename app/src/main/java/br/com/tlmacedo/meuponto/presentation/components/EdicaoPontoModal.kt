@@ -427,14 +427,15 @@ fun EdicaoModal(
 
                 // NSR
                 if (nsrHabilitado) {
-                    OutlinedTextField(
+                    CleanOutlinedTextField(
                         value = nsr,
                         onValueChange = {
                             nsr = it
                             nsrAutoFilled = false
                         },
-                        label = { Text("NSR *") },
-                        placeholder = { Text("Número Sequencial de Registro") },
+                        label = "NSR",
+                        placeholder = "Número Sequencial de Registro",
+                        required = true,
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
@@ -457,11 +458,11 @@ fun EdicaoModal(
 
                 // OBSERVAÇÃO (se habilitada)
                 if (comentarioHabilitado) {
-                    OutlinedTextField(
+                    CleanOutlinedTextField(
                         value = observacao,
                         onValueChange = { observacao = it },
-                        label = { Text("Observação") },
-                        placeholder = { Text("Adicione um comentário opcional") },
+                        label = "Observação",
+                        placeholder = "Adicione um comentário opcional",
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
                         maxLines = 4,
@@ -492,7 +493,16 @@ fun EdicaoModal(
                         value = if (motivoSelecionado == MotivoEdicao.NENHUM) "" else motivoSelecionado.descricao,
                         onValueChange = {},
                         readOnly = true,
-                        placeholder = { Text("Selecione o motivo") },
+                        label = if (expandedDropdown || motivoSelecionado != MotivoEdicao.NENHUM) {
+                            { Text("Motivo *") }
+                        } else {
+                            null
+                        },
+                        placeholder = if (!expandedDropdown && motivoSelecionado == MotivoEdicao.NENHUM) {
+                            { Text("Motivo *") }
+                        } else {
+                            null
+                        },
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedDropdown)
                         },
@@ -539,11 +549,12 @@ fun EdicaoModal(
                 if (motivoSelecionado.requerDetalhes || motivoSelecionado == MotivoEdicao.OUTRO) {
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    OutlinedTextField(
+                    CleanOutlinedTextField(
                         value = detalhes,
                         onValueChange = { detalhes = it },
-                        label = { Text("Detalhes *") },
-                        placeholder = { Text("Descreva o motivo (mín. 5 caracteres)") },
+                        label = "Detalhes",
+                        placeholder = "Descreva o motivo (mín. 5 caracteres)",
+                        required = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 100.dp),

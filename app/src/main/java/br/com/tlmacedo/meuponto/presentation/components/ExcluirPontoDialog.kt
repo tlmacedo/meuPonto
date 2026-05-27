@@ -17,7 +17,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -127,11 +126,12 @@ fun ExclusaoModal(
                 )
 
                 // Campo de motivo obrigatório
-                OutlinedTextField(
+                CleanOutlinedTextField(
                     value = motivo,
                     onValueChange = { motivo = it },
-                    label = { Text("Motivo da exclusão *") },
-                    placeholder = { Text("Descreva o motivo (mín. 5 caracteres)") },
+                    label = "Motivo da exclusão",
+                    placeholder = "Descreva o motivo (mín. 5 caracteres)",
+                    required = true,
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     maxLines = 4,

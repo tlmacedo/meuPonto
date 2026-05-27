@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 
@@ -46,11 +49,15 @@ fun ThemedPageColumn(
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(
+                horizontal = adaptive.screenHorizontalPadding,
+                vertical = adaptive.screenVerticalPadding
+            ),
         horizontalAlignment = horizontalAlignment,
         content = content
     )
@@ -130,6 +137,7 @@ fun ThemedTopBarSurface(
 ) {
     val theme = LocalAppThemeController.current
     val premium = LocalPremiumTokens.current
+    val adaptive = LocalAdaptiveInfo.current
     val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
     val shape = RoundedCornerShape(if (theme.isPremium) 22.dp else 18.dp)
     val borderColor = when {
@@ -141,7 +149,10 @@ fun ThemedTopBarSurface(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(
+                horizontal = if (adaptive.isCompactWidth) 12.dp else 16.dp,
+                vertical = if (adaptive.isShortHeight) 6.dp else 8.dp
+            )
             .shadow(
                 elevation = if (darkSurface) 0.dp else 10.dp,
                 shape = shape,
@@ -174,13 +185,17 @@ fun ThemedBottomBarSurface(
 ) {
     val theme = LocalAppThemeController.current
     val premium = LocalPremiumTokens.current
+    val adaptive = LocalAdaptiveInfo.current
     val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
     val shape = RoundedCornerShape(if (theme.isPremium) 22.dp else 18.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(
+                horizontal = if (adaptive.isCompactWidth) 12.dp else 16.dp,
+                vertical = if (adaptive.isShortHeight) 6.dp else 8.dp
+            )
             .shadow(
                 elevation = if (darkSurface) 0.dp else 10.dp,
                 shape = shape,
@@ -223,6 +238,7 @@ fun ThemedOutlinedSurface(
 ) {
     val theme = LocalAppThemeController.current
     val premium = LocalPremiumTokens.current
+    val adaptive = LocalAdaptiveInfo.current
     val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
     val borderColor = when {
         selected -> accentColor.copy(alpha = 0.52f)
@@ -232,6 +248,7 @@ fun ThemedOutlinedSurface(
 
     Box(
         modifier = modifier
+            .heightIn(min = 48.dp)
             .background(
                 brush = if (theme.isPremium && MaterialTheme.colorScheme.background.luminance() >= 0.35f) {
                     if (selected) premium.elevatedCardBrush else premium.cardBrush
@@ -278,12 +295,14 @@ fun ThemedStatusChip(
 ) {
     val alpha = if (enabled) 1f else 0.48f
     Surface(
-        modifier = modifier.then(
-            if (onClick != null) Modifier.clickable(
-                enabled = enabled,
-                onClick = onClick
-            ) else Modifier
-        ),
+        modifier = modifier
+            .then(
+                if (onClick != null) Modifier.clickable(
+                    enabled = enabled,
+                    onClick = onClick
+                ) else Modifier
+            )
+            .heightIn(min = 36.dp),
         shape = RoundedCornerShape(50),
         color = if (selected) accentColor.copy(alpha = 0.14f * alpha) else Color.Transparent,
         contentColor = if (selected) accentColor.copy(alpha = alpha) else MaterialTheme.colorScheme.onSurfaceVariant.copy(
@@ -325,11 +344,17 @@ fun ThemedSectionHeader(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     trailing: @Composable RowScope.() -> Unit = {}
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth()
     ) {
-        ThemedIconTile(icon = icon, tint = accentColor, size = 34.dp, iconSize = 18.dp)
+        ThemedIconTile(
+            icon = icon,
+            tint = accentColor,
+            size = if (adaptive.isLargeFont) 32.dp else 34.dp,
+            iconSize = if (adaptive.isLargeFont) 17.dp else 18.dp
+        )
         Spacer(Modifier.width(10.dp))
         Text(
             text = title.uppercase(),
@@ -350,9 +375,20 @@ fun ThemedIconTile(
     size: Dp = 48.dp,
     iconSize: Dp = 24.dp
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     val theme = LocalAppThemeController.current
     val premium = LocalPremiumTokens.current
-    val shape = RoundedCornerShape(size / 4)
+    val resolvedSize = if (adaptive.isVeryLargeFont && adaptive.isCompactWidth) {
+        minOf(size, adaptive.iconTileSize)
+    } else {
+        size
+    }
+    val resolvedIconSize = if (adaptive.isVeryLargeFont && adaptive.isCompactWidth) {
+        minOf(iconSize, adaptive.iconSize)
+    } else {
+        iconSize
+    }
+    val shape = RoundedCornerShape(resolvedSize / 4)
     val brush = if (theme.isPremium) {
         premium.iconContainerBrush
     } else {
@@ -366,7 +402,7 @@ fun ThemedIconTile(
 
     Box(
         modifier = modifier
-            .size(size)
+            .size(resolvedSize)
             .clip(shape)
             .background(brush)
             .border(1.dp, tint.copy(alpha = 0.26f), shape),
@@ -375,7 +411,7 @@ fun ThemedIconTile(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(iconSize),
+            modifier = Modifier.size(resolvedIconSize),
             tint = tint
         )
     }
@@ -391,17 +427,25 @@ fun ThemedInfoPanel(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     onClick: (() -> Unit)? = null
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     ThemedSectionSurface(
         modifier = modifier.fillMaxWidth(),
         accentColor = accentColor,
         onClick = onClick
     ) {
         Row(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier
+                .defaultMinSize(minHeight = 64.dp)
+                .padding(adaptive.cardPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ThemedIconTile(icon = icon, tint = accentColor, size = 56.dp, iconSize = 28.dp)
-            Spacer(Modifier.width(16.dp))
+            ThemedIconTile(
+                icon = icon,
+                tint = accentColor,
+                size = if (adaptive.isLargeFont) 48.dp else 56.dp,
+                iconSize = if (adaptive.isLargeFont) 24.dp else 28.dp
+            )
+            Spacer(Modifier.width(if (adaptive.isLargeFont) 12.dp else 16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,

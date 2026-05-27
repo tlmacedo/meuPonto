@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,7 +50,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.presentation.components.input.TimeCompactField
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
+import br.com.tlmacedo.meuponto.presentation.components.theme.adaptiveDialogSize
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import java.time.LocalTime
 
 /**
@@ -67,6 +68,7 @@ fun TimePickerDialog(
     onConfirm: (LocalTime) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     var horaTexto by rememberSaveable {
         mutableStateOf(formatarHoraDigitada(horaInicial))
     }
@@ -84,7 +86,7 @@ fun TimePickerDialog(
         ThemedOutlinedSurface(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 420.dp)
+                .adaptiveDialogSize()
                 .safeDialogBounds(horizontal = 16.dp, vertical = 16.dp)
                 .shadow(
                     elevation = 18.dp,
@@ -123,10 +125,10 @@ fun TimePickerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = 18.dp,
-                            top = 22.dp,
-                            end = 18.dp,
-                            bottom = 18.dp
+                            start = if (adaptive.isLargeFont) 14.dp else 18.dp,
+                            top = if (adaptive.isShortHeight) 16.dp else 22.dp,
+                            end = if (adaptive.isLargeFont) 14.dp else 18.dp,
+                            bottom = if (adaptive.isShortHeight) 14.dp else 18.dp
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -136,11 +138,12 @@ fun TimePickerDialog(
 
                     Text(
                         text = titulo,
-                        style = MaterialTheme.typography.headlineSmall.copy(
+                        style = (if (adaptive.isLargeFont) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall).copy(
                             fontWeight = FontWeight.Bold
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        maxLines = 2
                     )
 
                     Spacer(modifier = Modifier.height(18.dp))
@@ -242,11 +245,63 @@ fun TimePickerDialog(
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    if (adaptive.isVeryLargeFont || adaptive.screenWidthDp < 360) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    horaSelecionada?.let(onConfirm)
+                                },
+                                enabled = horaSelecionada != null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp),
+                                shape = RoundedCornerShape(18.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
+                                        alpha = 0.35f
+                                    ),
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                        alpha = 0.45f
+                                    )
+                                )
+                            ) {
+                                Text(
+                                    text = "Confirmar",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = onDismiss,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp),
+                                shape = RoundedCornerShape(18.dp),
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+                                )
+                            ) {
+                                Text(
+                                    text = "Cancelar",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                )
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                         OutlinedButton(
                             onClick = onDismiss,
                             modifier = Modifier
@@ -293,6 +348,7 @@ fun TimePickerDialog(
                                 )
                             )
                         }
+                    }
                     }
                 }
             }

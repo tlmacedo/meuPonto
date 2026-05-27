@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
@@ -82,21 +82,21 @@ fun CalculadoraSalarioScreen(
             }
 
             // Entradas do usuário
-            OutlinedTextField(
+            CleanOutlinedTextField(
                 value = uiState.salarioBrutoTexto,
                 onValueChange = viewModel::onSalarioChange,
-                label = { Text("Salário bruto mensal (R$)") },
-                placeholder = { Text("Ex: 3000,00") },
+                label = "Salário bruto mensal (R$)",
+                placeholder = "Ex: 3000,00",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
+            CleanOutlinedTextField(
                 value = uiState.horasContratadasTexto,
                 onValueChange = viewModel::onHorasContratadasChange,
-                label = { Text("Carga horária mensal contratada (h)") },
-                placeholder = { Text("220") },
+                label = "Carga horária mensal contratada (h)",
+                placeholder = "220",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),

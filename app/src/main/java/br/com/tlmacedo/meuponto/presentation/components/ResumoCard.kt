@@ -54,6 +54,8 @@ import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
+import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveMetricGrid
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumBlue
@@ -83,6 +85,7 @@ fun ResumoCard(
     modifier: Modifier = Modifier
 ) {
     val theme = LocalAppThemeController.current
+    val adaptive = LocalAdaptiveInfo.current
 
     val minutosTrabalhados =
         horasTrabalhadasCalculadasMinutos ?: resumoDia.horasTrabalhadasComAndamentoMinutos
@@ -113,8 +116,14 @@ fun ResumoCard(
                 .animateContentSize(
                     animationSpec = tween(durationMillis = 240)
                 )
-                .padding(if (theme.isPremium) 18.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(
+                    when {
+                        adaptive.isVeryLargeFont -> 14.dp
+                        theme.isPremium -> 18.dp
+                        else -> 16.dp
+                    }
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (adaptive.isLargeFont) 12.dp else 14.dp)
         ) {
             ResumoHeader(
                 resumoDia = resumoDia,
@@ -135,11 +144,10 @@ fun ResumoCard(
                 label = "ResumoCardMetrics"
             ) {
                 if (it) {
-                    Row(
+                    AdaptiveMetricGrid(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
+                        itemSpacing = if (adaptive.isLargeFont) 10.dp else 12.dp,
+                        content = {
                         ResumoMetricItem(
                             modifier = Modifier.weight(1f),
                             title = if (temAbono) "Total computado" else status.tituloTrabalhado,
@@ -194,7 +202,47 @@ fun ResumoCard(
                                 else -> MaterialTheme.colorScheme.primary
                             }
                         )
-                    }
+                        },
+                        stackedContent = {
+                            ResumoMetricItem(
+                                modifier = Modifier.fillMaxWidth(),
+                                title = if (temAbono) "Total computado" else status.tituloTrabalhado,
+                                value = status.valorTrabalhado
+                                    ?: formatarMinutos(minutosComputados),
+                                subtitle = null,
+                                icon = status.iconeTrabalhado,
+                                color = status.corTrabalhado
+                            )
+                            ResumoMetricItem(
+                                modifier = Modifier.fillMaxWidth(),
+                                title = "Saldo do dia",
+                                value = formatarSaldo(saldoDiaMinutos),
+                                subtitle = null,
+                                icon = when {
+                                    saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
+                                    saldoDiaMinutos < 0 -> Icons.Default.TrendingDown
+                                    else -> Icons.Default.TrendingFlat
+                                },
+                                color = when {
+                                    saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
+                                    saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
+                                    else -> MaterialTheme.colorScheme.primary
+                                }
+                            )
+                            ResumoMetricItem(
+                                modifier = Modifier.fillMaxWidth(),
+                                title = "Banco de horas",
+                                value = formatarSaldo(bancoTotalMinutos),
+                                subtitle = null,
+                                icon = Icons.Default.AccountBalance,
+                                color = when {
+                                    bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
+                                    bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
+                                    else -> MaterialTheme.colorScheme.primary
+                                }
+                            )
+                        }
+                    )
                 } else {
                     CompactMetricRow(
                         minutosTrabalhados = minutosComputados,
@@ -238,6 +286,19 @@ private fun CompactMetricRow(
     corSaldo: Color,
     corBanco: Color
 ) {
+    val adaptive = LocalAdaptiveInfo.current
+    if (adaptive.isVeryLargeFont || adaptive.screenWidthDp < 380) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CompactMetricLine("Trabalhado", formatarMinutos(minutosTrabalhados), corTrabalhado)
+            CompactMetricLine("Saldo", formatarSaldo(saldoDiaMinutos), corSaldo)
+            CompactMetricLine("Banco", formatarSaldo(bancoTotalMinutos), corBanco)
+        }
+        return
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -287,6 +348,34 @@ private fun CompactMetricRow(
     }
 }
 
+@Composable
+private fun CompactMetricLine(
+    label: String,
+    value: String,
+    color: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            color = color,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
 /**
  * Barra de progresso única com múltiplos segmentos para mostrar tempo trabalhado,
  * saldo positivo (extra) e tempo faltante em cores distintas.
@@ -298,6 +387,7 @@ private fun ResumoProgressBar(
     corProgresso: Color,
     compact: Boolean = false
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     val totalMinutosBarra = maxOf(minutosComputados, jornadaMinutos)
     if (totalMinutosBarra <= 0) return
 
@@ -318,11 +408,30 @@ private fun ResumoProgressBar(
     ) {
         if (!compact) {
             // Linha de info: Jornada do dia à esquerda e percentual da jornada à direita.
-            Row(
+            if (adaptive.isStackedLayout) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Jornada do Dia: ${formatarMinutos(jornadaMinutos)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = "Trabalhado ${formatarMinutos(minutosComputados)} • $porcentagemJornada% da jornada",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (minutosExtra > 0) corSaldoPositivo else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            } else {
+                Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
-            ) {
+                ) {
                 Column {
                     Text(
                         text = "Jornada do Dia",
@@ -351,6 +460,7 @@ private fun ResumoProgressBar(
                         fontWeight = FontWeight.Black
                     )
                 }
+            }
             }
         }
 
@@ -444,7 +554,7 @@ private fun ResumoProgressBar(
 
         // Escala de horas abaixo da barra
         val horasParaMostrar = totalMinutosBarra / 60
-        if (horasParaMostrar >= 2) {
+        if (horasParaMostrar >= 2 && !adaptive.isVeryLargeFont) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -498,6 +608,7 @@ private fun ResumoHeader(
     isExpandido: Boolean,
     onToggle: () -> Unit
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     val textPrimary = MaterialTheme.colorScheme.onSurface
     val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -537,7 +648,8 @@ private fun ResumoHeader(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = textSecondary,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    maxLines = if (adaptive.isLargeFont) 2 else 1
                 )
             }
         }
@@ -564,46 +676,107 @@ private fun ResumoMetricItem(
     color: Color
 ) {
     val theme = LocalAppThemeController.current
+    val adaptive = LocalAdaptiveInfo.current
 
-    Column(
+    val stacked = adaptive.isStackedLayout
+    if (!stacked) {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            PremiumGlowIcon(
+                icon = icon,
+                color = color,
+                size = if (theme.isPremium) 54 else 46,
+                iconSize = if (theme.isPremium) 26 else 22
+            )
+
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                color = color,
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1
+            )
+
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+        return
+    }
+
+    Row(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         PremiumGlowIcon(
             icon = icon,
             color = color,
-            size = if (theme.isPremium) 54 else 46,
-            iconSize = if (theme.isPremium) 26 else 22
+            size = when {
+                adaptive.isVeryLargeFont -> 40
+                theme.isPremium -> 54
+                else -> 46
+            },
+            iconSize = when {
+                adaptive.isVeryLargeFont -> 20
+                theme.isPremium -> 26
+                else -> 22
+            }
         )
 
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            fontWeight = FontWeight.SemiBold
-        )
-
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            color = color,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1
-        )
-
-        if (!subtitle.isNullOrBlank()) {
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Text(
-                text = subtitle,
+                text = title,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                fontWeight = FontWeight.Medium
+                textAlign = TextAlign.Start,
+                maxLines = 2,
+                fontWeight = FontWeight.SemiBold
             )
+
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                color = color,
+                textAlign = TextAlign.Start,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = if (adaptive.isLargeFont) 2 else 1
+            )
+
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Start,
+                    maxLines = 2,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
     }
 }

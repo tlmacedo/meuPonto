@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
@@ -14,7 +15,9 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.ads.AdBannerHost
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
 /**
  * Scaffold com suporte a temas (incluindo premium com gradiente).
@@ -41,6 +44,7 @@ fun ThemedScaffold(
     contentColor: Color = contentColorFor(containerColor),
     content: @Composable (PaddingValues) -> Unit
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -70,7 +74,17 @@ fun ThemedScaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { paddingValues ->
         ThemedBackground(modifier = Modifier.fillMaxSize()) {
-            content(paddingValues)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(
+                        horizontal = adaptive.screenHorizontalPadding,
+                        vertical = adaptive.screenVerticalPadding
+                    )
+            ) {
+                content(PaddingValues(0.dp))
+            }
         }
     }
 }

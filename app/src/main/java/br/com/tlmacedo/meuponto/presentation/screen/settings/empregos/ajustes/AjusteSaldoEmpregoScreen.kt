@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.ListarAjustesUseCase
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
@@ -454,11 +455,11 @@ private fun AjusteFormDialog(
                 }
 
                 // Justificativa
-                OutlinedTextField(
+                CleanOutlinedTextField(
                     value = uiState.formJustificativa,
                     onValueChange = { onAction(AjusteSaldoEmpregoAction.AlterarJustificativa(it)) },
-                    label = { Text("Justificativa") },
-                    placeholder = { Text("Mínimo 10 caracteres") },
+                    label = "Justificativa",
+                    placeholder = "Mínimo 10 caracteres",
                     supportingText = {
                         Text("${uiState.formJustificativa.length}/500")
                     },

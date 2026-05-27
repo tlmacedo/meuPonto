@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -129,6 +130,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.Cyan
 import br.com.tlmacedo.meuponto.presentation.theme.Info
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
 import br.com.tlmacedo.meuponto.presentation.theme.Rose
 import br.com.tlmacedo.meuponto.presentation.theme.Teal
@@ -479,11 +481,16 @@ private fun PeriodoSelectorDialog(
     onToggle: (PeriodoHistorico) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Selecionar Períodos") },
         text = {
-            LazyColumn(modifier = Modifier.height(400.dp)) {
+            LazyColumn(
+                modifier = Modifier.heightIn(
+                    max = if (adaptive.isShortHeight || adaptive.isVeryLargeFont) 280.dp else 400.dp
+                )
+            ) {
                 items(
                     items = periodos,
                     key = { periodo -> "${periodo.dataInicio}_${periodo.dataFim}_${periodo.descricaoFormatada}" }

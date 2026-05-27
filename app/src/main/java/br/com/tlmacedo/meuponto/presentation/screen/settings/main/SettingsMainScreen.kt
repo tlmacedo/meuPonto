@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -78,6 +79,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.components.TrocarEmpregoBottomSheet
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -111,6 +113,7 @@ fun SettingsMainScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val adaptive = LocalAdaptiveInfo.current
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
@@ -191,6 +194,7 @@ fun SettingsMainContent(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     val scope = rememberCoroutineScope()
+    val adaptive = LocalAdaptiveInfo.current
 
     var showTrocarEmpregoSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -226,10 +230,10 @@ fun SettingsMainContent(
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(
-                horizontal = 16.dp,
-                vertical = 24.dp
+                horizontal = adaptive.screenHorizontalPadding,
+                vertical = adaptive.screenVerticalPadding
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -474,16 +478,13 @@ private fun SystemStatusCard(
     onBackupClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-    ) {
+    val adaptive = LocalAdaptiveInfo.current
+    val stacked = adaptive.isStackedLayout
+    val containerModifier = modifier.fillMaxWidth()
+
+    val content: @Composable (Modifier) -> Unit = { itemModifier ->
         ThemedOutlinedSurface(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
+            modifier = itemModifier.heightIn(min = 78.dp),
             accentColor = when {
                 saldoMensal.startsWith("-") -> MaterialTheme.colorScheme.error
                 saldoMensal.contains("00:00") -> MaterialTheme.colorScheme.primary
@@ -492,8 +493,7 @@ private fun SystemStatusCard(
         ) {
             Row(
                 modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxHeight(),
+                    .padding(if (adaptive.isLargeFont) 14.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -510,7 +510,8 @@ private fun SystemStatusCard(
                             saldoMensal.startsWith("-") -> MaterialTheme.colorScheme.error
                             saldoMensal.contains("00:00") -> MaterialTheme.colorScheme.onSurface
                             else -> MaterialTheme.colorScheme.secondary
-                        }
+                        },
+                        maxLines = if (adaptive.isLargeFont) 2 else 1
                     )
                 }
                 Icon(
@@ -532,14 +533,11 @@ private fun SystemStatusCard(
         ThemedOutlinedSurface(
             onClick = onBackupClick,
             accentColor = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
+            modifier = itemModifier.heightIn(min = 78.dp)
         ) {
             Row(
                 modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxHeight(),
+                    .padding(if (adaptive.isLargeFont) 14.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -554,7 +552,8 @@ private fun SystemStatusCard(
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
+                        maxLines = if (adaptive.isLargeFont) 2 else 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Icon(
@@ -564,6 +563,26 @@ private fun SystemStatusCard(
                     modifier = Modifier.size(20.dp)
                 )
             }
+        }
+    }
+
+    if (stacked) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = containerModifier
+        ) {
+            content(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = containerModifier.height(IntrinsicSize.Min)
+        ) {
+            content(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            )
         }
     }
 }
@@ -576,6 +595,7 @@ private fun ActiveEmploymentCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     ThemedOutlinedSurface(
         modifier = modifier.fillMaxWidth(),
         accentColor = MaterialTheme.colorScheme.primary,
@@ -584,11 +604,14 @@ private fun ActiveEmploymentCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(
+                    horizontal = if (adaptive.isLargeFont) 14.dp else 16.dp,
+                    vertical = if (adaptive.isLargeFont) 12.dp else 14.dp
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(if (adaptive.isLargeFont) 48.dp else 56.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (logoUri != null) {
@@ -604,13 +627,13 @@ private fun ActiveEmploymentCard(
                     ThemedIconTile(
                         icon = Icons.Outlined.Business,
                         tint = MaterialTheme.colorScheme.primary,
-                        size = 56.dp,
-                        iconSize = 28.dp
+                        size = if (adaptive.isLargeFont) 48.dp else 56.dp,
+                        iconSize = if (adaptive.isLargeFont) 24.dp else 28.dp
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(if (adaptive.isLargeFont) 12.dp else 14.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -628,8 +651,8 @@ private fun ActiveEmploymentCard(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 22.sp,
-                    maxLines = 3,
+                    lineHeight = if (adaptive.isLargeFont) 24.sp else 22.sp,
+                    maxLines = if (adaptive.isVeryLargeFont) 4 else 3,
                     overflow = TextOverflow.Ellipsis
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -37,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -59,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
@@ -155,29 +155,29 @@ fun ChamadoCreateContent(
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            OutlinedTextField(
+            CleanOutlinedTextField(
                 value = titulo,
                 onValueChange = { titulo = it },
-                label = { Text("Resumo do problema") },
-                placeholder = { Text("Ex: Não consigo editar um ponto antigo") },
+                label = "Resumo do problema",
+                placeholder = "Ex: Não consigo editar um ponto antigo",
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
 
-            OutlinedTextField(
+            CleanOutlinedTextField(
                 value = descricao,
                 onValueChange = { descricao = it },
-                label = { Text("O que aconteceu?") },
-                placeholder = { Text("Descreva detalhadamente o problema...") },
+                label = "O que aconteceu?",
+                placeholder = "Descreva detalhadamente o problema...",
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3
             )
 
-            OutlinedTextField(
+            CleanOutlinedTextField(
                 value = passos,
                 onValueChange = { passos = it },
-                label = { Text("Passos para reproduzir (Opcional)") },
-                placeholder = { Text("1. Abri o histórico\n2. Tentei clicar em...") },
+                label = "Passos para reproduzir",
+                placeholder = "1. Abri o histórico\n2. Tentei clicar em...",
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )

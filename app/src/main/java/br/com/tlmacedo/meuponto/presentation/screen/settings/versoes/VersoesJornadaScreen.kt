@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.settings.StatusChip
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
@@ -404,11 +405,11 @@ private fun NovaVersaoDialog(
                     }
                 )
 
-                OutlinedTextField(
+                CleanOutlinedTextField(
                     value = descricao,
                     onValueChange = onDescricaoChange,
-                    label = { Text("Descrição (opcional)") },
-                    placeholder = { Text("Ex: Horário de Verão, Promoção...") },
+                    label = "Descrição",
+                    placeholder = "Ex: Horário de Verão, Promoção...",
                     modifier = Modifier.fillMaxWidth()
                 )
 

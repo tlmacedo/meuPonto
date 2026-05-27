@@ -53,6 +53,7 @@ import br.com.tlmacedo.meuponto.presentation.components.swipe.SwipeablePontoRow
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaBg
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaBg
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import br.com.tlmacedo.meuponto.presentation.theme.Warning
@@ -82,6 +83,7 @@ fun IntervaloCard(
     onVerLocalizacao: (Ponto) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     DateTimeFormatter.ofPattern("HH:mm")
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -95,16 +97,12 @@ fun IntervaloCard(
         ThemedCard(
             modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterStart
+            if (adaptive.isStackedLayout) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SwipeablePontoRow(
                         ponto = intervalo.entrada,
@@ -128,20 +126,16 @@ fun IntervaloCard(
                                 null
                             },
                             nsr = if (mostrarNsr) intervalo.entrada.nsr else null,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                            horizontal = true,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
-                }
 
-                DuracaoTurnoCentral(
-                    intervalo = intervalo,
-                    mostrarContadorTempoReal = mostrarContadorTempoReal
-                )
+                    DuracaoTurnoInline(
+                        intervalo = intervalo,
+                        mostrarContadorTempoReal = mostrarContadorTempoReal
+                    )
 
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
                     if (intervalo.saida != null) {
                         SwipeablePontoRow(
                             ponto = intervalo.saida,
@@ -158,14 +152,91 @@ fun IntervaloCard(
                                 horaReal = intervalo.formatarHoraSaida() ?: "--:--",
                                 horaConsiderada = null,
                                 nsr = if (mostrarNsr) intervalo.saida.nsr else null,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                                horizontal = true,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     } else {
                         PontoAguardando(
                             horaPrevisao = horaPrevisaoSaida,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                            horizontal = true,
+                            modifier = Modifier.fillMaxWidth()
                         )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        SwipeablePontoRow(
+                            ponto = intervalo.entrada,
+                            onEditar = onEditar,
+                            onExcluir = onExcluir,
+                            onVerFoto = onVerFoto,
+                            onVerLocalizacao = onVerLocalizacao
+                        ) {
+                            PontoContent(
+                                tipo = TipoRegistro.ENTRADA,
+                                ponto = intervalo.entrada,
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                horaReal = intervalo.formatarHoraEntradaReal(),
+                                horaConsiderada = if (
+                                    intervalo.toleranciaAplicada &&
+                                    intervalo.temHoraEntradaConsideradaDiferenteDaReal
+                                ) {
+                                    intervalo.formatarHoraEntradaConsiderada()
+                                } else {
+                                    null
+                                },
+                                nsr = if (mostrarNsr) intervalo.entrada.nsr else null,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+
+                    DuracaoTurnoCentral(
+                        intervalo = intervalo,
+                        mostrarContadorTempoReal = mostrarContadorTempoReal
+                    )
+
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
+                        if (intervalo.saida != null) {
+                            SwipeablePontoRow(
+                                ponto = intervalo.saida,
+                                onEditar = onEditar,
+                                onExcluir = onExcluir,
+                                onVerFoto = onVerFoto,
+                                onVerLocalizacao = onVerLocalizacao
+                            ) {
+                                PontoContent(
+                                    tipo = TipoRegistro.SAIDA,
+                                    ponto = intervalo.saida,
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    horaReal = intervalo.formatarHoraSaida() ?: "--:--",
+                                    horaConsiderada = null,
+                                    nsr = if (mostrarNsr) intervalo.saida.nsr else null,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                                )
+                            }
+                        } else {
+                            PontoAguardando(
+                                horaPrevisao = horaPrevisaoSaida,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -303,6 +374,55 @@ private fun DuracaoTurnoCentral(
 }
 
 @Composable
+private fun DuracaoTurnoInline(
+    intervalo: IntervaloPonto,
+    mostrarContadorTempoReal: Boolean
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        HorizontalDivider(
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+        Surface(
+            color = if (intervalo.aberto) WarningLight else MaterialTheme.colorScheme.primaryContainer,
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.padding(horizontal = 10.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Timer,
+                    contentDescription = null,
+                    tint = if (intervalo.aberto) Warning else MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(14.dp)
+                )
+                if (intervalo.aberto && mostrarContadorTempoReal) {
+                    LiveCounterCompact(dataHoraInicio = intervalo.entradaParaCalculo)
+                } else {
+                    Text(
+                        text = intervalo.formatarDuracaoCompacta(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (intervalo.aberto) Warning else MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        }
+        HorizontalDivider(
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+    }
+}
+
+@Composable
 private fun PontoContent(
     tipo: TipoRegistro,
     ponto: Ponto,
@@ -311,6 +431,7 @@ private fun PontoContent(
     horaReal: String,
     horaConsiderada: String?,
     nsr: String?,
+    horizontal: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val isEntrada = tipo == TipoRegistro.ENTRADA
@@ -323,13 +444,12 @@ private fun PontoContent(
     }
     val label = if (isEntrada) "Entrada" else "Saída"
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-    ) {
+    val adaptive = LocalAdaptiveInfo.current
+    val iconSize = if (adaptive.isLargeFont) 32.dp else 36.dp
+    val content: @Composable () -> Unit = {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(36.dp)
+            modifier = Modifier.size(iconSize)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -342,7 +462,7 @@ private fun PontoContent(
                     imageVector = icone,
                     contentDescription = label,
                     tint = corPrimaria,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(if (adaptive.isLargeFont) 16.dp else 18.dp)
                 )
             }
 
@@ -402,19 +522,18 @@ private fun PontoContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Column(
+            horizontalAlignment = if (horizontal) Alignment.Start else Alignment.CenterHorizontally,
+            modifier = Modifier
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = corPrimaria
+            )
 
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-            color = corPrimaria
-        )
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        if (horaConsiderada != null && horaConsiderada != horaReal) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (horaConsiderada != null && horaConsiderada != horaReal) {
                 Text(
                     text = horaReal,
                     style = MaterialTheme.typography.labelSmall,
@@ -422,77 +541,89 @@ private fun PontoContent(
                     fontWeight = FontWeight.Medium,
                     textDecoration = TextDecoration.LineThrough
                 )
-
                 Text(
                     text = horaConsiderada,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = if (adaptive.isLargeFont) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
                     color = corPrimaria
                 )
-            }
-        } else {
-            Text(
-                text = horaReal,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Black,
-                color = if (ponto.temAjusteTolerancia) {
-                    corPrimaria
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                }
-            )
-        }
-
-        if (ponto.horaAutoFilled) {
-            Spacer(modifier = Modifier.width(4.dp))
-            Icon(
-                imageVector = Icons.Default.AutoAwesome,
-                contentDescription = "Extraído do comprovante",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-
-        if (!nsr.isNullOrBlank()) {
-            Spacer(modifier = Modifier.height(2.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            } else {
                 Text(
-                    text = "# $nsr",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    text = horaReal,
+                    style = if (adaptive.isLargeFont) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black,
+                    color = if (ponto.temAjusteTolerancia) {
+                        corPrimaria
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
                 )
+            }
 
-                if (ponto.nsrAutoFilled) {
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = "Extraído do comprovante",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(12.dp)
+            if (ponto.horaAutoFilled) {
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = "Extraído do comprovante",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+
+            if (!nsr.isNullOrBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "# $nsr",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
+
+                    if (ponto.nsrAutoFilled) {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = "Extraído do comprovante",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                 }
             }
         }
+    }
+
+    if (horizontal) {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            content = { content() }
+        )
+    } else {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = modifier,
+            content = { content() }
+        )
     }
 }
 
 @Composable
 private fun PontoAguardando(
     horaPrevisao: LocalTime? = null,
+    horizontal: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm")
     val temPrevisao = horaPrevisao != null
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-    ) {
+    val adaptive = LocalAdaptiveInfo.current
+    val content: @Composable () -> Unit = {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(36.dp)
+                .size(if (adaptive.isLargeFont) 32.dp else 36.dp)
                 .clip(CircleShape)
                 .background(WarningLight)
         ) {
@@ -504,31 +635,41 @@ private fun PontoAguardando(
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Column(horizontalAlignment = if (horizontal) Alignment.Start else Alignment.CenterHorizontally) {
+            Text(
+                text = "Saída",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = if (temPrevisao) Warning.copy(alpha = 0.6f) else Warning
+            )
+            Text(
+                text = if (temPrevisao) horaPrevisao!!.format(formatadorHora) else "--:--",
+                style = if (adaptive.isLargeFont) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = if (temPrevisao) Warning.copy(alpha = 0.5f) else Warning
+            )
+            Text(
+                text = if (temPrevisao) "Previsão" else "Aguardando",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = Warning.copy(alpha = if (temPrevisao) 0.5f else 0.8f)
+            )
+        }
+    }
 
-        Text(
-            text = "Saída",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-            color = if (temPrevisao) Warning.copy(alpha = 0.6f) else Warning
+    if (horizontal) {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            content = { content() }
         )
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        Text(
-            text = if (temPrevisao) horaPrevisao!!.format(formatadorHora) else "--:--",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = if (temPrevisao) Warning.copy(alpha = 0.5f) else Warning
-        )
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        Text(
-            text = if (temPrevisao) "Previsão" else "Aguardando",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-            color = Warning.copy(alpha = if (temPrevisao) 0.5f else 0.8f)
+    } else {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = modifier,
+            content = { content() }
         )
     }
 }

@@ -122,6 +122,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurf
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
@@ -744,6 +745,7 @@ internal fun HomeContent(
     verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase?,
     ausenciaRepository: AusenciaRepository?,
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     uiState.ausenciaParaRemoverImagem?.let { ausencia ->
         ThemedAlertDialog(
             onDismissRequest = {
@@ -839,7 +841,10 @@ internal fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(
+                    horizontal = adaptive.screenHorizontalPadding,
+                    vertical = if (adaptive.isShortHeight) 6.dp else 8.dp
+                )
         ) {
             ThemedOutlinedSurface(
                 modifier = Modifier.fillMaxWidth(),
@@ -878,7 +883,8 @@ internal fun HomeContent(
                         Text(
                             uiState.dataFormatada,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = if (adaptive.isLargeFont) 2 else 1
                         )
 
                         if (possuiPontoAutoFilled) {
@@ -956,12 +962,12 @@ internal fun HomeContent(
                 .fillMaxWidth()
                 .weight(1f),
             contentPadding = PaddingValues(
-                start = 16.dp,
+                start = adaptive.screenHorizontalPadding,
                 top = 8.dp,
-                end = 16.dp,
+                end = adaptive.screenHorizontalPadding,
                 bottom = 96.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing)
         ) {
             if (uiState.feriadosDoDia.isNotEmpty()) {
                 item(key = "feriados") {

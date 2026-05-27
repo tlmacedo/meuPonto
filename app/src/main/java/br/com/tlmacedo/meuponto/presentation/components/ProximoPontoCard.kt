@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
@@ -73,6 +74,7 @@ fun ProximoPontoCard(
     val isEntrada = proximo.isEntrada
     val corPrincipal = if (isEntrada) EntradaColor else SaidaColor
     val theme = LocalAppThemeController.current
+    val adaptive = LocalAdaptiveInfo.current
     val premium = LocalPremiumTokens.current
     val shape = RoundedCornerShape(if (theme.isPremium) 24.dp else 14.dp)
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
@@ -164,7 +166,14 @@ fun ProximoPontoCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(gradientBrush)
-                .padding(horizontal = 16.dp, vertical = if (theme.isPremium) 12.dp else 10.dp)
+                .padding(
+                    horizontal = if (adaptive.isLargeFont) 14.dp else 16.dp,
+                    vertical = when {
+                        adaptive.isShortHeight -> 9.dp
+                        theme.isPremium -> 12.dp
+                        else -> 10.dp
+                    }
+                )
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -196,15 +205,20 @@ fun ProximoPontoCard(
                         text = "Registrar ${proximo.descricao}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        maxLines = if (adaptive.isLargeFont) 2 else 1
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(if (adaptive.isShortHeight) 2.dp else 4.dp))
 
                 Text(
                     text = horaAtual.format(formatadorHora),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = if (adaptive.isLargeFont) {
+                        MaterialTheme.typography.titleLarge
+                    } else {
+                        MaterialTheme.typography.headlineSmall
+                    },
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onPrimary,
                     letterSpacing = 0.5.sp

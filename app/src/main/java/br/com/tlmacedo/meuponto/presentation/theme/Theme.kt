@@ -334,7 +334,8 @@ fun MeuPontoTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = AppTypography,
-            content = content
-        )
+        ) {
+            ProvideAdaptiveInfo(content = content)
+        }
     }
 }

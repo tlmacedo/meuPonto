@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -268,11 +269,11 @@ private fun EditarCargoForm(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    OutlinedTextField(
+                    CleanOutlinedTextField(
                         value = uiState.funcao,
                         onValueChange = { onAction(EditarCargoAction.AlterarFuncao(it)) },
-                        label = { Text("Função / Cargo") },
-                        placeholder = { Text("Ex: Analista Pleno, Gerente...") },
+                        label = "Função / Cargo",
+                        placeholder = "Ex: Analista Pleno, Gerente...",
                         isError = uiState.funcaoErro != null,
                         supportingText = uiState.funcaoErro?.let { { Text(it) } },
                         singleLine = true,
@@ -285,11 +286,11 @@ private fun EditarCargoForm(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    OutlinedTextField(
+                    CleanOutlinedTextField(
                         value = uiState.salarioInicialStr,
                         onValueChange = { onAction(EditarCargoAction.AlterarSalarioInicial(it)) },
-                        label = { Text("Salário Inicial (R$)") },
-                        placeholder = { Text("Ex: 3500.00") },
+                        label = "Salário Inicial (R$)",
+                        placeholder = "Ex: 3500.00",
                         isError = uiState.salarioErro != null,
                         supportingText = uiState.salarioErro?.let { { Text(it) } },
                         leadingIcon = {
@@ -557,10 +558,10 @@ private fun AjusteFormCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            OutlinedTextField(
+            CleanOutlinedTextField(
                 value = ajuste.novoSalarioStr,
                 onValueChange = onAlterarSalario,
-                label = { Text("Novo Salário (R$)") },
+                label = "Novo Salário (R$)",
                 leadingIcon = {
                     Icon(Icons.Default.AttachMoney, contentDescription = null)
                 },

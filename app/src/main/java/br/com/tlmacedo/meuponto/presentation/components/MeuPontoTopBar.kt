@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedTopBarSurface
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
 /**
  * Ação que pode ir para o menu overflow (MoreVert) ou ser exibida diretamente,
@@ -120,9 +121,11 @@ fun MeuPontoTopBar(
     // ── Ler locals ANTES do SubcomposeLayout (só funciona em @Composable) ──
     val fontScale = LocalConfiguration.current.fontScale
     val density = LocalDensity.current
+    val adaptive = LocalAdaptiveInfo.current
 
     // Cada IconButton Material3 ocupa exatamente 48 dp de área de toque
     val iconPx = with(density) { 48.dp.roundToPx() }
+    val compactIconPx = with(density) { 44.dp.roundToPx() }
 
     // Estimativa do slot de navegação — usado no check adaptativo de overflowActions
     val navEstimatedPx = with(density) {
@@ -152,18 +155,23 @@ fun MeuPontoTopBar(
         //   actionsWidth ≤ (screenWidth − minTitleWidthPx) / 2
         val screenPx = constraints.maxWidth.takeIf { it > 0 } ?: (iconPx * 6)
         val minTitleWidthPx = maxOf(
-            (screenPx * 0.55f).toInt(),
-            with(density) { (120.dp * fontScale.coerceAtLeast(1f)).roundToPx() }
-        )
+            (screenPx * if (adaptive.isLargeFont) 0.62f else 0.55f).toInt(),
+            with(density) {
+                ((if (adaptive.isVeryLargeFont) 150.dp else 120.dp) * fontScale.coerceAtLeast(1f))
+                    .roundToPx()
+            }
+        ).coerceAtMost((screenPx * 0.82f).toInt())
         val maxActionsTotalPx = (screenPx - minTitleWidthPx) / 2
 
         // ── Fase 3: decidir se overflowActions cabem diretamente ─────────────
         // Se primary (lambda) + secondary (overflowActions) caberem sem MoreVert,
         // o título terá espaço suficiente → mostrar todos diretamente.
-        val overflowEstimatedPx = overflowActions.size * iconPx
+        val overflowEstimatedPx =
+            overflowActions.size * if (adaptive.isLargeFont) compactIconPx else iconPx
         val titleWidthIfDirect = screenPx -
                 2 * maxOf(navEstimatedPx, measuredActionsWidthPx + overflowEstimatedPx)
-        val showOverflowDirectly = overflowActions.isNotEmpty() &&
+        val showOverflowDirectly = !adaptive.isStackedLayout &&
+                overflowActions.isNotEmpty() &&
                 titleWidthIfDirect >= minTitleWidthPx
 
         // ── Fase 4: separar built-ins em visível e overflow ──────────────────
@@ -185,7 +193,7 @@ fun MeuPontoTopBar(
 
         val budgetForBuiltInPx = (maxActionsTotalPx - measuredActionsWidthPx - moreVertReservePx)
             .coerceAtLeast(0)
-        val maxBuiltInVisible = budgetForBuiltInPx / iconPx
+        val maxBuiltInVisible = if (adaptive.isStackedLayout) 0 else budgetForBuiltInPx / iconPx
 
         val visibleBuiltIn = builtInOrdered.take(maxBuiltInVisible)
         val overflowBuiltIn = builtInOrdered.drop(maxBuiltInVisible)
@@ -211,7 +219,8 @@ fun MeuPontoTopBar(
         }
 
         // ── Fase 6: selecionar título (curto quando layout está comprimido) ──
-        val isTightLayout = visibleBuiltIn.isEmpty() && allOverflowItems.isNotEmpty()
+        val isTightLayout =
+            adaptive.isStackedLayout || (visibleBuiltIn.isEmpty() && allOverflowItems.isNotEmpty())
         val displayTitle = if (isTightLayout && shortTitle != null) shortTitle else title
 
         // ── Fase 7: compor e medir o TopBar final ────────────────────────────
@@ -222,7 +231,11 @@ fun MeuPontoTopBar(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = displayTitle,
-                                style = MaterialTheme.typography.titleLarge,
+                                style = if (adaptive.isLargeFont) {
+                                    MaterialTheme.typography.titleMedium
+                                } else {
+                                    MaterialTheme.typography.titleLarge
+                                },
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -262,7 +275,7 @@ fun MeuPontoTopBar(
                                         imagePath = it,
                                         contentDescription = "Logo",
                                         modifier = Modifier
-                                            .size(38.dp)
+                                            .size(if (adaptive.isLargeFont) 32.dp else 38.dp)
                                             .clip(MaterialTheme.shapes.small),
                                         contentScale = ContentScale.Crop,
                                     )

@@ -1,11 +1,20 @@
 package br.com.tlmacedo.meuponto.presentation.components.theme
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -18,15 +27,75 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
+
+@Composable
+fun AdaptiveModalContainer(
+    modifier: Modifier = Modifier,
+    header: @Composable ColumnScope.() -> Unit = {},
+    footer: @Composable ColumnScope.() -> Unit = {},
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val adaptive = LocalAdaptiveInfo.current
+    val spacing = if (adaptive.isShortHeight) 12.dp else 18.dp
+
+    ThemedOutlinedSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .adaptiveDialogSize()
+            .safeDialogBounds(),
+        shape = RoundedCornerShape(28.dp),
+        accentColor = accentColor
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(if (adaptive.isVeryLargeFont) 14.dp else 20.dp)
+        ) {
+            header()
+
+            Spacer(modifier = Modifier.height(spacing))
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                content()
+            }
+
+            Spacer(modifier = Modifier.height(spacing))
+
+            footer()
+        }
+    }
+}
 
 @Composable
 fun Modifier.safeDialogBounds(
     horizontal: Dp = 16.dp,
     vertical: Dp = 16.dp
-): Modifier = this
-    .windowInsetsPadding(WindowInsets.safeDrawing)
-    .padding(horizontal = horizontal, vertical = vertical)
+): Modifier {
+    val adaptive = LocalAdaptiveInfo.current
+    return this
+        .windowInsetsPadding(WindowInsets.safeDrawing)
+        .padding(
+            horizontal = minOf(horizontal, adaptive.screenHorizontalPadding),
+            vertical = if (adaptive.isShortHeight) minOf(vertical, 10.dp) else vertical
+        )
+}
+
+@Composable
+fun Modifier.adaptiveDialogSize(): Modifier {
+    val adaptive = LocalAdaptiveInfo.current
+    return this
+        .widthIn(max = adaptive.maxDialogWidth)
+        .fillMaxHeight(adaptive.adaptiveMaxDialogHeight)
+        .heightIn(min = 0.dp)
+}
 
 @Composable
 fun ThemedAlertDialog(

@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.feriado.AbrangenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -319,11 +320,11 @@ fun EditarFeriadoForm(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Nome do feriado
-        OutlinedTextField(
+        CleanOutlinedTextField(
             value = uiState.nome,
             onValueChange = onNomeChange,
-            label = { Text("Nome do feriado") },
-            placeholder = { Text("Ex: Natal, Carnaval...") },
+            label = "Nome do feriado",
+            placeholder = "Ex: Natal, Carnaval...",
             isError = uiState.nomeError != null,
             supportingText = uiState.nomeError?.let { { Text(it) } },
             singleLine = true,
@@ -382,11 +383,11 @@ fun EditarFeriadoForm(
             )
 
             if (uiState.showMunicipioField) {
-                OutlinedTextField(
+                CleanOutlinedTextField(
                     value = uiState.municipio ?: "",
                     onValueChange = onMunicipioChange,
-                    label = { Text("Município") },
-                    placeholder = { Text("Nome da cidade") },
+                    label = "Município",
+                    placeholder = "Nome da cidade",
                     isError = uiState.municipioError != null,
                     supportingText = uiState.municipioError?.let { { Text(it) } },
                     singleLine = true,
@@ -415,11 +416,11 @@ fun EditarFeriadoForm(
 
         // Observação
         HorizontalDivider()
-        OutlinedTextField(
+        CleanOutlinedTextField(
             value = uiState.observacao,
             onValueChange = onObservacaoChange,
-            label = { Text("Observação (opcional)") },
-            placeholder = { Text("Anotações adicionais...") },
+            label = "Observação",
+            placeholder = "Anotações adicionais...",
             minLines = 2,
             maxLines = 4,
             modifier = Modifier.fillMaxWidth()
@@ -693,11 +694,11 @@ private fun DataEspecificaSelector(
 ) {
     val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-    OutlinedTextField(
+    CleanOutlinedTextField(
         value = data?.format(formatter) ?: "",
         onValueChange = {},
-        label = { Text("Data") },
-        placeholder = { Text("Selecione a data") },
+        label = "Data",
+        placeholder = "Selecione a data",
         readOnly = true,
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
@@ -765,8 +766,16 @@ private fun UfSelector(
         OutlinedTextField(
             value = ufSelecionada?.let { uf -> "$uf - ${ufNomes[uf] ?: ""}" } ?: "",
             onValueChange = {},
-            label = { Text("Estado (UF)") },
-            placeholder = { Text("Selecione o estado") },
+            label = if (expanded || ufSelecionada != null) {
+                { Text("Estado (UF)") }
+            } else {
+                null
+            },
+            placeholder = if (!expanded && ufSelecionada == null) {
+                { Text("Estado (UF)") }
+            } else {
+                null
+            },
             readOnly = true,
             isError = error != null,
             supportingText = error?.let { { Text(it) } },
@@ -975,4 +984,3 @@ private fun EditarFeriadoContentPreview() {
         )
     }
 }
-

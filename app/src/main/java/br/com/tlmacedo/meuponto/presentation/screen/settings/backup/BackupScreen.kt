@@ -70,6 +70,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -84,6 +85,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionHeader
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
@@ -101,6 +103,7 @@ fun BackupScreen(
     modifier: Modifier = Modifier,
     viewModel: BackupViewModel = hiltViewModel()
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -392,8 +395,11 @@ fun BackupScreen(
         modifier = modifier
     ) { padding ->
         LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(
+                horizontal = adaptive.screenHorizontalPadding,
+                vertical = adaptive.screenVerticalPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -431,7 +437,7 @@ fun BackupScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(adaptive.cardPadding),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ThemedIconTile(
@@ -441,13 +447,15 @@ fun BackupScreen(
                                 iconSize = 22.dp
                             )
                             Spacer(Modifier.width(12.dp))
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text("Último backup em nuvem", style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text("$data • $provedorNome", style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = if (adaptive.isLargeFont) 2 else 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -572,7 +580,7 @@ fun BackupScreen(
                         modifier = Modifier.fillMaxWidth(),
                         accentColor = MaterialTheme.colorScheme.error
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(modifier = Modifier.padding(adaptive.cardPadding)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error)
                                 Spacer(Modifier.width(16.dp))
@@ -582,15 +590,63 @@ fun BackupScreen(
                                 }
                             }
                             Spacer(Modifier.height(16.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Manter últimos", style = MaterialTheme.typography.bodyMedium)
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            if (adaptive.isStackedLayout) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        "Manter últimos",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(onClick = {
+                                            if (uiState.mesesParaLimpeza > 1) viewModel.onAction(
+                                                BackupAction.AlterarMesesLimpeza(uiState.mesesParaLimpeza - 1)
+                                            )
+                                        }, enabled = uiState.mesesParaLimpeza > 1) {
+                                            Text(
+                                                "-",
+                                                style = MaterialTheme.typography.headlineSmall
+                                            )
+                                        }
+                                        Text(
+                                            "${uiState.mesesParaLimpeza} meses",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 8.dp)
+                                        )
+                                        IconButton(onClick = {
+                                            viewModel.onAction(
+                                                BackupAction.AlterarMesesLimpeza(
+                                                    uiState.mesesParaLimpeza + 1
+                                                )
+                                            )
+                                        }) {
+                                            Text(
+                                                "+",
+                                                style = MaterialTheme.typography.headlineSmall
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        "Manter últimos",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
                                     IconButton(onClick = { if (uiState.mesesParaLimpeza > 1) viewModel.onAction(BackupAction.AlterarMesesLimpeza(uiState.mesesParaLimpeza - 1)) }, enabled = uiState.mesesParaLimpeza > 1) {
                                         Text("-", style = MaterialTheme.typography.headlineSmall)
                                     }
                                     Text("${uiState.mesesParaLimpeza} meses", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp))
                                     IconButton(onClick = { viewModel.onAction(BackupAction.AlterarMesesLimpeza(uiState.mesesParaLimpeza + 1)) }) {
                                         Text("+", style = MaterialTheme.typography.headlineSmall)
+                                    }
                                     }
                                 }
                             }
@@ -820,10 +876,11 @@ private fun ArquivoLocalSection(
     onImportarImagens: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader("Arquivo Local", Icons.Outlined.Storage)
         ThemedOutlinedSurface(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(adaptive.cardPadding)) {
 
                 // ── Exportar ─────────────────────────────────────────────────
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -904,12 +961,13 @@ private fun CloudProviderCard(
     onToggleAutomatico: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     if (!isAutenticado) {
         ThemedOutlinedSurface(
             accentColor = MaterialTheme.colorScheme.primary,
             modifier = modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(adaptive.cardPadding)) {
                 Text(descricaoServico, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(16.dp))
                 Button(
@@ -929,14 +987,30 @@ private fun CloudProviderCard(
         }
     } else {
         ThemedOutlinedSurface(modifier = modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(adaptive.cardPadding)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.AccountCircle, null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Conectado como", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(conta ?: "Usuário conectado", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                        Text(
+                            conta ?: "Usuário conectado",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = if (adaptive.isLargeFont) 2 else 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
+                    if (!adaptive.isVeryLargeFont) {
+                        TextButton(onClick = onDeslogar) {
+                            Text(
+                                "Sair",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+                if (adaptive.isVeryLargeFont) {
                     TextButton(onClick = onDeslogar) { Text("Sair", color = MaterialTheme.colorScheme.error) }
                 }
 
@@ -1100,6 +1174,7 @@ private fun EstatisticasCard(
     tamanhoEstimado: String, tamanhoBanco: String, tamanhoImagens: String,
     isLoading: Boolean, modifier: Modifier = Modifier
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     ThemedOutlinedSurface(modifier = modifier.fillMaxWidth()) {
         if (isLoading) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier
@@ -1108,17 +1183,53 @@ private fun EstatisticasCard(
                 CircularProgressIndicator(modifier = Modifier.size(32.dp))
             }
         } else {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-                    EstatisticaItem(totalEmpregos.toString(), "Empregos")
-                    EstatisticaItem(totalPontos.toString(), "Registros")
-                    EstatisticaItem(totalFeriados.toString(), "Feriados")
-                }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
-                Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-                    EstatisticaItem(tamanhoBanco, "Banco DB")
-                    EstatisticaItem(tamanhoImagens, "Imagens")
-                    EstatisticaItem(tamanhoEstimado, "Total")
+            Column(modifier = Modifier.padding(adaptive.cardPadding)) {
+                if (adaptive.isStackedLayout) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        EstatisticaItem(
+                            totalEmpregos.toString(),
+                            "Empregos",
+                            Modifier.fillMaxWidth()
+                        )
+                        EstatisticaItem(
+                            totalPontos.toString(),
+                            "Registros",
+                            Modifier.fillMaxWidth()
+                        )
+                        EstatisticaItem(
+                            totalFeriados.toString(),
+                            "Feriados",
+                            Modifier.fillMaxWidth()
+                        )
+                        HorizontalDivider(thickness = 0.5.dp)
+                        EstatisticaItem(tamanhoBanco, "Banco DB", Modifier.fillMaxWidth())
+                        EstatisticaItem(tamanhoImagens, "Imagens", Modifier.fillMaxWidth())
+                        EstatisticaItem(tamanhoEstimado, "Total", Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        EstatisticaItem(totalEmpregos.toString(), "Empregos")
+                        EstatisticaItem(totalPontos.toString(), "Registros")
+                        EstatisticaItem(totalFeriados.toString(), "Feriados")
+                    }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        thickness = 0.5.dp
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        EstatisticaItem(tamanhoBanco, "Banco DB")
+                        EstatisticaItem(tamanhoImagens, "Imagens")
+                        EstatisticaItem(tamanhoEstimado, "Total")
+                    }
                 }
             }
         }
@@ -1127,8 +1238,16 @@ private fun EstatisticasCard(
 
 @Composable
 private fun EstatisticaItem(valor: String, label: String, modifier: Modifier = Modifier) {
+    val adaptive = LocalAdaptiveInfo.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
-        Text(valor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Text(
+            valor,
+            style = if (adaptive.isLargeFont) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }

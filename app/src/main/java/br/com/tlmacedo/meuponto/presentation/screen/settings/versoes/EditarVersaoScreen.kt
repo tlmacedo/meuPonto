@@ -67,6 +67,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.presentation.components.CicloBancoSlider
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
@@ -296,11 +297,11 @@ private fun EditarVersaoForm(
             onSave = { onAction(EditarVersaoAction.SalvarVigencia) },
             isSaving = uiState.isSaving
         ) {
-            OutlinedTextField(
+            CleanOutlinedTextField(
                 value = uiState.descricao,
                 onValueChange = { onAction(EditarVersaoAction.AlterarDescricao(it)) },
-                label = { Text("Descrição da versão") },
-                placeholder = { Text("Ex: Jornada 2024") },
+                label = "Descrição da versão",
+                placeholder = "Ex: Jornada 2024",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )

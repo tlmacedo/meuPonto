@@ -80,6 +80,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.domain.model.Localizacao
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.LocationPickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
@@ -342,11 +343,11 @@ internal fun EditarEmpregoContent(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    OutlinedTextField(
+                    CleanOutlinedTextField(
                         value = uiState.nome,
                         onValueChange = { onAction(EditarEmpregoAction.AlterarNome(it)) },
-                        label = { Text("Nome da Empresa") },
-                        placeholder = { Text("Ex: Empresa ABC") },
+                        label = "Nome da Empresa",
+                        placeholder = "Ex: Empresa ABC",
                         isError = uiState.nomeErro != null,
                         supportingText = uiState.nomeErro?.let { { Text(it) } },
                         singleLine = true,
@@ -357,11 +358,11 @@ internal fun EditarEmpregoContent(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    OutlinedTextField(
+                    CleanOutlinedTextField(
                         value = uiState.apelido,
                         onValueChange = { onAction(EditarEmpregoAction.AlterarApelido(it)) },
-                        label = { Text("Apelido") },
-                        placeholder = { Text("Ex: Meu Trabalho Principal") },
+                        label = "Apelido",
+                        placeholder = "Ex: Meu Trabalho Principal",
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
@@ -415,11 +416,11 @@ internal fun EditarEmpregoContent(
                         )
                     }
 
-                    OutlinedTextField(
+                    CleanOutlinedTextField(
                         value = uiState.endereco,
                         onValueChange = { onAction(EditarEmpregoAction.AlterarEndereco(it)) },
-                        label = { Text("Endereço") },
-                        placeholder = { Text("Ex: Av. Paulista, 1000 - São Paulo/SP") },
+                        label = "Endereço",
+                        placeholder = "Ex: Av. Paulista, 1000 - São Paulo/SP",
                         leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
                         colors = OutlinedTextFieldDefaults.colors(
                             unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -699,16 +700,16 @@ internal fun EditarEmpregoContent(
                             style = MaterialTheme.typography.titleSmall,
                         )
 
-                        OutlinedTextField(
+                        CleanOutlinedTextField(
                             value = uiState.funcaoInicial,
                             onValueChange = { onAction(EditarEmpregoAction.AlterarFuncaoInicial(it)) },
-                            label = { Text("Função/Cargo") },
-                            placeholder = { Text("Ex: Desenvolvedor Android") },
+                            label = "Função/Cargo",
+                            placeholder = "Ex: Desenvolvedor Android",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        OutlinedTextField(
+                        CleanOutlinedTextField(
                             value = uiState.salarioInicial?.toString() ?: "",
                             onValueChange = {
                                 onAction(
@@ -717,8 +718,8 @@ internal fun EditarEmpregoContent(
                                     )
                                 )
                             },
-                            label = { Text("Salário Inicial (R$)") },
-                            placeholder = { Text("0.00") },
+                            label = "Salário Inicial (R$)",
+                            placeholder = "0.00",
                             keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()

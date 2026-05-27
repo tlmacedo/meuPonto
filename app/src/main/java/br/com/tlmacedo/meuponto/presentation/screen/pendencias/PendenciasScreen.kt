@@ -52,7 +52,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -81,6 +80,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -370,11 +370,11 @@ private fun JustificativaBottomSheet(
                 onSugestaoSelecionada = onSugestaoSelecionada
             )
 
-            OutlinedTextField(
+            CleanOutlinedTextField(
                 value = dialogo.textoAtual,
                 onValueChange = onTextoAlterado,
-                label = { Text("Justificativa") },
-                placeholder = { Text("Descreva o motivo da pendência...") },
+                label = "Justificativa",
+                placeholder = "Descreva o motivo da pendência...",
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3,
                 maxLines = 6,

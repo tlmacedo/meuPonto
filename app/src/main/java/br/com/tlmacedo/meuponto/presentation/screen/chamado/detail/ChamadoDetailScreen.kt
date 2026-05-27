@@ -41,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,6 +67,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
@@ -882,11 +882,11 @@ private fun ExportacaoRespostaDialog(
                         "Um arquivo .zip será gerado para envio.",
                     style = MaterialTheme.typography.bodySmall
                 )
-                OutlinedTextField(
+                CleanOutlinedTextField(
                     value = descricao,
                     onValueChange = { descricao = it },
-                    label = { Text("Informações adicionais") },
-                    placeholder = { Text("Descreva as informações solicitadas…") },
+                    label = "Informações adicionais",
+                    placeholder = "Descreva as informações solicitadas…",
                     minLines = 3,
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth()

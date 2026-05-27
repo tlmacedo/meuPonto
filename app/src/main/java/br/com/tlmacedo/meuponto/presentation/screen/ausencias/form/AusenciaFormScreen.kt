@@ -98,6 +98,7 @@ import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.presentation.components.AusenciaBanner
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.DurationInputField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
@@ -592,15 +593,14 @@ fun AusenciaFormScreen(
                 // OBSERVAÇÃO / MOTIVO
                 // ============================================================
                 Column {
-                    SectionTitle(uiState.labelObservacao)
-                    OutlinedTextField(
+                    CleanOutlinedTextField(
                         value = uiState.observacao,
                         onValueChange = { viewModel.onAction(AusenciaFormAction.AtualizarObservacao(it)) },
-                        placeholder = { Text(uiState.placeholderObservacao) },
+                        label = uiState.labelObservacao,
+                        placeholder = uiState.placeholderObservacao,
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
-                        maxLines = 4,
-                        shape = RoundedCornerShape(14.dp)
+                        maxLines = 4
                     )
                 }
 
