@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +72,7 @@ fun ThemedScaffold(
         // O Scaffold calcula o padding a partir do tamanho real dos slots.
         // Os slots já incluem system-bar padding, preservando o fundo
         // edge-to-edge sem deixar conteúdo por baixo das barras do Android.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+        contentWindowInsets = WindowInsets.safeDrawing
     ) { paddingValues ->
         ThemedBackground(modifier = Modifier.fillMaxSize()) {
             Column(

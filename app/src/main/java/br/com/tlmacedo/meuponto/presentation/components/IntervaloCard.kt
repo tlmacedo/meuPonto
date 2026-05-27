@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -123,7 +124,72 @@ fun IntervaloCard(
                             ) {
                                 intervalo.formatarHoraEntradaConsiderada()
                             } else {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    SwipeablePontoRow(
+                                        ponto = intervalo.entrada,
+                                        onEditar = onEditar,
+                                        onExcluir = onExcluir,
+                                        onVerFoto = onVerFoto,
+                                        onVerLocalizacao = onVerLocalizacao
+                                    ) {
+                                        PontoContent(
+                                            tipo = TipoRegistro.ENTRADA,
+                                            ponto = intervalo.entrada,
+                                            sharedTransitionScope = sharedTransitionScope,
+                                            animatedVisibilityScope = animatedVisibilityScope,
+                                            horaReal = intervalo.formatarHoraEntradaReal(),
+                                            horaConsiderada = if (
+                                                intervalo.toleranciaAplicada &&
+                                                intervalo.temHoraEntradaConsideradaDiferenteDaReal
+                                            ) {
+                                intervalo.formatarHoraEntradaConsiderada()
+                            } else {
                                 null
+                            },
+                            nsr = if (mostrarNsr) intervalo.entrada.nsr else null,
+                            horizontal = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                                    DuracaoTurnoCentral(
+                                        intervalo = intervalo,
+                                        mostrarContadorTempoReal = mostrarContadorTempoReal
+                                    )
+
+                                    if (intervalo.saida != null) {
+                                        SwipeablePontoRow(
+                                            ponto = intervalo.saida,
+                                            onEditar = onEditar,
+                                            onExcluir = onExcluir,
+                                            onVerFoto = onVerFoto,
+                                            onVerLocalizacao = onVerLocalizacao
+                                        ) {
+                                            PontoContent(
+                                                tipo = TipoRegistro.SAIDA,
+                                                ponto = intervalo.saida,
+                                                sharedTransitionScope = sharedTransitionScope,
+                                                animatedVisibilityScope = animatedVisibilityScope,
+                                                horaReal = intervalo.formatarHoraSaida() ?: "--:--",
+                                                horaConsiderada = null,
+                                                nsr = if (mostrarNsr) intervalo.saida.nsr else null,
+                                                horizontal = true,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                    } else {
+                                        PontoAguardando(
+                                            horaPrevisao = horaPrevisaoSaida,
+                                            horizontal = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
                             },
                             nsr = if (mostrarNsr) intervalo.entrada.nsr else null,
                             horizontal = true,
@@ -173,7 +239,9 @@ fun IntervaloCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .widthIn(min = 0.dp, max = 220.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         SwipeablePontoRow(
@@ -198,7 +266,9 @@ fun IntervaloCard(
                                     null
                                 },
                                 nsr = if (mostrarNsr) intervalo.entrada.nsr else null,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                                modifier = Modifier
+                                    .widthIn(min = 0.dp, max = 188.dp)
+                                    .padding(horizontal = 8.dp, vertical = 8.dp)
                             )
                         }
                     }
@@ -209,7 +279,9 @@ fun IntervaloCard(
                     )
 
                     Box(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .widthIn(min = 0.dp, max = 220.dp),
                         contentAlignment = Alignment.CenterEnd
                     ) {
                         if (intervalo.saida != null) {
@@ -228,13 +300,17 @@ fun IntervaloCard(
                                     horaReal = intervalo.formatarHoraSaida() ?: "--:--",
                                     horaConsiderada = null,
                                     nsr = if (mostrarNsr) intervalo.saida.nsr else null,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                                    modifier = Modifier
+                                        .widthIn(min = 0.dp, max = 188.dp)
+                                        .padding(horizontal = 8.dp, vertical = 8.dp)
                                 )
                             }
                         } else {
                             PontoAguardando(
                                 horaPrevisao = horaPrevisaoSaida,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                                modifier = Modifier
+                                    .widthIn(min = 0.dp, max = 188.dp)
+                                    .padding(horizontal = 8.dp, vertical = 8.dp)
                             )
                         }
                     }

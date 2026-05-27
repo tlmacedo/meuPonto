@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -72,13 +73,17 @@ fun PrevisaoIntervaloCard(
         ) {
             // Entrada prevista (esquerda)
             Box(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(min = 0.dp, max = 220.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 PrevisaoPontoContent(
                     isEntrada = true,
                     hora = previsaoShift.horaEntrada.format(formatadorHora),
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                    modifier = Modifier
+                        .widthIn(min = 0.dp, max = 188.dp)
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
                 )
             }
 
@@ -133,13 +138,17 @@ fun PrevisaoIntervaloCard(
 
             // Saída prevista (direita)
             Box(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(min = 0.dp, max = 220.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 PrevisaoPontoContent(
                     isEntrada = false,
                     hora = previsaoShift.horaSaida.format(formatadorHora),
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                    modifier = Modifier
+                        .widthIn(min = 0.dp, max = 188.dp)
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
                 )
             }
         }
