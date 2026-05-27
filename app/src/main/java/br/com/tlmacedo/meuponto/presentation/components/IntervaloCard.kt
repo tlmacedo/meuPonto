@@ -118,7 +118,7 @@ fun IntervaloCard(
                             sharedTransitionScope = sharedTransitionScope,
                             animatedVisibilityScope = animatedVisibilityScope,
                             horaReal = intervalo.formatarHoraEntradaReal(),
-                            horaConsiderada = if (
+                            horaConsiderada = (if (
                                 intervalo.toleranciaAplicada &&
                                 intervalo.temHoraEntradaConsideradaDiferenteDaReal
                             ) {
@@ -190,7 +190,7 @@ fun IntervaloCard(
                                         )
                                     }
                                 }
-                            },
+                            })?.toString(),
                             nsr = if (mostrarNsr) intervalo.entrada.nsr else null,
                             horizontal = true,
                             modifier = Modifier.fillMaxWidth()
