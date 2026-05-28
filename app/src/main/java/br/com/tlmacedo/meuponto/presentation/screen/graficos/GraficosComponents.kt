@@ -9,8 +9,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,25 +20,35 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -87,80 +95,96 @@ private fun chartColors(): ChartColors {
 }
 
 @Composable
-fun GraficosPeriodoControls(
+fun GraficosModeToggle(
     state: GraficosUiState,
     onSelecionarModo: (ModoPeriodoGraficoUi) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    if (!state.bancoHorasHabilitado) return
+
+    val isBanco = state.modoPeriodo == ModoPeriodoGraficoUi.CICLO_BANCO
+
+    Surface(
+        onClick = {
+            onSelecionarModo(
+                if (isBanco) ModoPeriodoGraficoUi.MES_RH
+                else ModoPeriodoGraficoUi.CICLO_BANCO
+            )
+        },
+        shape = RoundedCornerShape(20.dp),
+        color = if (isBanco) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = if (isBanco) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        tonalElevation = if (isBanco) 4.dp else 0.dp,
+        modifier = modifier
     ) {
-        Text(
-            text = "Período de análise",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
-        )
-
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth()
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val opcoes = ModoPeriodoGraficoUi.entries
-                .filter { it != ModoPeriodoGraficoUi.CICLO_BANCO || state.bancoHorasHabilitado }
-
-            opcoes.forEachIndexed { index, modo ->
-                SegmentedButton(
-                    selected = state.modoPeriodo == modo,
-                    onClick = { onSelecionarModo(modo) },
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = opcoes.size
-                    )
-                ) {
-                    Text(modo.titulo)
-                }
-            }
-        }
-
-        state.periodo?.let {
+            Icon(
+                imageVector = if (isBanco) Icons.Outlined.Payments else Icons.Outlined.Schedule,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
             Text(
-                text = "${it.inicio.formatarDataCurta()} até ${it.fim.formatarDataCurta()}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = if (isBanco) "Ciclo Banco" else "Mês RH",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
             )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GraficosTipoChips(
+fun GraficosTipoDropdown(
     selecionado: TipoGraficoUi,
     onSelecionar: (TipoGraficoUi) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+    var expanded by remember { mutableStateOf(false) }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded },
+        modifier = modifier.fillMaxWidth()
     ) {
-        TipoGraficoUi.entries.forEach { tipo ->
-            FilterChip(
-                selected = tipo == selecionado,
-                onClick = { onSelecionar(tipo) },
-                label = { Text(tipo.titulo) },
-                leadingIcon = if (tipo == selecionado) {
-                    {
-                        Icon(
-                            imageVector = tipo.icon(),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                } else {
-                    null
-                }
-            )
+        OutlinedTextField(
+            value = selecionado.titulo,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Tipo de informação") },
+            leadingIcon = {
+                Icon(imageVector = selecionado.icon(), contentDescription = null)
+            },
+            trailingIcon = {
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+            },
+            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+            modifier = Modifier
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp)
+        )
+
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            TipoGraficoUi.entries.forEach { tipo ->
+                DropdownMenuItem(
+                    text = { Text(tipo.titulo) },
+                    onClick = {
+                        onSelecionar(tipo)
+                        expanded = false
+                    },
+                    leadingIcon = {
+                        Icon(imageVector = tipo.icon(), contentDescription = null)
+                    },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                )
+            }
         }
     }
 }
@@ -169,9 +193,12 @@ fun GraficosTipoChips(
 fun GraficoPrincipalCard(
     state: GraficosUiState,
     onSelecionarPonto: (PontoGraficoUi?) -> Unit,
+    onPontoAnterior: () -> Unit = {},
+    onProximoPonto: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val serie = state.serie
+    val ponto = state.pontoSelecionado ?: serie?.pontos?.lastOrNull()
 
     ElevatedCard(
         modifier = modifier.fillMaxWidth(),
@@ -184,13 +211,91 @@ fun GraficoPrincipalCard(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // ── Header com Navegação de Data ─────────────────────────────────
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onPontoAnterior) {
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronLeft,
+                        contentDescription = "Ponto anterior"
+                    )
+                }
+
+                Text(
+                    text = ponto?.data?.format(
+                        DateTimeFormatter.ofPattern(
+                            "EEE, dd MMM. yyyy",
+                            Locale.forLanguageTag("pt-BR")
+                        )
+                    ) ?: "--",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Black
+                )
+
+                IconButton(onClick = onProximoPonto) {
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = "Próximo ponto"
+                    )
+                }
+            }
+
+            // ── Resumo do Dia (Trab, Saldo, Banco) ───────────────────────────
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ResumoDiaItem(
+                    label = "Trab. no dia",
+                    valor = ponto?.trabalhadoMinutos?.let { minutosParaDuracao(it) } ?: "--",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(24.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+                ResumoDiaItem(
+                    label = "Saldo do dia",
+                    valor = ponto?.saldoMinutos?.let { minutosParaSaldo(it) } ?: "--",
+                    color = if ((ponto?.saldoMinutos ?: 0) >= 0) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    }
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(24.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+                ResumoDiaItem(
+                    label = "Banco de horas",
+                    valor = ponto?.bancoMinutos?.let { minutosParaSaldo(it) } ?: "--",
+                    color = if ((ponto?.bancoMinutos ?: 0) >= 0) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    }
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = state.tipoGrafico.titulo,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = state.tipoGrafico.descricao,
@@ -237,6 +342,30 @@ fun GraficoPrincipalCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ResumoDiaItem(
+    label: String,
+    valor: String,
+    color: androidx.compose.ui.graphics.Color
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = valor,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Black,
+            color = color
+        )
     }
 }
 
@@ -378,24 +507,36 @@ private fun MeuPontoLineChart(
             // Y-axis labels drawn INSIDE the chart (top-left aligned)
             val eixoYPaint = Paint().apply {
                 isAntiAlias = true
-                color = colors.marker.copy(alpha = 0.60f).toArgb()
-                textSize = 9.sp.toPx()
+                color = colors.marker.toArgb()
+                textSize = 12.sp.toPx()
                 textAlign = Paint.Align.LEFT
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
             }
 
             // X-axis labels drawn INSIDE the chart bottom
             val eixoXPaint = Paint().apply {
                 isAntiAlias = true
-                color = colors.marker.copy(alpha = 0.60f).toArgb()
-                textSize = 9.sp.toPx()
+                color = colors.marker.toArgb()
+                textSize = 12.sp.toPx()
                 textAlign = Paint.Align.CENTER
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
             }
 
-            // Horizontal grid lines (labels drawn later to fix z-order)
+            // Horizontal grid lines and shaded background sectors
             val yAxisLabels = mutableListOf<Pair<Float, String>>()
             repeat(5) { idx ->
                 val y = topPad + chartHeight * (idx / 4f)
                 val valorMarcador = maxY - ((range * idx) / 4f).roundToInt()
+
+                // Draw shaded background sectors (alternating rows)
+                if (idx < 4 && idx % 2 != 0) {
+                    val yNext = topPad + chartHeight * ((idx + 1) / 4f)
+                    drawRect(
+                        color = colors.marker.copy(alpha = 0.04f),
+                        topLeft = Offset(leftPad, y),
+                        size = Size(chartWidth, yNext - y)
+                    )
+                }
 
                 drawLine(
                     color = colors.grid,
@@ -404,9 +545,7 @@ private fun MeuPontoLineChart(
                     strokeWidth = 1.dp.toPx()
                 )
 
-                if (idx < 4) {
-                    yAxisLabels.add(y to formatarValorGrafico(serie.tipo, valorMarcador))
-                }
+                yAxisLabels.add(y to formatarValorGrafico(serie.tipo, valorMarcador))
             }
 
             // X-axis labels at the bottom inside the chart
@@ -416,6 +555,7 @@ private fun MeuPontoLineChart(
                 else -> listOf(0, pontos.lastIndex / 2, pontos.lastIndex).distinct()
             }
 
+            val xAxisLabels = mutableListOf<Triple<Float, Float, String>>()
             indicesEixoX.forEach { pontoIndex ->
                 val x = xOf(pontoIndex)
 
@@ -426,27 +566,27 @@ private fun MeuPontoLineChart(
                     strokeWidth = 1.dp.toPx()
                 )
 
-                drawIntoCanvas { canvas ->
-                    canvas.nativeCanvas.drawText(
-                        pontos[pontoIndex].data.format(
-                            DateTimeFormatter.ofPattern("dd/MM", Locale.forLanguageTag("pt-BR"))
-                        ),
+                xAxisLabels.add(
+                    Triple(
                         x,
                         topPad + chartHeight + 14.dp.toPx(),
-                        eixoXPaint
+                        pontos[pontoIndex].data.format(
+                            DateTimeFormatter.ofPattern("dd/MM", Locale.forLanguageTag("pt-BR"))
+                        )
                     )
-                }
+                )
             }
 
             // Reference line (jornada / zero) with label on right edge
             val refLabelPaint = Paint().apply {
                 isAntiAlias = true
                 color = colors.reference.copy(alpha = 0.90f).toArgb()
-                textSize = 9.sp.toPx()
+                textSize = 10.5.sp.toPx()
                 textAlign = Paint.Align.RIGHT
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
             }
 
+            var referenceLabelInfo: Triple<String, Float, Float>? = null
             serie.referenciaPadraoMinutos?.let { ref ->
                 val y = yOf(ref)
                 val refLabel = formatarValorGrafico(serie.tipo, ref)
@@ -459,30 +599,16 @@ private fun MeuPontoLineChart(
                     strokeWidth = 1.5.dp.toPx(),
                     cap = StrokeCap.Round
                 )
-                drawIntoCanvas { canvas ->
-                    canvas.nativeCanvas.drawText(
-                        refLabel,
-                        size.width - rightPad,
-                        y + 9.sp.toPx() * 0.38f,
-                        refLabelPaint
-                    )
-                }
+                referenceLabelInfo =
+                    Triple(refLabel, size.width - rightPad, y + 9.sp.toPx() * 0.38f)
             }
 
             // Render Y-axis labels after all grid/reference lines to fix z-order
-            drawIntoCanvas { canvas ->
-                yAxisLabels.forEach { (y, label) ->
-                    canvas.nativeCanvas.drawText(
-                        label,
-                        leftPad + 4.dp.toPx(),
-                        y + 10.sp.toPx() * 0.9f + 2.dp.toPx(),
-                        eixoYPaint
-                    )
-                }
-            }
 
             val linePath = Path()
-            val fillPath = Path()
+            val fillPathPos = Path()
+            val fillPathNeg = Path()
+            val yZero = yOf(serie.referenciaPadraoMinutos ?: 0)
 
             pontos.forEachIndexed { index, ponto ->
                 val x = xOf(index)
@@ -490,38 +616,73 @@ private fun MeuPontoLineChart(
 
                 if (index == 0) {
                     linePath.moveTo(x, y)
-                    fillPath.moveTo(x, topPad + chartHeight)
-                    fillPath.lineTo(x, y)
+                    fillPathPos.moveTo(x, yZero)
+                    fillPathPos.lineTo(x, y)
+                    fillPathNeg.moveTo(x, yZero)
+                    fillPathNeg.lineTo(x, y)
                 } else {
                     linePath.lineTo(x, y)
-                    fillPath.lineTo(x, y)
+                    fillPathPos.lineTo(x, y)
+                    fillPathNeg.lineTo(x, y)
                 }
             }
 
-            fillPath.lineTo(xOf(pontos.lastIndex), topPad + chartHeight)
-            fillPath.close()
+            fillPathPos.lineTo(xOf(pontos.lastIndex), yZero)
+            fillPathPos.close()
+            fillPathNeg.lineTo(xOf(pontos.lastIndex), yZero)
+            fillPathNeg.close()
 
-            // Gradient fill under the line
+            // Preenchimento esfumaçado Positivo (acima do zero)
+            drawContext.canvas.save()
+            drawContext.canvas.clipRect(
+                androidx.compose.ui.geometry.Rect(leftPad, topPad, size.width - rightPad, yZero)
+            )
             drawPath(
-                path = fillPath,
+                path = fillPathPos,
                 brush = Brush.verticalGradient(
-                    colors = listOf(colors.fillTop, colors.fillBottom),
+                    colors = listOf(
+                        colors.line.copy(alpha = 0.45f),
+                        colors.line.copy(alpha = 0.10f)
+                    ),
                     startY = topPad,
+                    endY = yZero
+                )
+            )
+            drawContext.canvas.restore()
+
+            // Preenchimento esfumaçado Negativo (abaixo do zero) - Cor Diferente
+            drawContext.canvas.save()
+            drawContext.canvas.clipRect(
+                androidx.compose.ui.geometry.Rect(
+                    leftPad,
+                    yZero,
+                    size.width - rightPad,
+                    topPad + chartHeight
+                )
+            )
+            drawPath(
+                path = fillPathNeg,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        colors.reference.copy(alpha = 0.05f),
+                        colors.reference.copy(alpha = 0.40f)
+                    ),
+                    startY = yZero,
                     endY = topPad + chartHeight
                 )
             )
+            drawContext.canvas.restore()
 
             // Main line
             drawPath(
                 path = linePath,
                 color = colors.line,
                 style = Stroke(
-                    width = 2.5.dp.toPx(),
+                    width = 1.dp.toPx(),
                     cap = StrokeCap.Round
                 )
             )
 
-            // Selected point: vertical crosshair + circle + floating tooltip
             pontoSelecionado?.let { selecionado ->
                 val selectedIndex = pontos.indexOfFirst { it.data == selecionado.data }
                     .takeIf { it >= 0 }
@@ -530,87 +691,142 @@ private fun MeuPontoLineChart(
                 val x = xOf(selectedIndex)
                 val y = yOf(selecionado.valorMinutos)
 
-                // Vertical crosshair
+                // Vertical crosshair line
                 drawLine(
-                    color = colors.marker.copy(alpha = 0.5f),
+                    color = colors.marker.copy(alpha = 0.35f),
                     start = Offset(x, topPad),
                     end = Offset(x, topPad + chartHeight),
-                    strokeWidth = 1.2.dp.toPx()
+                    strokeWidth = 1.dp.toPx()
                 )
 
-                // Outer glow
-                drawCircle(
-                    color = colors.line.copy(alpha = 0.20f),
-                    radius = 14.dp.toPx(),
-                    center = Offset(x, y)
-                )
-
-                // Inner dot
-                drawCircle(color = colors.line, radius = 5.dp.toPx(), center = Offset(x, y))
-                drawCircle(color = colors.marker, radius = 2.5.dp.toPx(), center = Offset(x, y))
-
-                // Tooltip: date + value on two lines
+                // Tooltip: data + value (white bubble with blue text)
+                val valueLabel = formatarValorGrafico(serie.tipo, selecionado.valorMinutos)
                 val dateLabel = selecionado.data.format(
                     DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.forLanguageTag("pt-BR"))
                 )
-                val valueLabel = formatarValorGrafico(serie.tipo, selecionado.valorMinutos)
 
-                val datePaint = Paint().apply {
+                val tooltipValuePaint = Paint().apply {
                     isAntiAlias = true
-                    color = colors.tooltipText.copy(alpha = 0.75f).toArgb()
-                    textSize = 10.sp.toPx()
-                    textAlign = Paint.Align.CENTER
-                }
-                val valuePaint = Paint().apply {
-                    isAntiAlias = true
-                    color = colors.tooltipText.toArgb()
+                    color = colors.line.toArgb()
                     textSize = 12.sp.toPx()
                     textAlign = Paint.Align.CENTER
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
                 }
+                val tooltipDatePaint = Paint().apply {
+                    isAntiAlias = true
+                    color = colors.line.copy(alpha = 0.7f).toArgb()
+                    textSize = 10.sp.toPx()
+                    textAlign = Paint.Align.CENTER
+                }
                 val tooltipBgPaint = Paint().apply {
                     isAntiAlias = true
-                    color = colors.tooltip.toArgb()
+                    color = android.graphics.Color.WHITE
+                    setShadowLayer(8f, 0f, 4f, android.graphics.Color.BLACK and 0x33FFFFFF)
                 }
 
-                val lineSpacing = 3.dp.toPx()
-                val dateH = 10.sp.toPx()
-                val valueH = 12.sp.toPx()
-                val contentH = dateH + lineSpacing + valueH
-                val maxTextW =
-                    maxOf(datePaint.measureText(dateLabel), valuePaint.measureText(valueLabel))
-                val padH = 10.dp.toPx()
-                val padV = 7.dp.toPx()
-                val tooltipW = maxTextW + padH * 2
-                val tooltipH = contentH + padV * 2
-                val tooltipRadius = 8.dp.toPx()
+                val padH = 12.dp.toPx()
+                val padV = 8.dp.toPx()
+                val lineSpacing = 2.dp.toPx()
+                val valueTextH = 12.sp.toPx()
+                val dateTextH = 10.sp.toPx()
 
-                var tooltipX = x - tooltipW / 2f
-                tooltipX = tooltipX.coerceIn(leftPad, size.width - rightPad - tooltipW)
-                val tooltipY = (y - 14.dp.toPx() - tooltipH - 6.dp.toPx()).coerceAtLeast(topPad)
-                val centerX = tooltipX + tooltipW / 2f
+                val maxTextW = maxOf(
+                    tooltipValuePaint.measureText(valueLabel),
+                    tooltipDatePaint.measureText(dateLabel)
+                )
+                val tooltipW = maxTextW + padH * 2
+                val tooltipH = valueTextH + dateTextH + lineSpacing + padV * 2
+                val tooltipRadius = 10.dp.toPx()
+
+                var tooltipX = x - tooltipW - 12.dp.toPx()
+                if (tooltipX < leftPad) tooltipX = x + 12.dp.toPx()
+
+                val tooltipY = (y - tooltipH / 2f).coerceIn(topPad, topPad + chartHeight - tooltipH)
 
                 drawIntoCanvas { canvas ->
+                    // Floating bubble
                     canvas.nativeCanvas.drawRoundRect(
                         tooltipX, tooltipY,
                         tooltipX + tooltipW, tooltipY + tooltipH,
                         tooltipRadius, tooltipRadius,
                         tooltipBgPaint
                     )
-                    // Date line
-                    canvas.nativeCanvas.drawText(
-                        dateLabel,
-                        centerX,
-                        tooltipY + padV + dateH * 0.85f,
-                        datePaint
-                    )
-                    // Value line
+                    // Triangle pointer
+                    val trianglePath = android.graphics.Path().apply {
+                        if (tooltipX > x) {
+                            moveTo(tooltipX, y)
+                            lineTo(tooltipX + 6.dp.toPx(), y - 4.dp.toPx())
+                            lineTo(tooltipX + 6.dp.toPx(), y + 4.dp.toPx())
+                        } else {
+                            moveTo(tooltipX + tooltipW, y)
+                            lineTo(tooltipX + tooltipW - 6.dp.toPx(), y - 4.dp.toPx())
+                            lineTo(tooltipX + tooltipW - 6.dp.toPx(), y + 4.dp.toPx())
+                        }
+                        close()
+                    }
+                    canvas.nativeCanvas.drawPath(trianglePath, tooltipBgPaint)
+
+                    // Value Text (Top)
                     canvas.nativeCanvas.drawText(
                         valueLabel,
-                        centerX,
-                        tooltipY + padV + dateH + lineSpacing + valueH * 0.85f,
-                        valuePaint
+                        tooltipX + tooltipW / 2f,
+                        tooltipY + padV + valueTextH * 0.85f,
+                        tooltipValuePaint
                     )
+                    // Date Text (Bottom)
+                    canvas.nativeCanvas.drawText(
+                        dateLabel,
+                        tooltipX + tooltipW / 2f,
+                        tooltipY + padV + valueTextH + lineSpacing + dateTextH * 0.85f,
+                        tooltipDatePaint
+                    )
+                }
+
+                // Inner dot on line
+                drawCircle(color = colors.line, radius = 4.dp.toPx(), center = Offset(x, y))
+                drawCircle(
+                    color = androidx.compose.ui.graphics.Color.White,
+                    radius = 2.dp.toPx(),
+                    center = Offset(x, y)
+                )
+            }
+
+            // Render ALL Chart labels (Y, X, Ref) at the end to fix z-order against lines/grid/tooltip
+            drawIntoCanvas { canvas ->
+                // Y Axis
+                yAxisLabels.forEachIndexed { index, (y, label) ->
+                    // Bottom label is drawn ABOVE the line to avoid collision with X axis
+                    val yPos = if (index == yAxisLabels.lastIndex) y - 4.dp.toPx()
+                    else y + 10.sp.toPx() * 0.8f + 2.dp.toPx()
+
+                    canvas.nativeCanvas.drawText(
+                        label,
+                        leftPad + 4.dp.toPx(),
+                        yPos,
+                        eixoYPaint
+                    )
+                }
+                // X Axis
+                xAxisLabels.forEachIndexed { index, (x, y, label) ->
+                    val paint = Paint(eixoXPaint)
+                    val xPos = when (index) {
+                        0 -> {
+                            paint.textAlign = Paint.Align.LEFT
+                            x + 4.dp.toPx()
+                        }
+
+                        xAxisLabels.lastIndex -> {
+                            paint.textAlign = Paint.Align.RIGHT
+                            x - 4.dp.toPx()
+                        }
+
+                        else -> x
+                    }
+                    canvas.nativeCanvas.drawText(label, xPos, y, paint)
+                }
+                // Reference
+                referenceLabelInfo?.let { (label, x, y) ->
+                    canvas.nativeCanvas.drawText(label, x, y, refLabelPaint)
                 }
             }
         }

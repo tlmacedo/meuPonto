@@ -52,7 +52,10 @@ data class PeriodoGraficoUi(
 data class PontoGraficoUi(
     val data: LocalDate,
     val valorMinutos: Int,
-    val referenciaMinutos: Int? = null
+    val referenciaMinutos: Int? = null,
+    val trabalhadoMinutos: Int = 0,
+    val saldoMinutos: Int = 0,
+    val bancoMinutos: Int = 0
 )
 
 data class SerieGraficoUi(

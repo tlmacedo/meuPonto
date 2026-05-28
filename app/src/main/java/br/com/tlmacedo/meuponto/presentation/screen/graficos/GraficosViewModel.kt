@@ -203,6 +203,34 @@ class GraficosViewModel @Inject constructor(
         carregarDadosReais()
     }
 
+    fun irParaPontoAnterior() {
+        val state = _uiState.value
+        val pontos = state.serie?.pontos ?: return
+        if (pontos.isEmpty()) return
+
+        val indexAtual = pontos.indexOfFirst { it.data == state.pontoSelecionado?.data }
+        val novoPonto = if (indexAtual > 0) {
+            pontos[indexAtual - 1]
+        } else {
+            pontos.last()
+        }
+        _uiState.update { it.copy(pontoSelecionado = novoPonto) }
+    }
+
+    fun irParaProximoPonto() {
+        val state = _uiState.value
+        val pontos = state.serie?.pontos ?: return
+        if (pontos.isEmpty()) return
+
+        val indexAtual = pontos.indexOfFirst { it.data == state.pontoSelecionado?.data }
+        val novoPonto = if (indexAtual >= 0 && indexAtual < pontos.lastIndex) {
+            pontos[indexAtual + 1]
+        } else {
+            pontos.first()
+        }
+        _uiState.update { it.copy(pontoSelecionado = novoPonto) }
+    }
+
     private fun carregarDadosReais() {
         carregarJob?.cancel()
         carregarJob = viewModelScope.launch {
@@ -512,6 +540,7 @@ class GraficosViewModel @Inject constructor(
             .sortedBy { it.data }
             .mapNotNull { resumo ->
                 val pontosDia = resumo.pontos.sortedBy { it.dataHora }
+                val bancoNoDia = saldosAcumuladosPorDia[resumo.data] ?: 0
 
                 when (tipo) {
                     TipoGraficoUi.PRIMEIRO_PONTO -> {
@@ -520,7 +549,10 @@ class GraficosViewModel @Inject constructor(
                                 data = resumo.data,
                                 valorMinutos = ponto.dataHora.toLocalTime().toSecondOfDay() / 60,
                                 referenciaMinutos = resumo.horarioDiaSemana?.entradaIdeal?.toSecondOfDay()
-                                    ?.div(60)
+                                    ?.div(60),
+                                trabalhadoMinutos = resumo.horasTrabalhadasMinutos,
+                                saldoMinutos = resumo.saldoDiaMinutos,
+                                bancoMinutos = bancoNoDia
                             )
                         }
                     }
@@ -531,7 +563,10 @@ class GraficosViewModel @Inject constructor(
                                 data = resumo.data,
                                 valorMinutos = ponto.dataHora.toLocalTime().toSecondOfDay() / 60,
                                 referenciaMinutos = resumo.horarioDiaSemana?.saidaIdeal?.toSecondOfDay()
-                                    ?.div(60)
+                                    ?.div(60),
+                                trabalhadoMinutos = resumo.horasTrabalhadasMinutos,
+                                saldoMinutos = resumo.saldoDiaMinutos,
+                                bancoMinutos = bancoNoDia
                             )
                         }
                     }
@@ -540,7 +575,10 @@ class GraficosViewModel @Inject constructor(
                         PontoGraficoUi(
                             data = resumo.data,
                             valorMinutos = resumo.horasTrabalhadasMinutos,
-                            referenciaMinutos = resumo.cargaHorariaEfetivaMinutos
+                            referenciaMinutos = resumo.cargaHorariaEfetivaMinutos,
+                            trabalhadoMinutos = resumo.horasTrabalhadasMinutos,
+                            saldoMinutos = resumo.saldoDiaMinutos,
+                            bancoMinutos = bancoNoDia
                         )
                     }
 
@@ -548,18 +586,22 @@ class GraficosViewModel @Inject constructor(
                         PontoGraficoUi(
                             data = resumo.data,
                             valorMinutos = resumo.saldoDiaMinutos,
-                            referenciaMinutos = 0
+                            referenciaMinutos = 0,
+                            trabalhadoMinutos = resumo.horasTrabalhadasMinutos,
+                            saldoMinutos = resumo.saldoDiaMinutos,
+                            bancoMinutos = bancoNoDia
                         )
                     }
 
                     TipoGraficoUi.BANCO_DE_HORAS -> {
-                        saldosAcumuladosPorDia[resumo.data]?.let { saldo ->
-                            PontoGraficoUi(
-                                data = resumo.data,
-                                valorMinutos = saldo,
-                                referenciaMinutos = 0
-                            )
-                        }
+                        PontoGraficoUi(
+                            data = resumo.data,
+                            valorMinutos = bancoNoDia,
+                            referenciaMinutos = 0,
+                            trabalhadoMinutos = resumo.horasTrabalhadasMinutos,
+                            saldoMinutos = resumo.saldoDiaMinutos,
+                            bancoMinutos = bancoNoDia
+                        )
                     }
                 }
             }

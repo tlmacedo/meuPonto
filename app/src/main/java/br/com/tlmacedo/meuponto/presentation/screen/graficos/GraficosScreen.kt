@@ -47,6 +47,8 @@ fun GraficosRoute(
         onSelecionarTipo = viewModel::selecionarTipo,
         onSelecionarModo = viewModel::selecionarModoPeriodo,
         onSelecionarPonto = viewModel::selecionarPonto,
+        onPontoAnterior = viewModel::irParaPontoAnterior,
+        onPontoProximo = viewModel::irParaProximoPonto,
         onPeriodoAnterior = viewModel::periodoAnterior,
         onProximoPeriodo = viewModel::proximoPeriodo,
         onIrParaHoje = viewModel::irParaHoje,
@@ -61,6 +63,8 @@ fun GraficosScreen(
     onSelecionarTipo: (TipoGraficoUi) -> Unit,
     onSelecionarModo: (ModoPeriodoGraficoUi) -> Unit,
     onSelecionarPonto: (PontoGraficoUi?) -> Unit,
+    onPontoAnterior: () -> Unit,
+    onPontoProximo: () -> Unit,
     onPeriodoAnterior: () -> Unit,
     onProximoPeriodo: () -> Unit,
     onIrParaHoje: () -> Unit,
@@ -100,7 +104,8 @@ fun GraficosScreen(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = onPeriodoAnterior) {
                             Icon(
@@ -109,7 +114,7 @@ fun GraficosScreen(
                             )
                         }
 
-                        Column {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = state.modoPeriodo.titulo,
                                 style = MaterialTheme.typography.titleMedium,
@@ -132,25 +137,30 @@ fun GraficosScreen(
                         }
                     }
 
-                    GraficosPeriodoControls(
-                        state = state,
-                        onSelecionarModo = onSelecionarModo
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        GraficosModeToggle(
+                            state = state,
+                            onSelecionarModo = onSelecionarModo
+                        )
+                    }
+
+                    GraficosTipoDropdown(
+                        selecionado = state.tipoGrafico,
+                        onSelecionar = onSelecionarTipo
                     )
                 }
-            }
-
-            item {
-                GraficosTipoChips(
-                    selecionado = state.tipoGrafico,
-                    onSelecionar = onSelecionarTipo
-                )
             }
 
             item {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     GraficoPrincipalCard(
                         state = state,
-                        onSelecionarPonto = onSelecionarPonto
+                        onSelecionarPonto = onSelecionarPonto,
+                        onPontoAnterior = onPontoAnterior,
+                        onProximoPonto = onPontoProximo
                     )
 
                     // Loading overlay when switching chart type
