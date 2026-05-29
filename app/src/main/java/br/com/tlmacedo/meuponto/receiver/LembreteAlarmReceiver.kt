@@ -3,8 +3,12 @@ package br.com.tlmacedo.meuponto.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import br.com.tlmacedo.meuponto.domain.model.notificacao.AcaoNotificacao
+import br.com.tlmacedo.meuponto.domain.model.notificacao.MensagemNotificacaoRenderizada
+import br.com.tlmacedo.meuponto.domain.model.notificacao.SeveridadeNotificacao
 import br.com.tlmacedo.meuponto.domain.model.notificacao.StatusNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoPonto
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
@@ -64,7 +68,7 @@ class LembreteAlarmReceiver : BroadcastReceiver() {
 
         val offset = intent.getIntExtra(LembreteAlarmScheduler.EXTRA_OFFSET, 0)
 
-        val config = preferenciasRepository.obterConfiguracaoNotificacoes()
+        val config = preferenciasRepository.obterConfiguracaoNotificacoes(empregoId)
         val ativo = when (tipo) {
             TipoNotificacaoDia.INICIO -> config.horaComecaAtivo
             TipoNotificacaoDia.INTERVALO -> config.horaIntervaloAtivo
@@ -82,8 +86,23 @@ class LembreteAlarmReceiver : BroadcastReceiver() {
         }
         if (!podeNotificar) return
 
-        val mensagem = intent.getStringExtra(LembreteAlarmScheduler.EXTRA_MENSAGEM).orEmpty()
-        lembreteService.notificarLembreteHorario(tipo, mensagem, offset)
+        val tipoMensagem = intent.getStringExtra(LembreteAlarmScheduler.EXTRA_TIPO_MENSAGEM)
+            ?.let { runCatching { TipoNotificacaoPonto.valueOf(it) }.getOrNull() }
+            ?: return
+        val acaoPrincipal = intent.getStringExtra(LembreteAlarmScheduler.EXTRA_ACAO_PRINCIPAL)
+            ?.let { runCatching { AcaoNotificacao.valueOf(it) }.getOrNull() }
+            ?: AcaoNotificacao.VER_RESUMO_DIA
+        val acaoSecundaria = intent.getStringExtra(LembreteAlarmScheduler.EXTRA_ACAO_SECUNDARIA)
+            ?.let { runCatching { AcaoNotificacao.valueOf(it) }.getOrNull() }
+        val mensagem = MensagemNotificacaoRenderizada(
+            tipo = tipoMensagem,
+            titulo = intent.getStringExtra(LembreteAlarmScheduler.EXTRA_TITULO) ?: tipo.titulo,
+            corpo = intent.getStringExtra(LembreteAlarmScheduler.EXTRA_MENSAGEM).orEmpty(),
+            severidade = SeveridadeNotificacao.LEMBRETE,
+            acaoPrincipal = acaoPrincipal,
+            acaoSecundaria = acaoSecundaria
+        )
+        lembreteService.notificarLembreteHorario(tipo, mensagem, offset, config)
         marcarDisparada(data, tipo)
     }
 

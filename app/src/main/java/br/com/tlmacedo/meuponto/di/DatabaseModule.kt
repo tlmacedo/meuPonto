@@ -5,13 +5,13 @@ import android.content.Context
 import androidx.room.Room
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.dao.AjusteSalarialDao
-import br.com.tlmacedo.meuponto.data.local.database.dao.LogImportacaoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AjusteSaldoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AuditLogDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AusenciaDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoEmpregoDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoNotificacaoEmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoPontesAnoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.EmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FechamentoPeriodoDao
@@ -21,6 +21,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.GeocodificacaoCacheDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.HistoricoCargoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.HistoricoChamadoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.HorarioDiaSemanaDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.LogImportacaoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.MarcadorDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.PontoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
@@ -92,6 +93,11 @@ object DatabaseModule {
     @Provides
     fun provideConfiguracaoEmpregoDao(db: MeuPontoDatabase): ConfiguracaoEmpregoDao =
         db.configuracaoEmpregoDao()
+
+    @Provides
+    fun provideConfiguracaoNotificacaoEmpregoDao(
+        db: MeuPontoDatabase
+    ): ConfiguracaoNotificacaoEmpregoDao = db.configuracaoNotificacaoEmpregoDao()
 
     @Provides
     fun provideConfiguracaoPontesAnoDao(db: MeuPontoDatabase): ConfiguracaoPontesAnoDao =

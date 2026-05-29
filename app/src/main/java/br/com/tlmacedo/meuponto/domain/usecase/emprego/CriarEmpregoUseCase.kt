@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.emprego
 
 import androidx.core.net.toUri
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.FotoFormato
@@ -11,6 +12,7 @@ import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoNotificacaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HistoricoCargoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
@@ -35,6 +37,7 @@ class CriarEmpregoUseCase @Inject constructor(
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
     private val historicoCargoRepository: HistoricoCargoRepository,
+    private val configuracaoNotificacaoEmpregoRepository: ConfiguracaoNotificacaoEmpregoRepository,
     private val validarEmpregoUseCase: ValidarEmpregoUseCase,
     private val logoImageStorage: LogoImageStorage
 ) {
@@ -139,6 +142,7 @@ class CriarEmpregoUseCase @Inject constructor(
                 atualizadoEm = agora
             )
             configuracaoEmpregoRepository.inserir(configuracao)
+            configuracaoNotificacaoEmpregoRepository.salvar(empregoId, ConfiguracaoNotificacoes())
 
             // 3. Criar VersaoJornada (campos versionáveis)
             val versaoJornada = VersaoJornada(

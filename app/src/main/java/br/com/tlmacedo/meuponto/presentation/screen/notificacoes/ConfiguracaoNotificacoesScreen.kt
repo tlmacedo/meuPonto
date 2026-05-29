@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Notifications
@@ -352,27 +353,39 @@ private fun PaginaLembretesHorario(
 
         // Hora de começar
         NotificacoesGlassCard {
-            ItemNotificacaoComAntecedencia(
+            ItemNotificacaoComComboboxes(
                 icon = Icons.Default.Schedule,
                 titulo = "Hora de começar",
                 descricao = "Avise-me quando chegar a hora de começar o trabalho",
                 ativo = config.horaComecaAtivo,
                 onToggle = { onUpdate(config.copy(horaComecaAtivo = it)) },
-                antecedenciaMinutos = config.horaComecaAntecedenciaMinutos,
-                labelAntecedencia = "Notificar antes sobre o início",
-                onAntecedenciaChange = { onUpdate(config.copy(horaComecaAntecedenciaMinutos = it)) }
+                antesMinutos = config.entradaAntesMinutos,
+                onAntesChange = {
+                    onUpdate(
+                        config.copy(
+                            entradaAntesMinutos = it,
+                            horaComecaAntecedenciaMinutos = it
+                        )
+                    )
+                },
+                depoisMinutos = config.entradaDepoisMinutos,
+                onDepoisChange = { onUpdate(config.copy(entradaDepoisMinutos = it)) }
             )
         }
         Spacer(Modifier.height(12.dp))
 
         // Hora do intervalo
         NotificacoesGlassCard {
-            ItemNotificacaoSimples(
+            ItemNotificacaoComComboboxes(
                 icon = Icons.Default.Timer,
                 titulo = "Hora do intervalo",
                 descricao = "Avise-me quando chegar a hora do intervalo",
                 ativo = config.horaIntervaloAtivo,
-                onToggle = { onUpdate(config.copy(horaIntervaloAtivo = it)) }
+                onToggle = { onUpdate(config.copy(horaIntervaloAtivo = it)) },
+                antesMinutos = config.intervaloAntesMinutos,
+                onAntesChange = { onUpdate(config.copy(intervaloAntesMinutos = it)) },
+                depoisMinutos = config.intervaloDepoisMinutos,
+                onDepoisChange = { onUpdate(config.copy(intervaloDepoisMinutos = it)) }
             )
         }
         Spacer(Modifier.height(12.dp))
@@ -458,11 +471,11 @@ private fun PaginaAlertasJornadaSaldo(
         // Saldo mensal positivo
         NotificacoesGlassCard {
             ItemNotificacaoSimples(
-                icon = Icons.Default.TrendingUp,
-                titulo = "Saldo mensal positivo",
-                descricao = "Avise-me quando o saldo do mês ficar positivo, ou seja, quando sair do negativo",
-                ativo = config.saldoMensalPositivoAtivo,
-                onToggle = { onUpdate(config.copy(saldoMensalPositivoAtivo = it)) }
+                icon = Icons.Default.CheckCircle,
+                titulo = "Jornada completa",
+                descricao = "Avise-me quando a jornada prevista do dia for completada",
+                ativo = config.jornadaCompletaAtivo,
+                onToggle = { onUpdate(config.copy(jornadaCompletaAtivo = it)) }
             )
         }
         Spacer(Modifier.height(12.dp))
@@ -471,8 +484,8 @@ private fun PaginaAlertasJornadaSaldo(
         NotificacoesGlassCard {
             ItemNotificacaoSimples(
                 icon = Icons.Default.AccountBalance,
-                titulo = "Banco de horas positivo",
-                descricao = "Avise-me quando o banco de horas ficar positivo, ou seja, quando sair do negativo",
+                titulo = "Saldo positivo",
+                descricao = "Avise-me quando o banco sair do negativo e ficar zerado ou positivo",
                 ativo = config.bancoHorasPositivoAtivo,
                 onToggle = { onUpdate(config.copy(bancoHorasPositivoAtivo = it)) }
             )

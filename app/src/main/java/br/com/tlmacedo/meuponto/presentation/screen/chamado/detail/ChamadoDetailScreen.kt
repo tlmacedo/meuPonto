@@ -4,7 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +14,13 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,6 +33,7 @@ import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Send
@@ -55,12 +62,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
+import br.com.tlmacedo.meuponto.domain.model.FotoFormato
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
@@ -68,6 +77,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
+import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
@@ -142,14 +152,13 @@ fun ChamadoDetailScreen(
                     "image/*",
                     "video/*",
                     "application/pdf",
-                    "text/*",
-                    "application/json",
-                    "application/zip",
-                    "application/octet-stream"
+                    "text/plain"
                 )
             )
         },
-        onRemoverAnexoResposta = { uri -> anexosResposta = anexosResposta - uri },
+        onRemoverAnexoResposta = { uri ->
+            anexosResposta = anexosResposta.filter { it != uri }
+        },
         onExportarResposta = { descricao ->
             viewModel.onExportarResposta(descricao, anexosResposta)
             anexosResposta = emptyList()
@@ -277,7 +286,7 @@ fun ChamadoDetailSuccessContent(
     val context = LocalContext.current
 
     val statusFinal = chamado.status == StatusChamado.FECHADO ||
-        chamado.status == StatusChamado.CANCELADO
+            chamado.status == StatusChamado.CANCELADO
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -510,30 +519,72 @@ fun ChamadoDetailSuccessContent(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         chamado.anexos.forEach { path ->
                             val file = File(path)
-                            AttachmentItem(
-                                fileName = file.name.ifEmpty { path },
-                                onClick = {
-                                    if (file.exists()) {
-                                        runCatching {
-                                            val uri = FileProvider.getUriForFile(
-                                                context,
-                                                "${context.packageName}.fileprovider",
-                                                file
-                                            )
-                                            val intent = Intent(Intent.ACTION_VIEW).apply {
-                                                setDataAndType(
-                                                    uri,
-                                                    context.contentResolver.getType(uri) ?: "*/*"
+                            val isImage = FotoFormato.fromExtensao(file.extension) != null
+
+                            if (isImage && file.exists()) {
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(200.dp)
+                                        .clickable {
+                                            runCatching {
+                                                val uri = FileProvider.getUriForFile(
+                                                    context,
+                                                    "${context.packageName}.fileprovider",
+                                                    file
                                                 )
-                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                val intent = Intent(Intent.ACTION_VIEW).apply {
+                                                    setDataAndType(uri, "image/*")
+                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                }
+                                                context.startActivity(
+                                                    Intent.createChooser(
+                                                        intent,
+                                                        "Ver imagem"
+                                                    )
+                                                )
                                             }
-                                            context.startActivity(
-                                                Intent.createChooser(intent, "Abrir com")
-                                            )
+                                        },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    )
+                                ) {
+                                    LocalImage(
+                                        imagePath = path,
+                                        contentDescription = "Anexo: ${file.name}",
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                            } else {
+                                AttachmentItem(
+                                    fileName = file.name.ifEmpty { path },
+                                    onClick = {
+                                        if (file.exists()) {
+                                            runCatching {
+                                                val uri = FileProvider.getUriForFile(
+                                                    context,
+                                                    "${context.packageName}.fileprovider",
+                                                    file
+                                                )
+                                                val intent = Intent(Intent.ACTION_VIEW).apply {
+                                                    setDataAndType(
+                                                        uri,
+                                                        context.contentResolver.getType(uri)
+                                                            ?: "*/*"
+                                                    )
+                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                }
+                                                context.startActivity(
+                                                    Intent.createChooser(intent, "Abrir com")
+                                                )
+                                            }
                                         }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
                     }
                 }
@@ -557,14 +608,24 @@ fun ChamadoDetailSuccessContent(
             )
         }
 
-        item { Spacer(modifier = Modifier.height(32.dp)) }
+        item {
+            val bottomPadding =
+                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val keyboardPadding = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+            Spacer(
+                modifier = Modifier.height(
+                    maxOf(
+                        32.dp,
+                        bottomPadding + keyboardPadding + 16.dp
+                    )
+                )
+            )
+        }
     }
 }
 
-// ── Card de ações de sincronização ZIP ────────────────────────────────────────
-
 @Composable
-private fun SincronizacaoZipCard(
+fun SincronizacaoZipCard(
     chamado: Chamado,
     importState: ChamadoImportState,
     exportState: ChamadoExportState,
@@ -574,144 +635,134 @@ private fun SincronizacaoZipCard(
     onImportacaoMensagemLida: () -> Unit,
     onExportacaoMensagemLida: () -> Unit
 ) {
+    val context = LocalContext.current
+
+    // Toasts de feedback
+    LaunchedEffect(importState.sucesso, importState.erro) {
+        if (importState.sucesso) {
+            android.widget.Toast.makeText(
+                context,
+                "Resposta importada com sucesso!",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            onImportacaoMensagemLida()
+        } else if (importState.erro != null) {
+            android.widget.Toast.makeText(
+                context,
+                importState.erro,
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            onImportacaoMensagemLida()
+        }
+    }
+
+    LaunchedEffect(exportState.erro) {
+        if (exportState.erro != null) {
+            android.widget.Toast.makeText(
+                context,
+                exportState.erro,
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            onExportacaoMensagemLida()
+        }
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
-        )
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f))
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "Sincronização via ZIP",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.CloudUpload,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "Sincronização com Suporte",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
 
             Text(
-                text = "Compartilhe o pacote ZIP com a equipe técnica ou importe o arquivo de retorno para atualizar o chamado.",
+                text = "Utilize os pacotes ZIP para trocar informações com nossa equipe técnica de forma segura e offline.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
             )
 
-            // Mensagem de sucesso de importação (persiste até o status mudar ou tela recompor)
-            if (importState.sucesso) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Resposta importada com sucesso!",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-
-            // Mensagem de erro de importação
-            importState.erro?.let { erro ->
-                Text(
-                    text = erro,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-
-            // Mensagem de erro de exportação
-            exportState.erro?.let { erro ->
-                Text(
-                    text = erro,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Botão principal: Importar Resposta
-            OutlinedButton(
-                onClick = onGerarPacoteAtual,
-                enabled = !importState.processando && !exportState.processando,
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (exportState.processando) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Gerando ZIP...")
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.Share,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Compartilhar Pacote do Chamado")
-                }
-            }
-
-            OutlinedButton(
-                onClick = onImportarResposta,
-                enabled = !importState.processando && !exportState.processando,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (importState.processando) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Processando…")
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.FileDownload,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Importar Retorno da Equipe")
-                }
-            }
-
-            // Botão secundário: Enviar Informações (só para AGUARDANDO_USUARIO)
-            if (chamado.status == StatusChamado.AGUARDANDO_USUARIO) {
-                if (!chamado.resposta.isNullOrBlank()) {
-                    Text(
-                        text = "A equipe solicitou novas informações. Responda com detalhes, evidências e novos logs automáticos.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                // Importar resposta da equipe
                 Button(
-                    onClick = onExportarResposta,
-                    enabled = !importState.processando && !exportState.processando,
-                    modifier = Modifier.fillMaxWidth()
+                    onClick = onImportarResposta,
+                    enabled = !importState.processando,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
-                    if (exportState.processando) {
+                    if (importState.processando) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.dp
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Gerando ZIP…")
                     } else {
-                        Icon(
-                            imageVector = Icons.Outlined.Send,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Enviar Informações à Equipe")
+                        Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Importar", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+
+                // Exportar nova resposta do usuário
+                if (chamado.status == StatusChamado.AGUARDANDO_USUARIO) {
+                    Button(
+                        onClick = onExportarResposta,
+                        enabled = !exportState.processando,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
+                    ) {
+                        if (exportState.processando) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(Icons.Outlined.Send, null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Responder", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                } else {
+                    // Exportar estado atual (re-gerar abertura)
+                    OutlinedButton(
+                        onClick = onGerarPacoteAtual,
+                        enabled = !exportState.processando,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
+                    ) {
+                        if (exportState.processando) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(Icons.Outlined.Share, null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Enviar ZIP", style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
             }
@@ -719,149 +770,89 @@ private fun SincronizacaoZipCard(
     }
 }
 
-// ── Dialog de confirmação de importação ────────────────────────────────────────
-
 @Composable
-private fun ImportacaoConfirmacaoDialog(
+fun ImportacaoConfirmacaoDialog(
     previa: RespostaChamado,
-    avisoDivergenciaNome: String? = null,
+    avisoDivergenciaNome: String?,
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit
 ) {
-    val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
     AlertDialog(
         onDismissRequest = onCancelar,
         title = {
-            Text("Confirmar importação")
+            Text(
+                text = "Confirmar Importação",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Você está prestes a aplicar uma resposta enviada por: ${previa.respondidoPor}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
 
-                // Aviso de divergência de nome (não bloqueante)
-                avisoDivergenciaNome?.let { aviso ->
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                        ),
-                        modifier = Modifier.fillMaxWidth()
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "Novo Status: ${previa.novoStatus.label}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = getStatusColor(previa.novoStatus)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = previa.mensagem,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 4
+                        )
+                    }
+                }
+
+                if (avisoDivergenciaNome != null) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f),
+                        contentColor = MaterialTheme.colorScheme.error,
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(8.dp),
-                            verticalAlignment = Alignment.Top
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Warning,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(Icons.Outlined.Warning, null, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = aviso,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                                text = avisoDivergenciaNome,
+                                style = MaterialTheme.typography.labelSmall
                             )
                         }
                     }
                 }
 
                 Text(
-                    text = "A resposta da equipe de suporte atualiza este chamado:",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                // Novo status
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Novo status: ",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = previa.novoStatus.label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = getStatusColor(previa.novoStatus)
-                    )
-                }
-
-                // Mensagem
-                if (previa.mensagem.isNotBlank()) {
-                    Text(
-                        text = "Mensagem:",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = previa.mensagem,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-
-                // Comentários
-                if (previa.comentarios.isNotEmpty()) {
-                    Text(
-                        text = "Comentários da equipe:",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    previa.comentarios.forEach { comentario ->
-                        Text(
-                            text = "• $comentario",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-
-                previa.solucaoDisponivelVersionName?.let { versionName ->
-                    Text(
-                        text = "Solução prevista a partir da versão $versionName.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                // Solicitações
-                if (previa.solicitacoes.isNotEmpty()) {
-                    Text(
-                        text = "⚠️ A equipe solicita:",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
-                    previa.solicitacoes.forEach { solicitacao ->
-                        Text(
-                            text = "• $solicitacao",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.tertiary
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Por: ${previa.respondidoPor} em ${previa.processadoEm.format(dateFormatter)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    text = "Deseja continuar?",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
                 )
             }
         },
         confirmButton = {
-            Button(onClick = onConfirmar) {
-                Text("Importar")
-            }
+            Button(onClick = onConfirmar) { Text("Confirmar") }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) {
-                Text("Cancelar")
-            }
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
         }
     )
 }
 
-// ── Dialog de exportação de resposta ──────────────────────────────────────────
-
 @Composable
-private fun ExportacaoRespostaDialog(
+fun ExportacaoRespostaDialog(
     anexos: List<Uri>,
     onAdicionarAnexos: () -> Unit,
     onRemoverAnexo: (Uri) -> Unit,
@@ -873,94 +864,110 @@ private fun ExportacaoRespostaDialog(
     AlertDialog(
         onDismissRequest = onCancelar,
         title = {
-            Text("Enviar informações à equipe")
+            Text(
+                text = "Responder Chamado",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    text = "Descreva as informações adicionais solicitadas pela equipe de suporte. " +
-                        "Um arquivo .zip será gerado para envio.",
+                    text = "Forneça as informações adicionais solicitadas pelo suporte.",
                     style = MaterialTheme.typography.bodySmall
                 )
+
                 CleanOutlinedTextField(
                     value = descricao,
                     onValueChange = { descricao = it },
-                    label = "Informações adicionais",
-                    placeholder = "Descreva as informações solicitadas…",
-                    minLines = 3,
-                    maxLines = 6,
-                    modifier = Modifier.fillMaxWidth()
+                    label = "Sua resposta",
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3
                 )
 
-                OutlinedButton(
-                    onClick = onAdicionarAnexos,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AttachFile,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Anexar evidências")
-                }
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Anexos (${anexos.size}/10)",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        IconButton(onClick = onAdicionarAnexos) {
+                            Icon(
+                                Icons.Outlined.AttachFile,
+                                null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
 
-                if (anexos.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        anexos.forEachIndexed { index, uri ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.InsertDriveFile,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = uri.lastPathSegment ?: "Evidência ${index + 1}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1
-                                )
-                                IconButton(
-                                    onClick = { onRemoverAnexo(uri) },
-                                    modifier = Modifier.size(32.dp)
+                    if (anexos.isEmpty()) {
+                        Text(
+                            text = "Nenhum anexo selecionado",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            anexos.forEach { uri ->
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Close,
-                                        contentDescription = "Remover anexo",
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(
+                                            horizontal = 8.dp,
+                                            vertical = 4.dp
+                                        ),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Outlined.InsertDriveFile,
+                                            null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = uri.lastPathSegment ?: "arquivo",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1
+                                        )
+                                        IconButton(
+                                            onClick = { onRemoverAnexo(uri) },
+                                            modifier = Modifier.size(24.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.Close,
+                                                null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
-
-                Text(
-                    text = "O ZIP incluirá logs coletados automaticamente no momento do envio.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirmar(descricao) }) {
+            Button(
+                onClick = { onConfirmar(descricao) },
+                enabled = descricao.isNotBlank()
+            ) {
                 Text("Gerar ZIP")
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) {
-                Text("Cancelar")
-            }
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
         }
     )
 }
-
-// ── Componentes auxiliares ────────────────────────────────────────────────────
 
 @Composable
 fun DetailItem(label: String, value: String, modifier: Modifier = Modifier) {
@@ -973,7 +980,8 @@ fun DetailItem(label: String, value: String, modifier: Modifier = Modifier) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -985,7 +993,7 @@ fun AttachmentItem(fileName: String, onClick: () -> Unit = {}) {
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(
+        border = BorderStroke(
             1.dp,
             MaterialTheme.colorScheme.outlineVariant
         )

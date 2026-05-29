@@ -10,6 +10,91 @@ enum class TipoNotificacaoDia(val id: String, val titulo: String) {
     SAIDA("saida", "Hora de ir para casa")
 }
 
+enum class TipoNotificacaoPonto {
+    ENTRADA_ANTES,
+    ENTRADA_NO_HORARIO,
+    ENTRADA_DEPOIS,
+
+    SAIDA_INTERVALO_ANTES,
+    SAIDA_INTERVALO_NO_HORARIO,
+    SAIDA_INTERVALO_DEPOIS,
+
+    VOLTA_INTERVALO_ANTES,
+    VOLTA_INTERVALO_NO_HORARIO,
+    VOLTA_INTERVALO_DEPOIS,
+
+    SAIDA_CASA_ANTES,
+    SAIDA_CASA_NO_HORARIO,
+    SAIDA_CASA_DEPOIS,
+
+    JORNADA_COMPLETA,
+    SALDO_POSITIVO,
+    SALDO_NEGATIVO,
+    TURNO_MAXIMO_SEM_INTERVALO_PROXIMO,
+    JORNADA_MAXIMA_PROXIMA,
+    ENTRE_JORNADAS
+}
+
+enum class SeveridadeNotificacao {
+    INFO,
+    LEMBRETE,
+    ALERTA,
+    CRITICA
+}
+
+enum class AcaoNotificacao(val label: String) {
+    REGISTRAR_ENTRADA("Registrar entrada"),
+    REGISTRAR_SAIDA_INTERVALO("Registrar saída intervalo"),
+    REGISTRAR_VOLTA_INTERVALO("Registrar volta intervalo"),
+    REGISTRAR_SAIDA("Registrar saída"),
+    VER_RESUMO_DIA("Ver resumo do dia"),
+    VER_BANCO_HORAS("Ver banco de horas"),
+    VER_JORNADA("Ver jornada"),
+    VER_REGRAS("Ver regras"),
+    JUSTIFICAR("Justificar"),
+    ADIAR_LEMBRETE("Adiar lembrete")
+}
+
+data class ModeloMensagemNotificacao(
+    val tipo: TipoNotificacaoPonto,
+    val titulo: String,
+    val corpo: String,
+    val severidade: SeveridadeNotificacao,
+    val acaoPrincipal: AcaoNotificacao,
+    val acaoSecundaria: AcaoNotificacao? = null
+)
+
+data class VariaveisMensagemNotificacao(
+    val nome: String = "Tudo bem",
+    val horarioEntrada: String = "--:--",
+    val horarioSaidaIntervalo: String = "--:--",
+    val horarioVoltaIntervalo: String = "--:--",
+    val horarioSaida: String = "--:--",
+    val minutos: String = "0 minutos",
+    val saldoDia: String = "00h 00min",
+    val saldoBanco: String = "00h 00min",
+    val tempoTrabalhado: String = "00h 00min",
+    val tempoRestante: String = "0 minutos",
+    val tempoIntervalo: String = "0 minutos",
+    val limiteTurnoSemIntervalo: String = "00h 00min",
+    val limiteJornadaDia: String = "00h 00min",
+    val tempoDescansoEntreJornadas: String = "00h 00min",
+    val proximaEntradaPermitida: String = "--:--",
+    val empresaApelido: String = "seu trabalho"
+)
+
+data class MensagemNotificacaoRenderizada(
+    val tipo: TipoNotificacaoPonto,
+    val titulo: String,
+    val corpo: String,
+    val severidade: SeveridadeNotificacao,
+    val acaoPrincipal: AcaoNotificacao,
+    val acaoSecundaria: AcaoNotificacao? = null
+) {
+    val acoes: List<AcaoNotificacao>
+        get() = listOfNotNull(acaoPrincipal, acaoSecundaria)
+}
+
 enum class StatusNotificacaoDia {
     AGENDADA,
     CANCELADA,
@@ -23,5 +108,8 @@ data class NotificacaoDia(
     val horario: LocalDateTime?,
     val mensagem: String,
     val status: StatusNotificacaoDia,
-    val motivo: String? = null
+    val motivo: String? = null,
+    val tipoMensagem: TipoNotificacaoPonto? = null,
+    val titulo: String = tipo.titulo,
+    val acoes: List<AcaoNotificacao> = emptyList()
 )

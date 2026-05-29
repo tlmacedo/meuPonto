@@ -170,7 +170,7 @@ private fun NotificacaoDiaCard(notificacao: NotificacaoDia) {
                     .padding(start = 12.dp)
             ) {
                 Text(
-                    text = notificacao.tipo.titulo,
+                    text = notificacao.titulo,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )

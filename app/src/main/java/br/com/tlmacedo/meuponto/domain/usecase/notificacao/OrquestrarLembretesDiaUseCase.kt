@@ -3,12 +3,14 @@ package br.com.tlmacedo.meuponto.domain.usecase.notificacao
 import br.com.tlmacedo.meuponto.domain.model.notificacao.NotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.StatusNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
+import br.com.tlmacedo.meuponto.domain.model.notificacao.VariaveisMensagemNotificacao
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.service.LembreteAlarmScheduler
 import br.com.tlmacedo.meuponto.domain.service.LembreteWorkCanceller
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import timber.log.Timber
 import java.time.Clock
 import java.time.Duration
@@ -25,6 +27,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
     private val notificacaoDiaRepository: NotificacaoDiaRepository,
     private val alarmScheduler: LembreteAlarmScheduler,
     private val lembreteWorkCanceller: LembreteWorkCanceller,
+    private val selecionarMensagem: SelecionarMensagemNotificacaoUseCase,
     private val clock: Clock
 ) {
 
@@ -48,7 +51,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             return
         }
 
-        val config = preferenciasRepository.obterConfiguracaoNotificacoes()
+        val config = preferenciasRepository.obterConfiguracaoNotificacoes(empId)
         if (!preferenciasRepository.isNotificacoesHabilitadas()) {
             salvarIndisponivel(data, "Notificações desativadas")
             return
@@ -75,16 +78,24 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             ?: "Tudo bem"
         val agora = LocalDateTime.now(clock)
         val notificacoes = mutableListOf<NotificacaoDia>()
+        val variaveisBase = variaveisBase(apelido, resumo)
 
         fun registrar(
             tipo: TipoNotificacaoDia,
-            horario: LocalDateTime?,
-            mensagem: String,
+            horarioBase: LocalDateTime?,
             ativo: Boolean,
             motivoCancelado: String? = null,
             offset: Int = 0,
-            dataHora: LocalDate = data
+            variaveis: VariaveisMensagemNotificacao = variaveisBase
         ) {
+            val horario = horarioBase?.plusMinutes(offset.toLong())
+            val tipoMensagem = selecionarMensagem.tipoParaLembrete(tipo, offset)
+            val variaveisRender = variaveis.copy(minutos = formatarMinutos(kotlin.math.abs(offset)))
+            val mensagem = selecionarMensagem.selecionarEstavel(
+                tipo = tipoMensagem,
+                variaveis = variaveisRender,
+                chave = selecionarMensagem.chaveEstavel(data, tipoMensagem, offset)
+            )
             val status = when {
                 !ativo -> StatusNotificacaoDia.INDISPONIVEL
                 motivoCancelado != null -> StatusNotificacaoDia.CANCELADA
@@ -103,11 +114,14 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             }
             val notificacao = NotificacaoDia(
                 tipo = tipo,
-                data = dataHora,
+                data = data,
                 horario = horario,
-                mensagem = mensagem,
+                mensagem = mensagem.corpo,
                 status = status,
-                motivo = motivo
+                motivo = motivo,
+                tipoMensagem = tipoMensagem,
+                titulo = mensagem.titulo,
+                acoes = mensagem.acoes
             )
             notificacoes += notificacao
             if (status == StatusNotificacaoDia.AGENDADA && horario != null) {
@@ -117,82 +131,85 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
 
         val inicio = contexto.entradaIdeal?.let { data.atTime(it) }
         val pontoAntesInicio = inicio != null && pontos.any { !it.dataHora.isAfter(inicio) }
-        registrar(
-            tipo = TipoNotificacaoDia.INICIO,
-            horario = inicio,
-            mensagem = "Bom dia $apelido, vamos começar a trabalhar!",
-            ativo = config.horaComecaAtivo,
-            motivoCancelado = when {
-                pontoAntesInicio -> "Já existe registro antes do início da jornada"
-                pontos.isNotEmpty() -> "Jornada já iniciada"
-                else -> null
-            }
+        offsets(
+            config.entradaAntesMinutos,
+            config.entradaNoHorarioAtivo,
+            config.entradaDepoisMinutos
         )
+            .forEach { offset ->
+                registrar(
+                    tipo = TipoNotificacaoDia.INICIO,
+                    horarioBase = inicio,
+                    ativo = config.horaComecaAtivo,
+                    motivoCancelado = when {
+                        pontoAntesInicio -> "Já existe registro antes do início da jornada"
+                        pontos.isNotEmpty() -> "Jornada já iniciada"
+                        else -> null
+                    },
+                    offset = offset
+                )
+            }
 
         val entradaIdeal = contexto.entradaIdeal
         val saidaIntervaloIdeal = contexto.saidaIntervaloIdeal
         val entradaReal = pontos.getOrNull(0)?.hora
         val horarioIntervalo =
             if (entradaReal != null && entradaIdeal != null && saidaIntervaloIdeal != null) {
-                val offset = Duration.between(entradaIdeal, entradaReal).toMinutes()
-                data.atTime(saidaIntervaloIdeal.plusMinutes(offset))
+                val offsetEntrada = Duration.between(entradaIdeal, entradaReal).toMinutes()
+                data.atTime(saidaIntervaloIdeal.plusMinutes(offsetEntrada))
             } else {
                 null
             }
-        registrar(
-            tipo = TipoNotificacaoDia.INTERVALO,
-            horario = horarioIntervalo,
-            mensagem = "Olá $apelido, lembrando você, para não esquecer de se alimentar",
-            ativo = config.horaIntervaloAtivo,
-            motivoCancelado = when {
-                pontos.isEmpty() -> "Aguardando registro de entrada"
-                pontos.size >= 2 -> "Saída para intervalo já registrada"
-                else -> null
-            }
+        offsets(
+            config.intervaloAntesMinutos,
+            config.intervaloNoHorarioAtivo,
+            config.intervaloDepoisMinutos
         )
+            .forEach { offset ->
+                registrar(
+                    tipo = TipoNotificacaoDia.INTERVALO,
+                    horarioBase = horarioIntervalo,
+                    ativo = config.horaIntervaloAtivo,
+                    motivoCancelado = when {
+                        pontos.isEmpty() -> "Aguardando registro de entrada"
+                        pontos.size >= 2 -> "Saída para intervalo já registrada"
+                        else -> null
+                    },
+                    offset = offset
+                )
+            }
 
         val horarioRetornoBase = pontos.getOrNull(1)?.hora?.let { saidaAlmoco ->
             data.atTime(saidaAlmoco)
                 .plusMinutes(contexto.intervaloMinimoMinutos.toLong())
         }
-
-        val retornoOffsets = mutableListOf<Int>().apply {
-            if (config.retornoAntesMinutos > 0) add(-config.retornoAntesMinutos)
-            add(0)
-            if (config.retornoDepoisMinutos > 0) add(config.retornoDepoisMinutos)
-        }
-
+        val retornoOffsets = offsets(
+            antesMinutos = config.retornoAntesMinutos,
+            noHorario = config.retornoNoHorarioAtivo,
+            depoisMinutos = config.retornoDepoisMinutos
+        )
         val podeAgendarRetorno = config.horaRetornarAtivo &&
             pontos.size == 2 &&
-            horarioRetornoBase != null &&
-            horarioRetornoBase.isAfter(agora)
+                horarioRetornoBase != null
 
         if (podeAgendarRetorno) {
-            val horaStr = horarioRetornoBase!!.toLocalTime().format(formatadorHora)
             retornoOffsets.forEach { offset ->
-                val horarioComOffset = horarioRetornoBase.plusMinutes(offset.toLong())
-                if (horarioComOffset.isAfter(agora)) {
-                    val msg = when {
-                        offset == 0 -> "Olá $apelido, seu horário de almoço acabou!"
-                        offset < 0 -> "Olá $apelido, faltam ${formatarMinutos(-offset)} para acabar seu almoço. (fim do almoço $horaStr)"
-                        else -> "Olá $apelido, seu almoço acabou há ${formatarMinutos(offset)}! (almoço terminou $horaStr)"
-                    }
-                    registrar(
-                        tipo = TipoNotificacaoDia.RETORNO,
-                        horario = horarioComOffset,
-                        mensagem = msg,
-                        ativo = true,
-                        offset = offset,
-                        dataHora = data
+                registrar(
+                    tipo = TipoNotificacaoDia.RETORNO,
+                    horarioBase = horarioRetornoBase,
+                    ativo = true,
+                    offset = offset,
+                    variaveis = variaveisBase.copy(
+                        horarioVoltaIntervalo = horarioRetornoBase!!.toLocalTime()
+                            .format(formatadorHora)
                     )
-                }
+                )
             }
         } else if (config.horaRetornarAtivo) {
             registrar(
                 tipo = TipoNotificacaoDia.RETORNO,
-                horario = null,
-                mensagem = "",
-                ativo = config.horaRetornarAtivo,
+                horarioBase = null,
+                ativo = true,
                 motivoCancelado = when {
                     pontos.size < 2 -> "Aguardando saída para almoço"
                     pontos.size >= 3 -> "Retorno do almoço já registrado"
@@ -208,49 +225,33 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             contexto.intervaloMinimoMinutos,
             contexto.toleranciaVoltaIntervaloMinutos
         )
-        val amanhaUtil =
-            runCatching { obterResumoDiaCompleto(empId, data.plusDays(1)).isDiaUtil }.getOrDefault(
-                false
-            )
-        val sufixo = if (amanhaUtil) " não se preocupe que amanhã tem mais" else ""
-
-        val saidaOffsets = mutableListOf<Int>().apply {
-            if (config.saidaAntesMinutos > 0) add(-config.saidaAntesMinutos)
-            add(0)
-            if (config.saidaDepoisMinutos > 0) add(config.saidaDepoisMinutos)
-        }
-
+        val saidaOffsets = offsets(
+            antesMinutos = config.saidaAntesMinutos,
+            noHorario = config.saidaNoHorarioAtivo,
+            depoisMinutos = config.saidaDepoisMinutos
+        )
         val podeAgendarSaida = config.horaIrCasaAtivo &&
             pontos.size >= 3 &&
             pontos.size % 2 == 1 &&
             horarioSaidaBase != null
 
         if (podeAgendarSaida) {
-            val horaStr = horarioSaidaBase!!.toLocalTime().format(formatadorHora)
             saidaOffsets.forEach { offset ->
-                val horarioComOffset = horarioSaidaBase.plusMinutes(offset.toLong())
-                if (horarioComOffset.isAfter(agora)) {
-                    val msg = when {
-                        offset == 0 -> "$apelido, está na hora de ir para casa!$sufixo"
-                        offset < 0 -> "$apelido, faltam ${formatarMinutos(-offset)} para ir para casa.$sufixo (saída às $horaStr)"
-                        else -> "$apelido, você já deveria ter saído há ${formatarMinutos(offset)}!$sufixo (saída era às $horaStr)"
-                    }
-                    registrar(
-                        tipo = TipoNotificacaoDia.SAIDA,
-                        horario = horarioComOffset,
-                        mensagem = msg,
-                        ativo = true,
-                        offset = offset,
-                        dataHora = data
+                registrar(
+                    tipo = TipoNotificacaoDia.SAIDA,
+                    horarioBase = horarioSaidaBase,
+                    ativo = true,
+                    offset = offset,
+                    variaveis = variaveisBase.copy(
+                        horarioSaida = horarioSaidaBase!!.toLocalTime().format(formatadorHora)
                     )
-                }
+                )
             }
         } else if (config.horaIrCasaAtivo) {
             registrar(
                 tipo = TipoNotificacaoDia.SAIDA,
-                horario = null,
-                mensagem = "",
-                ativo = config.horaIrCasaAtivo,
+                horarioBase = null,
+                ativo = true,
                 motivoCancelado = when {
                     pontos.size < 3 -> "Aguardando retorno do almoço"
                     pontos.size >= 4 && pontos.size % 2 == 0 -> "Saída final já registrada"
@@ -275,6 +276,35 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
                     motivo = motivo
                 )
             }
+        )
+    }
+
+    private fun offsets(antesMinutos: Int, noHorario: Boolean, depoisMinutos: Int): List<Int> =
+        buildList {
+            if (antesMinutos > 0) add(-antesMinutos)
+            if (noHorario) add(0)
+            if (depoisMinutos > 0) add(depoisMinutos)
+        }.ifEmpty { listOf(0) }
+
+    private fun variaveisBase(
+        apelido: String,
+        resumo: ResumoDiaCompleto
+    ): VariaveisMensagemNotificacao {
+        val contexto = resumo.contextoJornadaDia
+        return VariaveisMensagemNotificacao(
+            nome = apelido,
+            horarioEntrada = contexto?.entradaIdeal?.format(formatadorHora) ?: "--:--",
+            horarioSaidaIntervalo = contexto?.saidaIntervaloIdeal?.format(formatadorHora)
+                ?: "--:--",
+            horarioVoltaIntervalo = contexto?.voltaIntervaloIdeal?.format(formatadorHora)
+                ?: "--:--",
+            horarioSaida = contexto?.saidaIdeal?.format(formatadorHora) ?: "--:--",
+            saldoDia = resumo.saldoDiaFormatado,
+            tempoTrabalhado = formatarMinutos(resumo.horasTrabalhadasMinutos),
+            tempoIntervalo = formatarMinutos(contexto?.intervaloMinimoMinutos ?: 0),
+            limiteTurnoSemIntervalo = formatarMinutos(contexto?.turnoMaximoMinutos ?: 0),
+            limiteJornadaDia = formatarMinutos(contexto?.jornadaMaximaDiariaMinutos ?: 0),
+            empresaApelido = contexto?.emprego?.nomeExibicao ?: "seu trabalho"
         )
     }
 
@@ -311,5 +341,4 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             minutos % 60 == 0 -> "${minutos / 60}h"
             else -> "${minutos / 60}h ${minutos % 60}min"
         }
-
 }

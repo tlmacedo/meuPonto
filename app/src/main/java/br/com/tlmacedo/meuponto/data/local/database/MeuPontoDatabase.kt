@@ -13,6 +13,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.AusenciaDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoEmpregoDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoNotificacaoEmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoPontesAnoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.EmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FechamentoPeriodoDao
@@ -34,6 +35,7 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.AusenciaEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.ChamadoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.CloudSyncQueueEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.ConfiguracaoEmpregoEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.ConfiguracaoNotificacaoEmpregoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.ConfiguracaoPontesAnoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.EmpregoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.FechamentoPeriodoEntity
@@ -98,6 +100,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_51_52
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_52_53
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_53_54
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_54_55
+import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_55_56
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_5_6
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_6_7
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_7_8
@@ -113,6 +116,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_9_10
         ChamadoEntity::class,
         CloudSyncQueueEntity::class,
         ConfiguracaoEmpregoEntity::class,
+        ConfiguracaoNotificacaoEmpregoEntity::class,
         ConfiguracaoPontesAnoEntity::class,
         EmpregoEntity::class,
         FechamentoPeriodoEntity::class,
@@ -129,7 +133,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_9_10
         UsuarioEntity::class,
         VersaoJornadaEntity::class
     ],
-    version = 55,
+    version = 56,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -142,6 +146,7 @@ abstract class MeuPontoDatabase : RoomDatabase() {
     abstract fun chamadoDao(): ChamadoDao
     abstract fun cloudSyncQueueDao(): CloudSyncQueueDao
     abstract fun configuracaoEmpregoDao(): ConfiguracaoEmpregoDao
+    abstract fun configuracaoNotificacaoEmpregoDao(): ConfiguracaoNotificacaoEmpregoDao
     abstract fun configuracaoPontesAnoDao(): ConfiguracaoPontesAnoDao
     abstract fun empregoDao(): EmpregoDao
     abstract fun fechamentoPeriodoDao(): FechamentoPeriodoDao
@@ -171,7 +176,7 @@ abstract class MeuPontoDatabase : RoomDatabase() {
             MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45,
             MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49,
             MIGRATION_49_50, MIGRATION_50_51, MIGRATION_51_52, MIGRATION_52_53,
-            MIGRATION_53_54, MIGRATION_54_55
+            MIGRATION_53_54, MIGRATION_54_55, MIGRATION_55_56
         )
     }
 }

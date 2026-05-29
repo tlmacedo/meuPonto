@@ -12,6 +12,7 @@ import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.model.notificacao.NotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.StatusNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoPonto
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
@@ -57,7 +58,7 @@ class OrquestrarLembretesDiaUseCaseTest {
         coEvery { preferenciasRepository.isNotificacoesHabilitadas() } returns true
         coEvery { preferenciasRepository.obterEmpregoAtivoId() } returns empregoId
         coEvery { preferenciasRepository.obterApelidoUsuario() } returns "Thiago"
-        coEvery { preferenciasRepository.obterConfiguracaoNotificacoes() } returns ConfiguracaoNotificacoes(
+        coEvery { preferenciasRepository.obterConfiguracaoNotificacoes(empregoId) } returns ConfiguracaoNotificacoes(
             horaComecaAtivo = true,
             horaIntervaloAtivo = true,
             horaRetornarAtivo = true,
@@ -75,6 +76,7 @@ class OrquestrarLembretesDiaUseCaseTest {
             notificacaoDiaRepository = notificacaoRepository,
             alarmScheduler = alarmScheduler,
             lembreteWorkCanceller = workCanceller,
+            selecionarMensagem = SelecionarMensagemNotificacaoUseCase(),
             clock = clock
         )
     }
@@ -88,7 +90,36 @@ class OrquestrarLembretesDiaUseCaseTest {
         val inicio = notificacao(TipoNotificacaoDia.INICIO)
         assertThat(inicio.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
         assertThat(inicio.horario).isEqualTo(data.atTime(8, 0))
-        assertThat(inicio.mensagem).isEqualTo("Bom dia Thiago, vamos começar a trabalhar!")
+        assertThat(inicio.tipoMensagem).isEqualTo(TipoNotificacaoPonto.ENTRADA_NO_HORARIO)
+        assertThat(inicio.mensagem).contains("08:00")
+    }
+
+    @Test
+    fun `entrada com antes no horario e depois gera tipos detalhados distintos`() = runTest {
+        coEvery { preferenciasRepository.obterConfiguracaoNotificacoes(empregoId) } returns ConfiguracaoNotificacoes(
+            horaComecaAtivo = true,
+            entradaAntesMinutos = 10,
+            entradaNoHorarioAtivo = true,
+            entradaDepoisMinutos = 5,
+            horaIntervaloAtivo = false,
+            horaRetornarAtivo = false,
+            horaIrCasaAtivo = false
+        )
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(pontos = emptyList())
+
+        useCase(empregoId = empregoId, data = data)
+
+        val inicios = notificacaoRepository.salvas.filter { it.tipo == TipoNotificacaoDia.INICIO }
+        assertThat(inicios.map { it.horario }).containsExactly(
+            data.atTime(7, 50),
+            data.atTime(8, 0),
+            data.atTime(8, 5)
+        ).inOrder()
+        assertThat(inicios.map { it.tipoMensagem }).containsExactly(
+            TipoNotificacaoPonto.ENTRADA_ANTES,
+            TipoNotificacaoPonto.ENTRADA_NO_HORARIO,
+            TipoNotificacaoPonto.ENTRADA_DEPOIS
+        ).inOrder()
     }
 
     @Test
@@ -105,8 +136,8 @@ class OrquestrarLembretesDiaUseCaseTest {
         assertThat(inicio.status).isEqualTo(StatusNotificacaoDia.CANCELADA)
         assertThat(intervalo.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
         assertThat(intervalo.horario).isEqualTo(data.atTime(12, 20))
-        assertThat(intervalo.mensagem)
-            .isEqualTo("Olá Thiago, lembrando você, para não esquecer de se alimentar")
+        assertThat(intervalo.tipoMensagem).isEqualTo(TipoNotificacaoPonto.SAIDA_INTERVALO_NO_HORARIO)
+        assertThat(intervalo.acoes).isNotEmpty()
     }
 
     @Test
@@ -125,9 +156,11 @@ class OrquestrarLembretesDiaUseCaseTest {
             println("Horario: ${it.horario?.toLocalTime()} | Msg: ${it.mensagem}")
         }
 
-        assertThat(retornos[0].mensagem).isEqualTo("Olá Thiago, faltam 10 minutos para acabar seu almoço. (fim do almoço 13:30)")
-        assertThat(retornos[1].mensagem).isEqualTo("Olá Thiago, seu horário de almoço acabou!")
-        assertThat(retornos[2].mensagem).isEqualTo("Olá Thiago, seu almoço acabou há 10 minutos! (almoço terminou 13:30)")
+        assertThat(retornos.map { it.tipoMensagem }).containsExactly(
+            TipoNotificacaoPonto.VOLTA_INTERVALO_ANTES,
+            TipoNotificacaoPonto.VOLTA_INTERVALO_NO_HORARIO,
+            TipoNotificacaoPonto.VOLTA_INTERVALO_DEPOIS
+        ).inOrder()
     }
 
     @Test
@@ -148,9 +181,11 @@ class OrquestrarLembretesDiaUseCaseTest {
         }
 
         // Config setup tem 10 min de antecedência
-        assertThat(saidas[0].mensagem).isEqualTo("Thiago, faltam 10 minutos para ir para casa. (saída às 17:12)")
-        assertThat(saidas[1].mensagem).isEqualTo("Thiago, está na hora de ir para casa!")
-        assertThat(saidas[2].mensagem).isEqualTo("Thiago, você já deveria ter saído há 10 minutos! (saída era às 17:12)")
+        assertThat(saidas.map { it.tipoMensagem }).containsExactly(
+            TipoNotificacaoPonto.SAIDA_CASA_ANTES,
+            TipoNotificacaoPonto.SAIDA_CASA_NO_HORARIO,
+            TipoNotificacaoPonto.SAIDA_CASA_DEPOIS
+        ).inOrder()
     }
 
     @Test
@@ -208,6 +243,29 @@ class OrquestrarLembretesDiaUseCaseTest {
         val saida = notificacao(TipoNotificacaoDia.SAIDA)
         assertThat(saida.status).isEqualTo(StatusNotificacaoDia.CANCELADA)
         assertThat(saida.motivo).isEqualTo("Saída final já registrada")
+    }
+
+    @Test
+    fun `permissao de alarme exato negada marca agendamentos como indisponiveis`() = runTest {
+        every { alarmScheduler.podeAgendarExato() } returns false
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(pontos = emptyList())
+
+        useCase(empregoId = empregoId, data = data)
+
+        val inicio = notificacao(TipoNotificacaoDia.INICIO)
+        assertThat(inicio.status).isEqualTo(StatusNotificacaoDia.INDISPONIVEL)
+        assertThat(inicio.motivo).isEqualTo("Permissão de alarme exato indisponível")
+    }
+
+    @Test
+    fun `notificacoes globais desligadas deixam tudo indisponivel`() = runTest {
+        coEvery { preferenciasRepository.isNotificacoesHabilitadas() } returns false
+
+        useCase(empregoId = empregoId, data = data)
+
+        assertThat(notificacaoRepository.salvas).hasSize(4)
+        assertThat(notificacaoRepository.salvas.map { it.motivo }.distinct())
+            .containsExactly("Notificações desativadas")
     }
 
     private fun notificacao(tipo: TipoNotificacaoDia): NotificacaoDia =

@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
 // import br.com.tlmacedo.meuponto.domain.usecase.chamado.PopularChamadosInicialUseCase
+import br.com.tlmacedo.meuponto.data.repository.PreferenciasRepositoryImpl
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoNotificacaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RecalcularToleranciasPontosUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -29,6 +31,8 @@ private val Context.migracaoDataStore by preferencesDataStore(name = "migracoes"
 class MigracaoManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val recalcularToleranciasPontosUseCase: RecalcularToleranciasPontosUseCase,
+    private val preferenciasRepository: PreferenciasRepositoryImpl,
+    private val configuracaoNotificacaoEmpregoRepository: ConfiguracaoNotificacaoEmpregoRepository,
     // private val popularChamadosInicialUseCase: PopularChamadosInicialUseCase
 ) {
 
@@ -38,6 +42,8 @@ class MigracaoManager @Inject constructor(
             booleanPreferencesKey("migracao_v7_1_tolerancia_intervalo")
         private val SEED_CHAMADOS_WHATSAPP_20260521 =
             booleanPreferencesKey("seed_chamados_whatsapp_20260521")
+        private val MIGRACAO_CONFIG_NOTIFICACOES_ROOM_202605 =
+            booleanPreferencesKey("migracao_config_notificacoes_room_202605")
     }
 
     /**
@@ -48,6 +54,7 @@ class MigracaoManager @Inject constructor(
         Timber.i("Verificando migrações pendentes...")
 
         executarMigracaoToleranciaIntervalo()
+        executarMigracaoConfiguracoesNotificacaoRoom()
         // executarSeedChamadosWhatsapp()
 
         Timber.i("Verificação de migrações concluída")
@@ -126,6 +133,37 @@ class MigracaoManager @Inject constructor(
     }
 
     /**
+     * Copia a configuração global legada do DataStore para uma configuração
+     * independente de notificações por emprego no Room.
+     */
+    private suspend fun executarMigracaoConfiguracoesNotificacaoRoom() {
+        val jaExecutada = context.migracaoDataStore.data
+            .map { preferences -> preferences[MIGRACAO_CONFIG_NOTIFICACOES_ROOM_202605] ?: false }
+            .first()
+
+        if (jaExecutada) {
+            Timber.d("Migração de configurações de notificações por emprego já executada")
+            return
+        }
+
+        Timber.i("Executando migração de configurações de notificações para Room...")
+
+        try {
+            val configuracaoLegada = preferenciasRepository.obterConfiguracaoNotificacoesLegada()
+            configuracaoNotificacaoEmpregoRepository.garantirParaEmpregosSemConfiguracao(
+                configuracaoLegada
+            )
+
+            context.migracaoDataStore.edit { preferences ->
+                preferences[MIGRACAO_CONFIG_NOTIFICACOES_ROOM_202605] = true
+            }
+            Timber.i("Migração de configurações de notificações por emprego concluída")
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao migrar configurações de notificações para Room")
+        }
+    }
+
+    /**
      * Força a reexecução de uma migração específica.
      * Útil para debug ou correções manuais.
      */
@@ -133,6 +171,7 @@ class MigracaoManager @Inject constructor(
         val preferencesKey = when (chave) {
             "v7.1_tolerancia_intervalo" -> MIGRACAO_V7_1_TOLERANCIA_INTERVALO
             "seed_chamados_whatsapp_20260521" -> SEED_CHAMADOS_WHATSAPP_20260521
+            "config_notificacoes_room_202605" -> MIGRACAO_CONFIG_NOTIFICACOES_ROOM_202605
             else -> {
                 Timber.w("Chave de migração desconhecida: $chave")
                 return

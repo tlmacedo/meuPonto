@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.annotation.RequiresPermission
+import br.com.tlmacedo.meuponto.domain.model.notificacao.MensagemNotificacaoRenderizada
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
 import br.com.tlmacedo.meuponto.receiver.LembreteAlarmReceiver
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -30,15 +31,19 @@ class LembreteAlarmScheduler @Inject constructor(
         tipo: TipoNotificacaoDia,
         empregoId: Long,
         horario: LocalDateTime,
-        mensagem: String,
+        mensagem: MensagemNotificacaoRenderizada,
         offset: Int = 0
     ) {
         val intent = Intent(context, LembreteAlarmReceiver::class.java).apply {
             action = ACTION_LEMBRETE
             putExtra(EXTRA_TIPO, tipo.name)
+            putExtra(EXTRA_TIPO_MENSAGEM, mensagem.tipo.name)
             putExtra(EXTRA_EMPREGO_ID, empregoId)
             putExtra(EXTRA_DATA_HORA, horario.toString())
-            putExtra(EXTRA_MENSAGEM, mensagem)
+            putExtra(EXTRA_TITULO, mensagem.titulo)
+            putExtra(EXTRA_MENSAGEM, mensagem.corpo)
+            putExtra(EXTRA_ACAO_PRINCIPAL, mensagem.acaoPrincipal.name)
+            putExtra(EXTRA_ACAO_SECUNDARIA, mensagem.acaoSecundaria?.name)
             putExtra(EXTRA_OFFSET, offset)
         }
         val pendingIntent = PendingIntent.getBroadcast(
@@ -85,9 +90,13 @@ class LembreteAlarmScheduler @Inject constructor(
     companion object {
         const val ACTION_LEMBRETE = "br.com.tlmacedo.meuponto.action.LEMBRETE_HORARIO"
         const val EXTRA_TIPO = "tipo"
+        const val EXTRA_TIPO_MENSAGEM = "tipoMensagem"
         const val EXTRA_EMPREGO_ID = "empregoId"
         const val EXTRA_DATA_HORA = "dataHora"
+        const val EXTRA_TITULO = "titulo"
         const val EXTRA_MENSAGEM = "mensagem"
+        const val EXTRA_ACAO_PRINCIPAL = "acaoPrincipal"
+        const val EXTRA_ACAO_SECUNDARIA = "acaoSecundaria"
         const val EXTRA_OFFSET = "offset"
     }
 }

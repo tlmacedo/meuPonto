@@ -6,9 +6,11 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import br.com.tlmacedo.meuponto.domain.model.notificacao.AcaoNotificacao
 import br.com.tlmacedo.meuponto.domain.model.notificacao.NotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.StatusNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoPonto
 import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -52,7 +54,10 @@ class NotificacaoDiaRepositoryImpl @Inject constructor(
                 notificacao.horario?.toString().orEmpty(),
                 notificacao.status.name,
                 encodeField(notificacao.mensagem),
-                encodeField(notificacao.motivo.orEmpty())
+                encodeField(notificacao.motivo.orEmpty()),
+                notificacao.tipoMensagem?.name.orEmpty(),
+                encodeField(notificacao.titulo),
+                notificacao.acoes.joinToString(",") { it.name }
             ).joinToString("|")
         }
 
@@ -60,7 +65,7 @@ class NotificacaoDiaRepositoryImpl @Inject constructor(
         raw.lineSequence()
             .filter { it.isNotBlank() }
             .mapNotNull { line ->
-                val parts = line.split("|", limit = 6)
+                val parts = line.split("|", limit = 9)
                 runCatching {
                     NotificacaoDia(
                         tipo = TipoNotificacaoDia.valueOf(parts[0]),
@@ -68,7 +73,21 @@ class NotificacaoDiaRepositoryImpl @Inject constructor(
                         horario = parts[2].takeIf { it.isNotBlank() }?.let(LocalDateTime::parse),
                         status = StatusNotificacaoDia.valueOf(parts[3]),
                         mensagem = decodeField(parts[4]),
-                        motivo = parts.getOrNull(5)?.let(::decodeField)?.takeIf { it.isNotBlank() }
+                        motivo = parts.getOrNull(5)?.let(::decodeField)?.takeIf { it.isNotBlank() },
+                        tipoMensagem = parts.getOrNull(6)
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let(TipoNotificacaoPonto::valueOf),
+                        titulo = parts.getOrNull(7)
+                            ?.let(::decodeField)
+                            ?.takeIf { it.isNotBlank() }
+                            ?: TipoNotificacaoDia.valueOf(parts[0]).titulo,
+                        acoes = parts.getOrNull(8)
+                            ?.split(",")
+                            ?.filter { it.isNotBlank() }
+                            ?.mapNotNull { acao ->
+                                runCatching { AcaoNotificacao.valueOf(acao) }.getOrNull()
+                            }
+                            .orEmpty()
                     )
                 }.getOrNull()
             }

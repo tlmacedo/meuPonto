@@ -345,14 +345,21 @@ interface PreferenciasRepository {
     // ========================================================================
 
     fun observarConfiguracaoNotificacoes(): Flow<ConfiguracaoNotificacoes>
+    fun observarConfiguracaoNotificacoes(empregoId: Long): Flow<ConfiguracaoNotificacoes>
     suspend fun obterConfiguracaoNotificacoes(): ConfiguracaoNotificacoes
+    suspend fun obterConfiguracaoNotificacoes(empregoId: Long): ConfiguracaoNotificacoes
     suspend fun salvarConfiguracaoNotificacoes(config: ConfiguracaoNotificacoes)
+    suspend fun salvarConfiguracaoNotificacoes(empregoId: Long, config: ConfiguracaoNotificacoes)
 
     // Rastreamento de alertas disparados (evita duplicatas no mesmo dia)
     suspend fun obterDataUltimoAlertaTurnoMaximo(): String?
     suspend fun definirDataUltimoAlertaTurnoMaximo(data: String)
     suspend fun obterDataUltimoAlertaJornadaMaxima(): String?
     suspend fun definirDataUltimoAlertaJornadaMaxima(data: String)
+    suspend fun obterDataUltimoAlertaJornadaCompleta(): String?
+    suspend fun definirDataUltimoAlertaJornadaCompleta(data: String)
+    suspend fun obterDataUltimoAlertaSaldoPositivo(): String?
+    suspend fun definirDataUltimoAlertaSaldoPositivo(data: String)
     suspend fun obterDataUltimoAlertaSaldoMensal(): String?
     suspend fun definirDataUltimoAlertaSaldoMensal(data: String)
     suspend fun obterDataUltimoAlertaBancoHoras(): String?

@@ -9,6 +9,9 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
+import br.com.tlmacedo.meuponto.domain.model.notificacao.AcaoNotificacao
+import br.com.tlmacedo.meuponto.domain.model.notificacao.MensagemNotificacaoRenderizada
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.presentation.MainActivity
@@ -36,6 +39,8 @@ class LembreteNotificacaoService @Inject constructor(
         private const val ID_JORNADA_MAXIMA = 2009
         private const val ID_META_SEMANAL = 2010
         private const val ID_META_MENSAL = 2011
+        const val ACTION_NOTIFICACAO = "br.com.tlmacedo.meuponto.action.NOTIFICACAO"
+        const val EXTRA_ACAO_NOTIFICACAO = "acao_notificacao"
     }
 
     init {
@@ -139,6 +144,33 @@ class LembreteNotificacaoService @Inject constructor(
         )
     }
 
+    suspend fun notificarLembreteHorario(
+        tipo: TipoNotificacaoDia,
+        mensagem: MensagemNotificacaoRenderizada,
+        offset: Int = 0,
+        config: ConfiguracaoNotificacoes? = null
+    ) {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        val baseId = when (tipo) {
+            TipoNotificacaoDia.INICIO -> ID_HORA_COMECA
+            TipoNotificacaoDia.INTERVALO -> ID_HORA_INTERVALO
+            TipoNotificacaoDia.RETORNO -> ID_HORA_RETORNAR
+            TipoNotificacaoDia.SAIDA -> ID_HORA_IR_CASA_ANTES
+        }
+        val offsetIndex = offset + 50
+        val notificationId = baseId + (tipo.ordinal * 1000) + offsetIndex
+
+        disparar(
+            id = notificationId,
+            canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
+            titulo = mensagem.titulo,
+            mensagem = mensagem.corpo,
+            prioridade = NotificationCompat.PRIORITY_HIGH,
+            acoes = mensagem.acoes,
+            configOverride = config
+        )
+    }
+
     suspend fun notificarSaldoMensalPositivo() {
         if (!preferenciasRepository.isNotificacoesHabilitadas()) return
         disparar(
@@ -150,18 +182,34 @@ class LembreteNotificacaoService @Inject constructor(
         )
     }
 
-    suspend fun notificarBancoHorasPositivo() {
+    suspend fun notificarBancoHorasPositivo(mensagem: MensagemNotificacaoRenderizada? = null) {
         if (!preferenciasRepository.isNotificacoesHabilitadas()) return
         disparar(
             id = ID_BANCO_HORAS,
             canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
-            titulo = "Banco de horas positivo",
-            mensagem = "O banco de horas ficou positivo.",
-            prioridade = NotificationCompat.PRIORITY_DEFAULT
+            titulo = mensagem?.titulo ?: "Banco de horas positivo",
+            mensagem = mensagem?.corpo ?: "O banco de horas ficou positivo.",
+            prioridade = NotificationCompat.PRIORITY_DEFAULT,
+            acoes = mensagem?.acoes.orEmpty()
         )
     }
 
-    suspend fun notificarTurnoMaximoExcedido(minutosAntecedencia: Int) {
+    suspend fun notificarJornadaCompleta(mensagem: MensagemNotificacaoRenderizada) {
+        if (!preferenciasRepository.isNotificacoesHabilitadas()) return
+        disparar(
+            id = ID_META_SEMANAL,
+            canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
+            titulo = mensagem.titulo,
+            mensagem = mensagem.corpo,
+            prioridade = NotificationCompat.PRIORITY_DEFAULT,
+            acoes = mensagem.acoes
+        )
+    }
+
+    suspend fun notificarTurnoMaximoExcedido(
+        minutosAntecedencia: Int,
+        mensagemRenderizada: MensagemNotificacaoRenderizada? = null
+    ) {
         if (!preferenciasRepository.isNotificacoesHabilitadas()) return
         val mensagem = if (minutosAntecedencia > 0)
             "Faltam $minutosAntecedencia minutos para atingir o turno máximo de trabalho."
@@ -170,13 +218,17 @@ class LembreteNotificacaoService @Inject constructor(
         disparar(
             id = ID_TURNO_MAXIMO,
             canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
-            titulo = "Turno máximo de trabalho",
-            mensagem = mensagem,
-            prioridade = NotificationCompat.PRIORITY_HIGH
+            titulo = mensagemRenderizada?.titulo ?: "Turno máximo de trabalho",
+            mensagem = mensagemRenderizada?.corpo ?: mensagem,
+            prioridade = NotificationCompat.PRIORITY_HIGH,
+            acoes = mensagemRenderizada?.acoes.orEmpty()
         )
     }
 
-    suspend fun notificarJornadaMaximaExcedida(minutosAntecedencia: Int) {
+    suspend fun notificarJornadaMaximaExcedida(
+        minutosAntecedencia: Int,
+        mensagemRenderizada: MensagemNotificacaoRenderizada? = null
+    ) {
         if (!preferenciasRepository.isNotificacoesHabilitadas()) return
         val mensagem = if (minutosAntecedencia > 0)
             "Faltam $minutosAntecedencia minutos para atingir a jornada máxima diária."
@@ -185,9 +237,10 @@ class LembreteNotificacaoService @Inject constructor(
         disparar(
             id = ID_JORNADA_MAXIMA,
             canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
-            titulo = "Jornada máxima excedida",
-            mensagem = mensagem,
-            prioridade = NotificationCompat.PRIORITY_HIGH
+            titulo = mensagemRenderizada?.titulo ?: "Jornada máxima excedida",
+            mensagem = mensagemRenderizada?.corpo ?: mensagem,
+            prioridade = NotificationCompat.PRIORITY_HIGH,
+            acoes = mensagemRenderizada?.acoes.orEmpty()
         )
     }
 
@@ -218,9 +271,11 @@ class LembreteNotificacaoService @Inject constructor(
         canal: String,
         titulo: String,
         mensagem: String,
-        prioridade: Int
+        prioridade: Int,
+        acoes: List<AcaoNotificacao> = emptyList(),
+        configOverride: ConfiguracaoNotificacoes? = null
     ) {
-        val config = preferenciasRepository.obterConfiguracaoNotificacoes()
+        val config = configOverride ?: preferenciasRepository.obterConfiguracaoNotificacoes()
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -241,6 +296,14 @@ class LembreteNotificacaoService @Inject constructor(
             .setOngoing(config.tocarIncessantemente)
             .setOnlyAlertOnce(false)
 
+        acoes.take(2).forEachIndexed { index, acao ->
+            builder.addAction(
+                0,
+                acao.label,
+                criarPendingIntentAcao(id, index, acao)
+            )
+        }
+
         if (config.tocarIncessantemente) {
             builder.setCategory(NotificationCompat.CATEGORY_ALARM)
             builder.setDefaults(NotificationCompat.DEFAULT_ALL)
@@ -253,6 +316,25 @@ class LembreteNotificacaoService @Inject constructor(
         context.getSystemService(NotificationManager::class.java).notify(id, notification)
     }
 
+    private fun criarPendingIntentAcao(
+        notificationId: Int,
+        index: Int,
+        acao: AcaoNotificacao
+    ): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            action = ACTION_NOTIFICACAO
+            putExtra(EXTRA_ACAO_NOTIFICACAO, acao.name)
+        }
+        return PendingIntent.getActivity(
+            context,
+            notificationId * 10 + index,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
     private suspend fun obterApelido(): String =
         preferenciasRepository.obterApelidoUsuario()?.takeIf { it.isNotBlank() } ?: "Tudo bem"
+
 }
