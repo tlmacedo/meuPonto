@@ -15,6 +15,7 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 class OrquestrarLembretesDiaUseCase @Inject constructor(
@@ -26,6 +27,8 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
     private val lembreteWorkCanceller: LembreteWorkCanceller,
     private val clock: Clock
 ) {
+
+    private val formatadorHora = DateTimeFormatter.ofPattern("HH:mm")
 
     suspend operator fun invoke(
         empregoId: Long? = null,
@@ -164,16 +167,16 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             horarioRetornoBase != null &&
             horarioRetornoBase.isAfter(agora)
 
-        if (podeAgendarRetorno && horarioRetornoBase != null) {
+        if (podeAgendarRetorno) {
+            val horaStr = horarioRetornoBase!!.toLocalTime().format(formatadorHora)
             retornoOffsets.forEach { offset ->
                 val horarioComOffset = horarioRetornoBase.plusMinutes(offset.toLong())
                 if (horarioComOffset.isAfter(agora)) {
-                    val offsetMsg = when {
-                        offset == 0 -> ""
-                        offset < 0 -> " (em ${-offset} min)"
-                        else -> " (atrasado $offset min)"
+                    val msg = when {
+                        offset == 0 -> "Olá $apelido, seu horário de almoço acabou!"
+                        offset < 0 -> "Olá $apelido, faltam ${formatarMinutos(-offset)} para acabar seu almoço. (fim do almoço $horaStr)"
+                        else -> "Olá $apelido, seu almoço acabou há ${formatarMinutos(offset)}! (almoço terminou $horaStr)"
                     }
-                    val msg = "Olá $apelido, está faltando ${formatarMinutos(-offset)}, para acabar o seu horário de almoço$offsetMsg"
                     registrar(
                         tipo = TipoNotificacaoDia.RETORNO,
                         horario = horarioComOffset,
@@ -182,9 +185,6 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
                         offset = offset,
                         dataHora = data
                     )
-                    if (alarmScheduler.podeAgendarExato()) {
-                        alarmScheduler.agendar(TipoNotificacaoDia.RETORNO, empId, horarioComOffset, msg, offset)
-                    }
                 }
             }
         } else if (config.horaRetornarAtivo) {
@@ -225,16 +225,16 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             pontos.size % 2 == 1 &&
             horarioSaidaBase != null
 
-        if (podeAgendarSaida && horarioSaidaBase != null) {
+        if (podeAgendarSaida) {
+            val horaStr = horarioSaidaBase!!.toLocalTime().format(formatadorHora)
             saidaOffsets.forEach { offset ->
                 val horarioComOffset = horarioSaidaBase.plusMinutes(offset.toLong())
                 if (horarioComOffset.isAfter(agora)) {
-                    val offsetMsg = when {
-                        offset == 0 -> ""
-                        offset < 0 -> " (em ${-offset} min)"
-                        else -> " (atrasado $offset min)"
+                    val msg = when {
+                        offset == 0 -> "$apelido, está na hora de ir para casa!$sufixo"
+                        offset < 0 -> "$apelido, faltam ${formatarMinutos(-offset)} para ir para casa.$sufixo (saída às $horaStr)"
+                        else -> "$apelido, você já deveria ter saído há ${formatarMinutos(offset)}!$sufixo (saída era às $horaStr)"
                     }
-                    val msg = "$apelido, está chegando o horário de ir para casa. Preparar para sair em ${formatarMinutos(-offset)}$sufixo$offsetMsg"
                     registrar(
                         tipo = TipoNotificacaoDia.SAIDA,
                         horario = horarioComOffset,
@@ -243,9 +243,6 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
                         offset = offset,
                         dataHora = data
                     )
-                    if (alarmScheduler.podeAgendarExato()) {
-                        alarmScheduler.agendar(TipoNotificacaoDia.SAIDA, empId, horarioComOffset, msg, offset)
-                    }
                 }
             }
         } else if (config.horaIrCasaAtivo) {

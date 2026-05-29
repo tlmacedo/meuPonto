@@ -61,9 +61,11 @@ class OrquestrarLembretesDiaUseCaseTest {
             horaComecaAtivo = true,
             horaIntervaloAtivo = true,
             horaRetornarAtivo = true,
-            horaRetornarAntecedenciaMinutos = 10,
+            retornoAntesMinutos = 10,
+            retornoDepoisMinutos = 10,
             horaIrCasaAtivo = true,
-            horaIrCasaAntecedenciaMinutos = 10
+            saidaAntesMinutos = 10,
+            saidaDepoisMinutos = 10
         )
 
         useCase = OrquestrarLembretesDiaUseCase(
@@ -108,18 +110,47 @@ class OrquestrarLembretesDiaUseCaseTest {
     }
 
     @Test
-    fun `saida para almoco as 12h30 agenda retorno as 13h20`() = runTest {
+    fun `saida para almoco as 12h30 agenda retornos com offsets`() = runTest {
         coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
             pontos = listOf(ponto("08:20"), ponto("12:30"))
         )
 
         useCase(empregoId = empregoId, data = data)
 
-        val retorno = notificacao(TipoNotificacaoDia.RETORNO)
-        assertThat(retorno.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
-        assertThat(retorno.horario).isEqualTo(data.atTime(13, 20))
-        assertThat(retorno.mensagem)
-            .isEqualTo("Olá Thiago, está faltando 10 minutos, para acabar o seu horário de almoço")
+        val retornos = notificacaoRepository.salvas.filter { it.tipo == TipoNotificacaoDia.RETORNO }
+        assertThat(retornos).hasSize(3) // -10, 0, +10 (assumindo config padrao do setup)
+
+        println("\n--- Mensagens de Retorno ---")
+        retornos.forEach {
+            println("Horario: ${it.horario?.toLocalTime()} | Msg: ${it.mensagem}")
+        }
+
+        assertThat(retornos[0].mensagem).isEqualTo("Olá Thiago, faltam 10 minutos para acabar seu almoço. (fim do almoço 13:30)")
+        assertThat(retornos[1].mensagem).isEqualTo("Olá Thiago, seu horário de almoço acabou!")
+        assertThat(retornos[2].mensagem).isEqualTo("Olá Thiago, seu almoço acabou há 10 minutos! (almoço terminou 13:30)")
+    }
+
+    @Test
+    fun `volta do almoco as 14h00 agenda saidas com offsets`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:00"), ponto("12:00"), ponto("13:00"))
+        )
+        // Jornada de 492 min (8h12). Saida base: 08:00 + 8h12 + 1h = 17:12
+
+        useCase(empregoId = empregoId, data = data)
+
+        val saidas = notificacaoRepository.salvas.filter { it.tipo == TipoNotificacaoDia.SAIDA }
+        assertThat(saidas).hasSize(3)
+
+        println("\n--- Mensagens de Saída ---")
+        saidas.forEach {
+            println("Horario: ${it.horario?.toLocalTime()} | Msg: ${it.mensagem}")
+        }
+
+        // Config setup tem 10 min de antecedência
+        assertThat(saidas[0].mensagem).isEqualTo("Thiago, faltam 10 minutos para ir para casa. (saída às 17:12)")
+        assertThat(saidas[1].mensagem).isEqualTo("Thiago, está na hora de ir para casa!")
+        assertThat(saidas[2].mensagem).isEqualTo("Thiago, você já deveria ter saído há 10 minutos! (saída era às 17:12)")
     }
 
     @Test

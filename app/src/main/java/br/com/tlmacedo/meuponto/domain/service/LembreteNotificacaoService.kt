@@ -130,22 +130,11 @@ class LembreteNotificacaoService @Inject constructor(
         val offsetIndex = offset + 50
         val notificationId = baseId + (tipo.ordinal * 1000) + offsetIndex
 
-        val mensagemComOffset = if (offset != 0) {
-            val minutos = kotlin.math.abs(offset)
-            if (offset < 0) {
-                "$mensagem (em $minutos min)"
-            } else {
-                "$mensagem (atrasado $minutos min)"
-            }
-        } else {
-            mensagem
-        }
-
         disparar(
             id = notificationId,
             canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
             titulo = tipo.titulo,
-            mensagem = mensagemComOffset,
+            mensagem = mensagem,
             prioridade = NotificationCompat.PRIORITY_HIGH
         )
     }
