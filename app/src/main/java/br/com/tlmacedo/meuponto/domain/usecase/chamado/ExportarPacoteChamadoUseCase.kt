@@ -6,6 +6,7 @@ import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageService
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoUsuarioResolver
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 
@@ -25,6 +26,12 @@ class ExportarPacoteChamadoUseCase @Inject constructor(
             .map(::File)
             .filter { it.exists() && it.isFile }
             .map(Uri::fromFile)
+        Timber.i(
+            "Exportando pacote de chamado identificador=%s status=%s anexos=%d",
+            chamado.identificador,
+            chamado.status.name,
+            anexosSalvos.size
+        )
 
         return runCatching {
             chamadoPackageService.criarPacote(

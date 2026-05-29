@@ -49,7 +49,9 @@ data class AppRelato(
     val versao: String,             // BuildConfig.VERSION_NAME
     val codigoVersao: Int,          // BuildConfig.VERSION_CODE
     val buildType: String,          // BuildConfig.BUILD_TYPE
-    val applicationId: String       // BuildConfig.APPLICATION_ID
+    val applicationId: String,      // BuildConfig.APPLICATION_ID
+    val instaladoEm: String? = null,
+    val atualizadoEm: String? = null
 )
 
 /** Informações do hardware do dispositivo — coletadas via `Build`. */
@@ -61,7 +63,12 @@ data class DispositivoRelato(
     val hardware: String,                        // Build.HARDWARE
     val placa: String,                           // Build.BOARD
     val fingerprint: String,                     // Build.FINGERPRINT
-    val arquiteturasSuportadas: List<String>     // Build.SUPPORTED_ABIS.toList()
+    val arquiteturasSuportadas: List<String>,    // Build.SUPPORTED_ABIS.toList()
+    val device: String? = null,
+    val bootloader: String? = null,
+    val display: String? = null,
+    val serial: String? = null,
+    val propriedadesSistema: Map<String, String>? = null // Novas propriedades coletadas via getprop
 )
 
 /** Informações da versão do Android — coletadas via `Build.VERSION`. */
@@ -69,7 +76,9 @@ data class AndroidRelato(
     val versao: String,             // Build.VERSION.RELEASE
     val nivelApi: Int,              // Build.VERSION.SDK_INT
     val codinome: String,           // Build.VERSION.CODENAME
-    val patchSeguranca: String?     // Build.VERSION.SECURITY_PATCH (API 23+)
+    val patchSeguranca: String?,    // Build.VERSION.SECURITY_PATCH (API 23+)
+    val buildId: String? = null,
+    val incremental: String? = null
 )
 
 /**
@@ -90,5 +99,9 @@ data class SistemaRelato(
     val redeConectada: Boolean?,           // ConnectivityManager.activeNetwork != null
     val tipoRede: String?,                 // "wifi" | "mobile" | "ethernet" | "outro" | null
     val nivelBateria: Int?,                // 0–100 via BatteryManager ou ACTION_BATTERY_CHANGED
-    val bateriaCargando: Boolean?          // true se carregando/cheio
+    val bateriaCargando: Boolean?,         // true se carregando/cheio
+    val modoEconomiaEnergia: Boolean? = null,
+    val notificacoesHabilitadas: Boolean? = null,
+    val alarmeExatoDisponivel: Boolean? = null,
+    val permissoes: Map<String, Boolean>? = null
 )

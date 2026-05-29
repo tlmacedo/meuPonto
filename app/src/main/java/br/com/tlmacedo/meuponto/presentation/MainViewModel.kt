@@ -10,6 +10,9 @@ import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ImportarRespostaChamadoUseCase
+import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashResolver
+import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashUiState
+import br.com.tlmacedo.meuponto.util.device.DeviceSerialProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -37,6 +40,8 @@ class MainViewModel @Inject constructor(
     private val chamadoRepository: ChamadoRepository,
     private val importarRespostaChamadoUseCase: ImportarRespostaChamadoUseCase,
     private val preferencesDataStore: PreferenciasGlobaisDataStore,
+    private val conditionalSplashResolver: ConditionalSplashResolver,
+    private val deviceSerialProvider: DeviceSerialProvider,
 ) : ViewModel() {
 
     private val _temImportacaoPendente = MutableStateFlow(false)
@@ -53,11 +58,36 @@ class MainViewModel @Inject constructor(
     val erroImportacaoRespostaExterna: StateFlow<String?> =
         _erroImportacaoRespostaExterna.asStateFlow()
 
+    private val _conditionalSplashState = MutableStateFlow(ConditionalSplashUiState())
+    val conditionalSplashState: StateFlow<ConditionalSplashUiState> =
+        _conditionalSplashState.asStateFlow()
+
     init {
         viewModelScope.launch {
             _temImportacaoPendente.value = preferencesDataStore.obterImportacaoPendente() != null
         }
+        avaliarSplashCondicional()
         carregarAlertasUpdateChamados()
+    }
+
+    private fun avaliarSplashCondicional() {
+        viewModelScope.launch {
+            val showSplash = conditionalSplashResolver.shouldShow(
+                deviceSerial = deviceSerialProvider.currentSerial(),
+                userNickname = preferenciasRepository.obterApelidoUsuario()
+            )
+            _conditionalSplashState.value = ConditionalSplashUiState(
+                showSplash = showSplash,
+                finished = !showSplash
+            )
+        }
+    }
+
+    fun onConditionalSplashFinished() {
+        _conditionalSplashState.value = ConditionalSplashUiState(
+            showSplash = false,
+            finished = true
+        )
     }
 
     private val _oauthDeepLink = MutableSharedFlow<Uri>(extraBufferCapacity = 1)

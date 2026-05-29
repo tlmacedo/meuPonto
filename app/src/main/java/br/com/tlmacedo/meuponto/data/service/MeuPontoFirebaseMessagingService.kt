@@ -29,7 +29,7 @@ class MeuPontoFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        Timber.d("Novo FCM token: $token")
+        Timber.i("Novo FCM token recebido tamanho=%d", token.length)
         // Token pode ser enviado ao backend aqui quando a infraestrutura estiver pronta
     }
 

@@ -54,7 +54,9 @@ class ChamadoZipWriterTest {
             versao = "1.0.0",
             codigoVersao = 1,
             buildType = "debug",
-            applicationId = "br.com.tlmacedo.meuponto"
+            applicationId = "br.com.tlmacedo.meuponto",
+            instaladoEm = "2026-05-01T10:00:00Z",
+            atualizadoEm = "2026-05-20T10:00:00Z"
         ),
         dispositivo = DispositivoRelato(
             fabricante = "Google",
@@ -64,13 +66,19 @@ class ChamadoZipWriterTest {
             hardware = "lynx",
             placa = "lynx",
             fingerprint = "google/panther/panther:13/TQ3A.230605.012/10161073:user/release-keys",
-            arquiteturasSuportadas = listOf("arm64-v8a", "armeabi-v7a", "armeabi")
+            arquiteturasSuportadas = listOf("arm64-v8a", "armeabi-v7a", "armeabi"),
+            device = "panther",
+            bootloader = "cloudripper",
+            display = "TQ3A.230605.012",
+            serial = "RXGL20862QW"
         ),
         android = AndroidRelato(
             versao = "13",
             nivelApi = 33,
             codinome = "REL",
-            patchSeguranca = "2026-05-05"
+            patchSeguranca = "2026-05-05",
+            buildId = "TQ3A.230605.012",
+            incremental = "10161073"
         ),
         sistema = SistemaRelato(
             locale = "pt-BR",
@@ -86,7 +94,11 @@ class ChamadoZipWriterTest {
             redeConectada = true,
             tipoRede = "wifi",
             nivelBateria = 87,
-            bateriaCargando = false
+            bateriaCargando = false,
+            modoEconomiaEnergia = false,
+            notificacoesHabilitadas = true,
+            alarmeExatoDisponivel = true,
+            permissoes = mapOf("CAMERA" to true, "ACCESS_FINE_LOCATION" to false)
         )
     )
 
@@ -129,10 +141,13 @@ class ChamadoZipWriterTest {
 
             // relato.json — informações automáticas do dispositivo
             assertThat(relatoJson).contains("Pixel 7")
+            assertThat(relatoJson).contains("RXGL20862QW")
+            assertThat(relatoJson).contains("TQ3A.230605.012")
             assertThat(relatoJson).contains("arm64-v8a")
             assertThat(relatoJson).contains("pt-BR")
             assertThat(relatoJson).contains("America/Sao_Paulo")
             assertThat(relatoJson).contains("wifi")
+            assertThat(relatoJson).contains("alarmeExatoDisponivel")
 
             assertThat(zip.readText("logs.txt")).contains("Logs do app")
         }
@@ -234,6 +249,9 @@ class ChamadoZipWriterTest {
             assertThat(relatoJson).contains("\"redeConectada\"")
             assertThat(relatoJson).contains("\"tipoRede\"")
             assertThat(relatoJson).contains("\"nivelBateria\"")
+            assertThat(relatoJson).contains("\"serial\"")
+            assertThat(relatoJson).contains("\"buildId\"")
+            assertThat(relatoJson).contains("\"permissoes\"")
         }
     }
 

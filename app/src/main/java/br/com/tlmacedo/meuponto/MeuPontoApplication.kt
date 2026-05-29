@@ -16,6 +16,7 @@ import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
 import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
 import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesUseCase
 import br.com.tlmacedo.meuponto.presentation.widget.WidgetUpdateWorker
+import br.com.tlmacedo.meuponto.util.logging.AppFileLoggingTree
 import br.com.tlmacedo.meuponto.util.logging.CrashlyticsTree
 import br.com.tlmacedo.meuponto.worker.AlertaJornadaESaldoWorker
 import br.com.tlmacedo.meuponto.worker.CheckAppUpdateWorker
@@ -132,6 +133,7 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
      * Inicializa o Timber com DebugTree em debug e CrashlyticsTree em release.
      */
     private fun inicializarLogging() {
+        Timber.plant(AppFileLoggingTree(filesDir.resolve("logs")))
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         } else {

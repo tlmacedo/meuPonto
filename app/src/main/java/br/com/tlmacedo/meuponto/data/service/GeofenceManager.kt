@@ -45,7 +45,7 @@ class GeofenceManager @Inject constructor(
 
         geofencingClient.addGeofences(request, geofencePendingIntent).run {
             addOnSuccessListener {
-                Timber.d("Geofence monitorando local de trabalho: $latitude, $longitude (Raio: ${raioMetros}m)")
+                Timber.i("Geofence monitorando local de trabalho raioMetros=%s", raioMetros)
             }
             addOnFailureListener { e ->
                 Timber.e(e, "Erro ao registrar Geofence")

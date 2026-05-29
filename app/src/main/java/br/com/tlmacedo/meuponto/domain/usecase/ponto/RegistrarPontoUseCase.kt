@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import timber.log.Timber
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -155,6 +156,14 @@ class RegistrarPontoUseCase @Inject constructor(
 
             val id = pontoRepository.inserir(ponto)
             val pontoSalvo = ponto.copy(id = id)
+            Timber.i(
+                "Ponto registrado com sucesso empregoId=%d pontoId=%d indice=%d data=%s ajusteTolerancia=%s",
+                empregoId,
+                pontoSalvo.id,
+                indicePonto,
+                data,
+                pontoSalvo.temAjusteTolerancia
+            )
 
             // Mensagem inclui informação de tolerância se aplicada
             val mensagem = buildString {
@@ -166,6 +175,7 @@ class RegistrarPontoUseCase @Inject constructor(
 
             Resultado.Sucesso(pontoSalvo, mensagem)
         } catch (e: Exception) {
+            Timber.e(e, "Erro ao registrar ponto")
             Resultado.Erro("Erro ao registrar ponto: ${e.message}")
         }
     }

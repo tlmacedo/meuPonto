@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_RESPOSTA_SUPORTE
 import br.com.tlmacedo.meuponto.domain.model.chamado.VERSAO_MAX_SUPORTADA
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import timber.log.Timber
 import java.time.LocalDateTime
 import javax.inject.Inject
 
@@ -35,7 +36,11 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
      * NÃO valida tokenSync nem acessa o banco de dados.
      */
     suspend fun parsear(uri: Uri): Result<RespostaChamado> {
-        val manifest = parser.parsear(uri).getOrElse { return Result.failure(it) }
+        Timber.i("Iniciando parse de resposta de chamado")
+        val manifest = parser.parsear(uri).getOrElse { erro ->
+            Timber.w(erro, "Falha ao parsear resposta de chamado")
+            return Result.failure(erro)
+        }
 
         // Validar tipo
         if (manifest.tipo != TIPO_RESPOSTA_SUPORTE) {
@@ -75,6 +80,12 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
             )
         )
 
+        Timber.i(
+            "Resposta de chamado parseada identificador=%s sequencia=%d status=%s",
+            identificador,
+            sequencia,
+            novoStatus.name
+        )
         return Result.success(
             RespostaChamado(
                 identificador = identificador,
@@ -109,6 +120,12 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
     suspend fun aplicar(chamadoId: Long, resposta: RespostaChamado): Result<Chamado> {
         val chamado = chamadoRepository.buscarPorId(chamadoId)
             ?: return Result.failure(Exception("Chamado não encontrado neste dispositivo."))
+        Timber.i(
+            "Aplicando resposta de chamado chamadoId=%d identificador=%s sequencia=%d",
+            chamadoId,
+            chamado.identificador,
+            resposta.sequencia
+        )
 
         // Validar identificador
         if (chamado.identificador != resposta.identificador) {
@@ -149,5 +166,15 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         }
 
         return chamadoRepository.aplicarResposta(chamadoId, resposta)
+            .onSuccess {
+                Timber.i(
+                    "Resposta aplicada com sucesso chamadoId=%d status=%s",
+                    chamadoId,
+                    it.status.name
+                )
+            }
+            .onFailure {
+                Timber.w(it, "Falha ao aplicar resposta chamadoId=%d", chamadoId)
+            }
     }
 }

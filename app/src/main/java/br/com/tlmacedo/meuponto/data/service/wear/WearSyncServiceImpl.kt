@@ -30,7 +30,7 @@ class WearSyncServiceImpl @Inject constructor(
             }
 
             dataClient.putDataItem(request.asPutDataRequest()).await()
-            Timber.d("Status do ponto sincronizado com o Wear OS: $saldoAtual, exped: $emExpediente")
+            Timber.d("Status do ponto sincronizado com o Wear OS emExpediente=%s", emExpediente)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao sincronizar dados com o Wear OS")
         }

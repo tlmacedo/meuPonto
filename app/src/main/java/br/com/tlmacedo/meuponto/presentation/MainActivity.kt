@@ -19,6 +19,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraph
+import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashGate
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -35,6 +36,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val tema by viewModel.tema.collectAsState()
             val corDinamica by viewModel.corDinamica.collectAsState()
+            val conditionalSplashState by viewModel.conditionalSplashState.collectAsState()
             val systemDark = isSystemInDarkTheme()
             val useDarkSystemBars = when (tema) {
                 "dark", "dark_premium", "darkula", "amoled_dark",
@@ -66,7 +68,12 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    RootNavGraph(viewModel = viewModel)
+                    ConditionalSplashGate(
+                        state = conditionalSplashState,
+                        onSplashFinished = viewModel::onConditionalSplashFinished
+                    ) {
+                        RootNavGraph(viewModel = viewModel)
+                    }
                 }
             }
         }
