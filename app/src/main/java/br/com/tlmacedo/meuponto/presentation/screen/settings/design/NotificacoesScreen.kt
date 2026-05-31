@@ -1,10 +1,21 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,51 +26,67 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PauseCircle
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.model.AntecedenciaNotificacao
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.flow.collectLatest
 
-/**
- * Tela de configurações de notificações.
- *
- * @author Thiago
- * @since 9.0.0
- */
-@OptIn(ExperimentalLayoutApi::class)
+private val reminderOffsets = listOf(0, 5, 10, 15, 20, 25, 30)
+private val alertAntecedencias = AntecedenciaNotificacao.entries.filter { it.minutos >= 0 }
+
 @Composable
 fun NotificacoesScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToConfigurar: () -> Unit = {},
     onNavigateToDia: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: NotificacoesViewModel = hiltViewModel()
@@ -67,15 +94,27 @@ fun NotificacoesScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
-    val permissaoSistemaHabilitada = NotificationManagerCompat.from(context).areNotificationsEnabled()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val notificacoesSistemaHabilitadas =
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
             when (evento) {
-                is NotificacoesEvent.MostrarMensagem -> {
-                    snackbarHostState.showSnackbar(evento.mensagem)
-                }
+                is NotificacoesEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
             }
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.atualizarEstadoSistema()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 
@@ -99,312 +138,409 @@ fun NotificacoesScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // ══════════════════════════════════════════════════════════════
-            // MASTER SWITCH
-            // ══════════════════════════════════════════════════════════════
             item {
-                NotificacaoMasterCard(
-                    habilitadas = uiState.notificacoesHabilitadas,
-                    onToggle = {
-                        viewModel.onAction(NotificacoesAction.ToggleNotificacoes)
-                    }
+                MasterNotificationCard(
+                    enabled = uiState.notificacoesHabilitadas,
+                    onToggle = viewModel::alternarNotificacoes
                 )
             }
 
-            // Aviso quando o sistema Android bloqueou a permissão de notificação
-            if (uiState.notificacoesHabilitadas && !permissaoSistemaHabilitada) {
+            if (uiState.notificacoesHabilitadas && !notificacoesSistemaHabilitadas) {
                 item {
-                    PermissaoSistemaNegatadaCard(
-                        onClick = {
-                            context.startActivity(
-                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                }
-                            )
-                        }
-                    )
+                    PermissionWarningCard(
+                        title = "Notificações do Android desativadas",
+                        message = "O Meu Ponto não pode mostrar alertas enquanto o Android estiver bloqueando as notificações do app.",
+                        actionLabel = "Abrir configuração"
+                    ) {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            }
+                        )
+                    }
                 }
             }
 
             if (uiState.notificacoesHabilitadas) {
-                // ══════════════════════════════════════════════════════════════
-                // ACESSO À CONFIGURAÇÃO DETALHADA
-                // ══════════════════════════════════════════════════════════════
                 item {
-                    ConfigurarDetalhadoCard(onClick = onNavigateToConfigurar)
-                }
-
-                item {
-                    VerDiaCard(onClick = onNavigateToDia)
-                }
-
-                // ══════════════════════════════════════════════════════════════
-                // LEMBRETES
-                // ══════════════════════════════════════════════════════════════
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionHeader(
-                            title = "Lembretes",
-                            icon = Icons.Outlined.Alarm
-                        )
-                        NotificacaoSwitch(
-                            title = "Lembrete de entrada",
-                            subtitle = "Avisar quando estiver perto do horário de entrada",
-                            checked = uiState.lembreteEntrada,
-                            onCheckedChange = {
-                                viewModel.onAction(NotificacoesAction.ToggleLembreteEntrada)
+                    SectionCard(
+                        title = "Configuração e comportamento",
+                        icon = Icons.Default.Notifications
+                    ) {
+                        PermissionRow(
+                            icon = Icons.Default.Shield,
+                            title = "Autorizar alertas em horário exato",
+                            subtitle = if (uiState.podeAgendarExato) {
+                                "O app já pode criar alertas em horário exato"
+                            } else {
+                                "Permite que o app Meu Ponto crie alertas no horário exato"
+                            },
+                            trailingLabel = if (uiState.podeAgendarExato) "Autorizado" else "Ajustar"
+                        ) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                             }
+                        }
+
+                        DividerSpacing()
+
+                        ToggleRow(
+                            icon = Icons.Default.Schedule,
+                            title = "Permitir ver notificações agendadas",
+                            subtitle = "Receba e visualize notificações agendadas",
+                            checked = uiState.permitirVerAgendadas,
+                            onCheckedChange = viewModel::atualizarPermitirVerAgendadas
                         )
 
-                        NotificacaoSwitch(
-                            title = "Lembrete de saída",
-                            subtitle = "Avisar quando estiver perto do horário de saída",
-                            checked = uiState.lembreteSaida,
-                            onCheckedChange = {
-                                viewModel.onAction(NotificacoesAction.ToggleLembreteSaida)
+                        AnimatedVisibility(
+                            visible = uiState.permitirVerAgendadas,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut()
+                        ) {
+                            Column(modifier = Modifier.padding(top = 10.dp)) {
+                                PermissionRow(
+                                    icon = Icons.Default.CalendarMonth,
+                                    title = "Visualizar notificações do dia",
+                                    subtitle = "Veja as notificações agendadas para hoje",
+                                    trailingLabel = "Abrir",
+                                    nested = true,
+                                    onClick = onNavigateToDia
+                                )
                             }
-                        )
+                        }
 
-                        NotificacaoSwitch(
-                            title = "Lembrete de intervalo",
-                            subtitle = "Avisar quando o intervalo estiver terminando",
-                            checked = uiState.lembreteIntervalo,
-                            onCheckedChange = {
-                                viewModel.onAction(NotificacoesAction.ToggleLembreteIntervalo)
-                            }
-                        )
-                    }
-                }
+                        DividerSpacing("Comportamento")
 
-                // ══════════════════════════════════════════════════════════════
-                // ALERTAS
-                // ══════════════════════════════════════════════════════════════
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionHeader(
-                            title = "Alertas",
-                            icon = Icons.Outlined.Timer
-                        )
-                        NotificacaoSwitch(
-                            title = "Alerta de hora extra",
-                            subtitle = "Avisar quando ultrapassar a jornada normal",
-                            checked = uiState.alertaHoraExtra,
-                            onCheckedChange = {
-                                viewModel.onAction(NotificacoesAction.ToggleAlertaHoraExtra)
-                            }
-                        )
-
-                        NotificacaoSwitch(
-                            title = "Alerta de jornada máxima",
-                            subtitle = "Avisar quando se aproximar da jornada máxima diária",
-                            checked = uiState.alertaJornadaMaxima,
-                            onCheckedChange = {
-                                viewModel.onAction(NotificacoesAction.ToggleAlertaJornadaMaxima)
-                            }
-                        )
-                    }
-                }
-
-                // ══════════════════════════════════════════════════════════════
-                // COMPORTAMENTO
-                // ══════════════════════════════════════════════════════════════
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionHeader(
-                            title = "Comportamento",
-                            icon = Icons.Outlined.Vibration
-                        )
-                        NotificacaoSwitch(
+                        ToggleRow(
+                            icon = Icons.Default.Vibration,
                             title = "Vibração",
-                            subtitle = "Vibrar ao exibir notificações",
+                            subtitle = "Ativa ou desativa a vibração das notificações",
                             checked = uiState.vibracaoHabilitada,
-                            onCheckedChange = {
-                                viewModel.onAction(NotificacoesAction.ToggleVibracao)
-                            }
+                            onCheckedChange = { viewModel.alternarVibracao() }
                         )
 
-                        NotificacaoSwitch(
+                        ToggleRow(
+                            icon = Icons.Default.VolumeUp,
                             title = "Som",
-                            subtitle = "Reproduzir som ao exibir notificações",
+                            subtitle = "Ativa ou desativa o som das notificações",
                             checked = uiState.somHabilitado,
-                            onCheckedChange = {
-                                viewModel.onAction(NotificacoesAction.ToggleSom)
+                            onCheckedChange = { viewModel.alternarSom() }
+                        )
+
+                        AnimatedVisibility(
+                            visible = uiState.somHabilitado,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut()
+                        ) {
+                            Column(modifier = Modifier.padding(top = 10.dp)) {
+                                PermissionRow(
+                                    icon = Icons.Default.Campaign,
+                                    title = "Som de notificação",
+                                    subtitle = "Escolha o som da notificação nas configurações do Android",
+                                    trailingLabel = "Abrir",
+                                    nested = true
+                                ) {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                            putExtra(
+                                                Settings.EXTRA_APP_PACKAGE,
+                                                context.packageName
+                                            )
+                                        }
+                                    )
+                                }
                             }
+                        }
+
+                        ToggleRow(
+                            icon = Icons.Default.Notifications,
+                            title = "Tocar incessantemente",
+                            subtitle = "Toca e vibra continuamente até a notificação ser visualizada",
+                            checked = uiState.config.tocarIncessantemente,
+                            onCheckedChange = viewModel::atualizarTocarIncessantemente
+                        )
+
+                        PermissionRow(
+                            icon = Icons.Outlined.Bedtime,
+                            title = "Ignorar modo \"Não Perturber\"",
+                            subtitle = if (uiState.podeIgnorarNaoPerturbe) {
+                                "O Meu Ponto já pode ignorar o modo Não Perturber"
+                            } else {
+                                "Permitir que o app Meu Ponto ignore o modo Não Perturber"
+                            },
+                            trailingLabel = if (uiState.podeIgnorarNaoPerturbe) "Autorizado" else "Ajustar"
+                        ) {
+                            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                        }
+                    }
+                }
+
+                item {
+                    SectionCard(
+                        title = "Lembretes",
+                        icon = Icons.Default.AccessTime
+                    ) {
+                        ReminderSettingRow(
+                            icon = Icons.Default.AccessTime,
+                            title = "Hora de começar",
+                            subtitle = "Avise-me quando chegar a hora de começar o trabalho",
+                            checked = uiState.config.horaComecaAtivo,
+                            beforeMinutes = uiState.config.entradaAntesMinutos,
+                            afterMinutes = uiState.config.entradaDepoisMinutos,
+                            onCheckedChange = viewModel::atualizarHoraComecaAtivo,
+                            onBeforeChange = viewModel::atualizarHoraComecaAntes,
+                            onAfterChange = viewModel::atualizarHoraComecaDepois
+                        )
+
+                        DividerSpacing()
+
+                        ReminderSettingRow(
+                            icon = Icons.Default.PauseCircle,
+                            title = "Hora do intervalo",
+                            subtitle = "Avise-me quando chegar a hora do intervalo",
+                            checked = uiState.config.horaIntervaloAtivo,
+                            beforeMinutes = uiState.config.intervaloAntesMinutos,
+                            afterMinutes = uiState.config.intervaloDepoisMinutos,
+                            onCheckedChange = viewModel::atualizarHoraIntervaloAtivo,
+                            onBeforeChange = viewModel::atualizarHoraIntervaloAntes,
+                            onAfterChange = viewModel::atualizarHoraIntervaloDepois
+                        )
+
+                        DividerSpacing()
+
+                        ReminderSettingRow(
+                            icon = Icons.Default.PlayCircle,
+                            title = "Hora de retornar",
+                            subtitle = "Avise-me quando o tempo de intervalo estiver completo",
+                            checked = uiState.config.horaRetornarAtivo,
+                            beforeMinutes = uiState.config.retornoAntesMinutos,
+                            afterMinutes = uiState.config.retornoDepoisMinutos,
+                            onCheckedChange = viewModel::atualizarHoraRetornarAtivo,
+                            onBeforeChange = viewModel::atualizarHoraRetornarAntes,
+                            onAfterChange = viewModel::atualizarHoraRetornarDepois
+                        )
+
+                        DividerSpacing()
+
+                        ReminderSettingRow(
+                            icon = Icons.Default.Home,
+                            title = "Hora de saída",
+                            subtitle = "Avise-me quando estiver perto do horário de saída",
+                            checked = uiState.config.horaIrCasaAtivo,
+                            beforeMinutes = uiState.config.saidaAntesMinutos,
+                            afterMinutes = uiState.config.saidaDepoisMinutos,
+                            onCheckedChange = viewModel::atualizarHoraSaidaAtivo,
+                            onBeforeChange = viewModel::atualizarHoraSaidaAntes,
+                            onAfterChange = viewModel::atualizarHoraSaidaDepois
+                        )
+                    }
+                }
+
+                item {
+                    SectionCard(
+                        title = "Alertas",
+                        icon = Icons.Outlined.Warning
+                    ) {
+                        AlertSettingRow(
+                            icon = Icons.Default.Timer,
+                            title = "Turno máximo permitido",
+                            subtitle = "Avise-me quando o turno máximo de trabalho estiver próximo ou for excedido",
+                            checked = uiState.config.turnoMaximoExcedidoAtivo,
+                            minutes = uiState.config.turnoMaximoAntecedenciaMinutos,
+                            onCheckedChange = viewModel::atualizarTurnoMaximoAtivo,
+                            onMinutesChange = viewModel::atualizarTurnoMaximoAntecedencia
+                        )
+
+                        DividerSpacing()
+
+                        AlertSettingRow(
+                            icon = Icons.Default.CalendarMonth,
+                            title = "Jornada máxima permitida",
+                            subtitle = "Avise-me quando a jornada máxima diária estiver próxima ou for excedida",
+                            checked = uiState.config.jornadaMaximaExcedidaAtivo,
+                            minutes = uiState.config.jornadaMaximaAntecedenciaMinutos,
+                            onCheckedChange = viewModel::atualizarJornadaMaximaAtivo,
+                            onMinutesChange = viewModel::atualizarJornadaMaximaAntecedencia
+                        )
+
+                        DividerSpacing()
+
+                        ToggleRow(
+                            icon = Icons.Default.Schedule,
+                            title = "Saldo positivo",
+                            subtitle = if (uiState.bancoHorasDisponivel) {
+                                "Avise-me quando o banco sair do negativo e ficar zerado ou positivo"
+                            } else {
+                                "Disponível apenas quando o banco de horas estiver ativo"
+                            },
+                            checked = uiState.config.bancoHorasPositivoAtivo && uiState.bancoHorasDisponivel,
+                            enabled = uiState.bancoHorasDisponivel,
+                            onCheckedChange = viewModel::atualizarSaldoPositivoAtivo
                         )
                     }
                 }
             }
-
-
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
         }
     }
 }
 
 @Composable
-private fun VerDiaCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+private fun MasterNotificationCard(
+    enabled: Boolean,
+    onToggle: () -> Unit
 ) {
-    Card(
-        onClick = onClick,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-        ),
-        modifier = modifier.fillMaxWidth()
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 2.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Alarm,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                modifier = Modifier.size(28.dp)
+            IconBadge(
+                icon = Icons.Default.Notifications,
+                tint = MaterialTheme.colorScheme.primary
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
-                    text = "Dia",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                    text = "Notificações",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Veja as próximas notificações calculadas para hoje",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.75f)
+                    text = if (enabled) "Ativadas" else "Desativadas",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                modifier = Modifier.size(20.dp)
-            )
+            Switch(checked = enabled, onCheckedChange = { onToggle() })
         }
     }
 }
 
 @Composable
-private fun NotificacaoMasterCard(
-    habilitadas: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier
+private fun SectionCard(
+    title: String,
+    icon: ImageVector,
+    content: @Composable () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (habilitadas) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            }
-        ),
-        modifier = modifier.fillMaxWidth()
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Icon(
-                imageVector = if (habilitadas) {
-                    Icons.Outlined.NotificationsActive
-                } else {
-                    Icons.Outlined.NotificationsOff
-                },
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-                tint = if (habilitadas) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ToggleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconBadge(
+            icon = icon,
+            tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.onSurface
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 }
             )
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Notificações",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (habilitadas) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
-                Text(
-                    text = if (habilitadas) "Ativadas" else "Desativadas",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (habilitadas) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
-            }
-
-            Switch(
-                checked = habilitadas,
-                onCheckedChange = { onToggle() }
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled
+        )
     }
 }
 
 @Composable
-private fun SectionHeader(
-    title: String,
+private fun PermissionRow(
     icon: ImageVector,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-    }
-}
-
-@Composable
-private fun NotificacaoSwitch(
     title: String,
     subtitle: String,
-    checked: Boolean,
-    onCheckedChange: () -> Unit,
-    modifier: Modifier = Modifier
+    trailingLabel: String,
+    nested: Boolean = false,
+    onClick: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = modifier.fillMaxWidth()
+    Surface(
+        onClick = onClick,
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = if (nested) 12.dp else 0.dp,
+                    top = 6.dp,
+                    bottom = 6.dp
+                )
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            if (nested) {
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                )
+                Spacer(Modifier.width(10.dp))
+            }
+            IconBadge(icon = icon, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = subtitle,
@@ -412,103 +548,315 @@ private fun NotificacaoSwitch(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-
-            Switch(
-                checked = checked,
-                onCheckedChange = { onCheckedChange() }
+            Text(
+                text = trailingLabel,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 2.dp)
             )
         }
     }
 }
 
 @Composable
-private fun PermissaoSistemaNegatadaCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+private fun ReminderSettingRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    beforeMinutes: Int,
+    afterMinutes: Int,
+    onCheckedChange: (Boolean) -> Unit,
+    onBeforeChange: (Int) -> Unit,
+    onAfterChange: (Int) -> Unit
 ) {
-    Card(
-        onClick = onClick,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer
-        ),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Warning,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Permissão bloqueada pelo Android",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-                Text(
-                    text = "Toque aqui para abrir as configurações do sistema e habilitar as notificações.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
+    BoxWithConstraints {
+        val compact = maxWidth < 720.dp
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconBadge(icon = icon, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = checked, onCheckedChange = onCheckedChange)
+            }
+
+            AnimatedVisibility(
+                visible = checked,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                if (compact) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MinuteSelector(
+                            label = "Notificar antes",
+                            value = beforeMinutes,
+                            options = reminderOffsets,
+                            valueLabel = { if (it == 0) "Desativado" else "$it min antes" },
+                            onChange = onBeforeChange
+                        )
+                        MinuteSelector(
+                            label = "Notificar depois",
+                            value = afterMinutes,
+                            options = reminderOffsets,
+                            valueLabel = { if (it == 0) "Desativado" else "$it min depois" },
+                            onChange = onAfterChange
+                        )
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MinuteSelector(
+                            label = "Notificar antes",
+                            value = beforeMinutes,
+                            options = reminderOffsets,
+                            valueLabel = { if (it == 0) "Desativado" else "$it min antes" },
+                            onChange = onBeforeChange,
+                            modifier = Modifier.weight(1f)
+                        )
+                        MinuteSelector(
+                            label = "Notificar depois",
+                            value = afterMinutes,
+                            options = reminderOffsets,
+                            valueLabel = { if (it == 0) "Desativado" else "$it min depois" },
+                            onChange = onAfterChange,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlertSettingRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    minutes: Int,
+    onCheckedChange: (Boolean) -> Unit,
+    onMinutesChange: (Int) -> Unit
+) {
+    BoxWithConstraints {
+        val compact = maxWidth < 720.dp
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconBadge(icon = icon, tint = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = checked, onCheckedChange = onCheckedChange)
+            }
+
+            AnimatedVisibility(
+                visible = checked,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                MinuteSelector(
+                    label = "Alertar em",
+                    value = minutes,
+                    options = alertAntecedencias.map { it.minutos },
+                    valueLabel = { value ->
+                        alertAntecedencias.firstOrNull { it.minutos == value }?.label
+                            ?: "No horário"
+                    },
+                    onChange = onMinutesChange,
+                    modifier = if (compact) Modifier.fillMaxWidth() else Modifier.fillMaxWidth(0.52f)
                 )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.size(20.dp)
+        }
+    }
+}
+
+@Composable
+private fun MinuteSelector(
+    label: String,
+    value: Int,
+    options: List<Int>,
+    valueLabel: (Int) -> String,
+    onChange: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Surface(
+        onClick = { expanded = true },
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
+        modifier = modifier
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = valueLabel(value),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = valueLabel(option),
+                            fontWeight = if (option == value) FontWeight.Bold else FontWeight.Normal
+                        )
+                    },
+                    trailingIcon = if (option == value) {
+                        {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    } else null,
+                    onClick = {
+                        expanded = false
+                        onChange(option)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionWarningCard(
+    title: String,
+    message: String,
+    actionLabel: String,
+    onAction: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.errorContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onErrorContainer
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer
+            )
+            Text(
+                text = actionLabel,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onAction)
             )
         }
     }
 }
 
 @Composable
-private fun ConfigurarDetalhadoCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        onClick = onClick,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
-        ),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Settings,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Configurar detalhes",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                Text(
-                    text = "Defina horários, antecedência e alertas específicos",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.size(20.dp)
+private fun DividerSpacing(label: String? = null) {
+    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+        if (label != null) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 8.dp)
             )
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+        )
+    }
+}
+
+@Composable
+private fun IconBadge(
+    icon: ImageVector,
+    tint: Color
+) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    listOf(
+                        tint.copy(alpha = 0.28f),
+                        tint.copy(alpha = 0.12f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f)
+                    )
+                )
+            )
+            .border(1.dp, tint.copy(alpha = 0.18f), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }

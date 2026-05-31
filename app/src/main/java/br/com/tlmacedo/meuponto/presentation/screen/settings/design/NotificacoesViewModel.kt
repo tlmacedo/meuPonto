@@ -1,11 +1,18 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.service.LembreteAlarmScheduler
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -18,56 +25,33 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * Estado da tela de notificações.
- */
 data class NotificacoesUiState(
     val isLoading: Boolean = true,
+    val config: ConfiguracaoNotificacoes = ConfiguracaoNotificacoes(),
     val notificacoesHabilitadas: Boolean = true,
-    val lembreteEntrada: Boolean = true,
-    val lembreteSaida: Boolean = true,
-    val lembreteIntervalo: Boolean = false,
-    val alertaHoraExtra: Boolean = true,
-    val alertaJornadaMaxima: Boolean = true,
     val vibracaoHabilitada: Boolean = true,
     val somHabilitado: Boolean = true,
+    val podeAgendarExato: Boolean = true,
+    val podeIgnorarNaoPerturbe: Boolean = false,
+    val permitirVerAgendadas: Boolean = false,
+    val bancoHorasDisponivel: Boolean = false,
     val empregoApelido: String? = null,
     val empregoNome: String? = null,
     val empregoLogo: String? = null
 )
 
-/**
- * Ações da tela de notificações.
- */
-sealed interface NotificacoesAction {
-    data object ToggleNotificacoes : NotificacoesAction
-    data object ToggleLembreteEntrada : NotificacoesAction
-    data object ToggleLembreteSaida : NotificacoesAction
-    data object ToggleLembreteIntervalo : NotificacoesAction
-    data object ToggleAlertaHoraExtra : NotificacoesAction
-    data object ToggleAlertaJornadaMaxima : NotificacoesAction
-    data object ToggleVibracao : NotificacoesAction
-    data object ToggleSom : NotificacoesAction
-}
-
-/**
- * Eventos da tela de notificações.
- */
 sealed interface NotificacoesEvent {
     data class MostrarMensagem(val mensagem: String) : NotificacoesEvent
 }
 
-/**
- * ViewModel da tela de notificações.
- *
- * @author Thiago
- * @since 9.0.0
- */
 @HiltViewModel
 class NotificacoesViewModel @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
-    private val agendarLembretesUseCase: AgendarLembretesUseCase
+    private val versaoJornadaRepository: VersaoJornadaRepository,
+    private val agendarLembretesUseCase: AgendarLembretesUseCase,
+    private val alarmScheduler: LembreteAlarmScheduler,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NotificacoesUiState())
@@ -77,65 +61,21 @@ class NotificacoesViewModel @Inject constructor(
     val eventos: SharedFlow<NotificacoesEvent> = _eventos.asSharedFlow()
 
     init {
-        carregarPreferencias()
-        carregarEmpregoAtivo()
+        observarPreferencias()
+        observarEmpregoAtivo()
+        atualizarEstadoSistema()
     }
 
-    fun onAction(action: NotificacoesAction) {
-        when (action) {
-            NotificacoesAction.ToggleNotificacoes -> toggleNotificacoes()
-            NotificacoesAction.ToggleLembreteEntrada -> toggleLembreteEntrada()
-            NotificacoesAction.ToggleLembreteSaida -> toggleLembreteSaida()
-            NotificacoesAction.ToggleLembreteIntervalo -> toggleLembreteIntervalo()
-            NotificacoesAction.ToggleAlertaHoraExtra -> toggleAlertaHoraExtra()
-            NotificacoesAction.ToggleAlertaJornadaMaxima -> toggleAlertaJornadaMaxima()
-            NotificacoesAction.ToggleVibracao -> toggleVibracao()
-            NotificacoesAction.ToggleSom -> toggleSom()
+    fun atualizarEstadoSistema() {
+        _uiState.update {
+            it.copy(
+                podeAgendarExato = alarmScheduler.podeAgendarExato(),
+                podeIgnorarNaoPerturbe = podeIgnorarModoNaoPerturbe()
+            )
         }
     }
 
-    private fun carregarEmpregoAtivo() {
-        viewModelScope.launch {
-            obterEmpregoAtivoUseCase.observar().collectLatest { emprego ->
-                _uiState.update {
-                    it.copy(
-                        empregoApelido = emprego?.apelido,
-                        empregoNome = emprego?.nome,
-                        empregoLogo = emprego?.logo
-                    )
-                }
-            }
-        }
-    }
-
-    private fun carregarPreferencias() {
-        viewModelScope.launch {
-            combine(
-                preferenciasRepository.observarNotificacoesHabilitadas(),
-                preferenciasRepository.observarConfiguracaoNotificacoes(),
-                preferenciasRepository.observarVibracao(),
-                preferenciasRepository.observarSom()
-            ) { values ->
-                val config =
-                    values[1] as br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        notificacoesHabilitadas = values[0] as Boolean,
-                        lembreteEntrada = config.horaComecaAtivo,
-                        lembreteSaida = config.horaIrCasaAtivo,
-                        lembreteIntervalo = config.horaIntervaloAtivo || config.horaRetornarAtivo,
-                        alertaHoraExtra = config.turnoMaximoExcedidoAtivo,
-                        alertaJornadaMaxima = config.jornadaMaximaExcedidaAtivo,
-                        vibracaoHabilitada = values[2] as Boolean,
-                        somHabilitado = values[3] as Boolean
-                    )
-                }
-            }.collectLatest { }
-        }
-    }
-
-    private fun toggleNotificacoes() {
+    fun alternarNotificacoes() {
         viewModelScope.launch {
             val novoValor = !_uiState.value.notificacoesHabilitadas
             preferenciasRepository.definirNotificacoesHabilitadas(novoValor)
@@ -145,71 +85,202 @@ class NotificacoesViewModel @Inject constructor(
         }
     }
 
-    private fun toggleLembreteEntrada() {
+    fun alternarVibracao() {
         viewModelScope.launch {
-            val config = preferenciasRepository.obterConfiguracaoNotificacoes()
-            preferenciasRepository.salvarConfiguracaoNotificacoes(
-                config.copy(horaComecaAtivo = !_uiState.value.lembreteEntrada)
+            preferenciasRepository.definirVibracao(!_uiState.value.vibracaoHabilitada)
+        }
+    }
+
+    fun alternarSom() {
+        viewModelScope.launch {
+            preferenciasRepository.definirSom(!_uiState.value.somHabilitado)
+        }
+    }
+
+    fun atualizarPermitirVerAgendadas(ativo: Boolean) {
+        salvarConfig(reagendar = false) {
+            it.copy(permitirVerAgendadas = ativo)
+        }
+    }
+
+    fun atualizarTocarIncessantemente(ativo: Boolean) {
+        salvarConfig(reagendar = false) {
+            it.copy(tocarIncessantemente = ativo)
+        }
+    }
+
+    fun atualizarHoraComecaAtivo(ativo: Boolean) {
+        salvarConfig {
+            it.copy(
+                horaComecaAtivo = ativo,
+                entradaNoHorarioAtivo = ativo
             )
-            agendarLembretesUseCase()
         }
     }
 
-    private fun toggleLembreteSaida() {
-        viewModelScope.launch {
-            val config = preferenciasRepository.obterConfiguracaoNotificacoes()
-            preferenciasRepository.salvarConfiguracaoNotificacoes(
-                config.copy(horaIrCasaAtivo = !_uiState.value.lembreteSaida)
+    fun atualizarHoraComecaAntes(minutos: Int) {
+        salvarConfig {
+            it.copy(
+                entradaAntesMinutos = minutos,
+                horaComecaAntecedenciaMinutos = minutos
             )
-            agendarLembretesUseCase()
         }
     }
 
-    private fun toggleLembreteIntervalo() {
-        viewModelScope.launch {
-            val novoValor = !_uiState.value.lembreteIntervalo
-            val config = preferenciasRepository.obterConfiguracaoNotificacoes()
-            preferenciasRepository.salvarConfiguracaoNotificacoes(
-                config.copy(
-                    horaIntervaloAtivo = novoValor,
-                    horaRetornarAtivo = novoValor
-                )
+    fun atualizarHoraComecaDepois(minutos: Int) {
+        salvarConfig { it.copy(entradaDepoisMinutos = minutos) }
+    }
+
+    fun atualizarHoraIntervaloAtivo(ativo: Boolean) {
+        salvarConfig {
+            it.copy(
+                horaIntervaloAtivo = ativo,
+                intervaloNoHorarioAtivo = ativo
             )
-            agendarLembretesUseCase()
         }
     }
 
-    private fun toggleAlertaHoraExtra() {
-        viewModelScope.launch {
-            val config = preferenciasRepository.obterConfiguracaoNotificacoes()
-            preferenciasRepository.salvarConfiguracaoNotificacoes(
-                config.copy(turnoMaximoExcedidoAtivo = !_uiState.value.alertaHoraExtra)
+    fun atualizarHoraIntervaloAntes(minutos: Int) {
+        salvarConfig { it.copy(intervaloAntesMinutos = minutos) }
+    }
+
+    fun atualizarHoraIntervaloDepois(minutos: Int) {
+        salvarConfig { it.copy(intervaloDepoisMinutos = minutos) }
+    }
+
+    fun atualizarHoraRetornarAtivo(ativo: Boolean) {
+        salvarConfig {
+            it.copy(
+                horaRetornarAtivo = ativo,
+                retornoNoHorarioAtivo = ativo
             )
-            agendarLembretesUseCase()
         }
     }
 
-    private fun toggleAlertaJornadaMaxima() {
-        viewModelScope.launch {
-            val config = preferenciasRepository.obterConfiguracaoNotificacoes()
-            preferenciasRepository.salvarConfiguracaoNotificacoes(
-                config.copy(jornadaMaximaExcedidaAtivo = !_uiState.value.alertaJornadaMaxima)
+    fun atualizarHoraRetornarAntes(minutos: Int) {
+        salvarConfig {
+            it.copy(
+                retornoAntesMinutos = minutos,
+                horaRetornarAntecedenciaMinutos = minutos
             )
-            agendarLembretesUseCase()
         }
     }
 
-    private fun toggleVibracao() {
-        viewModelScope.launch {
-            val novoValor = !_uiState.value.vibracaoHabilitada
-            preferenciasRepository.definirVibracao(novoValor)
+    fun atualizarHoraRetornarDepois(minutos: Int) {
+        salvarConfig { it.copy(retornoDepoisMinutos = minutos) }
+    }
+
+    fun atualizarHoraSaidaAtivo(ativo: Boolean) {
+        salvarConfig {
+            it.copy(
+                horaIrCasaAtivo = ativo,
+                saidaNoHorarioAtivo = ativo
+            )
         }
     }
 
-    private fun toggleSom() {
-        viewModelScope.launch {
-            val novoValor = !_uiState.value.somHabilitado
-            preferenciasRepository.definirSom(novoValor)
+    fun atualizarHoraSaidaAntes(minutos: Int) {
+        salvarConfig {
+            it.copy(
+                saidaAntesMinutos = minutos,
+                horaIrCasaAntecedenciaMinutos = minutos
+            )
         }
+    }
+
+    fun atualizarHoraSaidaDepois(minutos: Int) {
+        salvarConfig {
+            it.copy(
+                saidaDepoisMinutos = minutos,
+                horaIrCasaAtrasoMinutos = if (minutos > 0) minutos else -1
+            )
+        }
+    }
+
+    fun atualizarTurnoMaximoAtivo(ativo: Boolean) {
+        salvarConfig { it.copy(turnoMaximoExcedidoAtivo = ativo) }
+    }
+
+    fun atualizarTurnoMaximoAntecedencia(minutos: Int) {
+        salvarConfig { it.copy(turnoMaximoAntecedenciaMinutos = minutos) }
+    }
+
+    fun atualizarJornadaMaximaAtivo(ativo: Boolean) {
+        salvarConfig { it.copy(jornadaMaximaExcedidaAtivo = ativo) }
+    }
+
+    fun atualizarJornadaMaximaAntecedencia(minutos: Int) {
+        salvarConfig { it.copy(jornadaMaximaAntecedenciaMinutos = minutos) }
+    }
+
+    fun atualizarSaldoPositivoAtivo(ativo: Boolean) {
+        if (!_uiState.value.bancoHorasDisponivel) return
+        salvarConfig(reagendar = false) { it.copy(bancoHorasPositivoAtivo = ativo) }
+    }
+
+    private fun observarPreferencias() {
+        viewModelScope.launch {
+            combine(
+                preferenciasRepository.observarNotificacoesHabilitadas(),
+                preferenciasRepository.observarConfiguracaoNotificacoes(),
+                preferenciasRepository.observarVibracao(),
+                preferenciasRepository.observarSom()
+            ) { notificacoesHabilitadas, config, vibracao, som ->
+                Quadruple(notificacoesHabilitadas, config, vibracao, som)
+            }.collectLatest { (notificacoesHabilitadas, config, vibracao, som) ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        config = config,
+                        notificacoesHabilitadas = notificacoesHabilitadas,
+                        vibracaoHabilitada = vibracao,
+                        somHabilitado = som,
+                        permitirVerAgendadas = config.permitirVerAgendadas
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observarEmpregoAtivo() {
+        viewModelScope.launch {
+            obterEmpregoAtivoUseCase.observar().collectLatest { emprego ->
+                val versao = emprego?.let { versaoJornadaRepository.buscarVigente(it.id) }
+                _uiState.update {
+                    it.copy(
+                        empregoApelido = emprego?.apelido,
+                        empregoNome = emprego?.nome,
+                        empregoLogo = emprego?.logo,
+                        bancoHorasDisponivel = versao?.temBancoHoras == true
+                    )
+                }
+            }
+        }
+    }
+
+    private fun salvarConfig(
+        reagendar: Boolean = true,
+        transform: (ConfiguracaoNotificacoes) -> ConfiguracaoNotificacoes
+    ) {
+        viewModelScope.launch {
+            val atual = preferenciasRepository.obterConfiguracaoNotificacoes()
+            preferenciasRepository.salvarConfiguracaoNotificacoes(transform(atual))
+            if (reagendar) {
+                agendarLembretesUseCase()
+            }
+        }
+    }
+
+    private fun podeIgnorarModoNaoPerturbe(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
+        val manager = context.getSystemService(NotificationManager::class.java)
+        return manager?.isNotificationPolicyAccessGranted == true
     }
 }
+
+private data class Quadruple<A, B, C, D>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D
+)
