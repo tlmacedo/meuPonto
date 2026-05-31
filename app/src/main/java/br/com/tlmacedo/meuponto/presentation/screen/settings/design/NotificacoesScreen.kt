@@ -149,8 +149,8 @@ fun NotificacoesScreen(
                 item {
                     PermissionWarningCard(
                         title = "Notificações do Android desativadas",
-                        message = "O Meu Ponto não pode mostrar alertas enquanto o Android estiver bloqueando as notificações do app.",
-                        actionLabel = "Abrir configuração"
+                        message = "Ative as notificações do app no Android para receber lembretes e alertas.",
+                        actionLabel = "Abrir configurações"
                     ) {
                         context.startActivity(
                             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
@@ -164,16 +164,16 @@ fun NotificacoesScreen(
             if (uiState.notificacoesHabilitadas) {
                 item {
                     SectionCard(
-                        title = "Configuração e comportamento",
+                        title = "Permissões e comportamento",
                         icon = Icons.Default.Notifications
                     ) {
                         PermissionRow(
                             icon = Icons.Default.Shield,
                             title = "Autorizar alertas em horário exato",
                             subtitle = if (uiState.podeAgendarExato) {
-                                "O app já pode criar alertas em horário exato"
+                                "Permissão ativa. O app pode disparar alertas no horário exato."
                             } else {
-                                "Permite que o app Meu Ponto crie alertas no horário exato"
+                                "Ative para o app disparar alertas no horário exato."
                             },
                             trailingLabel = if (uiState.podeAgendarExato) "Autorizado" else "Ajustar"
                         ) {
@@ -187,7 +187,7 @@ fun NotificacoesScreen(
                         ToggleRow(
                             icon = Icons.Default.Schedule,
                             title = "Permitir ver notificações agendadas",
-                            subtitle = "Receba e visualize notificações agendadas",
+                            subtitle = "Veja e acompanhe as notificações programadas",
                             checked = uiState.permitirVerAgendadas,
                             onCheckedChange = viewModel::atualizarPermitirVerAgendadas
                         )
@@ -201,7 +201,7 @@ fun NotificacoesScreen(
                                 PermissionRow(
                                     icon = Icons.Default.CalendarMonth,
                                     title = "Visualizar notificações do dia",
-                                    subtitle = "Veja as notificações agendadas para hoje",
+                                    subtitle = "Abra a lista de notificações programadas para hoje",
                                     trailingLabel = "Abrir",
                                     nested = true,
                                     onClick = onNavigateToDia
@@ -214,7 +214,7 @@ fun NotificacoesScreen(
                         ToggleRow(
                             icon = Icons.Default.Vibration,
                             title = "Vibração",
-                            subtitle = "Ativa ou desativa a vibração das notificações",
+                            subtitle = "Defina se os alertas devem vibrar",
                             checked = uiState.vibracaoHabilitada,
                             onCheckedChange = { viewModel.alternarVibracao() }
                         )
@@ -222,7 +222,7 @@ fun NotificacoesScreen(
                         ToggleRow(
                             icon = Icons.Default.VolumeUp,
                             title = "Som",
-                            subtitle = "Ativa ou desativa o som das notificações",
+                            subtitle = "Defina se os alertas devem tocar som",
                             checked = uiState.somHabilitado,
                             onCheckedChange = { viewModel.alternarSom() }
                         )
@@ -236,7 +236,7 @@ fun NotificacoesScreen(
                                 PermissionRow(
                                     icon = Icons.Default.Campaign,
                                     title = "Som de notificação",
-                                    subtitle = "Escolha o som da notificação nas configurações do Android",
+                                    subtitle = "Escolha o som nas configurações do Android",
                                     trailingLabel = "Abrir",
                                     nested = true
                                 ) {
@@ -255,7 +255,7 @@ fun NotificacoesScreen(
                         ToggleRow(
                             icon = Icons.Default.Notifications,
                             title = "Tocar incessantemente",
-                            subtitle = "Toca e vibra continuamente até a notificação ser visualizada",
+                            subtitle = "Mantém toque e vibração até você visualizar a notificação",
                             checked = uiState.config.tocarIncessantemente,
                             onCheckedChange = viewModel::atualizarTocarIncessantemente
                         )
@@ -264,9 +264,9 @@ fun NotificacoesScreen(
                             icon = Icons.Outlined.Bedtime,
                             title = "Ignorar modo \"Não Perturber\"",
                             subtitle = if (uiState.podeIgnorarNaoPerturbe) {
-                                "O Meu Ponto já pode ignorar o modo Não Perturber"
+                                "Permissão ativa. O app pode alertar mesmo no modo Não Perturber."
                             } else {
-                                "Permitir que o app Meu Ponto ignore o modo Não Perturber"
+                                "Ative para permitir alertas mesmo no modo Não Perturber."
                             },
                             trailingLabel = if (uiState.podeIgnorarNaoPerturbe) "Autorizado" else "Ajustar"
                         ) {

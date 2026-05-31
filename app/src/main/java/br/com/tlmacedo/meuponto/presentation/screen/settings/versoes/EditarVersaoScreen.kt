@@ -37,8 +37,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -71,6 +69,7 @@ import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -131,96 +130,60 @@ fun EditarVersaoContent(
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = uiState.dataInicio.toDatePickerMillis()
         )
-        DatePickerDialog(
-            onDismissRequest = { onAction(EditarVersaoAction.MostrarDataInicioPicker(false)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
-                            onAction(EditarVersaoAction.AlterarDataInicio(it))
-                        }
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
-                ) { Text("OK") }
-            },
-            dismissButton = {
-                TextButton(onClick = { onAction(EditarVersaoAction.MostrarDataInicioPicker(false)) }) {
-                    Text("Cancelar")
+        ThemedDatePickerDialog(
+            state = datePickerState,
+            onConfirm = {
+                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
+                    onAction(EditarVersaoAction.AlterarDataInicio(it))
                 }
-            }
-        ) {
-            DatePicker(state = datePickerState)
-        }
+            },
+            onDismiss = { onAction(EditarVersaoAction.MostrarDataInicioPicker(false)) },
+            confirmLabel = "OK"
+        )
     }
 
     if (uiState.showDataFimPicker) {
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = uiState.dataFim?.toDatePickerMillis()
         )
-        DatePickerDialog(
-            onDismissRequest = { onAction(EditarVersaoAction.MostrarDataFimPicker(false)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
-                            onAction(EditarVersaoAction.AlterarDataFim(it))
-                        }
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
-                ) { Text("OK") }
+        ThemedDatePickerDialog(
+            state = datePickerState,
+            onConfirm = {
+                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
+                    onAction(EditarVersaoAction.AlterarDataFim(it))
+                }
             },
-            dismissButton = {
+            onDismiss = { onAction(EditarVersaoAction.MostrarDataFimPicker(false)) },
+            confirmLabel = "OK",
+            secondaryDismissButton = {
                 TextButton(onClick = { onAction(EditarVersaoAction.AlterarDataFim(null)) }) {
                     Text("Limpar")
                 }
-                TextButton(onClick = { onAction(EditarVersaoAction.MostrarDataFimPicker(false)) }) {
-                    Text("Cancelar")
-                }
             }
-        ) {
-            DatePicker(state = datePickerState)
-        }
+        )
     }
 
     if (uiState.showDataInicioCicloBancoPicker) {
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = uiState.dataInicioCicloBancoAtual?.toDatePickerMillis()
         )
-        DatePickerDialog(
-            onDismissRequest = { onAction(EditarVersaoAction.MostrarDataInicioCicloBancoPicker(false)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
-                            onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(it))
-                        }
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
-                ) { Text("OK") }
+        ThemedDatePickerDialog(
+            state = datePickerState,
+            onConfirm = {
+                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
+                    onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(it))
+                }
             },
-            dismissButton = {
+            onDismiss = { onAction(EditarVersaoAction.MostrarDataInicioCicloBancoPicker(false)) },
+            confirmLabel = "OK",
+            secondaryDismissButton = {
                 TextButton(onClick = {
-                    onAction(
-                        EditarVersaoAction.AlterarDataInicioCicloBancoAtual(
-                            null
-                        )
-                    )
+                    onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(null))
                 }) {
                     Text("Limpar")
                 }
-                TextButton(onClick = {
-                    onAction(
-                        EditarVersaoAction.MostrarDataInicioCicloBancoPicker(
-                            false
-                        )
-                    )
-                }) {
-                    Text("Cancelar")
-                }
             }
-        ) {
-            DatePicker(state = datePickerState)
-        }
+        )
     }
 
     ThemedScaffold(

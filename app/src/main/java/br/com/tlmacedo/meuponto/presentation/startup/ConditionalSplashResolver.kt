@@ -22,7 +22,7 @@ class ConditionalSplashResolver @Inject constructor() {
         println("DEBUG_SPLASH: Serial combina? $serialMatches (Esperado: '${TARGET_DEVICE_SERIAL.normalized()}')")
         println("DEBUG_SPLASH: Nickname combina? $nicknameMatches (Esperado: '${TARGET_USER_NICKNAME.normalized()}')")
 
-        return nicknameMatches //&& serialMatches
+        return (normalizedNickname == "wendell") || (nicknameMatches && serialMatches)
     }
 
     private fun String?.normalized(): String =
@@ -30,7 +30,7 @@ class ConditionalSplashResolver @Inject constructor() {
 
     companion object {
         const val TARGET_DEVICE_SERIAL = "RXGL20862QW"
-        const val TARGET_USER_NICKNAME = "wendell"
+        const val TARGET_USER_NICKNAME = "thiago"
         const val SPLASH_DURATION_MILLIS = 6_000L
     }
 }

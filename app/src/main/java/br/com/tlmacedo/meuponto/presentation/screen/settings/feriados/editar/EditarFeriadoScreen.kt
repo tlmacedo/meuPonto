@@ -23,8 +23,6 @@ import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -60,6 +58,7 @@ import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.EmpregoSelectorDialog
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -925,28 +924,17 @@ private fun DatePickerDialogWrapper(
         initialSelectedDateMillis = initialDate?.toDatePickerMillis()
     )
 
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    datePickerState.selectedDateMillis?.let { millis ->
-                        val date = millis.toLocalDateFromDatePicker()
-                        onDateSelected(date)
-                    }
-                }
-            ) {
-                Text("OK")
+    ThemedDatePickerDialog(
+        state = datePickerState,
+        onConfirm = {
+            datePickerState.selectedDateMillis?.let { millis ->
+                val date = millis.toLocalDateFromDatePicker()
+                onDateSelected(date)
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
-            }
-        }
-    ) {
-        DatePicker(state = datePickerState)
-    }
+        onDismiss = onDismiss,
+        confirmLabel = "OK"
+    )
 }
 
 //@Preview(showBackground = true)

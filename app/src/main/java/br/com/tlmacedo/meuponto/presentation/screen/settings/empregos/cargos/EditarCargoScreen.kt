@@ -31,8 +31,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -60,6 +58,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -126,53 +125,37 @@ internal fun EditarCargoContent(
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = uiState.dataInicio?.toDatePickerMillis()
         )
-        DatePickerDialog(
-            onDismissRequest = { onAction(EditarCargoAction.FecharDataInicioPicker) },
-            confirmButton = {
-                TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let {
-                        onAction(
-                            EditarCargoAction.AlterarDataInicio(
-                                it.toLocalDateFromDatePicker()
-                            )
-                        )
-                    }
-                }) { Text("OK") }
-            },
-            dismissButton = {
-                TextButton(onClick = { onAction(EditarCargoAction.FecharDataInicioPicker) }) {
-                    Text("Cancelar")
+        ThemedDatePickerDialog(
+            state = datePickerState,
+            onConfirm = {
+                datePickerState.selectedDateMillis?.let {
+                    onAction(EditarCargoAction.AlterarDataInicio(it.toLocalDateFromDatePicker()))
                 }
-            }
-        ) { DatePicker(state = datePickerState) }
+            },
+            onDismiss = { onAction(EditarCargoAction.FecharDataInicioPicker) },
+            confirmLabel = "OK"
+        )
     }
 
     if (uiState.showDataFimPicker) {
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = uiState.dataFim?.toDatePickerMillis()
         )
-        DatePickerDialog(
-            onDismissRequest = { onAction(EditarCargoAction.FecharDataFimPicker) },
-            confirmButton = {
-                TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let {
-                        onAction(
-                            EditarCargoAction.AlterarDataFim(
-                                it.toLocalDateFromDatePicker()
-                            )
-                        )
-                    }
-                }) { Text("OK") }
+        ThemedDatePickerDialog(
+            state = datePickerState,
+            onConfirm = {
+                datePickerState.selectedDateMillis?.let {
+                    onAction(EditarCargoAction.AlterarDataFim(it.toLocalDateFromDatePicker()))
+                }
             },
-            dismissButton = {
+            onDismiss = { onAction(EditarCargoAction.FecharDataFimPicker) },
+            confirmLabel = "OK",
+            secondaryDismissButton = {
                 TextButton(onClick = { onAction(EditarCargoAction.AlterarDataFim(null)) }) {
                     Text("Limpar")
                 }
-                TextButton(onClick = { onAction(EditarCargoAction.FecharDataFimPicker) }) {
-                    Text("Cancelar")
-                }
             }
-        ) { DatePicker(state = datePickerState) }
+        )
     }
 
     // Date Pickers para ajustes
@@ -180,26 +163,21 @@ internal fun EditarCargoContent(
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = uiState.ajustes.getOrNull(idx)?.dataAjuste?.toDatePickerMillis()
         )
-        DatePickerDialog(
-            onDismissRequest = { onAction(EditarCargoAction.FecharAjusteDatePicker) },
-            confirmButton = {
-                TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let {
-                        onAction(
-                            EditarCargoAction.AlterarDataAjuste(
-                                idx,
-                                it.toLocalDateFromDatePicker()
-                            )
+        ThemedDatePickerDialog(
+            state = datePickerState,
+            onConfirm = {
+                datePickerState.selectedDateMillis?.let {
+                    onAction(
+                        EditarCargoAction.AlterarDataAjuste(
+                            idx,
+                            it.toLocalDateFromDatePicker()
                         )
-                    }
-                }) { Text("OK") }
-            },
-            dismissButton = {
-                TextButton(onClick = { onAction(EditarCargoAction.FecharAjusteDatePicker) }) {
-                    Text("Cancelar")
+                    )
                 }
-            }
-        ) { DatePicker(state = datePickerState) }
+            },
+            onDismiss = { onAction(EditarCargoAction.FecharAjusteDatePicker) },
+            confirmLabel = "OK"
+        )
     }
 
     ThemedScaffold(

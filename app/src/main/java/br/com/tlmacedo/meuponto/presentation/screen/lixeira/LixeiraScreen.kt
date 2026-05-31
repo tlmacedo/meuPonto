@@ -105,23 +105,23 @@ fun LixeiraScreen(
                 is LixeiraUiEvent.Voltar -> onNavigateBack()
 
                 is LixeiraUiEvent.ItemRestaurado -> {
-                    snackbarHostState.showSnackbar("Ponto de ${evento.dataFormatada} restaurado")
+                    snackbarHostState.showSnackbar("Registro de ${evento.dataFormatada} restaurado com sucesso.")
                 }
 
                 is LixeiraUiEvent.ItensRestaurados -> {
-                    snackbarHostState.showSnackbar("${evento.quantidade} ponto(s) restaurado(s)")
+                    snackbarHostState.showSnackbar("${evento.quantidade} registro(s) restaurado(s) com sucesso.")
                 }
 
                 is LixeiraUiEvent.ItemExcluido -> {
-                    snackbarHostState.showSnackbar("Ponto de ${evento.dataFormatada} excluído permanentemente")
+                    snackbarHostState.showSnackbar("Registro de ${evento.dataFormatada} excluído permanentemente.")
                 }
 
                 is LixeiraUiEvent.ItensExcluidos -> {
-                    snackbarHostState.showSnackbar("${evento.quantidade} ponto(s) excluído(s) permanentemente")
+                    snackbarHostState.showSnackbar("${evento.quantidade} registro(s) excluído(s) permanentemente.")
                 }
 
                 is LixeiraUiEvent.LixeiraEsvaziada -> {
-                    snackbarHostState.showSnackbar("Lixeira esvaziada com sucesso")
+                    snackbarHostState.showSnackbar("Lixeira esvaziada com sucesso.")
                 }
 
                 is LixeiraUiEvent.MostrarMensagem -> {

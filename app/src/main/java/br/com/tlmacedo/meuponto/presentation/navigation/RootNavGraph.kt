@@ -154,10 +154,10 @@ fun RootNavGraph(
         ThemedAlertDialog(
             onDismissRequest = viewModel::onErroImportacaoRespostaExternaLido,
             title = { Text("Retorno não importado") },
-            text = { Text(erro) },
+            text = { Text("$erro\n\nRevise o arquivo e tente importar novamente.") },
             confirmButton = {
                 Button(onClick = viewModel::onErroImportacaoRespostaExternaLido) {
-                    Text("Entendi")
+                    Text("Ok, revisar arquivo")
                 }
             }
         )

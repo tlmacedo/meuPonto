@@ -61,11 +61,14 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -87,6 +90,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,6 +135,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.Cyan
 import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
+import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
 import br.com.tlmacedo.meuponto.presentation.theme.Rose
 import br.com.tlmacedo.meuponto.presentation.theme.Teal
@@ -208,6 +214,7 @@ fun HistoryScreen(
         onFiltroSelecionado = viewModel::alterarFiltro,
         onToggleDiaExpandido = viewModel::toggleDiaExpandido,
         onToggleResumoExpandido = viewModel::toggleResumoExpandido,
+        onSaveResumoPeriodoItems = viewModel::salvarResumoPeriodoItensVisiveis,
         onToggleVisualizacao = viewModel::toggleVisualizacao,
         onLimparFiltros = viewModel::limparFiltros,
         onExportar = viewModel::exportarParaCsv,
@@ -231,6 +238,7 @@ fun HistoryContent(
     onFiltroSelecionado: (FiltroHistorico) -> Unit,
     onToggleDiaExpandido: (LocalDate) -> Unit,
     onToggleResumoExpandido: () -> Unit,
+    onSaveResumoPeriodoItems: (Set<ResumoPeriodoCardItem>) -> Unit,
     onToggleVisualizacao: () -> Unit,
     onLimparFiltros: () -> Unit,
     onExportar: () -> Unit,
@@ -365,7 +373,9 @@ fun HistoryContent(
                             saldoAcumuladoTotal = uiState.saldoAcumuladoTotal,
                             isPeriodoFuturo = temPeriodoFuturoSelecionado,
                             isExpandido = uiState.resumoExpandido,
+                            itensVisiveis = uiState.resumoPeriodoItensVisiveis,
                             onToggle = onToggleResumoExpandido,
+                            onSaveItems = onSaveResumoPeriodoItems,
                             onNavigateToGraficos = onNavigateToGraficos
                         )
                     }
@@ -484,7 +494,7 @@ private fun PeriodoSelectorDialog(
     val adaptive = LocalAdaptiveInfo.current
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Selecionar Períodos") },
+        title = { Text("Selecionar períodos para análise") },
         text = {
             LazyColumn(
                 modifier = Modifier.heightIn(
@@ -515,7 +525,7 @@ private fun PeriodoSelectorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Concluído") }
+            TextButton(onClick = onDismiss) { Text("Aplicar filtros") }
         }
     )
 }
@@ -792,12 +802,15 @@ private fun ResumoMes(
     saldoAcumuladoTotal: Int,
     isPeriodoFuturo: Boolean,
     isExpandido: Boolean,
+    itensVisiveis: Set<ResumoPeriodoCardItem>,
     onToggle: () -> Unit,
+    onSaveItems: (Set<ResumoPeriodoCardItem>) -> Unit,
     onNavigateToGraficos: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showAusenciasDialog by remember { mutableStateOf(false) }
     var showDescansoDialog by remember { mutableStateOf(false) }
+    var showConfigResumoDialog by remember { mutableStateOf(false) }
 
     if (showAusenciasDialog) {
         AusenciasDetalheDialog(
@@ -808,6 +821,13 @@ private fun ResumoMes(
         DescansoDetalheDialog(
             resumoPeriodo = resumoPeriodo,
             onDismiss = { showDescansoDialog = false })
+    }
+    if (showConfigResumoDialog) {
+        ResumoPeriodoConfigDialog(
+            itensSelecionados = itensVisiveis,
+            onSaveItems = onSaveItems,
+            onDismiss = { showConfigResumoDialog = false }
+        )
     }
 
     ThemedOutlinedSurface(
@@ -833,6 +853,12 @@ private fun ResumoMes(
                 )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { showConfigResumoDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = "Personalizar resumo"
+                        )
+                    }
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         shape = CircleShape,
@@ -878,20 +904,24 @@ private fun ResumoMes(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        SaldoCardInfo(
-                            modifier = Modifier.weight(1f),
-                            label = "SALDO INICIAL",
-                            valor = saldoInicialPeriodo,
-                            icon = Icons.Default.AccountBalanceWallet,
-                            color = saldoColor(1)
-                        )
-                        SaldoCardInfo(
-                            modifier = Modifier.weight(1f),
-                            label = "BANCO DE HORAS",
-                            valor = saldoAcumuladoTotal,
-                            icon = Icons.Default.AccountBalance,
-                            color = saldoColor(saldoAcumuladoTotal)
-                        )
+                        if (ResumoPeriodoCardItem.SALDO_INICIAL in itensVisiveis) {
+                            SaldoCardInfo(
+                                modifier = Modifier.weight(1f),
+                                label = "SALDO INICIAL",
+                                valor = saldoInicialPeriodo,
+                                icon = Icons.Default.AccountBalanceWallet,
+                                color = saldoColor(1)
+                            )
+                        }
+                        if (ResumoPeriodoCardItem.BANCO_HORAS in itensVisiveis) {
+                            SaldoCardInfo(
+                                modifier = Modifier.weight(1f),
+                                label = "BANCO DE HORAS",
+                                valor = saldoAcumuladoTotal,
+                                icon = Icons.Default.AccountBalance,
+                                color = saldoColor(saldoAcumuladoTotal)
+                            )
+                        }
                     }
                 }
             }
@@ -911,41 +941,47 @@ private fun ResumoMes(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         maxItemsInEachRow = 3
                     ) {
-                        ResumoPrincipalItemV2(
-                            label = "Dias úteis",
-                            valor = "${resumoPeriodo.diasUteis}d",
-                            sublabel = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
-                            icon = Icons.Default.CalendarMonth,
-                            iconColor = Info,
-                            modifier = Modifier
-                                .weight(1f, fill = true)
-                                .fillMaxWidth(0.3f),
-                            onClick = onNavigateToGraficos
-                        )
+                        if (ResumoPeriodoCardItem.DIAS_UTEIS in itensVisiveis) {
+                            ResumoPrincipalItemV2(
+                                label = "Dias úteis",
+                                valor = "${resumoPeriodo.diasUteis}d",
+                                sublabel = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
+                                icon = Icons.Default.CalendarMonth,
+                                iconColor = Info,
+                                modifier = Modifier
+                                    .weight(1f, fill = true)
+                                    .defaultMinSize(minWidth = 110.dp),
+                                onClick = onNavigateToGraficos
+                            )
+                        }
 
-                        ResumoPrincipalItemV2(
-                            label = "Trabalhado",
-                            valor = "${resumoPeriodo.diasTrabalhados}d",
-                            sublabel = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
-                            icon = Icons.Default.Check,
-                            iconColor = saldoColor(1),
-                            modifier = Modifier
-                                .weight(1f, fill = true)
-                                .fillMaxWidth(0.3f),
-                            onClick = onNavigateToGraficos
-                        )
+                        if (ResumoPeriodoCardItem.TRABALHADO in itensVisiveis) {
+                            ResumoPrincipalItemV2(
+                                label = "Trabalhado",
+                                valor = "${resumoPeriodo.diasTrabalhados}d",
+                                sublabel = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
+                                icon = Icons.Default.Check,
+                                iconColor = saldoColor(1),
+                                modifier = Modifier
+                                    .weight(1f, fill = true)
+                                    .defaultMinSize(minWidth = 110.dp),
+                                onClick = onNavigateToGraficos
+                            )
+                        }
 
-                        ProgressoMeta(
-                            progresso = resumoPeriodo.progressoMeta,
-                            percentualTexto = resumoPeriodo.porcentagemMeta,
-                            descricao = "Atingido",
-                            realizado = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
-                            meta = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
-                            tipoInicial = TipoProgresso.CIRCULAR,
-                            modifier = Modifier
-                                .weight(1f, fill = true)
-                                .fillMaxWidth(0.3f)
-                        )
+                        if (ResumoPeriodoCardItem.META in itensVisiveis) {
+                            ProgressoMeta(
+                                progresso = resumoPeriodo.progressoMeta,
+                                percentualTexto = resumoPeriodo.porcentagemMeta,
+                                descricao = "Atingido",
+                                realizado = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
+                                meta = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
+                                tipoInicial = TipoProgresso.CIRCULAR,
+                                modifier = Modifier
+                                    .weight(1f, fill = true)
+                                    .defaultMinSize(minWidth = 110.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -958,39 +994,47 @@ private fun ResumoMes(
                     ) {
                         val itemModifier = Modifier
                             .weight(1f, fill = true)
-                            .fillMaxWidth(0.24f)
-                        
-                        ResumoSecundarioItem(
-                            label = "Saldo",
-                            valor = resumoPeriodo.saldoPeriodoMinutos.toLong()
-                                .minutosParaSaldoFormatado(),
-                            icon = Icons.AutoMirrored.Filled.CompareArrows,
-                            color = saldoColor(resumoPeriodo.saldoPeriodoMinutos),
-                            modifier = itemModifier
-                        )
-                        ResumoSecundarioItem(
-                            label = "Ausências",
-                            valor = resumoPeriodo.totalMinutosAusenciasTotal.minutosParaDuracaoCompacta(),
-                            icon = Icons.Default.LocalHospital,
-                            color = PurpleFeriado,
-                            modifier = itemModifier,
-                            onInfoClick = { showAusenciasDialog = true }
-                        )
-                        ResumoSecundarioItem(
-                            label = "Descanso",
-                            valor = "${resumoPeriodo.totalDiasDescanso}d",
-                            icon = Icons.Default.BeachAccess,
-                            color = Teal,
-                            modifier = itemModifier,
-                            onInfoClick = { showDescansoDialog = true }
-                        )
-                        ResumoSecundarioItem(
-                            label = "Tolerâncias",
-                            valor = resumoPeriodo.totalMinutosTolerancia.minutosParaDuracaoCompacta(),
-                            icon = Icons.Default.HistoryToggleOff,
-                            color = Amber,
-                            modifier = itemModifier
-                        )
+                            .defaultMinSize(minWidth = 94.dp)
+
+                        if (ResumoPeriodoCardItem.SALDO in itensVisiveis) {
+                            ResumoSecundarioItem(
+                                label = "Saldo",
+                                valor = resumoPeriodo.saldoPeriodoMinutos.toLong()
+                                    .minutosParaSaldoFormatado(),
+                                icon = Icons.AutoMirrored.Filled.CompareArrows,
+                                color = saldoColor(resumoPeriodo.saldoPeriodoMinutos),
+                                modifier = itemModifier
+                            )
+                        }
+                        if (ResumoPeriodoCardItem.AUSENCIAS in itensVisiveis) {
+                            ResumoSecundarioItem(
+                                label = "Ausências",
+                                valor = resumoPeriodo.totalMinutosAusenciasTotal.minutosParaDuracaoCompacta(),
+                                icon = Icons.Default.LocalHospital,
+                                color = PurpleFeriado,
+                                modifier = itemModifier,
+                                onInfoClick = { showAusenciasDialog = true }
+                            )
+                        }
+                        if (ResumoPeriodoCardItem.DESCANSO in itensVisiveis) {
+                            ResumoSecundarioItem(
+                                label = "Descanso",
+                                valor = "${resumoPeriodo.totalDiasDescanso}d",
+                                icon = Icons.Default.BeachAccess,
+                                color = Teal,
+                                modifier = itemModifier,
+                                onInfoClick = { showDescansoDialog = true }
+                            )
+                        }
+                        if (ResumoPeriodoCardItem.TOLERANCIAS in itensVisiveis) {
+                            ResumoSecundarioItem(
+                                label = "Tolerâncias",
+                                valor = resumoPeriodo.totalMinutosTolerancia.minutosParaDuracaoCompacta(),
+                                icon = Icons.Default.HistoryToggleOff,
+                                color = Amber,
+                                modifier = itemModifier
+                            )
+                        }
                     }
 
                     if (!isPeriodoFuturo) {
@@ -999,20 +1043,24 @@ private fun ResumoMes(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            SaldoCardInfo(
-                                modifier = Modifier.weight(1f),
-                                label = "SALDO INICIAL",
-                                valor = saldoInicialPeriodo,
-                                icon = Icons.Default.AccountBalanceWallet,
-                                color = saldoColor(1)
-                            )
-                            SaldoCardInfo(
-                                modifier = Modifier.weight(1f),
-                                label = "BANCO DE HORAS",
-                                valor = saldoAcumuladoTotal,
-                                icon = Icons.Default.AccountBalance,
-                                color = saldoColor(saldoAcumuladoTotal)
-                            )
+                            if (ResumoPeriodoCardItem.SALDO_INICIAL in itensVisiveis) {
+                                SaldoCardInfo(
+                                    modifier = Modifier.weight(1f),
+                                    label = "SALDO INICIAL",
+                                    valor = saldoInicialPeriodo,
+                                    icon = Icons.Default.AccountBalanceWallet,
+                                    color = saldoColor(1)
+                                )
+                            }
+                            if (ResumoPeriodoCardItem.BANCO_HORAS in itensVisiveis) {
+                                SaldoCardInfo(
+                                    modifier = Modifier.weight(1f),
+                                    label = "BANCO DE HORAS",
+                                    valor = saldoAcumuladoTotal,
+                                    icon = Icons.Default.AccountBalance,
+                                    color = saldoColor(saldoAcumuladoTotal)
+                                )
+                            }
                         }
                     }
                 }
@@ -1032,7 +1080,7 @@ private fun AusenciasDetalheDialog(
             Icon(Icons.Default.LocalHospital, null, tint = PurpleFeriado)
         },
         title = {
-            Text("Detalhamento de Ausências", fontWeight = FontWeight.Bold)
+            Text("Resumo de ausências", fontWeight = FontWeight.Bold)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1082,7 +1130,7 @@ private fun AusenciasDetalheDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Fechar") }
+            TextButton(onClick = onDismiss) { Text("Entendi") }
         }
     )
 }
@@ -1098,7 +1146,7 @@ private fun DescansoDetalheDialog(
             Icon(Icons.Default.BeachAccess, null, tint = Teal)
         },
         title = {
-            Text("Detalhamento de Descanso", fontWeight = FontWeight.Bold)
+            Text("Resumo de descanso", fontWeight = FontWeight.Bold)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1139,7 +1187,7 @@ private fun DescansoDetalheDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Fechar") }
+            TextButton(onClick = onDismiss) { Text("Entendi") }
         }
     )
 }
@@ -1196,13 +1244,17 @@ private fun SaldoCardInfo(
     modifier: Modifier = Modifier
 ) {
     val adaptive = LocalAdaptiveInfo.current
+    val theme = LocalAppThemeController.current
+    val premium = LocalPremiumTokens.current
+    val isLightPremium = theme.themeKey == "light_premium"
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = if (isLightPremium) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
+            if (isLightPremium) premium.cardBorder.copy(alpha = 0.75f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
         )
     ) {
         Column(
@@ -1250,6 +1302,9 @@ private fun ResumoPrincipalItemV2(
     onClick: (() -> Unit)? = null
 ) {
     val adaptive = LocalAdaptiveInfo.current
+    val theme = LocalAppThemeController.current
+    val premium = LocalPremiumTokens.current
+    val isLightPremium = theme.themeKey == "light_premium"
     val surfaceModifier = if (onClick != null) {
         modifier
             .defaultMinSize(0.dp, DEFAULT_MIN_SIZE)
@@ -1262,12 +1317,13 @@ private fun ResumoPrincipalItemV2(
     Surface(
         modifier = surfaceModifier,
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = if (isLightPremium) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
+        shadowElevation = if (isLightPremium) 3.dp else 1.dp,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
+            if (isLightPremium) premium.cardBorder.copy(alpha = 0.75f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
         )
     ) {
         Column(
@@ -1384,6 +1440,9 @@ fun ProgressoMeta(
     modifier: Modifier = Modifier,
 ) {
     val adaptive = LocalAdaptiveInfo.current
+    val theme = LocalAppThemeController.current
+    val premium = LocalPremiumTokens.current
+    val isLightPremium = theme.themeKey == "light_premium"
 
     var tipo by remember { mutableStateOf(tipoInicial) }
     var larguraPx by remember { mutableStateOf(0f) }
@@ -1409,12 +1468,13 @@ fun ProgressoMeta(
         modifier = modifier
             .defaultMinSize(minHeight = DEFAULT_MIN_SIZE),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = if (isLightPremium) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
+        shadowElevation = if (isLightPremium) 3.dp else 1.dp,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
+            if (isLightPremium) premium.cardBorder.copy(alpha = 0.75f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
         )
     ) {
 
@@ -1637,12 +1697,16 @@ private fun ResumoSecundarioItem(
     onInfoClick: (() -> Unit)? = null
 ) {
     val adaptive = LocalAdaptiveInfo.current
+    val theme = LocalAppThemeController.current
+    val premium = LocalPremiumTokens.current
+    val isLightPremium = theme.themeKey == "light_premium"
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = if (isLightPremium) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
-            color.copy(alpha = if (adaptive.isCompactWidth) 0.42f else 0.34f)
+            if (isLightPremium) premium.cardBorder.copy(alpha = 0.58f)
+            else color.copy(alpha = if (adaptive.isCompactWidth) 0.42f else 0.34f)
         ),
         modifier = modifier
     ) {
@@ -1706,11 +1770,19 @@ private fun ResumoSecundarioChip(
     corFundo: Color = MaterialTheme.colorScheme.surfaceVariant,
     onClick: () -> Unit
 ) {
+    val theme = LocalAppThemeController.current
+    val isLightPremium = theme.themeKey == "light_premium"
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else corFundo,
-        border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+        else if (isLightPremium) MaterialTheme.colorScheme.surfaceVariant
+        else corFundo,
+        border = BorderStroke(
+            1.dp,
+            if (isSelected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isLightPremium) 0.7f else 0.45f)
+        )
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -1724,9 +1796,7 @@ private fun ResumoSecundarioChip(
                 fontWeight = FontWeight.Bold,
                 color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (temFuturo) {
-                Text("🔮", fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp))
-            }
+            if (temFuturo) Text("🔮", fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp))
             Spacer(Modifier.width(2.dp))
             Text(
                 label,
@@ -1737,6 +1807,126 @@ private fun ResumoSecundarioChip(
             )
         }
     }
+}
+
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun ResumoPeriodoConfigDialog(
+    itensSelecionados: Set<ResumoPeriodoCardItem>,
+    onSaveItems: (Set<ResumoPeriodoCardItem>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val adaptive = LocalAdaptiveInfo.current
+    var itensRascunho by rememberSaveable(
+        itensSelecionados,
+        stateSaver = androidx.compose.runtime.saveable.listSaver(
+            save = { set -> set.map { it.name } },
+            restore = { saved ->
+                saved.mapNotNull { name -> ResumoPeriodoCardItem.entries.firstOrNull { it.name == name } }
+                    .toSet()
+            }
+        )
+    ) { mutableStateOf(itensSelecionados) }
+    val presetSelecionado = ResumoPeriodoPreset.entries.firstOrNull { it.itens == itensRascunho }
+    val isPersonalizado = presetSelecionado == null
+    ThemedAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Personalizar resumo do período") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "As alterações só serão aplicadas ao tocar em Concluir.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ResumoPeriodoPreset.entries.forEach { preset ->
+                        AssistChip(
+                            onClick = { itensRascunho = preset.itens },
+                            label = { Text(preset.titulo) },
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = if (presetSelecionado == preset) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                }
+                            )
+                        )
+                    }
+                    AssistChip(
+                        onClick = {},
+                        enabled = false,
+                        label = { Text("Personalizado") },
+                        colors = AssistChipDefaults.assistChipColors(
+                            disabledContainerColor = if (isPersonalizado) {
+                                MaterialTheme.colorScheme.tertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            disabledLabelColor = if (isPersonalizado) {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    )
+                }
+
+                LazyColumn(
+                    modifier = Modifier.heightIn(
+                        max = if (adaptive.isShortHeight || adaptive.isVeryLargeFont) 300.dp else 420.dp
+                    )
+                ) {
+                    items(ResumoPeriodoCardItem.entries) { item ->
+                        val selecionado = item in itensRascunho
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    itensRascunho = if (item in itensRascunho) {
+                                        if (itensRascunho.size == 1) itensRascunho else itensRascunho - item
+                                    } else {
+                                        itensRascunho + item
+                                    }
+                                }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = selecionado,
+                                onCheckedChange = {
+                                    itensRascunho = if (item in itensRascunho) {
+                                        if (itensRascunho.size == 1) itensRascunho else itensRascunho - item
+                                    } else {
+                                        itensRascunho + item
+                                    }
+                                }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = item.titulo,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (selecionado) FontWeight.SemiBold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onSaveItems(itensRascunho)
+                    onDismiss()
+                }
+            ) { Text("Concluir") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
 }
 
 @Composable

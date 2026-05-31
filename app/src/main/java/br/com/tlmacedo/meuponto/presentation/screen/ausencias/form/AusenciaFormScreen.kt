@@ -823,10 +823,10 @@ fun AusenciaFormScreen(
     if (uiState.showImagePicker && uiState.imagemUri != null) {
         ThemedAlertDialog(
             onDismissRequest = { viewModel.onAction(AusenciaFormAction.FecharImagePicker) },
-            title = { Text("Substituir comprovante") },
+            title = { Text("Atualizar comprovante") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Escolha como substituir o comprovante:")
+                    Text("Selecione de onde virá a nova imagem do comprovante:")
                     OutlinedButton(
                         onClick = {
                             viewModel.onAction(AusenciaFormAction.FecharImagePicker)
@@ -865,14 +865,14 @@ fun AusenciaFormScreen(
     if (uiState.showDeleteImagemDialog) {
         ThemedAlertDialog(
             onDismissRequest = { viewModel.onAction(AusenciaFormAction.FecharDeleteImagemDialog) },
-            title = { Text("Remover comprovante") },
-            text = { Text("Deseja remover a imagem do comprovante?") },
+            title = { Text("Remover imagem do comprovante") },
+            text = { Text("A imagem será removida desta ausência. Você pode anexar outra depois.") },
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.onAction(AusenciaFormAction.ConfirmarDeleteImagem) }
                 ) {
                     Text(
-                        stringResource(R.string.btn_excluir),
+                        "Remover imagem",
                         color = MaterialTheme.colorScheme.error
                     )
                 }

@@ -26,7 +26,8 @@ data class AparenciaUiState(
     val empregoApelido: String? = null,
     val empregoNome: String? = null,
     val empregoLogo: String? = null,
-    val corDinamicaAtiva: Boolean = false
+    val corDinamicaAtiva: Boolean = false,
+    val apelidoUsuario: String = ""
 )
 
 sealed interface AparenciaAction {
@@ -35,6 +36,7 @@ sealed interface AparenciaAction {
     data object ConfirmarPrevia : AparenciaAction
     data object CancelarPrevia : AparenciaAction
     data class ToggleCorDinamica(val ativo: Boolean) : AparenciaAction
+    data class AtualizarApelidoUsuario(val apelido: String) : AparenciaAction
 }
 
 sealed interface AparenciaEvent {
@@ -60,6 +62,7 @@ class AparenciaViewModel @Inject constructor(
         observarCorDinamica()
         carregarEmpregoAtivo()
         observarAssinatura()
+        carregarApelidoUsuario()
     }
 
     fun onAction(action: AparenciaAction) {
@@ -70,6 +73,18 @@ class AparenciaViewModel @Inject constructor(
             AparenciaAction.CancelarPrevia -> _uiState.update { it.copy(temaEmPrevia = null) }
             is AparenciaAction.ToggleCorDinamica -> viewModelScope.launch {
                 preferenciasRepository.definirCorDinamica(action.ativo)
+            }
+
+            is AparenciaAction.AtualizarApelidoUsuario -> viewModelScope.launch {
+                preferenciasRepository.definirApelidoUsuario(action.apelido)
+            }
+        }
+    }
+
+    private fun carregarApelidoUsuario() {
+        viewModelScope.launch {
+            preferenciasRepository.observarApelidoUsuario().collectLatest { apelido ->
+                _uiState.update { it.copy(apelidoUsuario = apelido ?: "") }
             }
         }
     }

@@ -27,7 +27,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -59,6 +58,7 @@ import br.com.tlmacedo.meuponto.domain.model.FotoComprovante
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDateRangePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
@@ -284,46 +284,40 @@ fun DateRangePickerModal(
         initialSelectedEndDateMillis = initialEndDate.toDatePickerMillis()
     )
 
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
+    ThemedDateRangePickerDialog(
+        state = dateRangePickerState,
+        onConfirm = {
+            val start =
+                dateRangePickerState.selectedStartDateMillis?.toLocalDateFromDatePicker()
+            val end =
+                dateRangePickerState.selectedEndDateMillis?.toLocalDateFromDatePicker()
+            if (start != null && end != null) {
+                onDateSelected(start, end)
+            }
+        },
+        onDismiss = onDismiss,
+        confirmEnabled = dateRangePickerState.selectedEndDateMillis != null,
+        content = {
+            DateRangePicker(
+                state = dateRangePickerState,
+                title = { Text("Selecionar Período", modifier = Modifier.padding(16.dp)) },
+                headline = {
                     val start =
                         dateRangePickerState.selectedStartDateMillis?.toLocalDateFromDatePicker()
                     val end =
                         dateRangePickerState.selectedEndDateMillis?.toLocalDateFromDatePicker()
-                    if (start != null && end != null) {
-                        onDateSelected(start, end)
-                    }
+                    Text(
+                        text = if (start != null && end != null) "${start} - ${end}" else "Escolha as datas",
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
                 },
-                enabled = dateRangePickerState.selectedEndDateMillis != null
-            ) {
-                Text("Confirmar")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+                showModeToggle = false,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(400.dp)
+            )
         }
-    ) {
-        DateRangePicker(
-            state = dateRangePickerState,
-            title = { Text("Selecionar Período", modifier = Modifier.padding(16.dp)) },
-            headline = {
-                val start =
-                    dateRangePickerState.selectedStartDateMillis?.toLocalDateFromDatePicker()
-                val end = dateRangePickerState.selectedEndDateMillis?.toLocalDateFromDatePicker()
-                Text(
-                    text = if (start != null && end != null) "${start} - ${end}" else "Escolha as datas",
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            },
-            showModeToggle = false,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(400.dp)
-        )
-    }
+    )
 }
 
 @Composable

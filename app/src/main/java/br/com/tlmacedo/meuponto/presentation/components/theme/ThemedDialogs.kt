@@ -22,6 +22,8 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.DateRangePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -145,22 +147,58 @@ fun ThemedAlertDialog(
 fun ThemedDatePickerDialog(
     state: DatePickerState,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    confirmLabel: String = stringResource(id = R.string.btn_confirmar),
+    dismissLabel: String = stringResource(id = R.string.btn_cancelar),
+    confirmEnabled: Boolean = true,
+    secondaryDismissButton: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit = { DatePicker(state = state) }
 ) {
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(id = R.string.btn_confirmar))
+            TextButton(onClick = onConfirm, enabled = confirmEnabled) {
+                Text(confirmLabel)
+            }
+        },
+        dismissButton = {
+            Column {
+                secondaryDismissButton?.invoke()
+                TextButton(onClick = onDismiss) {
+                    Text(dismissLabel)
+                }
+            }
+        }
+    ) {
+        content()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ThemedDateRangePickerDialog(
+    state: DateRangePickerState,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    confirmLabel: String = stringResource(id = R.string.btn_confirmar),
+    dismissLabel: String = stringResource(id = R.string.btn_cancelar),
+    confirmEnabled: Boolean = true,
+    content: @Composable () -> Unit = { DateRangePicker(state = state) }
+) {
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = onConfirm, enabled = confirmEnabled) {
+                Text(confirmLabel)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(id = R.string.btn_cancelar))
+                Text(dismissLabel)
             }
         }
     ) {
-        DatePicker(state = state)
+        content()
     }
 }
 

@@ -321,6 +321,9 @@ dependencies {
     implementation(libs.play.review)
     implementation(libs.play.app.update)
     implementation(libs.androidx.splashscreen)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
+    implementation(libs.media3.common)
 
     // Timber
     implementation(libs.timber)

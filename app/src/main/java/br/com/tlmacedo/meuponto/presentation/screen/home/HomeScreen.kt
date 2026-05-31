@@ -176,7 +176,7 @@ fun HomeScreen(
         } else {
             backPressedOnce = true
             coroutineScope.launch {
-                snackbarHostState.showSnackbar("Pressione voltar novamente para sair")
+                snackbarHostState.showSnackbar("Toque em voltar novamente para fechar o app")
             }
         }
     }
@@ -229,7 +229,7 @@ fun HomeScreen(
                 is HomeUiEvent.NavegarParaConfiguracoes -> onNavigateToConfiguracoes()
                 is HomeUiEvent.NavegarParaBackup -> onNavigateToBackup()
                 is HomeUiEvent.NavegarParaEditarPonto -> onNavigateToEditarPonto(event.pontoId)
-                is HomeUiEvent.EmpregoTrocado -> snackbarHostState.showSnackbar("Emprego alterado: ${event.nomeEmprego}")
+                is HomeUiEvent.EmpregoTrocado -> snackbarHostState.showSnackbar("Emprego ativo atualizado para: ${event.nomeEmprego}")
                 is HomeUiEvent.NavegarParaNovoEmprego -> onNavigateToNovoEmprego()
                 is HomeUiEvent.NavegarParaEditarEmprego -> onNavigateToEditarEmprego(event.empregoId)
                 is HomeUiEvent.NavegarParaHistoricoCiclos -> onNavigateToHistoricoCiclos()
@@ -749,10 +749,10 @@ internal fun HomeContent(
                 onAction(HomeAction.CancelarRemocaoImagemAusencia)
             },
             title = {
-                Text("Remover comprovante")
+                Text("Remover imagem do comprovante")
             },
             text = {
-                Text("Deseja remover a imagem anexada desta ausência?")
+                Text("A imagem será removida desta ausência. Você pode anexar outra depois.")
             },
             confirmButton = {
                 TextButton(
@@ -760,7 +760,7 @@ internal fun HomeContent(
                         onAction(HomeAction.ConfirmarRemocaoImagemAusencia(ausencia))
                     }
                 ) {
-                    Text("Remover")
+                    Text("Remover imagem")
                 }
             },
             dismissButton = {
@@ -801,7 +801,7 @@ internal fun HomeContent(
                 Text("Excluir ausência")
             },
             text = {
-                Text("Tem certeza que deseja excluir esta ausência? Esta ação não poderá ser desfeita.")
+                Text("Esta ausência será excluída permanentemente e não poderá ser recuperada.")
             },
             confirmButton = {
                 TextButton(

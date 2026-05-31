@@ -45,8 +45,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -85,6 +83,7 @@ import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.LocationPickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -192,25 +191,16 @@ internal fun EditarEmpregoContent(
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = uiState.dataInicioTrabalho?.toDatePickerMillis()
         )
-        DatePickerDialog(
-            onDismissRequest = { onSetShowInicioTrabalhoPicker(false) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()
-                            ?.let { date ->
-                                onAction(EditarEmpregoAction.AlterarDataInicioTrabalho(date))
-                            }
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
-                ) { Text("Confirmar") }
+        ThemedDatePickerDialog(
+            state = datePickerState,
+            onConfirm = {
+                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()
+                    ?.let { date ->
+                        onAction(EditarEmpregoAction.AlterarDataInicioTrabalho(date))
+                    }
             },
-            dismissButton = {
-                TextButton(onClick = { onSetShowInicioTrabalhoPicker(false) }) { Text("Cancelar") }
-            }
-        ) {
-            DatePicker(state = datePickerState)
-        }
+            onDismiss = { onSetShowInicioTrabalhoPicker(false) }
+        )
     }
 
     // DATE PICKER - Data Término Trabalho
@@ -218,25 +208,16 @@ internal fun EditarEmpregoContent(
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = uiState.dataTerminoTrabalho?.toDatePickerMillis()
         )
-        DatePickerDialog(
-            onDismissRequest = { onSetShowTerminoTrabalhoPicker(false) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()
-                            ?.let { date ->
-                                onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(date))
-                            }
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
-                ) { Text("Confirmar") }
+        ThemedDatePickerDialog(
+            state = datePickerState,
+            onConfirm = {
+                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()
+                    ?.let { date ->
+                        onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(date))
+                    }
             },
-            dismissButton = {
-                TextButton(onClick = { onSetShowTerminoTrabalhoPicker(false) }) { Text("Cancelar") }
-            }
-        ) {
-            DatePicker(state = datePickerState)
-        }
+            onDismiss = { onSetShowTerminoTrabalhoPicker(false) }
+        )
     }
 
 

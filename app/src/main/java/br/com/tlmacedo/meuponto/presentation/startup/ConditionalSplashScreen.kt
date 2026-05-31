@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.startup
 
+import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -13,16 +14,29 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import br.com.tlmacedo.meuponto.R
 import kotlinx.coroutines.delay
+import kotlin.random.Random
 
 @Composable
 fun ConditionalSplashGate(
@@ -64,6 +78,21 @@ fun ConditionalSplashGate(
 fun ConditionalSplashScreen(
     modifier: Modifier = Modifier
 ) {
+    var useVideo by remember { mutableStateOf(Random.nextBoolean()) }
+    println("DEBUG_SPLASH: Escolhido useVideo = $useVideo")
+
+    if (useVideo) {
+        VideoSplashScreen(modifier = modifier)
+    } else {
+        ImageSplashScreen(modifier = modifier)
+    }
+}
+
+@Composable
+fun ImageSplashScreen(
+    modifier: Modifier = Modifier
+) {
+    println("DEBUG_SPLASH: Exibindo ImageSplashScreen")
     val scale = remember { Animatable(0.7f) }
     val alpha = remember { Animatable(0f) }
 
@@ -94,6 +123,64 @@ fun ConditionalSplashScreen(
                 .scale(scale.value)
                 .graphicsLayer(alpha = alpha.value),
             contentScale = ContentScale.Crop
+        )
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+fun VideoSplashScreen(
+    modifier: Modifier = Modifier
+) {
+    println("DEBUG_SPLASH: Exibindo VideoSplashScreen")
+    val context = LocalContext.current
+    val videoResId = remember {
+        // Fallback safely if raw is not yet indexed, though we moved it manually.
+        // In a real build, R.raw would exist after sync/build.
+        try {
+            R.raw::class.java.getField("splash_toma_sua_tela_splash_video").getInt(null)
+        } catch (e: Exception) {
+            0
+        }
+    }
+
+    if (videoResId == 0) {
+        ImageSplashScreen(modifier = modifier)
+        return
+    }
+
+    val exoPlayer = remember {
+        ExoPlayer.Builder(context).build().apply {
+            val mediaItem =
+                MediaItem.fromUri("android.resource://${context.packageName}/$videoResId")
+            setMediaItem(mediaItem)
+            repeatMode = Player.REPEAT_MODE_ONE
+            prepare()
+            playWhenReady = true
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            exoPlayer.release()
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center
+    ) {
+        AndroidView(
+            factory = {
+                PlayerView(context).apply {
+                    player = exoPlayer
+                    useController = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                }
+            },
+            modifier = Modifier.fillMaxSize()
         )
     }
 }

@@ -781,7 +781,7 @@ fun ImportacaoConfirmacaoDialog(
         onDismissRequest = onCancelar,
         title = {
             Text(
-                text = "Confirmar Importação",
+                text = "Confirmar importação da resposta",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -789,7 +789,7 @@ fun ImportacaoConfirmacaoDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Você está prestes a aplicar uma resposta enviada por: ${previa.respondidoPor}",
+                    text = "Você vai aplicar uma resposta enviada por ${previa.respondidoPor}.",
                     style = MaterialTheme.typography.bodyMedium
                 )
 
@@ -836,14 +836,14 @@ fun ImportacaoConfirmacaoDialog(
                 }
 
                 Text(
-                    text = "Deseja continuar?",
+                    text = "Deseja aplicar esta resposta agora?",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )
             }
         },
         confirmButton = {
-            Button(onClick = onConfirmar) { Text("Confirmar") }
+            Button(onClick = onConfirmar) { Text("Aplicar resposta") }
         },
         dismissButton = {
             TextButton(onClick = onCancelar) { Text("Cancelar") }
@@ -865,7 +865,7 @@ fun ExportacaoRespostaDialog(
         onDismissRequest = onCancelar,
         title = {
             Text(
-                text = "Responder Chamado",
+                text = "Enviar resposta do chamado",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -873,7 +873,7 @@ fun ExportacaoRespostaDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    text = "Forneça as informações adicionais solicitadas pelo suporte.",
+                    text = "Descreva a resposta e anexe arquivos se necessário.",
                     style = MaterialTheme.typography.bodySmall
                 )
 

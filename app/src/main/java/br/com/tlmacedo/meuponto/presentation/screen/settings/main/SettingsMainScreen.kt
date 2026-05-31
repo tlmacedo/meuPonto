@@ -123,7 +123,7 @@ fun SettingsMainScreen(
                 }
 
                 is SettingsMainEvent.EmpregoTrocado -> {
-                    snackbarHostState.showSnackbar("Emprego alterado para ${evento.nomeEmprego}")
+                    snackbarHostState.showSnackbar("Emprego ativo alterado para: ${evento.nomeEmprego}")
                 }
             }
         }
@@ -268,7 +268,7 @@ fun SettingsMainContent(
                     SettingsItemsLayout {
                         SettingsNavigationItem(
                             title = "Meus Empregos",
-                            subtitle = "Adicionar, editar ou arquivar",
+                            subtitle = "Cadastre, edite e organize seus empregos",
                             icon = Icons.Outlined.Business,
                             onClick = onNavigateToGerenciarEmpregos
                         )
@@ -276,7 +276,7 @@ fun SettingsMainContent(
                         if (uiState.empregosDisponiveis.size > 1) {
                             SettingsNavigationItem(
                                 title = "Trocar Emprego Ativo",
-                                subtitle = "Alternar rapidamente entre empregos",
+                                subtitle = "Selecione qual emprego estará ativo agora",
                                 icon = Icons.Outlined.SwapHoriz,
                                 onClick = { showTrocarEmpregoSheet = true }
                             )
@@ -295,7 +295,7 @@ fun SettingsMainContent(
                     SettingsItemsLayout {
                         SettingsNavigationItem(
                             title = "Visualizar Calendário",
-                            subtitle = "Visão mensal completa de registros",
+                            subtitle = "Consulte os registros em visão mensal",
                             icon = Icons.Outlined.CalendarMonth,
                             onClick = onNavigateToHistoryCalendar
                         )
@@ -307,7 +307,7 @@ fun SettingsMainContent(
                         )
                         SettingsNavigationItem(
                             title = "Ausências",
-                            subtitle = "Gerenciar faltas e afastamentos",
+                            subtitle = "Cadastre e acompanhe faltas e afastamentos",
                             icon = Icons.Outlined.Add,
                             onClick = {
                                 uiState.empregoAtualId?.let {
@@ -395,7 +395,7 @@ fun SettingsMainContent(
                     SettingsItemsLayout {
                         SettingsNavigationItem(
                             title = "Gerenciar Dados",
-                            subtitle = "Exportação, importação e manutenção",
+                            subtitle = "Exporte, importe e organize seus dados",
                             icon = Icons.Outlined.Storage,
                             onClick = onNavigateToBackup
                         )
@@ -431,13 +431,13 @@ fun SettingsMainContent(
                     SettingsItemsLayout {
                         SettingsNavigationItem(
                             title = "Suporte e Chamados",
-                            subtitle = "Dúvidas, sugestões ou problemas",
+                            subtitle = "Envie dúvidas, sugestões ou problemas",
                             icon = Icons.AutoMirrored.Outlined.EventNote,
                             onClick = onNavigateToChamados
                         )
                         SettingsNavigationItem(
                             title = "Atualização de software",
-                            subtitle = "Verificar nova versão do aplicativo",
+                            subtitle = "Confira se há nova versão disponível",
                             icon = Icons.Outlined.SystemUpdate,
                             onClick = onNavigateToAtualizacaoSoftware
                         )

@@ -20,6 +20,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
@@ -57,6 +58,7 @@ class HistoryViewModel @Inject constructor(
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
+    private val preferenciasRepository: PreferenciasRepository,
     private val gerarResumoPeriodoUseCase: GerarResumoPeriodoUseCase,
     private val exportarRelatorioCsvUseCase: ExportarRelatorioCsvUseCase,
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
@@ -99,6 +101,33 @@ class HistoryViewModel @Inject constructor(
             }
         }
         carregarConfiguracaoEHistorico()
+        observarPreferenciasResumoPeriodo()
+    }
+
+    private fun observarPreferenciasResumoPeriodo() {
+        viewModelScope.launch {
+            combine(
+                preferenciasRepository.observarResumoPeriodoItensVisiveis(),
+                preferenciasRepository.observarResumoPeriodoOrdemItens()
+            ) { visibles, order -> visibles to order }.collect { (keys, orderKeys) ->
+                val itensVisiveis = keys.mapNotNull { key ->
+                    ResumoPeriodoCardItem.entries.firstOrNull { it.name == key }
+                }.toSet().ifEmpty { ResumoPeriodoCardItem.entries.toSet() }
+
+                val ordemValida = orderKeys.mapNotNull { key ->
+                    ResumoPeriodoCardItem.entries.firstOrNull { it.name == key }
+                }.distinct().toMutableList().apply {
+                    ResumoPeriodoCardItem.entries.forEach { if (!contains(it)) add(it) }
+                }.toList()
+
+                _uiState.update {
+                    it.copy(
+                        resumoPeriodoItensVisiveis = itensVisiveis,
+                        resumoPeriodoOrdemItens = ordemValida
+                    )
+                }
+            }
+        }
     }
 
     fun toggleVisualizacao() =
@@ -625,6 +654,29 @@ class HistoryViewModel @Inject constructor(
 
     fun toggleResumoExpandido() =
         _uiState.update { it.copy(resumoExpandido = !it.resumoExpandido) }
+
+    fun salvarResumoPeriodoConfiguracao(
+        itens: Set<ResumoPeriodoCardItem>,
+        ordem: List<ResumoPeriodoCardItem>
+    ) {
+        if (itens.isEmpty()) {
+            _uiState.update { it.copy(errorMessage = "Mantenha ao menos um indicador visível.") }
+            return
+        }
+        val ordemNormalizada = ordem.distinct().toMutableList().apply {
+            ResumoPeriodoCardItem.entries.forEach { if (!contains(it)) add(it) }
+        }.toList()
+        _uiState.update {
+            it.copy(
+                resumoPeriodoItensVisiveis = itens,
+                resumoPeriodoOrdemItens = ordemNormalizada
+            )
+        }
+        viewModelScope.launch {
+            preferenciasRepository.definirResumoPeriodoItensVisiveis(itens.map { item -> item.name }.toSet())
+            preferenciasRepository.definirResumoPeriodoOrdemItens(ordemNormalizada.map { item -> item.name })
+        }
+    }
 
     fun limparErro() = _uiState.update { it.copy(errorMessage = null) }
 

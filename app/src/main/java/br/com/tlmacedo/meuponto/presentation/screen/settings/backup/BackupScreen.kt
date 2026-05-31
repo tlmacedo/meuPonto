@@ -90,6 +90,8 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionHeader
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveMetricGrid
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
+import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
@@ -209,19 +211,20 @@ fun BackupScreen(
                 is BackupEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
                 is BackupEvent.ExportacaoConcluida -> {
                     interstitialManagerAtual?.tentarExibir(motivo = "backup_concluido", podeExibirAnuncios = podeExibirAtual)
-                    snackbarHostState.showSnackbar("Backup exportado com sucesso!")
+                    snackbarHostState.showSnackbar("Backup exportado com sucesso. Guarde o arquivo em local seguro.")
                 }
-                is BackupEvent.ImportacaoConcluida -> snackbarHostState.showSnackbar("Backup importado com sucesso!")
+
+                is BackupEvent.ImportacaoConcluida -> snackbarHostState.showSnackbar("Backup importado com sucesso. O app será reiniciado para aplicar os dados.")
                 is BackupEvent.ReiniciarApp -> {
                     val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
                     intent?.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(intent)
                     android.os.Process.killProcess(android.os.Process.myPid())
                 }
-                is BackupEvent.ImportacaoImagensConcluida -> snackbarHostState.showSnackbar("${evento.total} imagem(ns) importada(s) com sucesso!")
+                is BackupEvent.ImportacaoImagensConcluida -> snackbarHostState.showSnackbar("${evento.total} imagem(ns) importada(s) com sucesso.")
                 is BackupEvent.SolicitarOrigemImportacaoImagens -> importImagensLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
-                is BackupEvent.LimpezaConcluida -> snackbarHostState.showSnackbar("${evento.registrosRemovidos} registros removidos")
-                is BackupEvent.ExportacaoImagensConcluida -> snackbarHostState.showSnackbar("${evento.total} imagem(ns) exportada(s) com sucesso!")
+                is BackupEvent.LimpezaConcluida -> snackbarHostState.showSnackbar("${evento.registrosRemovidos} registros removidos com sucesso.")
+                is BackupEvent.ExportacaoImagensConcluida -> snackbarHostState.showSnackbar("${evento.total} imagem(ns) exportada(s) com sucesso.")
                 is BackupEvent.SolicitarDestinoExportacao -> {
                     val fileName =
                         "meuponto_backup_${LocalDateTime.now().format(DateFormatters.ARQUIVO)}.db"
@@ -1114,13 +1117,13 @@ private fun ConfirmRestaurarDialog(
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Restore, null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text("Restaurar Backup — $provedor") },
+        title = { Text("Restaurar backup — $provedor") },
         text = {
             val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backup.modifiedTime), ZoneId.systemDefault())
                 .format(DateFormatters.DATA_HORA)
-            Text("Deseja restaurar o backup de $data?\n\nIsso substituirá todos os dados atuais do aplicativo.\n\nEsta ação NÃO pode ser desfeita.")
+            Text("Você vai restaurar o backup de $data.\n\nTodos os dados atuais do app serão substituídos.\n\nEssa ação não pode ser desfeita.")
         },
-        confirmButton = { Button(onClick = { onConfirm(backup.id) }) { Text("Restaurar") } },
+        confirmButton = { Button(onClick = { onConfirm(backup.id) }) { Text("Restaurar agora") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
     )
 }
@@ -1136,14 +1139,17 @@ private fun ConfirmExcluirCloudDialog(
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text("Excluir Backup — $provedor") },
+        title = { Text("Excluir backup — $provedor") },
         text = {
             val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backup.modifiedTime), ZoneId.systemDefault())
                 .format(DateFormatters.DATA_HORA)
-            Text("Deseja excluir permanentemente o backup de $data do $provedor?")
+            Text("Você vai excluir permanentemente o backup de $data em $provedor.")
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(backup.id) }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Excluir") }
+            TextButton(
+                onClick = { onConfirm(backup.id) },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) { Text("Excluir backup") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
     )
@@ -1158,10 +1164,13 @@ private fun ConfirmExcluirTudoDialog(
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text("Excluir Todos — $provedor") },
-        text = { Text("Deseja excluir permanentemente TODOS os backups armazenados no $provedor?") },
+        title = { Text("Excluir todos os backups — $provedor") },
+        text = { Text("Você vai excluir permanentemente todos os backups armazenados em $provedor.") },
         confirmButton = {
-            TextButton(onClick = onConfirm, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Excluir Tudo") }
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) { Text("Excluir todos") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
     )
@@ -1245,14 +1254,19 @@ private fun EstatisticasCard(
 @Composable
 private fun EstatisticaItem(valor: String, label: String, modifier: Modifier = Modifier) {
     val adaptive = LocalAdaptiveInfo.current
+    val theme = LocalAppThemeController.current
+    val premium = LocalPremiumTokens.current
+    val isLightPremium = theme.themeKey == "light_premium"
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = if (isLightPremium) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.62f else 0.48f)
-        )
+            if (isLightPremium) premium.cardBorder.copy(alpha = 0.78f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.62f else 0.48f)
+        ),
+        shadowElevation = if (isLightPremium) 2.dp else 0.dp
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

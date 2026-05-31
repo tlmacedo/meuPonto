@@ -54,6 +54,39 @@ enum class FiltroHistorico(
     }
 }
 
+enum class ResumoPeriodoCardItem(val titulo: String) {
+    DIAS_UTEIS("Dias úteis"),
+    TRABALHADO("Trabalhado"),
+    META("Meta"),
+    SALDO("Saldo"),
+    AUSENCIAS("Ausências"),
+    DESCANSO("Descanso"),
+    TOLERANCIAS("Tolerâncias"),
+    SALDO_INICIAL("Saldo inicial"),
+    BANCO_HORAS("Banco de horas")
+}
+
+enum class ResumoPeriodoPreset(val titulo: String, val itens: Set<ResumoPeriodoCardItem>) {
+    ESSENCIAL(
+        "Essencial",
+        setOf(
+            ResumoPeriodoCardItem.TRABALHADO,
+            ResumoPeriodoCardItem.SALDO,
+            ResumoPeriodoCardItem.BANCO_HORAS
+        )
+    ),
+    COMPLETO("Completo", ResumoPeriodoCardItem.entries.toSet()),
+    FINANCEIRO(
+        "Financeiro",
+        setOf(
+            ResumoPeriodoCardItem.SALDO,
+            ResumoPeriodoCardItem.TOLERANCIAS,
+            ResumoPeriodoCardItem.SALDO_INICIAL,
+            ResumoPeriodoCardItem.BANCO_HORAS
+        )
+    )
+}
+
 /**
  * Representa um período de exibição no histórico.
  */
@@ -448,6 +481,8 @@ data class HistoryUiState(
     val errorMessage: String? = null,
     val diasExpandidos: List<LocalDate> = emptyList(),
     val resumoExpandido: Boolean = true,
+    val resumoPeriodoItensVisiveis: Set<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toSet(),
+    val resumoPeriodoOrdemItens: List<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toList(),
     val visualizacaoCalendario: Boolean = false,
     val filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     val saldosAcumuladosPorDia: Map<LocalDate, Int> = emptyMap(),

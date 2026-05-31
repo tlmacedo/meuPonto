@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoNotificacaoEmpregoRepository
@@ -113,6 +114,10 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val AVALIACAO_SOLICITADA = booleanPreferencesKey("avaliacao_solicitada")
         val CORES_DINAMICAS = booleanPreferencesKey("cores_dinamicas")
         val HOME_RESUMO_DIA_EXPANDIDO = booleanPreferencesKey("home_resumo_dia_expandido")
+        val HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS =
+            stringSetPreferencesKey("historico_resumo_periodo_itens_visiveis")
+        val HISTORICO_RESUMO_PERIODO_ORDEM =
+            stringPreferencesKey("historico_resumo_periodo_ordem")
         val APELIDO_USUARIO = stringPreferencesKey("apelido_usuario")
     }
 
@@ -167,6 +172,28 @@ class PreferenciasRepositoryImpl @Inject constructor(
         const val NOTIF_TOCAR_INCESSANTEMENTE = false
         const val NOTIF_PERMITIR_VER_AGENDADAS = false
         const val HOME_RESUMO_DIA_EXPANDIDO = true
+        val HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS: Set<String> = setOf(
+            "DIAS_UTEIS",
+            "TRABALHADO",
+            "META",
+            "SALDO",
+            "AUSENCIAS",
+            "DESCANSO",
+            "TOLERANCIAS",
+            "SALDO_INICIAL",
+            "BANCO_HORAS"
+        )
+        val HISTORICO_RESUMO_PERIODO_ORDEM: List<String> = listOf(
+            "DIAS_UTEIS",
+            "TRABALHADO",
+            "META",
+            "SALDO",
+            "AUSENCIAS",
+            "DESCANSO",
+            "TOLERANCIAS",
+            "SALDO_INICIAL",
+            "BANCO_HORAS"
+        )
     }
 
     // ========================================================================
@@ -556,6 +583,49 @@ class PreferenciasRepositoryImpl @Inject constructor(
         context.dataStore.data.map { preferences ->
             preferences[PreferencesKeys.HOME_RESUMO_DIA_EXPANDIDO]
                 ?: Defaults.HOME_RESUMO_DIA_EXPANDIDO
+        }
+
+    override suspend fun obterResumoPeriodoItensVisiveis(): Set<String> {
+        return context.dataStore.data.first()[PreferencesKeys.HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS]
+            ?: Defaults.HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS
+    }
+
+    override suspend fun definirResumoPeriodoItensVisiveis(itens: Set<String>) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS] = itens
+        }
+    }
+
+    override fun observarResumoPeriodoItensVisiveis(): Flow<Set<String>> =
+        context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS]
+                ?: Defaults.HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS
+        }
+
+    override suspend fun obterResumoPeriodoOrdemItens(): List<String> {
+        val raw = context.dataStore.data.first()[PreferencesKeys.HISTORICO_RESUMO_PERIODO_ORDEM]
+        return raw
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotBlank() }
+            ?.takeIf { it.isNotEmpty() }
+            ?: Defaults.HISTORICO_RESUMO_PERIODO_ORDEM
+    }
+
+    override suspend fun definirResumoPeriodoOrdemItens(ordem: List<String>) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HISTORICO_RESUMO_PERIODO_ORDEM] = ordem.joinToString(",")
+        }
+    }
+
+    override fun observarResumoPeriodoOrdemItens(): Flow<List<String>> =
+        context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.HISTORICO_RESUMO_PERIODO_ORDEM]
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotBlank() }
+                ?.takeIf { it.isNotEmpty() }
+                ?: Defaults.HISTORICO_RESUMO_PERIODO_ORDEM
         }
 
     override suspend fun obterApelidoUsuario(): String? =

@@ -95,7 +95,7 @@ fun PrivacidadeScreen(
                     )
                     PrivacidadeSwitch(
                         title = "Bloqueio por biometria",
-                        subtitle = "Exigir impressão digital ou reconhecimento facial para abrir o app",
+                        subtitle = "Solicita biometria para abrir o aplicativo",
                         icon = Icons.Outlined.Fingerprint,
                         checked = uiState.biometriaHabilitada,
                         onCheckedChange = { viewModel.toggleBiometria(it) }
@@ -103,7 +103,7 @@ fun PrivacidadeScreen(
 
                     PrivacidadeSwitch(
                         title = "Bloqueio automático",
-                        subtitle = "Bloquear o app após ficar em segundo plano",
+                        subtitle = "Bloqueia o app quando ele vai para segundo plano",
                         icon = Icons.Outlined.Lock,
                         checked = uiState.bloqueioAutomatico,
                         onCheckedChange = { viewModel.toggleBloqueioAutomatico(it) },
@@ -123,7 +123,7 @@ fun PrivacidadeScreen(
                     )
                     PrivacidadeSwitch(
                         title = "Ocultar na tela de recentes",
-                        subtitle = "Esconder conteúdo do app quando alternar entre aplicativos",
+                        subtitle = "Oculta o conteúdo do app na tela de aplicativos recentes",
                         icon = Icons.Outlined.VisibilityOff,
                         checked = uiState.ocultarPreview,
                         onCheckedChange = { viewModel.toggleOcultarPreview(it) }
@@ -171,7 +171,7 @@ fun PrivacidadeScreen(
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
-                                    text = "Baixar todos os seus dados em JSON (LGPD Art. 18)",
+                                    text = "Baixe seus dados em arquivo JSON (LGPD Art. 18)",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -215,7 +215,7 @@ fun PrivacidadeScreen(
                                     color = MaterialTheme.colorScheme.error
                                 )
                                 Text(
-                                    text = "Apagar permanentemente conta e todos os dados (LGPD Art. 17)",
+                                    text = "Apaga conta e dados de forma permanente (LGPD Art. 17)",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
                                 )
@@ -243,9 +243,8 @@ fun PrivacidadeScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Seus dados de ponto são armazenados localmente no dispositivo. " +
-                                    "Para maior segurança, recomendamos ativar o bloqueio por biometria " +
-                                    "e fazer backups regulares.",
+                            text = "Seus dados ficam salvos no seu dispositivo. " +
+                                    "Para mais segurança, ative a biometria e mantenha backups em dia.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -281,7 +280,7 @@ fun PrivacidadeScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Esta ação é irreversível. Todos os seus dados serão apagados permanentemente:",
+                        text = "Esta ação é permanente. Todos os dados da conta serão apagados:",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
@@ -290,7 +289,7 @@ fun PrivacidadeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Para confirmar, digite EXCLUIR abaixo:",
+                        text = "Para confirmar, digite EXCLUIR:",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )

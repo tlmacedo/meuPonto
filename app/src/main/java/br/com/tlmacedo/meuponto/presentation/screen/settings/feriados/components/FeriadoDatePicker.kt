@@ -1,17 +1,15 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/feriados/components/FeriadoDatePicker.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components
 
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import java.time.LocalDate
@@ -50,48 +48,39 @@ fun FeriadoDatePicker(
         derivedStateOf { datePickerState.selectedDateMillis != null }
     }
 
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    datePickerState.selectedDateMillis?.let { millis ->
-                        val selectedDate = millis.toLocalDateFromDatePicker()
+    ThemedDatePickerDialog(
+        state = datePickerState,
+        onConfirm = {
+            datePickerState.selectedDateMillis?.let { millis ->
+                val selectedDate = millis.toLocalDateFromDatePicker()
 
-                        when (recorrencia) {
-                            RecorrenciaFeriado.ANUAL -> {
-                                onDiaMesSelected(
-                                    MonthDay.of(selectedDate.monthValue, selectedDate.dayOfMonth)
-                                )
-                            }
-
-                            RecorrenciaFeriado.UNICO -> {
-                                onDataSelected(selectedDate)
-                            }
-                        }
+                when (recorrencia) {
+                    RecorrenciaFeriado.ANUAL -> {
+                        onDiaMesSelected(
+                            MonthDay.of(selectedDate.monthValue, selectedDate.dayOfMonth)
+                        )
                     }
-                },
-                enabled = confirmEnabled
-            ) {
-                Text("Confirmar")
+
+                    RecorrenciaFeriado.UNICO -> {
+                        onDataSelected(selectedDate)
+                    }
+                }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
-            }
+        onDismiss = onDismiss,
+        confirmEnabled = confirmEnabled,
+        content = {
+            androidx.compose.material3.DatePicker(
+                state = datePickerState,
+                title = {
+                    Text(
+                        text = when (recorrencia) {
+                            RecorrenciaFeriado.ANUAL -> "Selecione o dia e mês"
+                            RecorrenciaFeriado.UNICO -> "Selecione a data"
+                        }
+                    )
+                }
+            )
         }
-    ) {
-        DatePicker(
-            state = datePickerState,
-            title = {
-                Text(
-                    text = when (recorrencia) {
-                        RecorrenciaFeriado.ANUAL -> "Selecione o dia e mês"
-                        RecorrenciaFeriado.UNICO -> "Selecione a data"
-                    }
-                )
-            }
-        )
-    }
+    )
 }
