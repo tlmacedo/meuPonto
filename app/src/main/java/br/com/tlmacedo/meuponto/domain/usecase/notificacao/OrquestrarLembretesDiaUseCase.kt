@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.notificacao
 
+import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.notificacao.NotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.StatusNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
@@ -85,6 +86,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             horarioBase: LocalDateTime?,
             ativo: Boolean,
             motivoCancelado: String? = null,
+            motivoIndisponivel: String? = null,
             offset: Int = 0,
             variaveis: VariaveisMensagemNotificacao = variaveisBase
         ) {
@@ -99,6 +101,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             val status = when {
                 !ativo -> StatusNotificacaoDia.INDISPONIVEL
                 motivoCancelado != null -> StatusNotificacaoDia.CANCELADA
+                motivoIndisponivel != null -> StatusNotificacaoDia.INDISPONIVEL
                 horario == null -> StatusNotificacaoDia.INDISPONIVEL
                 !horario.isAfter(agora) -> StatusNotificacaoDia.INDISPONIVEL
                 !alarmScheduler.podeAgendarExato() -> StatusNotificacaoDia.INDISPONIVEL
@@ -107,6 +110,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             val motivo = when {
                 !ativo -> "Lembrete desativado"
                 motivoCancelado != null -> motivoCancelado
+                motivoIndisponivel != null -> motivoIndisponivel
                 horario == null -> "Horário não configurado"
                 !horario.isAfter(agora) -> "Horário já passou"
                 !alarmScheduler.podeAgendarExato() -> "Permissão de alarme exato indisponível"
@@ -260,6 +264,42 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             )
         }
 
+        val alertaTurnoMaximo = calcularAlertaTurnoMaximo(
+            pontos = pontos,
+            turnoMaximoMinutos = contexto.turnoMaximoMinutos,
+            antecedenciaMinutos = config.turnoMaximoAntecedenciaMinutos
+        )
+        registrar(
+            tipo = TipoNotificacaoDia.TURNO_MAXIMO,
+            horarioBase = alertaTurnoMaximo.horarioBase,
+            ativo = config.turnoMaximoExcedidoAtivo,
+            motivoCancelado = alertaTurnoMaximo.motivoCancelado,
+            motivoIndisponivel = alertaTurnoMaximo.motivoIndisponivel,
+            offset = alertaTurnoMaximo.offsetMinutos,
+            variaveis = variaveisBase.copy(
+                tempoRestante = formatarMinutos(
+                    kotlin.math.abs(alertaTurnoMaximo.offsetMinutos)
+                )
+            )
+        )
+
+        val alertaJornadaMaxima = calcularAlertaJornadaMaxima(
+            pontos = pontos,
+            jornadaMaximaMinutos = contexto.jornadaMaximaDiariaMinutos,
+            antecedenciaMinutos = config.jornadaMaximaAntecedenciaMinutos
+        )
+        registrar(
+            tipo = TipoNotificacaoDia.JORNADA_MAXIMA,
+            horarioBase = alertaJornadaMaxima.horarioBase,
+            ativo = config.jornadaMaximaExcedidaAtivo,
+            motivoCancelado = alertaJornadaMaxima.motivoCancelado,
+            motivoIndisponivel = alertaJornadaMaxima.motivoIndisponivel,
+            offset = alertaJornadaMaxima.offsetMinutos,
+            variaveis = variaveisBase.copy(
+                tempoRestante = formatarMinutos(alertaJornadaMaxima.tempoRestanteMinutos)
+            )
+        )
+
         notificacaoDiaRepository.salvar(data, notificacoes)
     }
 
@@ -333,6 +373,130 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             .plusMinutes(pausaConsiderada.toLong())
     }
 
+    private fun calcularAlertaTurnoMaximo(
+        pontos: List<Ponto>,
+        turnoMaximoMinutos: Int,
+        antecedenciaMinutos: Int
+    ): AlertaExatoCalculado {
+        if (pontos.isEmpty()) {
+            return AlertaExatoCalculado(
+                horarioBase = null,
+                offsetMinutos = -antecedenciaMinutos,
+                motivoIndisponivel = "Aguardando registro de entrada"
+            )
+        }
+
+        val pontosOrdenados = pontos.sortedBy { it.dataHora }
+        val entradaTurno = when {
+            pontosOrdenados.size % 2 == 1 -> pontosOrdenados.last()
+            pontosOrdenados.size >= 2 -> pontosOrdenados[pontosOrdenados.lastIndex - 1]
+            else -> null
+        } ?: return AlertaExatoCalculado(
+            horarioBase = null,
+            offsetMinutos = -antecedenciaMinutos,
+            motivoIndisponivel = "Não foi possível identificar o turno atual"
+        )
+
+        val horarioBase = entradaTurno.dataHoraEfetiva.plusMinutes(turnoMaximoMinutos.toLong())
+        val horarioAlerta = horarioBase.minusMinutes(antecedenciaMinutos.toLong())
+        val saidaTurno = pontosOrdenados.lastOrNull().takeIf { pontosOrdenados.size % 2 == 0 }
+        val motivo = when {
+            saidaTurno != null && !saidaTurno.dataHoraEfetiva.isAfter(horarioAlerta) ->
+                "Turno já encerrado antes do alerta"
+
+            else -> null
+        }
+        val motivoIndisponivel = when {
+            pontosOrdenados.size % 2 == 0 -> "Nenhum turno aberto no momento"
+            else -> null
+        }
+
+        return AlertaExatoCalculado(
+            horarioBase = horarioBase,
+            offsetMinutos = -antecedenciaMinutos,
+            motivoCancelado = motivo,
+            motivoIndisponivel = motivoIndisponivel,
+            tempoRestanteMinutos = turnoMaximoMinutos
+        )
+    }
+
+    private fun calcularAlertaJornadaMaxima(
+        pontos: List<Ponto>,
+        jornadaMaximaMinutos: Int,
+        antecedenciaMinutos: Int
+    ): AlertaExatoCalculado {
+        if (pontos.isEmpty()) {
+            return AlertaExatoCalculado(
+                horarioBase = null,
+                offsetMinutos = -antecedenciaMinutos,
+                motivoIndisponivel = "Aguardando registro de entrada"
+            )
+        }
+
+        val pontosOrdenados = pontos.sortedBy { it.dataHora }
+        val turnoAberto = pontosOrdenados.size % 2 == 1
+        val entradaReferencia = when {
+            turnoAberto -> pontosOrdenados.last()
+            pontosOrdenados.size >= 2 -> pontosOrdenados[pontosOrdenados.lastIndex - 1]
+            else -> null
+        } ?: return AlertaExatoCalculado(
+            horarioBase = null,
+            offsetMinutos = -antecedenciaMinutos,
+            motivoIndisponivel = "Não foi possível identificar a última entrada"
+        )
+
+        val minutosFechadosAntesTurnoAtual =
+            calcularMinutosTurnosFechadosAntesDoUltimoTurno(pontosOrdenados)
+        val tempoRestante = (jornadaMaximaMinutos - minutosFechadosAntesTurnoAtual).coerceAtLeast(0)
+        if (tempoRestante <= 0) {
+            return AlertaExatoCalculado(
+                horarioBase = null,
+                offsetMinutos = -antecedenciaMinutos,
+                motivoIndisponivel = "Jornada máxima já alcançada",
+                tempoRestanteMinutos = 0
+            )
+        }
+
+        val horarioBase = entradaReferencia.dataHoraEfetiva.plusMinutes(tempoRestante.toLong())
+        val horarioAlerta = horarioBase.minusMinutes(antecedenciaMinutos.toLong())
+        val saidaFinal = pontosOrdenados.lastOrNull().takeIf { !turnoAberto }
+        val motivo = when {
+            saidaFinal != null && !saidaFinal.dataHoraEfetiva.isAfter(horarioAlerta) ->
+                "Jornada encerrada antes do alerta"
+
+            else -> null
+        }
+        val motivoIndisponivel = when {
+            !turnoAberto -> "Nenhuma jornada aberta no momento"
+            else -> null
+        }
+
+        return AlertaExatoCalculado(
+            horarioBase = horarioBase,
+            offsetMinutos = -antecedenciaMinutos,
+            motivoCancelado = motivo,
+            motivoIndisponivel = motivoIndisponivel,
+            tempoRestanteMinutos = tempoRestante
+        )
+    }
+
+    private fun calcularMinutosTurnosFechadosAntesDoUltimoTurno(pontos: List<Ponto>): Int {
+        val limiteExclusivo = if (pontos.size % 2 == 1) pontos.lastIndex else (pontos.size - 2)
+        if (limiteExclusivo <= 0) return 0
+
+        return pontos
+            .subList(0, limiteExclusivo)
+            .chunked(2)
+            .sumOf { par ->
+                val entrada = par.getOrNull(0) ?: return@sumOf 0
+                val saida = par.getOrNull(1) ?: return@sumOf 0
+                Duration.between(entrada.dataHoraEfetiva, saida.dataHoraEfetiva)
+                    .toMinutes()
+                    .toInt()
+                    .coerceAtLeast(0)
+            }
+    }
+
     private fun formatarMinutos(minutos: Int): String =
         when {
             minutos <= 0 -> "0 minutos"
@@ -341,4 +505,12 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             minutos % 60 == 0 -> "${minutos / 60}h"
             else -> "${minutos / 60}h ${minutos % 60}min"
         }
+
+    private data class AlertaExatoCalculado(
+        val horarioBase: LocalDateTime?,
+        val offsetMinutos: Int,
+        val motivoCancelado: String? = null,
+        val motivoIndisponivel: String? = null,
+        val tempoRestanteMinutos: Int = 0
+    )
 }

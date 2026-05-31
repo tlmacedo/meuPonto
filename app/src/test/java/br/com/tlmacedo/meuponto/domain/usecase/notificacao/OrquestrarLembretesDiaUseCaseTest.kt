@@ -225,7 +225,7 @@ class OrquestrarLembretesDiaUseCaseTest {
 
         useCase(empregoId = empregoId, data = data)
 
-        assertThat(notificacaoRepository.salvas).hasSize(4)
+        assertThat(notificacaoRepository.salvas).hasSize(TipoNotificacaoDia.entries.size)
         assertThat(notificacaoRepository.salvas.map { it.status }.distinct())
             .containsExactly(StatusNotificacaoDia.INDISPONIVEL)
         assertThat(notificacaoRepository.salvas.map { it.motivo }.distinct())
@@ -263,9 +263,79 @@ class OrquestrarLembretesDiaUseCaseTest {
 
         useCase(empregoId = empregoId, data = data)
 
-        assertThat(notificacaoRepository.salvas).hasSize(4)
+        assertThat(notificacaoRepository.salvas).hasSize(TipoNotificacaoDia.entries.size)
         assertThat(notificacaoRepository.salvas.map { it.motivo }.distinct())
             .containsExactly("Notificações desativadas")
+    }
+
+    @Test
+    fun `turno maximo com entrada aberta agenda alerta com antecedencia`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:00"))
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val turno = notificacao(TipoNotificacaoDia.TURNO_MAXIMO)
+        assertThat(turno.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
+        assertThat(turno.horario).isEqualTo(data.atTime(13, 40))
+        assertThat(turno.tipoMensagem).isEqualTo(TipoNotificacaoPonto.TURNO_MAXIMO_SEM_INTERVALO_PROXIMO)
+    }
+
+    @Test
+    fun `turno maximo cancela quando saida acontece antes do alerta`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:00"), ponto("13:30"))
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val turno = notificacao(TipoNotificacaoDia.TURNO_MAXIMO)
+        assertThat(turno.status).isEqualTo(StatusNotificacaoDia.CANCELADA)
+        assertThat(turno.motivo).isEqualTo("Turno já encerrado antes do alerta")
+    }
+
+    @Test
+    fun `jornada maxima com turnos fechados e ultima entrada aberta agenda alerta`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:00"), ponto("12:00"), ponto("14:00")),
+            jornadaMaximaMinutos = 600
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val jornada = notificacao(TipoNotificacaoDia.JORNADA_MAXIMA)
+        assertThat(jornada.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
+        assertThat(jornada.horario).isEqualTo(data.atTime(19, 40))
+        assertThat(jornada.tipoMensagem).isEqualTo(TipoNotificacaoPonto.JORNADA_MAXIMA_PROXIMA)
+    }
+
+    @Test
+    fun `jornada maxima cancela quando saida final acontece antes do alerta`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:00"), ponto("12:00"), ponto("14:00"), ponto("19:30")),
+            jornadaMaximaMinutos = 600
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val jornada = notificacao(TipoNotificacaoDia.JORNADA_MAXIMA)
+        assertThat(jornada.status).isEqualTo(StatusNotificacaoDia.CANCELADA)
+        assertThat(jornada.motivo).isEqualTo("Jornada encerrada antes do alerta")
+    }
+
+    @Test
+    fun `jornada maxima nao agenda quando trabalho anterior ja alcancou o limite`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:00"), ponto("18:00"), ponto("18:30")),
+            jornadaMaximaMinutos = 600
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val jornada = notificacao(TipoNotificacaoDia.JORNADA_MAXIMA)
+        assertThat(jornada.status).isEqualTo(StatusNotificacaoDia.INDISPONIVEL)
+        assertThat(jornada.motivo).isEqualTo("Jornada máxima já alcançada")
     }
 
     private fun notificacao(tipo: TipoNotificacaoDia): NotificacaoDia =
@@ -284,6 +354,7 @@ class OrquestrarLembretesDiaUseCaseTest {
         pontos: List<Ponto>,
         diaUtil: Boolean = true,
         jornadaMinutos: Int = 492,
+        jornadaMaximaMinutos: Int = 600,
         intervaloMinimoMinutos: Int = 60,
         toleranciaIntervaloMinutos: Int = 20
     ): ResumoDiaCompleto {
@@ -304,7 +375,7 @@ class OrquestrarLembretesDiaUseCaseTest {
             id = 1L,
             empregoId = empregoId,
             dataInicio = data.minusDays(30),
-            jornadaMaximaDiariaMinutos = 600,
+            jornadaMaximaDiariaMinutos = jornadaMaximaMinutos,
             intervaloMinimoAlmocoMinutos = intervaloMinimoMinutos,
             toleranciaRetornoIntervaloMinutos = toleranciaIntervaloMinutos,
             turnoMaximoMinutos = 360,
@@ -323,7 +394,7 @@ class OrquestrarLembretesDiaUseCaseTest {
             intervaloMinimoMinutos = intervaloMinimoMinutos,
             toleranciaVoltaIntervaloMinutos = toleranciaIntervaloMinutos,
             turnoMaximoMinutos = 360,
-            jornadaMaximaDiariaMinutos = 600,
+            jornadaMaximaDiariaMinutos = jornadaMaximaMinutos,
             intervaloMinimoInterjornadaMinutos = 660,
             entradaIdeal = horario.entradaIdeal,
             saidaIntervaloIdeal = horario.saidaIntervaloIdeal,

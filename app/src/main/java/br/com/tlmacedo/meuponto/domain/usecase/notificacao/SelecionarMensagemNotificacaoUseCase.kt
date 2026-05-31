@@ -60,6 +60,9 @@ class SelecionarMensagemNotificacaoUseCase @Inject constructor() {
                 offsetMinutos > 0 -> TipoNotificacaoPonto.SAIDA_CASA_DEPOIS
                 else -> TipoNotificacaoPonto.SAIDA_CASA_NO_HORARIO
             }
+
+            TipoNotificacaoDia.TURNO_MAXIMO -> TipoNotificacaoPonto.TURNO_MAXIMO_SEM_INTERVALO_PROXIMO
+            TipoNotificacaoDia.JORNADA_MAXIMA -> TipoNotificacaoPonto.JORNADA_MAXIMA_PROXIMA
         }
 
     fun chaveEstavel(

@@ -64,23 +64,6 @@ class AlertaJornadaESaldoWorker @AssistedInject constructor(
                 empresaApelido = contexto.emprego.nomeExibicao
             )
 
-            if (config.jornadaCompletaAtivo) {
-                val ultimoAlerta = preferenciasRepository.obterDataUltimoAlertaJornadaCompleta()
-                if (
-                    ultimoAlerta != hojeStr &&
-                    saldoDia.esperadoMinutos > 0 &&
-                    saldoDia.trabalhadoMinutos >= saldoDia.esperadoMinutos
-                ) {
-                    lembreteService.notificarJornadaCompleta(
-                        selecionarMensagem.selecionarAleatoria(
-                            TipoNotificacaoPonto.JORNADA_COMPLETA,
-                            variaveis
-                        )
-                    )
-                    preferenciasRepository.definirDataUltimoAlertaJornadaCompleta(hojeStr)
-                }
-            }
-
             if (config.bancoHorasPositivoAtivo) {
                 val ultimoAlerta = preferenciasRepository.obterDataUltimoAlertaSaldoPositivo()
                 if (
@@ -95,40 +78,6 @@ class AlertaJornadaESaldoWorker @AssistedInject constructor(
                         )
                     )
                     preferenciasRepository.definirDataUltimoAlertaSaldoPositivo(hojeStr)
-                }
-            }
-
-            if (config.turnoMaximoExcedidoAtivo) {
-                val limiteMinutos = contexto.turnoMaximoMinutos.toLong()
-                val antecedencia = config.turnoMaximoAntecedenciaMinutos.toLong()
-                val limiteComAntecedencia = limiteMinutos - antecedencia
-                val ultimoAlerta = preferenciasRepository.obterDataUltimoAlertaTurnoMaximo()
-                if (ultimoAlerta != hojeStr && saldoDia.trabalhadoMinutos >= limiteComAntecedencia) {
-                    lembreteService.notificarTurnoMaximoExcedido(
-                        minutosAntecedencia = antecedencia.toInt(),
-                        mensagemRenderizada = selecionarMensagem.selecionarAleatoria(
-                            TipoNotificacaoPonto.TURNO_MAXIMO_SEM_INTERVALO_PROXIMO,
-                            variaveis
-                        )
-                    )
-                    preferenciasRepository.definirDataUltimoAlertaTurnoMaximo(hojeStr)
-                }
-            }
-
-            if (config.jornadaMaximaExcedidaAtivo) {
-                val limiteMinutos = contexto.jornadaMaximaDiariaMinutos.toLong()
-                val antecedencia = config.jornadaMaximaAntecedenciaMinutos.toLong()
-                val limiteComAntecedencia = limiteMinutos - antecedencia
-                val ultimoAlerta = preferenciasRepository.obterDataUltimoAlertaJornadaMaxima()
-                if (ultimoAlerta != hojeStr && saldoDia.trabalhadoMinutos >= limiteComAntecedencia) {
-                    lembreteService.notificarJornadaMaximaExcedida(
-                        minutosAntecedencia = antecedencia.toInt(),
-                        mensagemRenderizada = selecionarMensagem.selecionarAleatoria(
-                            TipoNotificacaoPonto.JORNADA_MAXIMA_PROXIMA,
-                            variaveis
-                        )
-                    )
-                    preferenciasRepository.definirDataUltimoAlertaJornadaMaxima(hojeStr)
                 }
             }
 

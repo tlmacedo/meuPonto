@@ -74,6 +74,8 @@ class LembreteAlarmReceiver : BroadcastReceiver() {
             TipoNotificacaoDia.INTERVALO -> config.horaIntervaloAtivo
             TipoNotificacaoDia.RETORNO -> config.horaRetornarAtivo
             TipoNotificacaoDia.SAIDA -> config.horaIrCasaAtivo
+            TipoNotificacaoDia.TURNO_MAXIMO -> config.turnoMaximoExcedidoAtivo
+            TipoNotificacaoDia.JORNADA_MAXIMA -> config.jornadaMaximaExcedidaAtivo
         }
         if (!ativo) return
 
@@ -83,6 +85,8 @@ class LembreteAlarmReceiver : BroadcastReceiver() {
             TipoNotificacaoDia.INTERVALO -> pontos.size == 1
             TipoNotificacaoDia.RETORNO -> pontos.size == 2
             TipoNotificacaoDia.SAIDA -> pontos.isNotEmpty() && pontos.size % 2 == 1
+            TipoNotificacaoDia.TURNO_MAXIMO,
+            TipoNotificacaoDia.JORNADA_MAXIMA -> pontos.isNotEmpty() && pontos.size % 2 == 1
         }
         if (!podeNotificar) return
 

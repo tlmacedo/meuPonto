@@ -7,7 +7,9 @@ enum class TipoNotificacaoDia(val id: String, val titulo: String) {
     INICIO("inicio", "Hora de começar"),
     INTERVALO("intervalo", "Hora do intervalo"),
     RETORNO("retorno", "Hora de retornar"),
-    SAIDA("saida", "Hora de ir para casa")
+    SAIDA("saida", "Hora de ir para casa"),
+    TURNO_MAXIMO("turno_maximo", "Turno máximo permitido"),
+    JORNADA_MAXIMA("jornada_maxima", "Jornada máxima permitida")
 }
 
 enum class TipoNotificacaoPonto {

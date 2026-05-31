@@ -131,13 +131,20 @@ class LembreteNotificacaoService @Inject constructor(
             TipoNotificacaoDia.INTERVALO -> ID_HORA_INTERVALO
             TipoNotificacaoDia.RETORNO -> ID_HORA_RETORNAR
             TipoNotificacaoDia.SAIDA -> ID_HORA_IR_CASA_ANTES
+            TipoNotificacaoDia.TURNO_MAXIMO -> ID_TURNO_MAXIMO
+            TipoNotificacaoDia.JORNADA_MAXIMA -> ID_JORNADA_MAXIMA
         }
         val offsetIndex = offset + 50
         val notificationId = baseId + (tipo.ordinal * 1000) + offsetIndex
 
         disparar(
             id = notificationId,
-            canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
+            canal = when (tipo) {
+                TipoNotificacaoDia.TURNO_MAXIMO,
+                TipoNotificacaoDia.JORNADA_MAXIMA -> Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO
+
+                else -> Constants.NotificationChannels.CHANNEL_LEMBRETES
+            },
             titulo = tipo.titulo,
             mensagem = mensagem,
             prioridade = NotificationCompat.PRIORITY_HIGH
@@ -156,13 +163,20 @@ class LembreteNotificacaoService @Inject constructor(
             TipoNotificacaoDia.INTERVALO -> ID_HORA_INTERVALO
             TipoNotificacaoDia.RETORNO -> ID_HORA_RETORNAR
             TipoNotificacaoDia.SAIDA -> ID_HORA_IR_CASA_ANTES
+            TipoNotificacaoDia.TURNO_MAXIMO -> ID_TURNO_MAXIMO
+            TipoNotificacaoDia.JORNADA_MAXIMA -> ID_JORNADA_MAXIMA
         }
         val offsetIndex = offset + 50
         val notificationId = baseId + (tipo.ordinal * 1000) + offsetIndex
 
         disparar(
             id = notificationId,
-            canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
+            canal = when (tipo) {
+                TipoNotificacaoDia.TURNO_MAXIMO,
+                TipoNotificacaoDia.JORNADA_MAXIMA -> Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO
+
+                else -> Constants.NotificationChannels.CHANNEL_LEMBRETES
+            },
             titulo = mensagem.titulo,
             mensagem = mensagem.corpo,
             prioridade = NotificationCompat.PRIORITY_HIGH,
