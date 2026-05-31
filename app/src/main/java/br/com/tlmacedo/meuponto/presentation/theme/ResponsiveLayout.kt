@@ -236,12 +236,19 @@ fun AdaptiveActionRow(
 fun AdaptiveMetricGrid(
     modifier: Modifier = Modifier,
     itemSpacing: Dp = LocalAdaptiveInfo.current.cardSpacing,
+    preferRowInCompact: Boolean = false,
+    minRowWidth: Dp = 340.dp,
     content: @Composable RowScope.() -> Unit,
     stackedContent: @Composable ColumnScope.() -> Unit
 ) {
     BoxWithConstraints(modifier = modifier) {
         val adaptive = LocalAdaptiveInfo.current
-        if (adaptive.isStackedLayout || maxWidth < 340.dp) {
+        val shouldStack = when {
+            maxWidth < minRowWidth -> true
+            preferRowInCompact -> adaptive.isVeryLargeFont && maxWidth < 420.dp
+            else -> adaptive.isStackedLayout
+        }
+        if (shouldStack) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(itemSpacing),
                 content = stackedContent

@@ -905,11 +905,10 @@ private fun ResumoMes(
                 Column {
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    // Linha 1: Dias úteis | Trabalhado | % Meta
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         maxItemsInEachRow = 3
                     ) {
                         ResumoPrincipalItemV2(
@@ -919,7 +918,7 @@ private fun ResumoMes(
                             icon = Icons.Default.CalendarMonth,
                             iconColor = Info,
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(1f, fill = true)
                                 .fillMaxWidth(0.3f),
                             onClick = onNavigateToGraficos
                         )
@@ -931,7 +930,7 @@ private fun ResumoMes(
                             icon = Icons.Default.Check,
                             iconColor = saldoColor(1),
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(1f, fill = true)
                                 .fillMaxWidth(0.3f),
                             onClick = onNavigateToGraficos
                         )
@@ -944,23 +943,22 @@ private fun ResumoMes(
                             meta = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
                             tipoInicial = TipoProgresso.CIRCULAR,
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(1f, fill = true)
                                 .fillMaxWidth(0.3f)
                         )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Linha 2: Saldo | Ausências | Descanso | Tolerâncias (Dinâmico para evitar amontoamento)
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                         maxItemsInEachRow = 4
                     ) {
                         val itemModifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(0.22f)
+                            .weight(1f, fill = true)
+                            .fillMaxWidth(0.24f)
                         
                         ResumoSecundarioItem(
                             label = "Saldo",
@@ -1197,14 +1195,18 @@ private fun SaldoCardInfo(
     color: Color,
     modifier: Modifier = Modifier
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
+        )
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.Start
         ) {
             Row(
@@ -1221,14 +1223,13 @@ private fun SaldoCardInfo(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.sp
+                    fontWeight = FontWeight.SemiBold
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = valor.toLong().minutosParaSaldoFormatado(),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Black,
                 color = saldoColor(valor)
             )
@@ -1248,6 +1249,7 @@ private fun ResumoPrincipalItemV2(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     val surfaceModifier = if (onClick != null) {
         modifier
             .defaultMinSize(0.dp, DEFAULT_MIN_SIZE)
@@ -1260,37 +1262,34 @@ private fun ResumoPrincipalItemV2(
     Surface(
         modifier = surfaceModifier,
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.4f),
-        tonalElevation = 2.dp,
-        shadowElevation = 6.dp,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        shadowElevation = 1.dp,
         border = BorderStroke(
-            0.5.dp,
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
         )
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp)
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 10.dp)
         ) {
-
-            // 🔵 Ícone premium
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(44.dp)
-                    .shadow(6.dp, CircleShape, clip = false)
+                    .size(42.dp)
                     .background(
                         brush = Brush.radialGradient(
                             listOf(
-                                iconColor.copy(alpha = 0.25f),
-                                iconColor.copy(alpha = 0.05f)
+                                iconColor.copy(alpha = 0.18f),
+                                iconColor.copy(alpha = 0.08f)
                             )
                         ),
                         shape = CircleShape
                     )
                     .border(
-                        0.5.dp,
-                        iconColor.copy(alpha = 0.3f),
+                        0.8.dp,
+                        iconColor.copy(alpha = 0.26f),
                         CircleShape
                     )
             ) {
@@ -1306,7 +1305,7 @@ private fun ResumoPrincipalItemV2(
 
             Text(
                 valor,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Black
             )
 
@@ -1316,22 +1315,16 @@ private fun ResumoPrincipalItemV2(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            // 🔥 Badge principal
             Box(
                 modifier = Modifier
                     .padding(top = 4.dp)
                     .background(
-                        brush = Brush.horizontalGradient(
-                            listOf(
-                                iconColor.copy(alpha = 0.25f),
-                                iconColor.copy(alpha = 0.10f)
-                            )
-                        ),
+                        color = iconColor.copy(alpha = 0.12f),
                         shape = RoundedCornerShape(8.dp)
                     )
                     .border(
-                        0.5.dp,
-                        iconColor.copy(alpha = 0.3f),
+                        0.8.dp,
+                        iconColor.copy(alpha = 0.24f),
                         RoundedCornerShape(8.dp)
                     )
                     .padding(horizontal = 8.dp, vertical = 3.dp)
@@ -1339,7 +1332,7 @@ private fun ResumoPrincipalItemV2(
                 Text(
                     sublabel,
                     color = iconColor,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -1357,7 +1350,7 @@ private fun ResumoPrincipalItemV2(
                     Text(
                         it,
                         color = iconColor,
-                        fontSize = 8.sp
+                        fontSize = 9.sp
                     )
                 }
             }
@@ -1390,6 +1383,7 @@ fun ProgressoMeta(
     tipoInicial: TipoProgresso = TipoProgresso.LINEAR,
     modifier: Modifier = Modifier,
 ) {
+    val adaptive = LocalAdaptiveInfo.current
 
     var tipo by remember { mutableStateOf(tipoInicial) }
     var larguraPx by remember { mutableStateOf(0f) }
@@ -1415,12 +1409,12 @@ fun ProgressoMeta(
         modifier = modifier
             .defaultMinSize(minHeight = DEFAULT_MIN_SIZE),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.4f),
-        tonalElevation = 2.dp,
-        shadowElevation = 6.dp,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        shadowElevation = 1.dp,
         border = BorderStroke(
-            0.5.dp,
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
         )
     ) {
 
@@ -1591,20 +1585,18 @@ fun ProgressoMeta(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = meta,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f, fill = false)
+                    text = "Meta",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "Meta",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = meta,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End
                 )
             }
 
@@ -1616,21 +1608,19 @@ fun ProgressoMeta(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
+                    text = "Feito",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
                     text = realizado,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = "Feito",
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    softWrap = false
+                    textAlign = TextAlign.End
                 )
             }
         }
@@ -1646,15 +1636,19 @@ private fun ResumoSecundarioItem(
     modifier: Modifier = Modifier,
     onInfoClick: (() -> Unit)? = null
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = color.copy(alpha = 0.06f),
-        border = BorderStroke(0.5.dp, color.copy(alpha = 0.18f)),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            color.copy(alpha = if (adaptive.isCompactWidth) 0.42f else 0.34f)
+        ),
         modifier = modifier
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1663,9 +1657,9 @@ private fun ResumoSecundarioItem(
                 Surface(
                     color = color.copy(alpha = 0.15f),
                     shape = CircleShape,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(24.dp)
                 ) {
-                    Icon(icon, null, tint = color, modifier = Modifier.padding(3.dp))
+                    Icon(icon, null, tint = color, modifier = Modifier.padding(4.dp))
                 }
                 if (onInfoClick != null) {
                     Spacer(Modifier.width(2.dp))
@@ -1695,7 +1689,6 @@ private fun ResumoSecundarioItem(
                 label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 9.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

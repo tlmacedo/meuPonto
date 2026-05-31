@@ -58,13 +58,17 @@ fun ThemedCard(
                 modifier = modifier,
                 shape = shape,
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (darkSurface) 0.78f else 0.98f)
+                    containerColor = if (darkSurface) {
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.82f)
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    }
                 ),
                 border = BorderStroke(
                     width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = if (darkSurface) 0.42f else 0.12f)
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = if (darkSurface) 0.42f else 0.16f)
                 ),
-                elevation = CardDefaults.cardElevation(defaultElevation = if (darkSurface) 0.dp else 3.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = if (darkSurface) 0.dp else 2.dp)
             ) {
                 Box(content = content)
             }

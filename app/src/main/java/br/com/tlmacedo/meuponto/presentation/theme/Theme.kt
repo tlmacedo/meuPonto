@@ -64,32 +64,32 @@ private val SidiaDarkColorScheme = darkColorScheme(
 )
 
 private val SidiaPremiumLightColorScheme = lightColorScheme(
-    primary = Color(0xFF2563EB),
+    primary = Color(0xFF1F5FD9),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCEAFF),
+    primaryContainer = Color(0xFFE8F1FF),
     onPrimaryContainer = Color(0xFF082F66),
 
-    secondary = Color(0xFF16A34A),
+    secondary = Color(0xFF148A43),
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFDCFCE7),
     onSecondaryContainer = Color(0xFF052E16),
 
-    tertiary = Color(0xFF9333EA),
+    tertiary = Color(0xFF7D3FD1),
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFF3E8FF),
     onTertiaryContainer = Color(0xFF3B0764),
 
-    background = Color(0xFFEAF3FF),
+    background = Color(0xFFF3F8FF),
     onBackground = Color(0xFF0F172A),
 
-    surface = Color(0xFFFFFFFF),
+    surface = Color(0xFFFCFEFF),
     onSurface = Color(0xFF0F172A),
 
-    surfaceVariant = Color(0xFFE2ECFF),
+    surfaceVariant = Color(0xFFF1F6FF),
     onSurfaceVariant = Color(0xFF475569),
 
-    outline = Color(0xFF7EA7E8),
-    outlineVariant = Color(0x663B82F6),
+    outline = Color(0xFF91AED9),
+    outlineVariant = Color(0x4D7AA0D9),
 
     error = Color(0xFFE11D48),
     onError = Color.White

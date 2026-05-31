@@ -58,31 +58,31 @@ val LightPremiumTokens = PremiumThemeTokens(
     backgroundBrush = Brush.radialGradient(
         colors = listOf(
             Color(0xFFFFFFFF),
-            Color(0xFFEAF3FF),
-            Color(0xFFDCEBFF)
+            Color(0xFFF7FBFF),
+            Color(0xFFEDF5FF)
         ),
-        radius = 1200f
+        radius = 1600f
     ),
     cardBrush = Brush.linearGradient(
         colors = listOf(
             Color(0xFFFFFFFF),
-            Color(0xFFF4F8FF),
-            Color(0xFFE6F0FF)
+            Color(0xFFF9FCFF),
+            Color(0xFFF1F7FF)
         )
     ),
     elevatedCardBrush = Brush.linearGradient(
         colors = listOf(
             Color(0xFFFFFFFF),
-            Color(0xFFEAF2FF)
+            Color(0xFFF3F9FF)
         )
     ),
     iconContainerBrush = Brush.radialGradient(
         colors = listOf(
-            Color(0x553B82F6),
-            Color(0x11FFFFFF)
+            Color(0x403B82F6),
+            Color(0x08FFFFFF)
         )
     ),
-    cardBorder = Color(0x558FB4FF),
+    cardBorder = Color(0x4D8AAEFF),
     primaryGlow = Color(0xFF2563EB),
     successGlow = Color(0xFF16A34A),
     dangerGlow = Color(0xFFE11D48),

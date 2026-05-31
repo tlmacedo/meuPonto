@@ -100,18 +100,14 @@ fun ThemedSectionSurface(
             content = content
         )
     } else {
-        val container = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        }
+        val container = MaterialTheme.colorScheme.surface
         if (onClick != null) {
             Card(
                 modifier = modifier,
                 shape = shape,
                 colors = CardDefaults.cardColors(containerColor = container),
                 border = BorderStroke(1.dp, borderColor),
-                elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 4.dp else 2.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 3.dp else 1.dp),
                 onClick = onClick
             ) {
                 Box(content = content)
@@ -122,7 +118,7 @@ fun ThemedSectionSurface(
                 shape = shape,
                 colors = CardDefaults.cardColors(containerColor = container),
                 border = BorderStroke(1.dp, borderColor),
-                elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 4.dp else 2.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 3.dp else 1.dp)
             ) {
                 Box(content = content)
             }
@@ -163,12 +159,21 @@ fun ThemedTopBarSurface(
                 brush = if (theme.isPremium) {
                     premium.cardBrush
                 } else {
-                    Brush.linearGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = if (darkSurface) 0.74f else 0.98f),
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (darkSurface) 0.18f else 0.20f)
+                    if (darkSurface) {
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f)
+                            )
                         )
-                    )
+                    } else {
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surface,
+                                MaterialTheme.colorScheme.surface
+                            )
+                        )
+                    }
                 },
                 shape = shape
             )
@@ -206,12 +211,21 @@ fun ThemedBottomBarSurface(
                 brush = if (theme.isPremium) {
                     premium.cardBrush
                 } else {
-                    Brush.linearGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = if (darkSurface) 0.78f else 0.98f),
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (darkSurface) 0.16f else 0.18f)
+                    if (darkSurface) {
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.16f)
+                            )
                         )
-                    )
+                    } else {
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surface,
+                                MaterialTheme.colorScheme.surface
+                            )
+                        )
+                    }
                 },
                 shape = shape
             )
@@ -253,12 +267,21 @@ fun ThemedOutlinedSurface(
                 brush = if (theme.isPremium && MaterialTheme.colorScheme.background.luminance() >= 0.35f) {
                     if (selected) premium.elevatedCardBrush else premium.cardBrush
                 } else {
-                    Brush.linearGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surface,
-                            MaterialTheme.colorScheme.surfaceVariant
+                    if (darkSurface) {
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surface,
+                                MaterialTheme.colorScheme.surfaceVariant
+                            )
                         )
-                    )
+                    } else {
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surface,
+                                MaterialTheme.colorScheme.surface
+                            )
+                        )
+                    }
                 },
                 shape = shape
             )

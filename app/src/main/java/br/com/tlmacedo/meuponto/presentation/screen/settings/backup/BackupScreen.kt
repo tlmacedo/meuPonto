@@ -10,6 +10,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Cloud
@@ -50,6 +52,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -85,6 +88,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionHeader
+import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveMetricGrid
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
@@ -1184,11 +1188,17 @@ private fun EstatisticasCard(
             }
         } else {
             Column(modifier = Modifier.padding(adaptive.cardPadding)) {
-                if (adaptive.isStackedLayout) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                AdaptiveMetricGrid(
+                    modifier = Modifier.fillMaxWidth(),
+                    preferRowInCompact = true,
+                    minRowWidth = 300.dp,
+                    itemSpacing = 10.dp,
+                    content = {
+                        EstatisticaItem(totalEmpregos.toString(), "Empregos", Modifier.weight(1f))
+                        EstatisticaItem(totalPontos.toString(), "Registros", Modifier.weight(1f))
+                        EstatisticaItem(totalFeriados.toString(), "Feriados", Modifier.weight(1f))
+                    },
+                    stackedContent = {
                         EstatisticaItem(
                             totalEmpregos.toString(),
                             "Empregos",
@@ -1204,33 +1214,29 @@ private fun EstatisticasCard(
                             "Feriados",
                             Modifier.fillMaxWidth()
                         )
-                        HorizontalDivider(thickness = 0.5.dp)
+                    }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    thickness = 0.7.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+                AdaptiveMetricGrid(
+                    modifier = Modifier.fillMaxWidth(),
+                    preferRowInCompact = true,
+                    minRowWidth = 300.dp,
+                    itemSpacing = 10.dp,
+                    content = {
+                        EstatisticaItem(tamanhoBanco, "Banco DB", Modifier.weight(1f))
+                        EstatisticaItem(tamanhoImagens, "Imagens", Modifier.weight(1f))
+                        EstatisticaItem(tamanhoEstimado, "Total", Modifier.weight(1f))
+                    },
+                    stackedContent = {
                         EstatisticaItem(tamanhoBanco, "Banco DB", Modifier.fillMaxWidth())
                         EstatisticaItem(tamanhoImagens, "Imagens", Modifier.fillMaxWidth())
                         EstatisticaItem(tamanhoEstimado, "Total", Modifier.fillMaxWidth())
                     }
-                } else {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        EstatisticaItem(totalEmpregos.toString(), "Empregos")
-                        EstatisticaItem(totalPontos.toString(), "Registros")
-                        EstatisticaItem(totalFeriados.toString(), "Feriados")
-                    }
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        thickness = 0.5.dp
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        EstatisticaItem(tamanhoBanco, "Banco DB")
-                        EstatisticaItem(tamanhoImagens, "Imagens")
-                        EstatisticaItem(tamanhoEstimado, "Total")
-                    }
-                }
+                )
             }
         }
     }
@@ -1239,15 +1245,35 @@ private fun EstatisticasCard(
 @Composable
 private fun EstatisticaItem(valor: String, label: String, modifier: Modifier = Modifier) {
     val adaptive = LocalAdaptiveInfo.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
-        Text(
-            valor,
-            style = if (adaptive.isLargeFont) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.62f else 0.48f)
         )
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp)
+        ) {
+            Text(
+                valor,
+                style = if (adaptive.isLargeFont) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }

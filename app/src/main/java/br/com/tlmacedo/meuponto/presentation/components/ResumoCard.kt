@@ -58,9 +58,6 @@ import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveMetricGrid
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumBlue
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumGreen
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaPremiumOrange
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -147,9 +144,12 @@ fun ResumoCard(
                     AdaptiveMetricGrid(
                         modifier = Modifier.fillMaxWidth(),
                         itemSpacing = if (adaptive.isLargeFont) 10.dp else 12.dp,
+                        preferRowInCompact = true,
+                        minRowWidth = 300.dp,
                         content = {
                         ResumoMetricItem(
                             modifier = Modifier.weight(1f),
+                            stacked = false,
                             title = if (temAbono) "Total computado" else status.tituloTrabalhado,
                             value = status.valorTrabalhado ?: formatarMinutos(minutosComputados),
                             subtitle = "",
@@ -170,6 +170,7 @@ fun ResumoCard(
 
                         ResumoMetricItem(
                             modifier = Modifier.weight(1f),
+                            stacked = false,
                             title = "Saldo do dia",
                             value = formatarSaldo(saldoDiaMinutos),
                             subtitle = "",
@@ -192,6 +193,7 @@ fun ResumoCard(
 
                         ResumoMetricItem(
                             modifier = Modifier.weight(1f),
+                            stacked = false,
                             title = "Banco de horas",
                             value = formatarSaldo(bancoTotalMinutos),
                             subtitle = "", // "Acumulado",
@@ -206,6 +208,7 @@ fun ResumoCard(
                         stackedContent = {
                             ResumoMetricItem(
                                 modifier = Modifier.fillMaxWidth(),
+                                stacked = true,
                                 title = if (temAbono) "Total computado" else status.tituloTrabalhado,
                                 value = status.valorTrabalhado
                                     ?: formatarMinutos(minutosComputados),
@@ -215,6 +218,7 @@ fun ResumoCard(
                             )
                             ResumoMetricItem(
                                 modifier = Modifier.fillMaxWidth(),
+                                stacked = true,
                                 title = "Saldo do dia",
                                 value = formatarSaldo(saldoDiaMinutos),
                                 subtitle = null,
@@ -231,6 +235,7 @@ fun ResumoCard(
                             )
                             ResumoMetricItem(
                                 modifier = Modifier.fillMaxWidth(),
+                                stacked = true,
                                 title = "Banco de horas",
                                 value = formatarSaldo(bancoTotalMinutos),
                                 subtitle = null,
@@ -669,6 +674,7 @@ private fun ResumoHeader(
 @Composable
 private fun ResumoMetricItem(
     modifier: Modifier = Modifier,
+    stacked: Boolean? = null,
     title: String,
     value: String,
     subtitle: String?,
@@ -678,8 +684,8 @@ private fun ResumoMetricItem(
     val theme = LocalAppThemeController.current
     val adaptive = LocalAdaptiveInfo.current
 
-    val stacked = adaptive.isStackedLayout
-    if (!stacked) {
+    val useStacked = stacked ?: adaptive.isStackedLayout
+    if (!useStacked) {
         Column(
             modifier = modifier,
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -853,16 +859,20 @@ private data class ResumoVisualStatus(
     val corStatus: Color
 )
 
+@Composable
 private fun resumoDiaStatus(resumoDia: ResumoDia): ResumoVisualStatus {
+    val positive = MaterialTheme.colorScheme.secondary
+    val warning = MaterialTheme.appColors.warning
+    val primary = MaterialTheme.colorScheme.primary
     return when {
         !resumoDia.isNormal -> ResumoVisualStatus(
             tituloTrabalhado = resumoDia.tipoAusencia?.descricao ?: "",
             valorTrabalhado = "—",
             subtituloTrabalhado = "Sem meta",
             iconeTrabalhado = Icons.Default.CalendarMonth,
-            corTrabalhado = SidiaPremiumGreen,
+            corTrabalhado = positive,
             iconeStatus = Icons.Default.CalendarMonth,
-            corStatus = SidiaPremiumGreen
+            corStatus = positive
         )
 
         resumoDia.temProblemas -> ResumoVisualStatus(
@@ -870,9 +880,9 @@ private fun resumoDiaStatus(resumoDia: ResumoDia): ResumoVisualStatus {
             valorTrabalhado = null,
             subtituloTrabalhado = "Atenção",
             iconeTrabalhado = Icons.Default.Timer,
-            corTrabalhado = SidiaPremiumOrange,
+            corTrabalhado = warning,
             iconeStatus = Icons.Default.TrendingDown,
-            corStatus = SidiaPremiumOrange
+            corStatus = warning
         )
 
         else -> ResumoVisualStatus(
@@ -880,9 +890,9 @@ private fun resumoDiaStatus(resumoDia: ResumoDia): ResumoVisualStatus {
             valorTrabalhado = null,
             subtituloTrabalhado = null,
             iconeTrabalhado = Icons.Default.Schedule,
-            corTrabalhado = SidiaPremiumBlue,
+            corTrabalhado = primary,
             iconeStatus = Icons.Default.Timer,
-            corStatus = SidiaPremiumBlue
+            corStatus = primary
         )
     }
 }
