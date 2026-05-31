@@ -3,8 +3,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -12,10 +10,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.util.helper.formatarCurto
 import br.com.tlmacedo.meuponto.util.helper.formatarHora
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -88,28 +84,16 @@ fun DatePickerField(
             initialSelectedDateMillis = selectedDate.toDatePickerMillis()
         )
 
-        DatePickerDialog(
-            onDismissRequest = { mostrarDialog = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis
-                            ?.toLocalDateFromDatePicker()
-                            ?.let { onDateSelected(it) }
-                        mostrarDialog = false
-                    }
-                ) {
-                    Text(stringResource(R.string.btn_confirmar))
-                }
+        ThemedDatePickerDialog(
+            state = datePickerState,
+            onConfirm = {
+                datePickerState.selectedDateMillis
+                    ?.toLocalDateFromDatePicker()
+                    ?.let { onDateSelected(it) }
+                mostrarDialog = false
             },
-            dismissButton = {
-                TextButton(onClick = { mostrarDialog = false }) {
-                    Text(stringResource(R.string.btn_cancelar))
-                }
-            }
-        ) {
-            DatePicker(state = datePickerState)
-        }
+            onDismiss = { mostrarDialog = false }
+        )
     }
 }
 
@@ -150,32 +134,14 @@ fun TimePickerField(
     )
 
     if (mostrarDialog) {
-        val timePickerState = rememberTimePickerState(
-            initialHour = selectedTime.hour,
-            initialMinute = selectedTime.minute,
-            is24Hour = true
-        )
-
-        ThemedAlertDialog(
-            onDismissRequest = { mostrarDialog = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onTimeSelected(
-                            LocalTime.of(timePickerState.hour, timePickerState.minute)
-                        )
-                        mostrarDialog = false
-                    }
-                ) {
-                    Text(stringResource(R.string.btn_confirmar))
-                }
+        TimePickerDialog(
+            titulo = label,
+            horaInicial = selectedTime,
+            onConfirm = {
+                onTimeSelected(it)
+                mostrarDialog = false
             },
-            dismissButton = {
-                TextButton(onClick = { mostrarDialog = false }) {
-                    Text(stringResource(R.string.btn_cancelar))
-                }
-            },
-            text = { TimePicker(state = timePickerState) }
+            onDismiss = { mostrarDialog = false }
         )
     }
 }

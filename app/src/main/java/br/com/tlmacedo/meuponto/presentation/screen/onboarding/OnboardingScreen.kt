@@ -70,7 +70,6 @@ import androidx.compose.material.icons.filled.PinDrop
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -131,6 +130,7 @@ import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
@@ -2414,7 +2414,7 @@ private fun PrivacidadePage(
 private fun InfoTooltipIcon(infoTitle: String, infoMessage: String) {
     var showDialog by remember { mutableStateOf(false) }
     if (showDialog) {
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = { showDialog = false },
             title = {
                 Text(

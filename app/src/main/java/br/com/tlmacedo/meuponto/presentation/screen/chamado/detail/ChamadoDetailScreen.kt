@@ -39,7 +39,6 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -79,6 +78,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.StatusChip
@@ -777,7 +777,7 @@ fun ImportacaoConfirmacaoDialog(
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit
 ) {
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onCancelar,
         title = {
             Text(
@@ -861,7 +861,7 @@ fun ExportacaoRespostaDialog(
 ) {
     var descricao by rememberSaveable { mutableStateOf("") }
 
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onCancelar,
         title = {
             Text(

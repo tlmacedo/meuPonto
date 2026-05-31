@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +38,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.screen.onboarding.OnboardingScreen
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateAlertUiState
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
@@ -151,7 +151,7 @@ fun RootNavGraph(
     }
 
     erroImportacaoRespostaExterna?.let { erro ->
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = viewModel::onErroImportacaoRespostaExternaLido,
             title = { Text("Retorno não importado") },
             text = { Text(erro) },
@@ -177,7 +177,7 @@ private fun ChamadosIntegradosNaVersaoDialog(
     onDismiss: () -> Unit,
     onOpenChamado: (Long) -> Unit
 ) {
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             Surface(
@@ -297,7 +297,7 @@ private fun NovaVersaoDisponivelDialog(
     onDismiss: () -> Unit,
     onAtualizarAgora: () -> Unit
 ) {
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             Surface(

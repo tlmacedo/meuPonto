@@ -52,8 +52,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -116,6 +114,7 @@ import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
@@ -582,18 +581,16 @@ private fun HomeDialogs(
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = uiState.dataSelecionada.toDatePickerMillis()
         )
-        DatePickerDialog(
-            onDismissRequest = { onAction(HomeAction.FecharDatePicker) },
-            confirmButton = {
-                TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let { onAction(HomeAction.SelecionarData(it.toLocalDateFromDatePicker())) }
-                    onAction(HomeAction.FecharDatePicker)
-                }) { Text("Confirmar") }
+        ThemedDatePickerDialog(
+            state = datePickerState,
+            onConfirm = {
+                datePickerState.selectedDateMillis?.let {
+                    onAction(HomeAction.SelecionarData(it.toLocalDateFromDatePicker()))
+                }
+                onAction(HomeAction.FecharDatePicker)
             },
-            dismissButton = {
-                TextButton(onClick = { onAction(HomeAction.FecharDatePicker) }) { Text("Cancelar") }
-            }
-        ) { DatePicker(state = datePickerState) }
+            onDismiss = { onAction(HomeAction.FecharDatePicker) }
+        )
     }
 
     // 2. Fechamento de Ciclo

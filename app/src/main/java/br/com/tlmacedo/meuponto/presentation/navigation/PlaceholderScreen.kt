@@ -68,7 +68,7 @@ fun PlaceholderScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Em Desenvolvimento",
+                text = "Em breve disponível",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -76,7 +76,7 @@ fun PlaceholderScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Esta funcionalidade estará disponível em breve.",
+                text = "Esta tela ainda está em preparação. Assim que estiver pronta, você poderá usar esta função aqui neste mesmo menu.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

@@ -22,6 +22,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.graficos.GraficosRoute
 import br.com.tlmacedo.meuponto.presentation.screen.historicociclos.HistoricoCiclosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeScreen
+import br.com.tlmacedo.meuponto.presentation.screen.lixeira.LixeiraScreen
+import br.com.tlmacedo.meuponto.presentation.screen.pendencias.PendenciasScreen
 import br.com.tlmacedo.meuponto.presentation.screen.relatorios.RelatoriosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes.ComprovantesScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.EmpregoSettingsDetailScreen
@@ -38,6 +40,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.global.GlobalSettin
 import br.com.tlmacedo.meuponto.presentation.screen.settings.horarios.HorariosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.jornada.JornadaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.SettingsMainScreen
+import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.AjudaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.SobreScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.update.AtualizacaoSoftwareScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.EditarVersaoScreen
@@ -805,6 +808,27 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateBack = { navController.popBackStack() },
             onNavigateToAssinatura = {
                 navController.navigate(MeuPontoDestinations.assinatura())
+            }
+        )
+    }
+
+    composable(MeuPontoDestinations.AJUDA) {
+        AjudaScreen(
+            onNavigateBack = { navController.popBackStack() }
+        )
+    }
+
+    composable(MeuPontoDestinations.LIXEIRA) {
+        LixeiraScreen(
+            onNavigateBack = { navController.popBackStack() }
+        )
+    }
+
+    composable(MeuPontoDestinations.PENDENCIAS) {
+        PendenciasScreen(
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToDia = { data ->
+                navController.navigate(MeuPontoDestinations.homeComData(data.toString()))
             }
         )
     }

@@ -20,7 +20,6 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -43,6 +42,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
 
@@ -68,26 +68,26 @@ fun SobreScreen(
     val manualUpdateCheck by appUpdateViewModel.manualUpdateCheck.collectAsStateWithLifecycle()
 
     manualUpdateCheck.noUpdateMessage?.let { mensagem ->
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = appUpdateViewModel::limparResultadoBuscaManual,
-            title = { Text("Tudo atualizado") },
-            text = { Text(mensagem) },
+            title = { Text("Aplicativo atualizado") },
+            text = { Text("Você já está na versão mais recente.\n\n$mensagem") },
             confirmButton = {
                 Button(onClick = appUpdateViewModel::limparResultadoBuscaManual) {
-                    Text("Entendi")
+                    Text("Continuar")
                 }
             }
         )
     }
 
     manualUpdateCheck.errorMessage?.let { mensagem ->
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = appUpdateViewModel::limparResultadoBuscaManual,
-            title = { Text("Não foi possível verificar") },
-            text = { Text(mensagem) },
+            title = { Text("Não foi possível verificar agora") },
+            text = { Text("$mensagem\n\nTente novamente em instantes.") },
             confirmButton = {
                 Button(onClick = appUpdateViewModel::limparResultadoBuscaManual) {
-                    Text("Entendi")
+                    Text("Ok")
                 }
             }
         )

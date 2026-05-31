@@ -33,6 +33,7 @@ data class AdaptiveInfo(
         screenHeightDp < 700 || heightClass == WindowHeightSizeClass.Compact
     val isLargeFont: Boolean = fontScale >= 1.3f
     val isVeryLargeFont: Boolean = fontScale >= 1.6f
+    val isHugeFont: Boolean = fontScale >= 2.0f
     val isCompactLayout: Boolean = isCompactWidth || isShortHeight
     val isStackedLayout: Boolean = isCompactWidth || isLargeFont
     val isSingleColumnLayout: Boolean = isCompactWidth || isVeryLargeFont
@@ -42,6 +43,7 @@ data class AdaptiveInfo(
 
     val screenHorizontalPadding: Dp
         get() = when {
+            isHugeFont -> 10.dp
             isCompactWidth && isVeryLargeFont -> 12.dp
             isCompactWidth -> 16.dp
             isMediumWidth -> 24.dp
@@ -50,6 +52,7 @@ data class AdaptiveInfo(
 
     val screenVerticalPadding: Dp
         get() = when {
+            isHugeFont -> 8.dp
             isShortHeight -> 10.dp
             isCompactWidth -> 14.dp
             else -> 18.dp
@@ -57,6 +60,7 @@ data class AdaptiveInfo(
 
     val cardPadding: Dp
         get() = when {
+            isHugeFont -> 12.dp
             isVeryLargeFont -> 14.dp
             isLargeFont -> 16.dp
             else -> 18.dp
@@ -64,6 +68,7 @@ data class AdaptiveInfo(
 
     val cardSpacing: Dp
         get() = when {
+            isHugeFont -> 8.dp
             isShortHeight || isVeryLargeFont -> 10.dp
             isLargeFont -> 12.dp
             else -> 16.dp

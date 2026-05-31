@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.OpenInNew
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,6 +38,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
 import java.text.SimpleDateFormat
@@ -67,23 +67,23 @@ fun AtualizacaoSoftwareScreen(
                        else persistedInfo
 
     manualUpdateCheck.noUpdateMessage?.let { mensagem ->
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = viewModel::limparResultadoBuscaManual,
-            title = { Text("Tudo atualizado") },
-            text = { Text(mensagem) },
+            title = { Text("Aplicativo atualizado") },
+            text = { Text("Você já está usando a versão mais recente.\n\n$mensagem") },
             confirmButton = {
                 Button(onClick = viewModel::limparResultadoBuscaManual) {
-                    Text("Entendi")
+                    Text("Continuar")
                 }
             }
         )
     }
 
     manualUpdateCheck.errorMessage?.let { mensagem ->
-        AlertDialog(
+        ThemedAlertDialog(
             onDismissRequest = viewModel::limparResultadoBuscaManual,
-            title = { Text("Não foi possível verificar") },
-            text = { Text(mensagem) },
+            title = { Text("Não foi possível verificar agora") },
+            text = { Text("$mensagem\n\nVocê pode tentar novamente ou abrir a Play Store para conferir manualmente.") },
             confirmButton = {
                 if (manualUpdateCheck.canOpenPlayStore) {
                     Button(onClick = {
@@ -94,7 +94,7 @@ fun AtualizacaoSoftwareScreen(
                     }
                 } else {
                     Button(onClick = viewModel::limparResultadoBuscaManual) {
-                        Text("Entendi")
+                        Text("Tentar depois")
                     }
                 }
             },
