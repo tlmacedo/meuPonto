@@ -717,7 +717,7 @@ private fun MonthNavigator(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp)
+                .padding(horizontal = 4.dp, vertical = 8.dp)
         ) {
             IconButton(
                 onClick = onPeriodoAnterior,
@@ -733,28 +733,33 @@ private fun MonthNavigator(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
+                    .weight(1f)
                     .clickable { onShowSelector() }
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
             ) {
                 Icon(
                     Icons.Default.CalendarMonth,
                     null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = periodoDescricao,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
-                Spacer(modifier = Modifier.width(4.dp))
                 Icon(
                     Icons.Default.ArrowDropDown,
                     null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
                 )
             }
 
@@ -901,9 +906,11 @@ private fun ResumoMes(
                     Spacer(modifier = Modifier.height(20.dp))
 
                     // Linha 1: Dias úteis | Trabalhado | % Meta
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        maxItemsInEachRow = 3
                     ) {
                         ResumoPrincipalItemV2(
                             label = "Dias úteis",
@@ -911,7 +918,9 @@ private fun ResumoMes(
                             sublabel = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.CalendarMonth,
                             iconColor = Info,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(0.3f),
                             onClick = onNavigateToGraficos
                         )
 
@@ -921,7 +930,9 @@ private fun ResumoMes(
                             sublabel = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.Check,
                             iconColor = saldoColor(1),
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(0.3f),
                             onClick = onNavigateToGraficos
                         )
 
@@ -932,31 +943,39 @@ private fun ResumoMes(
                             realizado = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
                             meta = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
                             tipoInicial = TipoProgresso.CIRCULAR,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(0.3f)
                         )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Linha 2: Saldo | Ausências | Descanso | Tolerâncias (4 itens com peso igual)
-                    Row(
+                    // Linha 2: Saldo | Ausências | Descanso | Tolerâncias (Dinâmico para evitar amontoamento)
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        maxItemsInEachRow = 4
                     ) {
+                        val itemModifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(0.22f)
+                        
                         ResumoSecundarioItem(
                             label = "Saldo",
                             valor = resumoPeriodo.saldoPeriodoMinutos.toLong()
                                 .minutosParaSaldoFormatado(),
                             icon = Icons.AutoMirrored.Filled.CompareArrows,
                             color = saldoColor(resumoPeriodo.saldoPeriodoMinutos),
-                            modifier = Modifier.weight(1f)
+                            modifier = itemModifier
                         )
                         ResumoSecundarioItem(
                             label = "Ausências",
                             valor = resumoPeriodo.totalMinutosAusenciasTotal.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.LocalHospital,
                             color = PurpleFeriado,
-                            modifier = Modifier.weight(1f),
+                            modifier = itemModifier,
                             onInfoClick = { showAusenciasDialog = true }
                         )
                         ResumoSecundarioItem(
@@ -964,7 +983,7 @@ private fun ResumoMes(
                             valor = "${resumoPeriodo.totalDiasDescanso}d",
                             icon = Icons.Default.BeachAccess,
                             color = Teal,
-                            modifier = Modifier.weight(1f),
+                            modifier = itemModifier,
                             onInfoClick = { showDescansoDialog = true }
                         )
                         ResumoSecundarioItem(
@@ -972,7 +991,7 @@ private fun ResumoMes(
                             valor = resumoPeriodo.totalMinutosTolerancia.minutosParaDuracaoCompacta(),
                             icon = Icons.Default.HistoryToggleOff,
                             color = Amber,
-                            modifier = Modifier.weight(1f)
+                            modifier = itemModifier
                         )
                     }
 

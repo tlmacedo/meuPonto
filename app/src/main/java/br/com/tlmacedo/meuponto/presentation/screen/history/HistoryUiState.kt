@@ -10,8 +10,8 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
-import java.time.LocalDate
 import br.com.tlmacedo.meuponto.util.DateFormatters
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -504,8 +504,8 @@ data class HistoryUiState(
     val diasComProblemas: Int get() = resumoPeriodo.diasComProblemas
     val diasCompletos: Int get() = resumoPeriodo.diasCompletos
 
-    /** Sempre pode avançar para períodos futuros */
-    val podeIrProximoPeriodo: Boolean get() = true
+    /** Só permite avançar se o período selecionado não for o atual ou futuro */
+    val podeIrProximoPeriodo: Boolean get() = !isPeriodoAtual && !periodosSelecionados.any { it.isFuturo }
 
     val isPeriodoAtual: Boolean get() = periodosSelecionados.any { it.contemHoje }
     val usaPeriodoRHCustomizado: Boolean get() = diaInicioFechamento != 1
