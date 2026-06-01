@@ -1872,7 +1872,7 @@ class HomeViewModel @Inject constructor(
                 var proximoDelayMs = 60_000L
 
                 _uiState.update { state ->
-                    // ProximoPontoCard exibe segundos (HH:mm:ss) sempre que estamos em "hoje",
+                    // ProximoPontoCard exibe segundos (HH:mm:ss) sempre que estamos em "hoje" e precisa receber atualização a cada segundo,
                     // então atualizamos a cada 1 s ao ver o dia atual — independente de turno aberto.
                     val deveAtualizarEmTempoReal = state.isHoje
                     val deveAtualizarMinuto = !deveAtualizarEmTempoReal &&

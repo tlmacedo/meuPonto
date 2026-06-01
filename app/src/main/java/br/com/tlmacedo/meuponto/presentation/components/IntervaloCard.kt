@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.components
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -59,7 +61,6 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoPausa
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaBg
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaBg
@@ -71,6 +72,7 @@ import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Timeline visual de um turno.
@@ -97,16 +99,16 @@ fun IntervaloCard(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         if (intervalo.temPausaAntes) {
             PausaTimelineCard(intervalo = intervalo)
         }
 
-        ThemedCard(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            TurnoTimelineContent(
+        // O turno não fica mais dentro de um card externo.
+        // Isso permite que a linha do tempo passe visualmente por Entrada,
+        // duração, Saída e intervalos sem parecer quebrada em blocos.
+        TurnoTimelineContent(
                 intervalo = intervalo,
                 mostrarContadorTempoReal = mostrarContadorTempoReal,
                 mostrarNsr = mostrarNsr,
@@ -115,12 +117,11 @@ fun IntervaloCard(
                 onExcluir = onExcluir,
                 onVerFoto = onVerFoto,
                 onVerLocalizacao = onVerLocalizacao,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
-            )
-        }
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        )
 
         dataHoraInicioIntervalo?.let { inicio ->
-            IntervaloAbertoTimelineChip(inicio = inicio)
+            IntervaloAbertoTimelineCard(inicio = inicio)
         }
     }
 
@@ -162,7 +163,7 @@ private fun TurnoTimelineContent(
             onExcluir = onExcluir,
             onVerFoto = onVerFoto,
             onVerLocalizacao = onVerLocalizacao,
-            mostrarLinhaSuperior = false,
+            mostrarLinhaSuperior = intervalo.temPausaAntes,
             mostrarLinhaInferior = true
         )
 
@@ -274,7 +275,7 @@ private fun TimelineRegistroComMenu(
                         )
                     }
 
-                    RegistroBadges(ponto = ponto)
+                    RegistroIndicadores(ponto = ponto)
                 }
 
                 Box {
@@ -369,7 +370,7 @@ private fun TimelineRegistroAguardandoSaida(
             modifier = Modifier
                 .weight(1f)
                 .padding(top = 2.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             Text(
                 text = "Saída",
@@ -394,6 +395,7 @@ private fun TimelineRegistroAguardandoSaida(
     }
 }
 
+
 @Composable
 private fun TimelineNodeColumn(
     icon: ImageVector,
@@ -403,20 +405,43 @@ private fun TimelineNodeColumn(
     mostrarLinhaSuperior: Boolean,
     mostrarLinhaInferior: Boolean
 ) {
-    Column(
+    val lineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)
+
+    Box(
         modifier = Modifier
             .width(68.dp)
-            .fillMaxHeight(),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .height(108.dp),
+        contentAlignment = Alignment.TopCenter
     ) {
-        TimelineConnector(
-            visible = mostrarLinhaSuperior,
-            modifier = Modifier.height(12.dp)
-        )
+        if (mostrarLinhaSuperior) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .width(2.dp)
+                    .height(28.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(lineColor)
+            )
+        }
+
+        if (mostrarLinhaInferior) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 54.dp)
+                    .width(2.dp)
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(lineColor)
+            )
+        }
 
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(58.dp)
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 22.dp)
+                .size(58.dp)
         ) {
             Surface(
                 shape = CircleShape,
@@ -454,13 +479,9 @@ private fun TimelineNodeColumn(
                 }
             }
         }
-
-        TimelineConnector(
-            visible = mostrarLinhaInferior,
-            modifier = Modifier.weight(1f)
-        )
     }
 }
+
 
 @Composable
 private fun TimelineConnector(
@@ -475,7 +496,7 @@ private fun TimelineConnector(
             VerticalDivider(
                 modifier = Modifier.fillMaxHeight(),
                 thickness = 2.dp,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.46f)
             )
         }
     }
@@ -506,7 +527,7 @@ private fun DuracaoTurnoTimelineChip(
             VerticalDivider(
                 modifier = Modifier.fillMaxHeight(),
                 thickness = 2.dp,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.46f)
             )
 
             Surface(
@@ -552,6 +573,7 @@ private fun DuracaoTurnoTimelineChip(
     }
 }
 
+
 @Composable
 private fun PausaTimelineCard(
     intervalo: IntervaloPonto
@@ -560,93 +582,147 @@ private fun PausaTimelineCard(
     val textoReal = intervalo.formatarPausaAntesCompacta() ?: return
     val textoConsiderado = intervalo.formatarPausaConsideradaCompacta() ?: textoReal
     val deveMostrarAjuste = intervalo.temPausaConsideradaDiferenteDaReal
-    val cor = when (tipoPausa) {
-        TipoPausa.ALMOCO -> MaterialTheme.colorScheme.tertiary
-        TipoPausa.CAFE -> MaterialTheme.colorScheme.secondary
-        TipoPausa.SAIDA_RAPIDA -> MaterialTheme.colorScheme.primary
+
+    val (tituloPausa, iconePausa, corPausa) = when (tipoPausa) {
+        TipoPausa.ALMOCO -> Triple(
+            "Almoço",
+            Icons.Default.Restaurant,
+            MaterialTheme.colorScheme.tertiary
+        )
+
+        TipoPausa.CAFE -> Triple(
+            "Café",
+            Icons.Default.Timer,
+            MaterialTheme.colorScheme.secondary
+        )
+
+        TipoPausa.SAIDA_RAPIDA -> Triple(
+            "Saída rápida",
+            Icons.Default.Schedule,
+            MaterialTheme.colorScheme.primary
+        )
     }
 
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 6.dp, end = 6.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-        border = BorderStroke(1.dp, cor.copy(alpha = 0.45f))
+            .defaultMinSize(minHeight = 96.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Row(
+        TimelineNodeColumn(
+            icon = iconePausa,
+            color = corPausa,
+            backgroundColor = corPausa.copy(alpha = 0.18f),
+            hasComprovante = false,
+            mostrarLinhaSuperior = true,
+            mostrarLinhaInferior = true
+        )
+
+        Spacer(modifier = Modifier.width(14.dp))
+
+        Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                .weight(1f)
+                .padding(top = 2.dp, bottom = 8.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+            border = BorderStroke(1.dp, corPausa.copy(alpha = 0.26f))
         ) {
-            Surface(
-                shape = CircleShape,
-                color = cor.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, cor.copy(alpha = 0.60f)),
-                modifier = Modifier.size(52.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.Restaurant,
-                        contentDescription = tipoPausa.descricao,
-                        tint = cor,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-            }
-
-            Text(
-                text = tipoPausa.descricao,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Black,
-                color = cor,
-                modifier = Modifier.weight(1f)
-            )
-
-            if (deveMostrarAjuste) {
-                PausaValorColuna(
-                    titulo = "Real",
-                    valor = textoReal,
-                    color = cor.copy(alpha = 0.80f),
-                    riscado = true
-                )
-
-                VerticalDivider(
-                    modifier = Modifier.height(36.dp),
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
-                )
-
-                PausaValorColuna(
-                    titulo = "Considerado",
-                    valor = textoConsiderado,
-                    color = cor,
-                    riscado = false
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = cor.copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, cor.copy(alpha = 0.28f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "tolerância aplicada\nno cálculo",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = cor,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                        text = tituloPausa,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Black,
+                        color = corPausa,
+                        modifier = Modifier.weight(1f)
                     )
+
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = corPausa.copy(alpha = 0.10f),
+                        border = BorderStroke(1.dp, corPausa.copy(alpha = 0.18f))
+                    ) {
+                        Text(
+                            text = "intervalo entre turnos",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = corPausa,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
                 }
-            } else {
-                Text(
-                    text = textoReal,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = cor
-                )
+
+                if (deveMostrarAjuste) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PausaValorColuna(
+                            titulo = "Real",
+                            valor = textoReal,
+                            color = corPausa.copy(alpha = 0.82f),
+                            riscado = true
+                        )
+
+                        VerticalDivider(
+                            modifier = Modifier.height(34.dp),
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                        )
+
+                        PausaValorColuna(
+                            titulo = "Considerado",
+                            valor = textoConsiderado,
+                            color = corPausa,
+                            riscado = false
+                        )
+
+                        Spacer(modifier = Modifier.weight(1f))
+
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = corPausa.copy(alpha = 0.10f),
+                            border = BorderStroke(1.dp, corPausa.copy(alpha = 0.18f))
+                        ) {
+                            Text(
+                                text = "tolerânciaaplicada",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                color = corPausa,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = textoReal,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Black,
+                            color = corPausa
+                        )
+
+                        Text(
+                            text = "de intervalo",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
     }
@@ -752,41 +828,70 @@ private fun NsrLinha(
     }
 }
 
+
 @Composable
-private fun RegistroBadges(
+private fun RegistroIndicadores(
     ponto: Ponto
 ) {
-    val badges = buildList {
-        if (ponto.temFotoComprovante) add("Foto anexada")
-        if (ponto.temLocalizacao) add("Localização")
-        if (ponto.isEditadoManualmente) add("Editado")
+    val itens = buildList {
+        if (ponto.temFotoComprovante) {
+            add(
+                Triple(
+                    Icons.Default.CameraAlt,
+                    "Comprovante anexado",
+                    MaterialTheme.colorScheme.primary
+                )
+            )
+        }
+        if (ponto.temLocalizacao) {
+            add(
+                Triple(
+                    Icons.Default.LocationOn,
+                    "Localização disponível",
+                    MaterialTheme.colorScheme.tertiary
+                )
+            )
+        }
+        if (ponto.isEditadoManualmente) {
+            add(
+                Triple(
+                    Icons.Default.Edit,
+                    "Registro editado manualmente",
+                    MaterialTheme.colorScheme.secondary
+                )
+            )
+        }
     }
 
-    if (badges.isEmpty()) return
+    if (itens.isEmpty()) return
 
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        badges.take(3).forEach { label ->
+        itens.forEach { (icon, descricao, cor) ->
             Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+                shape = CircleShape,
+                color = cor.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, cor.copy(alpha = 0.24f)),
+                modifier = Modifier.size(28.dp)
             ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = descricao,
+                        tint = cor,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
             }
         }
     }
 }
 
+
 @Composable
-private fun IntervaloAbertoTimelineChip(
+private fun IntervaloAbertoTimelineCard(
     inicio: LocalDateTime
 ) {
     var agoraMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -805,35 +910,103 @@ private fun IntervaloAbertoTimelineChip(
         .coerceAtLeast(0)
     val texto = IntervaloPonto.formatarMinutosPadrao(minutos)
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(999.dp),
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 82.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+        TimelineNodeColumn(
+            icon = Icons.Default.Timer,
+            color = MaterialTheme.colorScheme.primary,
+            backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+            hasComprovante = false,
+            mostrarLinhaSuperior = true,
+            mostrarLinhaInferior = false
+        )
+
+        Spacer(modifier = Modifier.width(14.dp))
+
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 2.dp, bottom = 8.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
         ) {
-            Icon(
-                imageVector = Icons.Default.Timer,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "Intervalo em andamento",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.primary
+                )
 
-            Spacer(modifier = Modifier.width(8.dp))
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = texto,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.primary
+                    )
 
-            Text(
-                text = "$texto fora desde a última saída",
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
+                    Text(
+                        text = "desde a última saída",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }
+
+
+private fun formatarDuracaoComSegundos(duration: Duration): String {
+    val totalSeconds = duration.seconds.coerceAtLeast(0)
+    val horas = totalSeconds / 3600
+    val minutos = (totalSeconds % 3600) / 60
+    val segundos = totalSeconds % 60
+
+    return when {
+        horas > 0 -> String.format(
+            Locale.getDefault(),
+            "%02dh %02dmin %02ds",
+            horas,
+            minutos,
+            segundos
+        )
+
+        minutos > 0 -> String.format(Locale.getDefault(), "%02dmin %02ds", minutos, segundos)
+        else -> String.format(Locale.getDefault(), "%02ds", segundos)
+    }
+}
+
+
+private fun formatarDuracaoTimelineComSegundos(duration: Duration): String {
+    val totalSeconds = duration.seconds.coerceAtLeast(0)
+    val horas = totalSeconds / 3600
+    val minutos = (totalSeconds % 3600) / 60
+    val segundos = totalSeconds % 60
+
+    return String.format(
+        Locale.getDefault(),
+        "%02dh %02dmin %02dsec",
+        horas,
+        minutos,
+        segundos
+    )
+}
+
 
 private enum class TipoRegistroTimeline(
     val label: String,

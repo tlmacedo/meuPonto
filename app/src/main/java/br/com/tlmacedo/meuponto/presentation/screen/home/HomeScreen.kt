@@ -128,9 +128,27 @@ import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import com.google.android.play.core.review.ReviewManagerFactory
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+
+@Composable
+private fun rememberHoraAtualSegundoASegundo(): LocalTime {
+    var horaAtual by remember { mutableStateOf(LocalTime.now()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            horaAtual = LocalTime.now()
+            delay(1_000)
+        }
+    }
+
+    return horaAtual
+}
+
+
 
 /**
  * Tela principal do aplicativo Meu Ponto.
@@ -140,6 +158,21 @@ import java.time.format.DateTimeFormatter
  * @since 2.0.0
  * @updated 12.1.0 - Refatoração Screen/Content e Integração OCR
  */
+
+@Composable
+private fun LocalTime.now(): LocalTime {
+    var horaAtual by remember { mutableStateOf(LocalTime.now()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            horaAtual = LocalTime.now()
+            delay(1_000)
+        }
+    }
+
+    return horaAtual
+}
+
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
@@ -916,7 +949,7 @@ internal fun HomeContent(
             ResumoCard(
                 resumoDia = uiState.resumoDia,
                 bancoHoras = uiState.bancoHoras,
-                horaAtual = uiState.horaAtual,
+                horaAtual = rememberHoraAtualSegundoASegundo(),
                 versaoJornada = uiState.versaoJornadaAtual,
                 horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
                 tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos ?: 0,
@@ -929,7 +962,6 @@ internal fun HomeContent(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
-
             ProximoPontoCard(
                 uiState.proximoTipo,
                 uiState.horaAtual,

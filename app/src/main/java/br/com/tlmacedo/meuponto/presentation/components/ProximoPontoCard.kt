@@ -78,6 +78,8 @@ fun ProximoPontoCard(
     val premium = LocalPremiumTokens.current
     val shape = RoundedCornerShape(if (theme.isPremium) 24.dp else 14.dp)
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
+    // O valor é atualizado pela Home a cada segundo.
+    // Este componente apenas formata o horário recebido.
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
 
     val interactionSource = remember { MutableInteractionSource() }
