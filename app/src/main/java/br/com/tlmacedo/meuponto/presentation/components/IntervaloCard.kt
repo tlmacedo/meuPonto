@@ -25,16 +25,27 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Coffee
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +58,6 @@ import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoPausa
-import br.com.tlmacedo.meuponto.presentation.components.swipe.SwipeablePontoRow
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaBg
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
@@ -101,7 +111,7 @@ fun IntervaloCard(
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SwipeablePontoRow(
+                    PontoComMenuAcoes(
                         ponto = intervalo.entrada,
                         onEditar = onEditar,
                         onExcluir = onExcluir,
@@ -135,7 +145,7 @@ fun IntervaloCard(
                     )
 
                     if (intervalo.saida != null) {
-                        SwipeablePontoRow(
+                        PontoComMenuAcoes(
                             ponto = intervalo.saida,
                             onEditar = onEditar,
                             onExcluir = onExcluir,
@@ -177,7 +187,7 @@ fun IntervaloCard(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        SwipeablePontoRow(
+                        PontoComMenuAcoes(
                             ponto = intervalo.entrada,
                             onEditar = onEditar,
                             onExcluir = onExcluir,
@@ -218,7 +228,7 @@ fun IntervaloCard(
                         contentAlignment = Alignment.CenterEnd
                     ) {
                         if (intervalo.saida != null) {
-                            SwipeablePontoRow(
+                            PontoComMenuAcoes(
                                 ponto = intervalo.saida,
                                 onEditar = onEditar,
                                 onExcluir = onExcluir,
@@ -265,6 +275,81 @@ fun IntervaloCard(
 private enum class TipoRegistro {
     ENTRADA,
     SAIDA
+}
+
+@Composable
+private fun PontoComMenuAcoes(
+    ponto: Ponto,
+    onEditar: (Ponto) -> Unit,
+    onExcluir: (Ponto) -> Unit,
+    onVerFoto: (Ponto) -> Unit,
+    onVerLocalizacao: (Ponto) -> Unit,
+    content: @Composable () -> Unit
+) {
+    var menuAberto by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.padding(end = 40.dp)) {
+            content()
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 2.dp)
+        ) {
+            IconButton(
+                onClick = { menuAberto = true },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = "Ações do registro",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            DropdownMenu(
+                expanded = menuAberto,
+                onDismissRequest = { menuAberto = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Editar") },
+                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                    onClick = {
+                        menuAberto = false
+                        onEditar(ponto)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Excluir") },
+                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                    onClick = {
+                        menuAberto = false
+                        onExcluir(ponto)
+                    }
+                )
+                if (ponto.temFotoComprovante) {
+                    DropdownMenuItem(
+                        text = { Text("Ver comprovante") },
+                        leadingIcon = { Icon(Icons.Default.Image, contentDescription = null) },
+                        onClick = {
+                            menuAberto = false
+                            onVerFoto(ponto)
+                        }
+                    )
+                }
+                if (ponto.temLocalizacao) {
+                    DropdownMenuItem(
+                        text = { Text("Ver localização") },
+                        leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+                        onClick = {
+                            menuAberto = false
+                            onVerLocalizacao(ponto)
+                        }
+                    )
+                }
+            }
+        }
+    }
 }
 
 /**

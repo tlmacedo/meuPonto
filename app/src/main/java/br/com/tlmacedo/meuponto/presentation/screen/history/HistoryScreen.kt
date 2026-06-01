@@ -18,8 +18,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -38,6 +40,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -53,6 +56,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
@@ -96,12 +100,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -110,6 +120,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -214,7 +225,7 @@ fun HistoryScreen(
         onFiltroSelecionado = viewModel::alterarFiltro,
         onToggleDiaExpandido = viewModel::toggleDiaExpandido,
         onToggleResumoExpandido = viewModel::toggleResumoExpandido,
-        onSaveResumoPeriodoItems = viewModel::salvarResumoPeriodoItensVisiveis,
+        onSaveResumoPeriodoItems = viewModel::salvarResumoPeriodoConfiguracao,
         onToggleVisualizacao = viewModel::toggleVisualizacao,
         onLimparFiltros = viewModel::limparFiltros,
         onExportar = viewModel::exportarParaCsv,
@@ -238,7 +249,7 @@ fun HistoryContent(
     onFiltroSelecionado: (FiltroHistorico) -> Unit,
     onToggleDiaExpandido: (LocalDate) -> Unit,
     onToggleResumoExpandido: () -> Unit,
-    onSaveResumoPeriodoItems: (Set<ResumoPeriodoCardItem>) -> Unit,
+    onSaveResumoPeriodoItems: (Set<ResumoPeriodoCardItem>, List<ResumoPeriodoCardItem>) -> Unit,
     onToggleVisualizacao: () -> Unit,
     onLimparFiltros: () -> Unit,
     onExportar: () -> Unit,
@@ -374,6 +385,7 @@ fun HistoryContent(
                             isPeriodoFuturo = temPeriodoFuturoSelecionado,
                             isExpandido = uiState.resumoExpandido,
                             itensVisiveis = uiState.resumoPeriodoItensVisiveis,
+                            ordemItens = uiState.resumoPeriodoOrdemItens,
                             onToggle = onToggleResumoExpandido,
                             onSaveItems = onSaveResumoPeriodoItems,
                             onNavigateToGraficos = onNavigateToGraficos
@@ -803,8 +815,9 @@ private fun ResumoMes(
     isPeriodoFuturo: Boolean,
     isExpandido: Boolean,
     itensVisiveis: Set<ResumoPeriodoCardItem>,
+    ordemItens: List<ResumoPeriodoCardItem>,
     onToggle: () -> Unit,
-    onSaveItems: (Set<ResumoPeriodoCardItem>) -> Unit,
+    onSaveItems: (Set<ResumoPeriodoCardItem>, List<ResumoPeriodoCardItem>) -> Unit,
     onNavigateToGraficos: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -825,9 +838,40 @@ private fun ResumoMes(
     if (showConfigResumoDialog) {
         ResumoPeriodoConfigDialog(
             itensSelecionados = itensVisiveis,
+            ordemSelecionada = ordemItens,
             onSaveItems = onSaveItems,
             onDismiss = { showConfigResumoDialog = false }
         )
+    }
+
+    val ordemNormalizada = remember(ordemItens) {
+        ordemItens.distinct().toMutableList().apply {
+            ResumoPeriodoCardItem.entries.forEach { if (!contains(it)) add(it) }
+        }.toList()
+    }
+    val itensVisiveisOrdenados = remember(itensVisiveis, ordemNormalizada) {
+        ordemNormalizada.filter { it in itensVisiveis }
+    }
+    val itensPrincipais = remember(itensVisiveisOrdenados) {
+        itensVisiveisOrdenados.filter {
+            it == ResumoPeriodoCardItem.DIAS_UTEIS ||
+                    it == ResumoPeriodoCardItem.TRABALHADO ||
+                    it == ResumoPeriodoCardItem.META
+        }
+    }
+    val itensSecundarios = remember(itensVisiveisOrdenados) {
+        itensVisiveisOrdenados.filter {
+            it == ResumoPeriodoCardItem.SALDO ||
+                    it == ResumoPeriodoCardItem.AUSENCIAS ||
+                    it == ResumoPeriodoCardItem.DESCANSO ||
+                    it == ResumoPeriodoCardItem.TOLERANCIAS
+        }
+    }
+    val itensSaldo = remember(itensVisiveisOrdenados) {
+        itensVisiveisOrdenados.filter {
+            it == ResumoPeriodoCardItem.SALDO_INICIAL ||
+                    it == ResumoPeriodoCardItem.BANCO_HORAS
+        }
     }
 
     ThemedOutlinedSurface(
@@ -904,7 +948,7 @@ private fun ResumoMes(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (ResumoPeriodoCardItem.SALDO_INICIAL in itensVisiveis) {
+                        if (ResumoPeriodoCardItem.SALDO_INICIAL in itensSaldo) {
                             SaldoCardInfo(
                                 modifier = Modifier.weight(1f),
                                 label = "SALDO INICIAL",
@@ -913,7 +957,7 @@ private fun ResumoMes(
                                 color = saldoColor(1)
                             )
                         }
-                        if (ResumoPeriodoCardItem.BANCO_HORAS in itensVisiveis) {
+                        if (ResumoPeriodoCardItem.BANCO_HORAS in itensSaldo) {
                             SaldoCardInfo(
                                 modifier = Modifier.weight(1f),
                                 label = "BANCO DE HORAS",
@@ -935,137 +979,378 @@ private fun ResumoMes(
                 Column {
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        maxItemsInEachRow = 3
-                    ) {
-                        if (ResumoPeriodoCardItem.DIAS_UTEIS in itensVisiveis) {
-                            ResumoPrincipalItemV2(
-                                label = "Dias úteis",
-                                valor = "${resumoPeriodo.diasUteis}d",
-                                sublabel = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
-                                icon = Icons.Default.CalendarMonth,
-                                iconColor = Info,
-                                modifier = Modifier
-                                    .weight(1f, fill = true)
-                                    .defaultMinSize(minWidth = 110.dp),
-                                onClick = onNavigateToGraficos
-                            )
-                        }
-
-                        if (ResumoPeriodoCardItem.TRABALHADO in itensVisiveis) {
-                            ResumoPrincipalItemV2(
-                                label = "Trabalhado",
-                                valor = "${resumoPeriodo.diasTrabalhados}d",
-                                sublabel = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
-                                icon = Icons.Default.Check,
-                                iconColor = saldoColor(1),
-                                modifier = Modifier
-                                    .weight(1f, fill = true)
-                                    .defaultMinSize(minWidth = 110.dp),
-                                onClick = onNavigateToGraficos
-                            )
-                        }
-
-                        if (ResumoPeriodoCardItem.META in itensVisiveis) {
-                            ProgressoMeta(
-                                progresso = resumoPeriodo.progressoMeta,
-                                percentualTexto = resumoPeriodo.porcentagemMeta,
-                                descricao = "Atingido",
-                                realizado = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
-                                meta = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
-                                tipoInicial = TipoProgresso.CIRCULAR,
-                                modifier = Modifier
-                                    .weight(1f, fill = true)
-                                    .defaultMinSize(minWidth = 110.dp)
-                            )
-                        }
+                    val itensExpandido = itensVisiveisOrdenados.filterNot { item ->
+                        isPeriodoFuturo && (item == ResumoPeriodoCardItem.SALDO_INICIAL || item == ResumoPeriodoCardItem.BANCO_HORAS)
                     }
+                    ResumoPeriodoMasonryGrid(
+                        itens = itensExpandido,
+                        itensVisiveis = itensVisiveis,
+                        ordemGlobalBase = ordemNormalizada,
+                        onPersistOrder = { novaOrdemGlobal ->
+                            onSaveItems(itensVisiveis, novaOrdemGlobal)
+                        },
+                        cardContent = { item, modifierCard ->
+                            when (item) {
+                                ResumoPeriodoCardItem.DIAS_UTEIS -> {
+                                    ResumoPrincipalItemV2(
+                                        label = "Dias úteis",
+                                        valor = "${resumoPeriodo.diasUteis}d",
+                                        sublabel = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
+                                        icon = Icons.Default.CalendarMonth,
+                                        iconColor = Info,
+                                        modifier = modifierCard,
+                                        onClick = onNavigateToGraficos
+                                    )
+                                }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                                ResumoPeriodoCardItem.TRABALHADO -> {
+                                    ResumoPrincipalItemV2(
+                                        label = "Trabalhado",
+                                        valor = "${resumoPeriodo.diasTrabalhados}d",
+                                        sublabel = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
+                                        icon = Icons.Default.Check,
+                                        iconColor = saldoColor(1),
+                                        modifier = modifierCard,
+                                        onClick = onNavigateToGraficos
+                                    )
+                                }
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        maxItemsInEachRow = 4
-                    ) {
-                        val itemModifier = Modifier
-                            .weight(1f, fill = true)
-                            .defaultMinSize(minWidth = 94.dp)
+                                ResumoPeriodoCardItem.META -> {
+                                    ProgressoMeta(
+                                        progresso = resumoPeriodo.progressoMeta,
+                                        percentualTexto = resumoPeriodo.porcentagemMeta,
+                                        descricao = "Atingido",
+                                        realizado = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
+                                        meta = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
+                                        tipoInicial = TipoProgresso.CIRCULAR,
+                                        modifier = modifierCard
+                                    )
+                                }
 
-                        if (ResumoPeriodoCardItem.SALDO in itensVisiveis) {
-                            ResumoSecundarioItem(
-                                label = "Saldo",
-                                valor = resumoPeriodo.saldoPeriodoMinutos.toLong()
-                                    .minutosParaSaldoFormatado(),
-                                icon = Icons.AutoMirrored.Filled.CompareArrows,
-                                color = saldoColor(resumoPeriodo.saldoPeriodoMinutos),
-                                modifier = itemModifier
-                            )
-                        }
-                        if (ResumoPeriodoCardItem.AUSENCIAS in itensVisiveis) {
-                            ResumoSecundarioItem(
-                                label = "Ausências",
-                                valor = resumoPeriodo.totalMinutosAusenciasTotal.minutosParaDuracaoCompacta(),
-                                icon = Icons.Default.LocalHospital,
-                                color = PurpleFeriado,
-                                modifier = itemModifier,
-                                onInfoClick = { showAusenciasDialog = true }
-                            )
-                        }
-                        if (ResumoPeriodoCardItem.DESCANSO in itensVisiveis) {
-                            ResumoSecundarioItem(
-                                label = "Descanso",
-                                valor = "${resumoPeriodo.totalDiasDescanso}d",
-                                icon = Icons.Default.BeachAccess,
-                                color = Teal,
-                                modifier = itemModifier,
-                                onInfoClick = { showDescansoDialog = true }
-                            )
-                        }
-                        if (ResumoPeriodoCardItem.TOLERANCIAS in itensVisiveis) {
-                            ResumoSecundarioItem(
-                                label = "Tolerâncias",
-                                valor = resumoPeriodo.totalMinutosTolerancia.minutosParaDuracaoCompacta(),
-                                icon = Icons.Default.HistoryToggleOff,
-                                color = Amber,
-                                modifier = itemModifier
-                            )
-                        }
-                    }
+                                ResumoPeriodoCardItem.SALDO -> {
+                                    ResumoSecundarioItem(
+                                        label = "Saldo",
+                                        valor = resumoPeriodo.saldoPeriodoMinutos.toLong()
+                                            .minutosParaSaldoFormatado(),
+                                        icon = Icons.AutoMirrored.Filled.CompareArrows,
+                                        color = saldoColor(resumoPeriodo.saldoPeriodoMinutos),
+                                        modifier = modifierCard
+                                    )
+                                }
 
-                    if (!isPeriodoFuturo) {
-                        Spacer(modifier = Modifier.height(20.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            if (ResumoPeriodoCardItem.SALDO_INICIAL in itensVisiveis) {
-                                SaldoCardInfo(
-                                    modifier = Modifier.weight(1f),
-                                    label = "SALDO INICIAL",
-                                    valor = saldoInicialPeriodo,
-                                    icon = Icons.Default.AccountBalanceWallet,
-                                    color = saldoColor(1)
-                                )
-                            }
-                            if (ResumoPeriodoCardItem.BANCO_HORAS in itensVisiveis) {
-                                SaldoCardInfo(
-                                    modifier = Modifier.weight(1f),
-                                    label = "BANCO DE HORAS",
-                                    valor = saldoAcumuladoTotal,
-                                    icon = Icons.Default.AccountBalance,
-                                    color = saldoColor(saldoAcumuladoTotal)
-                                )
+                                ResumoPeriodoCardItem.AUSENCIAS -> {
+                                    ResumoSecundarioItem(
+                                        label = "Ausências",
+                                        valor = resumoPeriodo.totalMinutosAusenciasTotal.minutosParaDuracaoCompacta(),
+                                        icon = Icons.Default.LocalHospital,
+                                        color = PurpleFeriado,
+                                        modifier = modifierCard,
+                                        onInfoClick = { showAusenciasDialog = true }
+                                    )
+                                }
+
+                                ResumoPeriodoCardItem.DESCANSO -> {
+                                    ResumoSecundarioItem(
+                                        label = "Descanso",
+                                        valor = "${resumoPeriodo.totalDiasDescanso}d",
+                                        icon = Icons.Default.BeachAccess,
+                                        color = Teal,
+                                        modifier = modifierCard,
+                                        onInfoClick = { showDescansoDialog = true }
+                                    )
+                                }
+
+                                ResumoPeriodoCardItem.TOLERANCIAS -> {
+                                    ResumoSecundarioItem(
+                                        label = "Tolerâncias",
+                                        valor = resumoPeriodo.totalMinutosTolerancia.minutosParaDuracaoCompacta(),
+                                        icon = Icons.Default.HistoryToggleOff,
+                                        color = Amber,
+                                        modifier = modifierCard
+                                    )
+                                }
+
+                                ResumoPeriodoCardItem.SALDO_INICIAL -> {
+                                    SaldoCardInfo(
+                                        modifier = modifierCard,
+                                        label = "SALDO INICIAL",
+                                        valor = saldoInicialPeriodo,
+                                        icon = Icons.Default.AccountBalanceWallet,
+                                        color = saldoColor(1)
+                                    )
+                                }
+
+                                ResumoPeriodoCardItem.BANCO_HORAS -> {
+                                    SaldoCardInfo(
+                                        modifier = modifierCard,
+                                        label = "BANCO DE HORAS",
+                                        valor = saldoAcumuladoTotal,
+                                        icon = Icons.Default.AccountBalance,
+                                        color = saldoColor(saldoAcumuladoTotal)
+                                    )
+                                }
                             }
                         }
-                    }
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ResumoPeriodoMasonryGrid(
+    itens: List<ResumoPeriodoCardItem>,
+    itensVisiveis: Set<ResumoPeriodoCardItem>,
+    ordemGlobalBase: List<ResumoPeriodoCardItem>,
+    onPersistOrder: (List<ResumoPeriodoCardItem>) -> Unit,
+    cardContent: @Composable (ResumoPeriodoCardItem, Modifier) -> Unit
+) {
+    val adaptive = LocalAdaptiveInfo.current
+    val columns = when {
+        adaptive.isVeryLargeFont || adaptive.isShortHeight -> 1
+        adaptive.isCompactWidth -> 2
+        else -> 3
+    }
+
+    var ordemLocal by remember(itens) { mutableStateOf(itens) }
+    var draggingItem by remember { mutableStateOf<ResumoPeriodoCardItem?>(null) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    var dragStartCenter by remember { mutableStateOf(Offset.Zero) }
+    var itemBounds by remember { mutableStateOf<Map<ResumoPeriodoCardItem, Rect>>(emptyMap()) }
+
+    LaunchedEffect(itens) {
+        ordemLocal = itens
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val unitHeight = when {
+            adaptive.isVeryLargeFont -> 86.dp
+            adaptive.isLargeFont -> 78.dp
+            else -> 72.dp
+        }
+
+        CompactSpanGridLayout(
+            items = ordemLocal,
+            columns = columns,
+            horizontalSpacing = 10.dp,
+            verticalSpacing = 10.dp,
+            unitHeight = unitHeight,
+            rowSpanOf = { it.resumoPeriodoRowSpan() },
+            modifier = Modifier.fillMaxWidth()
+        ) { item ->
+            val isDragging = draggingItem == item
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { coordinates ->
+                        val position = coordinates.positionInParent()
+                        val size = coordinates.size
+                        itemBounds = itemBounds.toMutableMap().apply {
+                            put(
+                                item,
+                                Rect(
+                                    left = position.x,
+                                    top = position.y,
+                                    right = position.x + size.width,
+                                    bottom = position.y + size.height
+                                )
+                            )
+                        }
+                    }
+                    .zIndex(if (isDragging) 2f else 0f)
+                    .scale(if (isDragging) 1.02f else 1f)
+                    .pointerInput(ordemLocal, columns) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                draggingItem = item
+                                dragOffset = Offset.Zero
+                                dragStartCenter = itemBounds[item]?.center ?: Offset.Zero
+                            },
+                            onDragCancel = {
+                                draggingItem = null
+                                dragOffset = Offset.Zero
+                            },
+                            onDragEnd = {
+                                draggingItem = null
+                                dragOffset = Offset.Zero
+                                val ordemNova = mergeVisibleOrderIntoGlobal(
+                                    baseOrder = ordemGlobalBase,
+                                    visibleSet = itensVisiveis,
+                                    visibleOrdered = ordemLocal
+                                )
+                                onPersistOrder(ordemNova)
+                            }
+                        ) { change, dragAmount ->
+                            change.consume()
+                            if (draggingItem != item) return@detectDragGesturesAfterLongPress
+                            dragOffset = Offset(
+                                x = dragOffset.x + dragAmount.x,
+                                y = dragOffset.y + dragAmount.y
+                            )
+                            val pointerCenter = Offset(
+                                x = dragStartCenter.x + dragOffset.x,
+                                y = dragStartCenter.y + dragOffset.y
+                            )
+                            val targetItem = ordemLocal.firstOrNull { candidate ->
+                                candidate != item && (itemBounds[candidate]?.contains(pointerCenter) == true)
+                            } ?: return@detectDragGesturesAfterLongPress
+                            val fromIndex = ordemLocal.indexOf(item)
+                            val toIndex = ordemLocal.indexOf(targetItem)
+                            if (fromIndex != -1 && toIndex != -1 && fromIndex != toIndex) {
+                                val mutable = ordemLocal.toMutableList()
+                                val moved = mutable.removeAt(fromIndex)
+                                mutable.add(toIndex, moved)
+                                ordemLocal = mutable
+                            }
+                        }
+                    }
+            ) {
+                cardContent(
+                    item,
+                    Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minWidth = if (columns == 1) 0.dp else 108.dp)
+                        .offset {
+                            if (isDragging) {
+                                androidx.compose.ui.unit.IntOffset(
+                                    dragOffset.x.toInt(),
+                                    dragOffset.y.toInt()
+                                )
+                            } else {
+                                androidx.compose.ui.unit.IntOffset.Zero
+                            }
+                        }
+                        .shadow(
+                            elevation = if (isDragging) 10.dp else 0.dp,
+                            shape = RoundedCornerShape(16.dp),
+                            clip = false
+                        )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> CompactSpanGridLayout(
+    items: List<T>,
+    columns: Int,
+    horizontalSpacing: androidx.compose.ui.unit.Dp,
+    verticalSpacing: androidx.compose.ui.unit.Dp,
+    unitHeight: androidx.compose.ui.unit.Dp,
+    rowSpanOf: (T) -> Int,
+    modifier: Modifier = Modifier,
+    itemContent: @Composable (T) -> Unit
+) {
+    val cols = columns.coerceAtLeast(1)
+    val density = LocalDensity.current
+    val hSpacingPx = with(density) { horizontalSpacing.roundToPx() }
+    val vSpacingPx = with(density) { verticalSpacing.roundToPx() }
+    val unitHeightPx = with(density) { unitHeight.roundToPx() }
+
+    Layout(
+        modifier = modifier,
+        content = {
+            items.forEach { item ->
+                itemContent(item)
+            }
+        }
+    ) { measurables, constraints ->
+        val availableWidth = constraints.maxWidth
+        val totalSpacing = hSpacingPx * (cols - 1)
+        val itemWidth = ((availableWidth - totalSpacing) / cols).coerceAtLeast(1)
+
+        val placeables = ArrayList<androidx.compose.ui.layout.Placeable>(measurables.size)
+        val positions = ArrayList<Pair<Int, Int>>(measurables.size)
+        val rowSpans = items.map { rowSpanOf(it).coerceIn(1, 3) }
+
+        val occupied = mutableMapOf<Pair<Int, Int>, Boolean>()
+        var maxOccupiedRow = -1
+
+        fun cellIsFree(col: Int, row: Int): Boolean = occupied[col to row] != true
+
+        fun canPlaceAt(col: Int, rowStart: Int, rowSpan: Int): Boolean {
+            if (col !in 0 until cols) return false
+            for (row in rowStart until rowStart + rowSpan) {
+                if (!cellIsFree(col, row)) return false
+            }
+            return true
+        }
+
+        fun markOccupied(col: Int, rowStart: Int, rowSpan: Int) {
+            for (row in rowStart until rowStart + rowSpan) {
+                occupied[col to row] = true
+                if (row > maxOccupiedRow) maxOccupiedRow = row
+            }
+        }
+
+        measurables.forEachIndexed { index, measurable ->
+            val rowSpan = rowSpans.getOrElse(index) { 1 }
+            val desiredHeight = (rowSpan * unitHeightPx) + ((rowSpan - 1) * vSpacingPx)
+            val placeable = measurable.measure(
+                constraints.copy(
+                    minWidth = itemWidth,
+                    maxWidth = itemWidth,
+                    minHeight = desiredHeight,
+                    maxHeight = desiredHeight
+                )
+            )
+            placeables.add(placeable)
+
+            var placed = false
+            var rowCursor = 0
+            while (!placed) {
+                for (col in 0 until cols) {
+                    if (canPlaceAt(col, rowCursor, rowSpan)) {
+                        val x = col * (itemWidth + hSpacingPx)
+                        val y = rowCursor * (unitHeightPx + vSpacingPx)
+                        positions.add(x to y)
+                        markOccupied(col, rowCursor, rowSpan)
+                        placed = true
+                        break
+                    }
+                }
+                if (!placed) rowCursor++
+            }
+        }
+
+        val totalRows = maxOccupiedRow + 1
+        val layoutHeight =
+            if (totalRows <= 0) 0 else (totalRows * unitHeightPx) + ((totalRows - 1) * vSpacingPx)
+        val boundedHeight = layoutHeight.coerceIn(constraints.minHeight, constraints.maxHeight)
+
+        layout(width = constraints.maxWidth, height = boundedHeight) {
+            placeables.forEachIndexed { index, placeable ->
+                val (x, y) = positions[index]
+                placeable.placeRelative(x, y)
+            }
+        }
+    }
+}
+
+private fun ResumoPeriodoCardItem.resumoPeriodoRowSpan(): Int = when (this) {
+    ResumoPeriodoCardItem.META,
+    ResumoPeriodoCardItem.DIAS_UTEIS,
+    ResumoPeriodoCardItem.TRABALHADO -> 3
+
+    ResumoPeriodoCardItem.DESCANSO,
+    ResumoPeriodoCardItem.AUSENCIAS,
+    ResumoPeriodoCardItem.TOLERANCIAS,
+    ResumoPeriodoCardItem.SALDO -> 2
+
+    ResumoPeriodoCardItem.BANCO_HORAS,
+    ResumoPeriodoCardItem.SALDO_INICIAL -> 1
+}
+
+private fun mergeVisibleOrderIntoGlobal(
+    baseOrder: List<ResumoPeriodoCardItem>,
+    visibleSet: Set<ResumoPeriodoCardItem>,
+    visibleOrdered: List<ResumoPeriodoCardItem>
+): List<ResumoPeriodoCardItem> {
+    val queue = ArrayDeque(visibleOrdered)
+    return baseOrder.map { item ->
+        if (item in visibleSet) queue.removeFirstOrNull() ?: item else item
     }
 }
 
@@ -1813,10 +2098,16 @@ private fun ResumoSecundarioChip(
 @OptIn(ExperimentalLayoutApi::class)
 private fun ResumoPeriodoConfigDialog(
     itensSelecionados: Set<ResumoPeriodoCardItem>,
-    onSaveItems: (Set<ResumoPeriodoCardItem>) -> Unit,
+    ordemSelecionada: List<ResumoPeriodoCardItem>,
+    onSaveItems: (Set<ResumoPeriodoCardItem>, List<ResumoPeriodoCardItem>) -> Unit,
     onDismiss: () -> Unit
 ) {
     val adaptive = LocalAdaptiveInfo.current
+    val ordemInicial = remember(ordemSelecionada) {
+        ordemSelecionada.distinct().toMutableList().apply {
+            ResumoPeriodoCardItem.entries.forEach { if (!contains(it)) add(it) }
+        }.toList()
+    }
     var itensRascunho by rememberSaveable(
         itensSelecionados,
         stateSaver = androidx.compose.runtime.saveable.listSaver(
@@ -1827,6 +2118,38 @@ private fun ResumoPeriodoConfigDialog(
             }
         )
     ) { mutableStateOf(itensSelecionados) }
+    var ordemRascunho by rememberSaveable(
+        ordemInicial,
+        stateSaver = androidx.compose.runtime.saveable.listSaver(
+            save = { lista -> lista.map { it.name } },
+            restore = { saved ->
+                saved.mapNotNull { name ->
+                    ResumoPeriodoCardItem.entries.firstOrNull { it.name == name }
+                }.distinct().toMutableList().apply {
+                    ResumoPeriodoCardItem.entries.forEach { if (!contains(it)) add(it) }
+                }.toList()
+            }
+        )
+    ) { mutableStateOf(ordemInicial) }
+    var dragIndex by remember { mutableStateOf<Int?>(null) }
+    var dragAccumulatedY by remember { mutableStateOf(0f) }
+
+    fun toggleItem(item: ResumoPeriodoCardItem) {
+        itensRascunho = if (item in itensRascunho) {
+            if (itensRascunho.size == 1) itensRascunho else itensRascunho - item
+        } else {
+            itensRascunho + item
+        }
+    }
+
+    fun moveItem(from: Int, to: Int) {
+        if (from == to || from !in ordemRascunho.indices || to !in ordemRascunho.indices) return
+        val mutable = ordemRascunho.toMutableList()
+        val moved = mutable.removeAt(from)
+        mutable.add(to, moved)
+        ordemRascunho = mutable
+    }
+
     val presetSelecionado = ResumoPeriodoPreset.entries.firstOrNull { it.itens == itensRascunho }
     val isPersonalizado = presetSelecionado == null
     ThemedAlertDialog(
@@ -1881,36 +2204,71 @@ private fun ResumoPeriodoConfigDialog(
                         max = if (adaptive.isShortHeight || adaptive.isVeryLargeFont) 300.dp else 420.dp
                     )
                 ) {
-                    items(ResumoPeriodoCardItem.entries) { item ->
+                    itemsIndexed(ordemRascunho, key = { _, item -> item.name }) { index, item ->
                         val selecionado = item in itensRascunho
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    itensRascunho = if (item in itensRascunho) {
-                                        if (itensRascunho.size == 1) itensRascunho else itensRascunho - item
-                                    } else {
-                                        itensRascunho + item
-                                    }
-                                }
+                                .clickable { toggleItem(item) }
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
                                 checked = selecionado,
-                                onCheckedChange = {
-                                    itensRascunho = if (item in itensRascunho) {
-                                        if (itensRascunho.size == 1) itensRascunho else itensRascunho - item
-                                    } else {
-                                        itensRascunho + item
-                                    }
-                                }
+                                onCheckedChange = { toggleItem(item) }
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = item.titulo,
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selecionado) FontWeight.SemiBold else FontWeight.Normal
+                                fontWeight = if (selecionado) FontWeight.SemiBold else FontWeight.Normal,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Default.DragHandle,
+                                contentDescription = "Arrastar ${item.titulo}",
+                                tint = if (dragIndex == index) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .pointerInput(ordemRascunho, index) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = {
+                                                dragIndex = index
+                                                dragAccumulatedY = 0f
+                                            },
+                                            onDragCancel = {
+                                                dragIndex = null
+                                                dragAccumulatedY = 0f
+                                            },
+                                            onDragEnd = {
+                                                dragIndex = null
+                                                dragAccumulatedY = 0f
+                                            }
+                                        ) { change, dragAmount ->
+                                            change.consume()
+                                            val current =
+                                                dragIndex ?: return@detectDragGesturesAfterLongPress
+                                            dragAccumulatedY += dragAmount.y
+                                            val threshold = 36.dp.toPx()
+                                            when {
+                                                dragAccumulatedY >= threshold && current < ordemRascunho.lastIndex -> {
+                                                    moveItem(current, current + 1)
+                                                    dragIndex = current + 1
+                                                    dragAccumulatedY = 0f
+                                                }
+
+                                                dragAccumulatedY <= -threshold && current > 0 -> {
+                                                    moveItem(current, current - 1)
+                                                    dragIndex = current - 1
+                                                    dragAccumulatedY = 0f
+                                                }
+                                            }
+                                        }
+                                    }
                             )
                         }
                     }
@@ -1920,7 +2278,7 @@ private fun ResumoPeriodoConfigDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    onSaveItems(itensRascunho)
+                    onSaveItems(itensRascunho, ordemRascunho)
                     onDismiss()
                 }
             ) { Text("Concluir") }
