@@ -177,5 +177,5 @@ altura:
 - altura 2 para métricas intermediárias, como Descanso, Ausências, Tolerâncias e Saldo;
 - altura 1 para métricas compactas, como Banco de horas e Saldo inicial.
 
-Esse layout evita cards desalinhados e mantém o resumo visualmente organizado mesmo quando o usuário
-altera quais métricas aparecem.
+O usuário pode segurar e arrastar os cards para reorganizar a ordem. Ao soltar, os demais cards se
+ajustam automaticamente aos espaços do grid e a nova ordem fica persistida.

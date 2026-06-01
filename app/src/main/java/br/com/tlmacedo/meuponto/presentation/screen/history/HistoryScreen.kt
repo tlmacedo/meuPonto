@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+//import androidx.compose.ui.layout.positionInParent
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
@@ -91,22 +92,29 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -114,8 +122,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -127,6 +137,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
@@ -156,6 +167,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 import androidx.compose.material.icons.outlined.Warning as WarningIcon
 
 @Composable
@@ -1112,28 +1124,154 @@ private fun ResumoPeriodoMasonryGrid(
 
     val unidadeAltura = 52.dp
     val espacamento = 8.dp
+    val haptics = LocalHapticFeedback.current
 
-    // Mantém os parâmetros de ordenação na assinatura porque a configuração do resumo
-    // ainda usa a ordem persistida. O layout em si não deve improvisar altura visual:
-    // ele posiciona cada card numa grade invisível de duas colunas.
+    val boundsPorItem = remember { mutableStateMapOf<ResumoPeriodoCardItem, Rect>() }
+    var itemArrastando by remember { mutableStateOf<ResumoPeriodoCardItem?>(null) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    var dragStartCenter by remember { mutableStateOf(Offset.Zero) }
+
+    LaunchedEffect(itensOrdenados) {
+        boundsPorItem.keys.removeAll { it !in itensOrdenados }
+        itemArrastando = null
+        dragOffset = Offset.Zero
+        dragStartCenter = Offset.Zero
+    }
+
+    fun moverItemNaOrdemGlobal(
+        itemOrigem: ResumoPeriodoCardItem,
+        itemDestino: ResumoPeriodoCardItem
+    ) {
+        if (itemOrigem == itemDestino) return
+
+        val ordemVisivelAtual = itensOrdenados.toMutableList()
+        val origemIndex = ordemVisivelAtual.indexOf(itemOrigem)
+        val destinoIndex = ordemVisivelAtual.indexOf(itemDestino)
+
+        if (origemIndex == -1 || destinoIndex == -1) return
+
+        val removido = ordemVisivelAtual.removeAt(origemIndex)
+        val indiceAjustado = destinoIndex.coerceIn(0, ordemVisivelAtual.size)
+        ordemVisivelAtual.add(indiceAjustado, removido)
+
+        val itensMoviveis = ordemVisivelAtual.toSet()
+        val filaMovivel = ordemVisivelAtual.toMutableList()
+
+        val ordemGlobalNormalizada = ordemGlobalBase
+            .distinct()
+            .toMutableList()
+            .apply {
+                ResumoPeriodoCardItem.entries.forEach { item ->
+                    if (!contains(item)) add(item)
+                }
+            }
+
+        val novaOrdemGlobal = ordemGlobalNormalizada.map { item ->
+            if (item in itensMoviveis && filaMovivel.isNotEmpty()) {
+                filaMovivel.removeAt(0)
+            } else {
+                item
+            }
+        }
+
+        onPersistOrder(novaOrdemGlobal)
+    }
+
+    fun concluirArraste() {
+        val origem = itemArrastando ?: return
+        val centroAtual = dragStartCenter + dragOffset
+
+        val destino = boundsPorItem
+            .filterKeys { it != origem }
+            .minByOrNull { (_, rect) ->
+                val centro = rect.center
+                val dx = centro.x - centroAtual.x
+                val dy = centro.y - centroAtual.y
+                dx * dx + dy * dy
+            }
+            ?.key
+
+        if (destino != null) {
+            moverItemNaOrdemGlobal(origem, destino)
+        }
+
+        itemArrastando = null
+        dragOffset = Offset.Zero
+        dragStartCenter = Offset.Zero
+    }
+
+    // Grid invisível com reordenação manual:
     //
-    // Regra:
-    // - altura 1 = 1 unidade;
-    // - altura 2 = 2 unidades + 1 espaçamento;
-    // - altura 3 = 3 unidades + 2 espaçamentos.
-    //
-    // Assim, ao lado de um card de altura 3 cabem:
-    // - 3 cards de altura 1;
-    // - ou 1 card de altura 2 + 1 card de altura 1;
-    // - ou outro card de altura 3.
+    // - A ordem dos cards é definida pelo usuário.
+    // - A posição visual é recalculada automaticamente pelo masonry.
+    // - Os cards mantêm alturas proporcionais 1, 2 e 3.
+    // - Ao soltar um card sobre outro, a ordem persistida é atualizada.
     Layout(
         modifier = Modifier.fillMaxWidth(),
         content = {
             itensOrdenados.forEach { item ->
-                Box(modifier = Modifier.fillMaxWidth()) {
+                val isDragging = itemArrastando == item
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .zIndex(if (isDragging) 2f else 0f)
+                        .scale(if (isDragging) 1.03f else 1f)
+                        .offset {
+                            if (isDragging) {
+                                IntOffset(
+                                    x = dragOffset.x.roundToInt(),
+                                    y = dragOffset.y.roundToInt()
+                                )
+                            } else {
+                                IntOffset.Zero
+                            }
+                        }
+                        .onGloballyPositioned { coordinates ->
+                            val posicao = coordinates.positionInParent()
+                            boundsPorItem[item] = Rect(
+                                left = posicao.x,
+                                top = posicao.y,
+                                right = posicao.x + coordinates.size.width,
+                                bottom = posicao.y + coordinates.size.height
+                            )
+                        }
+                        .pointerInput(item, itensOrdenados) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = {
+                                    itemArrastando = item
+                                    dragOffset = Offset.Zero
+                                    dragStartCenter = boundsPorItem[item]?.center ?: Offset.Zero
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDrag = { change, dragAmount ->
+                                    dragOffset += dragAmount
+                                },
+                                onDragEnd = {
+                                    concluirArraste()
+                                },
+                                onDragCancel = {
+                                    itemArrastando = null
+                                    dragOffset = Offset.Zero
+                                    dragStartCenter = Offset.Zero
+                                }
+                            )
+                        }
+                ) {
                     cardContent(
                         item,
                         Modifier.fillMaxSize()
+                    )
+
+                    // Pequeno indicativo visual de que o card pode ser arrastado.
+                    Icon(
+                        imageVector = Icons.Default.DragHandle,
+                        contentDescription = "Arrastar card",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 0.85f else 0.35f),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .size(16.dp)
                     )
                 }
             }
@@ -1149,7 +1287,7 @@ private fun ResumoPeriodoMasonryGrid(
         val alturasColunas = IntArray(2) { 0 }
 
         data class PosicaoCard(
-            val placeable: androidx.compose.ui.layout.Placeable,
+            val placeable: Placeable,
             val x: Int,
             val y: Int
         )
@@ -1189,8 +1327,8 @@ private fun ResumoPeriodoMasonryGrid(
         ) {
             posicoes.forEach { posicao ->
                 posicao.placeable.placeRelative(
-                    x = posicao.x,
-                    y = posicao.y
+                    posicao.x.toInt(),
+                    posicao.y.toInt()
                 )
             }
         }
@@ -1978,7 +2116,7 @@ private fun ResumoPeriodoConfigDialog(
     }
     var itensRascunho by rememberSaveable(
         itensSelecionados,
-        stateSaver = androidx.compose.runtime.saveable.listSaver(
+        stateSaver = listSaver(
             save = { set -> set.map { it.name } },
             restore = { saved ->
                 saved.mapNotNull { name -> ResumoPeriodoCardItem.entries.firstOrNull { it.name == name } }
@@ -1988,7 +2126,7 @@ private fun ResumoPeriodoConfigDialog(
     ) { mutableStateOf(itensSelecionados) }
     var ordemRascunho by rememberSaveable(
         ordemInicial,
-        stateSaver = androidx.compose.runtime.saveable.listSaver(
+        stateSaver = listSaver(
             save = { lista -> lista.map { it.name } },
             restore = { saved ->
                 saved.mapNotNull { name ->
@@ -2117,7 +2255,6 @@ private fun ResumoPeriodoConfigDialog(
                                                 dragAccumulatedY = 0f
                                             }
                                         ) { change, dragAmount ->
-                                            change.consume()
                                             val current =
                                                 dragIndex ?: return@detectDragGesturesAfterLongPress
                                             dragAccumulatedY += dragAmount.y
@@ -2650,7 +2787,7 @@ private fun TurnosSection(intervalos: List<IntervaloPonto>) {
 
 @Composable
 private fun IntervaloSection(
-    resumoCompleto: br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+    resumoCompleto: ResumoDiaCompleto
 ) {
     val resumo = resumoCompleto.resumoDia
 
@@ -2712,7 +2849,7 @@ private fun IntervaloSection(
 
 @Composable
 private fun SaldosSection(
-    resumoCompleto: br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto,
+    resumoCompleto: ResumoDiaCompleto,
     saldoBancoAcumulado: Int? = null
 ) {
     Surface(
