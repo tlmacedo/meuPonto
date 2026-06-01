@@ -182,12 +182,9 @@ ajustam automaticamente aos espaços do grid e a nova ordem fica persistida.
 
 ### Timeline de registros de ponto
 
-A timeline usa um eixo lateral contínuo, com sobreposição visual entre blocos para evitar vãos antes
-e depois dos intervalos. Almoço, Café e Saída rápida aparecem como eventos próprios da linha do
-tempo, cada um com ícone específico.
-
-O eixo começa na primeira entrada e termina na última saída ou no último item previsto, mantendo a
-leitura do dia em sequência vertical.
+A timeline usa um eixo lateral contínuo, com ícones de alto contraste nos nós para manter
+legibilidade em tema claro e escuro. Almoço, Café e Saída rápida aparecem como eventos próprios,
+cada um com ícone específico e contraste ajustado automaticamente.
 
 ### Próximo ponto
 

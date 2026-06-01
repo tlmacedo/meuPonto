@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -403,7 +404,7 @@ private fun TimelineRegistroAguardandoSaida(
         TimelineNodeColumn(
             icon = Icons.Default.Schedule,
             color = corPlaceholder.copy(alpha = 0.82f),
-            backgroundColor = WarningLight.copy(alpha = 0.74f),
+            backgroundColor = WarningLight,
             hasComprovante = false,
             mostrarLinhaSuperior = mostrarLinhaSuperior,
             mostrarLinhaInferior = mostrarLinhaInferior
@@ -479,6 +480,12 @@ private fun TimelineNodeColumn(
     mostrarLinhaSuperior
     mostrarLinhaInferior
 
+    val nodeBackground = backgroundColor.copy(alpha = 1f)
+    val iconColor = corConteudoTimelineContraste(
+        backgroundColor = nodeBackground,
+        fallbackColor = color
+    )
+
     Box(
         modifier = Modifier
             .width(68.dp)
@@ -493,7 +500,7 @@ private fun TimelineNodeColumn(
         ) {
             Surface(
                 shape = CircleShape,
-                color = backgroundColor.copy(alpha = 0.92f),
+                color = nodeBackground,
                 border = BorderStroke(1.5.dp, color.copy(alpha = 0.95f)),
                 modifier = Modifier.size(54.dp)
             ) {
@@ -501,7 +508,7 @@ private fun TimelineNodeColumn(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = color,
+                        tint = iconColor,
                         modifier = Modifier.size(27.dp)
                     )
                 }
@@ -645,7 +652,7 @@ private fun PausaTimelineCard(
         TimelineNodeColumn(
             icon = iconePausa,
             color = corPausa,
-            backgroundColor = corPausa.copy(alpha = 0.16f),
+            backgroundColor = corPausa,
             hasComprovante = false,
             mostrarLinhaSuperior = true,
             mostrarLinhaInferior = true
@@ -973,7 +980,7 @@ private fun IntervaloAbertoTimelineCard(
         TimelineNodeColumn(
             icon = Icons.Default.Timer,
             color = MaterialTheme.colorScheme.primary,
-            backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+            backgroundColor = MaterialTheme.colorScheme.primary,
             hasComprovante = false,
             mostrarLinhaSuperior = true,
             mostrarLinhaInferior = false
@@ -1030,6 +1037,20 @@ private fun formatarDuracaoTimelineComSegundos(duration: Duration): String {
         segundos
     )
 }
+
+private fun corConteudoTimelineContraste(
+    backgroundColor: Color,
+    fallbackColor: Color
+): Color {
+    val bg = backgroundColor.copy(alpha = 1f)
+
+    return when {
+        bg.luminance() > 0.62f -> Color.Black.copy(alpha = 0.88f)
+        bg.luminance() < 0.28f -> Color.White.copy(alpha = 0.94f)
+        else -> fallbackColor
+    }
+}
+
 
 private enum class TipoRegistroTimeline(
     val label: String,
