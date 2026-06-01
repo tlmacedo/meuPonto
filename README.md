@@ -182,13 +182,12 @@ ajustam automaticamente aos espaços do grid e a nova ordem fica persistida.
 
 ### Timeline de registros de ponto
 
-Os registros do dia são exibidos em uma timeline vertical contínua, com um eixo lateral único que
-passa por entrada, saída e intervalos. O tempo trabalhado entre entrada e saída aparece como
-marcador conectado ao eixo, sem bolinha intermediária.
+A timeline de registros começa visualmente na primeira entrada e termina na última saída ou no
+último registro previsto. A linha lateral não aparece acima do primeiro registro nem abaixo do
+último.
 
-Quando o turno está em andamento, o contador mostra `XXh XXmin XXsec - em andamento`. Quando o
-intervalo está em andamento, mostra `XXh XXmin XXsec - em intervalo`. Ambos atualizam segundo a
-segundo.
+Registros reais e previstos seguem o mesmo padrão vertical: entrada, tempo do turno, saída e
+intervalos ficam alinhados no mesmo eixo, facilitando a leitura do dia.
 
 ### Próximo ponto
 

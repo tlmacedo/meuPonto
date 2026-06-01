@@ -1,35 +1,37 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/PrevisaoIntervaloCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.PrevisaoShift
@@ -37,174 +39,235 @@ import br.com.tlmacedo.meuponto.presentation.theme.EntradaBg
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaBg
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
+import java.time.Duration
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-private const val ALPHA_GHOST = 0.45f
-private val formatadorHora = DateTimeFormatter.ofPattern("HH:mm")
+private val formatadorHoraPrevisao = DateTimeFormatter.ofPattern("HH:mm:ss")
 
 /**
- * Card fantasma que exibe a previsão de um turno futuro (entrada + saída).
+ * Timeline visual de um turno previsto.
  *
- * Somente visual — não representa dados reais e não é interativo.
- * Exibido abaixo dos IntervaloCards registrados na tela Home.
+ * Somente visual:
+ * - não representa ponto real;
+ * - não é interativo;
+ * - não altera cálculo, mapper, use case ou persistência.
  */
 @Composable
 fun PrevisaoIntervaloCard(
     previsaoShift: PrevisaoShift,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isPrimeiroDaTimeline: Boolean = false,
+    isUltimoDaTimeline: Boolean = false
 ) {
+    val timelineLineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+
     Box(
         modifier = modifier
-            .alpha(ALPHA_GHOST)
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                shape = RoundedCornerShape(16.dp)
-            )
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Entrada prevista (esquerda)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .widthIn(min = 0.dp, max = 220.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                PrevisaoPontoContent(
-                    isEntrada = true,
-                    hora = previsaoShift.horaEntrada.format(formatadorHora),
-                    modifier = Modifier
-                        .widthIn(min = 0.dp, max = 188.dp)
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
-                )
-            }
-
-            // Centro: ícone de previsão
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(horizontal = 4.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(2.dp)
-                        .weight(1f)
-                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                )
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(20.dp)
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Text(
-                            text = "Prev.",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+            .fillMaxWidth()
+            .drawBehind {
+                val eixoX = 34.dp.toPx()
+                val centroNoPx = 48.dp.toPx()
+                val inicioY = if (isPrimeiroDaTimeline) centroNoPx else 0f
+                val fimY = if (isUltimoDaTimeline) {
+                    (size.height - centroNoPx).coerceAtLeast(inicioY)
+                } else {
+                    size.height
                 }
-                Box(
-                    modifier = Modifier
-                        .width(2.dp)
-                        .weight(1f)
-                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                drawLine(
+                    color = timelineLineColor,
+                    start = Offset(eixoX, inicioY),
+                    end = Offset(eixoX, fimY),
+                    strokeWidth = 2.dp.toPx(),
+                    cap = StrokeCap.Round
                 )
             }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            PrevisaoTimelineItem(
+                titulo = "Entrada prevista",
+                hora = previsaoShift.horaEntrada.format(formatadorHoraPrevisao),
+                icon = Icons.AutoMirrored.Filled.Login,
+                color = EntradaColor,
+                backgroundColor = EntradaBg
+            )
 
-            // Saída prevista (direita)
+            PrevisaoDuracaoMarcador(
+                minutos = Duration.between(
+                    previsaoShift.horaEntrada,
+                    previsaoShift.horaSaida
+                ).toMinutes().toInt().coerceAtLeast(0)
+            )
+
+            PrevisaoTimelineItem(
+                titulo = "Saída prevista",
+                hora = previsaoShift.horaSaida.format(formatadorHoraPrevisao),
+                icon = Icons.AutoMirrored.Filled.Logout,
+                color = SaidaColor,
+                backgroundColor = SaidaBg
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrevisaoTimelineItem(
+    titulo: String,
+    hora: String,
+    icon: ImageVector,
+    color: androidx.compose.ui.graphics.Color,
+    backgroundColor: androidx.compose.ui.graphics.Color
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 96.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Box(
+            modifier = Modifier
+                .width(68.dp)
+                .height(96.dp),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = backgroundColor.copy(alpha = 0.55f),
+                border = BorderStroke(1.5.dp, color.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .padding(top = 20.dp)
+                    .size(54.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = titulo,
+                        tint = color.copy(alpha = 0.72f),
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.width(14.dp))
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 18.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = titulo,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = color.copy(alpha = 0.78f),
+                    modifier = Modifier.weight(1f)
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = color.copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, color.copy(alpha = 0.18f))
+                ) {
+                    Text(
+                        text = "previsto",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = color.copy(alpha = 0.80f),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = hora,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Black,
+                color = color.copy(alpha = 0.78f)
+            )
+
+            Text(
+                text = "Registro estimado pela jornada planejada",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrevisaoDuracaoMarcador(
+    minutos: Int
+) {
+    val lineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+    val texto = formatarMinutosPrevisao(minutos)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .width(68.dp)
+                .height(52.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .widthIn(min = 0.dp, max = 220.dp),
-                contentAlignment = Alignment.CenterEnd
+                    .align(Alignment.CenterEnd)
+                    .width(34.dp)
+                    .height(2.dp)
+                    .background(lineColor, RoundedCornerShape(999.dp))
+            )
+        }
+
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.54f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                PrevisaoPontoContent(
-                    isEntrada = false,
-                    hora = previsaoShift.horaSaida.format(formatadorHora),
-                    modifier = Modifier
-                        .widthIn(min = 0.dp, max = 188.dp)
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                Icon(
+                    imageVector = Icons.Outlined.AccessTime,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    modifier = Modifier.size(18.dp)
+                )
+
+                Text(
+                    text = "$texto - previsto",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
                 )
             }
         }
     }
 }
 
-@Composable
-private fun PrevisaoPontoContent(
-    isEntrada: Boolean,
-    hora: String,
-    modifier: Modifier = Modifier
-) {
-    val corPrimaria = if (isEntrada) EntradaColor else SaidaColor
-    val corFundo = if (isEntrada) EntradaBg else SaidaBg
-    val icone = if (isEntrada) {
-        Icons.AutoMirrored.Filled.Login
-    } else {
-        Icons.AutoMirrored.Filled.Logout
-    }
-    val label = if (isEntrada) "Entrada" else "Saída"
+private fun formatarMinutosPrevisao(minutos: Int): String {
+    val horas = minutos / 60
+    val restoMinutos = minutos % 60
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(corFundo)
-        ) {
-            Icon(
-                imageVector = icone,
-                contentDescription = label,
-                tint = corPrimaria,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-            color = corPrimaria
-        )
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        Text(
-            text = hora,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Black,
-            color = corPrimaria
-        )
-    }
+    return String.format(
+        Locale.getDefault(),
+        "%02dh %02dmin",
+        horas,
+        restoMinutos
+    )
 }

@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,6 +96,8 @@ fun IntervaloCard(
     mostrarNsr: Boolean = false,
     horaPrevisaoSaida: LocalTime? = null,
     dataHoraInicioIntervalo: LocalDateTime? = null,
+    isPrimeiroDaTimeline: Boolean = false,
+    isUltimoDaTimeline: Boolean = false,
     onEditar: (Ponto) -> Unit = {},
     onExcluir: (Ponto) -> Unit = {},
     onVerFoto: (Ponto) -> Unit = {},
@@ -107,10 +110,22 @@ fun IntervaloCard(
             .fillMaxWidth()
             .drawBehind {
                 val eixoX = 34.dp.toPx()
+
+                // A timeline começa no centro visual do primeiro nó e termina
+                // no centro visual do último nó. Nos itens intermediários,
+                // a linha ocupa o container inteiro para encostar no próximo bloco.
+                val centroNoPx = 48.dp.toPx()
+                val inicioY = if (isPrimeiroDaTimeline) centroNoPx else 0f
+                val fimY = if (isUltimoDaTimeline) {
+                    (size.height - centroNoPx).coerceAtLeast(inicioY)
+                } else {
+                    size.height
+                }
+
                 drawLine(
                     color = timelineLineColor,
-                    start = Offset(eixoX, 0f),
-                    end = Offset(eixoX, size.height),
+                    start = Offset(eixoX, inicioY),
+                    end = Offset(eixoX, fimY),
                     strokeWidth = 2.dp.toPx(),
                     cap = StrokeCap.Round
                 )
@@ -292,7 +307,11 @@ private fun TimelineRegistroComMenu(
                         )
                     }
 
-                    RegistroIndicadores(ponto = ponto)
+                    RegistroIndicadores(
+                        ponto = ponto,
+                        onVerFoto = { onVerFoto(ponto) },
+                        onVerLocalizacao = { onVerLocalizacao(ponto) }
+                    )
                 }
 
                 Box {
@@ -384,64 +403,55 @@ private fun TimelineRegistroAguardandoSaida(
 
         Spacer(modifier = Modifier.width(14.dp))
 
-        Surface(
+        Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(top = 8.dp, bottom = 12.dp),
-            shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.42f),
-            border = BorderStroke(1.dp, corPlaceholder.copy(alpha = 0.24f))
+                .padding(top = 18.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                Text(
+                    text = "Saída prevista",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = corPlaceholder.copy(alpha = 0.90f),
+                    modifier = Modifier.weight(1f)
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = corPlaceholder.copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, corPlaceholder.copy(alpha = 0.18f))
                 ) {
                     Text(
-                        text = "Saída prevista",
-                        style = MaterialTheme.typography.labelLarge,
+                        text = "previsto",
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = corPlaceholder.copy(alpha = 0.90f),
-                        modifier = Modifier.weight(1f)
+                        color = corPlaceholder,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
-
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = corPlaceholder.copy(alpha = 0.10f),
-                        border = BorderStroke(1.dp, corPlaceholder.copy(alpha = 0.18f))
-                    ) {
-                        Text(
-                            text = "previsto",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = corPlaceholder,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                        )
-                    }
                 }
-
-                Text(
-                    text = if (temPrevisao) horaPrevisao!!.format(formatadorHora) else "--:--:--",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Black,
-                    color = corPlaceholder.copy(alpha = if (temPrevisao) 0.82f else 0.62f)
-                )
-
-                Text(
-                    text = if (temPrevisao) {
-                        "Próximo registro estimado para o restante do dia"
-                    } else {
-                        "Aguardando previsão do próximo registro"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f)
-                )
             }
+
+            Text(
+                text = if (temPrevisao) horaPrevisao!!.format(formatadorHora) else "--:--:--",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Black,
+                color = corPlaceholder.copy(alpha = if (temPrevisao) 0.82f else 0.62f)
+            )
+
+            Text(
+                text = if (temPrevisao) {
+                    "Próximo registro estimado"
+                } else {
+                    "Aguardando previsão"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f)
+            )
         }
     }
 }
@@ -455,8 +465,9 @@ private fun TimelineNodeColumn(
     mostrarLinhaSuperior: Boolean,
     mostrarLinhaInferior: Boolean
 ) {
-    // A linha da timeline é desenhada uma única vez no container do IntervaloCard.
-    // Estes parâmetros continuam na assinatura para preservar compatibilidade das chamadas.
+    // O eixo vertical é desenhado pelo container principal do IntervaloCard.
+    // Estes parâmetros permanecem na assinatura para manter compatibilidade.
+    hasComprovante
     mostrarLinhaSuperior
     mostrarLinhaInferior
 
@@ -485,26 +496,6 @@ private fun TimelineNodeColumn(
                         tint = color,
                         modifier = Modifier.size(28.dp)
                     )
-                }
-            }
-
-            if (hasComprovante) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, color),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(22.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.CameraAlt,
-                            contentDescription = "Foto anexada",
-                            tint = color,
-                            modifier = Modifier.size(13.dp)
-                        )
-                    }
                 }
             }
         }
@@ -867,64 +858,76 @@ private fun NsrLinha(
 
 @Composable
 private fun RegistroIndicadores(
-    ponto: Ponto
+    ponto: Ponto,
+    onVerFoto: () -> Unit,
+    onVerLocalizacao: () -> Unit
 ) {
-    val itens = buildList {
-        if (ponto.temFotoComprovante) {
-            add(
-                Triple(
-                    Icons.Default.CameraAlt,
-                    "Comprovante anexado",
-                    MaterialTheme.colorScheme.primary
-                )
-            )
-        }
-        if (ponto.temLocalizacao) {
-            add(
-                Triple(
-                    Icons.Default.LocationOn,
-                    "Localização disponível",
-                    MaterialTheme.colorScheme.tertiary
-                )
-            )
-        }
-        if (ponto.isEditadoManualmente) {
-            add(
-                Triple(
-                    Icons.Default.Edit,
-                    "Registro editado manualmente",
-                    MaterialTheme.colorScheme.secondary
-                )
-            )
-        }
-    }
-
-    if (itens.isEmpty()) return
-
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        itens.forEach { (icon, descricao, cor) ->
+        if (ponto.temFotoComprovante) {
             Surface(
                 shape = CircleShape,
-                color = cor.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, cor.copy(alpha = 0.24f)),
-                modifier = Modifier.size(28.dp)
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
+                modifier = Modifier
+                    .size(30.dp)
+                    .clickable(onClick = onVerFoto)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = icon,
-                        contentDescription = descricao,
-                        tint = cor,
-                        modifier = Modifier.size(15.dp)
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = "Ver comprovante do ponto",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+
+        if (ponto.temLocalizacao) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.24f)),
+                modifier = Modifier
+                    .size(30.dp)
+                    .clickable(onClick = onVerLocalizacao)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = "Ver localização do ponto",
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+
+        if (ponto.isEditadoManualmente) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.24f)
+                ),
+                modifier = Modifier.size(30.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Registro editado manualmente",
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
         }
     }
 }
-
 
 @Composable
 private fun IntervaloAbertoTimelineCard(
@@ -1003,13 +1006,12 @@ private fun formatarDuracaoTimelineComSegundos(duration: Duration): String {
 
     return String.format(
         Locale.getDefault(),
-        "%02dh %02dmin %02dsec",
+        "%02d:%02d:%02d",
         horas,
         minutos,
         segundos
     )
 }
-
 
 private enum class TipoRegistroTimeline(
     val label: String,

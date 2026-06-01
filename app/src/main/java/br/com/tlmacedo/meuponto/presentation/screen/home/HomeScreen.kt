@@ -1114,7 +1114,11 @@ internal fun HomeContent(
                 items = uiState.intervalos,
                 key = { intervalo -> "intervalo-${intervalo.entrada.id}" }
             ) { intervalo ->
+                val isPrimeiroIntervalo = intervalo == uiState.intervalos.firstOrNull()
                 val isUltimoIntervalo = intervalo == uiState.intervalos.lastOrNull()
+                val existePrevisaoDepois =
+                    uiState.previsaoPontos?.proximosShifts?.isNotEmpty() == true
+
                 IntervaloCard(
                     intervalo = intervalo,
                     sharedTransitionScope = sharedTransitionScope,
@@ -1127,6 +1131,8 @@ internal fun HomeContent(
                     dataHoraInicioIntervalo = if (isUltimoIntervalo) {
                         uiState.dataHoraInicioIntervaloParaCard
                     } else null,
+                    isPrimeiroDaTimeline = isPrimeiroIntervalo,
+                    isUltimoDaTimeline = isUltimoIntervalo && !existePrevisaoDepois,
                     onEditar = { ponto -> onAction(HomeAction.AbrirEdicaoModal(ponto)) },
                     onExcluir = { ponto -> onAction(HomeAction.AbrirExclusaoModal(ponto)) },
                     onVerFoto = { ponto -> onAction(HomeAction.AbrirFotoModal(ponto)) },
