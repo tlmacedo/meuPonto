@@ -52,7 +52,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -97,18 +100,31 @@ fun IntervaloCard(
     onVerFoto: (Ponto) -> Unit = {},
     onVerLocalizacao: (Ponto) -> Unit = {}
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(0.dp)
-    ) {
-        if (intervalo.temPausaAntes) {
-            PausaTimelineCard(intervalo = intervalo)
-        }
+    val timelineLineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.46f)
 
-        // O turno não fica mais dentro de um card externo.
-        // Isso permite que a linha do tempo passe visualmente por Entrada,
-        // duração, Saída e intervalos sem parecer quebrada em blocos.
-        TurnoTimelineContent(
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val eixoX = 34.dp.toPx()
+                drawLine(
+                    color = timelineLineColor,
+                    start = Offset(eixoX, 0f),
+                    end = Offset(eixoX, size.height),
+                    strokeWidth = 2.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            if (intervalo.temPausaAntes) {
+                PausaTimelineCard(intervalo = intervalo)
+            }
+
+            TurnoTimelineContent(
                 intervalo = intervalo,
                 mostrarContadorTempoReal = mostrarContadorTempoReal,
                 mostrarNsr = mostrarNsr,
@@ -117,11 +133,12 @@ fun IntervaloCard(
                 onExcluir = onExcluir,
                 onVerFoto = onVerFoto,
                 onVerLocalizacao = onVerLocalizacao,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-        )
+                modifier = Modifier.padding(horizontal = 0.dp, vertical = 2.dp)
+            )
 
-        dataHoraInicioIntervalo?.let { inicio ->
-            IntervaloAbertoTimelineCard(inicio = inicio)
+            dataHoraInicioIntervalo?.let { inicio ->
+                IntervaloAbertoTimelineCard(inicio = inicio)
+            }
         }
     }
 
@@ -346,19 +363,20 @@ private fun TimelineRegistroAguardandoSaida(
     mostrarLinhaSuperior: Boolean,
     mostrarLinhaInferior: Boolean
 ) {
-    val formatadorHora = DateTimeFormatter.ofPattern("HH:mm")
+    val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
     val temPrevisao = horaPrevisao != null
+    val corPlaceholder = Warning
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 82.dp),
+            .defaultMinSize(minHeight = 96.dp),
         verticalAlignment = Alignment.Top
     ) {
         TimelineNodeColumn(
             icon = Icons.Default.Schedule,
-            color = Warning,
-            backgroundColor = WarningLight,
+            color = corPlaceholder.copy(alpha = 0.82f),
+            backgroundColor = WarningLight.copy(alpha = 0.74f),
             hasComprovante = false,
             mostrarLinhaSuperior = mostrarLinhaSuperior,
             mostrarLinhaInferior = mostrarLinhaInferior
@@ -366,35 +384,67 @@ private fun TimelineRegistroAguardandoSaida(
 
         Spacer(modifier = Modifier.width(14.dp))
 
-        Column(
+        Surface(
             modifier = Modifier
                 .weight(1f)
-                .padding(top = 2.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
+                .padding(top = 8.dp, bottom = 12.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.42f),
+            border = BorderStroke(1.dp, corPlaceholder.copy(alpha = 0.24f))
         ) {
-            Text(
-                text = "Saída",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = Warning
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Saída prevista",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = corPlaceholder.copy(alpha = 0.90f),
+                        modifier = Modifier.weight(1f)
+                    )
 
-            Text(
-                text = if (temPrevisao) horaPrevisao!!.format(formatadorHora) else "--:--",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
-                color = Warning.copy(alpha = if (temPrevisao) 0.70f else 1f)
-            )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = corPlaceholder.copy(alpha = 0.10f),
+                        border = BorderStroke(1.dp, corPlaceholder.copy(alpha = 0.18f))
+                    ) {
+                        Text(
+                            text = "previsto",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = corPlaceholder,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                }
 
-            Text(
-                text = if (temPrevisao) "Previsão de saída" else "Turno em andamento",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+                Text(
+                    text = if (temPrevisao) horaPrevisao!!.format(formatadorHora) else "--:--:--",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Black,
+                    color = corPlaceholder.copy(alpha = if (temPrevisao) 0.82f else 0.62f)
+                )
+
+                Text(
+                    text = if (temPrevisao) {
+                        "Próximo registro estimado para o restante do dia"
+                    } else {
+                        "Aguardando previsão do próximo registro"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f)
+                )
+            }
         }
     }
 }
-
 
 @Composable
 private fun TimelineNodeColumn(
@@ -405,47 +455,26 @@ private fun TimelineNodeColumn(
     mostrarLinhaSuperior: Boolean,
     mostrarLinhaInferior: Boolean
 ) {
-    val lineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)
+    // A linha da timeline é desenhada uma única vez no container do IntervaloCard.
+    // Estes parâmetros continuam na assinatura para preservar compatibilidade das chamadas.
+    mostrarLinhaSuperior
+    mostrarLinhaInferior
 
     Box(
         modifier = Modifier
             .width(68.dp)
-            .height(108.dp),
+            .height(96.dp),
         contentAlignment = Alignment.TopCenter
     ) {
-        if (mostrarLinhaSuperior) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .width(2.dp)
-                    .height(28.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(lineColor)
-            )
-        }
-
-        if (mostrarLinhaInferior) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 54.dp)
-                    .width(2.dp)
-                    .height(54.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(lineColor)
-            )
-        }
-
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 22.dp)
+                .padding(top = 20.dp)
                 .size(58.dp)
         ) {
             Surface(
                 shape = CircleShape,
-                color = backgroundColor.copy(alpha = 0.22f),
+                color = backgroundColor.copy(alpha = 0.92f),
                 border = BorderStroke(1.5.dp, color.copy(alpha = 0.95f)),
                 modifier = Modifier.size(54.dp)
             ) {
@@ -482,7 +511,6 @@ private fun TimelineNodeColumn(
     }
 }
 
-
 @Composable
 private fun TimelineConnector(
     visible: Boolean,
@@ -507,42 +535,54 @@ private fun DuracaoTurnoTimelineChip(
     intervalo: IntervaloPonto,
     mostrarContadorTempoReal: Boolean
 ) {
-    val textoDuracao = intervalo.formatarDuracaoCompacta()
-    val label = if (intervalo.aberto && mostrarContadorTempoReal) {
-        "em andamento"
-    } else {
-        "trabalhados"
+    val turnoEmAndamento = intervalo.aberto && mostrarContadorTempoReal
+    var agoraMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(turnoEmAndamento, intervalo.entrada.dataHoraEfetiva) {
+        if (turnoEmAndamento) {
+            while (true) {
+                agoraMillis = System.currentTimeMillis()
+                delay(1_000)
+            }
+        }
     }
+
+    val textoDuracao = if (turnoEmAndamento) {
+        val agora = remember(agoraMillis) { LocalDateTime.now() }
+        val duracao = Duration.between(intervalo.entrada.dataHoraEfetiva, agora)
+        "${formatarDuracaoTimelineComSegundos(duracao)} - em andamento"
+    } else {
+        "${intervalo.formatarDuracaoCompacta()} - trabalhados"
+    }
+
+    val lineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 42.dp),
+            .heightIn(min = 52.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.width(68.dp),
+            modifier = Modifier
+                .width(68.dp)
+                .height(52.dp),
             contentAlignment = Alignment.Center
         ) {
-            VerticalDivider(
-                modifier = Modifier.fillMaxHeight(),
-                thickness = 2.dp,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.46f)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(34.dp)
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(lineColor)
             )
-
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(14.dp)
-            ) {}
         }
-
-        Spacer(modifier = Modifier.width(14.dp))
 
         Surface(
             shape = RoundedCornerShape(999.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.26f))
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -562,17 +602,13 @@ private fun DuracaoTurnoTimelineChip(
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.primary
                 )
-
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }
-}
 
+    // Leitura intencional para manter recomposição a cada segundo no turno aberto.
+    agoraMillis
+}
 
 @Composable
 private fun PausaTimelineCard(
@@ -695,7 +731,7 @@ private fun PausaTimelineCard(
                             border = BorderStroke(1.dp, corPausa.copy(alpha = 0.18f))
                         ) {
                             Text(
-                                text = "tolerânciaaplicada",
+                                text = "tolerância\naplicada",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
@@ -899,21 +935,18 @@ private fun IntervaloAbertoTimelineCard(
     LaunchedEffect(inicio) {
         while (true) {
             agoraMillis = System.currentTimeMillis()
-            delay(30_000)
+            delay(1_000)
         }
     }
 
     val agora = remember(agoraMillis) { LocalDateTime.now() }
-    val minutos = Duration.between(inicio, agora)
-        .toMinutes()
-        .toInt()
-        .coerceAtLeast(0)
-    val texto = IntervaloPonto.formatarMinutosPadrao(minutos)
+    val duracao = Duration.between(inicio, agora)
+    val texto = "${formatarDuracaoTimelineComSegundos(duracao)} - em intervalo"
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 82.dp),
+            .defaultMinSize(minHeight = 92.dp),
         verticalAlignment = Alignment.Top
     ) {
         TimelineNodeColumn(
@@ -930,7 +963,7 @@ private fun IntervaloAbertoTimelineCard(
         Surface(
             modifier = Modifier
                 .weight(1f)
-                .padding(top = 2.dp, bottom = 8.dp),
+                .padding(top = 8.dp, bottom = 12.dp),
             shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
@@ -948,49 +981,19 @@ private fun IntervaloAbertoTimelineCard(
                     color = MaterialTheme.colorScheme.primary
                 )
 
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = texto,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    Text(
-                        text = "desde a última saída",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = texto,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }
+
+    // Leitura intencional para manter recomposição a cada segundo no intervalo aberto.
+    agoraMillis
 }
-
-
-private fun formatarDuracaoComSegundos(duration: Duration): String {
-    val totalSeconds = duration.seconds.coerceAtLeast(0)
-    val horas = totalSeconds / 3600
-    val minutos = (totalSeconds % 3600) / 60
-    val segundos = totalSeconds % 60
-
-    return when {
-        horas > 0 -> String.format(
-            Locale.getDefault(),
-            "%02dh %02dmin %02ds",
-            horas,
-            minutos,
-            segundos
-        )
-
-        minutos > 0 -> String.format(Locale.getDefault(), "%02dmin %02ds", minutos, segundos)
-        else -> String.format(Locale.getDefault(), "%02ds", segundos)
-    }
-}
-
 
 private fun formatarDuracaoTimelineComSegundos(duration: Duration): String {
     val totalSeconds = duration.seconds.coerceAtLeast(0)
