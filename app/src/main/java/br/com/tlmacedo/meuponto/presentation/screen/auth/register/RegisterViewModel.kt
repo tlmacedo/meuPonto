@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.auth.register
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +18,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class RegisterViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val preferenciasRepository: PreferenciasRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RegisterUiState())
@@ -109,10 +111,18 @@ class RegisterViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isCarregando = true, erro = null) }
 
-            val resultado =
-                authRepository.register(estadoAtual.nome, estadoAtual.email, estadoAtual.senha)
+            val apelido = estadoAtual.nome.trim().split(" ").firstOrNull() ?: estadoAtual.nome
 
-            resultado.onSuccess {
+            val resultado =
+                authRepository.register(
+                    nome = estadoAtual.nome,
+                    email = estadoAtual.email,
+                    senha = estadoAtual.senha,
+                    apelido = apelido
+                )
+
+            resultado.onSuccess { usuario ->
+                preferenciasRepository.definirApelidoUsuario(usuario.apelido ?: apelido)
                 _uiState.update { it.copy(isCarregando = false) }
                 _eventos.emit(RegisterEvent.CadastroSucesso)
             }.onFailure { excecao ->

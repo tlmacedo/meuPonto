@@ -136,7 +136,10 @@ class LoginViewModel @Inject constructor(
 
             val resultado = authRepository.login(estadoAtual.email, estadoAtual.senha)
 
-            resultado.onSuccess {
+            resultado.onSuccess { usuario ->
+                val apelido =
+                    usuario.apelido ?: usuario.nome.split(" ").firstOrNull() ?: usuario.nome
+                preferenciasRepository.definirApelidoUsuario(apelido)
                 salvarPreferenciasPosLogin(estadoAtual)
 
                 _uiState.update { it.copy(isCarregando = false) }
@@ -170,7 +173,10 @@ class LoginViewModel @Inject constructor(
             if (!ultimoEmail.isNullOrBlank()) {
                 val resultado = authRepository.loginPorEmail(ultimoEmail)
 
-                resultado.onSuccess {
+                resultado.onSuccess { usuario ->
+                    val apelido =
+                        usuario.apelido ?: usuario.nome.split(" ").firstOrNull() ?: usuario.nome
+                    preferenciasRepository.definirApelidoUsuario(apelido)
                     _uiState.update { it.copy(isCarregando = false) }
 
                     // Se logou com biometria mas o recurso ainda não está "Habilitado" para login automático, pergunta se quer ativar

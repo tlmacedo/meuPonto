@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
+import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -42,6 +44,7 @@ class MainViewModel @Inject constructor(
     private val preferencesDataStore: PreferenciasGlobaisDataStore,
     private val conditionalSplashResolver: ConditionalSplashResolver,
     private val deviceSerialProvider: DeviceSerialProvider,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
 
     private val _temImportacaoPendente = MutableStateFlow(false)
@@ -72,9 +75,19 @@ class MainViewModel @Inject constructor(
 
     private fun avaliarSplashCondicional() {
         viewModelScope.launch {
+            val serial = deviceSerialProvider.currentSerial()
+            var nickname = preferenciasRepository.obterApelidoUsuario()
+
+            if (nickname.isNullOrBlank()) {
+                nickname = authRepository.obterApelidoUltimoUsuario()
+                Timber.d("Nickname não encontrado no DataStore, recuperado do Banco: '$nickname'")
+            } else {
+                Timber.d("Nickname recuperado do DataStore: '$nickname'")
+            }
+
             val showSplash = conditionalSplashResolver.shouldShow(
-                deviceSerial = deviceSerialProvider.currentSerial(),
-                userNickname = preferenciasRepository.obterApelidoUsuario()
+                deviceSerial = serial,
+                userNickname = nickname
             )
             _conditionalSplashState.value = ConditionalSplashUiState(
                 showSplash = showSplash,

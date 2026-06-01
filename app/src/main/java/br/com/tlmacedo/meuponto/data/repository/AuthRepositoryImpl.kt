@@ -45,6 +45,7 @@ class AuthRepositoryImpl @Inject constructor(
                 id = entity.id,
                 nome = entity.nome,
                 email = entity.email,
+                apelido = entity.apelido,
                 biometriaHabilitada = entity.biometriaHabilitada
             )
             _usuarioLogado.value = usuario
@@ -63,6 +64,7 @@ class AuthRepositoryImpl @Inject constructor(
                 id = entity.id,
                 nome = entity.nome,
                 email = entity.email,
+                apelido = entity.apelido,
                 biometriaHabilitada = entity.biometriaHabilitada
             )
             _usuarioLogado.value = usuario
@@ -72,7 +74,12 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun register(nome: String, email: String, senha: String): Result<Usuario> {
+    override suspend fun register(
+        nome: String,
+        email: String,
+        senha: String,
+        apelido: String?
+    ): Result<Usuario> {
         return try {
             val existente = usuarioDao.buscarPorEmail(email)
             if (existente != null) {
@@ -85,6 +92,7 @@ class AuthRepositoryImpl @Inject constructor(
                 id = novoId,
                 nome = nome,
                 email = email,
+                apelido = apelido,
                 senhaHash = SenhaHasher.hashSenha(senha, salt),
                 senhaSalt = salt,
                 biometriaHabilitada = false
@@ -95,6 +103,7 @@ class AuthRepositoryImpl @Inject constructor(
                 id = novoId,
                 nome = nome,
                 email = email,
+                apelido = apelido,
                 biometriaHabilitada = false
             )
             _usuarioLogado.value = usuario
@@ -115,4 +124,23 @@ class AuthRepositoryImpl @Inject constructor(
     override fun observarUsuarioLogado(): Flow<Usuario?> = _usuarioLogado.asStateFlow()
 
     override suspend fun isUsuarioLogado(): Boolean = _usuarioLogado.value != null
+
+    override suspend fun atualizarApelido(apelido: String): Result<Unit> {
+        return try {
+            val usuario =
+                _usuarioLogado.value ?: return Result.failure(Exception("Nenhum usuário logado."))
+            usuarioDao.atualizarApelido(usuario.id, apelido)
+            _usuarioLogado.value = usuario.copy(apelido = apelido)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun obterApelidoUltimoUsuario(): String? {
+        val loggedInApelido = _usuarioLogado.value?.apelido
+        if (loggedInApelido != null) return loggedInApelido
+
+        return usuarioDao.buscarPrimeiro()?.apelido
+    }
 }

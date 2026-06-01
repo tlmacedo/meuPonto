@@ -48,7 +48,8 @@ sealed interface AparenciaEvent {
 class AparenciaViewModel @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
-    private val assinaturaRepository: AssinaturaRepository
+    private val assinaturaRepository: AssinaturaRepository,
+    private val authRepository: br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AparenciaUiState())
@@ -77,6 +78,7 @@ class AparenciaViewModel @Inject constructor(
 
             is AparenciaAction.AtualizarApelidoUsuario -> viewModelScope.launch {
                 preferenciasRepository.definirApelidoUsuario(action.apelido)
+                authRepository.atualizarApelido(action.apelido)
             }
         }
     }

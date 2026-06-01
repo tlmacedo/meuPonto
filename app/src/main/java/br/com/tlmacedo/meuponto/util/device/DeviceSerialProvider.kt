@@ -1,32 +1,53 @@
 package br.com.tlmacedo.meuponto.util.device
 
-import java.util.concurrent.TimeUnit
+import android.os.Build
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class DeviceSerialProvider @Inject constructor() {
 
-    fun currentSerial(): String =
-        readSystemProperty(BOOT_SERIAL_PROPERTY)
+    private var cachedSerial: String? = null
 
-    internal fun serialFromCommandOutput(output: String?): String =
-        output.orEmpty().lineSequence().firstOrNull().orEmpty().trim()
+    fun currentSerial(): String {
+        cachedSerial?.let { return it }
+
+        val serial = readSystemProperty(BOOT_SERIAL_PROPERTY)
+            .takeIf { it.isNotBlank() }
+            ?: readSystemProperty(BOOT_SERIAL_PROPERTY_ALT)
+                .takeIf { it.isNotBlank() }
+            ?: getBuildSerial()
+
+        return serial.also {
+            cachedSerial = it
+            Timber.tag("DEBUG_SERIAL").d("Device Serial detectado: '$it'")
+        }
+    }
+
+    private fun getBuildSerial(): String = try {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            @Suppress("DEPRECATION")
+            Build.SERIAL
+        } else {
+            "UNKNOWN"
+        }
+    } catch (e: Exception) {
+        "UNKNOWN"
+    }
 
     private fun readSystemProperty(propertyName: String): String =
         runCatching {
-            val process = Runtime.getRuntime().exec(arrayOf("getprop", propertyName))
-            val finished = process.waitFor(1, TimeUnit.SECONDS)
-            if (!finished || process.exitValue() != 0) {
-                process.destroy()
-                return@runCatching ""
-            }
-            process.inputStream.bufferedReader().use { reader ->
-                serialFromCommandOutput(reader.readText())
-            }
-        }.getOrDefault("")
+            val systemClass = Class.forName("android.os.SystemProperties")
+            val getMethod = systemClass.getMethod("get", String::class.java)
+            val value = getMethod.invoke(null, propertyName) as String
+            value.trim()
+        }.getOrElse {
+            ""
+        }
 
     companion object {
-        const val BOOT_SERIAL_PROPERTY = "serialno"
+        const val BOOT_SERIAL_PROPERTY = "ro.serialno"
+        const val BOOT_SERIAL_PROPERTY_ALT = "ro.boot.serialno"
     }
 }

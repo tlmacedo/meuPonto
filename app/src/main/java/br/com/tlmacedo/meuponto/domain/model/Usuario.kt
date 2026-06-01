@@ -17,10 +17,10 @@ data class Usuario(
     val id: String,
     val nome: String,
     val email: String,
+    val apelido: String? = null,
     val biometriaHabilitada: Boolean = false,
     val assinatura: AssinaturaUsuario? = null,
-
-    ) {
+) {
     val planoAtual: PlanoAssinatura
         get() = assinatura?.plano ?: PlanoAssinatura.FREE
 

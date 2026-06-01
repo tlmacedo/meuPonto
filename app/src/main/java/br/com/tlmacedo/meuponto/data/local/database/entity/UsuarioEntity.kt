@@ -9,6 +9,7 @@ data class UsuarioEntity(
     val id: String,
     val nome: String,
     val email: String,
+    val apelido: String? = null,
     val senhaHash: String,
     val senhaSalt: String = "",
     val biometriaHabilitada: Boolean = false

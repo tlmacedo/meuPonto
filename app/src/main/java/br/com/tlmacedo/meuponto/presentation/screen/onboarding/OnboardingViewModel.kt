@@ -637,16 +637,18 @@ class OnboardingViewModel @Inject constructor(
                 "${state.nomeUsuario.trim().lowercase().replace(" ", ".")}@meuponto.local"
             }
             val agora = LocalDateTime.now()
+            val apelido = state.apelidoUsuario.ifBlank { state.nomeUsuario.trim() }
 
             authRepository.register(
                 nome = state.nomeUsuario.trim(),
                 email = emailFinal,
-                senha = UUID.randomUUID().toString()
+                senha = UUID.randomUUID().toString(),
+                apelido = apelido
             )
 
             preferenciasRepository.definirUltimoEmailLogado(emailFinal)
             preferenciasRepository.definirLembrarMe(true)
-            preferenciasRepository.definirApelidoUsuario(state.apelidoUsuario.ifBlank { state.nomeUsuario.trim() })
+            preferenciasRepository.definirApelidoUsuario(apelido)
 
             val novoEmprego = EmpregoEntity(
                 nome = state.nomeEmprego.trim(),

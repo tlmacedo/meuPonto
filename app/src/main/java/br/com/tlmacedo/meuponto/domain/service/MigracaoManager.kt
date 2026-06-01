@@ -33,6 +33,7 @@ class MigracaoManager @Inject constructor(
     private val recalcularToleranciasPontosUseCase: RecalcularToleranciasPontosUseCase,
     private val preferenciasRepository: PreferenciasRepositoryImpl,
     private val configuracaoNotificacaoEmpregoRepository: ConfiguracaoNotificacaoEmpregoRepository,
+    private val usuarioDao: br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
     // private val popularChamadosInicialUseCase: PopularChamadosInicialUseCase
 ) {
 
@@ -44,6 +45,8 @@ class MigracaoManager @Inject constructor(
             booleanPreferencesKey("seed_chamados_whatsapp_20260521")
         private val MIGRACAO_CONFIG_NOTIFICACOES_ROOM_202605 =
             booleanPreferencesKey("migracao_config_notificacoes_room_202605")
+        private val MIGRACAO_APELIDO_USUARIO_ROOM_20260531 =
+            booleanPreferencesKey("migracao_apelido_usuario_room_20260531")
     }
 
     /**
@@ -55,6 +58,7 @@ class MigracaoManager @Inject constructor(
 
         executarMigracaoToleranciaIntervalo()
         executarMigracaoConfiguracoesNotificacaoRoom()
+        executarMigracaoApelidoUsuarioRoom()
         // executarSeedChamadosWhatsapp()
 
         Timber.i("Verificação de migrações concluída")
@@ -163,6 +167,37 @@ class MigracaoManager @Inject constructor(
         }
     }
 
+    private suspend fun executarMigracaoApelidoUsuarioRoom() {
+        val jaExecutada = context.migracaoDataStore.data
+            .map { preferences -> preferences[MIGRACAO_APELIDO_USUARIO_ROOM_20260531] ?: false }
+            .first()
+
+        if (jaExecutada) {
+            Timber.d("Migração de apelido de usuário para Room já executada")
+            return
+        }
+
+        Timber.i("Executando migração de apelido de usuário para Room...")
+
+        try {
+            val apelidoLegado = preferenciasRepository.obterApelidoUsuario()
+            if (!apelidoLegado.isNullOrBlank()) {
+                val usuario = usuarioDao.buscarPrimeiro()
+                if (usuario != null) {
+                    usuarioDao.atualizarApelido(usuario.id, apelidoLegado)
+                    Timber.i("Apelido '$apelidoLegado' migrado para o usuário '${usuario.email}'")
+                }
+            }
+
+            context.migracaoDataStore.edit { preferences ->
+                preferences[MIGRACAO_APELIDO_USUARIO_ROOM_20260531] = true
+            }
+            Timber.i("Migração de apelido de usuário para Room concluída")
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao migrar apelido de usuário para Room")
+        }
+    }
+
     /**
      * Força a reexecução de uma migração específica.
      * Útil para debug ou correções manuais.
@@ -172,6 +207,7 @@ class MigracaoManager @Inject constructor(
             "v7.1_tolerancia_intervalo" -> MIGRACAO_V7_1_TOLERANCIA_INTERVALO
             "seed_chamados_whatsapp_20260521" -> SEED_CHAMADOS_WHATSAPP_20260521
             "config_notificacoes_room_202605" -> MIGRACAO_CONFIG_NOTIFICACOES_ROOM_202605
+            "apelido_usuario_room_20260531" -> MIGRACAO_APELIDO_USUARIO_ROOM_20260531
             else -> {
                 Timber.w("Chave de migração desconhecida: $chave")
                 return
