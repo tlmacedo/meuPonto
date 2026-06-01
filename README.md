@@ -182,12 +182,12 @@ ajustam automaticamente aos espaços do grid e a nova ordem fica persistida.
 
 ### Timeline de registros de ponto
 
-A timeline de registros começa visualmente na primeira entrada e termina na última saída ou no
-último registro previsto. A linha lateral não aparece acima do primeiro registro nem abaixo do
-último.
+A timeline usa um eixo lateral contínuo, com sobreposição visual entre blocos para evitar vãos antes
+e depois dos intervalos. Almoço, Café e Saída rápida aparecem como eventos próprios da linha do
+tempo, cada um com ícone específico.
 
-Registros reais e previstos seguem o mesmo padrão vertical: entrada, tempo do turno, saída e
-intervalos ficam alinhados no mesmo eixo, facilitando a leitura do dia.
+O eixo começa na primeira entrada e termina na última saída ou no último item previsto, mantendo a
+leitura do dia em sequência vertical.
 
 ### Próximo ponto
 

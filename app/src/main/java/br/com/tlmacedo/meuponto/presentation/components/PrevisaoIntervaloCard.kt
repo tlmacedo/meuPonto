@@ -68,11 +68,18 @@ fun PrevisaoIntervaloCard(
             .drawBehind {
                 val eixoX = 34.dp.toPx()
                 val centroNoPx = 48.dp.toPx()
-                val inicioY = if (isPrimeiroDaTimeline) centroNoPx else 0f
+                val overlapPx = 14.dp.toPx()
+
+                val inicioY = if (isPrimeiroDaTimeline) {
+                    centroNoPx
+                } else {
+                    -overlapPx
+                }
+
                 val fimY = if (isUltimoDaTimeline) {
                     (size.height - centroNoPx).coerceAtLeast(inicioY)
                 } else {
-                    size.height
+                    size.height + overlapPx
                 }
 
                 drawLine(

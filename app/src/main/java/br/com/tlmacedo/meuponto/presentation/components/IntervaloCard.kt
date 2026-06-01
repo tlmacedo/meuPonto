@@ -26,7 +26,9 @@ import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LocationOn
@@ -111,15 +113,21 @@ fun IntervaloCard(
             .drawBehind {
                 val eixoX = 34.dp.toPx()
 
-                // A timeline começa no centro visual do primeiro nó e termina
-                // no centro visual do último nó. Nos itens intermediários,
-                // a linha ocupa o container inteiro para encostar no próximo bloco.
+                // Sobreposição visual para a linha encostar entre saída, intervalo
+                // e próximo registro, mesmo quando há padding/spacing entre blocos.
                 val centroNoPx = 48.dp.toPx()
-                val inicioY = if (isPrimeiroDaTimeline) centroNoPx else 0f
+                val overlapPx = 14.dp.toPx()
+
+                val inicioY = if (isPrimeiroDaTimeline) {
+                    centroNoPx
+                } else {
+                    -overlapPx
+                }
+
                 val fimY = if (isUltimoDaTimeline) {
                     (size.height - centroNoPx).coerceAtLeast(inicioY)
                 } else {
-                    size.height
+                    size.height + overlapPx
                 }
 
                 drawLine(
@@ -465,8 +473,8 @@ private fun TimelineNodeColumn(
     mostrarLinhaSuperior: Boolean,
     mostrarLinhaInferior: Boolean
 ) {
-    // O eixo vertical é desenhado pelo container principal do IntervaloCard.
-    // Estes parâmetros permanecem na assinatura para manter compatibilidade.
+    // A linha da timeline é desenhada uma única vez no container do IntervaloCard.
+    // Estes parâmetros continuam na assinatura para preservar compatibilidade.
     hasComprovante
     mostrarLinhaSuperior
     mostrarLinhaInferior
@@ -480,8 +488,8 @@ private fun TimelineNodeColumn(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .padding(top = 20.dp)
-                .size(58.dp)
+                .padding(top = 21.dp)
+                .size(54.dp)
         ) {
             Surface(
                 shape = CircleShape,
@@ -494,7 +502,7 @@ private fun TimelineNodeColumn(
                         imageVector = icon,
                         contentDescription = null,
                         tint = color,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(27.dp)
                     )
                 }
             }
@@ -616,16 +624,14 @@ private fun PausaTimelineCard(
             Icons.Default.Restaurant,
             MaterialTheme.colorScheme.tertiary
         )
-
         TipoPausa.CAFE -> Triple(
             "Café",
-            Icons.Default.Timer,
+            Icons.Default.Coffee,
             MaterialTheme.colorScheme.secondary
         )
-
         TipoPausa.SAIDA_RAPIDA -> Triple(
             "Saída rápida",
-            Icons.Default.Schedule,
+            Icons.Default.DirectionsWalk,
             MaterialTheme.colorScheme.primary
         )
     }
@@ -633,13 +639,13 @@ private fun PausaTimelineCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 96.dp),
+            .defaultMinSize(minHeight = 104.dp),
         verticalAlignment = Alignment.Top
     ) {
         TimelineNodeColumn(
             icon = iconePausa,
             color = corPausa,
-            backgroundColor = corPausa.copy(alpha = 0.18f),
+            backgroundColor = corPausa.copy(alpha = 0.16f),
             hasComprovante = false,
             mostrarLinhaSuperior = true,
             mostrarLinhaInferior = true
@@ -650,7 +656,7 @@ private fun PausaTimelineCard(
         Surface(
             modifier = Modifier
                 .weight(1f)
-                .padding(top = 2.dp, bottom = 8.dp),
+                .padding(top = 8.dp, bottom = 12.dp),
             shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
             border = BorderStroke(1.dp, corPausa.copy(alpha = 0.26f))
@@ -659,19 +665,31 @@ private fun PausaTimelineCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = tituloPausa,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Black,
-                        color = corPausa,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = iconePausa,
+                            contentDescription = tituloPausa,
+                            tint = corPausa,
+                            modifier = Modifier.size(19.dp)
+                        )
+
+                        Text(
+                            text = tituloPausa,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Black,
+                            color = corPausa
+                        )
+                    }
 
                     Surface(
                         shape = RoundedCornerShape(999.dp),
@@ -679,7 +697,7 @@ private fun PausaTimelineCard(
                         border = BorderStroke(1.dp, corPausa.copy(alpha = 0.18f))
                     ) {
                         Text(
-                            text = "intervalo entre turnos",
+                            text = "intervalo",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = corPausa,
