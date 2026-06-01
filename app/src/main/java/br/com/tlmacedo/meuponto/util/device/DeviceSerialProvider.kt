@@ -25,6 +25,20 @@ class DeviceSerialProvider @Inject constructor() {
         }
     }
 
+    /**
+     * Normaliza saídas textuais de comandos/propriedades do sistema.
+     *
+     * Mantido como função testável porque alguns dispositivos retornam múltiplas
+     * linhas ou espaços extras ao consultar propriedades de serial.
+     */
+    fun serialFromCommandOutput(output: String?): String {
+        return output
+            ?.lineSequence()
+            ?.map { it.trim() }
+            ?.firstOrNull { it.isNotBlank() }
+            .orEmpty()
+    }
+
     private fun getBuildSerial(): String = try {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             @Suppress("DEPRECATION")
@@ -41,7 +55,7 @@ class DeviceSerialProvider @Inject constructor() {
             val systemClass = Class.forName("android.os.SystemProperties")
             val getMethod = systemClass.getMethod("get", String::class.java)
             val value = getMethod.invoke(null, propertyName) as String
-            value.trim()
+            serialFromCommandOutput(value)
         }.getOrElse {
             ""
         }

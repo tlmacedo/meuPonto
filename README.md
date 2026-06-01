@@ -167,3 +167,15 @@ Desenvolvido por **Thiago Macedo**
 *"Cada minuto da sua jornada merece ser respeitado e auditável."*
 
 </div>
+
+### Resumo do Período
+
+O card de `Resumo do Período` usa um grid invisível em duas colunas, com cards proporcionais por
+altura:
+
+- altura 3 para métricas principais, como Meta, Dias úteis e Trabalhado;
+- altura 2 para métricas intermediárias, como Descanso, Ausências, Tolerâncias e Saldo;
+- altura 1 para métricas compactas, como Banco de horas e Saldo inicial.
+
+Esse layout evita cards desalinhados e mantém o resumo visualmente organizado mesmo quando o usuário
+altera quais métricas aparecem.

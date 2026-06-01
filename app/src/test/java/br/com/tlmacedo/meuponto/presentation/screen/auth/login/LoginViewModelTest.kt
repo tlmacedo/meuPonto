@@ -1,11 +1,11 @@
 package br.com.tlmacedo.meuponto.presentation.screen.auth.login
 
+import app.cash.turbine.test
 import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.auth.ValidarLoginUseCase
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
-import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -60,7 +60,7 @@ class LoginViewModelTest {
         val senha = "senha"
         
         coEvery { authRepository.login(email, senha) } returns Result.success(
-            Usuario("1", "Teste", email, false)
+            Usuario(id = "1", nome = "Teste", email = email, biometriaHabilitada = false)
         )
 
         viewModel.onAction(LoginAction.EmailAlterado(email))

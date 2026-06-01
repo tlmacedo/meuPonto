@@ -21,7 +21,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -100,10 +99,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -111,16 +107,15 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1106,224 +1101,97 @@ private fun ResumoPeriodoMasonryGrid(
     onPersistOrder: (List<ResumoPeriodoCardItem>) -> Unit,
     cardContent: @Composable (ResumoPeriodoCardItem, Modifier) -> Unit
 ) {
-    val adaptive = LocalAdaptiveInfo.current
-    val columns = when {
-        adaptive.isVeryLargeFont || adaptive.isShortHeight -> 1
-        adaptive.isCompactWidth -> 2
-        else -> 3
+    val itensOrdenados = remember(itens, itensVisiveis, ordemGlobalBase) {
+        val base = itens.ifEmpty { ordemGlobalBase }
+        base
+            .distinct()
+            .filter { it in itensVisiveis }
     }
 
-    var ordemLocal by remember(itens) { mutableStateOf(itens) }
-    var draggingItem by remember { mutableStateOf<ResumoPeriodoCardItem?>(null) }
-    var dragOffset by remember { mutableStateOf(Offset.Zero) }
-    var dragStartCenter by remember { mutableStateOf(Offset.Zero) }
-    var itemBounds by remember { mutableStateOf<Map<ResumoPeriodoCardItem, Rect>>(emptyMap()) }
+    if (itensOrdenados.isEmpty()) return
 
-    LaunchedEffect(itens) {
-        ordemLocal = itens
-    }
+    val unidadeAltura = 52.dp
+    val espacamento = 8.dp
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val unitHeight = when {
-            adaptive.isVeryLargeFont -> 86.dp
-            adaptive.isLargeFont -> 78.dp
-            else -> 72.dp
-        }
-
-        CompactSpanGridLayout(
-            items = ordemLocal,
-            columns = columns,
-            horizontalSpacing = 10.dp,
-            verticalSpacing = 10.dp,
-            unitHeight = unitHeight,
-            rowSpanOf = { it.resumoPeriodoRowSpan() },
-            modifier = Modifier.fillMaxWidth()
-        ) { item ->
-            val isDragging = draggingItem == item
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onGloballyPositioned { coordinates ->
-                        val position = coordinates.positionInParent()
-                        val size = coordinates.size
-                        itemBounds = itemBounds.toMutableMap().apply {
-                            put(
-                                item,
-                                Rect(
-                                    left = position.x,
-                                    top = position.y,
-                                    right = position.x + size.width,
-                                    bottom = position.y + size.height
-                                )
-                            )
-                        }
-                    }
-                    .zIndex(if (isDragging) 2f else 0f)
-                    .scale(if (isDragging) 1.02f else 1f)
-                    .pointerInput(ordemLocal, columns) {
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = {
-                                draggingItem = item
-                                dragOffset = Offset.Zero
-                                dragStartCenter = itemBounds[item]?.center ?: Offset.Zero
-                            },
-                            onDragCancel = {
-                                draggingItem = null
-                                dragOffset = Offset.Zero
-                            },
-                            onDragEnd = {
-                                draggingItem = null
-                                dragOffset = Offset.Zero
-                                val ordemNova = mergeVisibleOrderIntoGlobal(
-                                    baseOrder = ordemGlobalBase,
-                                    visibleSet = itensVisiveis,
-                                    visibleOrdered = ordemLocal
-                                )
-                                onPersistOrder(ordemNova)
-                            }
-                        ) { change, dragAmount ->
-                            change.consume()
-                            if (draggingItem != item) return@detectDragGesturesAfterLongPress
-                            dragOffset = Offset(
-                                x = dragOffset.x + dragAmount.x,
-                                y = dragOffset.y + dragAmount.y
-                            )
-                            val pointerCenter = Offset(
-                                x = dragStartCenter.x + dragOffset.x,
-                                y = dragStartCenter.y + dragOffset.y
-                            )
-                            val targetItem = ordemLocal.firstOrNull { candidate ->
-                                candidate != item && (itemBounds[candidate]?.contains(pointerCenter) == true)
-                            } ?: return@detectDragGesturesAfterLongPress
-                            val fromIndex = ordemLocal.indexOf(item)
-                            val toIndex = ordemLocal.indexOf(targetItem)
-                            if (fromIndex != -1 && toIndex != -1 && fromIndex != toIndex) {
-                                val mutable = ordemLocal.toMutableList()
-                                val moved = mutable.removeAt(fromIndex)
-                                mutable.add(toIndex, moved)
-                                ordemLocal = mutable
-                            }
-                        }
-                    }
-            ) {
-                cardContent(
-                    item,
-                    Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minWidth = if (columns == 1) 0.dp else 108.dp)
-                        .offset {
-                            if (isDragging) {
-                                androidx.compose.ui.unit.IntOffset(
-                                    dragOffset.x.toInt(),
-                                    dragOffset.y.toInt()
-                                )
-                            } else {
-                                androidx.compose.ui.unit.IntOffset.Zero
-                            }
-                        }
-                        .shadow(
-                            elevation = if (isDragging) 10.dp else 0.dp,
-                            shape = RoundedCornerShape(16.dp),
-                            clip = false
-                        )
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun <T> CompactSpanGridLayout(
-    items: List<T>,
-    columns: Int,
-    horizontalSpacing: androidx.compose.ui.unit.Dp,
-    verticalSpacing: androidx.compose.ui.unit.Dp,
-    unitHeight: androidx.compose.ui.unit.Dp,
-    rowSpanOf: (T) -> Int,
-    modifier: Modifier = Modifier,
-    itemContent: @Composable (T) -> Unit
-) {
-    val cols = columns.coerceAtLeast(1)
-    val density = LocalDensity.current
-    val hSpacingPx = with(density) { horizontalSpacing.roundToPx() }
-    val vSpacingPx = with(density) { verticalSpacing.roundToPx() }
-    val unitHeightPx = with(density) { unitHeight.roundToPx() }
-
+    // Mantém os parâmetros de ordenação na assinatura porque a configuração do resumo
+    // ainda usa a ordem persistida. O layout em si não deve improvisar altura visual:
+    // ele posiciona cada card numa grade invisível de duas colunas.
+    //
+    // Regra:
+    // - altura 1 = 1 unidade;
+    // - altura 2 = 2 unidades + 1 espaçamento;
+    // - altura 3 = 3 unidades + 2 espaçamentos.
+    //
+    // Assim, ao lado de um card de altura 3 cabem:
+    // - 3 cards de altura 1;
+    // - ou 1 card de altura 2 + 1 card de altura 1;
+    // - ou outro card de altura 3.
     Layout(
-        modifier = modifier,
+        modifier = Modifier.fillMaxWidth(),
         content = {
-            items.forEach { item ->
-                itemContent(item)
+            itensOrdenados.forEach { item ->
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    cardContent(
+                        item,
+                        Modifier.fillMaxSize()
+                    )
+                }
             }
         }
     ) { measurables, constraints ->
-        val availableWidth = constraints.maxWidth
-        val totalSpacing = hSpacingPx * (cols - 1)
-        val itemWidth = ((availableWidth - totalSpacing) / cols).coerceAtLeast(1)
+        val espacamentoPx = espacamento.roundToPx()
+        val unidadePx = unidadeAltura.roundToPx()
 
-        val placeables = ArrayList<androidx.compose.ui.layout.Placeable>(measurables.size)
-        val positions = ArrayList<Pair<Int, Int>>(measurables.size)
-        val rowSpans = items.map { rowSpanOf(it).coerceIn(1, 3) }
+        val larguraDisponivel = constraints.maxWidth
+        val larguraColuna = ((larguraDisponivel - espacamentoPx) / 2)
+            .coerceAtLeast(0)
 
-        val occupied = mutableMapOf<Pair<Int, Int>, Boolean>()
-        var maxOccupiedRow = -1
+        val alturasColunas = IntArray(2) { 0 }
 
-        fun cellIsFree(col: Int, row: Int): Boolean = occupied[col to row] != true
+        data class PosicaoCard(
+            val placeable: androidx.compose.ui.layout.Placeable,
+            val x: Int,
+            val y: Int
+        )
 
-        fun canPlaceAt(col: Int, rowStart: Int, rowSpan: Int): Boolean {
-            if (col !in 0 until cols) return false
-            for (row in rowStart until rowStart + rowSpan) {
-                if (!cellIsFree(col, row)) return false
-            }
-            return true
-        }
+        val posicoes = measurables.mapIndexed { index, measurable ->
+            val item = itensOrdenados[index]
+            val span = item.resumoPeriodoRowSpan().coerceIn(1, 3)
+            val alturaCard = unidadePx * span + espacamentoPx * (span - 1)
 
-        fun markOccupied(col: Int, rowStart: Int, rowSpan: Int) {
-            for (row in rowStart until rowStart + rowSpan) {
-                occupied[col to row] = true
-                if (row > maxOccupiedRow) maxOccupiedRow = row
-            }
-        }
+            val coluna = if (alturasColunas[0] <= alturasColunas[1]) 0 else 1
+            val x = coluna * (larguraColuna + espacamentoPx)
+            val y = alturasColunas[coluna]
 
-        measurables.forEachIndexed { index, measurable ->
-            val rowSpan = rowSpans.getOrElse(index) { 1 }
-            val desiredHeight = (rowSpan * unitHeightPx) + ((rowSpan - 1) * vSpacingPx)
             val placeable = measurable.measure(
-                constraints.copy(
-                    minWidth = itemWidth,
-                    maxWidth = itemWidth,
-                    minHeight = desiredHeight,
-                    maxHeight = desiredHeight
+                Constraints.fixed(
+                    width = larguraColuna,
+                    height = alturaCard
                 )
             )
-            placeables.add(placeable)
 
-            var placed = false
-            var rowCursor = 0
-            while (!placed) {
-                for (col in 0 until cols) {
-                    if (canPlaceAt(col, rowCursor, rowSpan)) {
-                        val x = col * (itemWidth + hSpacingPx)
-                        val y = rowCursor * (unitHeightPx + vSpacingPx)
-                        positions.add(x to y)
-                        markOccupied(col, rowCursor, rowSpan)
-                        placed = true
-                        break
-                    }
-                }
-                if (!placed) rowCursor++
-            }
+            alturasColunas[coluna] += alturaCard + espacamentoPx
+
+            PosicaoCard(
+                placeable = placeable,
+                x = x,
+                y = y
+            )
         }
 
-        val totalRows = maxOccupiedRow + 1
-        val layoutHeight =
-            if (totalRows <= 0) 0 else (totalRows * unitHeightPx) + ((totalRows - 1) * vSpacingPx)
-        val boundedHeight = layoutHeight.coerceIn(constraints.minHeight, constraints.maxHeight)
+        val alturaTotal = alturasColunas.maxOrNull()
+            ?.let { if (it > 0) it - espacamentoPx else 0 }
+            ?: 0
 
-        layout(width = constraints.maxWidth, height = boundedHeight) {
-            placeables.forEachIndexed { index, placeable ->
-                val (x, y) = positions[index]
-                placeable.placeRelative(x, y)
+        layout(
+            width = larguraDisponivel,
+            height = alturaTotal.coerceAtLeast(0)
+        ) {
+            posicoes.forEach { posicao ->
+                posicao.placeable.placeRelative(
+                    x = posicao.x,
+                    y = posicao.y
+                )
             }
         }
     }
