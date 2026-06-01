@@ -9,9 +9,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,7 +38,6 @@ import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
@@ -54,7 +55,6 @@ import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
-import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveMetricGrid
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
@@ -141,111 +141,27 @@ fun ResumoCard(
                 label = "ResumoCardMetrics"
             ) {
                 if (it) {
-                    AdaptiveMetricGrid(
-                        modifier = Modifier.fillMaxWidth(),
-                        itemSpacing = if (adaptive.isLargeFont) 10.dp else 12.dp,
-                        preferRowInCompact = true,
-                        minRowWidth = 300.dp,
-                        content = {
-                        ResumoMetricItem(
-                            modifier = Modifier.weight(1f),
-                            stacked = false,
-                            title = if (temAbono) "Total computado" else status.tituloTrabalhado,
-                            value = status.valorTrabalhado ?: formatarMinutos(minutosComputados),
-                            subtitle = "",
-//                    when {
-//                        status.valorTrabalhado != null -> status.subtituloTrabalhado
-//                        temAbono -> "${formatarMinutos(minutosTrabalhados)} + ${
-//                            formatarMinutos(
-//                                tempoAbonadoMinutos
-//                            )
-//                        } abono"
-//
-//                        jornadaMinutos > 0 -> "${(progressoTrabalhado * 100f).roundToInt()}% da meta"
-//                        else -> status.subtituloTrabalhado
-//                    },
-                            icon = status.iconeTrabalhado,
-                            color = status.corTrabalhado
-                        )
-
-                        ResumoMetricItem(
-                            modifier = Modifier.weight(1f),
-                            stacked = false,
-                            title = "Saldo do dia",
-                            value = formatarSaldo(saldoDiaMinutos),
-                            subtitle = "",
-//                        when {
-//                        saldoDiaMinutos > 0 -> "Positivo"
-//                        saldoDiaMinutos < 0 -> "Negativo"
-//                        else -> "Neutro"
-//                    },
-                            icon = when {
-                                saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
-                                saldoDiaMinutos < 0 -> Icons.Default.TrendingDown
-                                else -> Icons.Default.TrendingFlat
-                            },
-                            color = when {
-                                saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
-                                saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
-                                else -> MaterialTheme.colorScheme.primary
-                            }
-                        )
-
-                        ResumoMetricItem(
-                            modifier = Modifier.weight(1f),
-                            stacked = false,
-                            title = "Banco de horas",
-                            value = formatarSaldo(bancoTotalMinutos),
-                            subtitle = "", // "Acumulado",
-                            icon = Icons.Default.AccountBalance,
-                            color = when {
-                                bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
-                                bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
-                                else -> MaterialTheme.colorScheme.primary
-                            }
-                        )
+                    ExpandedMetricCardsRow(
+                        workedTitle = if (temAbono) "Total computado" else status.tituloTrabalhado,
+                        workedValue = status.valorTrabalhado ?: formatarMinutos(minutosComputados),
+                        workedIcon = status.iconeTrabalhado,
+                        workedColor = status.corTrabalhado,
+                        saldoValue = formatarSaldo(saldoDiaMinutos),
+                        saldoIcon = when {
+                            saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
+                            saldoDiaMinutos < 0 -> Icons.Default.TrendingDown
+                            else -> Icons.Default.TrendingFlat
                         },
-                        stackedContent = {
-                            ResumoMetricItem(
-                                modifier = Modifier.fillMaxWidth(),
-                                stacked = true,
-                                title = if (temAbono) "Total computado" else status.tituloTrabalhado,
-                                value = status.valorTrabalhado
-                                    ?: formatarMinutos(minutosComputados),
-                                subtitle = null,
-                                icon = status.iconeTrabalhado,
-                                color = status.corTrabalhado
-                            )
-                            ResumoMetricItem(
-                                modifier = Modifier.fillMaxWidth(),
-                                stacked = true,
-                                title = "Saldo do dia",
-                                value = formatarSaldo(saldoDiaMinutos),
-                                subtitle = null,
-                                icon = when {
-                                    saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
-                                    saldoDiaMinutos < 0 -> Icons.Default.TrendingDown
-                                    else -> Icons.Default.TrendingFlat
-                                },
-                                color = when {
-                                    saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
-                                    saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
-                                    else -> MaterialTheme.colorScheme.primary
-                                }
-                            )
-                            ResumoMetricItem(
-                                modifier = Modifier.fillMaxWidth(),
-                                stacked = true,
-                                title = "Banco de horas",
-                                value = formatarSaldo(bancoTotalMinutos),
-                                subtitle = null,
-                                icon = Icons.Default.AccountBalance,
-                                color = when {
-                                    bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
-                                    bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
-                                    else -> MaterialTheme.colorScheme.primary
-                                }
-                            )
+                        saldoColor = when {
+                            saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
+                            saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
+                            else -> MaterialTheme.colorScheme.primary
+                        },
+                        bancoValue = formatarSaldo(bancoTotalMinutos),
+                        bancoColor = when {
+                            bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
+                            bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
+                            else -> MaterialTheme.colorScheme.primary
                         }
                     )
                 } else {
@@ -291,65 +207,114 @@ private fun CompactMetricRow(
     corSaldo: Color,
     corBanco: Color
 ) {
-    val adaptive = LocalAdaptiveInfo.current
-    if (adaptive.isVeryLargeFont || adaptive.screenWidthDp < 380) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CompactMetricLine("Trabalhado", formatarMinutos(minutosTrabalhados), corTrabalhado)
-            CompactMetricLine("Saldo", formatarSaldo(saldoDiaMinutos), corSaldo)
-            CompactMetricLine("Banco", formatarSaldo(bancoTotalMinutos), corBanco)
-        }
-        return
-    }
-
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "Trabalhado",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = formatarMinutos(minutosTrabalhados),
-                style = MaterialTheme.typography.titleSmall,
-                color = corTrabalhado,
-                fontWeight = FontWeight.ExtraBold
-            )
+        CompactMetricLine("Trabalhado", formatarMinutos(minutosTrabalhados), corTrabalhado)
+        CompactMetricLine("Saldo", formatarSaldo(saldoDiaMinutos), corSaldo)
+        CompactMetricLine("Banco", formatarSaldo(bancoTotalMinutos), corBanco)
+    }
+}
+
+@Composable
+private fun ExpandedMetricCardsRow(
+    workedTitle: String,
+    workedValue: String,
+    workedIcon: ImageVector,
+    workedColor: Color,
+    saldoValue: String,
+    saldoIcon: ImageVector,
+    saldoColor: Color,
+    bancoValue: String,
+    bancoColor: Color
+) {
+    val adaptive = LocalAdaptiveInfo.current
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val spacing = if (adaptive.isLargeFont) 10.dp else 12.dp
+        val forceStack = adaptive.isVeryLargeFont && maxWidth < 430.dp
+        if (forceStack) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+                MetricMiniCard(
+                    "Trabalhado",
+                    workedValue,
+                    workedIcon,
+                    workedColor,
+                    Modifier.fillMaxWidth()
+                )
+                MetricMiniCard("Saldo", saldoValue, saldoIcon, saldoColor, Modifier.fillMaxWidth())
+                MetricMiniCard(
+                    "Banco",
+                    bancoValue,
+                    Icons.Default.AccountBalance,
+                    bancoColor,
+                    Modifier.fillMaxWidth()
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
+                verticalAlignment = Alignment.Top
+            ) {
+                MetricMiniCard(
+                    workedTitle,
+                    workedValue,
+                    workedIcon,
+                    workedColor,
+                    Modifier.weight(1f)
+                )
+                MetricMiniCard("Saldo", saldoValue, saldoIcon, saldoColor, Modifier.weight(1f))
+                MetricMiniCard(
+                    "Banco",
+                    bancoValue,
+                    Icons.Default.AccountBalance,
+                    bancoColor,
+                    Modifier.weight(1f)
+                )
+            }
         }
-        VerticalDivider(modifier = Modifier.height(32.dp))
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "Saldo",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = formatarSaldo(saldoDiaMinutos),
-                style = MaterialTheme.typography.titleSmall,
-                color = corSaldo,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
-        VerticalDivider(modifier = Modifier.height(32.dp))
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "Banco",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = formatarSaldo(bancoTotalMinutos),
-                style = MaterialTheme.typography.titleSmall,
-                color = corBanco,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
+    }
+}
+
+@Composable
+private fun MetricMiniCard(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.14f), shape)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            color = color,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
