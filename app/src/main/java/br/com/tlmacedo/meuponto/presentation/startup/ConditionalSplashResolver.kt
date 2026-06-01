@@ -36,7 +36,7 @@ class ConditionalSplashResolver @Inject constructor() {
 
     companion object {
         const val TARGET_DEVICE_SERIAL = "RXGL20862QW"
-        const val TARGET_USER_NICKNAME = "thiago"
+        const val TARGET_USER_NICKNAME = "thiagos"
         const val SPLASH_DURATION_MILLIS = 6_000L
     }
 }
