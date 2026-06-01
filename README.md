@@ -179,3 +179,13 @@ altura:
 
 O usuário pode segurar e arrastar os cards para reorganizar a ordem. Ao soltar, os demais cards se
 ajustam automaticamente aos espaços do grid e a nova ordem fica persistida.
+
+### Timeline de registros de ponto
+
+A Home exibe os registros do dia em formato de timeline vertical. Cada turno mostra entrada, tempo
+trabalhado e saída, com ícones, comprovante anexado, NSR, observação, localização e indicadores de
+OCR quando disponíveis.
+
+O intervalo de almoço preserva a diferença entre tempo real e tempo considerado. Quando há
+tolerância aplicada, o tempo real aparece riscado e o tempo considerado permanece em destaque.
+
