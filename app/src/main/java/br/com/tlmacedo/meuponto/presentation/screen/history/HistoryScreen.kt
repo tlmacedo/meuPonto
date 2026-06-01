@@ -1288,8 +1288,8 @@ private fun ResumoPeriodoMasonryGrid(
 
         data class PosicaoCard(
             val placeable: Placeable,
-            val x: Int,
-            val y: Int
+            val xPx: Int,
+            val yPx: Int
         )
 
         val posicoes = measurables.mapIndexed { index, measurable ->
@@ -1312,8 +1312,8 @@ private fun ResumoPeriodoMasonryGrid(
 
             PosicaoCard(
                 placeable = placeable,
-                x = x,
-                y = y
+                xPx = x,
+                yPx = y
             )
         }
 
@@ -1327,8 +1327,8 @@ private fun ResumoPeriodoMasonryGrid(
         ) {
             posicoes.forEach { posicao ->
                 posicao.placeable.placeRelative(
-                    posicao.x.toInt(),
-                    posicao.y.toInt()
+                    posicao.xPx,
+                    posicao.yPx
                 )
             }
         }
