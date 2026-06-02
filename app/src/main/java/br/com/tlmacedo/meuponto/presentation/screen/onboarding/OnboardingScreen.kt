@@ -31,9 +31,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -138,6 +140,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
 import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import kotlinx.coroutines.flow.collectLatest
@@ -254,6 +257,10 @@ private fun OnboardingContent(
                     oneDriveCodeVerifier = evento.codeVerifier
                     CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(evento.authUrl))
                 }
+
+                OnboardingEvent.ReiniciarAppAposImportacaoBackup -> {
+                    context.reiniciarAplicativoAposRestauracao()
+                }
             }
         }
     }
@@ -283,7 +290,7 @@ private fun OnboardingContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -459,7 +466,7 @@ private fun OnboardingImportBackupTopButton(
         enabled = !isImportando,
         label = {
             Text(
-                text = if (isImportando) "Importando..." else "Importar backup",
+                text = if (isImportando) "Importando..." else "Backup",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -474,7 +481,7 @@ private fun OnboardingImportBackupTopButton(
                 Icon(
                     imageVector = Icons.Default.Restore,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
         },
@@ -818,7 +825,7 @@ private fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 24.dp),
+            .padding(horizontal = 22.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content
     )
@@ -996,148 +1003,197 @@ private fun ValueChip(text: String, color: Color = MaterialTheme.colorScheme.pri
 @Composable
 private fun WelcomePage() {
     PageColumn {
-        Spacer(Modifier.height(20.dp))
-        OnboardingIconTile(icon = Icons.Default.Timer, size = 122.dp, iconSize = 68.dp)
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(4.dp))
+
+        OnboardingIconTile(
+            icon = Icons.Default.Timer,
+            size = 92.dp,
+            iconSize = 50.dp
+        )
+
+        Spacer(Modifier.height(14.dp))
+
         Text(
             "Meu Ponto",
             style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
+
         Text(
             "Banco de Horas",
             style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(12.dp))
+
+        Spacer(Modifier.height(10.dp))
+
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f))
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.26f)),
+            modifier = Modifier.widthIn(max = 360.dp)
         ) {
             Row(
-                Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
                     Icons.Default.AccessTime,
                     contentDescription = null,
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(15.dp),
                     tint = MaterialTheme.colorScheme.secondary
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(7.dp))
                 Text(
                     "Menos de 3 minutos para configurar",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.secondary
                 )
             }
         }
-        Spacer(Modifier.height(28.dp))
-        WelcomeFeatureItem(
-            Icons.Default.AccessTime,
-            "Registre ponto com precisão",
-            "Entrada, saída e intervalos com foto, GPS e NSR opcionais"
-        )
-        Spacer(Modifier.height(12.dp))
-        WelcomeFeatureItem(
-            Icons.Default.AccountBalance,
-            "Banco de horas completo",
-            "Saldo diário, mensal e acumulado sempre atualizado"
-        )
-        Spacer(Modifier.height(12.dp))
-        WelcomeFeatureItem(
-            Icons.Default.CloudUpload,
-            "Backup opcional na nuvem",
-            "Conecte Google Drive, Dropbox ou OneDrive durante a configuração"
-        )
-        Spacer(Modifier.height(24.dp))
+
+        Spacer(Modifier.height(22.dp))
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            WelcomeFeatureItem(
+                Icons.Default.AccessTime,
+                "Registre ponto com precisão",
+                "Entrada, saída e intervalos com foto, GPS e NSR opcionais"
+            )
+            WelcomeFeatureItem(
+                Icons.Default.AccountBalance,
+                "Banco de horas completo",
+                "Saldo diário, mensal e acumulado sempre atualizado"
+            )
+            WelcomeFeatureItem(
+                Icons.Default.CloudUpload,
+                "Backup opcional na nuvem",
+                "Conecte Google Drive, Dropbox ou OneDrive durante a configuração"
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
+
         Text(
             "O que você vai configurar:",
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(Modifier.height(10.dp))
+
+        Spacer(Modifier.height(8.dp))
+
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             listOf(
                 Icons.Default.Person to "Perfil",
                 Icons.Default.Business to "Emprego atual",
-                Icons.Default.Schedule to "Jornadas diárias",
-                Icons.Default.AccountBalance to "Banco de horas",
+                Icons.Default.Schedule to "Jornadas",
+                Icons.Default.AccountBalance to "Banco",
                 Icons.Default.Lock to "Privacidade"
             ).forEachIndexed { index, (icon, label) ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(999.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
                     border = BorderStroke(
                         1.dp,
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
                     )
                 ) {
                     Row(
-                        Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                        Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             "${index + 1}",
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(5.dp))
                         Icon(
                             icon,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f)
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(5.dp))
                         Text(
                             label,
                             style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+
+        Spacer(Modifier.height(4.dp))
     }
 }
 
 @Composable
 private fun WelcomeFeatureItem(icon: ImageVector, title: String, description: String) {
-    OnboardingGlassCard(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OnboardingIconTile(icon = icon)
-            Spacer(Modifier.width(16.dp))
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 86.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OnboardingIconTile(
+                icon = icon,
+                tint = MaterialTheme.colorScheme.primary,
+                size = 52.dp,
+                iconSize = 27.dp
+            )
+
+            Spacer(Modifier.width(14.dp))
+
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(Modifier.height(4.dp))
+
+                Spacer(Modifier.height(3.dp))
+
                 Text(
                     description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f),
+                modifier = Modifier.size(24.dp)
             )
         }
     }

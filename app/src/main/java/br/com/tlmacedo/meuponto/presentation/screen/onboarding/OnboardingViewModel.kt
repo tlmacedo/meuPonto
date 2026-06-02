@@ -44,6 +44,7 @@ import com.google.android.gms.auth.api.identity.AuthorizationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -195,6 +196,8 @@ data class OnboardingUiState(
 }
 
 sealed interface OnboardingEvent {
+
+    data object ReiniciarAppAposImportacaoBackup : OnboardingEvent
     data class MostrarMensagem(val mensagem: String) : OnboardingEvent
     data object SolicitarAutenticacaoGoogle : OnboardingEvent
     data class SolicitarAutenticacaoDropbox(val authUrl: String, val codeVerifier: String) :
@@ -650,8 +653,7 @@ class OnboardingViewModel @Inject constructor(
                         backupRepository.importarBanco(stream).getOrThrow()
                     }
 
-                    // O backup pode restaurar DataStore antigo. Depois da restauração,
-                    // garantimos que o onboarding fica concluído.
+                    // Garante que, ao reabrir, o app vá direto para Home.
                     preferenciasRepository.marcarOnboardingConcluido()
                 }
             }
@@ -660,15 +662,21 @@ class OnboardingViewModel @Inject constructor(
                 .onSuccess {
                     _eventos.emit(
                         OnboardingEvent.MostrarMensagem(
-                            "Backup importado com sucesso. Abrindo o Meu Ponto..."
+                            "Backup restaurado com sucesso. Reabrindo o app..."
                         )
                     )
+
                     _uiState.update {
                         it.copy(
                             isImportandoBackup = false,
-                            isConcluido = true
+                            isConcluido = false
                         )
                     }
+
+                    // Dá tempo para a mensagem aparecer antes do restart controlado.
+                    delay(700)
+
+                    _eventos.emit(OnboardingEvent.ReiniciarAppAposImportacaoBackup)
                 }
                 .onFailure { erro ->
                     Timber.e(erro, "Falha ao importar backup pelo onboarding")

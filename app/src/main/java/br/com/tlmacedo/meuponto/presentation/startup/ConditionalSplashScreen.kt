@@ -19,7 +19,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -78,13 +77,13 @@ fun ConditionalSplashGate(
 fun ConditionalSplashScreen(
     modifier: Modifier = Modifier
 ) {
-    var useVideo by remember { mutableStateOf(Random.nextBoolean()) }
-    println("DEBUG_SPLASH: Escolhido useVideo = $useVideo")
+    val selection by remember { mutableStateOf(Random.nextInt(2)) }
+    println("DEBUG_SPLASH: Escolhido selection = $selection")
 
-    if (useVideo) {
-        VideoSplashScreen(modifier = modifier)
-    } else {
+    if (selection == 0) {
         ImageSplashScreen(modifier = modifier)
+    } else {
+        VideoSplashScreen(modifier = modifier, rand = selection)
     }
 }
 
@@ -130,15 +129,19 @@ fun ImageSplashScreen(
 @OptIn(UnstableApi::class)
 @Composable
 fun VideoSplashScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier, rand: Int
 ) {
     println("DEBUG_SPLASH: Exibindo VideoSplashScreen")
     val context = LocalContext.current
-    val videoResId = remember {
-        // Fallback safely if raw is not yet indexed, though we moved it manually.
-        // In a real build, R.raw would exist after sync/build.
+    val videoResId = remember(rand) {
         try {
-            R.raw::class.java.getField("splash_toma_sua_tela_splash_video").getInt(null)
+            val videoName = when (rand) {
+                1 -> "splash_toma_sua_tela_splash_video"
+                else -> null
+            }
+            videoName?.let {
+                context.resources.getIdentifier(it, "raw", context.packageName)
+            } ?: 0
         } catch (e: Exception) {
             0
         }

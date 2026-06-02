@@ -211,9 +211,15 @@ andamento e no intervalo em andamento.
 Registros previstos aparecem com visual neutro e enfumaçado, deixando claro que são placeholders e
 não pontos reais.
 
-### Onboarding com restauração de backup
+### Onboarding
 
-Na primeira tela do onboarding, o usuário pode importar um backup local do Meu Ponto. Quando a
-restauração é concluída, o app marca a configuração inicial como finalizada e abre a Home
-diretamente.
+O onboarding guia a configuração inicial do app com etapas para perfil, emprego, jornada, banco de
+horas, registro, backup e privacidade. A tela inicial também permite restaurar um backup local pelo
+botão de backup no topo.
+
+### Restauração de backup
+
+Ao importar um backup local pelo onboarding, o app restaura os dados e reinicia automaticamente de
+forma controlada. Isso garante que banco, estado da aplicação, ViewModels e fluxos reativos sejam
+recriados antes de abrir a Home.
 
