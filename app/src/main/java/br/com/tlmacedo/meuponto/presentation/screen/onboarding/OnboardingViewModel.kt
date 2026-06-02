@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.onboarding
 
 import android.accounts.AccountManager
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.BackoffPolicy
@@ -23,6 +24,7 @@ import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStor
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
+import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
@@ -41,6 +43,7 @@ import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -50,6 +53,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -153,6 +157,7 @@ data class OnboardingUiState(
     val erroNuvem: String? = null,
 
     val consentimentoLgpdAceito: Boolean = false,
+    val isImportandoBackup: Boolean = false,
     val isConcluido: Boolean = false
 ) {
     val diasTrabalho: Set<DiaSemana>
@@ -214,6 +219,7 @@ private fun formatarMinutosState(minutos: Int, zero: String = "0 min"): String {
 class OnboardingViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val preferenciasRepository: PreferenciasRepository,
+    private val backupRepository: BackupRepository,
     private val preferenciasGlobaisDataStore: PreferenciasGlobaisDataStore,
     private val authRepository: AuthRepository,
     private val empregoDao: EmpregoDao,
@@ -628,6 +634,52 @@ class OnboardingViewModel @Inject constructor(
             )
         }
         _eventos.emit(OnboardingEvent.MostrarMensagem(mensagem))
+    }
+
+
+    fun importarBackupLocal(uri: Uri) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isImportandoBackup = true) }
+
+            val resultado = runCatching {
+                withContext(Dispatchers.IO) {
+                    val inputStream = context.contentResolver.openInputStream(uri)
+                        ?: error("Não foi possível abrir o arquivo selecionado.")
+
+                    inputStream.use { stream ->
+                        backupRepository.importarBanco(stream).getOrThrow()
+                    }
+
+                    // O backup pode restaurar DataStore antigo. Depois da restauração,
+                    // garantimos que o onboarding fica concluído.
+                    preferenciasRepository.marcarOnboardingConcluido()
+                }
+            }
+
+            resultado
+                .onSuccess {
+                    _eventos.emit(
+                        OnboardingEvent.MostrarMensagem(
+                            "Backup importado com sucesso. Abrindo o Meu Ponto..."
+                        )
+                    )
+                    _uiState.update {
+                        it.copy(
+                            isImportandoBackup = false,
+                            isConcluido = true
+                        )
+                    }
+                }
+                .onFailure { erro ->
+                    Timber.e(erro, "Falha ao importar backup pelo onboarding")
+                    _eventos.emit(
+                        OnboardingEvent.MostrarMensagem(
+                            erro.message ?: "Não foi possível importar o backup selecionado."
+                        )
+                    )
+                    _uiState.update { it.copy(isImportandoBackup = false) }
+                }
+        }
     }
 
     fun concluirOnboarding() {

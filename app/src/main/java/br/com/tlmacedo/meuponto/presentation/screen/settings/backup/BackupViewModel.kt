@@ -101,7 +101,6 @@ data class BackupUiState(
 
 sealed interface BackupAction {
     data class ExportarBackup(val outputStream: OutputStream) : BackupAction
-    data class ExportarImagens(val outputStream: OutputStream) : BackupAction
     data class ImportarBackup(val inputStream: InputStream) : BackupAction
     data object LimparDadosAntigos : BackupAction
     data object Recarregar : BackupAction
@@ -119,7 +118,6 @@ sealed interface BackupAction {
     data class ExcluirBackupNuvem(val fileId: String) : BackupAction
     data object ExcluirTodosBackupsNuvem : BackupAction
     data class AlterarMesesLimpeza(val meses: Int) : BackupAction
-    data class ImportarImagens(val inputStream: InputStream) : BackupAction
     // Dropbox
     data object AutenticarDropbox : BackupAction
     data object DeslogarDropbox : BackupAction
@@ -147,10 +145,6 @@ sealed interface BackupEvent {
     data object SolicitarDestinoExportacao : BackupEvent
     data object SolicitarOrigemImportacao : BackupEvent
     data object SolicitarAutenticacaoGoogle : BackupEvent
-    data object SolicitarDestinoExportacaoImagens : BackupEvent
-    data class ExportacaoImagensConcluida(val total: Int) : BackupEvent
-    data object SolicitarOrigemImportacaoImagens : BackupEvent
-    data class ImportacaoImagensConcluida(val total: Int) : BackupEvent
     data class SolicitarAutenticacaoDropbox(val authUrl: String, val codeVerifier: String) : BackupEvent
     data class SolicitarAutenticacaoOneDrive(val authUrl: String, val codeVerifier: String) : BackupEvent
 }
@@ -336,7 +330,6 @@ class BackupViewModel @Inject constructor(
     fun onAction(action: BackupAction) {
         when (action) {
             is BackupAction.ExportarBackup -> exportarBackup(action.outputStream)
-            is BackupAction.ExportarImagens -> exportarImagens(action.outputStream)
             is BackupAction.ImportarBackup -> importarBackup(action.inputStream)
             BackupAction.LimparDadosAntigos -> limparDadosAntigos()
             BackupAction.Recarregar -> carregarEstatisticas()
@@ -363,7 +356,6 @@ class BackupViewModel @Inject constructor(
             is BackupAction.ExcluirBackupNuvem -> excluirBackupNuvem(action.fileId)
             BackupAction.ExcluirTodosBackupsNuvem -> excluirTodosBackupsNuvem()
             is BackupAction.AlterarMesesLimpeza -> _uiState.update { it.copy(mesesParaLimpeza = action.meses) }
-            is BackupAction.ImportarImagens -> importarImagens(action.inputStream)
             // Dropbox
             BackupAction.AutenticarDropbox -> iniciarAutenticacaoDropbox()
             BackupAction.DeslogarDropbox -> deslogarDropbox()
@@ -480,8 +472,6 @@ class BackupViewModel @Inject constructor(
     }
 
     fun iniciarExportacao() { viewModelScope.launch { _eventos.emit(BackupEvent.SolicitarDestinoExportacao) } }
-    fun iniciarExportacaoImagens() { viewModelScope.launch { _eventos.emit(BackupEvent.SolicitarDestinoExportacaoImagens) } }
-    fun iniciarImportacaoImagens() { viewModelScope.launch { _eventos.emit(BackupEvent.SolicitarOrigemImportacaoImagens) } }
     fun iniciarImportacao() { viewModelScope.launch { _eventos.emit(BackupEvent.SolicitarOrigemImportacao) } }
 
     private fun iniciarAutenticacaoDropbox() {
@@ -591,17 +581,7 @@ class BackupViewModel @Inject constructor(
                     AnalyticsHelper.logBackupRealizado("local")
                     _eventos.emit(BackupEvent.ExportacaoConcluida)
                 }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao exportar: ${e.message}")) }
-            _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-        }
-    }
-
-    private fun exportarImagens(outputStream: OutputStream) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "exportar_imagens") }
-            backupRepository.exportarImagens(outputStream)
-                .onSuccess { total -> _eventos.emit(BackupEvent.ExportacaoImagensConcluida(total)) }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao exportar imagens: ${e.message}")) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao exportar pacote completo: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -611,17 +591,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "importar") }
             backupRepository.importarBanco(inputStream)
                 .onSuccess { _eventos.emit(BackupEvent.ReiniciarApp) }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar: ${e.message}")) }
-            _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-        }
-    }
-
-    private fun importarImagens(inputStream: InputStream) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "importar_imagens") }
-            backupRepository.importarImagens(inputStream)
-                .onSuccess { total -> _eventos.emit(BackupEvent.ImportacaoImagensConcluida(total)); carregarEstatisticas() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar imagens: ${e.message}")) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar pacote completo: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }

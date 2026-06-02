@@ -67,9 +67,12 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PinDrop
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -143,6 +146,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
+
 private const val TOTAL_PAGES = 10
 private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -188,6 +192,13 @@ private fun OnboardingContent(
     var dropboxCodeVerifier by remember { mutableStateOf("") }
     var oneDriveCodeVerifier by remember { mutableStateOf("") }
     val googleAuthorizationClient = remember(context) { Identity.getAuthorizationClient(context) }
+
+
+    val importarBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let(viewModel::importarBackupLocal)
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -265,6 +276,35 @@ private fun OnboardingContent(
     ThemedScaffold(
         topBar = {
             AnimatedVisibility(
+                visible = currentPage == 0,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OnboardingImportBackupTopButton(
+                        isImportando = uiState.isImportandoBackup,
+                        onImportarBackup = {
+                            importarBackupLauncher.launch(
+                                arrayOf(
+                                    "application/zip",
+                                    "application/octet-stream",
+                                    "application/x-sqlite3",
+                                    "application/vnd.sqlite3",
+                                    "*/*"
+                                )
+                            )
+                        }
+                    )
+                }
+            }
+
+            AnimatedVisibility(
                 visible = currentPage > 0,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically()
@@ -274,6 +314,7 @@ private fun OnboardingContent(
                     totalPages = TOTAL_PAGES,
                     onBack = { scope.launch { pagerState.animateScrollToPage(currentPage - 1) } }
                 )
+
             }
         },
         bottomBar = {
@@ -318,6 +359,7 @@ private fun OnboardingContent(
         ) { page ->
             when (page) {
                 0 -> WelcomePage()
+
                 1 -> UserProfilePage(
                     uiState,
                     viewModel::onNomeUsuarioChange,
@@ -405,6 +447,127 @@ private fun OnboardingContent(
         }
     }
 }
+
+
+@Composable
+private fun OnboardingImportBackupTopButton(
+    isImportando: Boolean,
+    onImportarBackup: () -> Unit
+) {
+    AssistChip(
+        onClick = onImportarBackup,
+        enabled = !isImportando,
+        label = {
+            Text(
+                text = if (isImportando) "Importando..." else "Importar backup",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        leadingIcon = {
+            if (isImportando) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Restore,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        },
+        shape = RoundedCornerShape(999.dp),
+        colors = AssistChipDefaults.assistChipColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+            labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            leadingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+            disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledLeadingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        ),
+        border = AssistChipDefaults.assistChipBorder(
+            enabled = !isImportando,
+            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
+            disabledBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+        )
+    )
+}
+
+
+@Composable
+private fun OnboardingImportBackupSection(
+    uiState: OnboardingUiState,
+    onImportarBackup: () -> Unit
+) {
+    AnimatedVisibility(
+        visible = true,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+    ) {
+        OnboardingImportBackupCard(
+            isImportando = uiState.isImportandoBackup,
+            onImportarBackup = onImportarBackup
+        )
+    }
+}
+
+@Composable
+private fun OnboardingImportBackupCard(
+    isImportando: Boolean,
+    onImportarBackup: () -> Unit
+) {
+    OnboardingGlassCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = !isImportando, onClick = onImportarBackup)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            OnboardingIconTile(
+                icon = Icons.Default.Restore,
+                tint = MaterialTheme.colorScheme.primary,
+                size = 58.dp,
+                iconSize = 30.dp
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "Importar backup do Meu Ponto",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    text = "Restaure um arquivo local e pule a configuração inicial.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (isImportando) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.4.dp
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Importar backup",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
 
 @Composable
 private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int, onBack: () -> Unit) {
@@ -564,60 +727,60 @@ private fun OnboardingBottomBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-        if (currentPage > 0) {
+            if (currentPage > 0) {
+                Button(
+                    onClick = onBack,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    shape = RoundedCornerShape(18.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+                    modifier = Modifier.height(64.dp)
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "Voltar",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            } else {
+                Spacer(Modifier.width(1.dp))
+            }
+
             Button(
-                onClick = onBack,
+                onClick = onNext,
+                enabled = canContinue,
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                    contentColor = MaterialTheme.colorScheme.onSurface
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.White,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
-                shape = RoundedCornerShape(18.dp),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-                modifier = Modifier.height(64.dp)
+                modifier = Modifier
+                    .height(64.dp)
+                    .then(if (currentPage == 0) Modifier.fillMaxWidth() else Modifier)
             ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(Modifier.width(10.dp))
                 Text(
-                    "Voltar",
+                    buttonLabel,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
+                Spacer(Modifier.width(12.dp))
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
             }
-        } else {
-            Spacer(Modifier.width(1.dp))
-        }
-
-        Button(
-            onClick = onNext,
-            enabled = canContinue,
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = Color.White,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
-            modifier = Modifier
-                .height(64.dp)
-                .then(if (currentPage == 0) Modifier.fillMaxWidth() else Modifier)
-        ) {
-            Text(
-                buttonLabel,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.width(12.dp))
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp)
-            )
-        }
         }
     }
 }
@@ -1374,8 +1537,12 @@ private fun EditarHorarioDialog(
     onSalvar: (OnboardingHorarioDia) -> Unit
 ) {
     val pontosIniciais = remember(horario) { horario.pontosHorarios }
-    val pontos = remember(horario) { mutableStateListOf<LocalTime?>().also { it.addAll(pontosIniciais) } }
-    var carga by remember(horario) { mutableIntStateOf(calcularCargaMinutos(pontosIniciais).takeIf { it > 0 } ?: horario.cargaHorariaMinutos) }
+    val pontos =
+        remember(horario) { mutableStateListOf<LocalTime?>().also { it.addAll(pontosIniciais) } }
+    var carga by remember(horario) {
+        mutableIntStateOf(calcularCargaMinutos(pontosIniciais).takeIf { it > 0 }
+            ?: horario.cargaHorariaMinutos)
+    }
     var pontoEmEdicao by remember { mutableStateOf<Int?>(null) }
 
     pontoEmEdicao?.let { index ->
@@ -1507,10 +1674,22 @@ private fun EditarHorarioDialog(
                         onClick = { pontoEmEdicao = entradaIndex },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        Row(
+                            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.AccessTime,
+                                null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
                             Spacer(Modifier.width(10.dp))
-                            Text("Entrada", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Entrada",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                             Text(
                                 pontos.getOrNull(entradaIndex)?.format(FORMATO_HORA) ?: "--:--",
                                 style = MaterialTheme.typography.titleSmall,
@@ -1521,11 +1700,26 @@ private fun EditarHorarioDialog(
                     }
                     Spacer(Modifier.height(6.dp))
 
-                    OutlinedCard(onClick = { pontoEmEdicao = saidaIndex }, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.secondary)
+                    OutlinedCard(
+                        onClick = { pontoEmEdicao = saidaIndex },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.AccessTime,
+                                null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
                             Spacer(Modifier.width(10.dp))
-                            Text("Saída", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Saída",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                             Text(
                                 pontos.getOrNull(saidaIndex)?.format(FORMATO_HORA) ?: "--:--",
                                 style = MaterialTheme.typography.titleSmall,
@@ -1568,7 +1762,12 @@ private fun EditarHorarioDialog(
                     TextButton(onClick = onDismiss) { Text("Cancelar") }
                     Spacer(Modifier.width(8.dp))
                     Button(onClick = {
-                        onSalvar(horario.copy(cargaHorariaMinutos = carga, pontosHorarios = pontos.toList()))
+                        onSalvar(
+                            horario.copy(
+                                cargaHorariaMinutos = carga,
+                                pontosHorarios = pontos.toList()
+                            )
+                        )
                     }) { Text("Salvar alterações") }
                 }
             }
@@ -1911,29 +2110,29 @@ private fun FechamentoBancoPage(
                         title = "Ciclo do banco",
                         subtitle = "Defina período de compensação e sugestões automáticas."
                     ) {
-                    CicloBancoSlider(
-                        uiState.progressoCicloBanco,
-                        uiState.labelCicloBanco,
-                        onProgressoCicloBancoChange
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedDatePicker(
-                        value = uiState.dataInicioCicloBancoAtual,
-                        onValueChange = onDataInicioCicloBancoChange,
-                        label = "Início do ciclo atual"
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    ToggleItem(
-                        Icons.Default.History,
-                        "Sugestão de ajuste automático",
-                        "Sugere compensações perto do fim do ciclo.",
-                        uiState.habilitarSugestaoAjuste,
-                        onHabilitarSugestaoAjusteChange,
-                        info = Pair(
-                            "Sugestão de ajuste",
-                            "Perto do fim do ciclo, o app notificará e sugerirá compensações se houver saldo positivo ou negativo significativo."
+                        CicloBancoSlider(
+                            uiState.progressoCicloBanco,
+                            uiState.labelCicloBanco,
+                            onProgressoCicloBancoChange
                         )
-                    )
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedDatePicker(
+                            value = uiState.dataInicioCicloBancoAtual,
+                            onValueChange = onDataInicioCicloBancoChange,
+                            label = "Início do ciclo atual"
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        ToggleItem(
+                            Icons.Default.History,
+                            "Sugestão de ajuste automático",
+                            "Sugere compensações perto do fim do ciclo.",
+                            uiState.habilitarSugestaoAjuste,
+                            onHabilitarSugestaoAjusteChange,
+                            info = Pair(
+                                "Sugestão de ajuste",
+                                "Perto do fim do ciclo, o app notificará e sugerirá compensações se houver saldo positivo ou negativo significativo."
+                            )
+                        )
                     }
                 }
             }

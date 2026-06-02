@@ -182,9 +182,9 @@ ajustam automaticamente aos espaços do grid e a nova ordem fica persistida.
 
 ### Timeline de registros de ponto
 
-A timeline usa um eixo lateral contínuo, com ícones de alto contraste nos nós para manter
-legibilidade em tema claro e escuro. Almoço, Café e Saída rápida aparecem como eventos próprios,
-cada um com ícone específico e contraste ajustado automaticamente.
+A timeline usa nós visuais com contraste reforçado, mantendo os ícones legíveis em tema claro,
+escuro e variações escolhidas pelo usuário. Almoço, Café e Saída rápida aparecem como eventos
+próprios, com ícones nítidos, fundo sólido, halo externo e borda semântica.
 
 ### Próximo ponto
 
@@ -201,4 +201,19 @@ andamento mostram contador vivo segundo a segundo, usando o formato `XXh XXmin X
 
 Esses contadores são visuais e usam os registros já existentes como referência, sem alterar as
 regras de cálculo do domínio.
+
+### Padrão de tempo na Home
+
+A Home usa `HH:MM` como padrão para horários, tempos de turno fechado, intervalos finalizados e
+previsões. O formato `HH:MM:SS` aparece somente no botão Registrar próximo ponto, no turno em
+andamento e no intervalo em andamento.
+
+Registros previstos aparecem com visual neutro e enfumaçado, deixando claro que são placeholders e
+não pontos reais.
+
+### Onboarding com restauração de backup
+
+Na primeira tela do onboarding, o usuário pode importar um backup local do Meu Ponto. Quando a
+restauração é concluída, o app marca a configuração inicial como finalizada e abre a Home
+diretamente.
 

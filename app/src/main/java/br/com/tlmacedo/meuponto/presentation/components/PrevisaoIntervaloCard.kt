@@ -35,15 +35,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.PrevisaoShift
-import br.com.tlmacedo.meuponto.presentation.theme.EntradaBg
-import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
-import br.com.tlmacedo.meuponto.presentation.theme.SaidaBg
-import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import java.time.Duration
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val formatadorHoraPrevisao = DateTimeFormatter.ofPattern("HH:mm:ss")
+private val formatadorHoraPrevisao = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * Timeline visual de um turno previsto.
@@ -99,8 +95,8 @@ fun PrevisaoIntervaloCard(
                 titulo = "Entrada prevista",
                 hora = previsaoShift.horaEntrada.format(formatadorHoraPrevisao),
                 icon = Icons.AutoMirrored.Filled.Login,
-                color = EntradaColor,
-                backgroundColor = EntradaBg
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f),
+                backgroundColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f)
             )
 
             PrevisaoDuracaoMarcador(
@@ -114,8 +110,8 @@ fun PrevisaoIntervaloCard(
                 titulo = "Saída prevista",
                 hora = previsaoShift.horaSaida.format(formatadorHoraPrevisao),
                 icon = Icons.AutoMirrored.Filled.Logout,
-                color = SaidaColor,
-                backgroundColor = SaidaBg
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f),
+                backgroundColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f)
             )
         }
     }
@@ -176,7 +172,7 @@ private fun PrevisaoTimelineItem(
                     text = titulo,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = color.copy(alpha = 0.78f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f),
                     modifier = Modifier.weight(1f)
                 )
 
@@ -189,7 +185,7 @@ private fun PrevisaoTimelineItem(
                         text = "previsto",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = color.copy(alpha = 0.80f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
                 }
@@ -199,7 +195,7 @@ private fun PrevisaoTimelineItem(
                 text = hora,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Black,
-                color = color.copy(alpha = 0.78f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f)
             )
 
             Text(
@@ -273,7 +269,7 @@ private fun formatarMinutosPrevisao(minutos: Int): String {
 
     return String.format(
         Locale.getDefault(),
-        "%02dh %02dmin",
+        "%02d:%02d",
         horas,
         restoMinutos
     )

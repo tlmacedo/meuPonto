@@ -4,39 +4,40 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * Interface para operações de backup e restauração do banco de dados.
+ * Interface para operações de backup e restauração.
+ *
+ * Observação:
+ * - exportarBanco/importarBanco mantêm o nome por compatibilidade com o restante do app,
+ *   mas agora representam o backup completo do aplicativo em ZIP.
+ * - o ZIP completo inclui banco, imagens/logos e DataStores restauráveis.
  */
 interface BackupRepository {
     /**
-     * Exporta o banco de dados atual para o stream fornecido.
-     * @param outputStream Stream de destino (ex: do SAF)
-     * @return Result indicando sucesso ou erro
+     * Exporta o backup completo atual para o stream fornecido.
+     * @param outputStream Stream de destino (ex: SAF)
      */
     suspend fun exportarBanco(outputStream: OutputStream): Result<Unit>
 
     /**
-     * Exporta as imagens de comprovantes como ZIP para o stream fornecido.
-     * @param outputStream Stream de destino (ex: do SAF)
-     * @return Result com o total de imagens exportadas
+     * Exporta apenas as imagens/logos como ZIP para o stream fornecido.
+     * Mantido por compatibilidade com fluxos legados.
      */
     suspend fun exportarImagens(outputStream: OutputStream): Result<Int>
 
     /**
-     * Importa o banco de dados a partir do stream fornecido.
-     * @param inputStream Stream de origem (ex: do SAF)
-     * @return Result indicando sucesso ou erro
+     * Importa o backup completo a partir do stream fornecido.
+     * Também aceita, por compatibilidade, um backup antigo em .db puro.
      */
     suspend fun importarBanco(inputStream: InputStream): Result<Unit>
 
     /**
-     * Importa imagens de comprovantes a partir de um ZIP.
-     * @param inputStream Stream do arquivo ZIP com a estrutura de comprovantes
-     * @return Result com o total de imagens importadas
+     * Importa apenas imagens/logos a partir de um ZIP.
+     * Mantido por compatibilidade com fluxos legados.
      */
     suspend fun importarImagens(inputStream: InputStream): Result<Int>
 
     /**
-     * Realiza um backup local em pasta padronizada.
+     * Realiza backup local completo em pasta padronizada.
      */
     suspend fun realizarBackupLocal(): Result<Unit>
 
@@ -61,14 +62,11 @@ interface BackupRepository {
     suspend fun excluirTodosBackupsLocais(): Result<Unit>
 
     /**
-     * Restaura o banco de dados a partir de um arquivo de backup local específico.
+     * Restaura o app a partir de um backup local específico.
      */
     suspend fun restaurarBackupLocal(nomeArquivo: String): Result<Unit>
 }
 
-/**
- * Representa um arquivo de backup local.
- */
 data class LocalBackupFile(
     val nome: String,
     val caminho: String,

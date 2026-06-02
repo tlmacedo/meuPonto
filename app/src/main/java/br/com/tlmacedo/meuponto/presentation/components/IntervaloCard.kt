@@ -391,7 +391,7 @@ private fun TimelineRegistroAguardandoSaida(
     mostrarLinhaSuperior: Boolean,
     mostrarLinhaInferior: Boolean
 ) {
-    val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
+    val formatadorHora = DateTimeFormatter.ofPattern("HH:mm")
     val temPrevisao = horaPrevisao != null
     val corPlaceholder = Warning
 
@@ -480,11 +480,11 @@ private fun TimelineNodeColumn(
     mostrarLinhaSuperior
     mostrarLinhaInferior
 
-    val nodeBackground = backgroundColor.copy(alpha = 1f)
-    val iconColor = corConteudoTimelineContraste(
-        backgroundColor = nodeBackground,
-        fallbackColor = color
+    val nodeBackground = corFundoTimelineSolida(
+        color = color,
+        backgroundColor = backgroundColor
     )
+    val iconColor = corIconeTimelineContraste(nodeBackground)
 
     Box(
         modifier = Modifier
@@ -492,6 +492,15 @@ private fun TimelineNodeColumn(
             .height(96.dp),
         contentAlignment = Alignment.TopCenter
     ) {
+        // Halo externo discreto para separar o nó do fundo da tela.
+        Surface(
+            shape = CircleShape,
+            color = color.copy(alpha = 0.18f),
+            modifier = Modifier
+                .padding(top = 15.dp)
+                .size(66.dp)
+        ) {}
+
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -501,15 +510,17 @@ private fun TimelineNodeColumn(
             Surface(
                 shape = CircleShape,
                 color = nodeBackground,
-                border = BorderStroke(1.5.dp, color.copy(alpha = 0.95f)),
-                modifier = Modifier.size(54.dp)
+                border = BorderStroke(2.dp, color.copy(alpha = 1f)),
+                modifier = Modifier.size(54.dp),
+                tonalElevation = 3.dp,
+                shadowElevation = 2.dp
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = iconColor,
-                        modifier = Modifier.size(27.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
@@ -556,12 +567,22 @@ private fun DuracaoTurnoTimelineChip(
     val textoDuracao = if (turnoEmAndamento) {
         val agora = remember(agoraMillis) { LocalDateTime.now() }
         val duracao = Duration.between(intervalo.entrada.dataHoraEfetiva, agora)
-        "${formatarDuracaoTimelineComSegundos(duracao)} - em andamento"
+        "${formatarDuracaoTimelineHHMMSS(duracao)} - em andamento"
     } else {
-        "${intervalo.formatarDuracaoCompacta()} - trabalhados"
+        "${normalizarTempoHomeHHMM(intervalo.formatarDuracaoCompacta())} - trabalhados"
     }
 
-    val lineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)
+    val corMarcador = if (turnoEmAndamento) Warning else MaterialTheme.colorScheme.primary
+    val corFundoMarcador = if (turnoEmAndamento) {
+        WarningLight.copy(alpha = 0.24f)
+    } else {
+        MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+    }
+    val corBordaMarcador = if (turnoEmAndamento) {
+        Warning.copy(alpha = 0.52f)
+    } else {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
+    }
 
     Row(
         modifier = Modifier
@@ -581,14 +602,14 @@ private fun DuracaoTurnoTimelineChip(
                     .width(34.dp)
                     .height(2.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(lineColor)
+                    .background(corMarcador.copy(alpha = 0.70f))
             )
         }
 
         Surface(
             shape = RoundedCornerShape(999.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.26f))
+            color = corFundoMarcador,
+            border = BorderStroke(1.4.dp, corBordaMarcador)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -598,7 +619,7 @@ private fun DuracaoTurnoTimelineChip(
                 Icon(
                     imageVector = Icons.Outlined.AccessTime,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = corMarcador,
                     modifier = Modifier.size(18.dp)
                 )
 
@@ -606,7 +627,7 @@ private fun DuracaoTurnoTimelineChip(
                     text = textoDuracao,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
+                    color = corMarcador
                 )
             }
         }
@@ -652,7 +673,7 @@ private fun PausaTimelineCard(
         TimelineNodeColumn(
             icon = iconePausa,
             color = corPausa,
-            backgroundColor = corPausa,
+            backgroundColor = corPausa.copy(alpha = 1f),
             hasComprovante = false,
             mostrarLinhaSuperior = true,
             mostrarLinhaInferior = true
@@ -762,7 +783,7 @@ private fun PausaTimelineCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = textoReal,
+                            text = normalizarTempoHomeHHMM(textoReal),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Black,
                             color = corPausa
@@ -797,7 +818,7 @@ private fun PausaValorColuna(
         )
 
         Text(
-            text = valor,
+            text = normalizarTempoHomeHHMM(valor),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Black,
             color = color,
@@ -969,7 +990,7 @@ private fun IntervaloAbertoTimelineCard(
 
     val agora = remember(agoraMillis) { LocalDateTime.now() }
     val duracao = Duration.between(inicio, agora)
-    val texto = "${formatarDuracaoTimelineComSegundos(duracao)} - em intervalo"
+    val texto = "${formatarDuracaoTimelineHHMMSS(duracao)} - em intervalo"
 
     Row(
         modifier = Modifier
@@ -980,7 +1001,7 @@ private fun IntervaloAbertoTimelineCard(
         TimelineNodeColumn(
             icon = Icons.Default.Timer,
             color = MaterialTheme.colorScheme.primary,
-            backgroundColor = MaterialTheme.colorScheme.primary,
+            backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 1f),
             hasComprovante = false,
             mostrarLinhaSuperior = true,
             mostrarLinhaInferior = false
@@ -993,8 +1014,8 @@ private fun IntervaloAbertoTimelineCard(
                 .weight(1f)
                 .padding(top = 8.dp, bottom = 12.dp),
             shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.09f),
+            border = BorderStroke(1.3.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
         ) {
             Column(
                 modifier = Modifier
@@ -1023,7 +1044,7 @@ private fun IntervaloAbertoTimelineCard(
     agoraMillis
 }
 
-private fun formatarDuracaoTimelineComSegundos(duration: Duration): String {
+private fun formatarDuracaoTimelineHHMMSS(duration: Duration): String {
     val totalSeconds = duration.seconds.coerceAtLeast(0)
     val horas = totalSeconds / 3600
     val minutos = (totalSeconds % 3600) / 60
@@ -1038,16 +1059,52 @@ private fun formatarDuracaoTimelineComSegundos(duration: Duration): String {
     )
 }
 
-private fun corConteudoTimelineContraste(
-    backgroundColor: Color,
-    fallbackColor: Color
+private fun normalizarTempoHomeHHMM(valor: String): String {
+    val texto = valor.trim()
+
+    Regex("""(\d{1,2})h\s*(\d{1,2})min""").find(texto)?.let { match ->
+        val horas = match.groupValues[1].toIntOrNull() ?: 0
+        val minutos = match.groupValues[2].toIntOrNull() ?: 0
+        return String.format(Locale.getDefault(), "%02d:%02d", horas, minutos)
+    }
+
+    Regex("""(\d{1,2})min""").find(texto)?.let { match ->
+        val minutos = match.groupValues[1].toIntOrNull() ?: 0
+        return String.format(Locale.getDefault(), "00:%02d", minutos)
+    }
+
+    Regex("""(\d{1,2}):(\d{2})(?::\d{2})?""").find(texto)?.let { match ->
+        val horas = match.groupValues[1].toIntOrNull() ?: 0
+        val minutos = match.groupValues[2].toIntOrNull() ?: 0
+        return String.format(Locale.getDefault(), "%02d:%02d", horas, minutos)
+    }
+
+    return texto
+}
+
+private fun corIconeTimelineContraste(
+    backgroundColor: Color
+): Color {
+    val luminance = backgroundColor.copy(alpha = 1f).luminance()
+
+    return if (luminance >= 0.50f) {
+        Color.Black.copy(alpha = 0.92f)
+    } else {
+        Color.White.copy(alpha = 0.96f)
+    }
+}
+
+private fun corFundoTimelineSolida(
+    color: Color,
+    backgroundColor: Color
 ): Color {
     val bg = backgroundColor.copy(alpha = 1f)
 
-    return when {
-        bg.luminance() > 0.62f -> Color.Black.copy(alpha = 0.88f)
-        bg.luminance() < 0.28f -> Color.White.copy(alpha = 0.94f)
-        else -> fallbackColor
+    // Quando o fundo veio transparente ou pouco expressivo, usa a cor semântica do evento.
+    return if (bg.alpha < 0.90f) {
+        color.copy(alpha = 1f)
+    } else {
+        bg
     }
 }
 

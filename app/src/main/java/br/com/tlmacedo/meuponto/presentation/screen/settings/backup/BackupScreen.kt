@@ -11,7 +11,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,20 +26,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.FilePresent
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -100,6 +108,7 @@ import kotlinx.coroutines.flow.collectLatest
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -123,21 +132,11 @@ fun BackupScreen(
     val googleAuthorizationClient = remember(context) { Identity.getAuthorizationClient(context) }
 
     val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/x-sqlite3")
-    ) { uri ->
-        uri?.let {
-            context.contentResolver.openOutputStream(it)?.let { outputStream ->
-                viewModel.onAction(BackupAction.ExportarBackup(outputStream))
-            }
-        }
-    }
-
-    val exportImagensLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         uri?.let {
             context.contentResolver.openOutputStream(it)?.let { outputStream ->
-                viewModel.onAction(BackupAction.ExportarImagens(outputStream))
+                viewModel.onAction(BackupAction.ExportarBackup(outputStream))
             }
         }
     }
@@ -148,16 +147,6 @@ fun BackupScreen(
         uri?.let {
             context.contentResolver.openInputStream(it)?.let { inputStream ->
                 viewModel.onAction(BackupAction.ImportarBackup(inputStream))
-            }
-        }
-    }
-
-    val importImagensLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            context.contentResolver.openInputStream(it)?.let { inputStream ->
-                viewModel.onAction(BackupAction.ImportarImagens(inputStream))
             }
         }
     }
@@ -210,32 +199,37 @@ fun BackupScreen(
             when (evento) {
                 is BackupEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
                 is BackupEvent.ExportacaoConcluida -> {
-                    interstitialManagerAtual?.tentarExibir(motivo = "backup_concluido", podeExibirAnuncios = podeExibirAtual)
-                    snackbarHostState.showSnackbar("Backup exportado com sucesso. Guarde o arquivo em local seguro.")
+                    interstitialManagerAtual?.tentarExibir(
+                        motivo = "backup_concluido",
+                        podeExibirAnuncios = podeExibirAtual
+                    )
+                    snackbarHostState.showSnackbar("Pacote completo exportado com sucesso. Guarde o arquivo ZIP em local seguro.")
                 }
 
-                is BackupEvent.ImportacaoConcluida -> snackbarHostState.showSnackbar("Backup importado com sucesso. O app será reiniciado para aplicar os dados.")
+                is BackupEvent.ImportacaoConcluida -> snackbarHostState.showSnackbar("Pacote completo importado com sucesso. O app será reiniciado para aplicar os dados.")
                 is BackupEvent.ReiniciarApp -> {
-                    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                    val intent =
+                        context.packageManager.getLaunchIntentForPackage(context.packageName)
                     intent?.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(intent)
                     android.os.Process.killProcess(android.os.Process.myPid())
                 }
-                is BackupEvent.ImportacaoImagensConcluida -> snackbarHostState.showSnackbar("${evento.total} imagem(ns) importada(s) com sucesso.")
-                is BackupEvent.SolicitarOrigemImportacaoImagens -> importImagensLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+
                 is BackupEvent.LimpezaConcluida -> snackbarHostState.showSnackbar("${evento.registrosRemovidos} registros removidos com sucesso.")
-                is BackupEvent.ExportacaoImagensConcluida -> snackbarHostState.showSnackbar("${evento.total} imagem(ns) exportada(s) com sucesso.")
                 is BackupEvent.SolicitarDestinoExportacao -> {
                     val fileName =
-                        "meuponto_backup_${LocalDateTime.now().format(DateFormatters.ARQUIVO)}.db"
+                        "meuponto_back_${LocalDateTime.now().format(DateFormatters.ARQUIVO)}.zip"
                     exportLauncher.launch(fileName)
                 }
-                is BackupEvent.SolicitarDestinoExportacaoImagens -> {
-                    val fileName =
-                        "meuponto_imagens_${LocalDateTime.now().format(DateFormatters.ARQUIVO)}.zip"
-                    exportImagensLauncher.launch(fileName)
-                }
-                is BackupEvent.SolicitarOrigemImportacao -> importLauncher.launch(arrayOf("*/*"))
+
+                is BackupEvent.SolicitarOrigemImportacao -> importLauncher.launch(
+                    arrayOf(
+                        "application/zip",
+                        "application/octet-stream",
+                        "*/*"
+                    )
+                )
+
                 is BackupEvent.SolicitarAutenticacaoGoogle -> {
                     googleAuthorizationClient.authorize(googleDriveAuthorizationRequest())
                         .addOnSuccessListener { authResult ->
@@ -257,11 +251,13 @@ fun BackupScreen(
                         }
                         .addOnFailureListener(viewModel::onGoogleAuthFailure)
                 }
+
                 is BackupEvent.SolicitarAutenticacaoDropbox -> {
                     dropboxCodeVerifier = evento.codeVerifier
                     val intent = CustomTabsIntent.Builder().build()
                     intent.launchUrl(context, Uri.parse(evento.authUrl))
                 }
+
                 is BackupEvent.SolicitarAutenticacaoOneDrive -> {
                     oneDriveCodeVerifier = evento.codeVerifier
                     val intent = CustomTabsIntent.Builder().build()
@@ -286,58 +282,107 @@ fun BackupScreen(
     if (showConfirmLimpeza) {
         ThemedAlertDialog(
             onDismissRequest = { showConfirmLimpeza = false },
-            icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
+            icon = {
+                Icon(
+                    Icons.Outlined.DeleteSweep,
+                    null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
             title = { Text("Limpar Dados Antigos") },
             text = {
                 Text("Esta ação removerá registros de ponto anteriores a ${uiState.mesesParaLimpeza} meses atrás.\n\nRecomendamos fazer um backup antes de prosseguir.\n\nEsta ação NÃO pode ser desfeita.")
             },
             confirmButton = {
-                TextButton(onClick = { showConfirmLimpeza = false; viewModel.onAction(BackupAction.LimparDadosAntigos) },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Limpar") }
+                TextButton(
+                    onClick = {
+                        showConfirmLimpeza =
+                            false; viewModel.onAction(BackupAction.LimparDadosAntigos)
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Limpar") }
             },
-            dismissButton = { TextButton(onClick = { showConfirmLimpeza = false }) { Text("Cancelar") } }
+            dismissButton = {
+                TextButton(onClick = {
+                    showConfirmLimpeza = false
+                }) { Text("Cancelar") }
+            }
         )
     }
 
-    ConfirmRestaurarDialog(backup = backupParaRestaurar, provedor = "Google Drive",
-        onConfirm = { viewModel.onAction(BackupAction.RestaurarBackupNuvem(it)); backupParaRestaurar = null },
+    ConfirmRestaurarDialog(
+        backup = backupParaRestaurar, provedor = "Google Drive",
+        onConfirm = {
+            viewModel.onAction(BackupAction.RestaurarBackupNuvem(it)); backupParaRestaurar = null
+        },
         onDismiss = { backupParaRestaurar = null })
 
-    ConfirmExcluirCloudDialog(backup = backupParaExcluirNuvem, provedor = "Google Drive",
-        onConfirm = { viewModel.onAction(BackupAction.ExcluirBackupNuvem(it)); backupParaExcluirNuvem = null },
+    ConfirmExcluirCloudDialog(
+        backup = backupParaExcluirNuvem, provedor = "Google Drive",
+        onConfirm = {
+            viewModel.onAction(BackupAction.ExcluirBackupNuvem(it)); backupParaExcluirNuvem = null
+        },
         onDismiss = { backupParaExcluirNuvem = null })
 
     if (showConfirmExcluirTudoNuvem) {
-        ConfirmExcluirTudoDialog(provedor = "Google Drive",
-            onConfirm = { showConfirmExcluirTudoNuvem = false; viewModel.onAction(BackupAction.ExcluirTodosBackupsNuvem) },
+        ConfirmExcluirTudoDialog(
+            provedor = "Google Drive",
+            onConfirm = {
+                showConfirmExcluirTudoNuvem =
+                    false; viewModel.onAction(BackupAction.ExcluirTodosBackupsNuvem)
+            },
             onDismiss = { showConfirmExcluirTudoNuvem = false })
     }
 
-    ConfirmRestaurarDialog(backup = backupParaRestaurarDropbox, provedor = "Dropbox",
-        onConfirm = { viewModel.onAction(BackupAction.RestaurarBackupDropbox(it)); backupParaRestaurarDropbox = null },
+    ConfirmRestaurarDialog(
+        backup = backupParaRestaurarDropbox, provedor = "Dropbox",
+        onConfirm = {
+            viewModel.onAction(BackupAction.RestaurarBackupDropbox(it)); backupParaRestaurarDropbox =
+            null
+        },
         onDismiss = { backupParaRestaurarDropbox = null })
 
-    ConfirmExcluirCloudDialog(backup = backupParaExcluirDropbox, provedor = "Dropbox",
-        onConfirm = { viewModel.onAction(BackupAction.ExcluirBackupDropbox(it)); backupParaExcluirDropbox = null },
+    ConfirmExcluirCloudDialog(
+        backup = backupParaExcluirDropbox, provedor = "Dropbox",
+        onConfirm = {
+            viewModel.onAction(BackupAction.ExcluirBackupDropbox(it)); backupParaExcluirDropbox =
+            null
+        },
         onDismiss = { backupParaExcluirDropbox = null })
 
     if (showConfirmExcluirTudoDropbox) {
-        ConfirmExcluirTudoDialog(provedor = "Dropbox",
-            onConfirm = { showConfirmExcluirTudoDropbox = false; viewModel.onAction(BackupAction.ExcluirTodosBackupsDropbox) },
+        ConfirmExcluirTudoDialog(
+            provedor = "Dropbox",
+            onConfirm = {
+                showConfirmExcluirTudoDropbox =
+                    false; viewModel.onAction(BackupAction.ExcluirTodosBackupsDropbox)
+            },
             onDismiss = { showConfirmExcluirTudoDropbox = false })
     }
 
-    ConfirmRestaurarDialog(backup = backupParaRestaurarOneDrive, provedor = "OneDrive",
-        onConfirm = { viewModel.onAction(BackupAction.RestaurarBackupOneDrive(it)); backupParaRestaurarOneDrive = null },
+    ConfirmRestaurarDialog(
+        backup = backupParaRestaurarOneDrive, provedor = "OneDrive",
+        onConfirm = {
+            viewModel.onAction(BackupAction.RestaurarBackupOneDrive(it)); backupParaRestaurarOneDrive =
+            null
+        },
         onDismiss = { backupParaRestaurarOneDrive = null })
 
-    ConfirmExcluirCloudDialog(backup = backupParaExcluirOneDrive, provedor = "OneDrive",
-        onConfirm = { viewModel.onAction(BackupAction.ExcluirBackupOneDrive(it)); backupParaExcluirOneDrive = null },
+    ConfirmExcluirCloudDialog(
+        backup = backupParaExcluirOneDrive, provedor = "OneDrive",
+        onConfirm = {
+            viewModel.onAction(BackupAction.ExcluirBackupOneDrive(it)); backupParaExcluirOneDrive =
+            null
+        },
         onDismiss = { backupParaExcluirOneDrive = null })
 
     if (showConfirmExcluirTudoOneDrive) {
-        ConfirmExcluirTudoDialog(provedor = "OneDrive",
-            onConfirm = { showConfirmExcluirTudoOneDrive = false; viewModel.onAction(BackupAction.ExcluirTodosBackupsOneDrive) },
+        ConfirmExcluirTudoDialog(
+            provedor = "OneDrive",
+            onConfirm = {
+                showConfirmExcluirTudoOneDrive =
+                    false; viewModel.onAction(BackupAction.ExcluirTodosBackupsOneDrive)
+            },
             onDismiss = { showConfirmExcluirTudoOneDrive = false })
     }
 
@@ -347,42 +392,88 @@ fun BackupScreen(
             icon = { Icon(Icons.Outlined.Restore, null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text("Restaurar Backup Local") },
             text = {
-                val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backupLocalParaRestaurar!!.dataCriacao), ZoneId.systemDefault())
+                val data = LocalDateTime.ofInstant(
+                    Instant.ofEpochMilli(backupLocalParaRestaurar!!.dataCriacao),
+                    ZoneId.systemDefault()
+                )
                     .format(DateFormatters.DATA_HORA)
-                Text("Deseja restaurar o backup interno de $data?\n\nIsso substituirá todos os dados atuais do aplicativo.\n\nEsta ação NÃO pode ser desfeita.")
+                Text("Deseja restaurar o pacote interno de $data?\n\nIsso substituirá banco, imagens, logos e preferências restauráveis do aplicativo.\n\nEsta ação NÃO pode ser desfeita.")
             },
             confirmButton = {
-                Button(onClick = { viewModel.onAction(BackupAction.RestaurarBackupLocal(backupLocalParaRestaurar!!.nome)); backupLocalParaRestaurar = null }) { Text("Restaurar") }
+                Button(onClick = {
+                    viewModel.onAction(
+                        BackupAction.RestaurarBackupLocal(
+                            backupLocalParaRestaurar!!.nome
+                        )
+                    ); backupLocalParaRestaurar = null
+                }) { Text("Restaurar") }
             },
-            dismissButton = { TextButton(onClick = { backupLocalParaRestaurar = null }) { Text("Cancelar") } }
+            dismissButton = {
+                TextButton(onClick = {
+                    backupLocalParaRestaurar = null
+                }) { Text("Cancelar") }
+            }
         )
     }
 
     if (showConfirmExcluirTudo) {
         ThemedAlertDialog(
             onDismissRequest = { showConfirmExcluirTudo = false },
-            icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
+            icon = {
+                Icon(
+                    Icons.Outlined.DeleteSweep,
+                    null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
             title = { Text("Excluir Todos os Backups") },
             text = { Text("Deseja excluir permanentemente todos os arquivos de backup local deste emprego?\n\nEsta ação não pode ser desfeita.") },
             confirmButton = {
-                TextButton(onClick = { showConfirmExcluirTudo = false; viewModel.onAction(BackupAction.ExcluirTodosBackupsLocais) },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Excluir Tudo") }
+                TextButton(
+                    onClick = {
+                        showConfirmExcluirTudo =
+                            false; viewModel.onAction(BackupAction.ExcluirTodosBackupsLocais)
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Excluir Tudo") }
             },
-            dismissButton = { TextButton(onClick = { showConfirmExcluirTudo = false }) { Text("Cancelar") } }
+            dismissButton = {
+                TextButton(onClick = {
+                    showConfirmExcluirTudo = false
+                }) { Text("Cancelar") }
+            }
         )
     }
 
     if (backupLocalParaExcluir != null) {
         ThemedAlertDialog(
             onDismissRequest = { backupLocalParaExcluir = null },
-            icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
+            icon = {
+                Icon(
+                    Icons.Outlined.DeleteSweep,
+                    null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
             title = { Text("Excluir Backup") },
             text = { Text("Deseja excluir o arquivo '${backupLocalParaExcluir!!.nome}'?") },
             confirmButton = {
-                TextButton(onClick = { viewModel.onAction(BackupAction.ExcluirBackupLocal(backupLocalParaExcluir!!.nome)); backupLocalParaExcluir = null },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Excluir") }
+                TextButton(
+                    onClick = {
+                        viewModel.onAction(
+                            BackupAction.ExcluirBackupLocal(
+                                backupLocalParaExcluir!!.nome
+                            )
+                        ); backupLocalParaExcluir = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Excluir") }
             },
-            dismissButton = { TextButton(onClick = { backupLocalParaExcluir = null }) { Text("Cancelar") } }
+            dismissButton = {
+                TextButton(onClick = {
+                    backupLocalParaExcluir = null
+                }) { Text("Cancelar") }
+            }
         )
     }
 
@@ -431,7 +522,8 @@ fun BackupScreen(
             if (uiState.ultimoBackupQualquerNuvem != null) {
                 item {
                     val data = LocalDateTime.ofInstant(
-                        Instant.ofEpochMilli(uiState.ultimoBackupQualquerNuvem!!), ZoneId.systemDefault()
+                        Instant.ofEpochMilli(uiState.ultimoBackupQualquerNuvem!!),
+                        ZoneId.systemDefault()
                     ).format(DateFormatters.DATA_HORA)
                     val provedorNome = when (uiState.ultimoBackupProvedor) {
                         "dropbox" -> "Dropbox"
@@ -455,11 +547,15 @@ fun BackupScreen(
                             )
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Último backup em nuvem", style = MaterialTheme.typography.labelSmall,
+                                Text(
+                                    "Último backup em nuvem",
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Text("$data • $provedorNome", style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
+                                Text(
+                                    "$data • $provedorNome",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = if (adaptive.isLargeFont) 2 else 1,
                                     overflow = TextOverflow.Ellipsis
@@ -505,44 +601,198 @@ fun BackupScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SectionHeader("Backups Internos", Icons.Outlined.History)
+
                         ThemedOutlinedSurface(
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(28.dp)
                         ) {
-                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                                Row(modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
-                                    TextButton(onClick = { showConfirmExcluirTudo = true },
-                                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                        contentPadding = PaddingValues(0.dp)) {
-                                        Text("Limpar Todos", style = MaterialTheme.typography.labelSmall)
+                            Column(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "Backups salvos neste aparelho",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "Restaure, valide ou remova os pacotes internos disponíveis.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+
+                                    if (uiState.backupsLocais.size > 1) {
+                                        TextButton(
+                                            onClick = { showConfirmExcluirTudo = true }
+                                        ) {
+                                            Text(
+                                                "Limpar Todos",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.error.copy(alpha = 0.88f)
+                                            )
+                                        }
                                     }
                                 }
+
+                                HorizontalDivider(
+                                    thickness = 0.8.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                )
+
                                 uiState.backupsLocais.take(5).forEachIndexed { index, backup ->
-                                    val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backup.dataCriacao), ZoneId.systemDefault())
-                                        .format(DateFormatters.DATA_HORA)
-                                    ListItem(
-                                        headlineContent = { Text(data) },
-                                        supportingContent = { Text(backup.tamanho.formatarTamanho()) },
-                                        leadingContent = { Icon(Icons.Outlined.Storage, null, tint = MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f)) },
-                                        trailingContent = {
-                                            Row {
-                                                IconButton(onClick = { viewModel.onAction(BackupAction.TestarIntegridadeLocal(backup.nome)) }) {
-                                                    Icon(Icons.Outlined.Info, "Verificar", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                }
-                                                IconButton(onClick = { backupLocalParaRestaurar = backup }) {
-                                                    Icon(Icons.Outlined.Restore, "Restaurar", tint = MaterialTheme.colorScheme.primary)
-                                                }
-                                                IconButton(onClick = { backupLocalParaExcluir = backup }) {
-                                                    Icon(Icons.Outlined.DeleteSweep, "Excluir", tint = MaterialTheme.colorScheme.error)
+                                    val dataFormatada =
+                                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").format(
+                                            Instant.ofEpochMilli(backup.dataCriacao)
+                                                .atZone(ZoneId.systemDefault())
+                                                .toLocalDateTime()
+                                        )
+
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(16.dp),
+                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier.padding(12.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        Icons.Outlined.Storage,
+                                                        null,
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
                                                 }
                                             }
-                                        },
-                                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                                    )
+
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Text(
+                                                    text = dataFormatada,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Text(
+                                                    text = backup.tamanho.formatarTamanho(),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+
+                                            AssistChip(
+                                                onClick = { },
+                                                enabled = false,
+                                                label = {
+                                                    Text(
+                                                        "Local",
+                                                        style = MaterialTheme.typography.labelSmall
+                                                    )
+                                                },
+                                                colors = AssistChipDefaults.assistChipColors(
+                                                    disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(
+                                                        alpha = 0.42f
+                                                    ),
+                                                    disabledLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                                ),
+                                                border = AssistChipDefaults.assistChipBorder(
+                                                    enabled = false,
+                                                    borderColor = MaterialTheme.colorScheme.outlineVariant.copy(
+                                                        alpha = 0.65f
+                                                    )
+                                                )
+                                            )
+                                        }
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.End,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Surface(
+                                                onClick = {
+                                                    viewModel.onAction(
+                                                        BackupAction.TestarIntegridadeLocal(backup.nome)
+                                                    )
+                                                },
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.surfaceVariant.copy(
+                                                    alpha = 0.42f
+                                                )
+                                            ) {
+                                                Box(modifier = Modifier.padding(9.dp)) {
+                                                    Icon(
+                                                        Icons.Outlined.Info,
+                                                        contentDescription = "Verificar",
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+
+                                            Spacer(Modifier.width(8.dp))
+
+                                            Surface(
+                                                onClick = { backupLocalParaRestaurar = backup },
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                            ) {
+                                                Box(modifier = Modifier.padding(9.dp)) {
+                                                    Icon(
+                                                        Icons.Outlined.Restore,
+                                                        contentDescription = "Restaurar",
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                            }
+
+                                            Spacer(Modifier.width(8.dp))
+
+                                            Surface(
+                                                onClick = { backupLocalParaExcluir = backup },
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
+                                            ) {
+                                                Box(modifier = Modifier.padding(9.dp)) {
+                                                    Icon(
+                                                        Icons.Outlined.DeleteSweep,
+                                                        contentDescription = "Excluir",
+                                                        tint = MaterialTheme.colorScheme.error
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     if (index < uiState.backupsLocais.size - 1 && index < 4) {
-                                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp,
-                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(horizontal = 16.dp),
+                                            thickness = 0.8.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(
+                                                alpha = 0.35f
+                                            )
+                                        )
                                     }
                                 }
                             }
@@ -557,10 +807,10 @@ fun BackupScreen(
                     isProcessando = uiState.isProcessando,
                     operacaoAtual = uiState.operacaoAtual,
                     onExportarBanco = { viewModel.iniciarExportacao() },
-                    onExportarImagens = { viewModel.iniciarExportacaoImagens() },
-                    onImportarBanco = { viewModel.iniciarImportacao() },
-                    onImportarImagens = { viewModel.iniciarImportacaoImagens() }
+                    onImportarBanco = { viewModel.iniciarImportacao() }
                 )
+
+                ValidacaoGuiadaBackupSection()
             }
 
             // ── MIGRAÇÃO ─────────────────────────────────────────────────────
@@ -569,10 +819,20 @@ fun BackupScreen(
                     SectionHeader("Migração de Dados", Icons.Outlined.SwapHoriz)
                     ThemedOutlinedSurface(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Importe seus pontos e ausências de outro app diretamente para o MeuPonto.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                "Importe seus pontos e ausências de outro app diretamente para o MeuPonto.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             Spacer(Modifier.height(16.dp))
-                            Button(onClick = onNavigateToImportarPontoFacil, modifier = Modifier.fillMaxWidth()) {
-                                Icon(Icons.Outlined.FileOpen, null); Spacer(Modifier.width(8.dp)); Text("Importar do Ponto Fácil (.xlsx)")
+                            Button(
+                                onClick = onNavigateToImportarPontoFacil,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    Icons.Outlined.FileOpen,
+                                    null
+                                ); Spacer(Modifier.width(8.dp)); Text("Importar do Ponto Fácil (.xlsx)")
                             }
                         }
                     }
@@ -589,11 +849,24 @@ fun BackupScreen(
                     ) {
                         Column(modifier = Modifier.padding(adaptive.cardPadding)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error)
+                                Icon(
+                                    Icons.Outlined.DeleteSweep,
+                                    null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
                                 Spacer(Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Limpar Dados Antigos", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.error)
-                                    Text("Remover registros de ponto anteriores a uma data específica", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        "Limpar Dados Antigos",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                    Text(
+                                        "Remover registros de ponto anteriores a uma data específica",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                             }
                             Spacer(Modifier.height(16.dp))
@@ -616,7 +889,7 @@ fun BackupScreen(
                                         }
                                         Text(
                                             "${uiState.mesesParaLimpeza} meses",
-                                            style = MaterialTheme.typography.titleMedium,
+                                            style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.padding(horizontal = 8.dp)
                                         )
@@ -647,23 +920,50 @@ fun BackupScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                    IconButton(onClick = { if (uiState.mesesParaLimpeza > 1) viewModel.onAction(BackupAction.AlterarMesesLimpeza(uiState.mesesParaLimpeza - 1)) }, enabled = uiState.mesesParaLimpeza > 1) {
-                                        Text("-", style = MaterialTheme.typography.headlineSmall)
-                                    }
-                                    Text("${uiState.mesesParaLimpeza} meses", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp))
-                                    IconButton(onClick = { viewModel.onAction(BackupAction.AlterarMesesLimpeza(uiState.mesesParaLimpeza + 1)) }) {
-                                        Text("+", style = MaterialTheme.typography.headlineSmall)
-                                    }
+                                        IconButton(onClick = {
+                                            if (uiState.mesesParaLimpeza > 1) viewModel.onAction(
+                                                BackupAction.AlterarMesesLimpeza(uiState.mesesParaLimpeza - 1)
+                                            )
+                                        }, enabled = uiState.mesesParaLimpeza > 1) {
+                                            Text(
+                                                "-",
+                                                style = MaterialTheme.typography.headlineSmall
+                                            )
+                                        }
+                                        Text(
+                                            "${uiState.mesesParaLimpeza} meses",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 8.dp)
+                                        )
+                                        IconButton(onClick = {
+                                            viewModel.onAction(
+                                                BackupAction.AlterarMesesLimpeza(
+                                                    uiState.mesesParaLimpeza + 1
+                                                )
+                                            )
+                                        }) {
+                                            Text(
+                                                "+",
+                                                style = MaterialTheme.typography.headlineSmall
+                                            )
+                                        }
                                     }
                                 }
                             }
                             Spacer(Modifier.height(16.dp))
                             Button(
                                 onClick = { showConfirmLimpeza = true },
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                ),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(Icons.Outlined.DeleteSweep, null); Spacer(Modifier.width(8.dp)); Text("Limpar Dados Agora")
+                                Icon(
+                                    Icons.Outlined.DeleteSweep,
+                                    null
+                                ); Spacer(Modifier.width(8.dp)); Text("Limpar Dados Agora")
                             }
                         }
                     }
@@ -723,7 +1023,7 @@ private fun NuvemTabSection(
                             ) {
                                 Text(
                                     "Google Drive",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(end = if (uiState.isGoogleAutenticado) 6.dp else 0.dp)
                                 )
                             }
@@ -742,7 +1042,7 @@ private fun NuvemTabSection(
                             ) {
                                 Text(
                                     "Dropbox",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(end = if (uiState.isDropboxAutenticado) 6.dp else 0.dp)
                                 )
                             }
@@ -761,7 +1061,7 @@ private fun NuvemTabSection(
                             ) {
                                 Text(
                                     "OneDrive",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(end = if (uiState.isOneDriveAutenticado) 6.dp else 0.dp)
                                 )
                             }
@@ -807,6 +1107,7 @@ private fun NuvemTabSection(
                                     )
                                 }
                             }
+
                             1 -> {
                                 CloudProviderCard(
                                     isAutenticado = uiState.isDropboxAutenticado,
@@ -835,6 +1136,7 @@ private fun NuvemTabSection(
                                     )
                                 }
                             }
+
                             else -> {
                                 CloudProviderCard(
                                     isAutenticado = uiState.isOneDriveAutenticado,
@@ -878,75 +1180,193 @@ private fun ArquivoLocalSection(
     isProcessando: Boolean,
     operacaoAtual: String?,
     onExportarBanco: () -> Unit,
-    onExportarImagens: () -> Unit,
     onImportarBanco: () -> Unit,
-    onImportarImagens: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val adaptive = LocalAdaptiveInfo.current
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader("Arquivo Local", Icons.Outlined.Storage)
-        ThemedOutlinedSurface(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(adaptive.cardPadding)) {
+    ThemedOutlinedSurface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
 
-                // ── Exportar ─────────────────────────────────────────────────
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.CloudUpload, null,
-                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Exportar", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                }
-                Spacer(Modifier.height(4.dp))
-                Text("Salve uma cópia de segurança fora da pasta do aplicativo.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = onExportarBanco, enabled = !isProcessando, modifier = Modifier.fillMaxWidth()) {
-                    if (isProcessando && operacaoAtual == "exportar") {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Icon(Icons.Outlined.CloudUpload, null); Spacer(Modifier.width(8.dp)); Text("Exportar Banco de Dados")
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = onExportarImagens, enabled = !isProcessando, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.Storage, null); Spacer(Modifier.width(8.dp)); Text("Exportar Imagens")
-                }
+                Text(
+                    text = "A importação substitui banco, imagens, logos e preferências restauráveis.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
-                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+            Text(
+                text = "Exporte ou importe manualmente um arquivo ZIP com banco, imagens, logos e preferências restauráveis do app.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
-                // ── Importar ─────────────────────────────────────────────────
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.CloudDownload, null,
-                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Importar", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                }
-                Spacer(Modifier.height(4.dp))
-                Text("Restaure seus dados a partir de um arquivo local.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(onClick = onImportarBanco, enabled = !isProcessando, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.CloudDownload, null); Spacer(Modifier.width(8.dp)); Text("Importar Banco de Arquivo")
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = onImportarImagens, enabled = !isProcessando, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.Storage, null); Spacer(Modifier.width(8.dp)); Text("Importar Imagens de Arquivo")
-                }
-                Spacer(Modifier.height(8.dp))
-                ThemedOutlinedSurface(
-                    accentColor = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.fillMaxWidth()
+            Text(
+                text = "Nome esperado do arquivo: meuponto_back_yyyymmdd_hhmmss.zip",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = onExportarBanco,
+                    enabled = !isProcessando,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp)
                 ) {
-                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                    if (isProcessando && operacaoAtual == "exportar") {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
                         Spacer(Modifier.width(8.dp))
-                        Text("A importação substitui todos os dados atuais.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Icon(Icons.Outlined.CloudUpload, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
                     }
+                    Text("Exportar Pacote Completo")
+                }
+
+                OutlinedButton(
+                    onClick = onImportarBanco,
+                    enabled = !isProcessando,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    if (isProcessando && operacaoAtual == "importar") {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    } else {
+                        Icon(Icons.Outlined.CloudDownload, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text("Importar Pacote Completo")
                 }
             }
         }
     }
 }
+
+@Composable
+private fun ValidacaoGuiadaBackupSection(
+    modifier: Modifier = Modifier
+) {
+    ThemedOutlinedSurface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.TaskAlt,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+
+                Text(
+                    text = "Validação guiada do backup",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Text(
+                text = "Antes de confiar no backup para troca de aparelho, valide o fluxo completo abaixo.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            BackupCheckItem(
+                icon = Icons.Outlined.FilePresent,
+                text = "1. Exporte o pacote e confirme que o arquivo foi criado como ZIP."
+            )
+
+            BackupCheckItem(
+                icon = Icons.Outlined.CheckCircle,
+                text = "2. Verifique se o nome segue o padrão meuponto_back_yyyymmdd_hhmmss.zip."
+            )
+
+            BackupCheckItem(
+                icon = Icons.Outlined.CheckCircle,
+                text = "3. Importe o mesmo arquivo e valide pontos, imagens, logos, onboarding e notificações."
+            )
+
+            BackupCheckItem(
+                icon = Icons.Outlined.CheckCircle,
+                text = "4. Após importar em outro aparelho, reconecte apenas serviços externos que exigirem novo login."
+            )
+        }
+    }
+}
+
+@Composable
+private fun BackupCheckItem(
+    icon: ImageVector,
+    text: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(999.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
 
 // ── Componentes reutilizáveis ────────────────────────────────────────────────
 
@@ -975,7 +1395,11 @@ private fun CloudProviderCard(
             modifier = modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(adaptive.cardPadding)) {
-                Text(descricaoServico, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    descricaoServico,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = onAutenticar,
@@ -983,7 +1407,11 @@ private fun CloudProviderCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (isProcessando && operacaoAtual == operacaoAutenticar) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        CircularProgressIndicator(
+                            Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
                         Spacer(Modifier.width(8.dp))
                     }
                     Icon(Icons.Outlined.AccountCircle, null)
@@ -996,10 +1424,18 @@ private fun CloudProviderCard(
         ThemedOutlinedSurface(modifier = modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(adaptive.cardPadding)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.AccountCircle, null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(
+                        Icons.Outlined.AccountCircle,
+                        null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Conectado como", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "Conectado como",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Text(
                             conta ?: "Usuário conectado",
                             style = MaterialTheme.typography.bodyLarge,
@@ -1018,35 +1454,68 @@ private fun CloudProviderCard(
                     }
                 }
                 if (adaptive.isVeryLargeFont) {
-                    TextButton(onClick = onDeslogar) { Text("Sair", color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = onDeslogar) {
+                        Text(
+                            "Sair",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Backup Automático", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        Text("Diário (Wi-Fi + Carregando)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "Backup Automático",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            "Diário (Wi-Fi + Carregando)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Switch(checked = backupAtivo, onCheckedChange = onToggleAutomatico)
                 }
 
                 ultimoBackup?.let { ts ->
                     Spacer(Modifier.height(8.dp))
-                    val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(ts), ZoneId.systemDefault())
-                        .format(DateFormatters.DATA_HORA)
-                    Text("Último backup: $data", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+                    val data =
+                        LocalDateTime.ofInstant(Instant.ofEpochMilli(ts), ZoneId.systemDefault())
+                            .format(DateFormatters.DATA_HORA)
+                    Text(
+                        "Último backup: $data",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.End
+                    )
                 }
 
                 Spacer(Modifier.height(16.dp))
 
-                Button(onClick = onBackupAgora, enabled = !isProcessando, modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onBackupAgora,
+                    enabled = !isProcessando,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     if (isProcessando && operacaoAtual == operacaoBackup) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        CircularProgressIndicator(
+                            Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
                         Spacer(Modifier.width(8.dp))
                     }
-                    Icon(Icons.Outlined.Refresh, null); Spacer(Modifier.width(8.dp)); Text("Fazer Backup Agora")
+                    Icon(
+                        Icons.Outlined.Refresh,
+                        null
+                    ); Spacer(Modifier.width(8.dp)); Text("Fazer Backup Agora")
                 }
             }
         }
@@ -1068,37 +1537,61 @@ private fun HistoricoCloudSection(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                Row(modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onExcluirTodos,
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        onClick = onExcluirTodos,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        contentPadding = PaddingValues(0.dp)) {
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
                         Text("Limpar Todos", style = MaterialTheme.typography.labelSmall)
                     }
                 }
                 backups.take(5).forEachIndexed { index, backup ->
-                    val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backup.modifiedTime), ZoneId.systemDefault())
+                    val data = LocalDateTime.ofInstant(
+                        Instant.ofEpochMilli(backup.modifiedTime),
+                        ZoneId.systemDefault()
+                    )
                         .format(DateFormatters.DATA_HORA)
                     ListItem(
                         headlineContent = { Text(data) },
                         supportingContent = { Text("Tamanho: ${backup.size.formatarTamanho()}") },
-                        leadingContent = { Icon(Icons.Outlined.CloudDownload, null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)) },
+                        leadingContent = {
+                            Icon(
+                                Icons.Outlined.CloudDownload,
+                                null,
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                            )
+                        },
                         trailingContent = {
                             Row {
                                 IconButton(onClick = { onRestaurar(backup) }) {
-                                    Icon(Icons.Outlined.Restore, "Restaurar", tint = MaterialTheme.colorScheme.primary)
+                                    Icon(
+                                        Icons.Outlined.Restore,
+                                        "Restaurar",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
                                 }
                                 IconButton(onClick = { onExcluir(backup) }) {
-                                    Icon(Icons.Outlined.DeleteSweep, "Excluir", tint = MaterialTheme.colorScheme.error)
+                                    Icon(
+                                        Icons.Outlined.DeleteSweep,
+                                        "Excluir",
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
                                 }
                             }
                         },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                     )
                     if (index < backups.size - 1 && index < 4) {
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
                     }
                 }
             }
@@ -1119,7 +1612,10 @@ private fun ConfirmRestaurarDialog(
         icon = { Icon(Icons.Outlined.Restore, null, tint = MaterialTheme.colorScheme.primary) },
         title = { Text("Restaurar backup — $provedor") },
         text = {
-            val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backup.modifiedTime), ZoneId.systemDefault())
+            val data = LocalDateTime.ofInstant(
+                Instant.ofEpochMilli(backup.modifiedTime),
+                ZoneId.systemDefault()
+            )
                 .format(DateFormatters.DATA_HORA)
             Text("Você vai restaurar o backup de $data.\n\nTodos os dados atuais do app serão substituídos.\n\nEssa ação não pode ser desfeita.")
         },
@@ -1141,7 +1637,10 @@ private fun ConfirmExcluirCloudDialog(
         icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
         title = { Text("Excluir backup — $provedor") },
         text = {
-            val data = LocalDateTime.ofInstant(Instant.ofEpochMilli(backup.modifiedTime), ZoneId.systemDefault())
+            val data = LocalDateTime.ofInstant(
+                Instant.ofEpochMilli(backup.modifiedTime),
+                ZoneId.systemDefault()
+            )
                 .format(DateFormatters.DATA_HORA)
             Text("Você vai excluir permanentemente o backup de $data em $provedor.")
         },
@@ -1190,9 +1689,13 @@ private fun EstatisticasCard(
     val adaptive = LocalAdaptiveInfo.current
     ThemedOutlinedSurface(modifier = modifier.fillMaxWidth()) {
         if (isLoading) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier
-                .fillMaxWidth()
-                .padding(32.dp)) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp)
+            ) {
                 CircularProgressIndicator(modifier = Modifier.size(32.dp))
             }
         } else {
@@ -1227,7 +1730,7 @@ private fun EstatisticasCard(
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 12.dp),
-                    thickness = 0.7.dp,
+                    thickness = 0.8.dp,
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
                 AdaptiveMetricGrid(
