@@ -100,6 +100,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveMetricGrid
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
+import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
@@ -208,11 +209,7 @@ fun BackupScreen(
 
                 is BackupEvent.ImportacaoConcluida -> snackbarHostState.showSnackbar("Pacote completo importado com sucesso. O app será reiniciado para aplicar os dados.")
                 is BackupEvent.ReiniciarApp -> {
-                    val intent =
-                        context.packageManager.getLaunchIntentForPackage(context.packageName)
-                    intent?.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(intent)
-                    android.os.Process.killProcess(android.os.Process.myPid())
+                    context.reiniciarAplicativoAposRestauracao()
                 }
 
                 is BackupEvent.LimpezaConcluida -> snackbarHostState.showSnackbar("${evento.registrosRemovidos} registros removidos com sucesso.")

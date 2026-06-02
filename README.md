@@ -219,7 +219,6 @@ botão de backup no topo.
 
 ### Restauração de backup
 
-Ao importar um backup local pelo onboarding, o app restaura os dados e reinicia automaticamente de
-forma controlada. Isso garante que banco, estado da aplicação, ViewModels e fluxos reativos sejam
-recriados antes de abrir a Home.
-
+A restauração de backup local ou em nuvem reinicia o app automaticamente de forma controlada. Isso
+garante que banco, estado da aplicação, ViewModels e fluxos reativos sejam recriados antes do uso da
+Home.

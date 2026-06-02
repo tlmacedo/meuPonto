@@ -40,6 +40,7 @@ import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -516,6 +517,17 @@ class BackupViewModel @Inject constructor(
         }
     }
 
+
+    private fun solicitarReinicioAposRestauracao(
+        mensagem: String = "Backup restaurado com sucesso. Reabrindo o app..."
+    ) {
+        viewModelScope.launch {
+            _eventos.emit(BackupEvent.MostrarMensagem(mensagem))
+            delay(700)
+            solicitarReinicioAposRestauracao()
+        }
+    }
+
     private fun carregarEstatisticas() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
@@ -590,7 +602,7 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "importar") }
             backupRepository.importarBanco(inputStream)
-                .onSuccess { _eventos.emit(BackupEvent.ReiniciarApp) }
+                .onSuccess { solicitarReinicioAposRestauracao() }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar pacote completo: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -668,7 +680,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_nuvem") }
             when (val res = restaurarBackupComIntegridadeUseCase(fileId = fileId)) {
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso ->
-                    _eventos.emit(BackupEvent.ReiniciarApp)
+                    solicitarReinicioAposRestauracao()
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Erro ->
                     _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração: ${res.mensagem}"))
             }
@@ -739,7 +751,7 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_dropbox") }
             dropboxBackupRepository.downloadERestaurarBackup(fileId)
-                .onSuccess { _eventos.emit(BackupEvent.ReiniciarApp) }
+                .onSuccess { solicitarReinicioAposRestauracao() }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração Dropbox: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -806,7 +818,7 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_onedrive") }
             oneDriveBackupRepository.downloadERestaurarBackup(fileId)
-                .onSuccess { _eventos.emit(BackupEvent.ReiniciarApp) }
+                .onSuccess { solicitarReinicioAposRestauracao() }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração OneDrive: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -839,7 +851,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_local") }
             when (val res = restaurarBackupComIntegridadeUseCase(localFileName = nomeArquivo)) {
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso ->
-                    _eventos.emit(BackupEvent.ReiniciarApp)
+                    solicitarReinicioAposRestauracao()
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Erro ->
                     _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração: ${res.mensagem}"))
             }
