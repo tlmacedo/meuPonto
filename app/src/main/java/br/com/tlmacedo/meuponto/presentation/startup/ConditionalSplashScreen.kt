@@ -77,13 +77,39 @@ fun ConditionalSplashGate(
 fun ConditionalSplashScreen(
     modifier: Modifier = Modifier
 ) {
-    val selection by remember { mutableStateOf(Random.nextInt(2)) }
-    println("DEBUG_SPLASH: Escolhido selection = $selection")
+    val context = LocalContext.current
+    val videoResIds = remember {
+        var count = 0
+        val ids = mutableListOf<Int>()
+        while (true) {
+            val resId = context.resources.getIdentifier(
+                "splash_toma_sua_tela_splash_video_$count",
+                "raw",
+                context.packageName
+            )
+            if (resId == 0) break
+            ids.add(resId)
+            count++
+        }
+        ids
+    }
+
+    val selection by remember(videoResIds) {
+        // Se houver vídeos, sorteia entre Imagem (0) ou um dos Vídeos (1..N)
+        // Se não houver vídeos, sempre Imagem (0)
+        mutableStateOf(if (videoResIds.isEmpty()) 0 else Random.nextInt(videoResIds.size + 1))
+    }
+
+    println("DEBUG_SPLASH: Total vídeos encontrados = ${videoResIds.size}, Escolhido selection = $selection")
 
     if (selection == 0) {
         ImageSplashScreen(modifier = modifier)
     } else {
-        VideoSplashScreen(modifier = modifier, rand = selection)
+        // selection 1 corresponde ao vídeo de índice 0, e assim por diante
+        VideoSplashScreen(
+            modifier = modifier,
+            videoResId = videoResIds[selection - 1]
+        )
     }
 }
 
@@ -129,23 +155,11 @@ fun ImageSplashScreen(
 @OptIn(UnstableApi::class)
 @Composable
 fun VideoSplashScreen(
-    modifier: Modifier = Modifier, rand: Int
+    modifier: Modifier = Modifier,
+    videoResId: Int
 ) {
-    println("DEBUG_SPLASH: Exibindo VideoSplashScreen")
+    println("DEBUG_SPLASH: Exibindo VideoSplashScreen com ID $videoResId")
     val context = LocalContext.current
-    val videoResId = remember(rand) {
-        try {
-            val videoName = when (rand) {
-                1 -> "splash_toma_sua_tela_splash_video"
-                else -> null
-            }
-            videoName?.let {
-                context.resources.getIdentifier(it, "raw", context.packageName)
-            } ?: 0
-        } catch (e: Exception) {
-            0
-        }
-    }
 
     if (videoResId == 0) {
         ImageSplashScreen(modifier = modifier)

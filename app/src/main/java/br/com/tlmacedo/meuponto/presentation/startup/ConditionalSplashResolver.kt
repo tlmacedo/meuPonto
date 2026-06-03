@@ -20,15 +20,15 @@ class ConditionalSplashResolver @Inject constructor() {
         // Fallback para dispositivos onde o serial não é acessível via app
         val serialMatches = normalizedDeviceSerial == TARGET_DEVICE_SERIAL.normalized() ||
                 (normalizedDeviceSerial == "unknown" && TARGET_DEVICE_SERIAL.normalized() == "rxgl20862qw")
-                
-        val nicknameMatches = normalizedNickname == TARGET_USER_NICKNAME.normalized()
+
+        val nicknameMatches = TARGET_USER_NICKNAMES.any { it.normalized() == normalizedNickname }
 
         Timber.tag("DEBUG_SPLASH")
             .d("Serial combina? $serialMatches (Esperado: '${TARGET_DEVICE_SERIAL.normalized()}')")
         Timber.tag("DEBUG_SPLASH")
-            .d("Nickname combina? $nicknameMatches (Esperado: '${TARGET_USER_NICKNAME.normalized()}')")
+            .d("Nickname combina? $nicknameMatches (Esperados: ${TARGET_USER_NICKNAMES.joinToString()})")
 
-        return (normalizedNickname == "wendell") || (nicknameMatches && serialMatches)
+        return nicknameMatches && serialMatches
     }
 
     private fun String?.normalized(): String =
@@ -36,7 +36,7 @@ class ConditionalSplashResolver @Inject constructor() {
 
     companion object {
         const val TARGET_DEVICE_SERIAL = "RXGL20862QW"
-        const val TARGET_USER_NICKNAME = "wendell"
+        val TARGET_USER_NICKNAMES = listOf("thiagoss", "wendell", "diogoss", "odilioss", "renanss")
         const val SPLASH_DURATION_MILLIS = 6_000L
     }
 }
