@@ -58,11 +58,18 @@ enum class PrioridadeChamado(val label: String) {
 
 enum class StatusChamado(val label: String) {
     ABERTO("Aberto"),
+    PACOTE_EXPORTADO("Pacote exportado"),
+    ENVIADO_PARA_EQUIPE("Enviado para equipe"),
     EM_ANALISE("Em análise"),
     EM_PROGRESSO("Em progresso"),
     AGUARDANDO_USUARIO("Aguardando usuário"),
+    RESPONDIDO_PELO_USUARIO("Respondido pelo usuário"),
+    RESOLVIDO_AGUARDANDO_VERSAO("Resolvido, aguardando versão"),
+    SOLUCAO_INSTALADA_AGUARDANDO_TESTE("Solução instalada, aguardando teste"),
     RESOLVIDO("Resolvido"),
     CORRIGIDO_AGUARDANDO_RELEASE("Corrigido, aguardando atualização"),
     FECHADO("Fechado"),
     CANCELADO("Cancelado"),
+    NAO_REPRODUZIDO("Não reproduzido"),
+    DUPLICADO("Duplicado"),
 }

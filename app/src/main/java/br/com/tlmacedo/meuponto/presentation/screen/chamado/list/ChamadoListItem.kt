@@ -199,13 +199,25 @@ private fun PriorityChip(
 fun getStatusColor(status: StatusChamado): Color {
     return when (status) {
         StatusChamado.ABERTO -> MaterialTheme.colorScheme.primary
+        StatusChamado.PACOTE_EXPORTADO -> MaterialTheme.colorScheme.primary
+        StatusChamado.ENVIADO_PARA_EQUIPE -> MaterialTheme.colorScheme.primary
+
         StatusChamado.EM_ANALISE -> MaterialTheme.colorScheme.tertiary
         StatusChamado.EM_PROGRESSO -> MaterialTheme.colorScheme.secondary
+
         StatusChamado.AGUARDANDO_USUARIO -> MaterialTheme.colorScheme.tertiary
-        StatusChamado.RESOLVIDO -> MaterialTheme.colorScheme.secondary
+        StatusChamado.RESPONDIDO_PELO_USUARIO -> MaterialTheme.colorScheme.secondary
+
+        StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO -> MaterialTheme.colorScheme.tertiary
         StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE -> MaterialTheme.colorScheme.tertiary
+        StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE -> MaterialTheme.colorScheme.secondary
+
+        StatusChamado.RESOLVIDO -> MaterialTheme.colorScheme.secondary
         StatusChamado.FECHADO -> MaterialTheme.colorScheme.outline
+
         StatusChamado.CANCELADO -> MaterialTheme.colorScheme.error
+        StatusChamado.NAO_REPRODUZIDO -> MaterialTheme.colorScheme.error
+        StatusChamado.DUPLICADO -> MaterialTheme.colorScheme.outline
     }
 }
 
