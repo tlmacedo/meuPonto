@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
@@ -41,6 +42,8 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NoteAlt
+import androidx.compose.material.icons.filled.PunchClock
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Cloud
@@ -68,6 +71,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -196,6 +200,7 @@ fun HomeScreen(
     onBack: (() -> Unit)? = null
 ) {
     var fabMenuExpandido by rememberSaveable { mutableStateOf(false) }
+    var exibirFabRegistroCompacto by rememberSaveable { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -358,6 +363,27 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         AnimatedVisibility(
+                            visible = exibirFabRegistroCompacto &&
+                                    uiState.podeRegistrarPonto &&
+                                    !fabMenuExpandido,
+                            enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
+                            exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 }
+                        ) {
+                            SmallFloatingActionButton(
+                                onClick = { viewModel.onAction(HomeAction.RegistrarPontoAgora) },
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                shape = FloatingActionButtonDefaults.smallShape,
+                                elevation = FloatingActionButtonDefaults.elevation(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PunchClock,
+                                    contentDescription = "Registrar ponto"
+                                )
+                            }
+                        }
+
+                        AnimatedVisibility(
                             visible = fabMenuExpandido,
                             enter = fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 2 },
                             exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 2 }
@@ -453,6 +479,21 @@ fun HomeScreen(
                         // ── Adaptativos: diretos quando há espaço, MoreVert quando apertado
                         overflowActions = listOf(
                             TopBarOverflowAction(
+                                label = if (uiState.manterResumoBotaoRegistroFixos) {
+                                    "Desafixar resumo e botão"
+                                } else {
+                                    "Fixar resumo e botão"
+                                },
+                                icon = Icons.Default.PushPin,
+                                onClick = {
+                                    viewModel.onAction(
+                                        HomeAction.DefinirResumoBotaoRegistroFixos(
+                                            !uiState.manterResumoBotaoRegistroFixos
+                                        )
+                                    )
+                                },
+                            ),
+                            TopBarOverflowAction(
                                 label = syncDesc,
                                 icon = syncIcon,
                                 tint = syncTint,
@@ -483,6 +524,7 @@ fun HomeScreen(
                         uiState = uiState,
                         onAction = viewModel::onAction,
                         onNavigateToFotoVisualizacao = onNavigateToFotoVisualizacao,
+                        onRegistrarCompactoVisibilityChange = { exibirFabRegistroCompacto = it },
                         modifier = Modifier.padding(paddingValues),
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
@@ -769,6 +811,7 @@ internal fun HomeContent(
     uiState: HomeUiState,
     onAction: (HomeAction) -> Unit,
     onNavigateToFotoVisualizacao: (Long) -> Unit,
+    onRegistrarCompactoVisibilityChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -776,6 +819,22 @@ internal fun HomeContent(
     ausenciaRepository: AusenciaRepository?,
 ) {
     val adaptive = LocalAdaptiveInfo.current
+    val listState = rememberLazyListState()
+    val deveExibirFabRegistroCompacto by remember(
+        uiState.manterResumoBotaoRegistroFixos,
+        uiState.podeRegistrarPonto,
+        listState
+    ) {
+        derivedStateOf {
+            !uiState.manterResumoBotaoRegistroFixos &&
+                    uiState.podeRegistrarPonto &&
+                    (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 240)
+        }
+    }
+
+    LaunchedEffect(deveExibirFabRegistroCompacto) {
+        onRegistrarCompactoVisibilityChange(deveExibirFabRegistroCompacto)
+    }
     uiState.ausenciaParaRemoverImagem?.let { ausencia ->
         ThemedAlertDialog(
             onDismissRequest = {
@@ -866,16 +925,17 @@ internal fun HomeContent(
             { onAction(HomeAction.NavegarParaHistoricoCiclos) }
         )
 
-        // Área fixa: data + resumo + próximo ponto
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = adaptive.screenHorizontalPadding,
-                    vertical = if (adaptive.isShortHeight) 6.dp else 8.dp
-                )
-        ) {
+        // Área fixa opcional: data + resumo + botão principal de registro.
+        if (uiState.manterResumoBotaoRegistroFixos) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = adaptive.screenHorizontalPadding,
+                        vertical = if (adaptive.isShortHeight) 2.dp else 4.dp
+                    )
+            ) {
             ThemedOutlinedSurface(
                 modifier = Modifier.fillMaxWidth(),
                 accentColor = MaterialTheme.colorScheme.primary
@@ -974,9 +1034,10 @@ internal fun HomeContent(
                 habilitado = uiState.podeRegistrarPonto
             )
         }
+        }
 
         HorizontalDivider(
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier.padding(vertical = 4.dp),
             thickness = 0.5.dp,
             color = MaterialTheme.colorScheme.outlineVariant
         )
@@ -987,17 +1048,127 @@ internal fun HomeContent(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             contentPadding = PaddingValues(
                 start = adaptive.screenHorizontalPadding,
-                top = 8.dp,
+                top = 4.dp,
                 end = adaptive.screenHorizontalPadding,
                 bottom = 96.dp
             ),
             verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing)
         ) {
+            if (!uiState.manterResumoBotaoRegistroFixos) {
+                item(key = "home_header_operacional_rolavel") {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        ThemedOutlinedSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            accentColor = MaterialTheme.colorScheme.primary
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconButton(
+                                    onClick = { onAction(HomeAction.DiaAnterior) },
+                                    enabled = uiState.podeNavegaAnterior
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ArrowBackIos,
+                                        contentDescription = "Anterior",
+                                        modifier = Modifier.size(20.dp),
+                                        tint = if (uiState.podeNavegaAnterior) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.outline.copy(0.3f)
+                                        }
+                                    )
+                                }
+
+                                TextButton(
+                                    onClick = { onAction(HomeAction.AbrirDatePicker) },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Default.CalendarToday, null, Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+
+                                    Text(
+                                        uiState.dataFormatada,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = if (adaptive.isLargeFont) 2 else 1
+                                    )
+
+                                    if (possuiPontoAutoFilled) {
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Icon(
+                                            imageVector = Icons.Default.AutoAwesome,
+                                            contentDescription = "Extraído do comprovante",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+
+                                IconButton(
+                                    onClick = { onAction(HomeAction.ProximoDia) },
+                                    enabled = uiState.podeNavegarProximo
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                        contentDescription = "Próximo",
+                                        modifier = Modifier.size(20.dp),
+                                        tint = if (uiState.podeNavegarProximo) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.outline.copy(0.3f)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        ResumoCard(
+                            resumoDia = uiState.resumoDia,
+                            bancoHoras = uiState.bancoHoras,
+                            horaAtual = rememberHoraAtualSegundoASegundo(),
+                            versaoJornada = uiState.versaoJornadaAtual,
+                            horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
+                            tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos
+                                ?: 0,
+                            saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
+                            bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
+                            classificacaoDia = uiState.classificacaoResumoDia,
+                            isExpandido = uiState.resumoDiaExpandido,
+                            onToggleExpandido = {
+                                onAction(HomeAction.DefinirResumoDiaExpandido(!uiState.resumoDiaExpandido))
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        ProximoPontoCard(
+                            uiState.proximoTipo,
+                            uiState.horaAtual,
+                            {
+                                when {
+                                    uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            habilitado = uiState.podeRegistrarPonto
+                        )
+                    }
+                }
+            }
+
             if (uiState.feriadosDoDia.isNotEmpty()) {
                 item(key = "feriados") {
                     FeriadoBanner(uiState.feriadosDoDia)

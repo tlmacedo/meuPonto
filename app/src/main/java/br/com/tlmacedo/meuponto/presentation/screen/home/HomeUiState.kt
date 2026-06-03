@@ -254,6 +254,7 @@ data class HomeUiState(
     val showFotoSourceDialog: Boolean = false,
     val erro: String? = null,
     val resumoDiaExpandido: Boolean = true,
+    val manterResumoBotaoRegistroFixos: Boolean = true,
     // Ciclo de banco de horas
     val estadoCiclo: EstadoCiclo = EstadoCiclo.Nenhum,
     val showFechamentoCicloDialog: Boolean = false,

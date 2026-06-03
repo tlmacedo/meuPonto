@@ -190,6 +190,7 @@ sealed interface HomeAction {
     data object RecarregarDados : HomeAction
     data class MostrarMensagem(val mensagem: String) : HomeAction
     data class DefinirResumoDiaExpandido(val expandido: Boolean) : HomeAction
+    data class DefinirResumoBotaoRegistroFixos(val fixo: Boolean) : HomeAction
 
     // ══════════════════════════════════════════════════════════════════════
     // AÇÕES DE CICLO DE BANCO DE HORAS

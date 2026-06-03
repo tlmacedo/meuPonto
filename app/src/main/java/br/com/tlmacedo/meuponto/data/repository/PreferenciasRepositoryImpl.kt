@@ -114,6 +114,8 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val AVALIACAO_SOLICITADA = booleanPreferencesKey("avaliacao_solicitada")
         val CORES_DINAMICAS = booleanPreferencesKey("cores_dinamicas")
         val HOME_RESUMO_DIA_EXPANDIDO = booleanPreferencesKey("home_resumo_dia_expandido")
+        val HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS =
+            booleanPreferencesKey("home_manter_resumo_botao_registro_fixos")
         val HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS =
             stringSetPreferencesKey("historico_resumo_periodo_itens_visiveis")
         val HISTORICO_RESUMO_PERIODO_ORDEM =
@@ -172,6 +174,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
         const val NOTIF_TOCAR_INCESSANTEMENTE = false
         const val NOTIF_PERMITIR_VER_AGENDADAS = false
         const val HOME_RESUMO_DIA_EXPANDIDO = true
+        const val HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS = true
         val HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS: Set<String> = setOf(
             "DIAS_UTEIS",
             "TRABALHADO",
@@ -583,6 +586,23 @@ class PreferenciasRepositoryImpl @Inject constructor(
         context.dataStore.data.map { preferences ->
             preferences[PreferencesKeys.HOME_RESUMO_DIA_EXPANDIDO]
                 ?: Defaults.HOME_RESUMO_DIA_EXPANDIDO
+        }
+
+    override suspend fun isManterResumoBotaoRegistroFixos(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS]
+            ?: Defaults.HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS
+    }
+
+    override suspend fun definirManterResumoBotaoRegistroFixos(fixo: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS] = fixo
+        }
+    }
+
+    override fun observarManterResumoBotaoRegistroFixos(): Flow<Boolean> =
+        context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS]
+                ?: Defaults.HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS
         }
 
     override suspend fun obterResumoPeriodoItensVisiveis(): Set<String> {

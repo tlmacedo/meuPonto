@@ -314,6 +314,10 @@ interface PreferenciasRepository {
     suspend fun isResumoDiaExpandido(): Boolean
     suspend fun definirResumoDiaExpandido(expandido: Boolean)
     fun observarResumoDiaExpandido(): Flow<Boolean>
+
+    suspend fun isManterResumoBotaoRegistroFixos(): Boolean
+    suspend fun definirManterResumoBotaoRegistroFixos(fixo: Boolean)
+    fun observarManterResumoBotaoRegistroFixos(): Flow<Boolean>
     suspend fun obterResumoPeriodoItensVisiveis(): Set<String>
     suspend fun definirResumoPeriodoItensVisiveis(itens: Set<String>)
     fun observarResumoPeriodoItensVisiveis(): Flow<Set<String>>

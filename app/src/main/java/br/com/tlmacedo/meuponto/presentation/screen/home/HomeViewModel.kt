@@ -158,6 +158,7 @@ class HomeViewModel @Inject constructor(
         observarSyncStatus()
         dispararSyncQueueWorkerSeNecessario()
         observarResumoDiaExpandido()
+        observarManterResumoBotaoRegistroFixos()
     }
 
     private fun dispararSyncQueueWorkerSeNecessario() {
@@ -193,6 +194,21 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(resumoDiaExpandido = expandido) }
         viewModelScope.launch {
             preferenciasRepository.definirResumoDiaExpandido(expandido)
+        }
+    }
+
+    private fun observarManterResumoBotaoRegistroFixos() {
+        viewModelScope.launch {
+            preferenciasRepository.observarManterResumoBotaoRegistroFixos().collectLatest { fixo ->
+                _uiState.update { it.copy(manterResumoBotaoRegistroFixos = fixo) }
+            }
+        }
+    }
+
+    private fun definirResumoBotaoRegistroFixos(fixo: Boolean) {
+        _uiState.update { it.copy(manterResumoBotaoRegistroFixos = fixo) }
+        viewModelScope.launch {
+            preferenciasRepository.definirManterResumoBotaoRegistroFixos(fixo)
         }
     }
 
@@ -277,6 +293,7 @@ class HomeViewModel @Inject constructor(
                 }
             }
             is HomeAction.DefinirResumoDiaExpandido -> definirResumoDiaExpandido(action.expandido)
+            is HomeAction.DefinirResumoBotaoRegistroFixos -> definirResumoBotaoRegistroFixos(action.fixo)
 
             is HomeAction.AbrirDatePicker -> abrirDatePicker()
             is HomeAction.FecharDatePicker -> fecharDatePicker()
