@@ -38,7 +38,8 @@ class ChamadoPackageService @Inject constructor(
 
     fun criarPacote(params: ChamadoPackageParams): ChamadoPackageResult {
         val outputDir = File(context.cacheDir, CHAMADOS_DIR).apply { mkdirs() }
-        val zipFile = File(outputDir, "${nomeArquivoZip(params.identificador, params.titulo, params.tipo)}.zip")
+        val zipFile =
+            File(outputDir, nomeArquivoZip(params.identificador, params.titulo, params.sequencia))
         Timber.i(
             "Gerando pacote de chamado identificador=%s tipo=%s sequencia=%d anexos=%d",
             params.identificador,
@@ -117,10 +118,25 @@ class ChamadoPackageService @Inject constructor(
         )
     }
 
-    private fun nomeArquivoZip(identificador: String, titulo: String, tipo: String): String {
-        val prefixo = if (tipo == TIPO_CHAMADO_USUARIO) "chamado" else "retorno"
-        val tituloSeguro = sanitizarNome(titulo).ifBlank { "sem_titulo" }.take(60)
-        return "${prefixo}_${sanitizarNome(identificador)}_$tituloSeguro"
+    private fun nomeArquivoZip(
+        identificador: String,
+        titulo: String,
+        sequencia: Int
+    ): String {
+        val idSeguro = sanitizarIdentificadorChamado(identificador)
+        val tituloSeguro = sanitizarNome(titulo)
+            .ifBlank { "sem_titulo" }
+            .take(60)
+            .trim('_', '.', '-')
+
+        val revisao = sequencia.coerceAtLeast(1)
+        val sufixoRevisao = if (revisao > 1) {
+            "_rev${revisao.toString().padStart(2, '0')}"
+        } else {
+            ""
+        }
+
+        return "${idSeguro}_${tituloSeguro}${sufixoRevisao}.zip"
     }
 
     private fun nomeAnexo(index: Int, uri: Uri): String {
@@ -154,6 +170,15 @@ class ChamadoPackageService @Inject constructor(
             .lowercase(Locale.ROOT)
             .replace(Regex("[^a-z0-9._-]+"), "_")
             .trim('_', '.', '-')
+
+
+    private fun sanitizarIdentificadorChamado(value: String): String =
+        value
+            .trim()
+            .replace(Regex("[^A-Za-z0-9-]+"), "_")
+            .replace(Regex("_+"), "_")
+            .trim('_', '.', '-')
+            .uppercase(Locale.ROOT)
 
     companion object {
         private const val CHAMADOS_DIR = "chamados"

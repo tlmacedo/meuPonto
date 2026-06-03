@@ -345,7 +345,7 @@ fun ChamadoDetailSuccessContent(
             }
         }
 
-        if (chamado.status == StatusChamado.RESOLVIDO) {
+        if (chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -359,13 +359,13 @@ fun ChamadoDetailSuccessContent(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Chamado resolvido",
+                            text = "Solução instalada",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            text = "Se a solução da equipe técnica atendeu sua solicitação, feche o chamado para concluir o atendimento.",
+                            text = "A versão atual do app já contém a correção informada pela equipe. Teste novamente. Se estiver tudo certo, feche como resolvido. Se não resolveu, use a ação “Não resolveu” para gerar uma nova revisão com logs, relato e evidências.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                         )
@@ -380,14 +380,14 @@ fun ChamadoDetailSuccessContent(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Fechar chamado")
+                            Text("Fechar como resolvido")
                         }
                     }
                 }
             }
         }
 
-        if (chamado.status == StatusChamado.RESOLVIDO || chamado.status == StatusChamado.FECHADO) {
+        if (chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE || chamado.status == StatusChamado.FECHADO) {
             item {
                 OutlinedButton(
                     onClick = { onAbrirChamadoRelacionado(chamado.id) },
@@ -688,7 +688,7 @@ fun SincronizacaoZipCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Sincronização com Suporte",
+                    text = "Pacote do chamado",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.secondary
@@ -696,7 +696,7 @@ fun SincronizacaoZipCard(
             }
 
             Text(
-                text = "Utilize os pacotes ZIP para trocar informações com nossa equipe técnica de forma segura e offline.",
+                text = "Importe atualizações enviadas pela equipe ou exporte novas revisões do chamado com logs, relatos e evidências.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
             )
@@ -705,7 +705,7 @@ fun SincronizacaoZipCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Importar resposta da equipe
+                // Importar pacote atualizado da equipe
                 Button(
                     onClick = onImportarResposta,
                     enabled = !importState.processando,
@@ -726,7 +726,7 @@ fun SincronizacaoZipCard(
                 }
 
                 // Exportar nova resposta do usuário
-                if (chamado.status == StatusChamado.AGUARDANDO_USUARIO) {
+                if (chamado.status == StatusChamado.AGUARDANDO_USUARIO || chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE || chamado.status == StatusChamado.REABERTO) {
                     Button(
                         onClick = onExportarResposta,
                         enabled = !exportState.processando,
@@ -742,7 +742,14 @@ fun SincronizacaoZipCard(
                         } else {
                             Icon(Icons.Outlined.Send, null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Responder", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                when (chamado.status) {
+                                    StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE -> "Não resolveu"
+                                    StatusChamado.REABERTO -> "Enviar reabertura"
+                                    else -> "Responder"
+                                },
+                                style = MaterialTheme.typography.labelMedium
+                            )
                         }
                     }
                 } else {
@@ -781,7 +788,7 @@ fun ImportacaoConfirmacaoDialog(
         onDismissRequest = onCancelar,
         title = {
             Text(
-                text = "Confirmar importação da resposta",
+                text = "Confirmar importação do pacote atualizado",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -789,7 +796,7 @@ fun ImportacaoConfirmacaoDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Você vai aplicar uma resposta enviada por ${previa.respondidoPor}.",
+                    text = "Você vai aplicar um pacote atualizado enviado por ${previa.respondidoPor}.",
                     style = MaterialTheme.typography.bodyMedium
                 )
 
@@ -836,7 +843,7 @@ fun ImportacaoConfirmacaoDialog(
                 }
 
                 Text(
-                    text = "Deseja aplicar esta resposta agora?",
+                    text = "Deseja aplicar esta atualização do chamado agora?",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )

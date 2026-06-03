@@ -214,12 +214,24 @@ class ChamadoDetailViewModel @Inject constructor(
 
     fun onFecharChamadoResolvido() {
         viewModelScope.launch {
+            val chamadoAtual = (uiState.value as? ChamadoDetailUiState.Success)?.chamado
+
+            if (chamadoAtual?.status != StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE) {
+                _importState.update {
+                    it.copy(
+                        processando = false,
+                        erro = "Só é possível fechar o chamado depois que a versão com a solução estiver instalada e aguardando teste."
+                    )
+                }
+                return@launch
+            }
+
             _importState.update { it.copy(processando = true, erro = null) }
             val resultado = withContext(Dispatchers.IO) {
                 chamadoRepository.atualizarStatus(
                     chamadoId = chamadoId,
                     novoStatus = StatusChamado.FECHADO,
-                    mensagem = "Chamado fechado pelo usuário após retorno da equipe técnica."
+                    mensagem = "USUARIO_CONFIRMOU_RESOLUCAO: usuário testou a versão corrigida e confirmou que o chamado foi resolvido."
                 )
             }
             resultado

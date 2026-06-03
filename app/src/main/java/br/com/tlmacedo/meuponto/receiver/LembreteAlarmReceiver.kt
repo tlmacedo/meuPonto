@@ -15,6 +15,8 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.service.LembreteAlarmScheduler
 import br.com.tlmacedo.meuponto.domain.service.LembreteNotificacaoService
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +38,9 @@ class LembreteAlarmReceiver : BroadcastReceiver() {
     lateinit var notificacaoDiaRepository: NotificacaoDiaRepository
     @Inject
     lateinit var lembreteService: LembreteNotificacaoService
+
+    @Inject
+    lateinit var obterResumoDiaCompleto: ObterResumoDiaCompletoUseCase
 
     override fun onReceive(context: Context, intent: Intent) {
         val pendingResult = goAsync()
@@ -65,6 +70,14 @@ class LembreteAlarmReceiver : BroadcastReceiver() {
             ?: LocalDateTime.now()
         val data = dataHora.toLocalDate()
         if (data != LocalDate.now()) return
+
+        val motivoBloqueio = runCatching {
+            motivoBloqueioNotificacaoJornada(obterResumoDiaCompleto(empregoId, data))
+        }.getOrNull()
+        if (motivoBloqueio != null) {
+            marcarIndisponivel(data, tipo, motivoBloqueio)
+            return
+        }
 
         val offset = intent.getIntExtra(LembreteAlarmScheduler.EXTRA_OFFSET, 0)
 
@@ -108,6 +121,44 @@ class LembreteAlarmReceiver : BroadcastReceiver() {
         )
         lembreteService.notificarLembreteHorario(tipo, mensagem, offset, config)
         marcarDisparada(data, tipo)
+    }
+
+    private fun motivoBloqueioNotificacaoJornada(resumo: ResumoDiaCompleto): String? {
+        return when {
+            resumo.isFerias -> "Lembretes bloqueados: período de férias"
+            resumo.isAtestado -> "Lembretes bloqueados: ausência por atestado"
+            resumo.isDayOff -> "Lembretes bloqueados: day off"
+            resumo.isFaltaJustificada -> "Lembretes bloqueados: falta justificada"
+            resumo.isDescanso -> "Lembretes bloqueados: descanso"
+            resumo.isFolga -> "Lembretes bloqueados: folga"
+            resumo.temFeriado && resumo.cargaHorariaEfetivaMinutos <= 0 ->
+                "Lembretes bloqueados: feriado sem jornada"
+
+            resumo.zeraJornada -> "Lembretes bloqueados: ausência sem jornada obrigatória"
+            !resumo.isDiaUtil -> "Lembretes bloqueados: dia sem jornada útil"
+            resumo.cargaHorariaEfetivaMinutos <= 0 ->
+                "Lembretes bloqueados: carga horária efetiva zerada"
+
+            else -> null
+        }
+    }
+
+    private suspend fun marcarIndisponivel(
+        data: LocalDate,
+        tipo: TipoNotificacaoDia,
+        motivo: String
+    ) {
+        val atuais = notificacaoDiaRepository.listar(data)
+        notificacaoDiaRepository.salvar(
+            data,
+            atuais.map { notificacao ->
+                if (notificacao.tipo == tipo) {
+                    notificacao.copy(status = StatusNotificacaoDia.INDISPONIVEL, motivo = motivo)
+                } else {
+                    notificacao
+                }
+            }
+        )
     }
 
     private suspend fun marcarDisparada(data: LocalDate, tipo: TipoNotificacaoDia) {

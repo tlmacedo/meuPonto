@@ -12,7 +12,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import javax.inject.Inject
 
 /**
- * Cria um ZIP de resposta do usuário para um chamado com status [StatusChamado.AGUARDANDO_USUARIO].
+ * Cria um ZIP de resposta do usuário para solicitação da equipe ou para informar que a solução instalada não resolveu.
  *
  * O ZIP de resposta inclui:
  * - manifest.json com tipo [TIPO_CHAMADO_RESPOSTA_USUARIO], sequencia = atual+1, mesmo tokenSync
@@ -42,10 +42,14 @@ class ExportarRespostaChamadoUseCase @Inject constructor(
         val chamado = chamadoRepository.buscarPorId(chamadoId)
             ?: return Result.failure(Exception("Chamado não encontrado."))
 
-        if (chamado.status != StatusChamado.AGUARDANDO_USUARIO) {
+        val podeResponder = chamado.status == StatusChamado.AGUARDANDO_USUARIO ||
+                chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
+                chamado.status == StatusChamado.REABERTO
+
+        if (!podeResponder) {
             return Result.failure(
                 Exception(
-                    "O chamado não está aguardando informações " +
+                    "Este chamado não permite resposta do usuário neste momento " +
                         "(status atual: ${chamado.status.label})."
                 )
             )
@@ -67,13 +71,20 @@ class ExportarRespostaChamadoUseCase @Inject constructor(
         val proximaSequencia = chamado.sequenciaSync + 1
 
         return runCatching {
-            chamadoPackageService.criarPacote(
+            val descricaoPadrao = if (
+                chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
+                chamado.status == StatusChamado.REABERTO
+            ) {
+                "Usuário informou que a solução instalada não resolveu o problema."
+            } else {
+                "Informações adicionais solicitadas pela equipe de suporte."
+            }
+
+            val pacote = chamadoPackageService.criarPacote(
                 ChamadoPackageParams(
                     identificador = chamado.identificador,
                     titulo = chamado.titulo,
-                    descricao = descricaoAdicional.ifBlank {
-                        "Informações adicionais solicitadas pela equipe de suporte."
-                    },
+                    descricao = descricaoAdicional.ifBlank { descricaoPadrao },
                     passosParaReproduzir = null,
                     categoria = chamado.categoria,
                     prioridade = chamado.prioridade,
@@ -86,6 +97,28 @@ class ExportarRespostaChamadoUseCase @Inject constructor(
                     tipo = TIPO_CHAMADO_RESPOSTA_USUARIO
                 )
             )
+
+            val usuarioInformouNaoResolvido =
+                chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
+                        chamado.status == StatusChamado.REABERTO
+
+            val mensagemHistorico = if (usuarioInformouNaoResolvido) {
+                "USUARIO_INFORMOU_NAO_RESOLVIDO: usuário testou a versão corrigida, informou que o problema continua e exportou nova revisão com logs/evidências."
+            } else {
+                "RESPOSTA_USUARIO_REGISTRADA: usuário respondeu à solicitação da equipe e exportou nova revisão com logs/evidências."
+            }
+
+            chamadoRepository.atualizarStatus(
+                chamadoId = chamadoId,
+                novoStatus = if (usuarioInformouNaoResolvido) {
+                    StatusChamado.REABERTO
+                } else {
+                    StatusChamado.RESPONDIDO_PELO_USUARIO
+                },
+                mensagem = mensagemHistorico
+            ).getOrThrow()
+
+            pacote
         }
     }
 }

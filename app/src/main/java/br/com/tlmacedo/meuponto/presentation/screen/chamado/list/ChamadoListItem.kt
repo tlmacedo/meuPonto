@@ -207,6 +207,7 @@ fun getStatusColor(status: StatusChamado): Color {
 
         StatusChamado.AGUARDANDO_USUARIO -> MaterialTheme.colorScheme.tertiary
         StatusChamado.RESPONDIDO_PELO_USUARIO -> MaterialTheme.colorScheme.secondary
+        StatusChamado.REABERTO -> MaterialTheme.colorScheme.error
 
         StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO -> MaterialTheme.colorScheme.tertiary
         StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE -> MaterialTheme.colorScheme.tertiary
