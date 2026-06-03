@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
+import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.domain.model.FotoFormato
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
@@ -285,6 +286,23 @@ fun ChamadoDetailSuccessContent(
     val statusColor = getStatusColor(chamado.status)
     val context = LocalContext.current
 
+    val versaoAtualInstalada = BuildConfig.VERSION_CODE
+    val versaoMinimaSolucao = chamado.solucaoDisponivelVersionCode
+    val fechamentoBloqueadoPorVersao =
+        chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE &&
+                versaoMinimaSolucao != null &&
+                versaoAtualInstalada < versaoMinimaSolucao
+
+    val descricaoVersaoMinimaSolucao = if (versaoMinimaSolucao != null) {
+        if (!chamado.solucaoDisponivelVersionName.isNullOrBlank()) {
+            "${chamado.solucaoDisponivelVersionName} (code $versaoMinimaSolucao)"
+        } else {
+            "code $versaoMinimaSolucao"
+        }
+    } else {
+        null
+    }
+
     val statusFinal = chamado.status == StatusChamado.FECHADO ||
             chamado.status == StatusChamado.CANCELADO
 
@@ -351,27 +369,76 @@ fun ChamadoDetailSuccessContent(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                        containerColor = if (fechamentoBloqueadoPorVersao) {
+                            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                        }
                     )
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (fechamentoBloqueadoPorVersao) {
+                                    Icons.Outlined.Warning
+                                } else {
+                                    Icons.Outlined.CheckCircle
+                                },
+                                contentDescription = null,
+                                tint = if (fechamentoBloqueadoPorVersao) {
+                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                }
+                            )
+
+                            Text(
+                                text = if (fechamentoBloqueadoPorVersao) {
+                                    "Atualização necessária para validar a correção"
+                                } else {
+                                    "Solução instalada"
+                                },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (fechamentoBloqueadoPorVersao) {
+                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                }
+                            )
+                        }
+
                         Text(
-                            text = "Solução instalada",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = "A versão atual do app já contém a correção informada pela equipe. Teste novamente. Se estiver tudo certo, feche como resolvido. Se não resolveu, use a ação “Não resolveu” para gerar uma nova revisão com logs, relato e evidências.",
+                            text = if (fechamentoBloqueadoPorVersao) {
+                                "Este chamado ainda não pode ser fechado neste aparelho. A correção exige no mínimo a versão ${descricaoVersaoMinimaSolucao ?: "informada pela equipe"}. Atualize o app, teste novamente e só então confirme a resolução."
+                            } else {
+                                "A versão atual do app já contém a correção informada pela equipe. Teste novamente. Se estiver tudo certo, feche como resolvido. Se não resolveu, use a ação “Não resolveu” para gerar uma nova revisão com logs, relato e evidências."
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                            color = if (fechamentoBloqueadoPorVersao) {
+                                MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.82f)
+                            } else {
+                                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                            }
                         )
+
+                        if (fechamentoBloqueadoPorVersao) {
+                            Text(
+                                text = "Versão atual instalada: code $versaoAtualInstalada",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                            )
+                        }
+
                         Button(
                             onClick = onFecharChamadoResolvido,
-                            enabled = !importState.processando,
+                            enabled = !importState.processando && !fechamentoBloqueadoPorVersao,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(
@@ -380,7 +447,13 @@ fun ChamadoDetailSuccessContent(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Fechar como resolvido")
+                            Text(
+                                if (fechamentoBloqueadoPorVersao) {
+                                    "Atualize o app para fechar"
+                                } else {
+                                    "Fechar como resolvido"
+                                }
+                            )
                         }
                     }
                 }

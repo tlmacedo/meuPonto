@@ -130,10 +130,10 @@ interface ChamadoDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun inserirHistorico(historico: HistoricoChamadoEntity): Long
 
-    @Query("SELECT * FROM historico_chamados WHERE chamadoId = :chamadoId ORDER BY criadoEm ASC")
+    @Query("SELECT * FROM historico_chamados WHERE chamadoId = :chamadoId ORDER BY criadoEm DESC")
     fun observarHistorico(chamadoId: Long): Flow<List<HistoricoChamadoEntity>>
 
-    @Query("SELECT * FROM historico_chamados WHERE chamadoId = :chamadoId ORDER BY criadoEm ASC")
+    @Query("SELECT * FROM historico_chamados WHERE chamadoId = :chamadoId ORDER BY criadoEm DESC")
     suspend fun buscarHistorico(chamadoId: Long): List<HistoricoChamadoEntity>
 
     @Query(

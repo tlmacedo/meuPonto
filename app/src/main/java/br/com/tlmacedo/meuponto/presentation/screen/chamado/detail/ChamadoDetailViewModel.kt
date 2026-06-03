@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
@@ -221,6 +222,26 @@ class ChamadoDetailViewModel @Inject constructor(
                     it.copy(
                         processando = false,
                         erro = "Só é possível fechar o chamado depois que a versão com a solução estiver instalada e aguardando teste."
+                    )
+                }
+                return@launch
+            }
+
+            val versaoMinimaSolucao = chamadoAtual.solucaoDisponivelVersionCode
+            val versaoAtualInstalada = BuildConfig.VERSION_CODE
+
+            if (versaoMinimaSolucao != null && versaoAtualInstalada < versaoMinimaSolucao) {
+                val versaoNome = chamadoAtual.solucaoDisponivelVersionName
+                val descricaoVersao = if (!versaoNome.isNullOrBlank()) {
+                    "$versaoNome (code $versaoMinimaSolucao)"
+                } else {
+                    "code $versaoMinimaSolucao"
+                }
+
+                _importState.update {
+                    it.copy(
+                        processando = false,
+                        erro = "Este chamado só pode ser fechado após testar a solução na versão $descricaoVersao. Atualize o app e tente novamente."
                     )
                 }
                 return@launch

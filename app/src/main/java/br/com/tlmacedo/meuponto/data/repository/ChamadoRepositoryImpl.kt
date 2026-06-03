@@ -42,33 +42,11 @@ class ChamadoRepositoryImpl @Inject constructor(
 ) : ChamadoRepository {
 
     override fun observarTodos(): Flow<List<Chamado>> = flow {
-        suspend fun promoverCorrecoesDisponiveisParaAguardandoTeste() {
-            val agora = LocalDateTime.now().toString()
-            val disponiveis =
-                chamadoDao.buscarCorrecoesAguardandoReleaseDisponiveis(BuildConfig.VERSION_CODE)
-            if (disponiveis.isEmpty()) return
-
-            disponiveis.forEach { chamado ->
-                chamadoDao.atualizarStatus(
-                    id = chamado.id,
-                    status = StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE.name,
-                    atualizadoEm = agora
-                )
-
-                chamadoDao.inserirHistorico(
-                    HistoricoChamadoEntity(
-                        id = 0,
-                        chamadoId = chamado.id,
-                        chamadoIdentificador = chamado.identificador,
-                        statusAnterior = chamado.status,
-                        statusNovo = StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE.name,
-                        mensagem = "SOLUCAO_INSTALADA_DETECTADA: versão ${BuildConfig.VERSION_NAME} contém a solução informada pela equipe. Chamado aguarda teste e confirmação do usuário.",
-                        autor = "Sistema",
-                        criadoEm = agora
-                    )
-                )
-            }
-        }
+        promoverCorrecoesDisponiveisParaAguardandoTeste()
+        emitAll(
+            chamadoDao.observarTodos()
+                .map { list -> list.map { it.toDomain() } }
+        )
     }
 
     override fun observarTodosPorUsuario(usuarioEmail: String): Flow<List<Chamado>> = flow {
@@ -188,9 +166,13 @@ class ChamadoRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Chamados importados como resolvidos pela equipe técnica só viram RESOLVIDO
-     * quando a versão instalada no aparelho já é igual ou superior à versão informada
-     * no ZIP de resposta.
+     * Quando a versão instalada já contém a correção informada pela equipe,
+     * o chamado NÃO deve ser resolvido automaticamente.
+     *
+     * Regra:
+     * - promover para SOLUCAO_INSTALADA_AGUARDANDO_TESTE
+     * - avisar o usuário para testar
+     * - só fechar quando o próprio usuário confirmar manualmente
      */
     private suspend fun promoverCorrecoesDisponiveisParaAguardandoTeste() {
         val agora = LocalDateTime.now().toString()
@@ -199,9 +181,11 @@ class ChamadoRepositoryImpl @Inject constructor(
         if (disponiveis.isEmpty()) return
 
         disponiveis.forEach { chamado ->
+            if (chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE.name) return@forEach
+
             chamadoDao.atualizarStatus(
                 id = chamado.id,
-                status = StatusChamado.RESOLVIDO.name,
+                status = StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE.name,
                 atualizadoEm = agora
             )
 
@@ -211,8 +195,8 @@ class ChamadoRepositoryImpl @Inject constructor(
                     chamadoId = chamado.id,
                     chamadoIdentificador = chamado.identificador,
                     statusAnterior = chamado.status,
-                    statusNovo = StatusChamado.RESOLVIDO.name,
-                    mensagem = "Solução disponível na versão instalada (${BuildConfig.VERSION_NAME}). Chamado marcado como resolvido automaticamente.",
+                    statusNovo = StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE.name,
+                    mensagem = "SOLUCAO_INSTALADA_DETECTADA: a versão instalada (${BuildConfig.VERSION_NAME}) já contém a correção informada pela equipe. Teste o comportamento e feche o chamado apenas se estiver realmente resolvido.",
                     autor = "Sistema",
                     criadoEm = agora
                 )

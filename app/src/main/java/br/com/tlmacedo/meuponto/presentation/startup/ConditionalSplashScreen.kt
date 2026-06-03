@@ -55,11 +55,10 @@ fun ConditionalSplashGate(
         when {
             targetState.finished -> content()
             targetState.showSplash -> {
-                LaunchedEffect(Unit) {
-                    delay(ConditionalSplashResolver.SPLASH_DURATION_MILLIS)
-                    onSplashFinished()
-                }
-                ConditionalSplashScreen(modifier = modifier)
+                ConditionalSplashScreen(
+                    modifier = modifier,
+                    onSplashFinished = onSplashFinished
+                )
             }
 
             else -> {
@@ -75,7 +74,8 @@ fun ConditionalSplashGate(
 
 @Composable
 fun ConditionalSplashScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSplashFinished: () -> Unit
 ) {
     val context = LocalContext.current
     val videoResIds = remember {
@@ -95,31 +95,38 @@ fun ConditionalSplashScreen(
     }
 
     val selection by remember(videoResIds) {
-        // Se houver vídeos, sorteia entre Imagem (0) ou um dos Vídeos (1..N)
-        // Se não houver vídeos, sempre Imagem (0)
         mutableStateOf(if (videoResIds.isEmpty()) 0 else Random.nextInt(videoResIds.size + 1))
     }
 
     println("DEBUG_SPLASH: Total vídeos encontrados = ${videoResIds.size}, Escolhido selection = $selection")
 
     if (selection == 0) {
-        ImageSplashScreen(modifier = modifier)
+        ImageSplashScreen(
+            modifier = modifier,
+            onFinished = onSplashFinished
+        )
     } else {
-        // selection 1 corresponde ao vídeo de índice 0, e assim por diante
         VideoSplashScreen(
             modifier = modifier,
-            videoResId = videoResIds[selection - 1]
+            videoResId = videoResIds[selection - 1],
+            onFinished = onSplashFinished
         )
     }
 }
 
 @Composable
 fun ImageSplashScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onFinished: () -> Unit
 ) {
     println("DEBUG_SPLASH: Exibindo ImageSplashScreen")
     val scale = remember { Animatable(0.7f) }
     val alpha = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        delay(ConditionalSplashResolver.SPLASH_DURATION_MILLIS)
+        onFinished()
+    }
 
     LaunchedEffect(Unit) {
         scale.animateTo(
@@ -156,13 +163,14 @@ fun ImageSplashScreen(
 @Composable
 fun VideoSplashScreen(
     modifier: Modifier = Modifier,
-    videoResId: Int
+    videoResId: Int,
+    onFinished: () -> Unit
 ) {
     println("DEBUG_SPLASH: Exibindo VideoSplashScreen com ID $videoResId")
     val context = LocalContext.current
 
     if (videoResId == 0) {
-        ImageSplashScreen(modifier = modifier)
+        ImageSplashScreen(modifier = modifier, onFinished = onFinished)
         return
     }
 
@@ -171,9 +179,18 @@ fun VideoSplashScreen(
             val mediaItem =
                 MediaItem.fromUri("android.resource://${context.packageName}/$videoResId")
             setMediaItem(mediaItem)
-            repeatMode = Player.REPEAT_MODE_ONE
+            repeatMode = Player.REPEAT_MODE_OFF // Vídeo deve tocar apenas uma vez
             prepare()
             playWhenReady = true
+
+            addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (state == Player.STATE_ENDED) {
+                        println("DEBUG_SPLASH: Vídeo finalizado")
+                        onFinished()
+                    }
+                }
+            })
         }
     }
 

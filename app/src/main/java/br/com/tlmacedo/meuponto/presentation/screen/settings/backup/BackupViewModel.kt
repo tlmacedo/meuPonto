@@ -179,6 +179,8 @@ class BackupViewModel @Inject constructor(
     private val _eventos = MutableSharedFlow<BackupEvent>()
     val eventos: SharedFlow<BackupEvent> = _eventos.asSharedFlow()
 
+    private var reinicioPosRestauracaoSolicitado = false
+
     init {
         carregarEstatisticas()
         observarPreferencias()
@@ -521,10 +523,13 @@ class BackupViewModel @Inject constructor(
     private fun solicitarReinicioAposRestauracao(
         mensagem: String = "Backup restaurado com sucesso. Reabrindo o app..."
     ) {
+        if (reinicioPosRestauracaoSolicitado) return
+        reinicioPosRestauracaoSolicitado = true
+
         viewModelScope.launch {
             _eventos.emit(BackupEvent.MostrarMensagem(mensagem))
             delay(700)
-            solicitarReinicioAposRestauracao()
+            _eventos.emit(BackupEvent.ReiniciarApp)
         }
     }
 
