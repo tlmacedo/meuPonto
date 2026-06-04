@@ -171,13 +171,26 @@ class ChamadoDetailViewModel @Inject constructor(
      */
     fun onExportarResposta(descricao: String, novosAnexos: List<Uri> = emptyList()) {
         viewModelScope.launch {
-            _exportState.update { it.copy(processando = true, erro = null, pacote = null) }
+            _exportState.update {
+                it.copy(
+                    processando = true,
+                    erro = null,
+                    mensagem = null,
+                    pendingSharePackage = null
+                )
+            }
             val resultado = withContext(Dispatchers.IO) {
                 exportarRespostaChamadoUseCase.executar(chamadoId, descricao, novosAnexos)
             }
             resultado
                 .onSuccess { pacote ->
-                    _exportState.update { it.copy(processando = false, pacote = pacote) }
+                    _exportState.update {
+                        it.copy(
+                            processando = false,
+                            pendingSharePackage = pacote,
+                            ultimaRespostaUsuario = pacote
+                        )
+                    }
                 }
                 .onFailure { e ->
                     Timber.e(e, "Erro ao exportar resposta de chamado")
@@ -191,15 +204,28 @@ class ChamadoDetailViewModel @Inject constructor(
         }
     }
 
-    fun onGerarPacoteAtual() {
+    fun onGerarPacoteAtual(compartilharAoGerar: Boolean = false) {
         viewModelScope.launch {
-            _exportState.update { it.copy(processando = true, erro = null, pacote = null) }
+            _exportState.update {
+                it.copy(
+                    processando = true,
+                    erro = null,
+                    mensagem = null,
+                    pendingSharePackage = null
+                )
+            }
             val resultado = withContext(Dispatchers.IO) {
                 exportarPacoteChamadoUseCase.executar(chamadoId)
             }
             resultado
                 .onSuccess { pacote ->
-                    _exportState.update { it.copy(processando = false, pacote = pacote) }
+                    _exportState.update {
+                        it.copy(
+                            processando = false,
+                            pendingSharePackage = if (compartilharAoGerar) pacote else null,
+                            ultimoPacoteChamado = pacote
+                        )
+                    }
                 }
                 .onFailure { e ->
                     Timber.e(e, "Erro ao gerar pacote atual de chamado")
@@ -207,6 +233,82 @@ class ChamadoDetailViewModel @Inject constructor(
                         it.copy(
                             processando = false,
                             erro = e.message ?: "Erro ao gerar o pacote do chamado."
+                        )
+                    }
+                }
+        }
+    }
+
+    fun onCompartilharPacoteAtual() {
+        val pacoteDisponivel = _exportState.value.ultimoPacoteChamado
+        if (pacoteDisponivel != null) {
+            _exportState.update {
+                it.copy(
+                    pendingSharePackage = pacoteDisponivel,
+                    erro = null,
+                    mensagem = null
+                )
+            }
+            return
+        }
+
+        onGerarPacoteAtual(compartilharAoGerar = true)
+    }
+
+    fun onCompartilharUltimaRespostaUsuario() {
+        val pacoteDisponivel = _exportState.value.ultimaRespostaUsuario
+        if (pacoteDisponivel != null) {
+            _exportState.update {
+                it.copy(
+                    pendingSharePackage = pacoteDisponivel,
+                    erro = null,
+                    mensagem = null
+                )
+            }
+            return
+        }
+
+        _exportState.update {
+            it.copy(
+                erro = "Nenhuma revisão do usuário está pronta para compartilhar. Gere uma nova resposta primeiro."
+            )
+        }
+    }
+
+    fun onMarcarComoEnviadoParaEquipe() {
+        viewModelScope.launch {
+            val chamadoAtual = (uiState.value as? ChamadoDetailUiState.Success)?.chamado
+                ?: withContext(Dispatchers.IO) { chamadoRepository.buscarPorId(chamadoId) }
+            if (chamadoAtual?.status != StatusChamado.PACOTE_EXPORTADO) {
+                _exportState.update {
+                    it.copy(mensagem = "Este chamado só pode ser marcado como enviado após a geração do pacote.")
+                }
+                return@launch
+            }
+
+            _exportState.update { it.copy(processando = true, erro = null, mensagem = null) }
+            val resultado = withContext(Dispatchers.IO) {
+                chamadoRepository.atualizarStatus(
+                    chamadoId = chamadoId,
+                    novoStatus = StatusChamado.ENVIADO_PARA_EQUIPE,
+                    mensagem = "PACOTE_ENVIADO_PARA_EQUIPE: usuário confirmou que o pacote foi enviado para a equipe."
+                )
+            }
+            resultado
+                .onSuccess {
+                    _exportState.update {
+                        it.copy(
+                            processando = false,
+                            mensagem = "Chamado marcado como enviado para a equipe."
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    Timber.e(e, "Erro ao marcar chamado como enviado para equipe")
+                    _exportState.update {
+                        it.copy(
+                            processando = false,
+                            erro = e.message ?: "Erro ao atualizar o status do chamado."
                         )
                     }
                 }
@@ -273,7 +375,7 @@ class ChamadoDetailViewModel @Inject constructor(
 
     /** Limpa estado após compartilhar o pacote exportado. */
     fun onExportacaoMensagemLida() {
-        _exportState.update { it.copy(pacote = null, erro = null) }
+        _exportState.update { it.copy(pendingSharePackage = null, erro = null, mensagem = null) }
     }
 }
 
@@ -311,6 +413,9 @@ data class ChamadoImportState(
  */
 data class ChamadoExportState(
     val processando: Boolean = false,
-    val pacote: ChamadoPackageResult? = null,
-    val erro: String? = null
+    val pendingSharePackage: ChamadoPackageResult? = null,
+    val ultimoPacoteChamado: ChamadoPackageResult? = null,
+    val ultimaRespostaUsuario: ChamadoPackageResult? = null,
+    val erro: String? = null,
+    val mensagem: String? = null
 )

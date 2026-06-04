@@ -27,6 +27,7 @@ interface ChamadoRepository {
     fun listarChamadosAbertos(): Flow<List<Chamado>>
     suspend fun criarChamado(chamado: Chamado): Result<Chamado>
     suspend fun buscarPorId(id: Long): Chamado?
+    suspend fun buscarHistorico(chamadoId: Long): List<HistoricoChamado>
     suspend fun sincronizarStatus(id: String): Result<Chamado>
     suspend fun buscarPorIdentificador(identificador: String): Chamado?
     suspend fun buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode: Int): List<Chamado>

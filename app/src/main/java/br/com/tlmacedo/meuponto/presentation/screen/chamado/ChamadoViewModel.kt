@@ -134,6 +134,9 @@ class ChamadoViewModel @Inject constructor(
 
             chamadoRepository.criar(chamado, anexos)
                 .onSuccess { chamadoCriado ->
+                    val historico = withContext(Dispatchers.IO) {
+                        chamadoRepository.buscarHistorico(chamadoCriado.id)
+                    }
                     val pacote = withContext(Dispatchers.IO) {
                         chamadoPackageService.criarPacote(
                             ChamadoPackageParams(
@@ -147,8 +150,16 @@ class ChamadoViewModel @Inject constructor(
                                 anexos = anexos,
                                 criadoEm = chamadoCriado.criadoEm,
                                 tokenSync = chamadoCriado.tokenSync,
-                                sequencia = 1
+                                sequencia = 1,
+                                historico = historico
                             )
+                        )
+                    }
+                    withContext(Dispatchers.IO) {
+                        chamadoRepository.atualizarStatus(
+                            chamadoId = chamadoCriado.id,
+                            novoStatus = StatusChamado.PACOTE_EXPORTADO,
+                            mensagem = "PACOTE_EXPORTADO: pacote inicial do chamado gerado para envio à equipe."
                         )
                     }
                     _uiState.update {

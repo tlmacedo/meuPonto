@@ -7,11 +7,22 @@ import androidx.core.content.FileProvider
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoEnvelopeV2
+import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoPacoteAppInfo
+import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoPacotePayload
 import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoRelato
+import br.com.tlmacedo.meuponto.domain.model.chamado.DESTINO_APP_DESKTOP
+import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoEventoV2
+import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoExportacaoV2
 import br.com.tlmacedo.meuponto.domain.model.chamado.ManifestSaida
+import br.com.tlmacedo.meuponto.domain.model.chamado.ORIGEM_APP_MOBILE
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.RelatoSaida
+import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaUsuarioExportacaoV2
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_CHAMADO_USUARIO
+import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_CHAMADO_USUARIO
+import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_COMPLEMENTO_USUARIO
 import br.com.tlmacedo.meuponto.domain.model.chamado.UsuarioRelato
 import br.com.tlmacedo.meuponto.util.logging.AppLogCollector
 import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
@@ -50,6 +61,9 @@ class ChamadoPackageService @Inject constructor(
         val logs = appLogCollector.collect(MAX_LOG_CHARS)
         val relato = criarRelato(params)
         val manifest = criarManifest(params)
+        val envelope = criarEnvelopeV2(params)
+        val historico = criarHistorico(params)
+        val respostaUsuario = criarRespostaUsuario(params)
         val anexos = params.anexos.mapIndexed { index, uri ->
             ChamadoAnexoZipInput(
                 name = "anexos/${nomeAnexo(index, uri)}",
@@ -58,7 +72,17 @@ class ChamadoPackageService @Inject constructor(
             )
         }
 
-        ChamadoZipWriter.escrever(zipFile, manifest, relato, logs, anexos, gson)
+        ChamadoZipWriter.escrever(
+            zipFile = zipFile,
+            envelope = envelope,
+            manifest = manifest,
+            relato = relato,
+            historico = historico,
+            respostaUsuario = respostaUsuario,
+            logs = logs,
+            anexos = anexos,
+            gson = gson
+        )
         Timber.i(
             "Pacote de chamado gerado identificador=%s arquivo=%s tamanhoBytes=%d",
             params.identificador,
@@ -115,6 +139,68 @@ class ChamadoPackageService @Inject constructor(
             dispositivo = deviceInfoCollector.dispositivo(),
             android = deviceInfoCollector.android(),
             sistema = deviceInfoCollector.sistema()
+        )
+    }
+
+    private fun criarEnvelopeV2(params: ChamadoPackageParams): ChamadoEnvelopeV2 {
+        val packageRevision = params.sequencia.coerceAtLeast(1)
+        return ChamadoEnvelopeV2(
+            tipoPacote = if (params.tipo == TIPO_CHAMADO_USUARIO) {
+                TIPO_PACOTE_CHAMADO_USUARIO
+            } else {
+                TIPO_PACOTE_COMPLEMENTO_USUARIO
+            },
+            chamadoId = params.identificador,
+            titulo = params.titulo,
+            slug = sanitizarNome(params.titulo).ifBlank { "sem_titulo" }.take(80),
+            packageRevision = packageRevision,
+            geradoEm = LocalDateTime.now().toString(),
+            origem = ORIGEM_APP_MOBILE,
+            destino = DESTINO_APP_DESKTOP,
+            app = ChamadoPacoteAppInfo(
+                nome = "Meu Ponto",
+                packageName = BuildConfig.APPLICATION_ID,
+                versaoOrigem = BuildConfig.VERSION_NAME,
+                codigoVersaoOrigem = BuildConfig.VERSION_CODE
+            ),
+            payload = ChamadoPacotePayload(
+                arquivoPrincipal = if (params.tipo == TIPO_CHAMADO_USUARIO) {
+                    "relato.json"
+                } else {
+                    "resposta_usuario.json"
+                },
+                historico = "historico.json"
+            )
+        )
+    }
+
+    private fun criarHistorico(params: ChamadoPackageParams): HistoricoExportacaoV2 =
+        HistoricoExportacaoV2(
+            chamadoId = params.identificador,
+            eventos = params.historico.map { item ->
+                HistoricoEventoV2(
+                    id = item.id,
+                    criadoEm = item.criadoEm.toString(),
+                    autor = item.autor,
+                    mensagem = item.mensagem,
+                    statusAnterior = item.statusAnterior?.name,
+                    statusNovo = item.statusNovo.name
+                )
+            }
+        )
+
+    private fun criarRespostaUsuario(params: ChamadoPackageParams): RespostaUsuarioExportacaoV2? {
+        if (params.tipo == TIPO_CHAMADO_USUARIO) return null
+        return RespostaUsuarioExportacaoV2(
+            chamadoId = params.identificador,
+            packageRevision = params.sequencia.coerceAtLeast(1),
+            respondidoEm = LocalDateTime.now().toString(),
+            usuario = UsuarioRelato(
+                nome = params.usuario.nome,
+                email = params.usuario.email
+            ),
+            mensagem = params.descricao,
+            anexos = params.anexos.mapIndexed { index, uri -> nomeAnexo(index, uri) }
         )
     }
 
@@ -189,8 +275,11 @@ class ChamadoPackageService @Inject constructor(
 internal object ChamadoZipWriter {
     fun escrever(
         zipFile: File,
+        envelope: ChamadoEnvelopeV2,
         manifest: ManifestSaida,
         relato: RelatoSaida,
+        historico: HistoricoExportacaoV2,
+        respostaUsuario: RespostaUsuarioExportacaoV2?,
         logs: String,
         anexos: List<ChamadoAnexoZipInput>,
         gson: Gson
@@ -198,11 +287,17 @@ internal object ChamadoZipWriter {
         val falhasAnexos = mutableListOf<String>()
 
         ZipOutputStream(zipFile.outputStream().buffered()).use { zip ->
+            zip.putTextEntry("chamado.json", gson.toJson(envelope))
+            zip.putTextEntry("historico.json", gson.toJson(historico))
+            zip.putTextEntry("app/logs.txt", logs)
             // manifest.json — lido pelo app ao importar resposta
             zip.putTextEntry("manifest.json", gson.toJson(manifest))
             // relato.json — substitui relato.txt, estruturado em JSON para fácil triagem
             zip.putTextEntry("relato.json", gson.toJson(relato))
             zip.putTextEntry("logs.txt", logs)
+            if (respostaUsuario != null) {
+                zip.putTextEntry("resposta_usuario.json", gson.toJson(respostaUsuario))
+            }
 
             anexos.forEachIndexed { index, anexo ->
                 runCatching {
@@ -248,7 +343,9 @@ data class ChamadoPackageParams(
     /** Número de sequência deste ZIP (1 = abertura, 3+ = respostas do usuário). */
     val sequencia: Int = 1,
     /** Tipo do ZIP: CHAMADO_USUARIO para abertura, CHAMADO_RESPOSTA_USUARIO para respostas. */
-    val tipo: String = TIPO_CHAMADO_USUARIO
+    val tipo: String = TIPO_CHAMADO_USUARIO,
+    /** Histórico local atual usado para exportar historico.json no protocolo V2. */
+    val historico: List<HistoricoChamado> = emptyList()
 )
 
 data class ChamadoPackageResult(

@@ -153,6 +153,9 @@ class ChamadoRepositoryImpl @Inject constructor(
     override suspend fun buscarPorId(id: Long): Chamado? =
         chamadoDao.buscarPorId(id)?.toDomain()
 
+    override suspend fun buscarHistorico(chamadoId: Long): List<HistoricoChamado> =
+        chamadoDao.buscarHistorico(chamadoId).map { it.toDomain() }
+
     override suspend fun buscarPorIdentificador(identificador: String): Chamado? =
         chamadoDao.buscarPorIdentificador(identificador)?.toDomain()
 
@@ -341,6 +344,13 @@ class ChamadoRepositoryImpl @Inject constructor(
     }
 
     private fun calcularStatusPersistidoAposResposta(resposta: RespostaChamado): StatusChamado {
+        if (resposta.novoStatus == StatusChamado.NAO_REPRODUZIDO) {
+            return StatusChamado.AGUARDANDO_USUARIO
+        }
+        if (resposta.novoStatus == StatusChamado.DUPLICADO) {
+            return StatusChamado.CANCELADO
+        }
+
         val statusIndicaCorrecaoTecnica = resposta.novoStatus == StatusChamado.RESOLVIDO ||
                 resposta.novoStatus == StatusChamado.FECHADO ||
                 resposta.novoStatus == StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE ||
@@ -444,13 +454,24 @@ class ChamadoRepositoryImpl @Inject constructor(
                     statusNovo = statusPersistido.name,
                     mensagem = when (statusPersistido) {
                         StatusChamado.AGUARDANDO_USUARIO ->
-                            "SOLICITACAO_EQUIPE_RECEBIDA: ${resposta.mensagem}"
+                            if (resposta.novoStatus == StatusChamado.NAO_REPRODUZIDO) {
+                                "RETORNO_NAO_REPRODUZIDO_RECEBIDO: ${resposta.mensagem}"
+                            } else {
+                                "SOLICITACAO_EQUIPE_RECEBIDA: ${resposta.mensagem}"
+                            }
 
                         StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ->
                             "RESOLUCAO_EQUIPE_RECEBIDA: ${resposta.mensagem}"
 
                         StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ->
                             "SOLUCAO_INSTALADA_DETECTADA: ${resposta.mensagem}"
+
+                        StatusChamado.CANCELADO ->
+                            if (resposta.novoStatus == StatusChamado.DUPLICADO) {
+                                "RETORNO_DUPLICADO_RECEBIDO: ${resposta.mensagem}"
+                            } else {
+                                "PACOTE_EQUIPE_IMPORTADO: [${resposta.respondidoPor}] ${resposta.mensagem}"
+                            }
 
                         else ->
                             "PACOTE_EQUIPE_IMPORTADO: [${resposta.respondidoPor}] ${resposta.mensagem}"

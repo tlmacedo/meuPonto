@@ -30,16 +30,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,6 +48,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -96,6 +98,104 @@ private val TIPOS_ZIP_RETORNO_CHAMADO = arrayOf(
     "application/x-zip-compressed"
 )
 
+private enum class AcaoSincronizacao(val rotulo: String) {
+    GERAR_ZIP("Gerar ZIP"),
+    COMPARTILHAR_ZIP("Compartilhar ZIP"),
+    COMPARTILHAR_REVISAO("Compartilhar revisão"),
+    REGERAR_ZIP("Regerar ZIP"),
+    IMPORTAR_RETORNO("Importar retorno"),
+    RESPONDER("Responder"),
+    ENVIAR_REABERTURA("Enviar reabertura"),
+    INFORMAR_NAO_RESOLVEU("Não resolveu"),
+    MARCAR_ENVIADO("Marcar enviado");
+
+    fun icone() = when (this) {
+        GERAR_ZIP -> Icons.Outlined.Share
+        COMPARTILHAR_ZIP, COMPARTILHAR_REVISAO -> Icons.AutoMirrored.Outlined.Send
+        REGERAR_ZIP -> Icons.Outlined.Share
+        IMPORTAR_RETORNO -> Icons.Outlined.FileDownload
+        RESPONDER, ENVIAR_REABERTURA, INFORMAR_NAO_RESOLVEU -> Icons.AutoMirrored.Outlined.Send
+        MARCAR_ENVIADO -> Icons.Outlined.CheckCircle
+    }
+
+    fun ehAcaoDeFluxo(): Boolean = when (this) {
+        IMPORTAR_RETORNO,
+        RESPONDER,
+        ENVIAR_REABERTURA,
+        INFORMAR_NAO_RESOLVEU -> true
+
+        GERAR_ZIP,
+        COMPARTILHAR_ZIP,
+        COMPARTILHAR_REVISAO,
+        REGERAR_ZIP,
+        MARCAR_ENVIADO -> false
+    }
+}
+
+private data class ContextoSincronizacaoUi(
+    val situacaoAtual: String,
+    val proximoPasso: String,
+    val acaoPrimaria: AcaoSincronizacao,
+    val acaoSecundaria: AcaoSincronizacao? = null
+)
+
+private fun sincronizacaoContexto(status: StatusChamado): ContextoSincronizacaoUi = when (status) {
+    StatusChamado.ABERTO -> ContextoSincronizacaoUi(
+        situacaoAtual = "O chamado ainda não tem um pacote offline pronto para envio.",
+        proximoPasso = "Gere o ZIP inicial para preparar o compartilhamento com a equipe técnica.",
+        acaoPrimaria = AcaoSincronizacao.GERAR_ZIP
+    )
+
+    StatusChamado.PACOTE_EXPORTADO -> ContextoSincronizacaoUi(
+        situacaoAtual = "O pacote inicial já foi gerado e está pronto para compartilhamento.",
+        proximoPasso = "Compartilhe o ZIP com a equipe e depois confirme que o envio foi feito.",
+        acaoPrimaria = AcaoSincronizacao.COMPARTILHAR_ZIP,
+        acaoSecundaria = AcaoSincronizacao.MARCAR_ENVIADO
+    )
+
+    StatusChamado.ENVIADO_PARA_EQUIPE -> ContextoSincronizacaoUi(
+        situacaoAtual = "O chamado já foi marcado como enviado para a equipe.",
+        proximoPasso = "Aguarde o retorno e importe o pacote recebido quando ele chegar.",
+        acaoPrimaria = AcaoSincronizacao.IMPORTAR_RETORNO,
+        acaoSecundaria = AcaoSincronizacao.REGERAR_ZIP
+    )
+
+    StatusChamado.AGUARDANDO_USUARIO -> ContextoSincronizacaoUi(
+        situacaoAtual = "A equipe solicitou mais informações para continuar a análise.",
+        proximoPasso = "Monte uma resposta com texto, anexos e evidências atualizadas.",
+        acaoPrimaria = AcaoSincronizacao.RESPONDER,
+        acaoSecundaria = AcaoSincronizacao.IMPORTAR_RETORNO
+    )
+
+    StatusChamado.RESPONDIDO_PELO_USUARIO -> ContextoSincronizacaoUi(
+        situacaoAtual = "A revisão do usuário já foi gerada e o chamado está aguardando nova análise.",
+        proximoPasso = "Importe o próximo retorno da equipe ou compartilhe novamente a revisão já gerada.",
+        acaoPrimaria = AcaoSincronizacao.IMPORTAR_RETORNO,
+        acaoSecundaria = AcaoSincronizacao.COMPARTILHAR_REVISAO
+    )
+
+    StatusChamado.REABERTO -> ContextoSincronizacaoUi(
+        situacaoAtual = "O chamado foi reaberto porque a solução anterior não resolveu o problema.",
+        proximoPasso = "Envie uma nova revisão com o que continua acontecendo no app.",
+        acaoPrimaria = AcaoSincronizacao.ENVIAR_REABERTURA,
+        acaoSecundaria = AcaoSincronizacao.IMPORTAR_RETORNO
+    )
+
+    StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE -> ContextoSincronizacaoUi(
+        situacaoAtual = "A versão instalada já contém a correção indicada pela equipe.",
+        proximoPasso = "Teste o fluxo corrigido. Se o problema continuar, envie uma nova revisão.",
+        acaoPrimaria = AcaoSincronizacao.INFORMAR_NAO_RESOLVEU,
+        acaoSecundaria = AcaoSincronizacao.IMPORTAR_RETORNO
+    )
+
+    else -> ContextoSincronizacaoUi(
+        situacaoAtual = "O chamado está em um estado intermediário de sincronização.",
+        proximoPasso = "Importe atualizações da equipe ou gere um novo ZIP quando precisar compartilhar novamente.",
+        acaoPrimaria = AcaoSincronizacao.IMPORTAR_RETORNO,
+        acaoSecundaria = AcaoSincronizacao.REGERAR_ZIP
+    )
+}
+
 @Composable
 fun ChamadoDetailScreen(
     onNavigateBack: () -> Unit,
@@ -130,8 +230,8 @@ fun ChamadoDetailScreen(
     }
 
     // Compartilhar ZIP de resposta do usuário quando gerado
-    LaunchedEffect(exportState.pacote) {
-        exportState.pacote?.let { pacote ->
+    LaunchedEffect(exportState.pendingSharePackage) {
+        exportState.pendingSharePackage?.let { pacote ->
             compartilharPacoteChamado(context, pacote.uri, pacote.fileName)
             viewModel.onExportacaoMensagemLida()
         }
@@ -164,7 +264,10 @@ fun ChamadoDetailScreen(
             viewModel.onExportarResposta(descricao, anexosResposta)
             anexosResposta = emptyList()
         },
-        onGerarPacoteAtual = viewModel::onGerarPacoteAtual,
+        onGerarPacoteAtual = { viewModel.onGerarPacoteAtual() },
+        onCompartilharPacoteAtual = viewModel::onCompartilharPacoteAtual,
+        onCompartilharUltimaResposta = viewModel::onCompartilharUltimaRespostaUsuario,
+        onMarcarComoEnviadoParaEquipe = viewModel::onMarcarComoEnviadoParaEquipe,
         onFecharChamadoResolvido = viewModel::onFecharChamadoResolvido,
         onAbrirChamadoRelacionado = onAbrirChamadoRelacionado,
         onExportacaoMensagemLida = viewModel::onExportacaoMensagemLida
@@ -186,6 +289,9 @@ fun ChamadoDetailContent(
     onRemoverAnexoResposta: (Uri) -> Unit = {},
     onExportarResposta: (String) -> Unit = {},
     onGerarPacoteAtual: () -> Unit = {},
+    onCompartilharPacoteAtual: () -> Unit = {},
+    onCompartilharUltimaResposta: () -> Unit = {},
+    onMarcarComoEnviadoParaEquipe: () -> Unit = {},
     onFecharChamadoResolvido: () -> Unit = {},
     onAbrirChamadoRelacionado: (Long) -> Unit = {},
     onExportacaoMensagemLida: () -> Unit = {}
@@ -257,6 +363,9 @@ fun ChamadoDetailContent(
                         onImportarResposta = onImportarResposta,
                         onExportarResposta = { mostrarDialogExportacao = true },
                         onGerarPacoteAtual = onGerarPacoteAtual,
+                        onCompartilharPacoteAtual = onCompartilharPacoteAtual,
+                        onCompartilharUltimaResposta = onCompartilharUltimaResposta,
+                        onMarcarComoEnviadoParaEquipe = onMarcarComoEnviadoParaEquipe,
                         onFecharChamadoResolvido = onFecharChamadoResolvido,
                         onAbrirChamadoRelacionado = onAbrirChamadoRelacionado,
                         onImportacaoMensagemLida = onImportacaoMensagemLida,
@@ -277,6 +386,9 @@ fun ChamadoDetailSuccessContent(
     onImportarResposta: () -> Unit = {},
     onExportarResposta: () -> Unit = {},
     onGerarPacoteAtual: () -> Unit = {},
+    onCompartilharPacoteAtual: () -> Unit = {},
+    onCompartilharUltimaResposta: () -> Unit = {},
+    onMarcarComoEnviadoParaEquipe: () -> Unit = {},
     onFecharChamadoResolvido: () -> Unit = {},
     onAbrirChamadoRelacionado: (Long) -> Unit = {},
     onImportacaoMensagemLida: () -> Unit = {},
@@ -357,6 +469,9 @@ fun ChamadoDetailSuccessContent(
                     onImportarResposta = onImportarResposta,
                     onExportarResposta = onExportarResposta,
                     onGerarPacoteAtual = onGerarPacoteAtual,
+                    onCompartilharPacoteAtual = onCompartilharPacoteAtual,
+                    onCompartilharUltimaResposta = onCompartilharUltimaResposta,
+                    onMarcarComoEnviadoParaEquipe = onMarcarComoEnviadoParaEquipe,
                     onImportacaoMensagemLida = onImportacaoMensagemLida,
                     onExportacaoMensagemLida = onExportacaoMensagemLida
                 )
@@ -705,10 +820,14 @@ fun SincronizacaoZipCard(
     onImportarResposta: () -> Unit,
     onExportarResposta: () -> Unit,
     onGerarPacoteAtual: () -> Unit,
+    onCompartilharPacoteAtual: () -> Unit,
+    onCompartilharUltimaResposta: () -> Unit,
+    onMarcarComoEnviadoParaEquipe: () -> Unit,
     onImportacaoMensagemLida: () -> Unit,
     onExportacaoMensagemLida: () -> Unit
 ) {
     val context = LocalContext.current
+    val contexto = remember(chamado.status) { sincronizacaoContexto(chamado.status) }
 
     // Toasts de feedback
     LaunchedEffect(importState.sucesso, importState.erro) {
@@ -729,12 +848,19 @@ fun SincronizacaoZipCard(
         }
     }
 
-    LaunchedEffect(exportState.erro) {
+    LaunchedEffect(exportState.erro, exportState.mensagem) {
         if (exportState.erro != null) {
             android.widget.Toast.makeText(
                 context,
                 exportState.erro,
                 android.widget.Toast.LENGTH_LONG
+            ).show()
+            onExportacaoMensagemLida()
+        } else if (exportState.mensagem != null) {
+            android.widget.Toast.makeText(
+                context,
+                exportState.mensagem,
+                android.widget.Toast.LENGTH_SHORT
             ).show()
             onExportacaoMensagemLida()
         }
@@ -769,80 +895,104 @@ fun SincronizacaoZipCard(
             }
 
             Text(
-                text = "Importe atualizações enviadas pela equipe ou exporte novas revisões do chamado com logs, relatos e evidências.",
+                text = contexto.situacaoAtual,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
             )
 
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Próximo passo",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = contexto.proximoPasso,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            val isProcessing = importState.processando || exportState.processando
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Importar pacote atualizado da equipe
                 Button(
-                    onClick = onImportarResposta,
-                    enabled = !importState.processando,
+                    onClick = {
+                        when (contexto.acaoPrimaria) {
+                            AcaoSincronizacao.GERAR_ZIP -> onGerarPacoteAtual()
+                            AcaoSincronizacao.COMPARTILHAR_ZIP -> onCompartilharPacoteAtual()
+                            AcaoSincronizacao.COMPARTILHAR_REVISAO -> onCompartilharUltimaResposta()
+                            AcaoSincronizacao.REGERAR_ZIP -> onGerarPacoteAtual()
+                            AcaoSincronizacao.IMPORTAR_RETORNO -> onImportarResposta()
+                            AcaoSincronizacao.RESPONDER,
+                            AcaoSincronizacao.ENVIAR_REABERTURA,
+                            AcaoSincronizacao.INFORMAR_NAO_RESOLVEU -> onExportarResposta()
+
+                            AcaoSincronizacao.MARCAR_ENVIADO -> onMarcarComoEnviadoParaEquipe()
+                        }
+                    },
+                    enabled = !isProcessing,
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp)
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    colors = if (contexto.acaoPrimaria.ehAcaoDeFluxo()) {
+                        ButtonDefaults.buttonColors()
+                    } else {
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
                 ) {
-                    if (importState.processando) {
+                    if (isProcessing) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
                             color = MaterialTheme.colorScheme.onPrimary,
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(18.dp))
+                        Icon(contexto.acaoPrimaria.icone(), null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Importar", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            contexto.acaoPrimaria.rotulo,
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
                 }
 
-                // Exportar nova resposta do usuário
-                if (chamado.status == StatusChamado.AGUARDANDO_USUARIO || chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE || chamado.status == StatusChamado.REABERTO) {
-                    Button(
-                        onClick = onExportarResposta,
-                        enabled = !exportState.processando,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp)
-                    ) {
-                        if (exportState.processando) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(Icons.Outlined.Send, null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                when (chamado.status) {
-                                    StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE -> "Não resolveu"
-                                    StatusChamado.REABERTO -> "Enviar reabertura"
-                                    else -> "Responder"
-                                },
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
-                } else {
-                    // Exportar estado atual (re-gerar abertura)
+                contexto.acaoSecundaria?.let { acaoSecundaria ->
                     OutlinedButton(
-                        onClick = onGerarPacoteAtual,
-                        enabled = !exportState.processando,
+                        onClick = {
+                            when (acaoSecundaria) {
+                                AcaoSincronizacao.GERAR_ZIP -> onGerarPacoteAtual()
+                                AcaoSincronizacao.COMPARTILHAR_ZIP -> onCompartilharPacoteAtual()
+                                AcaoSincronizacao.COMPARTILHAR_REVISAO -> onCompartilharUltimaResposta()
+                                AcaoSincronizacao.REGERAR_ZIP -> onGerarPacoteAtual()
+                                AcaoSincronizacao.IMPORTAR_RETORNO -> onImportarResposta()
+                                AcaoSincronizacao.RESPONDER,
+                                AcaoSincronizacao.ENVIAR_REABERTURA,
+                                AcaoSincronizacao.INFORMAR_NAO_RESOLVEU -> onExportarResposta()
+
+                                AcaoSincronizacao.MARCAR_ENVIADO -> onMarcarComoEnviadoParaEquipe()
+                            }
+                        },
+                        enabled = !isProcessing,
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
-                        if (exportState.processando) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(Icons.Outlined.Share, null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Enviar ZIP", style = MaterialTheme.typography.labelMedium)
-                        }
+                        Icon(acaoSecundaria.icone(), null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(acaoSecundaria.rotulo, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -857,6 +1007,10 @@ fun ImportacaoConfirmacaoDialog(
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit
 ) {
+    var documentoExpandido by rememberSaveable(previa.identificador, previa.sequencia) {
+        mutableStateOf(false)
+    }
+
     ThemedAlertDialog(
         onDismissRequest = onCancelar,
         title = {
@@ -868,6 +1022,14 @@ fun ImportacaoConfirmacaoDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                previa.tituloMensagemUsuario?.takeIf { it.isNotBlank() }?.let { titulo ->
+                    Text(
+                        text = titulo,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
                 Text(
                     text = "Você vai aplicar um pacote atualizado enviado por ${previa.respondidoPor}.",
                     style = MaterialTheme.typography.bodyMedium
@@ -879,19 +1041,140 @@ fun ImportacaoConfirmacaoDialog(
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Text(
                             text = "Novo Status: ${previa.novoStatus.label}",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = getStatusColor(previa.novoStatus)
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "Revisão do pacote: ${previa.sequencia}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                previa.supportRevision?.let {
+                                    Text(
+                                        text = "Revisão da equipe: $it",
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Text(
                             text = previa.mensagem,
                             style = MaterialTheme.typography.bodySmall,
-                            maxLines = 4
                         )
+                        previa.proximaAcao?.takeIf { it.isNotBlank() }?.let {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(
+                                        horizontal = 10.dp,
+                                        vertical = 8.dp
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "Próxima ação",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = it,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                        previa.solucaoDisponivelVersionName?.let { versao ->
+                            Text(
+                                text = "Versão da correção: ${previa.solucaoDisponivelVersionCode?.let { "$versao (code $it)" } ?: versao}",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
+
+                if (!previa.resumoAnalise.isNullOrBlank() ||
+                    !previa.causaRaiz.isNullOrBlank() ||
+                    previa.comentarios.isNotEmpty()
+                ) {
+                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Observações técnicas",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            previa.resumoAnalise?.takeIf { it.isNotBlank() }?.let {
+                                Text(text = it, style = MaterialTheme.typography.bodySmall)
+                            }
+                            previa.causaRaiz?.takeIf { it.isNotBlank() }?.let {
+                                Text(
+                                    text = "Causa raiz: $it",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            previa.comentarios.forEach { comentario ->
+                                Text(
+                                    text = "• $comentario",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (!previa.documentoHumano.isNullOrBlank()) {
+                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Documento da equipe",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = previa.documentoHumano,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = if (documentoExpandido) Int.MAX_VALUE else 8
+                            )
+                            TextButton(onClick = { documentoExpandido = !documentoExpandido }) {
+                                Text(if (documentoExpandido) "Recolher documento" else "Ver documento completo")
+                            }
+                        }
                     }
                 }
 

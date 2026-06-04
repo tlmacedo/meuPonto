@@ -2,12 +2,19 @@ package br.com.tlmacedo.meuponto.data.service.chamado
 
 import br.com.tlmacedo.meuponto.domain.model.chamado.AndroidRelato
 import br.com.tlmacedo.meuponto.domain.model.chamado.AppRelato
+import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoEnvelopeV2
+import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoPacoteAppInfo
+import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoPacotePayload
 import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoRelato
 import br.com.tlmacedo.meuponto.domain.model.chamado.DispositivoRelato
+import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoEventoV2
+import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoExportacaoV2
 import br.com.tlmacedo.meuponto.domain.model.chamado.ManifestSaida
 import br.com.tlmacedo.meuponto.domain.model.chamado.RelatoSaida
+import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaUsuarioExportacaoV2
 import br.com.tlmacedo.meuponto.domain.model.chamado.SistemaRelato
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_CHAMADO_USUARIO
+import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_CHAMADO_USUARIO
 import br.com.tlmacedo.meuponto.domain.model.chamado.UsuarioRelato
 import com.google.common.truth.Truth.assertThat
 import com.google.gson.Gson
@@ -28,6 +35,41 @@ class ChamadoZipWriterTest {
         criadoEm = "2026-05-23T10:00:00",
         appVersion = "1.0.0",
         appVersionCode = 1
+    )
+
+    private val envelopeTeste = ChamadoEnvelopeV2(
+        tipoPacote = TIPO_PACOTE_CHAMADO_USUARIO,
+        chamadoId = "CHM-20260523-TEST01",
+        titulo = "Erro ao registrar ponto",
+        slug = "erro_ao_registrar_ponto",
+        packageRevision = 1,
+        geradoEm = "2026-05-23T10:00:00",
+        origem = "APP_MOBILE",
+        destino = "APP_DESKTOP",
+        app = ChamadoPacoteAppInfo(
+            nome = "Meu Ponto",
+            packageName = "br.com.tlmacedo.meuponto",
+            versaoOrigem = "1.0.0",
+            codigoVersaoOrigem = 1
+        ),
+        payload = ChamadoPacotePayload(
+            arquivoPrincipal = "relato.json",
+            historico = "historico.json"
+        )
+    )
+
+    private val historicoTeste = HistoricoExportacaoV2(
+        chamadoId = "CHM-20260523-TEST01",
+        eventos = listOf(
+            HistoricoEventoV2(
+                id = 1,
+                criadoEm = "2026-05-23T10:00:00",
+                autor = "João da Silva",
+                mensagem = "CHAMADO_CRIADO: chamado aberto pelo usuário.",
+                statusAnterior = null,
+                statusNovo = "ABERTO"
+            )
+        )
     )
 
     private val relatoTeste = RelatoSaida(
@@ -108,8 +150,11 @@ class ChamadoZipWriterTest {
 
         ChamadoZipWriter.escrever(
             zipFile = zipFile,
+            envelope = envelopeTeste,
             manifest = manifestTeste,
             relato = relatoTeste,
+            historico = historicoTeste,
+            respostaUsuario = null,
             logs = "Logs do app",
             anexos = listOf(
                 ChamadoAnexoZipInput(
@@ -122,6 +167,9 @@ class ChamadoZipWriterTest {
         )
 
         ZipFile(zipFile).use { zip ->
+            assertThat(zip.getEntry("chamado.json")).isNotNull()
+            assertThat(zip.getEntry("historico.json")).isNotNull()
+            assertThat(zip.getEntry("app/logs.txt")).isNotNull()
             assertThat(zip.getEntry("manifest.json")).isNotNull()
             assertThat(zip.getEntry("relato.json")).isNotNull()
             assertThat(zip.getEntry("relato.txt")).isNull()           // txt foi removido
@@ -131,6 +179,8 @@ class ChamadoZipWriterTest {
             // manifest.json — integridade do protocolo de sync
             assertThat(zip.readText("manifest.json")).contains("CHM-20260523-TEST01")
             assertThat(zip.readText("manifest.json")).contains("CHAMADO_USUARIO")
+            assertThat(zip.readText("chamado.json")).contains("\"tipoPacote\":\"CHAMADO_USUARIO\"")
+            assertThat(zip.readText("historico.json")).contains("CHAMADO_CRIADO")
 
             // relato.json — conteúdo digitado pelo usuário
             val relatoJson = zip.readText("relato.json")
@@ -150,6 +200,7 @@ class ChamadoZipWriterTest {
             assertThat(relatoJson).contains("alarmeExatoDisponivel")
 
             assertThat(zip.readText("logs.txt")).contains("Logs do app")
+            assertThat(zip.readText("app/logs.txt")).contains("Logs do app")
         }
     }
 
@@ -159,8 +210,11 @@ class ChamadoZipWriterTest {
 
         ChamadoZipWriter.escrever(
             zipFile = zipFile,
+            envelope = envelopeTeste,
             manifest = manifestTeste,
             relato = relatoTeste,
+            historico = historicoTeste,
+            respostaUsuario = null,
             logs = "Logs",
             anexos = listOf(
                 ChamadoAnexoZipInput(
@@ -180,6 +234,7 @@ class ChamadoZipWriterTest {
         ZipFile(zipFile).use { zip ->
             assertThat(zip.getEntry("manifest.json")).isNotNull()
             assertThat(zip.getEntry("relato.json")).isNotNull()
+            assertThat(zip.getEntry("historico.json")).isNotNull()
             assertThat(zip.getEntry("logs.txt")).isNotNull()
             assertThat(zip.getEntry("anexos/1_ok.jpg")).isNotNull()
             assertThat(zip.getEntry("anexos/falhas.txt")).isNotNull()
@@ -202,8 +257,11 @@ class ChamadoZipWriterTest {
 
         ChamadoZipWriter.escrever(
             zipFile = zipFile,
+            envelope = envelopeTeste,
             manifest = manifest,
             relato = relatoTeste,
+            historico = historicoTeste,
+            respostaUsuario = null,
             logs = "",
             anexos = emptyList(),
             gson = gson
@@ -223,8 +281,11 @@ class ChamadoZipWriterTest {
 
         ChamadoZipWriter.escrever(
             zipFile = zipFile,
+            envelope = envelopeTeste,
             manifest = manifestTeste,
             relato = relatoTeste,
+            historico = historicoTeste,
+            respostaUsuario = null,
             logs = "",
             anexos = emptyList(),
             gson = gson
@@ -252,6 +313,41 @@ class ChamadoZipWriterTest {
             assertThat(relatoJson).contains("\"serial\"")
             assertThat(relatoJson).contains("\"buildId\"")
             assertThat(relatoJson).contains("\"permissoes\"")
+        }
+    }
+
+    @Test
+    fun `escrever deve incluir resposta usuario json quando for complemento`() {
+        val zipFile =
+            File.createTempFile("chamado_resposta_usuario", ".zip").apply { deleteOnExit() }
+        val respostaUsuario = RespostaUsuarioExportacaoV2(
+            chamadoId = "CHM-20260523-TEST01",
+            packageRevision = 3,
+            respondidoEm = "2026-05-23T12:00:00",
+            usuario = UsuarioRelato(nome = "João da Silva", email = "joao@exemplo.com"),
+            mensagem = "Seguem logs adicionais.",
+            anexos = listOf("1_erro.png")
+        )
+
+        ChamadoZipWriter.escrever(
+            zipFile = zipFile,
+            envelope = envelopeTeste.copy(
+                tipoPacote = "COMPLEMENTO_USUARIO",
+                packageRevision = 3,
+                payload = envelopeTeste.payload.copy(arquivoPrincipal = "resposta_usuario.json")
+            ),
+            manifest = manifestTeste.copy(tipo = "CHAMADO_RESPOSTA_USUARIO", sequencia = 3),
+            relato = relatoTeste,
+            historico = historicoTeste,
+            respostaUsuario = respostaUsuario,
+            logs = "Logs",
+            anexos = emptyList(),
+            gson = gson
+        )
+
+        ZipFile(zipFile).use { zip ->
+            assertThat(zip.getEntry("resposta_usuario.json")).isNotNull()
+            assertThat(zip.readText("resposta_usuario.json")).contains("Seguem logs adicionais.")
         }
     }
 

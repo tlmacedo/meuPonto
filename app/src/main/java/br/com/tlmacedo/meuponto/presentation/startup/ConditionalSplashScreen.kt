@@ -95,9 +95,13 @@ fun ConditionalSplashScreen(
     }
 
     val selection by remember(videoResIds) {
+        // Se houver vídeos, sorteia entre Imagem (0) ou um dos Vídeos (1..N)
+        // Se houver N vídeos, o sorteio vai de 0 até N.
+        // O valor 0 é a imagem. Os valores 1 até N são os vídeos.
         mutableStateOf(if (videoResIds.isEmpty()) 0 else Random.nextInt(videoResIds.size + 1))
     }
 
+    println("DEBUG_SPLASH: Lista de IDs de vídeo = $videoResIds")
     println("DEBUG_SPLASH: Total vídeos encontrados = ${videoResIds.size}, Escolhido selection = $selection")
 
     if (selection == 0) {

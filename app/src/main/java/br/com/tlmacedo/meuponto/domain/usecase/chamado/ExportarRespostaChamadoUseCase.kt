@@ -71,6 +71,7 @@ class ExportarRespostaChamadoUseCase @Inject constructor(
         val proximaSequencia = chamado.sequenciaSync + 1
 
         return runCatching {
+            val historico = chamadoRepository.buscarHistorico(chamadoId)
             val descricaoPadrao = if (
                 chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
                 chamado.status == StatusChamado.REABERTO
@@ -94,7 +95,8 @@ class ExportarRespostaChamadoUseCase @Inject constructor(
                     empregoId = chamado.empregoId,
                     tokenSync = chamado.tokenSync,
                     sequencia = proximaSequencia,
-                    tipo = TIPO_CHAMADO_RESPOSTA_USUARIO
+                    tipo = TIPO_CHAMADO_RESPOSTA_USUARIO,
+                    historico = historico
                 )
             )
 
@@ -108,15 +110,19 @@ class ExportarRespostaChamadoUseCase @Inject constructor(
                 "RESPOSTA_USUARIO_REGISTRADA: usuário respondeu à solicitação da equipe e exportou nova revisão com logs/evidências."
             }
 
-            chamadoRepository.atualizarStatus(
-                chamadoId = chamadoId,
-                novoStatus = if (usuarioInformouNaoResolvido) {
-                    StatusChamado.REABERTO
-                } else {
-                    StatusChamado.RESPONDIDO_PELO_USUARIO
-                },
-                mensagem = mensagemHistorico
-            ).getOrThrow()
+            val statusDestino = if (usuarioInformouNaoResolvido) {
+                StatusChamado.REABERTO
+            } else {
+                StatusChamado.RESPONDIDO_PELO_USUARIO
+            }
+
+            if (chamado.status != statusDestino) {
+                chamadoRepository.atualizarStatus(
+                    chamadoId = chamadoId,
+                    novoStatus = statusDestino,
+                    mensagem = mensagemHistorico
+                ).getOrThrow()
+            }
 
             pacote
         }

@@ -178,11 +178,11 @@ class ExportarRespostaChamadoUseCaseTest {
         assertThat(paramsSlot.captured.descricao)
             .isEqualTo("Mesmo após atualizar, o problema continua.")
 
-        coVerify {
+        coVerify(exactly = 0) {
             chamadoRepository.atualizarStatus(
-                chamadoId = chamado.id,
-                novoStatus = StatusChamado.REABERTO,
-                mensagem = match { it.contains("USUARIO_INFORMOU_NAO_RESOLVIDO") }
+                chamadoId = any(),
+                novoStatus = any(),
+                mensagem = any()
             )
         }
     }

@@ -11,15 +11,21 @@ import java.time.LocalDateTime
 data class RespostaChamado(
     val identificador: String,
     val sequencia: Int,
+    val supportRevision: Int? = null,
     val tokenSync: String,
     val novoStatus: StatusChamado,
     val mensagem: String,
+    val tituloMensagemUsuario: String? = null,
+    val proximaAcao: String? = null,
+    val resumoAnalise: String? = null,
+    val causaRaiz: String? = null,
     val comentarios: List<String>,
     val solicitacoes: List<String>,
     val respondidoPor: String,
     val processadoEm: LocalDateTime,
     val solucaoDisponivelVersionName: String? = null,
     val solucaoDisponivelVersionCode: Int? = null,
+    val documentoHumano: String? = null,
     /**
      * Nome do usuário extraído do manifest de retorno, usado para verificar
      * se o arquivo pertence ao usuário correto neste dispositivo.

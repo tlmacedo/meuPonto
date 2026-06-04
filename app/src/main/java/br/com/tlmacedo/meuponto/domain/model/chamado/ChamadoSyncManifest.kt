@@ -40,7 +40,7 @@ data class ManifestEntrada(
     val usuarioNome: String? = null
 )
 
-const val VERSAO_PROTOCOLO = 1
+const val VERSAO_PROTOCOLO = 2
 const val VERSAO_MAX_SUPORTADA = 2
 
 const val TIPO_CHAMADO_USUARIO = "CHAMADO_USUARIO"

@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageParams
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageService
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoUsuarioResolver
+import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import timber.log.Timber
 import java.io.File
@@ -34,7 +35,8 @@ class ExportarPacoteChamadoUseCase @Inject constructor(
         )
 
         return runCatching {
-            chamadoPackageService.criarPacote(
+            val historico = chamadoRepository.buscarHistorico(chamadoId)
+            val pacote = chamadoPackageService.criarPacote(
                 ChamadoPackageParams(
                     identificador = chamado.identificador,
                     titulo = chamado.titulo,
@@ -47,9 +49,20 @@ class ExportarPacoteChamadoUseCase @Inject constructor(
                     criadoEm = chamado.criadoEm,
                     empregoId = chamado.empregoId,
                     tokenSync = chamado.tokenSync,
-                    sequencia = 1
+                    sequencia = 1,
+                    historico = historico
                 )
             )
+
+            if (chamado.status == StatusChamado.ABERTO) {
+                chamadoRepository.atualizarStatus(
+                    chamadoId = chamadoId,
+                    novoStatus = StatusChamado.PACOTE_EXPORTADO,
+                    mensagem = "PACOTE_EXPORTADO: pacote inicial do chamado gerado para envio à equipe."
+                ).getOrThrow()
+            }
+
+            pacote
         }
     }
 }

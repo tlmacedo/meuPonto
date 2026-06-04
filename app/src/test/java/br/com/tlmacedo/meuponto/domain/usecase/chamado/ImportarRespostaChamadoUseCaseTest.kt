@@ -1,12 +1,24 @@
 package br.com.tlmacedo.meuponto.domain.usecase.chamado
 
+import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoParsedPackage
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoRespostaParser
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoEnvelopeV2
+import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoPacoteAppInfo
+import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoPacotePayload
+import br.com.tlmacedo.meuponto.domain.model.chamado.DESTINO_APP_MOBILE
 import br.com.tlmacedo.meuponto.domain.model.chamado.ManifestEntrada
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.RetornoAnaliseV2
+import br.com.tlmacedo.meuponto.domain.model.chamado.RetornoChamadoV2
+import br.com.tlmacedo.meuponto.domain.model.chamado.RetornoMensagemUsuarioV2
+import br.com.tlmacedo.meuponto.domain.model.chamado.RetornoResolucaoV2
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_CHAMADO_USUARIO
+import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_PREENCHIMENTO_RETORNO
+import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_RETORNO_CHAMADO
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
@@ -54,7 +66,7 @@ class ImportarRespostaChamadoUseCaseTest {
     @Test
     fun `parsear deve retornar RespostaChamado quando manifest valido`() = runTest {
         val manifest = manifestEntradaValido()
-        every { parser.parsear(any()) } returns Result.success(manifest)
+        every { parser.parsear(any()) } returns Result.success(pacoteLegado(manifest))
 
         val resultado = useCase.parsear(mockk())
 
@@ -75,7 +87,7 @@ class ImportarRespostaChamadoUseCaseTest {
                 solucaoDisponivelVersionName = null,
                 solucaoDisponivelVersionCode = null
             )
-            every { parser.parsear(any()) } returns Result.success(manifest)
+            every { parser.parsear(any()) } returns Result.success(pacoteLegado(manifest))
 
             val resultado = useCase.parsear(mockk())
 
@@ -83,12 +95,14 @@ class ImportarRespostaChamadoUseCaseTest {
             val resposta = resultado.getOrThrow()
             assertThat(resposta.solucaoDisponivelVersionName).isNull()
             assertThat(resposta.solucaoDisponivelVersionCode).isNull()
-    }
+            assertThat(resposta.supportRevision).isNull()
+            assertThat(resposta.documentoHumano).isNull()
+        }
 
     @Test
     fun `parsear deve falhar quando tipo for diferente de RESPOSTA_SUPORTE`() = runTest {
         val manifest = manifestEntradaValido().copy(tipo = "CHAMADO_USUARIO")
-        every { parser.parsear(any()) } returns Result.success(manifest)
+        every { parser.parsear(any()) } returns Result.success(pacoteLegado(manifest))
 
         val resultado = useCase.parsear(mockk())
 
@@ -99,7 +113,7 @@ class ImportarRespostaChamadoUseCaseTest {
     @Test
     fun `parsear deve falhar quando versao for maior que suportada`() = runTest {
         val manifest = manifestEntradaValido().copy(versao = 999)
-        every { parser.parsear(any()) } returns Result.success(manifest)
+        every { parser.parsear(any()) } returns Result.success(pacoteLegado(manifest))
 
         val resultado = useCase.parsear(mockk())
 
@@ -110,7 +124,7 @@ class ImportarRespostaChamadoUseCaseTest {
     @Test
     fun `parsear deve falhar quando status for invalido`() = runTest {
         val manifest = manifestEntradaValido().copy(novoStatus = "STATUS_INEXISTENTE")
-        every { parser.parsear(any()) } returns Result.success(manifest)
+        every { parser.parsear(any()) } returns Result.success(pacoteLegado(manifest))
 
         val resultado = useCase.parsear(mockk())
 
@@ -121,7 +135,7 @@ class ImportarRespostaChamadoUseCaseTest {
     @Test
     fun `parsear deve falhar quando identificador for nulo`() = runTest {
         val manifest = manifestEntradaValido().copy(identificador = null)
-        every { parser.parsear(any()) } returns Result.success(manifest)
+        every { parser.parsear(any()) } returns Result.success(pacoteLegado(manifest))
 
         val resultado = useCase.parsear(mockk())
 
@@ -136,6 +150,54 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.parsear(mockk())
 
         assertThat(resultado.isFailure).isTrue()
+    }
+
+    @Test
+    fun `parsear deve aceitar retorno V2 via chamado json`() = runTest {
+        every { parser.parsear(any()) } returns Result.success(pacoteV2())
+
+        val resultado = useCase.parsear(mockk())
+
+        assertThat(resultado.isSuccess).isTrue()
+        val resposta = resultado.getOrThrow()
+        assertThat(resposta.identificador).isEqualTo(identificadorTeste)
+        assertThat(resposta.novoStatus).isEqualTo(StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO)
+        assertThat(resposta.sequencia).isEqualTo(4)
+        assertThat(resposta.supportRevision).isEqualTo(2)
+        assertThat(resposta.solucaoDisponivelVersionCode).isEqualTo(17)
+        assertThat(resposta.tituloMensagemUsuario).isEqualTo("Chamado resolvido pela equipe")
+        assertThat(resposta.proximaAcao).contains("Atualize o app")
+        assertThat(resposta.documentoHumano).contains("Resumo em markdown")
+        assertThat(resposta.comentarios).contains("Correção aplicada no agendador")
+        assertThat(resposta.tokenSync).isEqualTo(tokenSyncValido)
+    }
+
+    @Test
+    fun `parsear deve recusar pacote destinado ao desktop`() = runTest {
+        every { parser.parsear(any()) } returns Result.success(
+            pacoteV2(
+                envelope = envelopeV2(tipoPacote = TIPO_PACOTE_CHAMADO_USUARIO)
+            )
+        )
+
+        val resultado = useCase.parsear(mockk())
+
+        assertThat(resultado.isFailure).isTrue()
+        assertThat(resultado.exceptionOrNull()?.message).contains("destinado")
+    }
+
+    @Test
+    fun `parsear deve recusar preenchimento retorno chamado`() = runTest {
+        every { parser.parsear(any()) } returns Result.success(
+            pacoteV2(
+                envelope = envelopeV2(tipoPacote = TIPO_PACOTE_PREENCHIMENTO_RETORNO)
+            )
+        )
+
+        val resultado = useCase.parsear(mockk())
+
+        assertThat(resultado.isFailure).isTrue()
+        assertThat(resultado.exceptionOrNull()?.message).contains("desktop")
     }
 
     // ── aplicar ───────────────────────────────────────────────────────────────
@@ -213,10 +275,21 @@ class ImportarRespostaChamadoUseCaseTest {
         assertThat(resultado.exceptionOrNull()?.message).contains("token de sincronização")
     }
 
+    @Test
+    fun `aplicar deve falhar para chamado fechado`() = runTest {
+        val resposta = respostaChamadoValida()
+        coEvery { chamadoRepository.buscarPorId(1L) } returns chamadoBase.copy(status = StatusChamado.FECHADO)
+
+        val resultado = useCase.aplicar(1L, resposta)
+
+        assertThat(resultado.isFailure).isTrue()
+        assertThat(resultado.exceptionOrNull()?.message).contains("fechados")
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private fun manifestEntradaValido() = ManifestEntrada(
-        versao = 1,
+        versao = 2,
         tipo = "RESPOSTA_SUPORTE",
         identificador = identificadorTeste,
         sequencia = 2,
@@ -241,5 +314,70 @@ class ImportarRespostaChamadoUseCaseTest {
         solicitacoes = emptyList(),
         respondidoPor = "Equipe MeuPonto",
         processadoEm = LocalDateTime.now()
+    )
+
+    private fun pacoteLegado(manifest: ManifestEntrada) = ChamadoParsedPackage(
+        envelopeV2 = null,
+        retornoV2 = null,
+        manifestEntrada = manifest,
+        documentoHumano = null,
+        entryNames = listOf("manifest.json")
+    )
+
+    private fun pacoteV2(
+        envelope: ChamadoEnvelopeV2 = envelopeV2(),
+        retorno: RetornoChamadoV2 = retornoV2(),
+        manifest: ManifestEntrada = manifestEntradaValido()
+    ) = ChamadoParsedPackage(
+        envelopeV2 = envelope,
+        retornoV2 = retorno,
+        manifestEntrada = manifest,
+        documentoHumano = "Resumo em markdown do atendimento.",
+        entryNames = listOf("chamado.json", "retorno_chamado.json", "manifest.json")
+    )
+
+    private fun envelopeV2(tipoPacote: String = TIPO_PACOTE_RETORNO_CHAMADO) = ChamadoEnvelopeV2(
+        tipoPacote = tipoPacote,
+        chamadoId = identificadorTeste,
+        titulo = "Erro no app",
+        slug = "erro_no_app",
+        packageRevision = 4,
+        geradoEm = "2026-05-23T15:00:00",
+        origem = "APP_DESKTOP",
+        destino = DESTINO_APP_MOBILE,
+        app = ChamadoPacoteAppInfo(
+            nome = "Meu Ponto",
+            packageName = "br.com.tlmacedo.meuponto",
+            versaoOrigem = "1.2.16",
+            codigoVersaoOrigem = 16
+        ),
+        payload = ChamadoPacotePayload(
+            arquivoPrincipal = "retorno_chamado.json",
+            historico = "historico.json"
+        )
+    )
+
+    private fun retornoV2() = RetornoChamadoV2(
+        chamadoId = identificadorTeste,
+        packageRevision = 4,
+        supportRevision = 2,
+        tokenSync = tokenSyncValido,
+        supportStatus = StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO.name,
+        respondidoPor = "Equipe MeuPonto",
+        respondidoEm = "2026-05-23T15:00:00",
+        analise = RetornoAnaliseV2(
+            resumo = "Chamado resolvido pela equipe.",
+            causaRaiz = "Rotina de reagendamento não era disparada.",
+            notasTecnicas = listOf("Correção aplicada no agendador")
+        ),
+        resolucao = RetornoResolucaoV2(
+            fixedInVersionName = "1.2.17",
+            fixedInVersionCode = 17
+        ),
+        mensagemUsuario = RetornoMensagemUsuarioV2(
+            titulo = "Chamado resolvido pela equipe",
+            mensagem = "A correção foi implementada na versão 1.2.17.",
+            proximaAcao = "Atualize o app e teste novamente."
+        )
     )
 }
