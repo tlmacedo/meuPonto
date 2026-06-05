@@ -54,10 +54,13 @@ class ListarPontosUseCase @Inject constructor(
     }
 
     private fun processarPontosDoDia(data: LocalDate, pontos: List<Ponto>): DiaComPontos {
-        val pontosOrdenados = pontos.sortedBy { it.hora }
+        val pontosOrdenados = pontos.sortedBy { it.dataHora }
         val pontosComDetalhes = pontosOrdenados.mapIndexed { index, ponto ->
             val duracaoDesdeAnterior = if (index > 0) {
-                ChronoUnit.MINUTES.between(pontosOrdenados[index - 1].hora, ponto.hora)
+                ChronoUnit.MINUTES.between(
+                    pontosOrdenados[index - 1].dataHoraEfetiva,
+                    ponto.dataHoraEfetiva
+                )
             } else null
 
             val isEntrada = index % 2 == 0
@@ -91,7 +94,10 @@ class ListarPontosUseCase @Inject constructor(
         while (i < pontos.size - 1) {
             val entrada = pontos[i]
             val saida = pontos[i + 1]
-            totalMinutos += ChronoUnit.MINUTES.between(entrada.hora, saida.hora)
+            totalMinutos += ChronoUnit.MINUTES.between(
+                entrada.dataHoraEfetiva,
+                saida.dataHoraEfetiva
+            )
             i += 2
         }
 

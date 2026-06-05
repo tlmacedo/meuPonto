@@ -1,4 +1,3 @@
-// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ponto/RecalcularHoraConsideradaPontosDiaUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
@@ -15,89 +14,19 @@ import kotlin.math.abs
 
 /**
  * Recalcula a horaConsiderada dos pontos de um dia.
- *
- * REGRA OFICIAL:
- *
- * - hora = hora real do registro.
- * - horaConsiderada = hora usada para cálculo.
- * - Por padrão, horaConsiderada deve ser igual a hora.
- * - horaConsiderada só pode ser diferente de hora quando a tolerância de volta
- *   do intervalo foi aplicada.
- *
- * A tolerância de volta do intervalo:
- *
- * - só pode ser aplicada em retorno de intervalo;
- * - nunca pode ser aplicada no primeiro ponto do dia;
- * - só pode ocorrer em entradas após uma saída anterior;
- * - em índice humano: 3º, 5º, 7º, 9º ponto...
- * - em índice zero-based: 2, 4, 6, 8...
- * - só pode ser aplicada uma vez por dia;
- * - se houver mais de um candidato, escolhe o intervalo cuja saída anterior
- *   está mais próxima da saída ideal configurada para o dia.
  */
-class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
+class RecalcularPontosDiaUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
     private val obterContextoJornadaDiaUseCase: ObterContextoJornadaDiaUseCase
 ) {
 
-    sealed class Resultado {
-        data class Sucesso(
-            val empregoId: Long,
-            val data: LocalDate,
-            val totalPontos: Int,
-            val pontosAtualizados: Int,
-            val pontoComToleranciaId: Long?,
-            val detalhes: List<DetalhePonto>
-        ) : Resultado()
-
-        data class SemPontos(
-            val empregoId: Long,
-            val data: LocalDate
-        ) : Resultado()
-
-        data class ContextoNaoEncontrado(
-            val empregoId: Long,
-            val data: LocalDate,
-            val motivo: String
-        ) : Resultado()
-
-        data class Erro(
-            val mensagem: String
-        ) : Resultado()
-    }
-
-    data class DetalhePonto(
-        val pontoId: Long,
-        val indiceHumano: Int,
-        val horaReal: LocalTime,
-        val horaConsideradaAnterior: LocalTime,
-        val horaConsideradaNova: LocalTime,
-        val atualizado: Boolean,
-        val recebeuTolerancia: Boolean
-    )
-
-    private data class TurnoBase(
-        val indiceTurno: Int,
-        val entrada: Ponto,
-        val saida: Ponto?
-    )
-
-    private data class CandidatoTolerancia(
-        val indiceTurnoAtual: Int,
-        val entradaAtual: Ponto,
-        val saidaAnterior: Ponto,
-        val intervaloRealMinutos: Int,
-        val distanciaSaidaIdealMinutos: Int,
-        val horaConsideradaCalculada: LocalTime
-    )
-
     suspend operator fun invoke(
         empregoId: Long,
         data: LocalDate
-    ): Resultado {
+    ): RecalcularPontosResultado {
         return try {
             val contexto = obterContexto(empregoId, data)
-                ?: return Resultado.ContextoNaoEncontrado(
+                ?: return RecalcularPontosResultado.ContextoNaoEncontrado(
                     empregoId = empregoId,
                     data = data,
                     motivo = "Não foi possível obter o contexto da jornada para o dia."
@@ -106,13 +35,12 @@ class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
             val pontos = pontoRepository
                 .buscarPorEmpregoEData(empregoId, data)
                 .sortedWith(
-                    compareBy<Ponto> { it.data }
-                        .thenBy { it.hora }
+                    compareBy<Ponto> { it.dataHora }
                         .thenBy { it.id }
                 )
 
             if (pontos.isEmpty()) {
-                return Resultado.SemPontos(
+                return RecalcularPontosResultado.SemPontos(
                     empregoId = empregoId,
                     data = data
                 )
@@ -124,7 +52,7 @@ class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
             )
 
             var atualizados = 0
-            val detalhes = mutableListOf<DetalhePonto>()
+            val detalhes = mutableListOf<RecalcularPontosDetalhe>()
 
             pontosNormalizados.forEachIndexed { index, normalizado ->
                 val ponto = normalizado.ponto
@@ -143,7 +71,7 @@ class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
                 }
 
                 detalhes.add(
-                    DetalhePonto(
+                    RecalcularPontosDetalhe(
                         pontoId = ponto.id,
                         indiceHumano = index + 1,
                         horaReal = ponto.hora,
@@ -166,7 +94,7 @@ class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
                         "pontoComTolerancia=$pontoComTolerancia"
             )
 
-            Resultado.Sucesso(
+            RecalcularPontosResultado.Sucesso(
                 empregoId = empregoId,
                 data = data,
                 totalPontos = pontos.size,
@@ -176,7 +104,7 @@ class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
             )
         } catch (e: Exception) {
             Timber.e(e, "Erro ao recalcular horaConsiderada dos pontos do dia")
-            Resultado.Erro(
+            RecalcularPontosResultado.Erro(
                 mensagem = e.message ?: "Erro ao recalcular hora considerada."
             )
         }
@@ -184,8 +112,6 @@ class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
 
     /**
      * Versão pura do cálculo, útil para testes unitários.
-     *
-     * Não grava no banco.
      */
     fun calcularSemPersistir(
         pontos: List<Ponto>,
@@ -193,8 +119,7 @@ class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
     ): List<Ponto> {
         return calcularPontosNormalizados(
             pontos = pontos.sortedWith(
-                compareBy<Ponto> { it.data }
-                    .thenBy { it.hora }
+                compareBy<Ponto> { it.dataHora }
                     .thenBy { it.id }
             ),
             contexto = contexto
@@ -205,25 +130,12 @@ class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
         }
     }
 
-    private data class PontoNormalizado(
-        val ponto: Ponto,
-        val horaConsideradaNova: LocalTime,
-        val recebeuTolerancia: Boolean
-    )
-
     private fun calcularPontosNormalizados(
         pontos: List<Ponto>,
         contexto: ContextoJornadaDia
     ): List<PontoNormalizado> {
         if (pontos.isEmpty()) return emptyList()
 
-        /**
-         * Primeiro, todo mundo volta ao padrão:
-         *
-         * horaConsiderada = hora
-         *
-         * Depois aplicamos a tolerância em no máximo um ponto.
-         */
         val pontoComTolerancia = selecionarPontoQueRecebeTolerancia(
             pontos = pontos,
             intervaloMinimoMinutos = contexto.intervaloMinimoMinutos,
@@ -273,19 +185,6 @@ class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
         val limiteComTolerancia = intervaloMinimoMinutos + toleranciaVoltaIntervaloMinutos
         val candidatos = mutableListOf<CandidatoTolerancia>()
 
-        /**
-         * Começa em 1 porque o turno 0 é a primeira entrada do dia.
-         *
-         * Turno 0:
-         * - entrada = ponto 1
-         * - saída = ponto 2
-         * - não existe pausa antes
-         *
-         * Turno 1:
-         * - entrada = ponto 3
-         * - saída = ponto 4
-         * - pausa antes = saída do turno 0 -> entrada do turno 1
-         */
         for (indiceTurnoAtual in 1 until turnos.size) {
             val turnoAnterior = turnos[indiceTurnoAtual - 1]
             val turnoAtual = turnos[indiceTurnoAtual]
@@ -360,10 +259,7 @@ class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
                 resultado.contexto
             }
 
-            is ObterContextoJornadaDiaUseCase.Resultado.EmpregoNaoEncontrado,
-            is ObterContextoJornadaDiaUseCase.Resultado.ConfiguracaoNaoEncontrada,
-            is ObterContextoJornadaDiaUseCase.Resultado.VersaoNaoEncontrada,
-            is ObterContextoJornadaDiaUseCase.Resultado.Erro -> {
+            else -> {
                 Timber.w(
                     "Contexto de jornada não encontrado para empregoId=$empregoId, data=$data: $resultado"
                 )
@@ -376,3 +272,60 @@ class RecalcularHoraConsideradaPontosDiaUseCase @Inject constructor(
         return LocalDateTime.of(data, hora)
     }
 }
+
+sealed class RecalcularPontosResultado {
+    data class Sucesso(
+        val empregoId: Long,
+        val data: LocalDate,
+        val totalPontos: Int,
+        val pontosAtualizados: Int,
+        val pontoComToleranciaId: Long?,
+        val detalhes: List<RecalcularPontosDetalhe>
+    ) : RecalcularPontosResultado()
+
+    data class SemPontos(
+        val empregoId: Long,
+        val data: LocalDate
+    ) : RecalcularPontosResultado()
+
+    data class ContextoNaoEncontrado(
+        val empregoId: Long,
+        val data: LocalDate,
+        val motivo: String
+    ) : RecalcularPontosResultado()
+
+    data class Erro(
+        val mensagem: String
+    ) : RecalcularPontosResultado()
+}
+
+data class RecalcularPontosDetalhe(
+    val pontoId: Long,
+    val indiceHumano: Int,
+    val horaReal: LocalTime,
+    val horaConsideradaAnterior: LocalTime,
+    val horaConsideradaNova: LocalTime,
+    val atualizado: Boolean,
+    val recebeuTolerancia: Boolean
+)
+
+private data class TurnoBase(
+    val indiceTurno: Int,
+    val entrada: Ponto,
+    val saida: Ponto?
+)
+
+private data class CandidatoTolerancia(
+    val indiceTurnoAtual: Int,
+    val entradaAtual: Ponto,
+    val saidaAnterior: Ponto,
+    val intervaloRealMinutos: Int,
+    val distanciaSaidaIdealMinutos: Int,
+    val horaConsideradaCalculada: LocalTime
+)
+
+private data class PontoNormalizado(
+    val ponto: Ponto,
+    val horaConsideradaNova: LocalTime,
+    val recebeuTolerancia: Boolean
+)

@@ -29,7 +29,7 @@ import kotlin.math.abs
  *
  * Detecção de tolerância já armazenada:
  * - Se Ponto.temAjusteTolerancia for true (horaConsiderada ≠ hora), a tolerância
- *   foi aplicada e armazenada por RecalcularHoraConsideradaPontosDiaUseCase.
+ *   foi aplicada e armazenada por RecalcularPontosDiaUseCase.
  *   O mapper lê o valor salvo em vez de re-derivar.
  */
 fun List<Ponto>.toIntervalosPonto(

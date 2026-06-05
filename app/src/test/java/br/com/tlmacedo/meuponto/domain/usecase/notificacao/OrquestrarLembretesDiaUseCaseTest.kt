@@ -191,7 +191,11 @@ class OrquestrarLembretesDiaUseCaseTest {
     @Test
     fun `volta do almoco dentro da tolerancia usa almoco minimo para saida`() = runTest {
         coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
-            pontos = listOf(ponto("08:20"), ponto("13:00"), ponto("14:18")),
+            pontos = listOf(
+                ponto("08:20"),
+                ponto("13:00"),
+                ponto("14:18", horaConsiderada = "14:00")
+            ),
             toleranciaIntervaloMinutos = 20
         )
 
@@ -200,6 +204,24 @@ class OrquestrarLembretesDiaUseCaseTest {
         val saida = notificacao(TipoNotificacaoDia.SAIDA)
         assertThat(saida.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
         assertThat(saida.horario).isEqualTo(data.atTime(17, 22))
+    }
+
+    @Test
+    fun `retorno usa hora considerada persistida para calcular saida`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(
+                ponto("08:00"),
+                ponto("12:00"),
+                ponto("13:05", horaConsiderada = "13:00")
+            ),
+            toleranciaIntervaloMinutos = 10
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val saida = notificacao(TipoNotificacaoDia.SAIDA)
+        assertThat(saida.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
+        assertThat(saida.horario).isEqualTo(data.atTime(17, 12))
     }
 
     @Test
@@ -341,12 +363,13 @@ class OrquestrarLembretesDiaUseCaseTest {
     private fun notificacao(tipo: TipoNotificacaoDia): NotificacaoDia =
         notificacaoRepository.salvas.first { it.tipo == tipo }
 
-    private fun ponto(hora: String): Ponto {
+    private fun ponto(hora: String, horaConsiderada: String = hora): Ponto {
         val localTime = LocalTime.parse(hora)
+        val localTimeConsiderada = LocalTime.parse(horaConsiderada)
         return Ponto(
             empregoId = empregoId,
             dataHora = LocalDateTime.of(data, localTime),
-            horaConsiderada = localTime
+            horaConsiderada = localTimeConsiderada
         )
     }
 

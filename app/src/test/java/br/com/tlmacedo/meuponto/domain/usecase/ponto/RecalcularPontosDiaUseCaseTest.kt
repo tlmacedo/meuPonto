@@ -19,22 +19,12 @@ import java.time.LocalTime
 
 /**
  * Testes unitários da regra oficial de horaConsiderada.
- *
- * Regra protegida:
- * - por padrão, horaConsiderada = hora real;
- * - primeira entrada não recebe tolerância;
- * - saídas não recebem tolerância;
- * - somente retorno de intervalo pode receber tolerância;
- * - intervalo exatamente no mínimo não recebe ajuste;
- * - intervalo acima do mínimo e dentro da tolerância volta para o mínimo;
- * - intervalo fora da tolerância mantém hora real;
- * - no máximo um retorno de intervalo recebe tolerância por dia.
  */
-class RecalcularHoraConsideradaPontosDiaUseCaseTest {
+class RecalcularPontosDiaUseCaseTest {
 
     private val data = LocalDate.of(2026, 5, 5)
 
-    private val useCase = RecalcularHoraConsideradaPontosDiaUseCase(
+    private val useCase = RecalcularPontosDiaUseCase(
         pontoRepository = mockk<PontoRepository>(relaxed = true),
         obterContextoJornadaDiaUseCase = mockk<ObterContextoJornadaDiaUseCase>(relaxed = true)
     )
@@ -282,5 +272,23 @@ class RecalcularHoraConsideradaPontosDiaUseCaseTest {
 
         assertEquals(LocalTime.of(8, 5), primeiraEntrada.horaConsiderada)
         assertFalse(primeiraEntrada.temAjusteTolerancia)
+    }
+
+    @Test
+    fun `recalculo deve ordenar pelo horario real ao corrigir ponto fora de ordem cronologica`() {
+        val resultado = calcular(
+            pontos = listOf(
+                ponto(1, "08:00"),
+                ponto(2, "12:00"),
+                ponto(3, "13:05"),
+                ponto(4, "11:30", horaConsiderada = "11:00")
+            ),
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10
+        )
+
+        assertEquals(LocalTime.of(11, 30), resultado.first { it.id == 4L }.horaConsiderada)
+        assertFalse(resultado.first { it.id == 4L }.temAjusteTolerancia)
+        assertEquals(LocalTime.of(13, 0), resultado.first { it.id == 3L }.horaConsiderada)
     }
 }

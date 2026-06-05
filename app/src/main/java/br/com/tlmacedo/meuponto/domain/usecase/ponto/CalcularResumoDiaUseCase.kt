@@ -45,10 +45,10 @@ class CalcularResumoDiaUseCase @Inject constructor() {
 
         return ResumoDia(
             data = data,
-            entrada = pontosOrdenados.getOrNull(0)?.hora,
-            saidaAlmoco = pontosOrdenados.getOrNull(1)?.hora,
-            voltaAlmoco = pontosOrdenados.getOrNull(2)?.hora,
-            saida = pontosOrdenados.getOrNull(3)?.hora,
+            entrada = pontosOrdenados.getOrNull(0)?.horaEfetiva,
+            saidaAlmoco = pontosOrdenados.getOrNull(1)?.horaEfetiva,
+            voltaAlmoco = pontosOrdenados.getOrNull(2)?.horaEfetiva,
+            saida = pontosOrdenados.getOrNull(3)?.horaEfetiva,
             jornadaPrevistaMinutos = jornadaPrevista,
             intervaloPrevistoMinutos = horarioDiaSemana?.intervaloMinimoMinutos ?: 60,
             toleranciaIntervaloMinutos = toleranciaIntervaloGlobal ?: 0,
@@ -77,10 +77,10 @@ class CalcularResumoDiaUseCase @Inject constructor() {
 
         return ResumoDia(
             data = data,
-            entrada = pontosOrdenados.getOrNull(0)?.hora,
-            saidaAlmoco = pontosOrdenados.getOrNull(1)?.hora,
-            voltaAlmoco = pontosOrdenados.getOrNull(2)?.hora,
-            saida = pontosOrdenados.getOrNull(3)?.hora,
+            entrada = pontosOrdenados.getOrNull(0)?.horaEfetiva,
+            saidaAlmoco = pontosOrdenados.getOrNull(1)?.horaEfetiva,
+            voltaAlmoco = pontosOrdenados.getOrNull(2)?.horaEfetiva,
+            saida = pontosOrdenados.getOrNull(3)?.horaEfetiva,
             jornadaPrevistaMinutos = cargaHorariaDiariaMinutos,
             tipoAusencia = tipoAusencia
         )

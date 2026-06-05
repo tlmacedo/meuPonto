@@ -32,6 +32,7 @@ class RegistrarPontoUseCaseTest {
     private lateinit var configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository
     private lateinit var versaoJornadaRepository: VersaoJornadaRepository
     private lateinit var calcularHoraConsideradaUseCase: CalcularHoraConsideradaUseCase
+    private lateinit var recalcularPontosDiaUseCase: RecalcularPontosDiaUseCase
 
     private lateinit var useCase: RegistrarPontoUseCase
 
@@ -45,13 +46,15 @@ class RegistrarPontoUseCaseTest {
         configuracaoEmpregoRepository = mockk(relaxed = true)
         versaoJornadaRepository = mockk(relaxed = true)
         calcularHoraConsideradaUseCase = mockk()
+        recalcularPontosDiaUseCase = mockk(relaxed = true)
 
         useCase = RegistrarPontoUseCase(
             pontoRepository = pontoRepository,
             preferenciasRepository = preferenciasRepository,
             configuracaoEmpregoRepository = configuracaoEmpregoRepository,
             versaoJornadaRepository = versaoJornadaRepository,
-            calcularHoraConsideradaUseCase = calcularHoraConsideradaUseCase
+            calcularHoraConsideradaUseCase = calcularHoraConsideradaUseCase,
+            recalcularPontosDiaUseCase = recalcularPontosDiaUseCase
         )
 
         coEvery {
@@ -76,6 +79,18 @@ class RegistrarPontoUseCaseTest {
         coEvery {
             pontoRepository.inserir(any())
         } returns 99L
+
+        coEvery {
+            pontoRepository.buscarPorId(99L)
+        } answers {
+            firstArg<Long>()
+            Ponto(
+                id = 99L,
+                empregoId = empregoId,
+                dataHora = data.atTime(8, 0),
+                horaConsiderada = LocalTime.of(8, 0)
+            )
+        }
     }
 
     @Test
@@ -239,6 +254,53 @@ class RegistrarPontoUseCaseTest {
 
         coVerify {
             preferenciasRepository.obterEmpregoAtivoId()
+        }
+    }
+
+    @Test
+    fun `deve recalcular o dia apos inserir ponto com tolerancia aplicada`() = runTest {
+        configurarComentarioObrigatorio(
+            obrigatorio = false,
+            limiteMinutos = 0
+        )
+
+        val dataHora = data.atTime(13, 5)
+        val pontoPersistido = Ponto(
+            id = 99L,
+            empregoId = empregoId,
+            dataHora = dataHora,
+            horaConsiderada = LocalTime.of(13, 0)
+        )
+
+        coEvery {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        } returns listOf(
+            ponto("08:00"),
+            ponto("12:00")
+        )
+
+        coEvery {
+            calcularHoraConsideradaUseCase(
+                empregoId = empregoId,
+                dataHora = dataHora,
+                indicePonto = 2
+            )
+        } returns LocalTime.of(13, 0)
+
+        coEvery { pontoRepository.buscarPorId(99L) } returns pontoPersistido
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                empregoId = empregoId,
+                dataHora = dataHora
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+        assertTrue((resultado as RegistrarPontoUseCase.Resultado.Sucesso).ponto.temAjusteTolerancia)
+
+        coVerify(exactly = 1) {
+            recalcularPontosDiaUseCase(empregoId = empregoId, data = data)
         }
     }
 

@@ -33,7 +33,7 @@ class ValidarJornadaDiariaUseCase @Inject constructor() {
             return ResultadoValidacaoJornada.DadosInsuficientes
         }
 
-        val ordenados = pontos.sortedBy { it.hora }
+        val ordenados = pontos.sortedBy { it.dataHora }
         var totalTrabalhado = 0L
         var i = 0
 
@@ -41,7 +41,10 @@ class ValidarJornadaDiariaUseCase @Inject constructor() {
         while (i < ordenados.size - 1) {
             val entrada = ordenados[i]
             val saida = ordenados[i + 1]
-            totalTrabalhado += Duration.between(entrada.hora, saida.hora).toMinutes()
+            totalTrabalhado += Duration.between(
+                entrada.dataHoraEfetiva,
+                saida.dataHoraEfetiva
+            ).toMinutes()
             i += 2
         }
 
@@ -57,7 +60,10 @@ class ValidarJornadaDiariaUseCase @Inject constructor() {
             while (j < ordenados.size - 1) {
                 val saida = ordenados[j]
                 val entrada = ordenados[j + 1]
-                totalIntervalo += Duration.between(saida.hora, entrada.hora).toMinutes()
+                totalIntervalo += Duration.between(
+                    saida.dataHoraEfetiva,
+                    entrada.dataHoraEfetiva
+                ).toMinutes()
                 j += 2
             }
 

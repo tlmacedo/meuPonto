@@ -47,6 +47,8 @@ class MigracaoManager @Inject constructor(
             booleanPreferencesKey("migracao_config_notificacoes_room_202605")
         private val MIGRACAO_APELIDO_USUARIO_ROOM_20260531 =
             booleanPreferencesKey("migracao_apelido_usuario_room_20260531")
+        private val MIGRACAO_HORA_CONSIDERADA_20260604 =
+            booleanPreferencesKey("migracao_hora_considerada_20260604")
     }
 
     /**
@@ -57,6 +59,7 @@ class MigracaoManager @Inject constructor(
         Timber.i("Verificando migrações pendentes...")
 
         executarMigracaoToleranciaIntervalo()
+        executarMigracaoHoraConsiderada20260604()
         executarMigracaoConfiguracoesNotificacaoRoom()
         executarMigracaoApelidoUsuarioRoom()
         // executarSeedChamadosWhatsapp()
@@ -167,6 +170,47 @@ class MigracaoManager @Inject constructor(
         }
     }
 
+    /**
+     * Migração 2026-06-04 - Recalcula toda a hora considerada com a regra atual.
+     *
+     * Força uma nova passagem mesmo para instalações que já executaram a migração
+     * antiga de tolerância, garantindo persistência correta para retorno de intervalo
+     * e consistência histórica dos cálculos baseados em hora considerada.
+     */
+    private suspend fun executarMigracaoHoraConsiderada20260604() {
+        val jaExecutada = context.migracaoDataStore.data
+            .map { preferences -> preferences[MIGRACAO_HORA_CONSIDERADA_20260604] ?: false }
+            .first()
+
+        if (jaExecutada) {
+            Timber.d("Migração 2026-06-04 (hora considerada) já executada")
+            return
+        }
+
+        Timber.i("Executando migração 2026-06-04 - Recálculo completo de hora considerada...")
+
+        try {
+            val resultado = recalcularToleranciasPontosUseCase()
+
+            if (resultado.sucesso) {
+                context.migracaoDataStore.edit { preferences ->
+                    preferences[MIGRACAO_HORA_CONSIDERADA_20260604] = true
+                }
+
+                Timber.i(
+                    "Migração 2026-06-04 concluída: %d dias processados, %d pontos processados, %d atualizados",
+                    resultado.totalDiasProcessados,
+                    resultado.totalPontosProcessados,
+                    resultado.totalPontosAtualizados
+                )
+            } else {
+                Timber.e("Migração 2026-06-04 concluída com erros: ${resultado.erros}")
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao executar migração 2026-06-04")
+        }
+    }
+
     private suspend fun executarMigracaoApelidoUsuarioRoom() {
         val jaExecutada = context.migracaoDataStore.data
             .map { preferences -> preferences[MIGRACAO_APELIDO_USUARIO_ROOM_20260531] ?: false }
@@ -208,6 +252,7 @@ class MigracaoManager @Inject constructor(
             "seed_chamados_whatsapp_20260521" -> SEED_CHAMADOS_WHATSAPP_20260521
             "config_notificacoes_room_202605" -> MIGRACAO_CONFIG_NOTIFICACOES_ROOM_202605
             "apelido_usuario_room_20260531" -> MIGRACAO_APELIDO_USUARIO_ROOM_20260531
+            "hora_considerada_20260604" -> MIGRACAO_HORA_CONSIDERADA_20260604
             else -> {
                 Timber.w("Chave de migração desconhecida: $chave")
                 return

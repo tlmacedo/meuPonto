@@ -26,7 +26,7 @@ import javax.inject.Inject
 class RecalcularToleranciasPontosUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
     private val empregoRepository: EmpregoRepository,
-    private val recalcularHoraConsideradaPontosDiaUseCase: RecalcularHoraConsideradaPontosDiaUseCase
+    private val recalcularPontosDiaUseCase: RecalcularPontosDiaUseCase
 ) {
 
     data class Resultado(
@@ -176,19 +176,19 @@ class RecalcularToleranciasPontosUseCase @Inject constructor(
     suspend fun recalcularDia(
         empregoId: Long,
         data: LocalDate
-    ): RecalcularHoraConsideradaPontosDiaUseCase.Resultado.Sucesso {
+    ): RecalcularPontosResultado.Sucesso {
         return when (
-            val resultado = recalcularHoraConsideradaPontosDiaUseCase(
+            val resultado = recalcularPontosDiaUseCase(
                 empregoId = empregoId,
                 data = data
             )
         ) {
-            is RecalcularHoraConsideradaPontosDiaUseCase.Resultado.Sucesso -> {
+            is RecalcularPontosResultado.Sucesso -> {
                 resultado
             }
 
-            is RecalcularHoraConsideradaPontosDiaUseCase.Resultado.SemPontos -> {
-                RecalcularHoraConsideradaPontosDiaUseCase.Resultado.Sucesso(
+            is RecalcularPontosResultado.SemPontos -> {
+                RecalcularPontosResultado.Sucesso(
                     empregoId = empregoId,
                     data = data,
                     totalPontos = 0,
@@ -198,7 +198,7 @@ class RecalcularToleranciasPontosUseCase @Inject constructor(
                 )
             }
 
-            is RecalcularHoraConsideradaPontosDiaUseCase.Resultado.ContextoNaoEncontrado -> {
+            is RecalcularPontosResultado.ContextoNaoEncontrado -> {
                 Timber.w(
                     "Contexto não encontrado ao recalcular tolerância: empregoId=%d, data=%s, motivo=%s",
                     empregoId,
@@ -206,7 +206,7 @@ class RecalcularToleranciasPontosUseCase @Inject constructor(
                     resultado.motivo
                 )
 
-                RecalcularHoraConsideradaPontosDiaUseCase.Resultado.Sucesso(
+                RecalcularPontosResultado.Sucesso(
                     empregoId = empregoId,
                     data = data,
                     totalPontos = 0,
@@ -216,7 +216,7 @@ class RecalcularToleranciasPontosUseCase @Inject constructor(
                 )
             }
 
-            is RecalcularHoraConsideradaPontosDiaUseCase.Resultado.Erro -> {
+            is RecalcularPontosResultado.Erro -> {
                 Timber.e(
                     "Erro ao recalcular tolerância: empregoId=%d, data=%s, erro=%s",
                     empregoId,
@@ -224,7 +224,7 @@ class RecalcularToleranciasPontosUseCase @Inject constructor(
                     resultado.mensagem
                 )
 
-                RecalcularHoraConsideradaPontosDiaUseCase.Resultado.Sucesso(
+                RecalcularPontosResultado.Sucesso(
                     empregoId = empregoId,
                     data = data,
                     totalPontos = 0,

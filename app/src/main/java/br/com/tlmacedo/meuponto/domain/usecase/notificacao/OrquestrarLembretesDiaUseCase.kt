@@ -165,10 +165,10 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
 
         val entradaIdeal = contexto.entradaIdeal
         val saidaIntervaloIdeal = contexto.saidaIntervaloIdeal
-        val entradaReal = pontos.getOrNull(0)?.hora
+        val entradaConsiderada = pontos.getOrNull(0)?.horaEfetiva
         val horarioIntervalo =
-            if (entradaReal != null && entradaIdeal != null && saidaIntervaloIdeal != null) {
-                val offsetEntrada = Duration.between(entradaIdeal, entradaReal).toMinutes()
+            if (entradaConsiderada != null && entradaIdeal != null && saidaIntervaloIdeal != null) {
+                val offsetEntrada = Duration.between(entradaIdeal, entradaConsiderada).toMinutes()
                 data.atTime(saidaIntervaloIdeal.plusMinutes(offsetEntrada))
             } else {
                 null
@@ -192,7 +192,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
                 )
             }
 
-        val horarioRetornoBase = pontos.getOrNull(1)?.hora?.let { saidaAlmoco ->
+        val horarioRetornoBase = pontos.getOrNull(1)?.horaEfetiva?.let { saidaAlmoco ->
             data.atTime(saidaAlmoco)
                 .plusMinutes(contexto.intervaloMinimoMinutos.toLong())
         }
@@ -233,7 +233,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
 
         val horarioSaidaBase = calcularHorarioSaida(
             data,
-            pontos.map { it.hora },
+            pontos.map { it.horaEfetiva },
             contexto.jornadaDoDiaMinutos,
             contexto.intervaloMinimoMinutos,
             contexto.toleranciaVoltaIntervaloMinutos

@@ -23,13 +23,14 @@ class ValidarJornadaDiariaUseCaseTest {
     private val useCase = ValidarJornadaDiariaUseCase()
     private val data = LocalDate.of(2026, 5, 5)
 
-    private fun ponto(id: Long, hora: String): Ponto {
+    private fun ponto(id: Long, hora: String, horaConsiderada: String = hora): Ponto {
         val localTime = LocalTime.parse(hora)
+        val considerada = LocalTime.parse(horaConsiderada)
         return Ponto(
             id = id,
             empregoId = 1L,
             dataHora = LocalDateTime.of(data, localTime),
-            horaConsiderada = localTime
+            horaConsiderada = considerada
         )
     }
 
@@ -123,5 +124,21 @@ class ValidarJornadaDiariaUseCaseTest {
             30L,
             (resultado as ValidarJornadaDiariaUseCase.ResultadoValidacaoJornada.JornadaExcedida).minutosExcedidos
         )
+    }
+
+    @Test
+    fun `deve usar hora considerada no calculo de jornada e intervalo`() {
+        val resultado = useCase(
+            pontos = listOf(
+                ponto(1, "08:00"),
+                ponto(2, "12:00"),
+                ponto(3, "13:05", horaConsiderada = "13:00"),
+                ponto(4, "18:00")
+            ),
+            jornadaMaximaMinutos = 540,
+            intervaloMinimoMinutos = 60
+        )
+
+        assertEquals(ValidarJornadaDiariaUseCase.ResultadoValidacaoJornada.Valida, resultado)
     }
 }

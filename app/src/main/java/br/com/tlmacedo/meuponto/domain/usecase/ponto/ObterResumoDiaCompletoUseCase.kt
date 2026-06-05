@@ -382,10 +382,10 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
 
         val resumoDia = ResumoDia(
             data = data,
-            entrada = pontosOrdenados.getOrNull(0)?.hora,
-            saidaAlmoco = pontosOrdenados.getOrNull(1)?.hora,
-            voltaAlmoco = pontosOrdenados.getOrNull(2)?.hora,
-            saida = pontosOrdenados.getOrNull(3)?.hora,
+            entrada = pontosOrdenados.getOrNull(0)?.horaEfetiva,
+            saidaAlmoco = pontosOrdenados.getOrNull(1)?.horaEfetiva,
+            voltaAlmoco = pontosOrdenados.getOrNull(2)?.horaEfetiva,
+            saida = pontosOrdenados.getOrNull(3)?.horaEfetiva,
             jornadaPrevistaMinutos = calculoAusenciaDia.jornadaConsideradaMinutos,
             intervaloPrevistoMinutos = intervaloMinimoMinutos,
             toleranciaIntervaloMinutos = toleranciaVoltaIntervaloMinutos,

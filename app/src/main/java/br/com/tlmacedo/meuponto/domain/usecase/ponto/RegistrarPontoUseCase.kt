@@ -28,7 +28,8 @@ class RegistrarPontoUseCase @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository,
     private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
-    private val calcularHoraConsideradaUseCase: CalcularHoraConsideradaUseCase
+    private val calcularHoraConsideradaUseCase: CalcularHoraConsideradaUseCase,
+    private val recalcularPontosDiaUseCase: RecalcularPontosDiaUseCase
 ) {
 
     sealed class Resultado {
@@ -155,7 +156,8 @@ class RegistrarPontoUseCase @Inject constructor(
             )
 
             val id = pontoRepository.inserir(ponto)
-            val pontoSalvo = ponto.copy(id = id)
+            recalcularPontosDiaUseCase(empregoId = empregoId, data = data)
+            val pontoSalvo = pontoRepository.buscarPorId(id) ?: ponto.copy(id = id)
             Timber.i(
                 "Ponto registrado com sucesso empregoId=%d pontoId=%d indice=%d data=%s ajusteTolerancia=%s",
                 empregoId,

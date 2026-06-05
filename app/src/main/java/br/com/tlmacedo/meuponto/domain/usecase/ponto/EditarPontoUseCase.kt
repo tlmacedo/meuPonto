@@ -38,6 +38,7 @@ class EditarPontoUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
     private val auditLogRepository: AuditLogRepository,
     private val calcularHoraConsideradaUseCase: CalcularHoraConsideradaUseCase,
+    private val recalcularPontosDiaUseCase: RecalcularPontosDiaUseCase,
     private val imageTrashManager: ImageTrashManager,
     private val gson: Gson
 ) {
@@ -105,14 +106,15 @@ class EditarPontoUseCase @Inject constructor(
         }
 
         // *** RECALCULAR horaConsiderada se horário foi alterado ***
+        val dataOriginal = pontoExistente.data
+
         val novaHoraConsiderada: LocalTime = if (horarioFoiAlterado) {
             val pontosDoDia = pontoRepository.buscarPorEmpregoEData(
                 pontoExistente.empregoId,
                 novaDataHora.toLocalDate()
-            ).sortedBy { it.dataHora }
+            ).filter { it.id != parametros.pontoId }
 
-            val indicePonto = pontosDoDia.indexOfFirst { it.id == parametros.pontoId }
-                .takeIf { it >= 0 } ?: 0
+            val indicePonto = pontosDoDia.count { it.dataHora.isBefore(novaDataHora) }
 
             calcularHoraConsideradaUseCase(
                 empregoId = pontoExistente.empregoId,
@@ -210,11 +212,23 @@ class EditarPontoUseCase @Inject constructor(
 
             // Atualizar ponto
             pontoRepository.atualizar(pontoAtualizado)
+            recalcularPontosDiaUseCase(
+                empregoId = pontoAtualizado.empregoId,
+                data = dataOriginal
+            )
+            if (novaDataHora.toLocalDate() != dataOriginal) {
+                recalcularPontosDiaUseCase(
+                    empregoId = pontoAtualizado.empregoId,
+                    data = novaDataHora.toLocalDate()
+                )
+            }
 
-            Timber.i("Ponto editado com sucesso: id=${pontoAtualizado.id}")
+            val pontoPersistido = pontoRepository.buscarPorId(parametros.pontoId) ?: pontoAtualizado
+
+            Timber.i("Ponto editado com sucesso: id=${pontoPersistido.id}")
 
             Resultado.Sucesso(
-                ponto = pontoAtualizado,
+                ponto = pontoPersistido,
                 imagemAntigaMovidaParaLixeira = imagemAntigaMovidaParaLixeira,
                 trashPath = trashPath
             )

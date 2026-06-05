@@ -64,14 +64,17 @@ class GerarRelatorioPeriodoUseCase @Inject constructor(
     private fun calcularTempoTrabalhado(pontos: List<Ponto>): Long {
         if (pontos.size < 2) return 0L
 
-        val ordenados = pontos.sortedBy { it.hora }
+        val ordenados = pontos.sortedBy { it.dataHora }
         var totalMinutos = 0L
         var i = 0
 
         while (i < ordenados.size - 1) {
             val entrada = ordenados[i]
             val saida = ordenados[i + 1]
-            totalMinutos += Duration.between(entrada.hora, saida.hora).toMinutes()
+            totalMinutos += Duration.between(
+                entrada.dataHoraEfetiva,
+                saida.dataHoraEfetiva
+            ).toMinutes()
             i += 2
         }
 
