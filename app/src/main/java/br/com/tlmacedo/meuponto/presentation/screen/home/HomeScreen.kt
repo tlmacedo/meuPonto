@@ -85,6 +85,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -925,17 +927,16 @@ internal fun HomeContent(
             { onAction(HomeAction.NavegarParaHistoricoCiclos) }
         )
 
-        // Área fixa opcional: data + resumo + botão principal de registro.
-        if (uiState.manterResumoBotaoRegistroFixos) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = adaptive.screenHorizontalPadding,
-                        vertical = if (adaptive.isShortHeight) 2.dp else 4.dp
-                    )
-            ) {
+        // Data do dia sempre fixa abaixo da TopBar
+        Column(
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = adaptive.screenHorizontalPadding,
+                    vertical = 0.dp
+                )
+        ) {
             ThemedOutlinedSurface(
                 modifier = Modifier.fillMaxWidth(),
                 accentColor = MaterialTheme.colorScheme.primary
@@ -943,22 +944,22 @@ internal fun HomeContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = { onAction(HomeAction.DiaAnterior) },
-                        enabled = uiState.podeNavegaAnterior
+                        enabled = uiState.podeNavegarAnterior
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBackIos,
                             contentDescription = "Anterior",
                             modifier = Modifier.size(20.dp),
-                            tint = if (uiState.podeNavegaAnterior) {
+                            tint = if (uiState.podeNavegarAnterior) {
                                 MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.outline.copy(0.3f)
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
                             }
                         )
                     }
@@ -971,10 +972,13 @@ internal fun HomeContent(
                         Spacer(Modifier.width(8.dp))
 
                         Text(
-                            uiState.dataFormatada,
-                            style = MaterialTheme.typography.titleMedium,
+                            text = uiState.dataFormatada,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            maxLines = if (adaptive.isLargeFont) 2 else 1
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
 
                         if (possuiPontoAutoFilled) {
@@ -1005,35 +1009,47 @@ internal fun HomeContent(
                     }
                 }
             }
-
-            ResumoCard(
-                resumoDia = uiState.resumoDia,
-                bancoHoras = uiState.bancoHoras,
-                horaAtual = rememberHoraAtualSegundoASegundo(),
-                versaoJornada = uiState.versaoJornadaAtual,
-                horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
-                tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos ?: 0,
-                saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
-                bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
-                classificacaoDia = uiState.classificacaoResumoDia,
-                isExpandido = uiState.resumoDiaExpandido,
-                onToggleExpandido = {
-                    onAction(HomeAction.DefinirResumoDiaExpandido(!uiState.resumoDiaExpandido))
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            ProximoPontoCard(
-                uiState.proximoTipo,
-                uiState.horaAtual,
-                {
-                    when {
-                        uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                habilitado = uiState.podeRegistrarPonto
-            )
         }
+
+        // Apenas resumo e botão obedecem o modo fixo/desafixado
+        if (uiState.manterResumoBotaoRegistroFixos) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = adaptive.screenHorizontalPadding,
+                        vertical = 4.dp
+                    )
+            ) {
+                ResumoCard(
+                    resumoDia = uiState.resumoDia,
+                    bancoHoras = uiState.bancoHoras,
+                    horaAtual = rememberHoraAtualSegundoASegundo(),
+                    versaoJornada = uiState.versaoJornadaAtual,
+                    horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
+                    tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos ?: 0,
+                    saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
+                    bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
+                    classificacaoDia = uiState.classificacaoResumoDia,
+                    isExpandido = uiState.resumoDiaExpandido,
+                    onToggleExpandido = {
+                        onAction(HomeAction.DefinirResumoDiaExpandido(!uiState.resumoDiaExpandido))
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                ProximoPontoCard(
+                    uiState.proximoTipo,
+                    uiState.horaAtual,
+                    {
+                        when {
+                            uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    habilitado = uiState.podeRegistrarPonto
+                )
+            }
         }
 
         HorizontalDivider(
@@ -1061,81 +1077,11 @@ internal fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing)
         ) {
             if (!uiState.manterResumoBotaoRegistroFixos) {
-                item(key = "home_header_operacional_rolavel") {
+                item(key = "home_resumo_botao_rolavel") {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        ThemedOutlinedSurface(
-                            modifier = Modifier.fillMaxWidth(),
-                            accentColor = MaterialTheme.colorScheme.primary
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                IconButton(
-                                    onClick = { onAction(HomeAction.DiaAnterior) },
-                                    enabled = uiState.podeNavegaAnterior
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.ArrowBackIos,
-                                        contentDescription = "Anterior",
-                                        modifier = Modifier.size(20.dp),
-                                        tint = if (uiState.podeNavegaAnterior) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.outline.copy(0.3f)
-                                        }
-                                    )
-                                }
-
-                                TextButton(
-                                    onClick = { onAction(HomeAction.AbrirDatePicker) },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(Icons.Default.CalendarToday, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-
-                                    Text(
-                                        uiState.dataFormatada,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = if (adaptive.isLargeFont) 2 else 1
-                                    )
-
-                                    if (possuiPontoAutoFilled) {
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Icon(
-                                            imageVector = Icons.Default.AutoAwesome,
-                                            contentDescription = "Extraído do comprovante",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-
-                                IconButton(
-                                    onClick = { onAction(HomeAction.ProximoDia) },
-                                    enabled = uiState.podeNavegarProximo
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.ArrowForwardIos,
-                                        contentDescription = "Próximo",
-                                        modifier = Modifier.size(20.dp),
-                                        tint = if (uiState.podeNavegarProximo) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.outline.copy(0.3f)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
                         ResumoCard(
                             resumoDia = uiState.resumoDia,
                             bancoHoras = uiState.bancoHoras,

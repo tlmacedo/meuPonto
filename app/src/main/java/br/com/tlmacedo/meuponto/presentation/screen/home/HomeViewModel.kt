@@ -1928,7 +1928,7 @@ class HomeViewModel @Inject constructor(
 
     private fun navegarDiaAnterior() {
         val novaData = _uiState.value.dataSelecionada.minusDays(1)
-        if (_uiState.value.podeNavegaAnterior) {
+        if (_uiState.value.podeNavegarAnterior) {
             selecionarData(novaData)
         }
     }

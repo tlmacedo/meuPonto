@@ -278,6 +278,17 @@ data class HomeUiState(
     // Controle de exibição do popup de inconsistência na sessão atual
     val inconsistenciaPopupDismissed: Boolean = false
 ) {
+
+
+    private fun String.compactarDiaSemana(): String = this
+        .replace("Segunda-feira", "Segunda")
+        .replace("Terça-feira", "Terça")
+        .replace("Quarta-feira", "Quarta")
+        .replace("Quinta-feira", "Quinta")
+        .replace("Sexta-feira", "Sexta")
+        .replace("Sábado", "Sábado")
+        .replace("Domingo", "Domingo")
+
     val deveExibirPopupInconsistencia: Boolean
         get() = inconsistenciaHoje != null &&
                 !inconsistenciaPopupDismissed &&
@@ -467,10 +478,19 @@ data class HomeUiState(
                 .replaceFirstChar { it.uppercase() }
 
             return when {
-                isHoje -> "Hoje, ${dataSelecionada.format(formatterDataCompleta)}"
-                isOntem -> "Ontem, ${dataSelecionada.format(formatterDataCompleta)}"
-                isAmanha -> "Amanhã, ${dataSelecionada.format(formatterDataCompleta)}"
-                else -> dataSelecionada.format(formatterDataCompleta)
+                isHoje -> "Hoje, ${
+                    dataSelecionada.format(formatterDataCompleta).compactarDiaSemana()
+                }"
+
+                isOntem -> "Ontem, ${
+                    dataSelecionada.format(formatterDataCompleta).compactarDiaSemana()
+                }"
+
+                isAmanha -> "Amanhã, ${
+                    dataSelecionada.format(formatterDataCompleta).compactarDiaSemana()
+                }"
+
+                else -> dataSelecionada.format(formatterDataCompleta).compactarDiaSemana()
                     .replaceFirstChar { it.uppercase() }
             }
         }
@@ -480,6 +500,7 @@ data class HomeUiState(
 
     val diaSemana: String
         get() = dataSelecionada.format(formatterDiaSemana).replaceFirstChar { it.uppercase() }
+            .compactarDiaSemana()
 
     val temPontos: Boolean
         get() = pontosHoje.isNotEmpty()
@@ -509,11 +530,20 @@ data class HomeUiState(
     val podeRegistrarEventoEspecial: Boolean
         get() = temEmpregoAtivo
 
-    val podeNavegaAnterior: Boolean
-        get() = dataSelecionada.isAfter(LocalDate.now().minusYears(1))
+    /**
+     * Permite navegar para datas anteriores até 1 mês antes da admissão
+     * do emprego ativo. Se não houver emprego ativo ou data de início,
+     * mantém um fallback conservador de 1 ano para trás.
+     */
+    val podeNavegarAnterior: Boolean
+        get() {
+            val limiteInferior = empregoAtivo?.dataInicioTrabalho?.minusMonths(1)
+                ?: LocalDate.now().minusYears(1)
+            return dataSelecionada.isAfter(limiteInferior)
+        }
 
     val podeNavegarProximo: Boolean
-        get() = dataSelecionada.isBefore(LocalDate.now().plusMonths(1))
+        get() = dataSelecionada.isBefore(LocalDate.now().plusMonths(14))
 
     val horarioDiaSemanaAtual: HorarioDiaSemana?
         get() = resumoDiaCompleto?.horarioDiaSemana
