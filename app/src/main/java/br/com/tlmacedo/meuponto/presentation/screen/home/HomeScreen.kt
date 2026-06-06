@@ -85,8 +85,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -929,12 +929,14 @@ internal fun HomeContent(
 
         // Data do dia sempre fixa abaixo da TopBar
         Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = adaptive.screenHorizontalPadding,
-                    vertical = 0.dp
+                    start = adaptive.screenHorizontalPadding,
+                    top = 0.dp,
+                    end = adaptive.screenHorizontalPadding,
+                    bottom = 2.dp
                 )
         ) {
             ThemedOutlinedSurface(
@@ -944,18 +946,19 @@ internal fun HomeContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = { onAction(HomeAction.DiaAnterior) },
-                        enabled = uiState.podeNavegarAnterior
+                        enabled = uiState.podeNavegarAnterior,
+                        modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBackIos,
                             contentDescription = "Anterior",
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                             tint = if (uiState.podeNavegarAnterior) {
                                 MaterialTheme.colorScheme.primary
                             } else {
@@ -968,21 +971,28 @@ internal fun HomeContent(
                         onClick = { onAction(HomeAction.AbrirDatePicker) },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Default.CalendarToday, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            Icons.Default.CalendarToday,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
+                        )
+                        Spacer(Modifier.width(5.dp))
 
                         Text(
                             text = uiState.dataFormatada,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(vertical = 2.dp),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
 
                         if (possuiPontoAutoFilled) {
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(2.dp))
                             Icon(
                                 imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = "Extraído do comprovante",
@@ -994,12 +1004,13 @@ internal fun HomeContent(
 
                     IconButton(
                         onClick = { onAction(HomeAction.ProximoDia) },
-                        enabled = uiState.podeNavegarProximo
+                        enabled = uiState.podeNavegarProximo,
+                        modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowForwardIos,
                             contentDescription = "Próximo",
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                             tint = if (uiState.podeNavegarProximo) {
                                 MaterialTheme.colorScheme.primary
                             } else {
@@ -1018,8 +1029,10 @@ internal fun HomeContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        horizontal = adaptive.screenHorizontalPadding,
-                        vertical = 4.dp
+                        start = adaptive.screenHorizontalPadding,
+                        top = 8.dp,
+                        end = adaptive.screenHorizontalPadding,
+                        bottom = 3.dp
                     )
             ) {
                 ResumoCard(
@@ -1080,7 +1093,9 @@ internal fun HomeContent(
                 item(key = "home_resumo_botao_rolavel") {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
                     ) {
                         ResumoCard(
                             resumoDia = uiState.resumoDia,

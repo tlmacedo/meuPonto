@@ -281,12 +281,23 @@ data class HomeUiState(
 
 
     private fun String.compactarDiaSemana(): String = this
+        .replace("segunda-feira", "segunda")
+        .replace("terça-feira", "terça")
+        .replace("terca-feira", "terça")
+        .replace("quarta-feira", "quarta")
+        .replace("quinta-feira", "quinta")
+        .replace("sexta-feira", "sexta")
+        .replace("sábado", "sábado")
+        .replace("sabado", "sábado")
+        .replace("domingo", "domingo")
         .replace("Segunda-feira", "Segunda")
         .replace("Terça-feira", "Terça")
+        .replace("Terca-feira", "Terça")
         .replace("Quarta-feira", "Quarta")
         .replace("Quinta-feira", "Quinta")
         .replace("Sexta-feira", "Sexta")
         .replace("Sábado", "Sábado")
+        .replace("Sabado", "Sábado")
         .replace("Domingo", "Domingo")
 
     val deveExibirPopupInconsistencia: Boolean
