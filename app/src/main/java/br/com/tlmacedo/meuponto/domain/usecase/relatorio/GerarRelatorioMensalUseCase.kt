@@ -11,19 +11,25 @@ import java.time.YearMonth
 import javax.inject.Inject
 
 /**
- * Caso de uso para gerar relatório mensal de pontos.
- * Refatorado para utilizar GerarResumoPeriodoUseCase e garantir paridade de cálculos.
+ * Caso de uso para gerar relatório de pontos.
  *
- * @author Thiago
- * @since 1.0.0
- * @updated 10.0.0 - Refatorado para usar GerarResumoPeriodoUseCase
- * @updated 14.1.0 - Adicionado suporte a saldo inicial para saldo progressivo no PDF
+ * Suporta:
+ * - Período RH mensal, respeitando diaInicioFechamentoRH.
+ * - Ciclo atual de banco de horas.
+ *
+ * Mantém a regra contábil centralizada:
+ * tempo considerado = tempo real trabalhado + tempo abonado.
  */
 class GerarRelatorioMensalUseCase @Inject constructor(
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val gerarResumoPeriodoUseCase: GerarResumoPeriodoUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
 ) {
+    enum class TipoRelatorio {
+        PERIODO_RH,
+        CICLO_BANCO_HORAS
+    }
+
     data class RelatorioMensal(
         val empregoId: Long,
         val mesRef: YearMonth,
@@ -36,8 +42,13 @@ class GerarRelatorioMensalUseCase @Inject constructor(
         val saldoMinutos: Int,
         val diasTrabalhados: Int,
         val diasUteis: Int,
-        val saldoInicialBancoMinutos: Int = 0
+        val saldoInicialBancoMinutos: Int = 0,
+        val tipoRelatorio: TipoRelatorio = TipoRelatorio.PERIODO_RH,
+        val tituloRelatorio: String = "Espelho de Ponto"
     ) {
+        val totalConsideradoMinutos: Int
+            get() = totalTrabalhadoMinutos + totalAbonadoMinutos
+
         val saldoFormatado: String
             get() = saldoMinutos.minutosParaSaldoFormatado()
 
@@ -49,6 +60,9 @@ class GerarRelatorioMensalUseCase @Inject constructor(
 
         val totalAbonadoFormatado: String
             get() = totalAbonadoMinutos.minutosParaHoraMinuto()
+
+        val totalConsideradoFormatado: String
+            get() = totalConsideradoMinutos.minutosParaHoraMinuto()
     }
 
     suspend operator fun invoke(empregoId: Long, mes: YearMonth): RelatorioMensal {
@@ -58,8 +72,6 @@ class GerarRelatorioMensalUseCase @Inject constructor(
         val dataInicio = if (diaInicio <= 1) {
             mes.atDay(1)
         } else {
-            // Se o fechamento é no dia 21, o mês de referência "Maio" 
-            // costuma ser de 21/Abril a 20/Maio.
             mes.minusMonths(1).atDay(diaInicio)
         }
 
@@ -69,20 +81,74 @@ class GerarRelatorioMensalUseCase @Inject constructor(
             mes.atDay(diaInicio - 1)
         }
 
+        return gerarRelatorioPeriodo(
+            empregoId = empregoId,
+            mesRef = mes,
+            dataInicio = dataInicio,
+            dataFim = dataFim,
+            tipoRelatorio = TipoRelatorio.PERIODO_RH,
+            tituloRelatorio = "Espelho de Ponto - Período RH"
+        )
+    }
+
+    suspend fun gerarCicloAtual(
+        empregoId: Long,
+        dataReferencia: LocalDate = LocalDate.now()
+    ): RelatorioMensal {
+        val versaoJornada = versaoJornadaRepository.buscarVigente(empregoId)
+            ?: throw IllegalStateException("Não existe jornada vigente para gerar relatório por ciclo.")
+
+        if (!versaoJornada.temBancoHoras) {
+            throw IllegalStateException("Banco de horas não está habilitado para o emprego atual.")
+        }
+
+        val dataInicio = versaoJornada.dataInicioCicloBancoAtual
+            ?: throw IllegalStateException("Data de início do ciclo do banco de horas não configurada.")
+
+        val dataFimConfigurada = versaoJornada.calcularDataFimCicloAtual()
+            ?: throw IllegalStateException("Período do ciclo do banco de horas não configurado.")
+
+        val hoje = LocalDate.now()
+        val dataFim = minOf(dataFimConfigurada, hoje)
+
+        if (dataReferencia.isBefore(dataInicio)) {
+            throw IllegalStateException("A data de referência está antes do início do ciclo atual.")
+        }
+
+        return gerarRelatorioPeriodo(
+            empregoId = empregoId,
+            mesRef = YearMonth.from(dataFim),
+            dataInicio = dataInicio,
+            dataFim = dataFim,
+            tipoRelatorio = TipoRelatorio.CICLO_BANCO_HORAS,
+            tituloRelatorio = "Espelho de Ponto - Ciclo do Banco de Horas"
+        )
+    }
+
+    private suspend fun gerarRelatorioPeriodo(
+        empregoId: Long,
+        mesRef: YearMonth,
+        dataInicio: LocalDate,
+        dataFim: LocalDate,
+        tipoRelatorio: TipoRelatorio,
+        tituloRelatorio: String
+    ): RelatorioMensal {
         val resumoPeriodo = gerarResumoPeriodoUseCase(empregoId, dataInicio, dataFim)
 
         val saldoInicial = try {
-            calcularBancoHorasUseCase.calcular(
-                empregoId,
-                dataInicio.minusDays(1)
-            ).saldoTotal.toMinutes().toInt()
-        } catch (e: Exception) {
+            // Usa a mesma fonte histórica exibida no saldo acumulado do dia anterior.
+            // Exemplo: relatório iniciado em 11/05 deve herdar exatamente o banco de 10/05.
+            calcularBancoHorasUseCase.calcularBancoHistoricoAteData(
+                empregoId = empregoId,
+                ateData = dataInicio.minusDays(1)
+            )
+        } catch (_: Exception) {
             0
         }
 
         return RelatorioMensal(
             empregoId = empregoId,
-            mesRef = mes,
+            mesRef = mesRef,
             dataInicio = dataInicio,
             dataFim = dataFim,
             dias = resumoPeriodo.resumos,
@@ -92,7 +158,9 @@ class GerarRelatorioMensalUseCase @Inject constructor(
             saldoMinutos = resumoPeriodo.saldoPeriodoMinutos,
             diasTrabalhados = resumoPeriodo.diasTrabalhados,
             diasUteis = resumoPeriodo.diasUteis,
-            saldoInicialBancoMinutos = saldoInicial
+            saldoInicialBancoMinutos = saldoInicial,
+            tipoRelatorio = tipoRelatorio,
+            tituloRelatorio = tituloRelatorio
         )
     }
 }

@@ -1,3 +1,4 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/relatorios/RelatoriosViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.relatorios
 
 import android.net.Uri
@@ -7,7 +8,6 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ExportarRelatorioCsvUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarEspelhoPontoPdfUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarRelatorioMensalUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.OutputStream
+import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
@@ -26,11 +27,23 @@ data class RelatoriosUiState(
     val isLoading: Boolean = false,
     val mesSelecionado: YearMonth = YearMonth.now(),
     val empregoNome: String = "",
-    val isExportando: Boolean = false
-)
+    val isExportando: Boolean = false,
+    val tipoRelatorio: GerarRelatorioMensalUseCase.TipoRelatorio =
+        GerarRelatorioMensalUseCase.TipoRelatorio.PERIODO_RH
+) {
+    val isPeriodoRhSelecionado: Boolean
+        get() = tipoRelatorio == GerarRelatorioMensalUseCase.TipoRelatorio.PERIODO_RH
+
+    val isCicloSelecionado: Boolean
+        get() = tipoRelatorio == GerarRelatorioMensalUseCase.TipoRelatorio.CICLO_BANCO_HORAS
+}
 
 sealed interface RelatoriosAction {
     data class AlterarMes(val delta: Long) : RelatoriosAction
+    data class AlterarTipoRelatorio(
+        val tipo: GerarRelatorioMensalUseCase.TipoRelatorio
+    ) : RelatoriosAction
+
     data class ExportarPDF(val outputStream: OutputStream, val uri: Uri) : RelatoriosAction
     data class ExportarCSV(val outputStream: OutputStream, val uri: Uri) : RelatoriosAction
 }
@@ -68,11 +81,37 @@ class RelatoriosViewModel @Inject constructor(
     fun onAction(action: RelatoriosAction) {
         when (action) {
             is RelatoriosAction.AlterarMes -> {
-                _uiState.update { it.copy(mesSelecionado = it.mesSelecionado.plusMonths(action.delta)) }
+                if (_uiState.value.isPeriodoRhSelecionado) {
+                    _uiState.update {
+                        it.copy(mesSelecionado = it.mesSelecionado.plusMonths(action.delta))
+                    }
+                }
+            }
+
+            is RelatoriosAction.AlterarTipoRelatorio -> {
+                _uiState.update { it.copy(tipoRelatorio = action.tipo) }
             }
 
             is RelatoriosAction.ExportarPDF -> exportarPDF(action.outputStream, action.uri)
             is RelatoriosAction.ExportarCSV -> exportarCSV(action.outputStream, action.uri)
+        }
+    }
+
+    private suspend fun gerarRelatorioSelecionado(): GerarRelatorioMensalUseCase.RelatorioMensal {
+        val emprego = obterEmpregoAtivoUseCase.observar().first()
+            ?: throw IllegalStateException("Nenhum emprego ativo encontrado.")
+
+        return when (_uiState.value.tipoRelatorio) {
+            GerarRelatorioMensalUseCase.TipoRelatorio.PERIODO_RH -> {
+                gerarRelatorioMensalUseCase(emprego.id, _uiState.value.mesSelecionado)
+            }
+
+            GerarRelatorioMensalUseCase.TipoRelatorio.CICLO_BANCO_HORAS -> {
+                gerarRelatorioMensalUseCase.gerarCicloAtual(
+                    empregoId = emprego.id,
+                    dataReferencia = LocalDate.now()
+                )
+            }
         }
     }
 
@@ -81,10 +120,10 @@ class RelatoriosViewModel @Inject constructor(
             _uiState.update { it.copy(isExportando = true) }
 
             try {
-                val emprego = obterEmpregoAtivoUseCase.observar().first() ?: return@launch
-                val relatorio =
-                    gerarRelatorioMensalUseCase(emprego.id, _uiState.value.mesSelecionado)
+                val emprego = obterEmpregoAtivoUseCase.observar().first()
+                    ?: throw IllegalStateException("Nenhum emprego ativo encontrado.")
 
+                val relatorio = gerarRelatorioSelecionado()
                 val resultado =
                     gerarEspelhoPontoPdfUseCase.execute(relatorio, emprego, outputStream)
 
@@ -92,7 +131,11 @@ class RelatoriosViewModel @Inject constructor(
                     _eventos.emit(RelatoriosEvent.MostrarMensagem("PDF gerado com sucesso!"))
                     _eventos.emit(RelatoriosEvent.ExportacaoConcluida(uri, "application/pdf"))
                 } else {
-                    _eventos.emit(RelatoriosEvent.MostrarMensagem("Erro ao gerar PDF: ${resultado.exceptionOrNull()?.message}"))
+                    _eventos.emit(
+                        RelatoriosEvent.MostrarMensagem(
+                            "Erro ao gerar PDF: ${resultado.exceptionOrNull()?.message}"
+                        )
+                    )
                 }
             } catch (e: Exception) {
                 _eventos.emit(RelatoriosEvent.MostrarMensagem("Erro inesperado: ${e.message}"))
@@ -105,26 +148,14 @@ class RelatoriosViewModel @Inject constructor(
     private fun exportarCSV(outputStream: OutputStream, uri: Uri) {
         viewModelScope.launch {
             _uiState.update { it.copy(isExportando = true) }
+
             try {
-                val emprego = obterEmpregoAtivoUseCase.observar().first() ?: return@launch
-                val relatorio =
-                    gerarRelatorioMensalUseCase(emprego.id, _uiState.value.mesSelecionado)
+                val relatorio = gerarRelatorioSelecionado()
+                val csvContent = exportarRelatorioCsvUseCase(relatorio)
 
-                val resumoPeriodo = GerarResumoPeriodoUseCase.ResumoPeriodo(
-                    dataInicio = relatorio.dataInicio,
-                    dataFim = relatorio.dataFim,
-                    resumos = relatorio.dias,
-                    totalTrabalhadoMinutos = relatorio.totalTrabalhadoMinutos,
-                    totalEsperadoMinutos = relatorio.totalEsperadoMinutos,
-                    totalAbonadoMinutos = relatorio.totalAbonadoMinutos,
-                    saldoPeriodoMinutos = relatorio.saldoMinutos,
-                    totalDiasCorridos = relatorio.dias.size,
-                    diasUteis = relatorio.diasUteis,
-                    diasTrabalhados = relatorio.diasTrabalhados
-                )
-
-                val csvContent = exportarRelatorioCsvUseCase(resumoPeriodo)
-                outputStream.use { it.write(csvContent.toByteArray(Charsets.UTF_8)) }
+                outputStream.use {
+                    it.write(csvContent.toByteArray(Charsets.UTF_8))
+                }
 
                 _eventos.emit(RelatoriosEvent.MostrarMensagem("CSV gerado com sucesso!"))
                 _eventos.emit(RelatoriosEvent.ExportacaoConcluida(uri, "text/csv"))

@@ -1,8 +1,10 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/relatorios/RelatoriosScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.relatorios
 
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,9 +18,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Loop
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -39,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarRelatorioMensalUseCase
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.ads.rememberAdsInterstitialManager
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -93,7 +99,6 @@ fun RelatoriosScreen(
                         podeExibirAnuncios = podeExibirInterstitialAtual
                     )
 
-                    // Abrir o relatório automaticamente após gerar
                     val intent = Intent(Intent.ACTION_VIEW).apply {
                         setDataAndType(event.uri, event.mimeType)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -128,38 +133,121 @@ fun RelatoriosScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Escolha o período",
+                text = "Tipo de relatório",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
 
-            // Seletor de Mês
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                IconButton(onClick = { viewModel.onAction(RelatoriosAction.AlterarMes(-1)) }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBackIos, null)
-                }
-
-                Text(
-                    text = uiState.mesSelecionado.format(mesFormatter)
-                        .replaceFirstChar { it.uppercase() },
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                TipoRelatorioCard(
+                    modifier = Modifier.weight(1f),
+                    titulo = "Período RH",
+                    descricao = "Gera por competência usando a data de fechamento do RH.",
+                    selecionado = uiState.isPeriodoRhSelecionado,
+                    icon = {
+                        Icon(
+                            Icons.Default.CalendarMonth,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    onClick = {
+                        viewModel.onAction(
+                            RelatoriosAction.AlterarTipoRelatorio(
+                                GerarRelatorioMensalUseCase.TipoRelatorio.PERIODO_RH
+                            )
+                        )
+                    }
                 )
 
-                IconButton(onClick = { viewModel.onAction(RelatoriosAction.AlterarMes(1)) }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, null)
+                TipoRelatorioCard(
+                    modifier = Modifier.weight(1f),
+                    titulo = "Ciclo",
+                    descricao = "Gera pelo ciclo atual do banco de horas.",
+                    selecionado = uiState.isCicloSelecionado,
+                    icon = {
+                        Icon(
+                            Icons.Default.Loop,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    onClick = {
+                        viewModel.onAction(
+                            RelatoriosAction.AlterarTipoRelatorio(
+                                GerarRelatorioMensalUseCase.TipoRelatorio.CICLO_BANCO_HORAS
+                            )
+                        )
+                    }
+                )
+            }
+
+            Spacer(Modifier.height(24.dp))
+
+            if (uiState.isPeriodoRhSelecionado) {
+                Text(
+                    text = "Competência",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    IconButton(onClick = { viewModel.onAction(RelatoriosAction.AlterarMes(-1)) }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBackIos,
+                            contentDescription = "Mês anterior"
+                        )
+                    }
+
+                    Text(
+                        text = uiState.mesSelecionado.format(mesFormatter)
+                            .replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+
+                    IconButton(onClick = { viewModel.onAction(RelatoriosAction.AlterarMes(1)) }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            contentDescription = "Próximo mês"
+                        )
+                    }
+                }
+            } else {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Ciclo atual do banco de horas",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "O período será calculado pela configuração vigente do emprego. O relatório vai até hoje quando o ciclo ainda estiver aberto.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
                 }
             }
 
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(32.dp))
 
-            // Opções de Exportação
             Text(
                 text = "Formatos disponíveis",
                 style = MaterialTheme.typography.labelLarge,
@@ -171,8 +259,12 @@ fun RelatoriosScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
-                    val fileName = "Espelho_Ponto_${uiState.mesSelecionado}.pdf"
-                    pdfLauncher.launch(fileName)
+                    val sufixo = if (uiState.isPeriodoRhSelecionado) {
+                        uiState.mesSelecionado.toString()
+                    } else {
+                        "ciclo_atual"
+                    }
+                    pdfLauncher.launch("Espelho_Ponto_$sufixo.pdf")
                 },
                 enabled = !uiState.isExportando
             ) {
@@ -182,7 +274,7 @@ fun RelatoriosScreen(
                 ) {
                     Icon(
                         Icons.Default.Description,
-                        null,
+                        contentDescription = null,
                         modifier = Modifier.size(32.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -190,14 +282,14 @@ fun RelatoriosScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Espelho de Ponto (PDF)", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Relatório oficial formatado para impressão.",
+                            "Inclui real, considerado, abono, total considerado e saldo.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     if (uiState.isExportando) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
                     } else {
-                        Icon(Icons.Default.FileDownload, null)
+                        Icon(Icons.Default.FileDownload, contentDescription = null)
                     }
                 }
             }
@@ -207,8 +299,12 @@ fun RelatoriosScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
-                    val fileName = "Ponto_${uiState.mesSelecionado}.csv"
-                    csvLauncher.launch(fileName)
+                    val sufixo = if (uiState.isPeriodoRhSelecionado) {
+                        uiState.mesSelecionado.toString()
+                    } else {
+                        "ciclo_atual"
+                    }
+                    csvLauncher.launch("Ponto_$sufixo.csv")
                 },
                 enabled = !uiState.isExportando
             ) {
@@ -218,7 +314,7 @@ fun RelatoriosScreen(
                 ) {
                     Icon(
                         Icons.Default.FileDownload,
-                        null,
+                        contentDescription = null,
                         modifier = Modifier.size(32.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -226,17 +322,62 @@ fun RelatoriosScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Exportar CSV", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Ideal para abrir no Excel ou Planilhas Google.",
+                            "Ideal para conferir a contabilidade no Excel ou Planilhas Google.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     if (uiState.isExportando) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
                     } else {
-                        Icon(Icons.Default.FileDownload, null)
+                        Icon(Icons.Default.FileDownload, contentDescription = null)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TipoRelatorioCard(
+    modifier: Modifier = Modifier,
+    titulo: String,
+    descricao: String,
+    selecionado: Boolean,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit
+) {
+    val border = if (selecionado) {
+        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
+
+    val colors = if (selecionado) {
+        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    } else {
+        CardDefaults.cardColors()
+    }
+
+    Card(
+        modifier = modifier,
+        onClick = onClick,
+        border = border,
+        colors = colors
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            icon()
+            Text(
+                text = titulo,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = descricao,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }
