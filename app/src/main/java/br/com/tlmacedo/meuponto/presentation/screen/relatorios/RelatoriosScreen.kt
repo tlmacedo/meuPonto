@@ -286,7 +286,7 @@ fun RelatoriosScreen(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    if (uiState.isExportando) {
+                    if (uiState.isExportandoPdf) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
                     } else {
                         Icon(Icons.Default.FileDownload, contentDescription = null)
@@ -326,7 +326,7 @@ fun RelatoriosScreen(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    if (uiState.isExportando) {
+                    if (uiState.isExportandoCsv) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
                     } else {
                         Icon(Icons.Default.FileDownload, contentDescription = null)

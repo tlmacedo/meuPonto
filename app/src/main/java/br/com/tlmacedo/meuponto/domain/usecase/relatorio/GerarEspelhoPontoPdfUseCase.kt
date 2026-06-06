@@ -28,17 +28,11 @@ import kotlin.math.max
 /**
  * Gera o espelho de ponto em PDF.
  *
- * Regras importantes:
- * 1. Não usa reflexão para identificar OCR, foto, localização ou comentário.
- * 2. Usa os mesmos campos reais da tela do ponto do dia:
- *    - ponto.horaAutoFilled
- *    - ponto.nsrAutoFilled
- *    - ponto.temFotoComprovante
- *    - ponto.temLocalizacao
- *    - ponto.observacao
- *    - ponto.justificativaInconsistencia
- * 3. Dias futuros aparecem como DIA FUTURO e não movimentam horas, saldo do dia nem banco.
- * 4. O PDF apenas apresenta o resultado vindo do domínio, sem recalcular saldo do período.
+ * Layout profissional compacto:
+ * - Resumo do período aparece apenas na primeira página.
+ * - Páginas seguintes usam cabeçalho compacto para reduzir quantidade de páginas.
+ * - Dias são apresentados em blocos densos, com turnos aninhados em linhas.
+ * - As informações contábeis continuam vindo do domínio.
  */
 class GerarEspelhoPontoPdfUseCase @Inject constructor(
     @ApplicationContext private val context: Context
@@ -68,7 +62,8 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                 emprego = emprego,
                 pageNumber = pageNumber,
                 resumoTopo = resumoTopo,
-                consolidado = consolidado
+                consolidado = consolidado,
+                showResumo = true
             )
 
             var bancoAcumulado = relatorio.saldoInicialBancoMinutos
@@ -78,7 +73,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                 val bancoDepoisDoDia = bancoAcumulado + saldoDiaParaBanco
                 val dayHeight = estimateDayHeight(dia)
 
-                if (y + dayHeight > PAGE_HEIGHT - 28f) {
+                if (y + dayHeight > PAGE_HEIGHT - PAGE_BOTTOM_MARGIN) {
                     document.finishPage(page)
                     pageNumber++
                     page = document.startPage(pageInfo(pageNumber))
@@ -90,7 +85,8 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                         emprego = emprego,
                         pageNumber = pageNumber,
                         resumoTopo = resumoTopo,
-                        consolidado = consolidado
+                        consolidado = consolidado,
+                        showResumo = false
                     )
                 }
 
@@ -126,94 +122,98 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         emprego: Emprego,
         pageNumber: Int,
         resumoTopo: ResumoTopo,
-        consolidado: Boolean
+        consolidado: Boolean,
+        showResumo: Boolean
     ): Float {
+        val cardBottom = if (showResumo) 132f else 72f
+
         drawRoundedRect(
             canvas = canvas,
-            rect = RectF(22f, 18f, PAGE_WIDTH - 22f, 142f),
-            radius = 14f,
+            rect = RectF(22f, 18f, PAGE_WIDTH - 22f, cardBottom),
+            radius = 12f,
             paint = paints.headerCardBg
         )
 
-        canvas.drawText(
-            relatorio.tituloRelatorio.uppercase(),
-            36f,
-            38f,
-            paints.title
-        )
-
-        canvas.drawText(
-            "Empresa: ${emprego.nome}",
-            36f,
-            58f,
-            paints.headerStrong
-        )
+        canvas.drawText(relatorio.tituloRelatorio.uppercase(), 36f, 38f, paints.title)
+        canvas.drawText("Empresa: ${emprego.nome}", 36f, 56f, paints.headerStrong)
 
         val status = if (consolidado) "[consolidado]" else "[não consolidado]"
         val periodo = "${relatorio.dataInicio.format(dateFormatter)} ~ ${
             relatorio.dataFim.format(dateFormatter)
         }"
-        canvas.drawText("$periodo $status", 36f, 76f, paints.headerMuted)
-        canvas.drawText("Página $pageNumber", 734f, 38f, paints.headerMuted)
+        canvas.drawText("$periodo $status", 36f, 70f, paints.headerMuted)
+        canvas.drawText("Pág. $pageNumber", 760f, 38f, paints.headerMuted)
 
-        drawSummaryCard(
-            canvas,
-            paints,
-            36f,
-            88f,
-            176f,
-            22f,
-            "Horas para o período",
-            resumoTopo.horasPeriodo
-        )
-        drawSummaryCard(
-            canvas,
-            paints,
-            222f,
-            88f,
-            176f,
-            22f,
-            "Horas trabalhadas",
-            resumoTopo.horasTrabalhadas
-        )
-        drawSummaryCard(canvas, paints, 408f, 88f, 176f, 22f, "Ausências", resumoTopo.ausencias)
-        drawSummaryCard(canvas, paints, 594f, 88f, 176f, 22f, "Tolerâncias", resumoTopo.tolerancias)
+        if (showResumo) {
+            drawSummaryCard(
+                canvas,
+                paints,
+                36f,
+                82f,
+                174f,
+                20f,
+                "Horas para o período",
+                resumoTopo.horasPeriodo
+            )
+            drawSummaryCard(
+                canvas,
+                paints,
+                218f,
+                82f,
+                174f,
+                20f,
+                "Horas trabalhadas",
+                resumoTopo.horasTrabalhadas
+            )
+            drawSummaryCard(canvas, paints, 400f, 82f, 174f, 20f, "Ausências", resumoTopo.ausencias)
+            drawSummaryCard(
+                canvas,
+                paints,
+                582f,
+                82f,
+                188f,
+                20f,
+                "Tolerâncias",
+                resumoTopo.tolerancias
+            )
 
-        drawSummaryCard(
-            canvas,
-            paints,
-            36f,
-            114f,
-            232f,
-            22f,
-            "Banco horas inicial",
-            resumoTopo.bancoInicial
-        )
-        drawSummaryCard(
-            canvas,
-            paints,
-            278f,
-            114f,
-            232f,
-            22f,
-            "Saldo do mês",
-            resumoTopo.saldoMes,
-            resumoTopo.saldoMesPositivo
-        )
-        drawSummaryCard(
-            canvas,
-            paints,
-            520f,
-            114f,
-            250f,
-            22f,
-            "Banco horas final",
-            resumoTopo.bancoFinal,
-            resumoTopo.bancoFinalPositivo
-        )
+            drawSummaryCard(
+                canvas,
+                paints,
+                36f,
+                106f,
+                232f,
+                20f,
+                "Banco horas inicial",
+                resumoTopo.bancoInicial
+            )
+            drawSummaryCard(
+                canvas,
+                paints,
+                278f,
+                106f,
+                232f,
+                20f,
+                "Saldo do mês",
+                resumoTopo.saldoMes,
+                resumoTopo.saldoMesPositivo
+            )
+            drawSummaryCard(
+                canvas,
+                paints,
+                520f,
+                106f,
+                250f,
+                20f,
+                "Banco horas final",
+                resumoTopo.bancoFinal,
+                resumoTopo.bancoFinalPositivo
+            )
+        }
 
-        drawTableHeader(canvas, paints, 160f)
-        return 182f
+        val tableY = if (showResumo) 148f else 88f
+        drawTableHeader(canvas, paints, tableY)
+        return tableY + 18f
     }
 
     private fun drawSummaryCard(
@@ -227,8 +227,8 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         value: String,
         isPositive: Boolean? = null
     ) {
-        drawRoundedRect(canvas, RectF(x, y, x + w, y + h), 8f, paints.summaryCardBg)
-        canvas.drawText(label, x + 8f, y + 9f, paints.summaryLabel)
+        drawRoundedRect(canvas, RectF(x, y, x + w, y + h), 7f, paints.summaryCardBg)
+        canvas.drawText(label, x + 7f, y + 8f, paints.summaryLabel)
 
         val valuePaint = when (isPositive) {
             true -> paints.summaryValuePositive
@@ -236,14 +236,14 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             null -> paints.summaryValueNeutral
         }
 
-        canvas.drawText(value, x + 8f, y + 18f, valuePaint)
+        canvas.drawText(value, x + 7f, y + 17f, valuePaint)
     }
 
     private fun drawTableHeader(canvas: Canvas, paints: PdfPaints, y: Float) {
         drawRoundedRect(
             canvas = canvas,
-            rect = RectF(22f, y - 16f, PAGE_WIDTH - 22f, y + 8f),
-            radius = 10f,
+            rect = RectF(22f, y - 14f, PAGE_WIDTH - 22f, y + 7f),
+            radius = 8f,
             paint = paints.tableHeaderBg
         )
 
@@ -265,27 +265,27 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
     ): Float {
         val turnos = buildTurnos(dia.pontos)
         val rowHeights = if (turnos.isEmpty()) {
-            listOf(36f)
+            listOf(24f)
         } else {
             turnos.map { estimateTurnoRowHeight(it) }
         }
 
         val motivoDia = getMotivoDia(dia)
-        val motivoHeight = if (motivoDia.isNullOrBlank()) 0f else 18f
-        val abonoHeight = if (!dia.isFuturo && dia.tempoAbonadoMinutos > 0) 12f else 0f
-        val resumoHeight = 18f
-        val basePadding = 16f
+        val motivoHeight = if (motivoDia.isNullOrBlank()) 0f else 14f
+        val abonoHeight = if (!dia.isFuturo && dia.tempoAbonadoMinutos > 0) 10f else 0f
+        val resumoHeight = 15f
+        val basePadding = 10f
         val totalHeight = rowHeights.sum() + motivoHeight + abonoHeight + resumoHeight + basePadding
 
         val bg = if (zebra) paints.dayBg else paints.dayBgAlt
         drawRoundedRect(
             canvas = canvas,
             rect = RectF(22f, topY, PAGE_WIDTH - 22f, topY + totalHeight),
-            radius = 10f,
+            radius = 7f,
             paint = bg
         )
 
-        var currentY = topY + 18f
+        var currentY = topY + 14f
         val dateText = "${dia.data.format(dateFormatter)} (${
             dia.data.dayOfWeek.getDisplayName(
                 TextStyle.SHORT,
@@ -297,11 +297,11 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         if (!motivoDia.isNullOrBlank()) {
             drawRoundedRect(
                 canvas = canvas,
-                rect = RectF(X_ENTRADA - 8f, topY + 6f, PAGE_WIDTH - 34f, topY + 24f),
-                radius = 7f,
+                rect = RectF(X_ENTRADA - 8f, topY + 4f, PAGE_WIDTH - 34f, topY + 19f),
+                radius = 6f,
                 paint = paints.dayBadgeBg
             )
-            canvas.drawText(motivoDia.take(70), X_ENTRADA, currentY, paints.dayBadgeText)
+            canvas.drawText(motivoDia.take(78), X_ENTRADA, currentY, paints.dayBadgeText)
             currentY += motivoHeight
         }
 
@@ -320,16 +320,16 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             canvas.drawText(
                 saldo.minutosParaSaldoFormatado(),
                 X_SALDO,
-                saldoY(currentY),
+                currentY,
                 saldoPaint(paints, saldo)
             )
             canvas.drawText(
                 bancoDepoisDoDia.minutosParaSaldoFormatado(),
                 X_BANCO,
-                saldoY(currentY),
+                currentY,
                 saldoPaint(paints, bancoDepoisDoDia)
             )
-            currentY += 24f
+            currentY += 18f
         } else {
             turnos.forEachIndexed { index, turno ->
                 drawTurnoRow(
@@ -345,13 +345,15 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                 )
 
                 currentY += rowHeights[index]
-                canvas.drawLine(
-                    X_ENTRADA - 10f,
-                    currentY - 6f,
-                    PAGE_WIDTH - 34f,
-                    currentY - 6f,
-                    paints.rowLine
-                )
+                if (index < turnos.lastIndex) {
+                    canvas.drawLine(
+                        X_ENTRADA - 10f,
+                        currentY - 5f,
+                        PAGE_WIDTH - 34f,
+                        currentY - 5f,
+                        paints.rowLine
+                    )
+                }
             }
         }
 
@@ -368,28 +370,28 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         val resumoTrabalhado = if (dia.isFuturo) 0 else dia.totalComputadoMinutos
         val resumoSaldo = if (dia.isFuturo) 0 else dia.saldoDiaMinutos
 
-        canvas.drawLine(34f, currentY - 4f, PAGE_WIDTH - 34f, currentY - 4f, paints.separator)
-        canvas.drawText("Resumo", X_DATA, currentY + 8f, paints.summaryRowLabel)
+        canvas.drawLine(34f, currentY - 3f, PAGE_WIDTH - 34f, currentY - 3f, paints.separator)
+        canvas.drawText("Resumo", X_DATA, currentY + 7f, paints.summaryRowLabel)
         canvas.drawText(
             resumoTrabalhado.minutosParaHoraMinuto(),
             X_TRABALHADO,
-            currentY + 8f,
+            currentY + 7f,
             paints.summaryRowValue
         )
         canvas.drawText(
             resumoSaldo.minutosParaSaldoFormatado(),
             X_SALDO,
-            currentY + 8f,
+            currentY + 7f,
             saldoPaint(paints, resumoSaldo)
         )
         canvas.drawText(
             bancoDepoisDoDia.minutosParaSaldoFormatado(),
             X_BANCO,
-            currentY + 8f,
+            currentY + 7f,
             saldoPaint(paints, bancoDepoisDoDia)
         )
 
-        return totalHeight + 8f
+        return totalHeight + 5f
     }
 
     private fun drawTurnoRow(
@@ -417,7 +419,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         if (toleranciaTurno != 0) {
             val sinal = if (toleranciaTurno > 0) "+" else "-"
             val texto = "($sinal${formatarMinutosCompacto(abs(toleranciaTurno))} toler.)"
-            canvas.drawText(texto, X_TRABALHADO, rowY + 10f, paints.toleranceText)
+            canvas.drawText(texto, X_TRABALHADO, rowY + 8f, paints.toleranceText)
         }
 
         if (saldoDia != null) {
@@ -455,12 +457,12 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
 
         if (ponto.temFotoComprovante) {
             drawCameraIcon(canvas, currentX, y - 7f, paints.iconCamera)
-            currentX += 13f
+            currentX += 12f
         }
 
         if (ponto.temLocalizacao) {
             drawLocationIcon(canvas, currentX, y - 7f, paints.iconLocation)
-            currentX += 12f
+            currentX += 11f
         }
 
         val real = ponto.hora.format(timeFormatter)
@@ -480,30 +482,30 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         if (ponto.horaAutoFilled) {
             drawSparkleIcon(
                 canvas = canvas,
-                cx = currentX + larguraHora + 8f,
+                cx = currentX + larguraHora + 7f,
                 cy = y - 5f,
-                size = 5f,
+                size = 4.4f,
                 paint = paints.iconSparkle
             )
         }
 
         val nsrText = ponto.nsr?.takeIf { it.isNotBlank() }?.let { "# $it" } ?: "# -"
-        canvas.drawText(nsrText, x + 14f, y + 10f, paints.nsrText)
+        canvas.drawText(nsrText, x + 13f, y + 8f, paints.nsrText)
 
         if (ponto.nsrAutoFilled) {
             drawSparkleIcon(
                 canvas = canvas,
-                cx = x + 14f + paints.nsrText.measureText(nsrText) + 8f,
-                cy = y + 5f,
-                size = 4.3f,
+                cx = x + 13f + paints.nsrText.measureText(nsrText) + 7f,
+                cy = y + 3.5f,
+                size = 3.8f,
                 paint = paints.iconSparkle
             )
         }
 
-        var commentY = y + 20f
-        comentariosDoPonto(ponto).take(3).forEach { comentario ->
-            canvas.drawText(comentario.take(34), x + 14f, commentY, paints.commentText)
-            commentY += 9f
+        var commentY = y + 16f
+        comentariosDoPonto(ponto).take(2).forEach { comentario ->
+            canvas.drawText(comentario.take(36), x + 13f, commentY, paints.commentText)
+            commentY += 7.5f
         }
     }
 
@@ -523,25 +525,26 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
     private fun estimateDayHeight(dia: ResumoDiaCompleto): Float {
         val turnos = buildTurnos(dia.pontos)
         val rowHeights = if (turnos.isEmpty()) {
-            listOf(36f)
+            listOf(24f)
         } else {
             turnos.map { estimateTurnoRowHeight(it) }
         }
 
-        val motivoHeight = if (getMotivoDia(dia).isNullOrBlank()) 0f else 18f
-        val abonoHeight = if (!dia.isFuturo && dia.tempoAbonadoMinutos > 0) 12f else 0f
-        val resumoHeight = 18f
-        val basePadding = 16f
+        val motivoHeight = if (getMotivoDia(dia).isNullOrBlank()) 0f else 14f
+        val abonoHeight = if (!dia.isFuturo && dia.tempoAbonadoMinutos > 0) 10f else 0f
+        val resumoHeight = 15f
+        val basePadding = 10f
 
-        return rowHeights.sum() + motivoHeight + abonoHeight + resumoHeight + basePadding + 8f
+        return rowHeights.sum() + motivoHeight + abonoHeight + resumoHeight + basePadding + 5f
     }
 
     private fun estimateTurnoRowHeight(turno: TurnoPdf): Float {
         val maxComments = max(
             comentariosDoPonto(turno.entrada).size,
             comentariosDoPonto(turno.saida).size
-        )
-        return max(32f, 22f + maxComments * 9f)
+        ).coerceAtMost(2)
+
+        return max(22f, 17f + maxComments * 7.5f)
     }
 
     private fun buildTurnos(pontos: List<Ponto>): List<TurnoPdf> =
@@ -565,7 +568,6 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             dia.temFeriado -> dia.feriadosDoDia.joinToString(" | ") { feriado ->
                 "FERIADO ${feriado.nome}"
             }
-
             dia.isDescanso || dia.cargaHorariaEfetivaMinutos == 0 -> "FOLGA SEMANAL"
             else -> dia.descricaoDiaEspecial
         }
@@ -619,8 +621,6 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
 
     private fun saldoPaint(paints: PdfPaints, valor: Int): Paint =
         if (valor < 0) paints.negativeValue else paints.positiveValue
-
-    private fun saldoY(y: Float): Float = y
 
     private data class TurnoPdf(
         val index: Int,
@@ -687,28 +687,28 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
     }
 
     private fun drawCameraIcon(canvas: Canvas, x: Float, y: Float, paint: Paint) {
-        canvas.drawRoundRect(RectF(x, y, x + 9f, y + 7f), 2f, 2f, paint)
-        canvas.drawRect(x + 2f, y - 2f, x + 5f, y, paint)
+        canvas.drawRoundRect(RectF(x, y, x + 8f, y + 6f), 1.8f, 1.8f, paint)
+        canvas.drawRect(x + 1.8f, y - 1.6f, x + 4.6f, y, paint)
         canvas.drawCircle(
-            x + 4.5f,
-            y + 3.5f,
-            1.7f,
+            x + 4f,
+            y + 3f,
+            1.45f,
             Paint(paint).apply {
                 color = Color.WHITE
                 style = Paint.Style.STROKE
-                strokeWidth = 0.8f
+                strokeWidth = 0.7f
             }
         )
     }
 
     private fun drawLocationIcon(canvas: Canvas, x: Float, y: Float, paint: Paint) {
         val path = Path()
-        path.moveTo(x + 4f, y + 8f)
-        path.cubicTo(x - 2f, y + 1f, x, y - 5f, x + 4f, y - 5f)
-        path.cubicTo(x + 8f, y - 5f, x + 10f, y + 1f, x + 4f, y + 8f)
+        path.moveTo(x + 3.6f, y + 7f)
+        path.cubicTo(x - 1.6f, y + 0.8f, x, y - 4.4f, x + 3.6f, y - 4.4f)
+        path.cubicTo(x + 7.2f, y - 4.4f, x + 9f, y + 0.8f, x + 3.6f, y + 7f)
         path.close()
         canvas.drawPath(path, paint)
-        canvas.drawCircle(x + 4f, y - 1f, 1.4f, Paint(paint).apply { color = Color.WHITE })
+        canvas.drawCircle(x + 3.6f, y - 1f, 1.2f, Paint(paint).apply { color = Color.WHITE })
     }
 
     private fun drawRoundedRect(canvas: Canvas, rect: RectF, radius: Float, paint: Paint) {
@@ -730,162 +730,185 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         private val colorPurple = Color.parseColor("#7C3AED")
 
         val headerCardBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colorCard }
+
         val title = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorPrimaryDark
-            textSize = 13.5f
+            textSize = 12.8f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val headerStrong = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorText
-            textSize = 8.8f
+            textSize = 8.2f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val headerMuted = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorMuted
-            textSize = 7.8f
+            textSize = 7.2f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         }
 
         val summaryCardBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colorPrimarySoft }
+
         val summaryLabel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorMuted
-            textSize = 6.1f
+            textSize = 5.6f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val summaryValueNeutral = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorText
-            textSize = 7.8f
+            textSize = 7.1f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val summaryValuePositive = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorPositive
-            textSize = 7.8f
+            textSize = 7.1f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val summaryValueNegative = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorNegative
-            textSize = 7.8f
+            textSize = 7.1f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
 
         val tableHeaderBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colorPrimary }
+
         val tableHeaderText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            textSize = 7.5f
+            textSize = 7f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
 
         val dayBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colorCard }
         val dayBgAlt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colorCardAlt }
+
         val dateText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorPrimaryDark
-            textSize = 7.4f
+            textSize = 6.9f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val dayBadgeBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colorPrimarySoft }
+
         val dayBadgeText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorPrimaryDark
-            textSize = 7f
+            textSize = 6.6f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
 
         val pointTime = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorText
-            textSize = 7.7f
+            textSize = 7.1f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val pointTimeRealAdjusted = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorMuted
-            textSize = 7.7f
+            textSize = 7.1f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val pointTimeConsidered = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorPrimaryDark
-            textSize = 7.7f
+            textSize = 7.1f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val nsrText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorMuted
-            textSize = 6.4f
+            textSize = 5.9f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         }
+
         val commentText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#475569")
-            textSize = 6.2f
+            textSize = 5.7f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
         }
 
         val bodyStrong = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorText
-            textSize = 7.2f
+            textSize = 6.8f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val toleranceText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorPurple
-            textSize = 6.2f
+            textSize = 5.7f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val abonoText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorPurple
-            textSize = 7f
+            textSize = 6.5f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
 
         val mutedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorMuted
-            textSize = 6.9f
+            textSize = 6.4f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
         }
 
         val summaryRowLabel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorPrimaryDark
-            textSize = 7f
+            textSize = 6.5f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val summaryRowValue = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorText
-            textSize = 7f
+            textSize = 6.5f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
 
         val positiveValue = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorPositive
-            textSize = 7f
+            textSize = 6.7f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+
         val negativeValue = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorNegative
-            textSize = 7f
+            textSize = 6.7f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
 
         val rowLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#EDF2F7")
-            strokeWidth = 0.8f
+            strokeWidth = 0.6f
         }
+
         val separator = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorBorder
-            strokeWidth = 1f
+            strokeWidth = 0.8f
         }
 
         val iconCamera = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorPrimary
             style = Paint.Style.FILL
         }
+
         val iconLocation = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorPurple
             style = Paint.Style.FILL
         }
+
         val iconSparkle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorWarning
             style = Paint.Style.STROKE
-            strokeWidth = 1.2f
+            strokeWidth = 1f
         }
     }
 
     private companion object {
         const val PAGE_WIDTH = 842f
         const val PAGE_HEIGHT = 595f
+        const val PAGE_BOTTOM_MARGIN = 22f
 
         const val X_DATA = 36f
         const val X_ENTRADA = 140f

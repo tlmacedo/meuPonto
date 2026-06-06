@@ -23,14 +23,28 @@ import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
+enum class TipoExportacaoRelatorio {
+    PDF,
+    CSV
+}
+
 data class RelatoriosUiState(
     val isLoading: Boolean = false,
     val mesSelecionado: YearMonth = YearMonth.now(),
     val empregoNome: String = "",
-    val isExportando: Boolean = false,
+    val exportandoTipo: TipoExportacaoRelatorio? = null,
     val tipoRelatorio: GerarRelatorioMensalUseCase.TipoRelatorio =
         GerarRelatorioMensalUseCase.TipoRelatorio.PERIODO_RH
 ) {
+    val isExportando: Boolean
+        get() = exportandoTipo != null
+
+    val isExportandoPdf: Boolean
+        get() = exportandoTipo == TipoExportacaoRelatorio.PDF
+
+    val isExportandoCsv: Boolean
+        get() = exportandoTipo == TipoExportacaoRelatorio.CSV
+
     val isPeriodoRhSelecionado: Boolean
         get() = tipoRelatorio == GerarRelatorioMensalUseCase.TipoRelatorio.PERIODO_RH
 
@@ -117,7 +131,7 @@ class RelatoriosViewModel @Inject constructor(
 
     private fun exportarPDF(outputStream: OutputStream, uri: Uri) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isExportando = true) }
+            _uiState.update { it.copy(exportandoTipo = TipoExportacaoRelatorio.PDF) }
 
             try {
                 val emprego = obterEmpregoAtivoUseCase.observar().first()
@@ -140,14 +154,14 @@ class RelatoriosViewModel @Inject constructor(
             } catch (e: Exception) {
                 _eventos.emit(RelatoriosEvent.MostrarMensagem("Erro inesperado: ${e.message}"))
             } finally {
-                _uiState.update { it.copy(isExportando = false) }
+                _uiState.update { it.copy(exportandoTipo = null) }
             }
         }
     }
 
     private fun exportarCSV(outputStream: OutputStream, uri: Uri) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isExportando = true) }
+            _uiState.update { it.copy(exportandoTipo = TipoExportacaoRelatorio.CSV) }
 
             try {
                 val relatorio = gerarRelatorioSelecionado()
@@ -162,7 +176,7 @@ class RelatoriosViewModel @Inject constructor(
             } catch (e: Exception) {
                 _eventos.emit(RelatoriosEvent.MostrarMensagem("Erro ao gerar CSV: ${e.message}"))
             } finally {
-                _uiState.update { it.copy(isExportando = false) }
+                _uiState.update { it.copy(exportandoTipo = null) }
             }
         }
     }
