@@ -46,6 +46,11 @@ import javax.inject.Inject
  * ViewModel da tela de Histórico.
  */
 @HiltViewModel
+/**
+ * Observação:
+ * esta tela deve consumir o banco histórico na data,
+ * respeitando eventos de zeramento sem apagar o histórico anterior.
+ */
 class HistoryViewModel @Inject constructor(
     private val pontoRepository: PontoRepository,
     private val ausenciaRepository: AusenciaRepository,
@@ -560,7 +565,7 @@ class HistoryViewModel @Inject constructor(
     /**
      * Fonte única para o saldo acumulado do banco de horas no Histórico.
      *
-     * Usa [CalcularBancoHorasUseCase.calcularCicloAteData] para garantir paridade
+     * Usa [CalcularBancoHorasUseCase.calcularBancoHistoricoAteData] para garantir paridade
      * com o valor exibido na Home: acumulado desde o início do ciclo sem resets mensais.
      */
     private suspend fun calcularSaldoBancoRealAteData(
@@ -568,7 +573,7 @@ class HistoryViewModel @Inject constructor(
         data: LocalDate
     ): Int {
         return try {
-            calcularBancoHorasUseCase.calcularCicloAteData(empregoId, data)
+            calcularBancoHorasUseCase.calcularBancoHistoricoAteData(empregoId, data)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao calcular banco real até $data")
             0

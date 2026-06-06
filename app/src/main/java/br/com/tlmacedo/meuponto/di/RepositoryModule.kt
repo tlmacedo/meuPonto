@@ -50,6 +50,8 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import br.com.tlmacedo.meuponto.data.repository.EventoBancoHorasRepositoryImpl
+import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -143,4 +145,12 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindNotificacaoDiaRepository(impl: NotificacaoDiaRepositoryImpl): NotificacaoDiaRepository
+
+
+    @Binds
+    @Singleton
+    abstract fun bindEventoBancoHorasRepository(
+        impl: EventoBancoHorasRepositoryImpl
+    ): EventoBancoHorasRepository
+
 }

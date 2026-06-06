@@ -24,6 +24,10 @@ import kotlinx.coroutines.flow.combine
 import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.domain.model.TipoEventoBancoHoras
+import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
+import timber.log.Timber
+import java.time.LocalDateTime
 
 /**
  * Caso de uso responsável pelo cálculo complexo do saldo do banco de horas.
@@ -46,8 +50,29 @@ class CalcularBancoHorasUseCase @Inject constructor(
     private val empregoRepository: EmpregoRepository,
     private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
     private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
-    private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase
+    private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase,
+    private val eventoBancoHorasRepository: EventoBancoHorasRepository
 ) {
+
+
+    private suspend fun buscarUltimoEventoZeramentoAteData(
+        empregoId: Long,
+        ateData: LocalDate
+    ) = eventoBancoHorasRepository.buscarUltimoEventoDoTipoAteDataHora(
+        empregoId = empregoId,
+        tipoEvento = TipoEventoBancoHoras.ZERAMENTO_CICLO,
+        ateDataHora = ateData.atTime(23, 59, 59)
+    )
+
+    private suspend fun buscarUltimoEventoZeramentoAteDataHora(
+        empregoId: Long,
+        ateDataHora: LocalDateTime
+    ) = eventoBancoHorasRepository.buscarUltimoEventoDoTipoAteDataHora(
+        empregoId = empregoId,
+        tipoEvento = TipoEventoBancoHoras.ZERAMENTO_CICLO,
+        ateDataHora = ateDataHora
+    )
+
 
     /**
      * Objeto que contém o resultado detalhado do cálculo do banco de horas.
@@ -150,19 +175,65 @@ class CalcularBancoHorasUseCase @Inject constructor(
      * acumula de [VersaoJornada.dataInicioCicloBancoAtual] até min([ateData], fim do ciclo, hoje).
      * Retorna 0 se o banco não estiver habilitado ou a data estiver fora do ciclo.
      */
-    suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
+    
+    /**
+     * Banco histórico até a data informada.
+     *
+     * Regra:
+     * - toda data deve exibir o saldo acumulado daquele momento;
+     * - eventos de zeramento reiniciam o acumulado dali para frente;
+     * - datas anteriores ao zeramento continuam mostrando o histórico anterior.
+     */
+    suspend fun calcularBancoHistoricoAteData(empregoId: Long, ateData: LocalDate): Int {
+        val hoje = LocalDate.now()
+        val dataReferencia = minOf(ateData, hoje)
+
         val versao = versaoJornadaRepository.buscarVigente(empregoId) ?: return 0
         if (!versao.temBancoHoras) return 0
-        val dataInicioCiclo = versao.dataInicioCicloBancoAtual ?: return 0
-        val dataFimCiclo = versao.calcularDataFimCicloAtual() ?: return 0
-        if (ateData.isBefore(dataInicioCiclo)) return 0
-        val hoje = LocalDate.now()
-        val dataFimCalculo = minOf(ateData, dataFimCiclo, hoje)
-        if (dataFimCalculo.isBefore(dataInicioCiclo)) return 0
+
+        val dataInicioHistorico = pontoRepository.buscarPrimeiraData(empregoId) ?: return 0
+
+        if (dataReferencia.isBefore(dataInicioHistorico)) return 0
+
+        Timber.d(
+            "Banco histórico: emprego=%s data=%s inicioHistorico=%s",
+            empregoId,
+            dataReferencia,
+            dataInicioHistorico
+        )
+
         return calcularParaPeriodo(
             empregoId = empregoId,
-            dataInicio = dataInicioCiclo,
-            dataFim = dataFimCalculo
+            dataInicio = dataInicioHistorico,
+            dataFim = dataReferencia
+        ).bancoHoras.saldoTotalMinutos
+    }
+
+suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
+        val hoje = LocalDate.now()
+        val dataReferencia = minOf(ateData, hoje)
+
+        val ultimoZeramento = buscarUltimoEventoZeramentoAteData(empregoId, dataReferencia)
+        val dataInicioCalculo = ultimoZeramento?.dataHoraEvento?.toLocalDate() ?: run {
+            val versao = versaoJornadaRepository.buscarVigente(empregoId) ?: return 0
+            if (!versao.temBancoHoras) return 0
+            versao.dataInicioCicloBancoAtual ?: return 0
+        }
+
+        if (dataReferencia.isBefore(dataInicioCalculo)) return 0
+
+        Timber.d(
+            "Banco ciclo: emprego=%s ate=%s ultimoZeramento=%s inicioCalculo=%s",
+            empregoId,
+            dataReferencia,
+            ultimoZeramento?.dataHoraEvento,
+            dataInicioCalculo
+        )
+
+        return calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = dataInicioCalculo,
+            dataFim = dataReferencia
         ).bancoHoras.saldoTotalMinutos
     }
 
@@ -202,9 +273,7 @@ class CalcularBancoHorasUseCase @Inject constructor(
             ?: ateData
 
         if (dataInicio > ateData) {
-            val saldoBase = if (ultimoFechamento?.tipo?.automatico == true)
-                Duration.ofMinutes(ultimoFechamento.saldoAnteriorMinutos.toLong())
-            else Duration.ZERO
+            val saldoBase = Duration.ZERO
             return ResultadoBancoHoras(
                 saldoTotal = saldoBase,
                 trabalhadoTotal = Duration.ZERO,
@@ -230,11 +299,7 @@ class CalcularBancoHorasUseCase @Inject constructor(
             ateData
         )
 
-        val saldoFinal = if (ultimoFechamento?.tipo?.automatico == true) {
-            resultadoInterno.saldoTotal.plusMinutes(ultimoFechamento.saldoAnteriorMinutos.toLong())
-        } else {
-            resultadoInterno.saldoTotal
-        }
+        val saldoFinal = resultadoInterno.saldoTotal
 
         return resultadoInterno.copy(
             saldoTotal = saldoFinal,

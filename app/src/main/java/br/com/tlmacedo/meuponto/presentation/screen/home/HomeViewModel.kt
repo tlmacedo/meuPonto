@@ -94,6 +94,11 @@ import kotlin.math.abs
  * @updated 10.0.0 - Corrigido fluxo de registro com foto obrigatória
  */
 @HiltViewModel
+/**
+ * Observação:
+ * esta tela deve consumir o banco histórico na data,
+ * respeitando eventos de zeramento sem apagar o histórico anterior.
+ */
 class HomeViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val registrarPontoUseCase: RegistrarPontoUseCase,
@@ -1853,7 +1858,7 @@ class HomeViewModel @Inject constructor(
     private suspend fun calcularBancoHorasDoCicloAteData(
         empregoId: Long,
         dataReferencia: LocalDate
-    ): Int = calcularBancoHorasUseCase.calcularCicloAteData(empregoId, dataReferencia)
+    ): Int = calcularBancoHorasUseCase.calcularBancoHistoricoAteData(empregoId, dataReferencia)
 
     private fun carregarFechamentoCicloAnterior() {
         viewModelScope.launch {

@@ -28,6 +28,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.MarcadorDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.PontoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.VersaoJornadaDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.EventoBancoHorasDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.AjusteSalarialEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.AjusteSaldoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.AuditLogEntity
@@ -51,6 +52,7 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.MarcadorEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.PontoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.VersaoJornadaEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.EventoBancoHorasEntity
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_10_11
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_11_12
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_12_13
@@ -107,6 +109,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_6_7
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_7_8
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_8_9
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_9_10
+import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_57_58
 
 @Database(
     entities = [
@@ -120,6 +123,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_9_10
         ConfiguracaoNotificacaoEmpregoEntity::class,
         ConfiguracaoPontesAnoEntity::class,
         EmpregoEntity::class,
+        EventoBancoHorasEntity::class,
         FechamentoPeriodoEntity::class,
         FeriadoEntity::class,
         FotoComprovanteEntity::class,
@@ -134,7 +138,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_9_10
         UsuarioEntity::class,
         VersaoJornadaEntity::class
     ],
-    version = 57,
+    version = 58,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -150,6 +154,7 @@ abstract class MeuPontoDatabase : RoomDatabase() {
     abstract fun configuracaoNotificacaoEmpregoDao(): ConfiguracaoNotificacaoEmpregoDao
     abstract fun configuracaoPontesAnoDao(): ConfiguracaoPontesAnoDao
     abstract fun empregoDao(): EmpregoDao
+    abstract fun eventoBancoHorasDao(): EventoBancoHorasDao
     abstract fun fechamentoPeriodoDao(): FechamentoPeriodoDao
     abstract fun feriadoDao(): FeriadoDao
     abstract fun fotoComprovanteDao(): FotoComprovanteDao
@@ -177,7 +182,8 @@ abstract class MeuPontoDatabase : RoomDatabase() {
             MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45,
             MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49,
             MIGRATION_49_50, MIGRATION_50_51, MIGRATION_51_52, MIGRATION_52_53,
-            MIGRATION_53_54, MIGRATION_54_55, MIGRATION_55_56, MIGRATION_56_57
+            MIGRATION_53_54, MIGRATION_54_55, MIGRATION_55_56, MIGRATION_56_57,
+            MIGRATION_57_58
         )
     }
 }

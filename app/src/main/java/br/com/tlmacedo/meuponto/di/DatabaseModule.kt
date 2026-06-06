@@ -26,6 +26,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.MarcadorDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.PontoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.VersaoJornadaDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.EventoBancoHorasDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -123,4 +124,9 @@ object DatabaseModule {
 
     @Provides
     fun provideLogImportacaoDao(db: MeuPontoDatabase): LogImportacaoDao = db.logImportacaoDao()
+
+    @Provides
+    fun provideEventoBancoHorasDao(database: MeuPontoDatabase): EventoBancoHorasDao =
+        database.eventoBancoHorasDao()
+
 }
