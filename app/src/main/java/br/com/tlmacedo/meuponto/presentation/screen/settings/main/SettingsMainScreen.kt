@@ -321,8 +321,8 @@ fun SettingsMainContent(
                         )
 
                         SettingsNavigationItem(
-                            title = "Inícios de ciclo",
-                            subtitle = "Veja os reinícios automáticos do banco de horas",
+                            title = "Eventos de saldo",
+                            subtitle = "Veja saldos iniciais, ajustes e reinícios do banco",
                             icon = Icons.Outlined.RestartAlt,
                             onClick = {
                                 uiState.empregoAtualId?.let {

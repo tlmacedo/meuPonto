@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalDateTime
 import javax.inject.Inject
 
 data class IniciosCicloBancoUiState(
@@ -28,8 +29,8 @@ data class IniciosCicloBancoUiState(
     val erro: String? = null
 ) {
     val totalCiclos: Int get() = ciclos.size
-    val cicloAtual: AjusteSaldo? get() = ciclos.maxByOrNull { it.data }
-    val ciclosPassados: List<AjusteSaldo> get() = ciclos.dropLast(1)
+    val cicloAtual: AjusteSaldo? get() = ciclos.firstOrNull()
+    val ciclosPassados: List<AjusteSaldo> get() = ciclos.drop(1)
 }
 
 @HiltViewModel
@@ -72,12 +73,12 @@ class IniciosCicloBancoViewModel @Inject constructor(
                 gerenciarCicloBancoHorasUseCase(empregoId)
 
                 val ciclos = ajusteSaldoRepository.buscarPorEmprego(empregoId)
-                    .filter { ajuste ->
-                        ajuste.tipo == TipoAjusteSaldo.ZERAR_BANCO ||
-                                ajuste.tipo == TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO
-                    }
                     .filter { ajuste -> !ajuste.data.isAfter(LocalDate.now()) }
-                    .sortedBy { it.data }
+                    .sortedWith(
+                        compareByDescending<AjusteSaldo> { it.data }
+                            .thenByDescending { it.criadoEm }
+                            .thenByDescending { it.id }
+                    )
 
                 _uiState.update {
                     it.copy(
@@ -92,7 +93,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = throwable.message ?: "Erro ao carregar inícios de ciclo."
+                        erro = throwable.message ?: "Erro ao carregar eventos de saldo."
                     )
                 }
             }
@@ -107,18 +108,18 @@ class IniciosCicloBancoViewModel @Inject constructor(
                 gerenciarCicloBancoHorasUseCase(empregoId)
 
                 val ciclos = ajusteSaldoRepository.buscarPorEmprego(empregoId)
-                    .filter { ajuste ->
-                        ajuste.tipo == TipoAjusteSaldo.ZERAR_BANCO ||
-                                ajuste.tipo == TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO
-                    }
                     .filter { ajuste -> !ajuste.data.isAfter(LocalDate.now()) }
-                    .sortedBy { it.data }
+                    .sortedWith(
+                        compareByDescending<AjusteSaldo> { it.data }
+                            .thenByDescending { it.criadoEm }
+                            .thenByDescending { it.id }
+                    )
 
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         ciclos = ciclos,
-                        mensagem = "Inícios de ciclo revalidados.",
+                        mensagem = "Eventos de saldo revalidados.",
                         erro = null
                     )
                 }
@@ -127,6 +128,104 @@ class IniciosCicloBancoViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         erro = throwable.message ?: "Erro ao revalidar ciclos."
+                    )
+                }
+            }
+        }
+    }
+
+    fun criarEventoManual(
+        tipo: TipoAjusteSaldo,
+        data: LocalDate,
+        minutos: Int,
+        justificativa: String
+    ) {
+        viewModelScope.launch {
+            val textoJustificativa = justificativa.trim()
+
+            if (textoJustificativa.isBlank()) {
+                _uiState.update {
+                    it.copy(erro = "Informe uma justificativa para criar o evento.")
+                }
+                return@launch
+            }
+
+            if (data.isAfter(LocalDate.now())) {
+                _uiState.update {
+                    it.copy(erro = "Não é permitido criar evento de saldo em data futura.")
+                }
+                return@launch
+            }
+
+            if (tipo == TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO || tipo == TipoAjusteSaldo.ZERAR_BANCO) {
+                _uiState.update {
+                    it.copy(erro = "Zeramento automático é criado pelo sistema. Use Zerar Banco Manual.")
+                }
+                return@launch
+            }
+
+            val minutosPersistidos = when (tipo) {
+                TipoAjusteSaldo.ZERAR_BANCO_MANUAL -> 0
+                TipoAjusteSaldo.ABONO -> kotlin.math.abs(minutos)
+                TipoAjusteSaldo.DESCONTO -> -kotlin.math.abs(minutos)
+                else -> minutos
+            }
+
+            if (
+                tipo != TipoAjusteSaldo.ZERAR_BANCO_MANUAL &&
+                minutosPersistidos == 0
+            ) {
+                _uiState.update {
+                    it.copy(erro = "Informe um valor diferente de zero para este tipo de evento.")
+                }
+                return@launch
+            }
+
+            if (tipo == TipoAjusteSaldo.SALDO_INICIAL) {
+                val jaExisteSaldoInicial = ajusteSaldoRepository.buscarPorEmprego(empregoId)
+                    .any { it.tipo == TipoAjusteSaldo.SALDO_INICIAL }
+
+                if (jaExisteSaldoInicial) {
+                    _uiState.update {
+                        it.copy(erro = "Já existe um Saldo Inicial. Edite ou exclua o evento existente antes de criar outro.")
+                    }
+                    return@launch
+                }
+            }
+
+            runCatching {
+                ajusteSaldoRepository.inserir(
+                    AjusteSaldo(
+                        empregoId = empregoId,
+                        data = data,
+                        minutos = minutosPersistidos,
+                        tipo = tipo,
+                        justificativa = textoJustificativa,
+                        criadoEm = LocalDateTime.now()
+                    )
+                )
+
+                val ciclos = ajusteSaldoRepository.buscarPorEmprego(empregoId)
+                    .filter { ajuste -> !ajuste.data.isAfter(LocalDate.now()) }
+                    .sortedWith(
+                        compareByDescending<AjusteSaldo> { it.data }
+                            .thenByDescending { it.criadoEm }
+                            .thenByDescending { it.id }
+                    )
+
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        ciclos = ciclos,
+                        mensagem = "Evento de saldo criado.",
+                        erro = null
+                    )
+                }
+            }.onFailure { throwable ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        erro = throwable.message ?: "Erro ao criar evento de saldo."
                     )
                 }
             }
