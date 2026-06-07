@@ -1971,7 +1971,7 @@ private fun IntervalosToleranciasPage(
         Spacer(Modifier.height(24.dp))
         SectionCard(
             Icons.Default.AccessTime,
-            "Intervalos mínimos",
+            "Intervalos e tolerância",
             info = Pair(
                 "O que são intervalos mínimos",
                 "Tempo mínimo que cada pausa deve ter para ser considerada regular. Pausas abaixo do mínimo serão sinalizadas no relatório."
@@ -1986,12 +1986,17 @@ private fun IntervalosToleranciasPage(
                 onValorChange = { onIntervaloAlmocoChange(it.toInt()) },
                 formatar = { formatarMinutos(it) }
             )
-        }
-        Spacer(Modifier.height(16.dp))
-        OnboardingAdvancedSection(
-            title = "Pausas e descanso avançados",
-            subtitle = "Configure descanso adicional e interjornada quando necessário."
-        ) {
+            SliderSpace()
+            SliderComInfo(
+                label = "Tolerância retorno almoço",
+                infoTitle = "Tolerância retorno do almoço",
+                infoMessage = "Atraso tolerado no retorno do intervalo antes de ser contabilizado como atraso. Ex: 5 min → retorno até 5 min atrasado é aceito.",
+                valor = uiState.toleranciaRetornoIntervaloMinutos,
+                range = 0f..40f,
+                onValorChange = { onToleranciaRetornoChange(it.toInt()) },
+                formatar = { formatarMinutos(it) }
+            )
+            SliderSpace()
             SliderComInfo(
                 label = "Intervalo mínimo descanso",
                 infoTitle = "Intervalo mínimo descanso",
@@ -2009,21 +2014,6 @@ private fun IntervalosToleranciasPage(
                 valor = uiState.intervaloMinimoInterjornadaMinutos,
                 range = 0f..720f,
                 onValorChange = { onInterjornadaChange(it.toInt()) },
-                formatar = { formatarMinutos(it) }
-            )
-        }
-        Spacer(Modifier.height(16.dp))
-        OnboardingAdvancedSection(
-            title = "Tolerâncias",
-            subtitle = "Defina margens antes de marcar atraso ou hora extra."
-        ) {
-            SliderComInfo(
-                label = "Tolerância retorno almoço",
-                infoTitle = "Tolerância retorno do almoço",
-                infoMessage = "Atraso tolerado no retorno do intervalo antes de ser contabilizado como atraso. Ex: 5 min → retorno até 5 min atrasado é aceito.",
-                valor = uiState.toleranciaRetornoIntervaloMinutos,
-                range = 0f..40f,
-                onValorChange = { onToleranciaRetornoChange(it.toInt()) },
                 formatar = { formatarMinutos(it) }
             )
         }
