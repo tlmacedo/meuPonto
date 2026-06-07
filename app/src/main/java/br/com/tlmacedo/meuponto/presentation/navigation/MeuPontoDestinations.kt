@@ -84,6 +84,9 @@ object MeuPontoDestinations {
     // Ausências (por emprego)
     const val AUSENCIAS_EMPREGO = "emprego/{$ARG_EMPREGO_ID}/ausencias"
 
+    // Inícios de ciclo do banco de horas (por emprego)
+    const val INICIOS_CICLO_EMPREGO = "emprego/{$ARG_EMPREGO_ID}/inicios_ciclo"
+
     // Cargos (por emprego)
     const val CARGOS_EMPREGO = "emprego/{$ARG_EMPREGO_ID}/cargos"
     const val NOVO_CARGO_EMPREGO = "emprego/{$ARG_EMPREGO_ID}/cargos/novo"
@@ -167,6 +170,7 @@ object MeuPontoDestinations {
     fun compararVersoes(empregoId: Long, v1: Long, v2: Long) = "emprego/$empregoId/comparar/$v1/$v2"
     fun ajustesSaldo(empregoId: Long) = "emprego/$empregoId/ajustes"
     fun ausenciasEmprego(empregoId: Long) = "emprego/$empregoId/ausencias"
+    fun iniciosCiclo(empregoId: Long) = "emprego/$empregoId/inicios_ciclo"
     fun cargosEmprego(empregoId: Long) = "emprego/$empregoId/cargos"
     fun novoCargoEmprego(empregoId: Long) = "emprego/$empregoId/cargos/novo"
     fun editarCargoEmprego(empregoId: Long, cargoId: Long) = "emprego/$empregoId/cargos/$cargoId"

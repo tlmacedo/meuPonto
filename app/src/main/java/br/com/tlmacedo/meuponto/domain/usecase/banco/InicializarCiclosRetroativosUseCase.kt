@@ -1,9 +1,12 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/banco/InicializarCiclosRetroativosUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.banco
 
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
+import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoFechamento
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -26,6 +29,7 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val fechamentoRepository: FechamentoPeriodoRepository,
+    private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val calcularSaldoPeriodoUseCase: CalcularSaldoPeriodoUseCase
 ) {
 
@@ -69,6 +73,13 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
             dataPrimeiroPonto = primeiroPonto
         )
 
+        garantirMarcadorZeramentoAutomatico(
+            empregoId = empregoId,
+            dataInicioCiclo = dataInicioCicloAtual,
+            dataAtual = LocalDate.now(),
+            origem = "Inicialização retroativa do ciclo atual"
+        )
+
         if (ciclosRetroativos.isEmpty()) {
             return Resultado.Sucesso(
                 ciclosCriados = 0,
@@ -108,6 +119,13 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
 
             fechamentoRepository.inserir(fechamento)
             fechamentosCriados.add(fechamento)
+
+            garantirMarcadorZeramentoAutomatico(
+                empregoId = empregoId,
+                dataInicioCiclo = ciclo.dataInicio,
+                dataAtual = LocalDate.now(),
+                origem = "Ciclo retroativo ${ciclo.dataInicio} ~ ${ciclo.dataFim}"
+            )
         }
 
         return Resultado.Sucesso(
@@ -162,6 +180,37 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
 
         // Retornar em ordem cronológica (mais antigo primeiro)
         return ciclos.reversed()
+    }
+
+    private suspend fun garantirMarcadorZeramentoAutomatico(
+        empregoId: Long,
+        dataInicioCiclo: LocalDate,
+        dataAtual: LocalDate,
+        origem: String
+    ) {
+        if (dataInicioCiclo.isAfter(dataAtual)) return
+
+        val jaExiste = ajusteSaldoRepository.buscarPorEmprego(empregoId)
+            .any { ajuste ->
+                ajuste.data == dataInicioCiclo &&
+                        (
+                                ajuste.tipo == TipoAjusteSaldo.ZERAR_BANCO ||
+                                        ajuste.tipo == TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO
+                                )
+            }
+
+        if (jaExiste) return
+
+        ajusteSaldoRepository.inserir(
+            AjusteSaldo(
+                empregoId = empregoId,
+                data = dataInicioCiclo,
+                minutos = 0,
+                tipo = TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO,
+                justificativa = "Reinício automático do banco de horas no início do ciclo. $origem.",
+                criadoEm = LocalDateTime.now()
+            )
+        )
     }
 
     private fun calcularInicioCicloAnterior(

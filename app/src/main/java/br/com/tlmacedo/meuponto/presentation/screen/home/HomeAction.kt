@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import android.net.Uri
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
@@ -145,6 +146,17 @@ sealed interface HomeAction {
 
     /** Salva a foto editada no modal */
     data class SalvarFotoModal(val pontoId: Long, val path: String) : HomeAction
+
+    // ── EVENTOS DE SALDO DO BANCO DE HORAS ────────────────────────────────
+    /** Edita um evento de ajuste de saldo exibido na Home */
+    data class EditarAjusteSaldo(
+        val ajuste: AjusteSaldo,
+        val horas: Int,
+        val minutos: Int
+    ) : HomeAction
+
+    /** Exclui um evento de ajuste de saldo exibido na Home */
+    data class ExcluirAjusteSaldo(val ajuste: AjusteSaldo) : HomeAction
 
     // ══════════════════════════════════════════════════════════════════════
     // AÇÕES DE NAVEGAÇÃO POR DATA

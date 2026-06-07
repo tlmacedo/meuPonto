@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.SwapHoriz
@@ -90,6 +91,7 @@ fun SettingsMainScreen(
     onNavigateToGerenciarEmpregos: () -> Unit,
     onNavigateToEmpregoSettings: (Long) -> Unit,
     onNavigateToAusencias: (Long) -> Unit,
+    onNavigateToIniciosCiclo: (Long) -> Unit,
     onNavigateToCalendario: () -> Unit,
     onNavigateToHistoryCalendar: () -> Unit,
     onNavigateToAparencia: () -> Unit,
@@ -136,6 +138,7 @@ fun SettingsMainScreen(
         onNavigateToGerenciarEmpregos = onNavigateToGerenciarEmpregos,
         onNavigateToEmpregoSettings = onNavigateToEmpregoSettings,
         onNavigateToAusencias = onNavigateToAusencias,
+        onNavigateToIniciosCiclo = onNavigateToIniciosCiclo,
         onNavigateToCalendario = onNavigateToCalendario,
         onNavigateToHistoryCalendar = onNavigateToHistoryCalendar,
         onNavigateToAparencia = onNavigateToAparencia,
@@ -170,6 +173,7 @@ fun SettingsMainContent(
     onNavigateToGerenciarEmpregos: () -> Unit,
     onNavigateToEmpregoSettings: (Long) -> Unit,
     onNavigateToAusencias: (Long) -> Unit,
+    onNavigateToIniciosCiclo: (Long) -> Unit,
     onNavigateToCalendario: () -> Unit,
     onNavigateToHistoryCalendar: () -> Unit,
     onNavigateToAparencia: () -> Unit,
@@ -312,6 +316,17 @@ fun SettingsMainContent(
                             onClick = {
                                 uiState.empregoAtualId?.let {
                                     onNavigateToAusencias(it)
+                                }
+                            }
+                        )
+
+                        SettingsNavigationItem(
+                            title = "Inícios de ciclo",
+                            subtitle = "Veja os reinícios automáticos do banco de horas",
+                            icon = Icons.Outlined.RestartAlt,
+                            onClick = {
+                                uiState.empregoAtualId?.let {
+                                    onNavigateToIniciosCiclo(it)
                                 }
                             }
                         )

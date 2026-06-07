@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.saldo
 
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.PeriodoRH
+import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import java.time.Duration
@@ -29,16 +30,32 @@ class CalcularSaldoPeriodoUseCase @Inject constructor(
         dataInicio: LocalDate,
         dataFim: LocalDate
     ): BancoHoras {
+        val tiposMarcadorZeramento = setOf(
+            TipoAjusteSaldo.ZERAR_BANCO,
+            TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO,
+            TipoAjusteSaldo.ZERAR_BANCO_MANUAL
+        )
+
+        val ultimoMarcadorZeramento = ajusteSaldoRepository.buscarPorEmprego(empregoId)
+            .filter { it.tipo in tiposMarcadorZeramento && !it.data.isAfter(dataFim) }
+            .maxWithOrNull(compareBy({ it.data }, { it.criadoEm }))
+
+        val dataInicioEfetiva = ultimoMarcadorZeramento?.data?.let {
+            maxOf(dataInicio, it)
+        } ?: dataInicio
+
         var saldoTotalMinutos = 0L
 
-        var dataAtual = dataInicio
+        var dataAtual = dataInicioEfetiva
         while (!dataAtual.isAfter(dataFim)) {
             val saldoDia = calcularSaldoDiaUseCase(empregoId, dataAtual)
             saldoTotalMinutos += saldoDia.saldoMinutos
             dataAtual = dataAtual.plusDays(1)
         }
 
-        val ajustes = ajusteSaldoRepository.buscarPorPeriodo(empregoId, dataInicio, dataFim)
+        val ajustes = ajusteSaldoRepository.buscarPorPeriodo(empregoId, dataInicioEfetiva, dataFim)
+            .filterNot { it.tipo in tiposMarcadorZeramento }
+
         saldoTotalMinutos += ajustes.sumOf { it.minutos.toLong() }
 
         return BancoHoras(saldoTotal = Duration.ofMinutes(saldoTotalMinutos))

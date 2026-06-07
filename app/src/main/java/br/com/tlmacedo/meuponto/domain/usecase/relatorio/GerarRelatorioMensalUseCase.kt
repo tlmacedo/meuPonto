@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/relatorio/GerarRelatorioMensalUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
+import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
@@ -23,7 +25,8 @@ import javax.inject.Inject
 class GerarRelatorioMensalUseCase @Inject constructor(
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val gerarResumoPeriodoUseCase: GerarResumoPeriodoUseCase,
-    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
+    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
+    private val ajusteSaldoRepository: AjusteSaldoRepository
 ) {
     enum class TipoRelatorio {
         PERIODO_RH,
@@ -43,6 +46,7 @@ class GerarRelatorioMensalUseCase @Inject constructor(
         val diasTrabalhados: Int,
         val diasUteis: Int,
         val saldoInicialBancoMinutos: Int = 0,
+        val eventosSaldo: List<AjusteSaldo> = emptyList(),
         val tipoRelatorio: TipoRelatorio = TipoRelatorio.PERIODO_RH,
         val tituloRelatorio: String = "Espelho de Ponto"
     ) {
@@ -146,6 +150,10 @@ class GerarRelatorioMensalUseCase @Inject constructor(
             0
         }
 
+        val eventosSaldo = ajusteSaldoRepository
+            .buscarPorPeriodo(empregoId, dataInicio, dataFim)
+            .sortedWith(compareBy({ it.data }, { it.criadoEm }))
+
         return RelatorioMensal(
             empregoId = empregoId,
             mesRef = mesRef,
@@ -159,6 +167,7 @@ class GerarRelatorioMensalUseCase @Inject constructor(
             diasTrabalhados = resumoPeriodo.diasTrabalhados,
             diasUteis = resumoPeriodo.diasUteis,
             saldoInicialBancoMinutos = saldoInicial,
+            eventosSaldo = eventosSaldo,
             tipoRelatorio = tipoRelatorio,
             tituloRelatorio = tituloRelatorio
         )

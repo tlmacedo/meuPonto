@@ -11,6 +11,7 @@ import br.com.tlmacedo.meuponto.domain.extensions.isFeriadoOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFeriasOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFolgaOrFalse
 import br.com.tlmacedo.meuponto.domain.mapper.toIntervalosPonto
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.CicloBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
@@ -211,6 +212,7 @@ data class HomeUiState(
     val dataSelecionada: LocalDate = LocalDate.now(),
     val horaAtual: LocalTime = LocalTime.now(),
     val pontosHoje: List<Ponto> = emptyList(),
+    val ajustesSaldoDoDia: List<AjusteSaldo> = emptyList(),
     val resumoDia: ResumoDia = ResumoDia(data = LocalDate.now()),
     val bancoHoras: BancoHoras = BancoHoras(),
     /**

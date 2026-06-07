@@ -26,6 +26,15 @@ enum class TipoAjusteSaldo(
     /** Saldo inicial ao cadastrar emprego */
     SALDO_INICIAL("Saldo Inicial", "🏁"),
 
+    /** Zeramento legado do banco de horas, mantido por compatibilidade com registros antigos */
+    ZERAR_BANCO("Zerar Banco", "♻️"),
+
+    /** Zeramento automático do banco de horas gerado no fechamento de ciclo */
+    ZERAR_BANCO_AUTOMATICO("Zerar Banco Automático", "♻️"),
+
+    /** Zeramento manual do banco de horas feito pelo usuário com justificativa */
+    ZERAR_BANCO_MANUAL("Zerar Banco Manual", "🧹"),
+
     /** Compensação de banco de horas */
     COMPENSACAO("Compensação", "⚖️"),
 
@@ -43,12 +52,25 @@ enum class TipoAjusteSaldo(
          * Retorna o tipo pelo nome, com fallback para MANUAL.
          */
         fun fromName(name: String?): TipoAjusteSaldo =
-            entries.find { it.name == name } ?: MANUAL
+            when (name) {
+                // Compatibilidade com registros antigos salvos antes da separação
+                "ZERAR_BANCO" -> ZERAR_BANCO_AUTOMATICO
+                else -> entries.find { it.name == name } ?: MANUAL
+            }
 
         /**
          * Tipos disponíveis para seleção manual pelo usuário.
          */
         val disponiveisParaUsuario: List<TipoAjusteSaldo>
-            get() = listOf(SALDO_INICIAL, MANUAL, CORRECAO, COMPENSACAO, ABONO, DESCONTO, OUTRO)
+            get() = listOf(
+                SALDO_INICIAL,
+                ZERAR_BANCO_MANUAL,
+                MANUAL,
+                CORRECAO,
+                COMPENSACAO,
+                ABONO,
+                DESCONTO,
+                OUTRO
+            )
     }
 }

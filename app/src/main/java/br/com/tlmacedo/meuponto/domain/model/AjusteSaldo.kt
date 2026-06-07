@@ -134,10 +134,11 @@ data class AjusteSaldo(
         fun criarSaldoInicial(
             empregoId: Long,
             minutos: Int,
+            data: LocalDate = LocalDate.now(),
             justificativa: String = "Saldo inicial do emprego"
         ): AjusteSaldo = AjusteSaldo(
             empregoId = empregoId,
-            data = LocalDate.now(),
+            data = data,
             minutos = minutos,
             tipo = TipoAjusteSaldo.SALDO_INICIAL,
             justificativa = justificativa

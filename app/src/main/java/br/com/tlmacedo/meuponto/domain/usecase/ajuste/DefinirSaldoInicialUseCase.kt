@@ -4,6 +4,8 @@ package br.com.tlmacedo.meuponto.domain.usecase.ajuste
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
+import java.time.LocalDate
+import java.time.LocalDateTime
 import javax.inject.Inject
 
 /**
@@ -54,6 +56,7 @@ class DefinirSaldoInicialUseCase @Inject constructor(
     suspend operator fun invoke(
         empregoId: Long,
         minutos: Int,
+        dataInicioCiclo: LocalDate = LocalDate.now(),
         justificativa: String = ""
     ): Resultado {
         if (empregoId <= 0L) {
@@ -61,27 +64,55 @@ class DefinirSaldoInicialUseCase @Inject constructor(
         }
 
         return try {
-            // Remove todos os registros SALDO_INICIAL existentes para este emprego
-            val ajustesExistentes = ajusteSaldoRepository.buscarPorEmprego(empregoId)
-            ajustesExistentes
+            val ajustesSaldoInicial = ajusteSaldoRepository.buscarPorEmprego(empregoId)
                 .filter { it.tipo == TipoAjusteSaldo.SALDO_INICIAL }
-                .forEach { ajusteSaldoRepository.excluirPorId(it.id) }
 
-            // Se minutos == 0, apenas remove sem criar novo
+            // O saldo inicial é único por emprego e deve ficar sempre na data de
+            // início da vigência da versão ativa.
+            //
+            // Se existir um registro antigo salvo na data de início do ciclo do banco,
+            // ele será movido para dataInicioCiclo, que neste fluxo representa a
+            // data de início da vigência da versão.
+            val ajustePrincipal = ajustesSaldoInicial
+                .firstOrNull { it.data == dataInicioCiclo }
+                ?: ajustesSaldoInicial.minByOrNull { it.data }
+
+            val duplicados = ajustesSaldoInicial.filter { it.id != ajustePrincipal?.id }
+
+            // Mantém no máximo um evento SALDO_INICIAL por emprego.
+            // Isso evita duplicar saldo quando o usuário salva a tela várias vezes.
+            duplicados.forEach { ajusteSaldoRepository.excluirPorId(it.id) }
+
+            // Se minutos == 0, remove o saldo inicial existente.
             if (minutos == 0) {
+                ajustePrincipal?.let { ajusteSaldoRepository.excluirPorId(it.id) }
                 return Resultado.Removido
             }
 
-            // Cria o novo ajuste de saldo inicial
-            val textoJustificativa = justificativa.ifBlank { "Saldo inicial do emprego" }
-            val novoAjuste = AjusteSaldo.criarSaldoInicial(
+            val textoJustificativa = justificativa.ifBlank {
+                "Saldo inicial do banco de horas no início da vigência"
+            }
+
+            val ajuste = ajustePrincipal?.copy(
+                data = dataInicioCiclo,
+                minutos = minutos,
+                tipo = TipoAjusteSaldo.SALDO_INICIAL,
+                justificativa = textoJustificativa,
+                atualizadoEm = LocalDateTime.now()
+            ) ?: AjusteSaldo.criarSaldoInicial(
                 empregoId = empregoId,
                 minutos = minutos,
+                data = dataInicioCiclo,
                 justificativa = textoJustificativa
             )
-            val id = ajusteSaldoRepository.inserir(novoAjuste)
 
-            Resultado.Sucesso(novoAjuste.copy(id = id))
+            if (ajuste.id > 0L) {
+                ajusteSaldoRepository.atualizar(ajuste)
+                Resultado.Sucesso(ajuste)
+            } else {
+                val id = ajusteSaldoRepository.inserir(ajuste)
+                Resultado.Sucesso(ajuste.copy(id = id))
+            }
         } catch (e: Exception) {
             Resultado.Erro("Erro ao definir saldo inicial: ${e.message}")
         }

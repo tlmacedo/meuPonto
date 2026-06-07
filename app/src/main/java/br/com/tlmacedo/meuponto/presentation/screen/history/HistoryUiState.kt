@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryUiState.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -388,6 +389,14 @@ data class ResumoPeriodo(
     val totalMinutosDeclaracoes: Int = 0,
     val quantidadeAtestados: Int = 0,
     val nomesFeriados: List<String> = emptyList(),
+
+    /**
+     * Eventos que alteram diretamente o saldo do banco de horas no período.
+     *
+     * Ex: SALDO_INICIAL, ZERAR_BANCO, MANUAL, CORRECAO, MIGRACAO.
+     */
+    val eventosSaldo: List<AjusteSaldo> = emptyList(),
+
     // Previsão de dias futuros
     val diasDescansoFuturo: Int = 0,
     val diasFeriadoFuturo: Int = 0,

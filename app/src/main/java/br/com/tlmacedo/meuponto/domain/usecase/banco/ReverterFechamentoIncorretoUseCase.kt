@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/banco/ReverterFechamentoIncorretoUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.banco
 
+import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -46,7 +47,10 @@ class ReverterFechamentoIncorretoUseCase @Inject constructor(
             // 2. Buscar todos os ajustes de zeramento (justificativa contém "Zeramento de ciclo")
             val todosAjustes = ajusteSaldoRepository.buscarPorEmprego(empregoId)
             val ajustesZeramento = todosAjustes.filter {
-                it.justificativa.contains("Zeramento de ciclo", ignoreCase = true) ||
+                it.tipo == TipoAjusteSaldo.ZERAR_BANCO ||
+                        it.tipo == TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO ||
+                        it.tipo == TipoAjusteSaldo.ZERAR_BANCO_MANUAL ||
+                        it.justificativa.contains("Zeramento de ciclo", ignoreCase = true) ||
                         it.justificativa.contains("Saldo transferido", ignoreCase = true)
             }
             Timber.d("Ajustes de zeramento encontrados: ${ajustesZeramento.size}")

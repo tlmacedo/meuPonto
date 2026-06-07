@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.banco
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.CicloBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
+import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoFechamento
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
@@ -112,9 +113,10 @@ class FecharCicloUseCase @Inject constructor(
         val ajusteZeramento = AjusteSaldo(
             empregoId = empregoId,
             data = dataInicioProximoCiclo,
-            minutos = -saldoMinutos,
+            minutos = 0,
+            tipo = TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO,
             justificativa = buildString {
-                append("Zeramento de ciclo anterior")
+                append("Zeramento automático de ciclo anterior")
                 append(
                     " (${dataInicioCiclo.format(formatadorData)} ~ ${
                         dataFimCiclo.format(
@@ -123,7 +125,13 @@ class FecharCicloUseCase @Inject constructor(
                     })"
                 )
                 if (saldoMinutos != 0) {
-                    append(" - Saldo zerado: ${formatarMinutos(saldoMinutos)}")
+                    append(
+                        " - Saldo anterior registrado no fechamento: ${
+                            formatarMinutos(
+                                saldoMinutos
+                            )
+                        }"
+                    )
                 } else {
                     append(" - Ciclo encerrado zerado")
                 }
@@ -131,7 +139,7 @@ class FecharCicloUseCase @Inject constructor(
             criadoEm = agora
         )
         val ajusteId = ajusteSaldoRepository.inserir(ajusteZeramento)
-        Timber.d("Ajuste criado com ID: $ajusteId, valor: ${-saldoMinutos} min")
+        Timber.d("Marcador de zeramento criado com ID: $ajusteId na data $dataInicioProximoCiclo")
 
         // 3. Atualizar VersaoJornada para próximo ciclo
         val novaVersaoJornada = versaoJornada.copy(

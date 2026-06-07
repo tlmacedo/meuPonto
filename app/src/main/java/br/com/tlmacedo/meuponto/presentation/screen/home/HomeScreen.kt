@@ -16,6 +16,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,8 +41,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.PunchClock
 import androidx.compose.material.icons.filled.PushPin
@@ -53,8 +59,11 @@ import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -94,6 +103,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
@@ -116,6 +126,7 @@ import br.com.tlmacedo.meuponto.presentation.components.PrevisaoIntervaloCard
 import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
+import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
@@ -1203,8 +1214,24 @@ internal fun HomeContent(
                 }
             }
 
+            if (uiState.ajustesSaldoDoDia.isNotEmpty()) {
+                item(key = "eventos_saldo_dia") {
+                    EventosSaldoDiaCard(
+                        eventos = uiState.ajustesSaldoDoDia,
+                        onEditarConfirm = { evento, horas, minutos ->
+                            onAction(HomeAction.EditarAjusteSaldo(evento, horas, minutos))
+                        },
+                        onExcluirConfirm = { evento ->
+                            onAction(HomeAction.ExcluirAjusteSaldo(evento))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
             if (
                 uiState.pontosHoje.isEmpty() &&
+                uiState.ajustesSaldoDoDia.isEmpty() &&
                 uiState.ausenciasDoDia.isEmpty() &&
                 uiState.feriadosDoDia.isEmpty() &&
                 !uiState.isLoading
@@ -1318,3 +1345,310 @@ private fun SpeedDialItem(
         }
     }
 }
+
+@Composable
+private fun EventosSaldoDiaCard(
+    eventos: List<AjusteSaldo>,
+    onEditarConfirm: (AjusteSaldo, Int, Int) -> Unit,
+    onExcluirConfirm: (AjusteSaldo) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var eventoEmEdicao by remember { mutableStateOf<AjusteSaldo?>(null) }
+    var eventoParaExcluir by remember { mutableStateOf<AjusteSaldo?>(null) }
+    var eventoParaDetalhes by remember { mutableStateOf<AjusteSaldo?>(null) }
+
+    eventoEmEdicao?.let { evento ->
+        val minutosAbsolutos = if (evento.minutos < 0) -evento.minutos else evento.minutos
+
+        TimePickerDialog(
+            titulo = "Editar ${evento.tipo.descricao}",
+            horasIniciais = minutosAbsolutos / 60,
+            minutosIniciais = minutosAbsolutos % 60,
+            maxHoras = 999,
+            onConfirmDuration = { horas, minutos ->
+                onEditarConfirm(evento, horas, minutos)
+                eventoEmEdicao = null
+            },
+            onDismiss = { eventoEmEdicao = null }
+        )
+    }
+
+    eventoParaExcluir?.let { evento ->
+        AlertDialog(
+            onDismissRequest = { eventoParaExcluir = null },
+            title = {
+                Text(
+                    text = "Excluir ${evento.tipo.descricao}?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Esse evento será removido do banco de horas e o saldo será recalculado."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onExcluirConfirm(evento)
+                        eventoParaExcluir = null
+                    }
+                ) {
+                    Text(
+                        text = "Excluir",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { eventoParaExcluir = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    eventoParaDetalhes?.let { evento ->
+        AlertDialog(
+            onDismissRequest = { eventoParaDetalhes = null },
+            title = {
+                Text(
+                    text = evento.tipo.descricao,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Data: ${evento.dataFormatada}")
+
+                    Text(
+                        text = if (evento.tipo.name == "ZERAR_BANCO_AUTOMATICO") {
+                            "Efeito: reinicia o cálculo do banco de horas a partir desta data."
+                        } else {
+                            "Valor: ${evento.minutosFormatadosExtenso}"
+                        }
+                    )
+
+                    if (evento.justificativa.isNotBlank()) {
+                        Text("Justificativa: ${evento.justificativa}")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { eventoParaDetalhes = null }) {
+                    Text("Entendi")
+                }
+            }
+        )
+    }
+
+    androidx.compose.material3.Surface(
+        modifier = modifier.padding(vertical = 8.dp),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                            shape = RoundedCornerShape(14.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.History,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Eventos de saldo",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        text = "Ajustes que alteraram o banco de horas nesta data.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            androidx.compose.material3.HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+            )
+
+            eventos.forEach { evento ->
+                EventoSaldoDiaLinha(
+                    evento = evento,
+                    onVerDetalhesClick = { eventoParaDetalhes = evento },
+                    onEditarClick = { eventoEmEdicao = evento },
+                    onExcluirClick = { eventoParaExcluir = evento }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventoSaldoDiaLinha(
+    evento: AjusteSaldo,
+    onVerDetalhesClick: () -> Unit,
+    onEditarClick: () -> Unit,
+    onExcluirClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    val isZeramentoAutomatico = evento.tipo.name == "ZERAR_BANCO_AUTOMATICO"
+    val isMarcadorZeramento = evento.tipo.name.startsWith("ZERAR_BANCO")
+    val permiteEditarExcluir = !isZeramentoAutomatico
+    val valorColor = when {
+        isMarcadorZeramento -> MaterialTheme.colorScheme.onSurfaceVariant
+        evento.minutos > 0 -> MaterialTheme.colorScheme.primary
+        evento.minutos < 0 -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val valorTexto = if (isMarcadorZeramento) "Reinício" else evento.minutosFormatadosExtenso
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = evento.tipo.emoji,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(top = 2.dp)
+        )
+
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = evento.tipo.descricao,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Text(
+                    text = valorTexto,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Black,
+                    color = valorColor
+                )
+
+                Box {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Mais opções",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        if (isZeramentoAutomatico) {
+                            DropdownMenuItem(
+                                text = { Text("Ver detalhes") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Info,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onVerDetalhesClick()
+                                }
+                            )
+                        }
+
+                        if (permiteEditarExcluir) {
+                            DropdownMenuItem(
+                                text = { Text("Editar") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onEditarClick()
+                                }
+                            )
+
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "Excluir",
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onExcluirClick()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = evento.dataFormatada,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            if (evento.justificativa.isNotBlank()) {
+                Text(
+                    text = evento.justificativa,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+

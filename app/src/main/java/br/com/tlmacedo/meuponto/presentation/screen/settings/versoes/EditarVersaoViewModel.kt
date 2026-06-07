@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.DefinirSaldoInicialUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.banco.GerenciarCicloBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.AtualizarVersaoJornadaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.CriarVersaoJornadaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.VersaoJornadaUseCases
@@ -43,7 +44,8 @@ class EditarVersaoViewModel @Inject constructor(
     private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
     private val versaoJornadaUseCases: VersaoJornadaUseCases,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
-    private val definirSaldoInicialUseCase: DefinirSaldoInicialUseCase
+    private val definirSaldoInicialUseCase: DefinirSaldoInicialUseCase,
+    private val gerenciarCicloBancoHorasUseCase: GerenciarCicloBancoHorasUseCase
 ) : ViewModel() {
 
     private val empregoId: Long =
@@ -535,8 +537,14 @@ class EditarVersaoViewModel @Inject constructor(
                     //    permite ao usuário limpar o saldo ao desabilitar)
                     definirSaldoInicialUseCase(
                         empregoId = state.empregoId,
-                        minutos = state.saldoInicialMinutosTotal
+                        minutos = if (state.bancoHorasHabilitado) state.saldoInicialMinutosTotal else 0,
+                        dataInicioCiclo = state.dataInicio
                     )
+
+                    if (state.bancoHorasHabilitado) {
+                        gerenciarCicloBancoHorasUseCase(state.empregoId)
+                    }
+
                     _eventos.emit(EditarVersaoEvent.MostrarMensagem("Banco de horas atualizado"))
                     carregarVersao(params.versaoId)
                 }.onFailure { e ->
@@ -749,13 +757,23 @@ class EditarVersaoViewModel @Inject constructor(
                 }
 
                 resultado.onSuccess {
-                    // Salva o saldo inicial se banco de horas estiver habilitado e houver valor
-                    if (state.bancoHorasHabilitado && state.temSaldoInicial) {
-                        definirSaldoInicialUseCase(
-                            empregoId = state.empregoId,
-                            minutos = state.saldoInicialMinutosTotal
-                        )
+                    // Saldo inicial de banco de horas:
+                    // cria/atualiza o evento SALDO_INICIAL no primeiro dia da vigência da versão.
+                    // Se banco estiver desabilitado ou saldo estiver zerado, remove o evento existente.
+                    definirSaldoInicialUseCase(
+                        empregoId = state.empregoId,
+                        minutos = if (state.bancoHorasHabilitado && state.temSaldoInicial) {
+                            state.saldoInicialMinutosTotal
+                        } else {
+                            0
+                        },
+                        dataInicioCiclo = state.dataInicio
+                    )
+
+                    if (state.bancoHorasHabilitado) {
+                        gerenciarCicloBancoHorasUseCase(state.empregoId)
                     }
+
                     _eventos.emit(EditarVersaoEvent.MostrarMensagem("Versão salva com sucesso"))
                     _eventos.emit(EditarVersaoEvent.SalvoComSucesso)
                 }.onFailure { e ->

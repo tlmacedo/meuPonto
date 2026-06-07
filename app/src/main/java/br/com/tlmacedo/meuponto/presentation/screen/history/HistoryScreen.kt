@@ -129,6 +129,7 @@ import androidx.compose.ui.zIndex
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
@@ -721,6 +722,7 @@ private fun FiltroAtivoIndicator(
                         color = MaterialTheme.colorScheme.onSecondary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
+
                 }
             }
         }
@@ -1520,6 +1522,143 @@ private fun DetalheDialogLinha(
                     it,
                     style = MaterialTheme.typography.labelSmall,
                     color = color.copy(alpha = 0.8f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventosSaldoBancoCard(
+    eventos: List<AjusteSaldo>,
+    modifier: Modifier = Modifier
+) {
+    val eventosVisiveis = eventos.take(5)
+    val restantes = eventos.size - eventosVisiveis.size
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AccountBalance,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Eventos de saldo",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Ajustes que alteraram o banco de horas neste período.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+
+            eventosVisiveis.forEach { evento ->
+                EventoSaldoLinha(evento = evento)
+            }
+
+            if (restantes > 0) {
+                Text(
+                    text = "+$restantes evento(s) de saldo no período",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventoSaldoLinha(
+    evento: AjusteSaldo,
+    modifier: Modifier = Modifier
+) {
+    val isMarcadorZeramento = evento.tipo.name.startsWith("ZERAR_BANCO")
+    val valorColor = if (isMarcadorZeramento) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        saldoColor(evento.minutos)
+    }
+    val valorTexto = if (isMarcadorZeramento) {
+        "Reinício"
+    } else {
+        evento.minutos.toLong().minutosParaSaldoFormatado()
+    }
+    val justificativa = evento.justificativa
+        .replace("\n", " ")
+        .trim()
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = evento.tipo.emoji,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 1.dp)
+        )
+
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = evento.tipo.descricao,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Text(
+                    text = valorTexto,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Black,
+                    color = valorColor
+                )
+            }
+
+            Text(
+                text = evento.data.format(DateFormatters.DATA_CURTA),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            if (justificativa.isNotBlank()) {
+                Text(
+                    text = justificativa,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

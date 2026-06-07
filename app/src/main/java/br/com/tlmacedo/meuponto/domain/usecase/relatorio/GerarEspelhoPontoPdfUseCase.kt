@@ -9,6 +9,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
@@ -67,10 +68,17 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             )
 
             var bancoAcumulado = relatorio.saldoInicialBancoMinutos
+            val eventosSaldoPorData = relatorio.eventosSaldo.groupBy { it.data }
 
             relatorio.dias.forEachIndexed { index, dia ->
                 val saldoDiaParaBanco = if (dia.isFuturo) 0 else dia.saldoDiaMinutos
-                val bancoDepoisDoDia = bancoAcumulado + saldoDiaParaBanco
+                val ajustesDiaParaBanco = if (dia.isFuturo) {
+                    0
+                } else {
+                    eventosSaldoPorData[dia.data].orEmpty()
+                        .filterNot { it.tipo.name.startsWith("ZERAR_BANCO") }.sumOf { it.minutos }
+                }
+                val bancoDepoisDoDia = bancoAcumulado + saldoDiaParaBanco + ajustesDiaParaBanco
                 val dayHeight = estimateDayHeight(dia)
 
                 if (y + dayHeight > PAGE_HEIGHT - PAGE_BOTTOM_MARGIN) {
@@ -125,7 +133,13 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         consolidado: Boolean,
         showResumo: Boolean
     ): Float {
-        val cardBottom = if (showResumo) 132f else 72f
+        val linhasEventos = if (showResumo && relatorio.eventosSaldo.isNotEmpty()) {
+            minOf(relatorio.eventosSaldo.size, 4) + if (relatorio.eventosSaldo.size > 4) 1 else 0
+        } else {
+            0
+        }
+        val eventosHeight = if (linhasEventos > 0) 18f + linhasEventos * 12f else 0f
+        val cardBottom = if (showResumo) 132f + eventosHeight else 72f
 
         drawRoundedRect(
             canvas = canvas,
@@ -209,11 +223,67 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                 resumoTopo.bancoFinal,
                 resumoTopo.bancoFinalPositivo
             )
+
+            if (relatorio.eventosSaldo.isNotEmpty()) {
+                drawEventosSaldo(
+                    canvas = canvas,
+                    paints = paints,
+                    eventos = relatorio.eventosSaldo,
+                    topY = 136f
+                )
+            }
         }
 
-        val tableY = if (showResumo) 148f else 88f
+        val tableY = if (showResumo) cardBottom + 16f else 88f
         drawTableHeader(canvas, paints, tableY)
         return tableY + 18f
+    }
+
+    private fun drawEventosSaldo(
+        canvas: Canvas,
+        paints: PdfPaints,
+        eventos: List<AjusteSaldo>,
+        topY: Float
+    ) {
+        val eventosVisiveis = eventos.take(4)
+
+        canvas.drawText(
+            "Eventos de saldo do banco de horas",
+            36f,
+            topY,
+            paints.headerStrong
+        )
+
+        var y = topY + 12f
+
+        eventosVisiveis.forEach { evento ->
+            val isMarcadorZeramento = evento.tipo.name.startsWith("ZERAR_BANCO")
+            val valorPaint =
+                if (isMarcadorZeramento) paints.headerMuted else saldoPaint(paints, evento.minutos)
+            val valorTexto =
+                if (isMarcadorZeramento) "Reinício" else evento.minutosFormatadosExtenso
+            val tipo = "${evento.tipo.emoji} ${evento.tipo.descricao}"
+            val justificativa = evento.justificativa
+                .replace("\n", " ")
+                .trim()
+                .take(72)
+
+            canvas.drawText(evento.dataFormatada, 36f, y, paints.headerMuted)
+            canvas.drawText(tipo, 92f, y, paints.headerMuted)
+            canvas.drawText(valorTexto, 220f, y, valorPaint)
+            canvas.drawText(justificativa, 290f, y, paints.headerMuted)
+
+            y += 12f
+        }
+
+        if (eventos.size > eventosVisiveis.size) {
+            canvas.drawText(
+                "+${eventos.size - eventosVisiveis.size} evento(s) de saldo no período",
+                36f,
+                y,
+                paints.headerMuted
+            )
+        }
     }
 
     private fun drawSummaryCard(

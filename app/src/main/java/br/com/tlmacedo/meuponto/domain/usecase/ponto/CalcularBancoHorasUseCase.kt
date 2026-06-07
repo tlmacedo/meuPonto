@@ -7,6 +7,8 @@ import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
+import br.com.tlmacedo.meuponto.domain.model.TipoEventoBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.TipoFechamento
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
@@ -14,6 +16,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
@@ -21,13 +24,11 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import timber.log.Timber
 import java.time.Duration
 import java.time.LocalDate
-import javax.inject.Inject
-import br.com.tlmacedo.meuponto.domain.model.TipoEventoBancoHoras
-import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
-import timber.log.Timber
 import java.time.LocalDateTime
+import javax.inject.Inject
 
 /**
  * Caso de uso responsável pelo cálculo complexo do saldo do banco de horas.
@@ -53,6 +54,23 @@ class CalcularBancoHorasUseCase @Inject constructor(
     private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase,
     private val eventoBancoHorasRepository: EventoBancoHorasRepository
 ) {
+
+    private val tiposMarcadorZeramento = setOf(
+        TipoAjusteSaldo.ZERAR_BANCO,
+        TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO,
+        TipoAjusteSaldo.ZERAR_BANCO_MANUAL
+    )
+
+    private fun AjusteSaldo.isMarcadorZeramento(): Boolean =
+        tipo in tiposMarcadorZeramento
+
+    private suspend fun buscarUltimoMarcadorZeramentoAteData(
+        empregoId: Long,
+        ateData: LocalDate
+    ): AjusteSaldo? =
+        ajusteSaldoRepository.buscarPorEmprego(empregoId)
+            .filter { it.isMarcadorZeramento() && !it.data.isAfter(ateData) }
+            .maxWithOrNull(compareBy<AjusteSaldo> { it.data }.thenBy { it.criadoEm })
 
 
     private suspend fun buscarUltimoEventoZeramentoAteData(
@@ -191,7 +209,21 @@ class CalcularBancoHorasUseCase @Inject constructor(
         val versao = versaoJornadaRepository.buscarVigente(empregoId) ?: return 0
         if (!versao.temBancoHoras) return 0
 
-        val dataInicioHistorico = pontoRepository.buscarPrimeiraData(empregoId) ?: return 0
+        val primeiraDataPonto = pontoRepository.buscarPrimeiraData(empregoId)
+        val ajustesEmprego = ajusteSaldoRepository.buscarPorEmprego(empregoId)
+        val ultimoMarcadorZeramento = ajustesEmprego
+            .filter { it.isMarcadorZeramento() && !it.data.isAfter(dataReferencia) }
+            .maxWithOrNull(compareBy<AjusteSaldo> { it.data }.thenBy { it.criadoEm })
+
+        val primeiraDataAjuste = ajustesEmprego
+            .filterNot { it.isMarcadorZeramento() }
+            .minOfOrNull { it.data }
+
+        val dataInicioHistorico = ultimoMarcadorZeramento?.data ?: listOfNotNull(
+            versao.dataInicio,
+            primeiraDataPonto,
+            primeiraDataAjuste
+        ).minOrNull() ?: return 0
 
         if (dataReferencia.isBefore(dataInicioHistorico)) return 0
 
@@ -213,8 +245,8 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
         val hoje = LocalDate.now()
         val dataReferencia = minOf(ateData, hoje)
 
-        val ultimoZeramento = buscarUltimoEventoZeramentoAteData(empregoId, dataReferencia)
-        val dataInicioCalculo = ultimoZeramento?.dataHoraEvento?.toLocalDate() ?: run {
+    val ultimoZeramento = buscarUltimoMarcadorZeramentoAteData(empregoId, dataReferencia)
+    val dataInicioCalculo = ultimoZeramento?.data ?: run {
             val versao = versaoJornadaRepository.buscarVigente(empregoId) ?: return 0
             if (!versao.temBancoHoras) return 0
             versao.dataInicioCicloBancoAtual ?: return 0
@@ -226,7 +258,7 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
             "Banco ciclo: emprego=%s ate=%s ultimoZeramento=%s inicioCalculo=%s",
             empregoId,
             dataReferencia,
-            ultimoZeramento?.dataHoraEvento,
+            ultimoZeramento?.data,
             dataInicioCalculo
         )
 
@@ -341,6 +373,12 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
     ): ResultadoBancoHoras {
         val versaoVigente = versaoJornadaRepository.buscarVigente(empregoId)
         val ajustesNoPeriodo = ajustes.filter { it.data in dataInicio..dataFim }
+        val marcadoresZeramentoPorData = ajustesNoPeriodo
+            .filter { it.isMarcadorZeramento() }
+            .groupBy { it.data }
+        val ajustesComValorPorData = ajustesNoPeriodo
+            .filterNot { it.isMarcadorZeramento() }
+            .groupBy { it.data }
         val ausenciasNoPeriodo =
             ausencias.filter { it.ativo && it.dataInicio <= dataFim && it.dataFim >= dataInicio }
 
@@ -400,6 +438,10 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
                 ) {
                     saldoTotal = Duration.ZERO
                 }
+            }
+
+            if (marcadoresZeramentoPorData[dataAtual].orEmpty().isNotEmpty()) {
+                saldoTotal = Duration.ZERO
             }
 
             val ausenciasDoDia = ausenciasPorData[dataAtual] ?: emptyList()
@@ -479,11 +521,18 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
                     diasUteisSemRegistro++
                 }
             }
+            val ajustesDoDiaMinutos =
+                ajustesComValorPorData[dataAtual].orEmpty().sumOf { it.minutos }
+            if (ajustesDoDiaMinutos != 0) {
+                saldoTotal = saldoTotal.plusMinutes(ajustesDoDiaMinutos.toLong())
+            }
+
             dataAtual = dataAtual.plusDays(1)
         }
 
-        val totalAjustesMinutos = ajustesNoPeriodo.sumOf { it.minutos }
-        saldoTotal = saldoTotal.plusMinutes(totalAjustesMinutos.toLong())
+        val totalAjustesMinutos = ajustesNoPeriodo
+            .filterNot { it.isMarcadorZeramento() }
+            .sumOf { it.minutos }
 
         return ResultadoBancoHoras(
             saldoTotal = saldoTotal,

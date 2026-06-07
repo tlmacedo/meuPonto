@@ -22,6 +22,7 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -33,6 +34,7 @@ import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.consulta.BuscarAusenciaPorDataUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.FecharCicloUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.banco.GerenciarCicloBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.InicializarCiclosRetroativosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.ReverterFechamentoIncorretoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.VerificarCicloPendenteUseCase
@@ -69,6 +71,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -118,6 +122,7 @@ class HomeViewModel @Inject constructor(
     private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase,
     private val verificarCicloPendenteUseCase: VerificarCicloPendenteUseCase,
     private val fecharCicloUseCase: FecharCicloUseCase,
+    private val gerenciarCicloBancoHorasUseCase: GerenciarCicloBancoHorasUseCase,
     private val comprovanteImageStorage: ComprovanteImageStorage,
     private val inicializarCiclosRetroativosUseCase: InicializarCiclosRetroativosUseCase,
     private val reverterFechamentoIncorretoUseCase: ReverterFechamentoIncorretoUseCase,
@@ -133,6 +138,7 @@ class HomeViewModel @Inject constructor(
     private val syncPontoStatusWithWearUseCase: br.com.tlmacedo.meuponto.domain.usecase.wear.SyncPontoStatusWithWearUseCase,
     val verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase,
     val ausenciaRepository: AusenciaRepository,
+    private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
     private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase,
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
@@ -159,11 +165,101 @@ class HomeViewModel @Inject constructor(
         carregarEmpregos()
         carregarPontosDoDia()
         carregarBancoHoras()
+        observarAjustesSaldoDoDia()
+        observarGarantiaZeramentosAutomaticosBancoHoras()
         iniciarRelogioAtualizado()
         observarSyncStatus()
         dispararSyncQueueWorkerSeNecessario()
         observarResumoDiaExpandido()
         observarManterResumoBotaoRegistroFixos()
+    }
+
+    private fun observarGarantiaZeramentosAutomaticosBancoHoras() {
+        viewModelScope.launch {
+            uiState
+                .map { state -> state.empregoAtivo?.id }
+                .distinctUntilChanged()
+                .collectLatest { empregoId ->
+                    if (empregoId == null || empregoId <= 0L) {
+                        return@collectLatest
+                    }
+
+                    runCatching {
+                        gerenciarCicloBancoHorasUseCase(empregoId)
+                    }
+
+                    recarregarAjustesSaldoDoDiaAtual()
+                    carregarBancoHoras()
+                }
+        }
+    }
+
+    private fun observarAjustesSaldoDoDia() {
+        viewModelScope.launch {
+            uiState
+                .map { state -> state.empregoAtivo?.id to state.dataSelecionada }
+                .distinctUntilChanged()
+                .collectLatest { (empregoId, dataSelecionada) ->
+                    if (empregoId == null || empregoId <= 0L) {
+                        _uiState.update { it.copy(ajustesSaldoDoDia = emptyList()) }
+                        return@collectLatest
+                    }
+
+                    val ajustesDoDia = ajusteSaldoRepository.buscarPorEmprego(empregoId)
+                        .filter { ajuste -> ajuste.data == dataSelecionada }
+                        .sortedWith(compareBy({ it.data }, { it.criadoEm }))
+
+                    _uiState.update { it.copy(ajustesSaldoDoDia = ajustesDoDia) }
+                }
+        }
+    }
+
+    private fun editarAjusteSaldo(
+        ajuste: br.com.tlmacedo.meuponto.domain.model.AjusteSaldo,
+        horas: Int,
+        minutos: Int
+    ) {
+        viewModelScope.launch {
+            val sinal = if (ajuste.minutos < 0) -1 else 1
+            val totalMinutos = (horas * 60 + minutos) * sinal
+
+            ajusteSaldoRepository.atualizar(
+                ajuste.copy(
+                    minutos = totalMinutos,
+                    atualizadoEm = LocalDateTime.now()
+                )
+            )
+
+            recarregarAjustesSaldoDoDiaAtual()
+            carregarBancoHoras()
+        }
+    }
+
+    private fun excluirAjusteSaldo(
+        ajuste: br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
+    ) {
+        viewModelScope.launch {
+            ajusteSaldoRepository.excluirPorId(ajuste.id)
+
+            recarregarAjustesSaldoDoDiaAtual()
+            carregarBancoHoras()
+        }
+    }
+
+    private suspend fun recarregarAjustesSaldoDoDiaAtual() {
+        val state = _uiState.value
+        val empregoId = state.empregoAtivo?.id
+
+        if (empregoId == null || empregoId <= 0L) {
+            _uiState.update { it.copy(ajustesSaldoDoDia = emptyList()) }
+            return
+        }
+
+        val ajustesDoDia = ajusteSaldoRepository.buscarPorEmprego(empregoId)
+            .filter { ajuste -> ajuste.data == state.dataSelecionada }
+            .sortedWith(compareBy({ it.data }, { it.criadoEm }))
+
+        _uiState.update { it.copy(ajustesSaldoDoDia = ajustesDoDia) }
     }
 
     private fun dispararSyncQueueWorkerSeNecessario() {
@@ -226,6 +322,14 @@ class HomeViewModel @Inject constructor(
                     LocalTime.now()
                 )
             )
+
+            is HomeAction.EditarAjusteSaldo -> editarAjusteSaldo(
+                ajuste = action.ajuste,
+                horas = action.horas,
+                minutos = action.minutos
+            )
+
+            is HomeAction.ExcluirAjusteSaldo -> excluirAjusteSaldo(action.ajuste)
 
             is HomeAction.AbrirTimePickerDialog -> abrirTimePicker()
             is HomeAction.FecharTimePickerDialog -> fecharTimePicker()

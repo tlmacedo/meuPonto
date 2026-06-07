@@ -1,10 +1,14 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/banco/GerenciarCicloBancoHorasUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.banco
 
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.CicloBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
+import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoFechamento
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
+import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoPeriodoUseCase
@@ -29,6 +33,8 @@ import javax.inject.Inject
 class GerenciarCicloBancoHorasUseCase @Inject constructor(
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val fechamentoRepository: FechamentoPeriodoRepository,
+    private val ajusteSaldoRepository: AjusteSaldoRepository,
+    private val empregoRepository: EmpregoRepository,
     private val calcularSaldoPeriodoUseCase: CalcularSaldoPeriodoUseCase
 ) {
     /**
@@ -50,6 +56,13 @@ class GerenciarCicloBancoHorasUseCase @Inject constructor(
 
         val dataInicioProximoCiclo = versaoJornada.calcularDataInicioProximoCiclo()
             ?: return Resultado.Erro("Não foi possível calcular próximo ciclo")
+
+        garantirMarcadoresZeramentoAutomaticoDesdeInicioTrabalho(
+            empregoId = empregoId,
+            dataInicioCicloAtual = dataInicioCiclo,
+            dataAtual = dataAtual,
+            versaoJornada = versaoJornada
+        )
 
         return if (!dataAtual.isBefore(dataInicioProximoCiclo)) {
             processarTransicaoCiclo(
@@ -106,6 +119,14 @@ class GerenciarCicloBancoHorasUseCase @Inject constructor(
             fechamentoRepository.inserir(fechamento)
             ciclosFechados.add(fechamento)
 
+            garantirMarcadorZeramentoAutomatico(
+                empregoId = empregoId,
+                dataInicioCiclo = proximoCicloInicio,
+                dataAtual = dataAtual,
+                versaoJornada = versaoAtual,
+                origem = "Fechamento automático do ciclo ${cicloInicio} ~ ${dataFimCiclo}"
+            )
+
             cicloInicio = proximoCicloInicio
             proximoCicloInicio = calcularProximoCiclo(cicloInicio, versaoAtual)
         }
@@ -149,18 +170,146 @@ class GerenciarCicloBancoHorasUseCase @Inject constructor(
             dataFim = minOf(dataAtual, dataFim)
         )
 
-        val ultimoFechamento = fechamentoRepository.buscarUltimoFechamentoBancoAteData(
-            empregoId,
-            dataInicio.minusDays(1)
-        )
-        val saldoInicial = ultimoFechamento?.saldoAnteriorMinutos ?: 0
-
         return CicloBancoHoras(
             dataInicio = dataInicio,
             dataFim = dataFim,
-            saldoInicialMinutos = saldoInicial,
-            saldoAtualMinutos = saldoInicial + saldoPeriodo.saldoTotalMinutos,
+            saldoInicialMinutos = 0,
+            saldoAtualMinutos = saldoPeriodo.saldoTotalMinutos,
             isCicloAtual = true
+        )
+    }
+
+    /**
+     * Garante os marcadores automáticos de reinício desde o ciclo que cobre o
+     * início do trabalho até a data atual.
+     *
+     * Exemplo:
+     * - início do trabalho: 10/11/2021
+     * - ciclo atual: 11/02/2026
+     * - período: 6 meses
+     *
+     * Primeiro ciclo encontrado: 11/08/2021, pois ele cobre 10/11/2021.
+     */
+    private suspend fun garantirMarcadoresZeramentoAutomaticoDesdeInicioTrabalho(
+        empregoId: Long,
+        dataInicioCicloAtual: LocalDate,
+        dataAtual: LocalDate,
+        versaoJornada: VersaoJornada
+    ) {
+        if (!versaoJornada.temBancoHoras) return
+        if (dataInicioCicloAtual.isAfter(dataAtual)) return
+
+        val emprego = empregoRepository.buscarPorId(empregoId)
+        val dataInicioTrabalho = emprego?.dataInicioTrabalho
+
+        val primeiroInicioCiclo = if (dataInicioTrabalho != null) {
+            calcularPrimeiroInicioCicloQueCobreData(
+                dataReferenciaCiclo = dataInicioCicloAtual,
+                dataAlvo = dataInicioTrabalho,
+                versaoJornada = versaoJornada
+            )
+        } else {
+            // Sem data de início do trabalho definida, não há base confiável para
+            // reconstruir ciclos retroativos. Nesse caso, garante apenas o ciclo atual.
+            dataInicioCicloAtual
+        }
+
+        var cursor = primeiroInicioCiclo
+
+        while (!cursor.isAfter(dataAtual)) {
+            garantirMarcadorZeramentoAutomatico(
+                empregoId = empregoId,
+                dataInicioCiclo = cursor,
+                dataAtual = dataAtual,
+                versaoJornada = versaoJornada,
+                origem = if (cursor == dataInicioCicloAtual) {
+                    "Validação automática do ciclo atual"
+                } else {
+                    "Validação automática de ciclo retroativo desde o início do trabalho"
+                }
+            )
+
+            val proximo = calcularProximoCiclo(cursor, versaoJornada)
+
+            // Proteção contra configuração inválida que não avança o ciclo.
+            if (!proximo.isAfter(cursor)) break
+
+            cursor = proximo
+        }
+    }
+
+    /**
+     * Volta a partir do ciclo atual até encontrar o início do ciclo que contém
+     * a data alvo. Essa data alvo normalmente é a data de início do trabalho.
+     */
+    private fun calcularPrimeiroInicioCicloQueCobreData(
+        dataReferenciaCiclo: LocalDate,
+        dataAlvo: LocalDate,
+        versaoJornada: VersaoJornada
+    ): LocalDate {
+        var inicio = dataReferenciaCiclo
+
+        while (dataAlvo.isBefore(inicio)) {
+            val anterior = calcularCicloAnterior(inicio, versaoJornada)
+
+            // Proteção contra configuração inválida que não retrocede o ciclo.
+            if (!anterior.isBefore(inicio)) break
+
+            inicio = anterior
+        }
+
+        return inicio
+    }
+
+    private fun calcularCicloAnterior(
+        dataInicio: LocalDate,
+        versaoJornada: VersaoJornada
+    ): LocalDate = when {
+        versaoJornada.periodoBancoDias > 0 ->
+            dataInicio.minusDays(versaoJornada.periodoBancoDias.toLong())
+
+        versaoJornada.periodoBancoSemanas > 0 ->
+            dataInicio.minusWeeks(versaoJornada.periodoBancoSemanas.toLong())
+
+        versaoJornada.periodoBancoMeses > 0 ->
+            dataInicio.minusMonths(versaoJornada.periodoBancoMeses.toLong())
+
+        versaoJornada.periodoBancoAnos > 0 ->
+            dataInicio.minusYears(versaoJornada.periodoBancoAnos.toLong())
+
+        else -> dataInicio
+    }
+
+    private suspend fun garantirMarcadorZeramentoAutomatico(
+        empregoId: Long,
+        dataInicioCiclo: LocalDate,
+        dataAtual: LocalDate,
+        versaoJornada: VersaoJornada,
+        origem: String
+    ) {
+        if (dataInicioCiclo.isAfter(dataAtual)) return
+        if (!versaoJornada.temBancoHoras) return
+
+        val jaExiste = ajusteSaldoRepository.buscarPorEmprego(empregoId)
+            .any { ajuste ->
+                ajuste.data == dataInicioCiclo &&
+                        (
+                                ajuste.tipo == TipoAjusteSaldo.ZERAR_BANCO ||
+                                        ajuste.tipo == TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO
+                                )
+            }
+
+        if (jaExiste) return
+
+        ajusteSaldoRepository.inserir(
+            AjusteSaldo(
+                empregoId = empregoId,
+                data = dataInicioCiclo,
+                minutos = 0,
+                tipo = TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO,
+                justificativa = "Reinício automático do banco de horas no início do ciclo. $origem.",
+                criadoEm = LocalDateTime.now()
+            )
         )
     }
 

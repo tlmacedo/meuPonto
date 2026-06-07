@@ -80,7 +80,8 @@ fun TimeCompactField(
     maxDigitosHora: Int = 2,
     maxMinuto: Int = 59,
     onHoraFocused: () -> Unit = {},
-    onMinutoFocused: () -> Unit = {}
+    onMinutoFocused: () -> Unit = {},
+    onFocusCleared: () -> Unit = {}
 ) {
     val horaRequester = remember { FocusRequester() }
     val minutoRequester = remember { FocusRequester() }
@@ -145,6 +146,7 @@ fun TimeCompactField(
             maxDigits = maxDigitosHora,
             focusRequester = horaRequester,
             onFocused = onHoraFocused,
+            onFocusLost = onFocusCleared,
             onValueChange = { novoValor ->
                 hora = novoValor
             },
@@ -175,6 +177,7 @@ fun TimeCompactField(
             maxDigits = 2,
             focusRequester = minutoRequester,
             onFocused = onMinutoFocused,
+            onFocusLost = onFocusCleared,
             onValueChange = { novoValor ->
                 minuto = novoValor
             },
@@ -194,7 +197,8 @@ fun TimeCompactField(
     enabled: Boolean = true,
     isError: Boolean = false,
     onHoraFocused: () -> Unit = {},
-    onMinutoFocused: () -> Unit = {}
+    onMinutoFocused: () -> Unit = {},
+    onFocusCleared: () -> Unit = {}
 ) {
     TimeCompactField(
         value = value?.let { "%02d:%02d".format(it.hour, it.minute) }.orEmpty(),
@@ -208,7 +212,8 @@ fun TimeCompactField(
         maxDigitosHora = 2,
         maxMinuto = 59,
         onHoraFocused = onHoraFocused,
-        onMinutoFocused = onMinutoFocused
+        onMinutoFocused = onMinutoFocused,
+        onFocusCleared = onFocusCleared
     )
 }
 
@@ -222,6 +227,7 @@ private fun TimeSegmentField(
     maxDigits: Int,
     focusRequester: FocusRequester,
     onFocused: () -> Unit,
+    onFocusLost: () -> Unit,
     onValueChange: (String) -> Unit,
     onCompleted: () -> Unit
 ) {
@@ -348,7 +354,11 @@ private fun TimeSegmentField(
                         internalValue = internalValue.copy(
                             selection = TextRange(0, internalValue.text.length)
                         )
-                    } else if (internalValue.text.length == 1) {
+                    } else {
+                        onFocusLost()
+                    }
+
+                    if (!focusState.isFocused && internalValue.text.length == 1) {
                         val padded = internalValue.text.padStart(2, '0')
                         internalValue = TextFieldValue(
                             text = padded,

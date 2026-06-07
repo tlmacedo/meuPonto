@@ -60,6 +60,12 @@ private enum class TimePickerTipo {
     DURACAO
 }
 
+private enum class CampoTempoFocado {
+    HORA,
+    MINUTO,
+    NENHUM
+}
+
 private data class DuracaoSelecionada(
     val horas: Int,
     val minutos: Int
@@ -152,7 +158,7 @@ private fun TimePickerDialogContent(
         mutableStateOf(valorInicial)
     }
 
-    var campoHoraFocado by rememberSaveable { mutableStateOf(true) }
+    var campoTempoFocado by rememberSaveable { mutableStateOf(CampoTempoFocado.NENHUM) }
 
     val valorValido = when (tipo) {
         TimePickerTipo.HORARIO -> parseHoraDigitada(horaTexto) != null
@@ -242,13 +248,17 @@ private fun TimePickerDialogContent(
                     ) {
                         TimeSideButton(
                             icon = Icons.Outlined.Remove,
-                            contentDescription = if (campoHoraFocado) "Diminuir horas" else "Diminuir minutos",
+                            contentDescription = when (campoTempoFocado) {
+                                CampoTempoFocado.HORA -> "Diminuir horas"
+                                CampoTempoFocado.MINUTO -> "Diminuir minutos"
+                                CampoTempoFocado.NENHUM -> "Diminuir 1 minuto"
+                            },
                             onClick = {
                                 horaTexto = ajustarCampo(
                                     valorAtual = horaTexto,
                                     tipo = tipo,
                                     maxHoras = maxHoras,
-                                    campoHoraFocado = campoHoraFocado,
+                                    campoTempoFocado = campoTempoFocado,
                                     delta = -1
                                 )
                             }
@@ -262,20 +272,25 @@ private fun TimePickerDialogContent(
                             maxHora = maxHoras,
                             maxDigitosHora = maxDigitosHora,
                             maxMinuto = 59,
-                            onHoraFocused = { campoHoraFocado = true },
-                            onMinutoFocused = { campoHoraFocado = false },
+                            onHoraFocused = { campoTempoFocado = CampoTempoFocado.HORA },
+                            onMinutoFocused = { campoTempoFocado = CampoTempoFocado.MINUTO },
+                            onFocusCleared = { campoTempoFocado = CampoTempoFocado.NENHUM },
                             modifier = Modifier.weight(1f, fill = false)
                         )
 
                         TimeSideButton(
                             icon = Icons.Outlined.Add,
-                            contentDescription = if (campoHoraFocado) "Aumentar horas" else "Aumentar minutos",
+                            contentDescription = when (campoTempoFocado) {
+                                CampoTempoFocado.HORA -> "Aumentar horas"
+                                CampoTempoFocado.MINUTO -> "Aumentar minutos"
+                                CampoTempoFocado.NENHUM -> "Aumentar 1 minuto"
+                            },
                             onClick = {
                                 horaTexto = ajustarCampo(
                                     valorAtual = horaTexto,
                                     tipo = tipo,
                                     maxHoras = maxHoras,
-                                    campoHoraFocado = campoHoraFocado,
+                                    campoTempoFocado = campoTempoFocado,
                                     delta = 1
                                 )
                             }
@@ -530,33 +545,58 @@ private fun ajustarCampo(
     valorAtual: String,
     tipo: TimePickerTipo,
     maxHoras: Int,
-    campoHoraFocado: Boolean,
+    campoTempoFocado: CampoTempoFocado,
     delta: Int
 ): String {
     return when (tipo) {
         TimePickerTipo.HORARIO -> {
             val base = parseHoraDigitada(valorAtual) ?: LocalTime.now().withSecond(0).withNano(0)
-            if (campoHoraFocado) {
-                formatarHoraDigitada(ajustarCampoHora(base, delta, maxHoras))
-            } else {
-                formatarHoraDigitada(ajustarCampoMinuto(base, delta))
+
+            when (campoTempoFocado) {
+                CampoTempoFocado.HORA -> {
+                    formatarHoraDigitada(ajustarCampoHora(base, delta, maxHoras))
+                }
+
+                CampoTempoFocado.MINUTO -> {
+                    formatarHoraDigitada(ajustarCampoMinuto(base, delta))
+                }
+
+                CampoTempoFocado.NENHUM -> {
+                    formatarHoraDigitada(ajustarHoraPorMinuto(base, delta.toLong()))
+                }
             }
         }
 
         TimePickerTipo.DURACAO -> {
             val base = parseDuracaoDigitada(valorAtual, maxHoras) ?: DuracaoSelecionada(0, 0)
-            if (campoHoraFocado) {
-                formatarDuracaoDigitada(
-                    horas = (base.horas + delta).coerceIn(0, maxHoras),
-                    minutos = base.minutos,
-                    maxHoras = maxHoras
-                )
-            } else {
-                formatarDuracaoDigitada(
-                    horas = base.horas,
-                    minutos = (base.minutos + delta).coerceIn(0, 59),
-                    maxHoras = maxHoras
-                )
+
+            when (campoTempoFocado) {
+                CampoTempoFocado.HORA -> {
+                    formatarDuracaoDigitada(
+                        horas = (base.horas + delta).coerceIn(0, maxHoras),
+                        minutos = base.minutos,
+                        maxHoras = maxHoras
+                    )
+                }
+
+                CampoTempoFocado.MINUTO -> {
+                    formatarDuracaoDigitada(
+                        horas = base.horas,
+                        minutos = (base.minutos + delta).coerceIn(0, 59),
+                        maxHoras = maxHoras
+                    )
+                }
+
+                CampoTempoFocado.NENHUM -> {
+                    val total = (base.horas * 60 + base.minutos + delta)
+                        .coerceIn(0, maxHoras * 60 + 59)
+
+                    formatarDuracaoDigitada(
+                        horas = total / 60,
+                        minutos = total % 60,
+                        maxHoras = maxHoras
+                    )
+                }
             }
         }
     }

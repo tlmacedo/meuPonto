@@ -722,9 +722,14 @@ class OnboardingViewModel @Inject constructor(
             )
             val empregoId = empregoDao.inserir(novoEmprego)
 
-            // Saldo inicial de banco de horas — cria AjusteSaldo tipo SALDO_INICIAL se informado
+            // Saldo inicial de banco de horas:
+            // cria um evento SALDO_INICIAL no primeiro dia da vigência da versão.
             if (state.bancoHorasHabilitado && state.temSaldoInicial) {
-                definirSaldoInicialUseCase(empregoId, state.saldoInicialMinutosTotal)
+                definirSaldoInicialUseCase(
+                    empregoId = empregoId,
+                    minutos = state.saldoInicialMinutosTotal,
+                    dataInicioCiclo = state.dataInicioVersao
+                )
             }
 
             configuracaoEmpregoDao.inserir(

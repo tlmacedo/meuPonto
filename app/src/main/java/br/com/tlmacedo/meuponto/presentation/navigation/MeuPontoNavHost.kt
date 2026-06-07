@@ -31,6 +31,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.GerenciarE
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ajustes.AjusteSaldoEmpregoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos.CargosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos.EditarCargoScreen
+import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ciclos.IniciosCicloBancoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes.LocalizacaoTrabalhoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes.OpcoesRegistroScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar.EditarEmpregoScreen
@@ -311,6 +312,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToAusencias = { empregoId ->
                 navController.navigate(MeuPontoDestinations.ausenciasEmprego(empregoId))
+            },
+            onNavigateToIniciosCiclo = { empregoId ->
+                navController.navigate(MeuPontoDestinations.iniciosCiclo(empregoId))
             },
             onNavigateToCalendario = {
                 navController.navigate(MeuPontoDestinations.FERIADOS)
@@ -729,6 +733,26 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onEditarAusencia = { ausenciaId ->
                 navController.navigate(MeuPontoDestinations.editarAusencia(ausenciaId))
             })
+    }
+
+    // ===== INÍCIOS DE CICLO DO BANCO =====
+
+    composable(
+        route = MeuPontoDestinations.INICIOS_CICLO_EMPREGO,
+        arguments = listOf(
+            navArgument(MeuPontoDestinations.ARG_EMPREGO_ID) {
+                type = NavType.LongType
+            }
+        )
+    ) {
+        IniciosCicloBancoScreen(
+            onNavigateBack = { navController.popBackStack() },
+            onAbrirDia = { data ->
+                navController.navigate(MeuPontoDestinations.homeComData(data.toString())) {
+                    launchSingleTop = true
+                }
+            }
+        )
     }
 
     // ===== FERIADOS =====

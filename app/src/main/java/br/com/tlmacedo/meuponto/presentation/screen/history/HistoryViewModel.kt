@@ -508,6 +508,14 @@ class HistoryViewModel @Inject constructor(
             totalMinutosDeclaracoes = domainResumo.totalMinutosDeclaracoes,
             quantidadeAtestados = domainResumo.quantidadeAtestados,
             nomesFeriados = domainResumo.nomesFeriados,
+            eventosSaldo = ajustes
+                .filter { ajuste ->
+                    !ajuste.data.isAfter(hoje) &&
+                            periodosSelecionados.any { periodo ->
+                                ajuste.data in periodo.dataInicio..periodo.dataFim
+                            }
+                }
+                .sortedWith(compareBy<AjusteSaldo> { it.data }.thenBy { it.criadoEm }),
             diasDescansoFuturo = domainResumo.diasDescansoFuturo,
             diasFeriadoFuturo = domainResumo.diasFeriadoFuturo,
             diasFeriasFuturo = domainResumo.diasFeriasFuturo,
