@@ -55,7 +55,9 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -69,6 +71,7 @@ import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
+import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -242,6 +245,23 @@ private fun EditarVersaoForm(
     onAction: (EditarVersaoAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showSaldoInicialPicker by remember { mutableStateOf(false) }
+
+    if (showSaldoInicialPicker) {
+        TimePickerDialog(
+            titulo = "Saldo inicial",
+            horasIniciais = uiState.saldoInicialHoras,
+            minutosIniciais = uiState.saldoInicialMinutos,
+            maxHoras = 999,
+            onConfirmDuration = { horas, minutos ->
+                onAction(EditarVersaoAction.AlterarSaldoInicialHoras(horas))
+                onAction(EditarVersaoAction.AlterarSaldoInicialMinutos(minutos))
+                showSaldoInicialPicker = false
+            },
+            onDismiss = { showSaldoInicialPicker = false }
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -445,9 +465,10 @@ private fun EditarVersaoForm(
             SliderComLabel(
                 label = "Dia de Início do Mês RH",
                 valor = uiState.diaInicioFechamentoRH,
-                range = 0f..31f,
+                range = 1f..30f,
                 onValorChange = { onAction(EditarVersaoAction.AlterarDiaInicioFechamentoRH(it.toInt())) },
-                formatar = { uiState.diaInicioFechamentoRH.toString() }
+                formatar = { "Dia ${uiState.diaInicioFechamentoRH}" },
+                steps = 28
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -586,115 +607,83 @@ private fun EditarVersaoForm(
                                 label = { Text("Débito (-)") }
                             )
                         }
+                        // Picker de duração do saldo inicial
+                        OutlinedTextField(
+                            value = "${uiState.saldoInicialHoras}h ${uiState.saldoInicialMinutos}min",
+                            onValueChange = { },
+                            label = { Text("Horas e minutos") },
+                            readOnly = true,
+                            trailingIcon = {
+                                IconButton(onClick = { showSaldoInicialPicker = true }) {
+                                    Icon(
+                                        Icons.Default.Edit,
+                                        contentDescription = "Editar saldo inicial"
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showSaldoInicialPicker = true }
+                        )
 
-                        // Pickers de horas e minutos
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = "Horas",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                NumberPicker(
-                                    value = uiState.saldoInicialHoras,
-                                    onValueChange = {
-                                        onAction(
-                                            EditarVersaoAction.AlterarSaldoInicialHoras(it)
-                                        )
-                                    },
-                                    range = 0..999,
-                                    suffix = "h"
-                                )
-                            }
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = "Minutos",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                NumberPicker(
-                                    value = uiState.saldoInicialMinutos,
-                                    onValueChange = {
-                                        onAction(
-                                            EditarVersaoAction.AlterarSaldoInicialMinutos(it)
-                                        )
-                                    },
-                                    range = 0..59,
-                                    suffix = "min"
-                                )
-                            }
-                        }
-
-                        if (uiState.temSaldoInicial) {
-                            Text(
-                                text = "Saldo: ${if (uiState.saldoInicialIsCredito) "+" else "-"}${uiState.saldoInicialHoras}h ${uiState.saldoInicialMinutos}min",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (uiState.saldoInicialIsCredito)
-                                    MaterialTheme.colorScheme.primary
-                                else
-                                    MaterialTheme.colorScheme.error,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
+                        Text(
+                            text = "Saldo:${if (uiState.saldoInicialIsCredito) "+" else "-"}${uiState.saldoInicialHoras}h ${uiState.saldoInicialMinutos}min",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (uiState.saldoInicialIsCredito)
+                                MaterialTheme.colorScheme.primary
+                            else
+                                MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 }
             }
         }
+    }
 
-        // 5. Validação e Inconsistências
-        ConfiguracaoSection(
-            title = "Validação e Regras",
-            icon = Icons.Default.GppGood,
-            subtitle = if (uiState.exigeJustificativaInconsistencia) "Rigorosa" else "Flexível",
-            expanded = uiState.secaoExpandida == SecaoVersao.VALIDACAO,
-            onToggle = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VALIDACAO)) },
-            showSaveButton = uiState.temMudancasValidacao,
-            onSave = { onAction(EditarVersaoAction.SalvarValidacao) },
-            isSaving = uiState.isSaving
-        ) {
-            SwitchListItem(
-                text = "Exigir justificativa em inconsistências",
-                checked = uiState.exigeJustificativaInconsistencia,
-                onCheckedChange = {
-                    onAction(
-                        EditarVersaoAction.AlterarExigeJustificativaInconsistencia(
-                            it
-                        )
+    // 5. Validação e Inconsistências
+    ConfiguracaoSection(
+        title = "Validação e Regras",
+        icon = Icons.Default.GppGood,
+        subtitle = if (uiState.exigeJustificativaInconsistencia) "Rigorosa" else "Flexível",
+        expanded = uiState.secaoExpandida == SecaoVersao.VALIDACAO,
+        onToggle = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VALIDACAO)) },
+        showSaveButton = uiState.temMudancasValidacao,
+        onSave = { onAction(EditarVersaoAction.SalvarValidacao) },
+        isSaving = uiState.isSaving
+    ) {
+        SwitchListItem(
+            text = "Exigir justificativa em inconsistências",
+            checked = uiState.exigeJustificativaInconsistencia,
+            onCheckedChange = {
+                onAction(
+                    EditarVersaoAction.AlterarExigeJustificativaInconsistencia(
+                        it
                     )
-                }
-            )
+                )
+            }
+        )
 
-        }
+    }
 
-        Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(16.dp))
 
-        if (uiState.isNovaVersao) {
-            Button(
-                onClick = { onAction(EditarVersaoAction.Salvar) },
-                enabled = uiState.podeSalvar,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(if (uiState.isNovaVersao) "Criar Versão" else "Salvar Alterações")
-                }
+    if (uiState.isNovaVersao) {
+        Button(
+            onClick = { onAction(EditarVersaoAction.Salvar) },
+            enabled = uiState.podeSalvar,
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (uiState.isSaving) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Text(if (uiState.isNovaVersao) "Criar Versão" else "Salvar Alterações")
             }
         }
-
-        Spacer(modifier = Modifier.height(32.dp))
     }
+
+    Spacer(modifier = Modifier.height(32.dp))
 }
 
 @Composable

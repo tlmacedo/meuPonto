@@ -13,7 +13,6 @@ import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.AtualizarVersaoJorn
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.CriarVersaoJornadaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.VersaoJornadaUseCases
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
-import kotlin.math.abs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import kotlin.math.abs
 
 /**
  * ViewModel da tela de edição de versão de jornada.
@@ -196,7 +196,7 @@ class EditarVersaoViewModel @Inject constructor(
 
             is EditarVersaoAction.AlterarDiaInicioFechamentoRH -> _uiState.update {
                 it.copy(
-                    diaInicioFechamentoRH = action.dia
+                    diaInicioFechamentoRH = action.dia.coerceIn(1, 30)
                 )
             }
 

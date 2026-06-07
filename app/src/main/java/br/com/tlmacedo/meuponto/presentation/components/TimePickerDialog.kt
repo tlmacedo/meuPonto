@@ -55,11 +55,24 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import java.time.LocalTime
 
+private enum class TimePickerTipo {
+    HORARIO,
+    DURACAO
+}
+
+private data class DuracaoSelecionada(
+    val horas: Int,
+    val minutos: Int
+)
+
 /**
  * Dialog customizado para ajuste de horário de ponto.
  *
- * Mantém a assinatura pública usada pelas telas existentes, mas renderiza
- * o layout próprio do Meu Ponto com campo central HH:mm.
+ * Mantém a assinatura pública original para não quebrar as telas existentes.
+ * Regras:
+ * - hora: 00 até 23;
+ * - minuto: 00 até 59;
+ * - retorno: LocalTime.
  */
 @Composable
 fun TimePickerDialog(
@@ -68,14 +81,85 @@ fun TimePickerDialog(
     onConfirm: (LocalTime) -> Unit,
     onDismiss: () -> Unit
 ) {
+    TimePickerDialogContent(
+        titulo = titulo,
+        valorInicial = formatarHoraDigitada(horaInicial),
+        tipo = TimePickerTipo.HORARIO,
+        maxHoras = 23,
+        maxDigitosHora = 2,
+        helperText = "Formato HH:mm",
+        errorText = "Use valores de 00:00 até 23:59",
+        onConfirmText = { texto ->
+            parseHoraDigitada(texto)?.let(onConfirm)
+        },
+        onDismiss = onDismiss
+    )
+}
+
+/**
+ * Sobrecarga para duração, usada em saldo inicial de banco de horas.
+ *
+ * Regras:
+ * - horas: 0 até maxHoras;
+ * - minutos: 0 até 59;
+ * - retorno: horas e minutos separados.
+ */
+@Composable
+fun TimePickerDialog(
+    titulo: String,
+    horasIniciais: Int,
+    minutosIniciais: Int,
+    maxHoras: Int = 999,
+    onConfirmDuration: (horas: Int, minutos: Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    TimePickerDialogContent(
+        titulo = titulo,
+        valorInicial = formatarDuracaoDigitada(
+            horas = horasIniciais,
+            minutos = minutosIniciais,
+            maxHoras = maxHoras
+        ),
+        tipo = TimePickerTipo.DURACAO,
+        maxHoras = maxHoras,
+        maxDigitosHora = maxHoras.toString().length.coerceAtLeast(2),
+        helperText = "Formato horas:minutos",
+        errorText = "Use horas de 0 até $maxHoras e minutos de 00 até 59",
+        onConfirmText = { texto ->
+            parseDuracaoDigitada(texto, maxHoras)?.let {
+                onConfirmDuration(it.horas, it.minutos)
+            }
+        },
+        onDismiss = onDismiss
+    )
+}
+
+@Composable
+private fun TimePickerDialogContent(
+    titulo: String,
+    valorInicial: String,
+    tipo: TimePickerTipo,
+    maxHoras: Int,
+    maxDigitosHora: Int,
+    helperText: String,
+    errorText: String,
+    onConfirmText: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
     val adaptive = LocalAdaptiveInfo.current
-    var horaTexto by rememberSaveable {
-        mutableStateOf(formatarHoraDigitada(horaInicial))
+
+    var horaTexto by rememberSaveable(valorInicial) {
+        mutableStateOf(valorInicial)
     }
 
-    val horaSelecionada = parseHoraDigitada(horaTexto)
-    val baseHora = horaSelecionada ?: horaInicial
-    val temErro = horaTexto.isNotBlank() && horaSelecionada == null
+    var campoHoraFocado by rememberSaveable { mutableStateOf(true) }
+
+    val valorValido = when (tipo) {
+        TimePickerTipo.HORARIO -> parseHoraDigitada(horaTexto) != null
+        TimePickerTipo.DURACAO -> parseDuracaoDigitada(horaTexto, maxHoras) != null
+    }
+
+    val temErro = horaTexto.isNotBlank() && !valorValido
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -158,10 +242,14 @@ fun TimePickerDialog(
                     ) {
                         TimeSideButton(
                             icon = Icons.Outlined.Remove,
-                            contentDescription = "Diminuir 1 minuto",
+                            contentDescription = if (campoHoraFocado) "Diminuir horas" else "Diminuir minutos",
                             onClick = {
-                                horaTexto = formatarHoraDigitada(
-                                    ajustarHoraPorMinuto(baseHora, -1)
+                                horaTexto = ajustarCampo(
+                                    valorAtual = horaTexto,
+                                    tipo = tipo,
+                                    maxHoras = maxHoras,
+                                    campoHoraFocado = campoHoraFocado,
+                                    delta = -1
                                 )
                             }
                         )
@@ -171,15 +259,24 @@ fun TimePickerDialog(
                             onValueChange = { horaTexto = it },
                             enabled = true,
                             isError = temErro,
+                            maxHora = maxHoras,
+                            maxDigitosHora = maxDigitosHora,
+                            maxMinuto = 59,
+                            onHoraFocused = { campoHoraFocado = true },
+                            onMinutoFocused = { campoHoraFocado = false },
                             modifier = Modifier.weight(1f, fill = false)
                         )
 
                         TimeSideButton(
                             icon = Icons.Outlined.Add,
-                            contentDescription = "Aumentar 1 minuto",
+                            contentDescription = if (campoHoraFocado) "Aumentar horas" else "Aumentar minutos",
                             onClick = {
-                                horaTexto = formatarHoraDigitada(
-                                    ajustarHoraPorMinuto(baseHora, 1)
+                                horaTexto = ajustarCampo(
+                                    valorAtual = horaTexto,
+                                    tipo = tipo,
+                                    maxHoras = maxHoras,
+                                    campoHoraFocado = campoHoraFocado,
+                                    delta = 1
                                 )
                             }
                         )
@@ -188,7 +285,7 @@ fun TimePickerDialog(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = if (temErro) "Use valores de 00:00 até 23:59" else "Formato HH:mm",
+                        text = if (temErro) errorText else helperText,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = if (temErro) FontWeight.SemiBold else FontWeight.Normal
                         ),
@@ -216,18 +313,25 @@ fun TimePickerDialog(
                             label = "-5 min",
                             icon = Icons.Outlined.Schedule,
                             onClick = {
-                                horaTexto = formatarHoraDigitada(
-                                    ajustarHoraPorMinuto(baseHora, -5)
+                                horaTexto = ajustarMinutosRapido(
+                                    valorAtual = horaTexto,
+                                    tipo = tipo,
+                                    maxHoras = maxHoras,
+                                    deltaMinutos = -5
                                 )
                             }
                         )
 
                         QuickAdjustButton(
                             modifier = Modifier.weight(1f),
-                            label = "Agora",
+                            label = if (tipo == TimePickerTipo.HORARIO) "Agora" else "Zerar",
                             icon = Icons.Outlined.Schedule,
                             onClick = {
-                                horaTexto = formatarHoraDigitada(LocalTime.now())
+                                horaTexto = if (tipo == TimePickerTipo.HORARIO) {
+                                    formatarHoraDigitada(LocalTime.now())
+                                } else {
+                                    formatarDuracaoDigitada(0, 0, maxHoras)
+                                }
                             }
                         )
 
@@ -236,8 +340,11 @@ fun TimePickerDialog(
                             label = "+5 min",
                             icon = Icons.Outlined.Update,
                             onClick = {
-                                horaTexto = formatarHoraDigitada(
-                                    ajustarHoraPorMinuto(baseHora, 5)
+                                horaTexto = ajustarMinutosRapido(
+                                    valorAtual = horaTexto,
+                                    tipo = tipo,
+                                    maxHoras = maxHoras,
+                                    deltaMinutos = 5
                                 )
                             }
                         )
@@ -250,51 +357,16 @@ fun TimePickerDialog(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Button(
-                                onClick = {
-                                    horaSelecionada?.let(onConfirm)
-                                },
-                                enabled = horaSelecionada != null,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
-                                        alpha = 0.35f
-                                    ),
-                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                        alpha = 0.45f
-                                    )
-                                )
-                            ) {
-                                Text(
-                                    text = "Confirmar",
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                )
-                            }
-                            OutlinedButton(
+                            ConfirmButton(
+                                enabled = valorValido,
+                                onClick = { onConfirmText(horaTexto) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            CancelButton(
                                 onClick = onDismiss,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp),
-                                shape = RoundedCornerShape(18.dp),
-                                border = BorderStroke(
-                                    width = 1.dp,
-                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
-                                )
-                            ) {
-                                Text(
-                                    text = "Cancelar",
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                )
-                            }
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     } else {
                         Row(
@@ -302,57 +374,71 @@ fun TimePickerDialog(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                        OutlinedButton(
-                            onClick = onDismiss,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp),
-                            shape = RoundedCornerShape(18.dp),
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+                            CancelButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.weight(1f)
                             )
-                        ) {
-                            Text(
-                                text = "Cancelar",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            )
-                        }
 
-                        Button(
-                            onClick = {
-                                horaSelecionada?.let(onConfirm)
-                            },
-                            enabled = horaSelecionada != null,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
-                                    alpha = 0.35f
-                                ),
-                                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                    alpha = 0.45f
-                                )
-                            )
-                        ) {
-                            Text(
-                                text = "Confirmar",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = FontWeight.Bold
-                                )
+                            ConfirmButton(
+                                enabled = valorValido,
+                                onClick = { onConfirmText(horaTexto) },
+                                modifier = Modifier.weight(1f)
                             )
                         }
-                    }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ConfirmButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(50.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+        )
+    ) {
+        Text(
+            text = "Confirmar",
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontWeight = FontWeight.Bold
+            )
+        )
+    }
+}
+
+@Composable
+private fun CancelButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.height(50.dp),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+        )
+    ) {
+        Text(
+            text = "Cancelar",
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontWeight = FontWeight.SemiBold
+            )
+        )
     }
 }
 
@@ -412,8 +498,7 @@ private fun QuickAdjustButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier
-            .defaultMinSize(minHeight = 42.dp),
+        modifier = modifier.defaultMinSize(minHeight = 42.dp),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(
             width = 1.dp,
@@ -441,11 +526,98 @@ private fun QuickAdjustButton(
     }
 }
 
+private fun ajustarCampo(
+    valorAtual: String,
+    tipo: TimePickerTipo,
+    maxHoras: Int,
+    campoHoraFocado: Boolean,
+    delta: Int
+): String {
+    return when (tipo) {
+        TimePickerTipo.HORARIO -> {
+            val base = parseHoraDigitada(valorAtual) ?: LocalTime.now().withSecond(0).withNano(0)
+            if (campoHoraFocado) {
+                formatarHoraDigitada(ajustarCampoHora(base, delta, maxHoras))
+            } else {
+                formatarHoraDigitada(ajustarCampoMinuto(base, delta))
+            }
+        }
+
+        TimePickerTipo.DURACAO -> {
+            val base = parseDuracaoDigitada(valorAtual, maxHoras) ?: DuracaoSelecionada(0, 0)
+            if (campoHoraFocado) {
+                formatarDuracaoDigitada(
+                    horas = (base.horas + delta).coerceIn(0, maxHoras),
+                    minutos = base.minutos,
+                    maxHoras = maxHoras
+                )
+            } else {
+                formatarDuracaoDigitada(
+                    horas = base.horas,
+                    minutos = (base.minutos + delta).coerceIn(0, 59),
+                    maxHoras = maxHoras
+                )
+            }
+        }
+    }
+}
+
+private fun ajustarMinutosRapido(
+    valorAtual: String,
+    tipo: TimePickerTipo,
+    maxHoras: Int,
+    deltaMinutos: Int
+): String {
+    return when (tipo) {
+        TimePickerTipo.HORARIO -> {
+            val base = parseHoraDigitada(valorAtual) ?: LocalTime.now().withSecond(0).withNano(0)
+            formatarHoraDigitada(ajustarHoraPorMinuto(base, deltaMinutos.toLong()))
+        }
+
+        TimePickerTipo.DURACAO -> {
+            val base = parseDuracaoDigitada(valorAtual, maxHoras) ?: DuracaoSelecionada(0, 0)
+            val total = (base.horas * 60 + base.minutos + deltaMinutos)
+                .coerceIn(0, maxHoras * 60 + 59)
+
+            formatarDuracaoDigitada(
+                horas = total / 60,
+                minutos = total % 60,
+                maxHoras = maxHoras
+            )
+        }
+    }
+}
+
 internal fun formatarHoraDigitada(hora: LocalTime): String =
     "%02d:%02d".format(hora.hour, hora.minute)
 
+private fun formatarDuracaoDigitada(
+    horas: Int,
+    minutos: Int,
+    maxHoras: Int
+): String {
+    val h = horas.coerceIn(0, maxHoras)
+    val m = minutos.coerceIn(0, 59)
+
+    return "${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}"
+}
+
 internal fun ajustarHoraPorMinuto(hora: LocalTime, deltaMinutos: Long): LocalTime =
     hora.withSecond(0).withNano(0).plusMinutes(deltaMinutos)
+
+internal fun ajustarCampoHora(
+    hora: LocalTime,
+    deltaHoras: Int,
+    maxHoras: Int = 23
+): LocalTime {
+    val novaHora = (hora.hour + deltaHoras).coerceIn(0, maxHoras.coerceAtMost(23))
+    return hora.withSecond(0).withNano(0).withHour(novaHora)
+}
+
+internal fun ajustarCampoMinuto(hora: LocalTime, deltaMinutos: Int): LocalTime {
+    val novoMinuto = (hora.minute + deltaMinutos).coerceIn(0, 59)
+    return hora.withSecond(0).withNano(0).withMinute(novoMinuto)
+}
 
 internal fun parseHoraDigitada(valor: String): LocalTime? {
     val texto = valor.trim()
@@ -473,4 +645,25 @@ internal fun parseHoraDigitada(valor: String): LocalTime? {
     if (hora !in 0..23 || minuto !in 0..59) return null
 
     return LocalTime.of(hora, minuto)
+}
+
+private fun parseDuracaoDigitada(
+    valor: String,
+    maxHoras: Int
+): DuracaoSelecionada? {
+    val texto = valor.trim()
+    if (texto.isBlank()) return null
+
+    val split = texto.split(":")
+    if (split.size != 2) return null
+
+    val horas = split[0].filter(Char::isDigit).toIntOrNull() ?: return null
+    val minutos = split[1].filter(Char::isDigit).toIntOrNull() ?: return null
+
+    if (horas !in 0..maxHoras || minutos !in 0..59) return null
+
+    return DuracaoSelecionada(
+        horas = horas,
+        minutos = minutos
+    )
 }

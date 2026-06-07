@@ -131,7 +131,6 @@ import br.com.tlmacedo.meuponto.domain.util.calcularCargaMinutos
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.components.CicloBancoSlider
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
-import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
@@ -1916,6 +1915,16 @@ private fun CargaHorariaPage(
                 onValorChange = { onCargaChange(it.toInt()) },
                 formatar = { formatarMinutos(it) }
             )
+            SliderSpace()
+            SliderComInfo(
+                label = "Acréscimo - dias ponte",
+                infoTitle = "Acréscimo dias ponte",
+                infoMessage = "Carga horária adicional aplicada aos dias úteis para compensar dias ponte. Entra no cálculo da jornada planejada do dia.",
+                valor = uiState.acrescimoMinutosDiasPontes,
+                range = 0f..60f,
+                onValorChange = { onAcrescimoChange(it.toInt()) },
+                formatar = { uiState.acrescimoMinutosDiasPontesFormatado }
+            )
         }
         Spacer(Modifier.height(16.dp))
         OnboardingAdvancedSection(
@@ -1940,16 +1949,6 @@ private fun CargaHorariaPage(
                 range = 0f..uiState.cargaHorariaDiaria.coerceAtLeast(1).toFloat(),
                 onValorChange = { onTurnoMaximoChange(it.toInt()) },
                 formatar = { formatarMinutos(it) }
-            )
-            SliderSpace()
-            SliderComInfo(
-                label = "Acréscimo — dias ponte",
-                infoTitle = "Acréscimo dias ponte",
-                infoMessage = "Carga horária adicional aplicada nos dias que fazem ponte entre feriados. Permite ajustar o saldo sem alterar a jornada padrão.",
-                valor = uiState.acrescimoMinutosDiasPontes,
-                range = 0f..60f,
-                onValorChange = { onAcrescimoChange(it.toInt()) },
-                formatar = { uiState.acrescimoMinutosDiasPontesFormatado }
             )
         }
     }
@@ -2062,31 +2061,21 @@ private fun FechamentoBancoPage(
                 "Define como o app divide o mês para fins de cálculo de saldo e geração de relatórios."
             )
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Dia de início do mês RH",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                InfoTooltipIcon(
-                    "Mês RH",
-                    "Dia do mês em que começa o período de apuração do RH. Ex: dia 16 significa que o 'mês' de maio vai de 16/mai a 15/jun."
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                NumberPicker(
-                    value = uiState.diaFechamentoRH,
-                    onValueChange = onDiaFechamentoChange,
-                    range = 1..28
-                )
-            }
+            SliderComInfo(
+                label = "Dia de início do mês RH",
+                infoTitle = "Mês RH",
+                infoMessage = "Dia do mês em que começa o período de apuração do RH. Você pode escolher de 1 a 30. Em meses sem o dia escolhido, como fevereiro, o app usa o último dia válido do mês.",
+                valor = uiState.diaFechamentoRH,
+                range = 1f..30f,
+                onValorChange = { onDiaFechamentoChange(it.toInt()) },
+                formatar = { "Dia $it" },
+                steps = 28
+            )
             Text(
-                "Dia ${uiState.diaFechamentoRH} de cada mês",
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
+                "Quando o mês não tiver esse dia, será usado o último dia válido.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp)
             )
             Spacer(Modifier.height(16.dp))
             Text(
@@ -2201,98 +2190,184 @@ private fun FechamentoBancoPage(
                     Spacer(Modifier.height(16.dp))
                     androidx.compose.material3.HorizontalDivider()
                     Spacer(Modifier.height(16.dp))
-                    // Saldo Inicial
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "🏁 Saldo Inicial (opcional)",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        InfoTooltipIcon(
-                            "Saldo Inicial",
-                            "Se você já tem horas acumuladas em outro sistema antes de começar a usar o app, informe aqui. O app somará esse valor ao banco de horas."
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Já tinha horas acumuladas antes de instalar o app? Informe para que o banco de horas comece correto.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    SaldoInicialStepperField(
+                        uiState = uiState,
+                        onHorasChange = onSaldoInicialHorasChange,
+                        onMinutosChange = onSaldoInicialMinutosChange,
+                        onCreditoChange = onSaldoInicialIsCreditoChange
                     )
-                    Spacer(Modifier.height(12.dp))
-                    // Toggle Crédito / Débito
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = uiState.saldoInicialIsCredito,
-                            onClick = { onSaldoInicialIsCreditoChange(true) },
-                            label = { Text("Crédito (+)") }
-                        )
-                        FilterChip(
-                            selected = !uiState.saldoInicialIsCredito,
-                            onClick = { onSaldoInicialIsCreditoChange(false) },
-                            label = { Text("Débito (-)") }
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    // Pickers de horas e minutos
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(24.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "Horas",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            NumberPicker(
-                                value = uiState.saldoInicialHoras,
-                                onValueChange = onSaldoInicialHorasChange,
-                                range = 0..999,
-                                suffix = "h"
-                            )
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "Minutos",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            NumberPicker(
-                                value = uiState.saldoInicialMinutos,
-                                onValueChange = onSaldoInicialMinutosChange,
-                                range = 0..59,
-                                suffix = "min"
-                            )
-                        }
-                    }
-                    if (uiState.temSaldoInicial) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = "Saldo: ${if (uiState.saldoInicialIsCredito) "+" else "-"}${uiState.saldoInicialHoras}h ${uiState.saldoInicialMinutos}min",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (uiState.saldoInicialIsCredito)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
                 }
             }
         }
     }
 }
+
+
+@Composable
+private fun SaldoInicialStepperField(
+    uiState: OnboardingUiState,
+    onHorasChange: (Int) -> Unit,
+    onMinutosChange: (Int) -> Unit,
+    onCreditoChange: (Boolean) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Saldo inicial (opcional)",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            InfoTooltipIcon(
+                "Saldo inicial",
+                "Use este campo se você já tinha saldo acumulado antes de começar a usar o app."
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+            text = "Informe crédito ou débito inicial em horas e minutos. Zero mantém o banco começando sem saldo.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = uiState.saldoInicialIsCredito,
+                onClick = { onCreditoChange(true) },
+                label = { Text("Crédito +") }
+            )
+            FilterChip(
+                selected = !uiState.saldoInicialIsCredito,
+                onClick = { onCreditoChange(false) },
+                label = { Text("Débito -") }
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        OnboardingGlassCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                SaldoInicialStepperSegment(
+                    label = "Horas",
+                    value = uiState.saldoInicialHoras,
+                    suffix = "h",
+                    onMinus = { onHorasChange((uiState.saldoInicialHoras - 1).coerceAtLeast(0)) },
+                    onPlus = { onHorasChange((uiState.saldoInicialHoras + 1).coerceAtMost(999)) },
+                    modifier = Modifier.weight(1f)
+                )
+
+                Text(
+                    text = ":",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+
+                SaldoInicialStepperSegment(
+                    label = "Minutos",
+                    value = uiState.saldoInicialMinutos,
+                    suffix = "min",
+                    onMinus = { onMinutosChange((uiState.saldoInicialMinutos - 1).coerceAtLeast(0)) },
+                    onPlus = { onMinutosChange((uiState.saldoInicialMinutos + 1).coerceAtMost(59)) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            if (uiState.temSaldoInicial) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "Saldo: ${if (uiState.saldoInicialIsCredito) "+" else "-"}${uiState.saldoInicialHoras}h ${uiState.saldoInicialMinutos}min",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (uiState.saldoInicialIsCredito)
+                        MaterialTheme.colorScheme.primary
+                    else
+                        MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SaldoInicialStepperSegment(
+    label: String,
+    value: Int,
+    suffix: String,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.height(6.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            OutlinedButton(
+                onClick = onMinus,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.widthIn(min = 44.dp)
+            ) {
+                Text("‹")
+            }
+
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                tonalElevation = 2.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .widthIn(min = 82.dp)
+            ) {
+                Text(
+                    text = "%02d".format(value),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
+
+            OutlinedButton(
+                onClick = onPlus,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.widthIn(min = 44.dp)
+            ) {
+                Text("›")
+            }
+        }
+
+        Text(
+            text = suffix,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
 
 @Composable
 private fun OpcoesRegistroPage(

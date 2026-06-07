@@ -36,7 +36,7 @@ class ValidarVersaoJornadaUseCase @Inject constructor() {
         )
 
         data object DiaInicioFechamentoInvalido : ErroValidacao(
-            "Dia de início do fechamento deve estar entre 1 e 28",
+            "Dia de início do fechamento deve estar entre 1 e 30",
             "DIA_INICIO_INVALIDO"
         )
 
@@ -80,7 +80,7 @@ class ValidarVersaoJornadaUseCase @Inject constructor() {
         }
 
         // Validação do dia de início do fechamento RH
-        if (versaoJornada.diaInicioFechamentoRH !in 1..28) {
+        if (versaoJornada.diaInicioFechamentoRH !in 1..30) {
             erros.add(ErroValidacao.DiaInicioFechamentoInvalido)
         }
 

@@ -390,7 +390,7 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update { it.copy(comentarioHabilitado = habilitado) }
 
     fun onDiaFechamentoRHChange(dia: Int) =
-        _uiState.update { it.copy(diaFechamentoRH = dia.coerceIn(1, 28)) }
+        _uiState.update { it.copy(diaFechamentoRH = dia.coerceIn(1, 30)) }
 
     fun onZerarSaldoPeriodoRHChange(zerar: Boolean) =
         _uiState.update { it.copy(zerarSaldoPeriodoRH = zerar) }

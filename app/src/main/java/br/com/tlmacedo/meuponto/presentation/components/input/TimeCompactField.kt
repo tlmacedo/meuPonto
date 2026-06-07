@@ -9,7 +9,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +32,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -61,15 +63,11 @@ private val TextFieldValueSaver = listSaver<TextFieldValue, Any>(
 )
 
 /**
- * Componente compacto de horário no formato HH:mm.
+ * Campo compacto no formato HH:mm.
  *
- * Regras de UX:
- * - exibe dois campos independentes, HH e MM;
- * - cada campo aceita no máximo dois dígitos;
- * - hora valida de 00 a 23;
- * - minuto valida de 00 a 59;
- * - ao tocar/focar, seleciona todo o texto do campo;
- * - ao digitar dois dígitos na hora, move o foco para minutos.
+ * Pode representar:
+ * - horário do dia, com hora de 00 a 23;
+ * - duração, com hora de 0 a maxHora.
  */
 @Composable
 fun TimeCompactField(
@@ -77,7 +75,12 @@ fun TimeCompactField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    isError: Boolean = false
+    isError: Boolean = false,
+    maxHora: Int = 23,
+    maxDigitosHora: Int = 2,
+    maxMinuto: Int = 59,
+    onHoraFocused: () -> Unit = {},
+    onMinutoFocused: () -> Unit = {}
 ) {
     val horaRequester = remember { FocusRequester() }
     val minutoRequester = remember { FocusRequester() }
@@ -99,14 +102,31 @@ fun TimeCompactField(
         }
     }
 
-    LaunchedEffect(hora, minuto) {
+    LaunchedEffect(hora, minuto, maxHora, maxMinuto) {
         when {
             hora.isEmpty() && minuto.isEmpty() -> {
                 onValueChange("")
             }
 
-            hora.length == 2 && minuto.length == 2 && isValidTime(hora, minuto) -> {
-                onValueChange("${hora.padStart(2, '0')}:${minuto.padStart(2, '0')}")
+            hora.isNotBlank() && minuto.length == 2 && isValidTime(
+                hora,
+                minuto,
+                maxHora,
+                maxMinuto
+            ) -> {
+                val horaFormatada = hora.toIntOrNull()
+                    ?.coerceIn(0, maxHora)
+                    ?.toString()
+                    ?.padStart(2, '0')
+                    ?: hora
+
+                val minutoFormatado = minuto.toIntOrNull()
+                    ?.coerceIn(0, maxMinuto)
+                    ?.toString()
+                    ?.padStart(2, '0')
+                    ?: minuto
+
+                onValueChange("$horaFormatada:$minutoFormatado")
             }
         }
     }
@@ -118,14 +138,15 @@ fun TimeCompactField(
     ) {
         TimeSegmentField(
             value = hora,
-            placeholder = "23",
+            placeholder = maxHora.toString().padStart(2, '0'),
             enabled = enabled,
             isError = isError,
+            maxValue = maxHora,
+            maxDigits = maxDigitosHora,
             focusRequester = horaRequester,
+            onFocused = onHoraFocused,
             onValueChange = { novoValor ->
-                if (novoValor.isEmpty() || isPotentialHour(novoValor)) {
-                    hora = novoValor
-                }
+                hora = novoValor
             },
             onCompleted = {
                 minutoRequester.requestFocus()
@@ -147,14 +168,15 @@ fun TimeCompactField(
 
         TimeSegmentField(
             value = minuto,
-            placeholder = "59",
+            placeholder = maxMinuto.toString().padStart(2, '0'),
             enabled = enabled,
             isError = isError,
+            maxValue = maxMinuto,
+            maxDigits = 2,
             focusRequester = minutoRequester,
+            onFocused = onMinutoFocused,
             onValueChange = { novoValor ->
-                if (novoValor.isEmpty() || isPotentialMinute(novoValor)) {
-                    minuto = novoValor
-                }
+                minuto = novoValor
             },
             onCompleted = {}
         )
@@ -170,7 +192,9 @@ fun TimeCompactField(
     onValueChange: (LocalTime?) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    isError: Boolean = false
+    isError: Boolean = false,
+    onHoraFocused: () -> Unit = {},
+    onMinutoFocused: () -> Unit = {}
 ) {
     TimeCompactField(
         value = value?.let { "%02d:%02d".format(it.hour, it.minute) }.orEmpty(),
@@ -179,7 +203,12 @@ fun TimeCompactField(
         },
         modifier = modifier,
         enabled = enabled,
-        isError = isError
+        isError = isError,
+        maxHora = 23,
+        maxDigitosHora = 2,
+        maxMinuto = 59,
+        onHoraFocused = onHoraFocused,
+        onMinutoFocused = onMinutoFocused
     )
 }
 
@@ -189,11 +218,15 @@ private fun TimeSegmentField(
     placeholder: String,
     enabled: Boolean,
     isError: Boolean,
+    maxValue: Int,
+    maxDigits: Int,
     focusRequester: FocusRequester,
+    onFocused: () -> Unit,
     onValueChange: (String) -> Unit,
     onCompleted: () -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     var internalValue by rememberSaveable(
         value,
@@ -204,6 +237,18 @@ private fun TimeSegmentField(
                 text = value,
                 selection = TextRange(value.length)
             )
+        )
+    }
+
+    fun solicitarFocoDoCampo() {
+        if (!enabled) return
+
+        onFocused()
+        focusRequester.requestFocus()
+        keyboardController?.show()
+
+        internalValue = internalValue.copy(
+            selection = TextRange(0, internalValue.text.length)
         )
     }
 
@@ -234,11 +279,13 @@ private fun TimeSegmentField(
         label = "timeSegmentBackgroundColor"
     )
 
+    val larguraCampo = if (maxDigits > 2) 92.dp else 78.dp
+
     Box(
         modifier = Modifier
-            .width(78.dp)
-            .widthIn(min = 72.dp)
-            .defaultMinSize(minHeight = 68.dp)
+            .width(larguraCampo)
+            .widthIn(min = if (maxDigits > 2) 86.dp else 72.dp)
+            .height(68.dp)
             .border(
                 width = 1.4.dp,
                 color = borderColor,
@@ -253,17 +300,18 @@ private fun TimeSegmentField(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) {
-                focusRequester.requestFocus()
-                internalValue = internalValue.copy(
-                    selection = TextRange(0, internalValue.text.length)
-                )
+                solicitarFocoDoCampo()
             },
         contentAlignment = Alignment.Center
     ) {
         BasicTextField(
             value = internalValue,
             onValueChange = { incoming ->
-                val filtrado = incoming.text.filter(Char::isDigit).take(2)
+                val filtrado = normalizarSegmentoDigitado(
+                    texto = incoming.text,
+                    maxValue = maxValue,
+                    maxDigits = maxDigits
+                )
 
                 internalValue = TextFieldValue(
                     text = filtrado,
@@ -272,7 +320,7 @@ private fun TimeSegmentField(
 
                 onValueChange(filtrado)
 
-                if (filtrado.length == 2) {
+                if (filtrado.length == maxDigits) {
                     onCompleted()
                 }
             },
@@ -289,11 +337,14 @@ private fun TimeSegmentField(
             ),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
                 .focusRequester(focusRequester)
                 .onFocusChanged { focusState ->
                     isFocused = focusState.isFocused
 
                     if (focusState.isFocused) {
+                        onFocused()
                         internalValue = internalValue.copy(
                             selection = TextRange(0, internalValue.text.length)
                         )
@@ -308,6 +359,16 @@ private fun TimeSegmentField(
                 },
             decorationBox = { innerTextField ->
                 Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(68.dp)
+                        .clickable(
+                            enabled = enabled,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            solicitarFocoDoCampo()
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     if (internalValue.text.isEmpty()) {
@@ -327,43 +388,45 @@ private fun TimeSegmentField(
     }
 }
 
+private fun normalizarSegmentoDigitado(
+    texto: String,
+    maxValue: Int,
+    maxDigits: Int
+): String {
+    val digitos = texto.filter(Char::isDigit).take(maxDigits)
+
+    if (digitos.isBlank()) return ""
+
+    if (digitos.length < maxDigits) {
+        return digitos
+    }
+
+    val valor = digitos.toIntOrNull() ?: return ""
+
+    return valor
+        .coerceIn(0, maxValue)
+        .toString()
+        .padStart(2, '0')
+}
+
 private fun splitTime(value: String): Pair<String, String> {
     val partes = value.trim().split(":")
     if (partes.size != 2) return "" to ""
 
-    val hora = partes[0].filter(Char::isDigit).take(2)
+    val hora = partes[0].filter(Char::isDigit)
     val minuto = partes[1].filter(Char::isDigit).take(2)
 
     return hora to minuto
 }
 
-private fun isValidTime(hour: String, minute: String): Boolean {
+private fun isValidTime(
+    hour: String,
+    minute: String,
+    maxHour: Int,
+    maxMinute: Int
+): Boolean {
     val h = hour.toIntOrNull()
     val m = minute.toIntOrNull()
 
-    return h != null && m != null && h in 0..23 && m in 0..59
-}
-
-private fun isPotentialHour(text: String): Boolean {
-    if (text.isBlank()) return true
-
-    val value = text.toIntOrNull() ?: return false
-
-    return when (text.length) {
-        1 -> value in 0..9
-        2 -> value in 0..23
-        else -> false
-    }
-}
-
-private fun isPotentialMinute(text: String): Boolean {
-    if (text.isBlank()) return true
-
-    val value = text.toIntOrNull() ?: return false
-
-    return when (text.length) {
-        1 -> value in 0..9
-        2 -> value in 0..59
-        else -> false
-    }
+    return h != null && m != null && h in 0..maxHour && m in 0..maxMinute
 }
