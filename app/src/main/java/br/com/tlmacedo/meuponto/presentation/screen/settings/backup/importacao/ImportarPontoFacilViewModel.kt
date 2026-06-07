@@ -16,6 +16,7 @@ import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.ImportarPontoFacilUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.ParsearExtratoXlsxUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.SalvarLogImportacaoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.RecalcularToleranciasPontosUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -87,6 +88,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
     private val parsearExtratoXlsxUseCase: ParsearExtratoXlsxUseCase,
     private val importarPontoFacilUseCase: ImportarPontoFacilUseCase,
     private val salvarLogImportacaoUseCase: SalvarLogImportacaoUseCase,
+    private val recalcularToleranciasPontosUseCase: RecalcularToleranciasPontosUseCase,
     private val empregoRepository: EmpregoRepository,
     private val preferencesDataStore: PreferenciasGlobaisDataStore,
 ) : ViewModel() {
@@ -201,6 +203,21 @@ class ImportarPontoFacilViewModel @Inject constructor(
             _uiState.update { it.copy(fase = FaseImportacao.IMPORTANDO, isLoading = true) }
             try {
                 val resultado = importarPontoFacilUseCase(extrato, empregoId, estrategia)
+
+                runCatching {
+                    val recalc = recalcularToleranciasPontosUseCase.recalcularPorEmprego(empregoId)
+
+                    Timber.i(
+                        "Tolerâncias recalculadas após importação Ponto Fácil: empregoId=%d, dias=%d, pontos=%d, atualizados=%d",
+                        empregoId,
+                        recalc.totalDiasProcessados,
+                        recalc.totalPontosProcessados,
+                        recalc.totalPontosAtualizados
+                    )
+                }.onFailure { erro ->
+                    Timber.e(erro, "Erro ao recalcular tolerâncias após importação Ponto Fácil")
+                }
+
                 val logResult = salvarLogImportacaoUseCase(resultado, empregoId, estrategia)
                 _uiState.update {
                     it.copy(

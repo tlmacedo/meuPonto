@@ -49,6 +49,8 @@ class MigracaoManager @Inject constructor(
             booleanPreferencesKey("migracao_apelido_usuario_room_20260531")
         private val MIGRACAO_HORA_CONSIDERADA_20260604 =
             booleanPreferencesKey("migracao_hora_considerada_20260604")
+        private val MIGRACAO_TOLERANCIAS_ATUALIZACAO_20260607 =
+            booleanPreferencesKey("migracao_tolerancias_atualizacao_20260607")
     }
 
     /**
@@ -60,6 +62,7 @@ class MigracaoManager @Inject constructor(
 
         executarMigracaoToleranciaIntervalo()
         executarMigracaoHoraConsiderada20260604()
+        executarMigracaoToleranciasAtualizacao20260607()
         executarMigracaoConfiguracoesNotificacaoRoom()
         executarMigracaoApelidoUsuarioRoom()
         // executarSeedChamadosWhatsapp()
@@ -107,6 +110,52 @@ class MigracaoManager @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Erro ao executar migração v7.1")
             // Não marca como executada para tentar novamente
+        }
+    }
+
+    /**
+     * Migração 2026-06-07.
+     *
+     * Força um recálculo único da horaConsiderada após os ajustes recentes em:
+     * - recálculo centralizado por dia;
+     * - atualização de versão/jornada;
+     * - importação do Ponto Fácil;
+     * - eventos de saldo e ciclos de banco.
+     *
+     * A migração é idempotente: se falhar, não marca como executada e tenta de novo
+     * na próxima inicialização.
+     */
+    private suspend fun executarMigracaoToleranciasAtualizacao20260607() {
+        val jaExecutada = context.migracaoDataStore.data
+            .map { preferences -> preferences[MIGRACAO_TOLERANCIAS_ATUALIZACAO_20260607] ?: false }
+            .first()
+
+        if (jaExecutada) {
+            Timber.d("Migração de tolerâncias 2026-06-07 já executada")
+            return
+        }
+
+        Timber.i("Executando migração de tolerâncias 2026-06-07...")
+
+        try {
+            val resultado = recalcularToleranciasPontosUseCase()
+
+            if (resultado.sucesso) {
+                Timber.i(
+                    "Migração tolerâncias 2026-06-07 concluída: %d dias, %d pontos, %d atualizados",
+                    resultado.totalDiasProcessados,
+                    resultado.totalPontosProcessados,
+                    resultado.totalPontosAtualizados
+                )
+
+                context.migracaoDataStore.edit { preferences ->
+                    preferences[MIGRACAO_TOLERANCIAS_ATUALIZACAO_20260607] = true
+                }
+            } else {
+                Timber.e("Migração tolerâncias 2026-06-07 com erros: ${resultado.erros}")
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao executar migração de tolerâncias 2026-06-07")
         }
     }
 

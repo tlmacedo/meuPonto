@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.DefinirSaldoInicialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.GerenciarCicloBancoHorasUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.RecalcularToleranciasPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.AtualizarVersaoJornadaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.CriarVersaoJornadaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.VersaoJornadaUseCases
@@ -45,7 +46,8 @@ class EditarVersaoViewModel @Inject constructor(
     private val versaoJornadaUseCases: VersaoJornadaUseCases,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val definirSaldoInicialUseCase: DefinirSaldoInicialUseCase,
-    private val gerenciarCicloBancoHorasUseCase: GerenciarCicloBancoHorasUseCase
+    private val gerenciarCicloBancoHorasUseCase: GerenciarCicloBancoHorasUseCase,
+    private val recalcularToleranciasPontosUseCase: RecalcularToleranciasPontosUseCase
 ) : ViewModel() {
 
     private val empregoId: Long =
@@ -545,6 +547,8 @@ class EditarVersaoViewModel @Inject constructor(
                         gerenciarCicloBancoHorasUseCase(state.empregoId)
                     }
 
+                    recalcularToleranciasDoEmpregoAtual("salvar banco de horas")
+
                     _eventos.emit(EditarVersaoEvent.MostrarMensagem("Banco de horas atualizado"))
                     carregarVersao(params.versaoId)
                 }.onFailure { e ->
@@ -608,6 +612,7 @@ class EditarVersaoViewModel @Inject constructor(
             _uiState.update { it.copy(isSaving = true) }
             try {
                 versaoJornadaUseCases.atualizar(params).onSuccess {
+                    recalcularToleranciasDoEmpregoAtual(msg)
                     _eventos.emit(EditarVersaoEvent.MostrarMensagem(msg))
                     carregarVersao(params.versaoId)
                 }.onFailure { e ->
@@ -618,6 +623,27 @@ class EditarVersaoViewModel @Inject constructor(
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }
+        }
+    }
+
+    private suspend fun recalcularToleranciasDoEmpregoAtual(origem: String) {
+        val empregoIdAtual = _uiState.value.empregoId
+
+        if (empregoIdAtual <= 0L) return
+
+        runCatching {
+            val resultado = recalcularToleranciasPontosUseCase.recalcularPorEmprego(empregoIdAtual)
+
+            Timber.i(
+                "Tolerâncias recalculadas após %s: empregoId=%d, dias=%d, pontos=%d, atualizados=%d",
+                origem,
+                empregoIdAtual,
+                resultado.totalDiasProcessados,
+                resultado.totalPontosProcessados,
+                resultado.totalPontosAtualizados
+            )
+        }.onFailure { erro ->
+            Timber.e(erro, "Erro ao recalcular tolerâncias após $origem")
         }
     }
 
@@ -773,6 +799,8 @@ class EditarVersaoViewModel @Inject constructor(
                     if (state.bancoHorasHabilitado) {
                         gerenciarCicloBancoHorasUseCase(state.empregoId)
                     }
+
+                    recalcularToleranciasDoEmpregoAtual("salvar versão")
 
                     _eventos.emit(EditarVersaoEvent.MostrarMensagem("Versão salva com sucesso"))
                     _eventos.emit(EditarVersaoEvent.SalvoComSucesso)
