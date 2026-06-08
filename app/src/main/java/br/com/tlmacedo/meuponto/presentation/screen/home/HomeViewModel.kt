@@ -509,6 +509,10 @@ class HomeViewModel @Inject constructor(
             is HomeAction.AbrirFotoModal -> abrirFotoModal(action.ponto)
             is HomeAction.FecharFotoModal -> fecharFotoModal()
             is HomeAction.SalvarFotoModal -> salvarFotoModal(action.pontoId, action.path)
+            is HomeAction.SalvarImagemEditadaAusencia -> salvarImagemEditadaAusencia(
+                action.ausenciaId,
+                action.path
+            )
 
             // Editar ponto (navegação para tela completa)
             is HomeAction.EditarPonto -> {
@@ -2555,6 +2559,38 @@ class HomeViewModel @Inject constructor(
     private fun editarImagemAusencia(ausencia: Ausencia) {
         viewModelScope.launch {
             _uiEvent.emit(HomeUiEvent.NavegarParaEditorImagemAusencia(ausencia.id))
+        }
+    }
+
+    private fun salvarImagemEditadaAusencia(ausenciaId: Long, path: String) {
+        viewModelScope.launch {
+            runCatching {
+                val arquivo = File(path)
+                val comprovantesDir = File(context.filesDir, "comprovantes")
+
+                val imagemUri = if (
+                    arquivo.absolutePath.startsWith(comprovantesDir.absolutePath)
+                ) {
+                    arquivo.name
+                } else {
+                    arquivo.absolutePath
+                }
+
+                ausenciaRepository.atualizarImagemUri(
+                    ausenciaId = ausenciaId,
+                    imagemUri = imagemUri,
+                    fotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.EDITADA
+                )
+
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Imagem atualizada"))
+            }.onFailure { erro ->
+                Timber.e(erro, "Erro ao salvar imagem editada da ausência")
+                _uiEvent.emit(
+                    HomeUiEvent.MostrarErro(
+                        erro.message ?: "Erro ao salvar imagem editada"
+                    )
+                )
+            }
         }
     }
 

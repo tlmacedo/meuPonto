@@ -789,7 +789,15 @@ private fun HomeDialogs(
             FotoPontoModal(
                 tipoDescricao = ausencia.tipoDescricaoCompleta,
                 fotoPath = path,
-                onDismiss = { onAction(HomeAction.FecharVisualizacaoAnexoAusencia) }
+                onDismiss = { onAction(HomeAction.FecharVisualizacaoAnexoAusencia) },
+                onSalvarFoto = { novoPath ->
+                    onAction(
+                        HomeAction.SalvarImagemEditadaAusencia(
+                            ausenciaId = ausencia.id,
+                            path = novoPath
+                        )
+                    )
+                }
             )
         }
     }

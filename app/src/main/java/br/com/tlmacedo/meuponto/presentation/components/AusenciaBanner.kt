@@ -407,22 +407,6 @@ private fun AusenciaBannerMenuActions(
                 )
             }
 
-            onEditarImagem?.let { action ->
-                DropdownMenuItem(
-                    text = { Text("Editar imagem") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.EditNote,
-                            contentDescription = null
-                        )
-                    },
-                    onClick = {
-                        menuExpanded = false
-                        action()
-                    }
-                )
-            }
-
             onRemoverImagem?.let { action ->
                 DropdownMenuItem(
                     text = {
@@ -466,7 +450,7 @@ private fun AusenciaBannerMenuActions(
 
         onEditar?.let { action ->
             DropdownMenuItem(
-                text = { Text("Editar") },
+                text = { Text("Editar ausência") },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Edit,

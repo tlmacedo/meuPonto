@@ -148,6 +148,13 @@ sealed interface HomeAction {
     /** Salva a foto editada no modal */
     data class SalvarFotoModal(val pontoId: Long, val path: String) : HomeAction
 
+    /** Salva a imagem editada de uma ausência */
+    data class SalvarImagemEditadaAusencia(
+        val ausenciaId: Long,
+        val path: String
+    ) : HomeAction
+
+
     // ── EVENTOS DE SALDO DO BANCO DE HORAS ────────────────────────────────
     /** Edita um evento de ajuste de saldo exibido na Home */
     data class EditarAjusteSaldo(
