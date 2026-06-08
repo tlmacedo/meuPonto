@@ -66,6 +66,8 @@ fun FeriadoDatePicker(
                     }
                 }
             }
+
+            onDismiss()
         },
         onDismiss = onDismiss,
         confirmEnabled = confirmEnabled,

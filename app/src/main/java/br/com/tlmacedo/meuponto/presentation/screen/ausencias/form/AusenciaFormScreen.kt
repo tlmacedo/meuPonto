@@ -1341,9 +1341,11 @@ private fun DatePickerDialogWrapper(
     ThemedDatePickerDialog(
         state = datePickerState,
         onConfirm = {
-            datePickerState.selectedDateMillis?.let { millis ->
-                onDateSelected(millis.toLocalDateFromDatePicker())
-            }
+            datePickerState.selectedDateMillis
+                ?.toLocalDateFromDatePicker()
+                ?.let(onDateSelected)
+
+            onDismiss()
         },
         onDismiss = onDismiss
     )

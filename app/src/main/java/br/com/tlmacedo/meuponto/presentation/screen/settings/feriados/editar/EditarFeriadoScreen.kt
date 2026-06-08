@@ -927,10 +927,11 @@ private fun DatePickerDialogWrapper(
     ThemedDatePickerDialog(
         state = datePickerState,
         onConfirm = {
-            datePickerState.selectedDateMillis?.let { millis ->
-                val date = millis.toLocalDateFromDatePicker()
-                onDateSelected(date)
-            }
+            datePickerState.selectedDateMillis
+                ?.toLocalDateFromDatePicker()
+                ?.let(onDateSelected)
+
+            onDismiss()
         },
         onDismiss = onDismiss,
         confirmLabel = "OK"
