@@ -1180,6 +1180,21 @@ internal fun HomeContent(
                     verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
                     ausenciaRepository = ausenciaRepository,
                     modifier = Modifier.fillMaxWidth(),
+                    onVerAnexo = {
+                        onAction(HomeAction.VerAnexoAusencia(ausencia))
+                    },
+                    onEditarImagem = {
+                        onAction(HomeAction.EditarImagemAusencia(ausencia))
+                    },
+                    onAdicionarImagemCamera = {
+                        onAction(HomeAction.AdicionarImagemAusenciaCamera(ausencia))
+                    },
+                    onAdicionarImagemGaleria = {
+                        onAction(HomeAction.AdicionarImagemAusenciaGaleria(ausencia))
+                    },
+                    onRemoverImagem = {
+                        onAction(HomeAction.SolicitarRemocaoImagemAusencia(ausencia))
+                    },
                     onEditar = {
                         onAction(HomeAction.EditarAusencia(ausencia))
                     },

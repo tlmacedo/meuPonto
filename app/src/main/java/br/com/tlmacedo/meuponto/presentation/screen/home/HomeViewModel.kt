@@ -169,6 +169,7 @@ class HomeViewModel @Inject constructor(
         carregarBancoHoras()
         observarAjustesSaldoDoDia()
         observarMudancasAusenciasDoEmprego()
+        observarFinalizacaoResumoDiaCalculado()
         observarGarantiaZeramentosAutomaticosBancoHoras()
         iniciarRelogioAtualizado()
         observarSyncStatus()
@@ -261,6 +262,8 @@ class HomeViewModel @Inject constructor(
 
                             _uiState.update { state ->
                                 state.copy(
+                                    resumoDiaCompleto = null,
+                                    bancoHorasDiaAnteriorMinutos = null,
                                     isResumoDiaCalculando = true,
                                     isBancoHorasCalculando = true
                                 )
@@ -271,6 +274,38 @@ class HomeViewModel @Inject constructor(
                             recarregarAjustesSaldoDoDiaAtual()
                             atualizarWidget()
                         }
+                }
+        }
+    }
+
+    /**
+     * Garante que o placeholder "--h --min" saia da tela assim que o resumo
+     * calculado chegar no UiState.
+     *
+     * Esse observador é defensivo para fluxos externos, como criação/edição/
+     * exclusão de ausência, onde o dado muda fora da Home e o recálculo vem
+     * por observer.
+     */
+    private fun observarFinalizacaoResumoDiaCalculado() {
+        viewModelScope.launch {
+            uiState
+                .map { state ->
+                    Triple(
+                        state.dataSelecionada,
+                        state.resumoDiaCompleto,
+                        state.isResumoDiaCalculando
+                    )
+                }
+                .distinctUntilChanged()
+                .collectLatest { (_, resumoCompleto, calculando) ->
+                    if (calculando && resumoCompleto != null) {
+                        _uiState.update { state ->
+                            state.copy(
+                                isLoading = false,
+                                isResumoDiaCalculando = false
+                            )
+                        }
+                    }
                 }
         }
     }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.BeachAccess
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Receipt
@@ -41,13 +43,17 @@ import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -272,7 +278,7 @@ fun AusenciaBanner(
                     )
                 }
 
-                AusenciaBannerActions(
+                AusenciaBannerMenuActions(
                     possuiImagem = possuiImagem,
                     contentColor = contentColor,
                     onVerAnexo = onVerAnexo,
@@ -315,6 +321,185 @@ fun AusenciaBanner(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AusenciaBannerMenuActions(
+    possuiImagem: Boolean,
+    contentColor: Color,
+    onVerAnexo: (() -> Unit)?,
+    onEditarImagem: (() -> Unit)?,
+    onAdicionarImagemCamera: (() -> Unit)?,
+    onAdicionarImagemGaleria: (() -> Unit)?,
+    onRemoverImagem: (() -> Unit)?,
+    onExcluir: (() -> Unit)?,
+    onEditar: (() -> Unit)?
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    var confirmarExclusao by remember { mutableStateOf(false) }
+
+    if (confirmarExclusao) {
+        AlertDialog(
+            onDismissRequest = { confirmarExclusao = false },
+            title = {
+                Text(
+                    text = "Excluir ausência?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text("A ausência será removida e os valores do dia serão recalculados.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmarExclusao = false
+                        onExcluir?.invoke()
+                    }
+                ) {
+                    Text(
+                        text = "Excluir",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarExclusao = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    IconButton(
+        onClick = { menuExpanded = true },
+        modifier = Modifier.size(32.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.MoreVert,
+            contentDescription = "Opções da ausência",
+            tint = contentColor.copy(alpha = 0.78f),
+            modifier = Modifier.size(20.dp)
+        )
+    }
+
+    DropdownMenu(
+        expanded = menuExpanded,
+        onDismissRequest = { menuExpanded = false }
+    ) {
+        if (possuiImagem) {
+            onVerAnexo?.let { action ->
+                DropdownMenuItem(
+                    text = { Text("Ver imagem") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Visibility,
+                            contentDescription = null
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        action()
+                    }
+                )
+            }
+
+            onEditarImagem?.let { action ->
+                DropdownMenuItem(
+                    text = { Text("Editar imagem") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.EditNote,
+                            contentDescription = null
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        action()
+                    }
+                )
+            }
+
+            onRemoverImagem?.let { action ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = "Remover imagem",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.RemoveCircleOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        action()
+                    }
+                )
+            }
+        } else {
+            val adicionarImagem = onAdicionarImagemGaleria ?: onAdicionarImagemCamera
+
+            adicionarImagem?.let { action ->
+                DropdownMenuItem(
+                    text = { Text("Adicionar imagem") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.PhotoLibrary,
+                            contentDescription = null
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        action()
+                    }
+                )
+            }
+        }
+
+        onEditar?.let { action ->
+            DropdownMenuItem(
+                text = { Text("Editar") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = null
+                    )
+                },
+                onClick = {
+                    menuExpanded = false
+                    action()
+                }
+            )
+        }
+
+        onExcluir?.let {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = "Excluir",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                },
+                onClick = {
+                    menuExpanded = false
+                    confirmarExclusao = true
+                }
+            )
         }
     }
 }
