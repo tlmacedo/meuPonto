@@ -208,6 +208,7 @@ fun HomeScreen(
     onNavigateToEditarAusencia: (Long) -> Unit = {},
     onNavigateToNovaAusencia: (String) -> Unit = {},
     onNavigateToNovoFeriado: (String) -> Unit = {},
+    onNavigateToEditarFeriado: (Long) -> Unit = {},
     onNavigateToPendencias: () -> Unit = {},
     onNavigateToBackup: () -> Unit = {},
     onBack: (() -> Unit)? = null
@@ -293,6 +294,7 @@ fun HomeScreen(
                 is HomeUiEvent.NavegarParaEditarAusencia -> onNavigateToEditarAusencia(event.ausenciaId)
                 is HomeUiEvent.NavegarParaNovaAusencia -> onNavigateToNovaAusencia(event.data)
                 is HomeUiEvent.NavegarParaNovoFeriado -> onNavigateToNovoFeriado(event.data)
+                is HomeUiEvent.NavegarParaEditarFeriado -> onNavigateToEditarFeriado(event.feriadoId)
 
                 is HomeUiEvent.SolicitarPermissaoLocalizacao -> {
                     context.findActivity()?.let { activity ->
@@ -1055,6 +1057,8 @@ internal fun HomeContent(
                     tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos ?: 0,
                     saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
                     bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
+                    isResumoDiaCalculando = uiState.isResumoDiaCalculando,
+                    isBancoHorasCalculando = uiState.isBancoHorasCalculando,
                     classificacaoDia = uiState.classificacaoResumoDia,
                     isExpandido = uiState.resumoDiaExpandido,
                     onToggleExpandido = {
@@ -1118,6 +1122,8 @@ internal fun HomeContent(
                                 ?: 0,
                             saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
                             bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
+                            isResumoDiaCalculando = uiState.isResumoDiaCalculando,
+                            isBancoHorasCalculando = uiState.isBancoHorasCalculando,
                             classificacaoDia = uiState.classificacaoResumoDia,
                             isExpandido = uiState.resumoDiaExpandido,
                             onToggleExpandido = {
@@ -1143,7 +1149,15 @@ internal fun HomeContent(
 
             if (uiState.feriadosDoDia.isNotEmpty()) {
                 item(key = "feriados") {
-                    FeriadoBanner(uiState.feriadosDoDia)
+                    FeriadoBanner(
+                        feriados = uiState.feriadosDoDia,
+                        onEditar = { feriado ->
+                            onAction(HomeAction.EditarFeriado(feriado))
+                        },
+                        onExcluir = { feriado ->
+                            onAction(HomeAction.ExcluirFeriado(feriado))
+                        }
+                    )
                 }
             }
 
@@ -1166,21 +1180,6 @@ internal fun HomeContent(
                     verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
                     ausenciaRepository = ausenciaRepository,
                     modifier = Modifier.fillMaxWidth(),
-                    onVerAnexo = {
-                        onAction(HomeAction.VerAnexoAusencia(ausencia))
-                    },
-                    onEditarImagem = {
-                        onAction(HomeAction.EditarImagemAusencia(ausencia))
-                    },
-                    onAdicionarImagemCamera = {
-                        onAction(HomeAction.AdicionarImagemAusenciaCamera(ausencia))
-                    },
-                    onAdicionarImagemGaleria = {
-                        onAction(HomeAction.AdicionarImagemAusenciaGaleria(ausencia))
-                    },
-                    onRemoverImagem = {
-                        onAction(HomeAction.SolicitarRemocaoImagemAusencia(ausencia))
-                    },
                     onEditar = {
                         onAction(HomeAction.EditarAusencia(ausencia))
                     },

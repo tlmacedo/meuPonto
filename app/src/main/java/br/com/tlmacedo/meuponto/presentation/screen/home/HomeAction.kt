@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -219,6 +220,8 @@ sealed interface HomeAction {
 
     data object AdicionarAusencia : HomeAction
     data object AdicionarFeriado : HomeAction
+    data class EditarFeriado(val feriado: Feriado) : HomeAction
+    data class ExcluirFeriado(val feriado: Feriado) : HomeAction
 
     data object FecharVisualizacaoAnexoAusencia : HomeAction
 

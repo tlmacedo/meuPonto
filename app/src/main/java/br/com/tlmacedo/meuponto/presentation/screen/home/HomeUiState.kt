@@ -246,6 +246,22 @@ data class HomeUiState(
 
     // Loading e dialogs
     val isLoading: Boolean = false,
+
+    /**
+     * Indica que os valores do resumo do dia ainda estão sendo calculados.
+     *
+     * Usado para evitar mostrar 00h 00min enquanto o valor real ainda não foi
+     * carregado/recalculado.
+     */
+    val isResumoDiaCalculando: Boolean = false,
+
+    /**
+     * Indica que o saldo do banco de horas ainda está sendo calculado.
+     *
+     * Enquanto true, a UI deve mostrar --h --min no campo de banco.
+     */
+    val isBancoHorasCalculando: Boolean = false,
+
     val isLoadingEmpregos: Boolean = false,
     val showTimePickerDialog: Boolean = false,
     val showEmpregoSelector: Boolean = false,

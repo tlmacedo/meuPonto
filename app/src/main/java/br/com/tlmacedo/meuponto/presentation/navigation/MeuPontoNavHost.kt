@@ -106,6 +106,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToNovoFeriado = { data ->
                 navController.navigate(MeuPontoDestinations.novoFeriado(data = data))
             },
+            onNavigateToEditarFeriado = { feriadoId ->
+                navController.navigate(MeuPontoDestinations.editarFeriado(feriadoId))
+            },
             onNavigateToBackup = {
                 navController.navigate(MeuPontoDestinations.BACKUP)
             },

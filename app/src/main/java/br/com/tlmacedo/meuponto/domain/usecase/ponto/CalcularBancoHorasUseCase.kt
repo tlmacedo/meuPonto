@@ -498,6 +498,18 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
             // - Falta injustificada / compensação: debitam integralmente.
             // - Declaração: abona parte da jornada e o restante deve impactar o banco.
             //
+            // Regra de falta não justificada calculada:
+            // Dia passado, com jornada prevista, sem ponto, sem ausência e sem feriado
+            // entra no banco como débito integral da jornada esperada. Não criamos ponto
+            // falso nem ausência automática; é uma consequência de cálculo.
+            val isDiaUtilPassadoSemRegistroSemJustificativa =
+                !dataAtual.isAfter(LocalDate.now()) &&
+                        dataAtual.isBefore(LocalDate.now()) &&
+                        resumoCompleto.cargaHorariaEfetivaMinutos > 0 &&
+                        resumoCompleto.pontos.isEmpty() &&
+                        feriadoDoDia == null &&
+                        ausenciasDoDia.isEmpty()
+
             // Importante:
             // tempoAbonadoMinutos é computável para saldo/banco, mas não é hora trabalhada real.
             val deveContabilizarSaldo = resumoCompleto.resumoDia.temRegistro
@@ -505,21 +517,17 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
                     || resumoCompleto.resumoDia.isDiminuirBanco
                     || resumoCompleto.temDeclaracao
                     || resumoCompleto.tempoAbonadoMinutos > 0
+                    || isDiaUtilPassadoSemRegistroSemJustificativa
 
             if (deveContabilizarSaldo) {
                 if (resumoCompleto.jornadaCompleta) diasTrabalhados++
                 if (ausenciasDoDia.isNotEmpty()) diasComAusencia++
+                if (isDiaUtilPassadoSemRegistroSemJustificativa) diasUteisSemRegistro++
 
                 totalAbonosMinutos += resumoCompleto.tempoAbonadoMinutos
                 trabalhadoTotal = trabalhadoTotal.plus(resumoCompleto.horasTrabalhadas)
                 esperadoTotal = esperadoTotal.plus(resumoCompleto.cargaHorariaEfetiva)
                 saldoTotal = saldoTotal.plus(resumoCompleto.saldoDia)
-            } else {
-                // Só conta como dia útil sem registro quando não há ausência registrada
-                val jornadaEsperada = resumoCompleto.cargaHorariaEfetivaMinutos
-                if (jornadaEsperada > 0 && feriadoDoDia == null && ausenciasDoDia.isEmpty()) {
-                    diasUteisSemRegistro++
-                }
             }
             val ajustesDoDiaMinutos =
                 ajustesComValorPorData[dataAtual].orEmpty().sumOf { it.minutos }

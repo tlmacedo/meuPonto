@@ -14,20 +14,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.LocationCity
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.WorkOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,11 +73,50 @@ import br.com.tlmacedo.meuponto.presentation.theme.WarningLight
 @Composable
 fun FeriadoBanner(
     feriados: List<Feriado>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEditar: ((Feriado) -> Unit)? = null,
+    onExcluir: ((Feriado) -> Unit)? = null
 ) {
     if (feriados.isEmpty()) return
 
     var expanded by remember { mutableStateOf(false) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var feriadoParaExcluir by remember { mutableStateOf<Feriado?>(null) }
+
+    feriadoParaExcluir?.let { feriado ->
+        AlertDialog(
+            onDismissRequest = { feriadoParaExcluir = null },
+            title = {
+                Text(
+                    text = "Excluir feriado?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text("O feriado ${feriado.nome} será removido e o resumo do dia será recalculado.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onExcluir?.invoke(feriado)
+                        feriadoParaExcluir = null
+                    }
+                ) {
+                    Text(
+                        text = "Excluir",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { feriadoParaExcluir = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
     val feriadoPrincipal = feriados.first()
     val temMultiplos = feriados.size > 1
 
@@ -142,6 +189,62 @@ fun FeriadoBanner(
                     }
                 }
 
+                if (onEditar != null || onExcluir != null) {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Opções do feriado",
+                            tint = contentColor.copy(alpha = 0.78f)
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        onEditar?.let {
+                            DropdownMenuItem(
+                                text = { Text("Editar") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    it(feriadoPrincipal)
+                                }
+                            )
+                        }
+
+                        onExcluir?.let {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "Excluir",
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    feriadoParaExcluir = feriadoPrincipal
+                                }
+                            )
+                        }
+                    }
+                }
+
                 // Indicador de múltiplos feriados
                 if (temMultiplos) {
                     Row(
@@ -192,7 +295,9 @@ fun FeriadoBanner(
                 feriados.drop(1).forEach { feriado ->
                     FeriadoItemCompacto(
                         feriado = feriado,
-                        modifier = Modifier.padding(vertical = 4.dp)
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        onEditar = onEditar,
+                        onExcluir = { feriadoParaExcluir = it }
                     )
                 }
             }
@@ -229,9 +334,12 @@ private fun FeriadoTipoChip(
 @Composable
 private fun FeriadoItemCompacto(
     feriado: Feriado,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEditar: ((Feriado) -> Unit)? = null,
+    onExcluir: ((Feriado) -> Unit)? = null
 ) {
     val contentColor = feriado.tipo.getContentColor()
+    var menuExpanded by remember { mutableStateOf(false) }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -257,6 +365,62 @@ private fun FeriadoItemCompacto(
             tipo = feriado.tipo,
             contentColor = contentColor
         )
+
+        if (onEditar != null || onExcluir != null) {
+            IconButton(
+                onClick = { menuExpanded = true },
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = "Opções do feriado",
+                    tint = contentColor.copy(alpha = 0.78f)
+                )
+            }
+
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false }
+            ) {
+                onEditar?.let {
+                    DropdownMenuItem(
+                        text = { Text("Editar") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = null
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            it(feriado)
+                        }
+                    )
+                }
+
+                onExcluir?.let {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "Excluir",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            it(feriado)
+                        }
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -76,6 +76,8 @@ fun ResumoCard(
     tempoAbonadoMinutos: Int = 0,
     saldoDiaCalculadoMinutos: Int? = null,
     bancoHorasCalculadoMinutos: Int? = null,
+    isResumoDiaCalculando: Boolean = false,
+    isBancoHorasCalculando: Boolean = false,
     classificacaoDia: String? = null,
     isExpandido: Boolean = true,
     onToggleExpandido: () -> Unit = {},
@@ -94,6 +96,7 @@ fun ResumoCard(
     val minutosComputados =
         if (temAbono) minutosTrabalhados + tempoAbonadoMinutos else minutosTrabalhados
 
+    val valorCalculando = "--h --min"
     val jornadaMinutos = resumoDia.cargaHorariaEfetivaMinutos
     val progressoTrabalhado = if (jornadaMinutos > 0) {
         minutosComputados.toFloat() / jornadaMinutos.toFloat()
@@ -102,6 +105,24 @@ fun ResumoCard(
     }
 
     val status = resumoDiaStatus(resumoDia)
+
+    val workedDisplayValue = if (isResumoDiaCalculando) {
+        valorCalculando
+    } else {
+        status.valorTrabalhado ?: formatarMinutos(minutosComputados)
+    }
+
+    val saldoDisplayValue = if (isResumoDiaCalculando) {
+        valorCalculando
+    } else {
+        formatarSaldo(saldoDiaMinutos)
+    }
+
+    val bancoDisplayValue = if (isBancoHorasCalculando) {
+        valorCalculando
+    } else {
+        formatarSaldo(bancoTotalMinutos)
+    }
 
     ThemedCard(
         modifier = modifier
@@ -143,10 +164,10 @@ fun ResumoCard(
                 if (it) {
                     ExpandedMetricCardsRow(
                         workedTitle = if (temAbono) "Total computado" else status.tituloTrabalhado,
-                        workedValue = status.valorTrabalhado ?: formatarMinutos(minutosComputados),
+                        workedValue = workedDisplayValue,
                         workedIcon = status.iconeTrabalhado,
                         workedColor = status.corTrabalhado,
-                        saldoValue = formatarSaldo(saldoDiaMinutos),
+                        saldoValue = saldoDisplayValue,
                         saldoIcon = when {
                             saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
                             saldoDiaMinutos < 0 -> Icons.Default.TrendingDown
@@ -157,7 +178,7 @@ fun ResumoCard(
                             saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
                             else -> MaterialTheme.colorScheme.primary
                         },
-                        bancoValue = formatarSaldo(bancoTotalMinutos),
+                        bancoValue = bancoDisplayValue,
                         bancoColor = when {
                             bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
                             bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
@@ -166,9 +187,9 @@ fun ResumoCard(
                     )
                 } else {
                     CompactMetricRow(
-                        minutosTrabalhados = minutosComputados,
-                        saldoDiaMinutos = saldoDiaMinutos,
-                        bancoTotalMinutos = bancoTotalMinutos,
+                        workedValue = workedDisplayValue,
+                        saldoValue = saldoDisplayValue,
+                        bancoValue = bancoDisplayValue,
                         corTrabalhado = status.corTrabalhado,
                         corSaldo = when {
                             saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
@@ -185,7 +206,7 @@ fun ResumoCard(
             }
 
             // Barra de progresso única com escala de horas
-            if (jornadaMinutos > 0) {
+            if (jornadaMinutos > 0 && !isResumoDiaCalculando) {
                 ResumoProgressBar(
                     minutosComputados = minutosComputados,
                     jornadaMinutos = jornadaMinutos,
@@ -200,9 +221,9 @@ fun ResumoCard(
 
 @Composable
 private fun CompactMetricRow(
-    minutosTrabalhados: Int,
-    saldoDiaMinutos: Int,
-    bancoTotalMinutos: Int,
+    workedValue: String,
+    saldoValue: String,
+    bancoValue: String,
     corTrabalhado: Color,
     corSaldo: Color,
     corBanco: Color
@@ -211,9 +232,9 @@ private fun CompactMetricRow(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        CompactMetricLine("Trabalhado", formatarMinutos(minutosTrabalhados), corTrabalhado)
-        CompactMetricLine("Saldo", formatarSaldo(saldoDiaMinutos), corSaldo)
-        CompactMetricLine("Banco", formatarSaldo(bancoTotalMinutos), corBanco)
+        CompactMetricLine("Trabalhado", workedValue, corTrabalhado)
+        CompactMetricLine("Saldo", saldoValue, corSaldo)
+        CompactMetricLine("Banco", bancoValue, corBanco)
     }
 }
 

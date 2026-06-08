@@ -27,6 +27,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
+import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
@@ -138,6 +139,7 @@ class HomeViewModel @Inject constructor(
     private val syncPontoStatusWithWearUseCase: br.com.tlmacedo.meuponto.domain.usecase.wear.SyncPontoStatusWithWearUseCase,
     val verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase,
     val ausenciaRepository: AusenciaRepository,
+    private val feriadoRepository: FeriadoRepository,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
     private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase,
@@ -166,12 +168,111 @@ class HomeViewModel @Inject constructor(
         carregarPontosDoDia()
         carregarBancoHoras()
         observarAjustesSaldoDoDia()
+        observarMudancasAusenciasDoEmprego()
         observarGarantiaZeramentosAutomaticosBancoHoras()
         iniciarRelogioAtualizado()
         observarSyncStatus()
         dispararSyncQueueWorkerSeNecessario()
         observarResumoDiaExpandido()
         observarManterResumoBotaoRegistroFixos()
+    }
+
+    /**
+     * Observa alterações de ausência do emprego ativo e força recálculo da Home.
+     *
+     * Isso cobre criação, edição e exclusão de ausência feitas em tela/modal
+     * separado. A primeira emissão é ignorada para evitar recálculo duplicado
+     * logo na abertura da Home.
+     */
+    private fun editarFeriado(feriado: br.com.tlmacedo.meuponto.domain.model.feriado.Feriado) {
+        viewModelScope.launch {
+            _uiEvent.emit(HomeUiEvent.NavegarParaEditarFeriado(feriado.id))
+        }
+    }
+
+    private fun excluirFeriado(feriado: br.com.tlmacedo.meuponto.domain.model.feriado.Feriado) {
+        viewModelScope.launch {
+            runCatching {
+                _uiState.update {
+                    it.copy(
+                        isResumoDiaCalculando = true,
+                        isBancoHorasCalculando = true
+                    )
+                }
+
+                feriadoRepository.excluir(feriado)
+
+                carregarPontosDoDia()
+                carregarBancoHoras()
+                atualizarWidget()
+
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Feriado excluído"))
+            }.onFailure { erro ->
+                _uiState.update {
+                    it.copy(
+                        isResumoDiaCalculando = false,
+                        isBancoHorasCalculando = false,
+                        erro = erro.message ?: "Erro ao excluir feriado"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observarMudancasAusenciasDoEmprego() {
+        viewModelScope.launch {
+            uiState
+                .map { state -> state.empregoAtivo?.id }
+                .distinctUntilChanged()
+                .collectLatest { empregoId ->
+                    if (empregoId == null || empregoId <= 0L) {
+                        return@collectLatest
+                    }
+
+                    var primeiraEmissao = true
+
+                    ausenciaRepository.observarPorEmprego(empregoId)
+                        .map { ausencias ->
+                            ausencias
+                                .map { ausencia ->
+                                    listOf(
+                                        ausencia.id,
+                                        ausencia.dataInicio,
+                                        ausencia.dataFim,
+                                        ausencia.tipo.descricao,
+                                        ausencia.ativo,
+                                        ausencia.atualizadoEm
+                                    ).joinToString("|")
+                                }
+                                .sorted()
+                        }
+                        .distinctUntilChanged()
+                        .collectLatest {
+                            if (primeiraEmissao) {
+                                primeiraEmissao = false
+                                return@collectLatest
+                            }
+
+                            Timber.i(
+                                "Ausências alteradas. Recalculando Home: empregoId=%d, dataSelecionada=%s",
+                                empregoId,
+                                _uiState.value.dataSelecionada
+                            )
+
+                            _uiState.update { state ->
+                                state.copy(
+                                    isResumoDiaCalculando = true,
+                                    isBancoHorasCalculando = true
+                                )
+                            }
+
+                            carregarPontosDoDia()
+                            carregarBancoHoras()
+                            recarregarAjustesSaldoDoDiaAtual()
+                            atualizarWidget()
+                        }
+                }
+        }
     }
 
     private fun observarGarantiaZeramentosAutomaticosBancoHoras() {
@@ -492,6 +593,9 @@ class HomeViewModel @Inject constructor(
                     _uiEvent.emit(HomeUiEvent.NavegarParaNovoFeriado(_uiState.value.dataSelecionada.toString()))
                 }
             }
+
+            is HomeAction.EditarFeriado -> editarFeriado(action.feriado)
+            is HomeAction.ExcluirFeriado -> excluirFeriado(action.feriado)
 
             HomeAction.FecharVisualizacaoAnexoAusencia -> fecharVisualizacaoAnexoAusencia()
 
@@ -1912,6 +2016,8 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun carregarBancoHoras() {
+        _uiState.update { it.copy(isBancoHorasCalculando = true) }
+
         bancoHorasCollectionJob?.cancel()
 
         val empregoId = _uiState.value.empregoAtivo?.id ?: return
@@ -1936,7 +2042,8 @@ class HomeViewModel @Inject constructor(
                         ),
                         // Regra da Home:
                         // banco visual com turno aberto = soma do ciclo até ontem + saldo visual de hoje.
-                        bancoHorasDiaAnteriorMinutos = saldoBancoCicloAteOntem
+                        bancoHorasDiaAnteriorMinutos = saldoBancoCicloAteOntem,
+                        isBancoHorasCalculando = false
                     )
                 }
             } catch (e: CancellationException) {
@@ -1952,7 +2059,8 @@ class HomeViewModel @Inject constructor(
                 Timber.e(e, "Erro ao calcular banco de horas do ciclo atual")
                 _uiState.update {
                     it.copy(
-                        bancoHorasDiaAnteriorMinutos = null
+                        bancoHorasDiaAnteriorMinutos = null,
+                        isBancoHorasCalculando = false
                     )
                 }
             }
