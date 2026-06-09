@@ -49,7 +49,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.PunchClock
-import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Cloud
@@ -493,21 +492,6 @@ fun HomeScreen(
                         },
                         // ── Adaptativos: diretos quando há espaço, MoreVert quando apertado
                         overflowActions = listOf(
-                            TopBarOverflowAction(
-                                label = if (uiState.manterResumoBotaoRegistroFixos) {
-                                    "Desafixar resumo e botão"
-                                } else {
-                                    "Fixar resumo e botão"
-                                },
-                                icon = Icons.Default.PushPin,
-                                onClick = {
-                                    viewModel.onAction(
-                                        HomeAction.DefinirResumoBotaoRegistroFixos(
-                                            !uiState.manterResumoBotaoRegistroFixos
-                                        )
-                                    )
-                                },
-                            ),
                             TopBarOverflowAction(
                                 label = syncDesc,
                                 icon = syncIcon,
@@ -1072,6 +1056,14 @@ internal fun HomeContent(
                     onToggleExpandido = {
                         onAction(HomeAction.DefinirResumoDiaExpandido(!uiState.resumoDiaExpandido))
                     },
+                    isResumoBotaoRegistroFixo = uiState.manterResumoBotaoRegistroFixos,
+                    onToggleResumoBotaoRegistroFixo = {
+                        onAction(
+                            HomeAction.DefinirResumoBotaoRegistroFixos(
+                                !uiState.manterResumoBotaoRegistroFixos
+                            )
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 ProximoPontoCard(
@@ -1136,6 +1128,14 @@ internal fun HomeContent(
                             isExpandido = uiState.resumoDiaExpandido,
                             onToggleExpandido = {
                                 onAction(HomeAction.DefinirResumoDiaExpandido(!uiState.resumoDiaExpandido))
+                            },
+                            isResumoBotaoRegistroFixo = uiState.manterResumoBotaoRegistroFixos,
+                            onToggleResumoBotaoRegistroFixo = {
+                                onAction(
+                                    HomeAction.DefinirResumoBotaoRegistroFixos(
+                                        !uiState.manterResumoBotaoRegistroFixos
+                                    )
+                                )
                             },
                             modifier = Modifier.fillMaxWidth()
                         )

@@ -30,12 +30,15 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingFlat
 import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,6 +84,8 @@ fun ResumoCard(
     classificacaoDia: String? = null,
     isExpandido: Boolean = true,
     onToggleExpandido: () -> Unit = {},
+    isResumoBotaoRegistroFixo: Boolean = false,
+    onToggleResumoBotaoRegistroFixo: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val theme = LocalAppThemeController.current
@@ -149,7 +154,9 @@ fun ResumoCard(
                 jornadaMinutos = jornadaMinutos,
                 classificacaoDia = classificacaoDia,
                 isExpandido = isExpandido,
-                onToggle = onToggleExpandido
+                onToggle = onToggleExpandido,
+                isResumoBotaoRegistroFixo = isResumoBotaoRegistroFixo,
+                onToggleResumoBotaoRegistroFixo = onToggleResumoBotaoRegistroFixo
             )
 
             AnimatedContent(
@@ -597,7 +604,9 @@ private fun ResumoHeader(
     jornadaMinutos: Int,
     classificacaoDia: String?,
     isExpandido: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    isResumoBotaoRegistroFixo: Boolean,
+    onToggleResumoBotaoRegistroFixo: () -> Unit
 ) {
     val adaptive = LocalAdaptiveInfo.current
     val textPrimary = MaterialTheme.colorScheme.onSurface
@@ -612,7 +621,34 @@ private fun ResumoHeader(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                IconButton(
+                    onClick = onToggleResumoBotaoRegistroFixo,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isResumoBotaoRegistroFixo) {
+                            Icons.Default.PushPin
+                        } else {
+                            Icons.Outlined.PushPin
+                        },
+                        contentDescription = if (isResumoBotaoRegistroFixo) {
+                            "Resumo e botão fixados. Toque para desafixar."
+                        } else {
+                            "Fixar resumo e botão."
+                        },
+                        tint = if (isResumoBotaoRegistroFixo) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
                 Text(
                     text = "Resumo do Dia",
                     style = MaterialTheme.typography.titleMedium,

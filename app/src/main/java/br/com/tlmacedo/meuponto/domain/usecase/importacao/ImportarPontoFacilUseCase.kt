@@ -51,52 +51,39 @@ class ImportarPontoFacilUseCase @Inject constructor(
                 pontosIgnorados += ign
                 pontosSubstituidos += sub
 
-                for (evento in (listOfNotNull(dia.eventoEspecial) + dia.eventosAdicionais)) {
-                    when (evento) {
-                        is EventoEspecialPF.AjusteManual -> {
-                            // 17C.3: ajuste manual não é registro seguro.
-                            // Mantém como pendência para revisão posterior.
-                            pendencias.add(
-                                PendenciaImportacao(
-                                    data = dia.data,
-                                    descricao = evento.descricao,
-                                    tipo = TipoPendenciaImportacao.AJUSTE_MANUAL,
-                                )
-                            )
-                        }
-                        is EventoEspecialPF.BancoZerado ->
-                            pendencias.add(PendenciaImportacao(dia.data, "Banco de horas zerado", TipoPendenciaImportacao.BANCO_ZERADO))
-                        is EventoEspecialPF.Desconhecido -> {
-                            // 17C.3: evento desconhecido não é registro seguro.
-                            // Mantém como pendência para revisão posterior.
-                            pendencias.add(
-                                PendenciaImportacao(
-                                    data = dia.data,
-                                    descricao = evento.textoOriginal,
-                                    tipo = TipoPendenciaImportacao.EVENTO_DESCONHECIDO,
-                                )
-                            )
-                        }
-                        else -> Unit
-                    }
-                }
+
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao importar batidas do dia ${dia.data}")
                 erros.add(ErroImportacao(dia.data, "Erro ao importar batidas: ${e.message}"))
             }
         }
 
-        // 2. Importar eventos especiais (ausências, feriados)
-        val grupos = agruparEventosConsecutivos(diasComEventos)
-        for (grupo in grupos) {
+        // 2. Importar somente eventos seguros e registrar pendências.
+        //
+        // 17C.3.1:
+        // - Férias e feriados são importáveis automaticamente.
+        // - Banco zerado, ajuste manual e evento desconhecido viram pendência.
+        // - Processa evento principal e eventos adicionais do mesmo dia.
+        // - Não usa agrupamento aqui para o relatório bater com a análise:
+        //   cada dia/evento seguro conta como 1 ausência importada.
+        for (dia in extrato.dias) {
+            val eventos = eventosDoDiaParaImportacaoSegura(dia)
+            if (eventos.isEmpty()) continue
+
             try {
-                val (imp, ign, pend) = importarGrupoEvento(grupo, empregoId, pendencias)
-                ausenciasImportadas += imp
-                ausenciasIgnoradas += ign
-                pendencias.addAll(pend)
+                eventos.forEach { evento ->
+                    val (imp, ign) = importarEventoSeguroOuPendencia(
+                        dia = dia,
+                        empregoId = empregoId,
+                        evento = evento,
+                        pendencias = pendencias,
+                    )
+                    ausenciasImportadas += imp
+                    ausenciasIgnoradas += ign
+                }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao importar evento especial")
-                erros.add(ErroImportacao(grupo.first().data, "Erro ao importar evento: ${e.message}"))
+                Timber.e(e, "Erro ao importar evento seguro/pendência do dia ${dia.data}")
+                erros.add(ErroImportacao(dia.data, "Erro ao importar evento: ${e.message}"))
             }
         }
 
@@ -220,6 +207,146 @@ class ImportarPontoFacilUseCase @Inject constructor(
 
             else -> false
         }
+    }
+
+    private fun eventosDoDiaParaImportacaoSegura(dia: PontoFacilDia): List<EventoEspecialPF> {
+        return (listOfNotNull(dia.eventoEspecial) + dia.eventosAdicionais)
+            .distinctBy(::chaveEventoParaImportacaoSegura)
+    }
+
+    private fun chaveEventoParaImportacaoSegura(evento: EventoEspecialPF): String {
+        return when (evento) {
+            is EventoEspecialPF.AjusteManual -> "AJUSTE:${
+                evento.descricao.trim().lowercase()
+            }:${evento.duracaoMinutos}"
+
+            is EventoEspecialPF.BancoZerado -> "BANCO_ZERADO"
+            is EventoEspecialPF.DayOff -> "DAY_OFF:${evento.obs.orEmpty().trim().lowercase()}"
+            is EventoEspecialPF.Desconhecido -> "DESCONHECIDO:${
+                evento.textoOriginal.trim().lowercase()
+            }:${evento.duracaoMinutos}"
+
+            is EventoEspecialPF.FaltaSemAbono -> "FALTA:${evento.obs.orEmpty().trim().lowercase()}"
+            is EventoEspecialPF.FeriadoDiaPonte -> "FERIADO_PONTE:${
+                evento.nome.orEmpty().trim().lowercase()
+            }"
+
+            is EventoEspecialPF.FeriadoOficial -> "FERIADO_OFICIAL:${
+                evento.nome.orEmpty().trim().lowercase()
+            }"
+
+            is EventoEspecialPF.FeriadoSemana -> "FERIADO_SEMANA:${
+                evento.nome.orEmpty().trim().lowercase()
+            }"
+
+            is EventoEspecialPF.Ferias -> "FERIAS:${evento.contaComoTrabalhado}"
+            is EventoEspecialPF.FolgaCompensacao -> "FOLGA:${
+                evento.obs.orEmpty().trim().lowercase()
+            }"
+        }
+    }
+
+    private suspend fun importarEventoSeguroOuPendencia(
+        dia: PontoFacilDia,
+        empregoId: Long,
+        evento: EventoEspecialPF,
+        pendencias: MutableList<PendenciaImportacao>,
+    ): Pair<Int, Int> {
+        return when (evento) {
+            is EventoEspecialPF.Ferias,
+            is EventoEspecialPF.FeriadoOficial,
+            is EventoEspecialPF.FeriadoDiaPonte,
+            is EventoEspecialPF.FeriadoSemana -> {
+                importarAusenciaSeguraDoDia(
+                    dia = dia,
+                    empregoId = empregoId,
+                    evento = evento,
+                )
+            }
+
+            is EventoEspecialPF.BancoZerado -> {
+                pendencias.add(
+                    PendenciaImportacao(
+                        data = dia.data,
+                        descricao = "Banco de horas zerado",
+                        tipo = TipoPendenciaImportacao.BANCO_ZERADO,
+                    )
+                )
+                0 to 0
+            }
+
+            is EventoEspecialPF.AjusteManual -> {
+                pendencias.add(
+                    PendenciaImportacao(
+                        data = dia.data,
+                        descricao = evento.descricao,
+                        tipo = TipoPendenciaImportacao.AJUSTE_MANUAL,
+                    )
+                )
+                0 to 0
+            }
+
+            is EventoEspecialPF.Desconhecido -> {
+                pendencias.add(
+                    PendenciaImportacao(
+                        data = dia.data,
+                        descricao = evento.textoOriginal,
+                        tipo = TipoPendenciaImportacao.EVENTO_DESCONHECIDO,
+                    )
+                )
+                0 to 0
+            }
+
+            // Estes tipos ainda não entram como importação automática no 17C.3.
+            // Podem ser liberados depois, com regra própria.
+            is EventoEspecialPF.FolgaCompensacao,
+            is EventoEspecialPF.DayOff,
+            is EventoEspecialPF.FaltaSemAbono -> {
+                pendencias.add(
+                    PendenciaImportacao(
+                        data = dia.data,
+                        descricao = eventoParaObservacao(evento) ?: evento.toString(),
+                        tipo = TipoPendenciaImportacao.EVENTO_DESCONHECIDO,
+                    )
+                )
+                0 to 0
+            }
+        }
+    }
+
+    private suspend fun importarAusenciaSeguraDoDia(
+        dia: PontoFacilDia,
+        empregoId: Long,
+        evento: EventoEspecialPF,
+    ): Pair<Int, Int> {
+        val temSobreposicao = ausenciaRepository.existeSobreposicao(
+            empregoId = empregoId,
+            dataInicio = dia.data,
+            dataFim = dia.data,
+        )
+
+        if (temSobreposicao) {
+            return 0 to 1
+        }
+
+        val ausencia = Ausencia(
+            empregoId = empregoId,
+            tipo = eventoParaTipoAusencia(evento),
+            dataInicio = dia.data,
+            dataFim = dia.data,
+            descricao = eventoParaObservacao(evento),
+            observacao = "Importado do Ponto Fácil",
+        )
+
+        ausenciaRepository.inserir(ausencia)
+
+        Timber.i(
+            "ImportarPontoFacilUseCase | ausencia segura importada data=%s tipo=%s",
+            dia.data,
+            evento::class.simpleName,
+        )
+
+        return 1 to 0
     }
 
     private fun agruparEventosConsecutivos(dias: List<PontoFacilDia>): List<List<PontoFacilDia>> {

@@ -105,7 +105,7 @@ fun ImportarPontoFacilScreen(
         viewModel.eventos.collectLatest { evento ->
             when (evento) {
                 is ImportarPontoFacilEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
-                is ImportarPontoFacilEvent.SolicitarReinicio -> mostrarDialogoReinicio = true
+                is ImportarPontoFacilEvent.SolicitarReinicio -> snackbarHostState.showSnackbar("Importação concluída.")
             }
         }
     }
