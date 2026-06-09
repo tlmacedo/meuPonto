@@ -51,6 +51,12 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
         // "+01:30" or "-02:15" — signed duration in ajuste manual / unknown events
         private val REGEX_DURACAO_AJUSTE = Regex("""[+-](\d{1,3}):(\d{2})""")
 
+        // Durações auxiliares do extrato: "05h 47m", "+ 00h 04m", "- 02h 25m".
+        // Não são batidas e não devem virar pendência.
+        private val REGEX_DURACAO_AUXILIAR_HM =
+            Regex("""^[+-]?\s*\d{1,3}\s*h\s*\d{1,2}\s*m$""", RegexOption.IGNORE_CASE)
+        private val REGEX_SALDO_AUXILIAR_HORA = Regex("""^[+-]\s*\d{1,3}:\d{2}$""")
+
         private const val MARKER_PONTO_FACIL = "Ponto fácil"
         private const val MARKER_RESUMO = "Resumo:"
         private const val MAX_FILE_SIZE_BYTES = 50L * 1024 * 1024
@@ -194,16 +200,20 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
         for (rowNum in sortedRows) {
             val row = rows[rowNum] ?: continue
             val colB = row["B"]?.trim() ?: ""
-            val colC = row["C"]?.trim() ?: ""
-            val colD = row["D"]?.trim() ?: ""
+            val valoresDados = colunasDadosLinha(row)
 
-            Timber.d("ParsearXlsx | row=%d colB='%s' colC='%s' colD='%s'", rowNum, colB, colC, colD)
+            Timber.d(
+                "ParsearXlsx | row=%d colB='%s' dados='%s'",
+                rowNum,
+                colB,
+                valoresDados.joinToString(" | "),
+            )
 
             // Date range header (cycle header) — skip
             if (REGEX_DATA_CICLO.matches(colB)) continue
 
             // Column header row — skip
-            if (colB == "Data" && colC == "Entrada") continue
+            if (colB == "Data" && valoresDados.any { it == "Entrada" }) continue
 
             // "Resumo" section (end of period) — skip
             if (colB == "Resumo") continue
@@ -215,30 +225,32 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
                 salvarDiaAtual()
                 diaAtual = parseDia(dataMatch)
 
-                // Row may also have punch or event in column C
-                if (colC.isNotEmpty() && colC != MARKER_RESUMO) {
-                    processarColunaC(colC, colD, isEntradaProxima, diaAtual!!, batidasDia)
-                        ?.let { (batidas, evento, nextEntrada) ->
-                            batidasDia.addAll(batidas)
-                            registrarEvento(evento)
-                            isEntradaProxima = nextEntrada
-                        }
+                if (valoresDados.any(::isLinhaResumoDoExtrato)) {
+                    salvarDiaAtual()
+                    continue
                 }
+
+                processarLinhaDados(valoresDados, isEntradaProxima, diaAtual!!, batidasDia)
+                    ?.let { (batidas, eventos, nextEntrada) ->
+                        batidasDia.addAll(batidas)
+                        eventos.forEach(::registrarEvento)
+                        isEntradaProxima = nextEntrada
+                    }
                 continue
             }
 
-            // Resumo: row — closes the day
-            if (colC == MARKER_RESUMO) {
+            // Resumo: row — closes the day and must never generate batida.
+            if (valoresDados.any(::isLinhaResumoDoExtrato)) {
                 salvarDiaAtual()
                 continue
             }
 
-            // Continuation row (no date in B) with punches
-            if (diaAtual != null && colC.isNotEmpty()) {
-                processarColunaC(colC, colD, isEntradaProxima, diaAtual!!, batidasDia)
-                    ?.let { (batidas, evento, nextEntrada) ->
+            // Linha de continuação sem data em B.
+            if (diaAtual != null && valoresDados.isNotEmpty()) {
+                processarLinhaDados(valoresDados, isEntradaProxima, diaAtual!!, batidasDia)
+                    ?.let { (batidas, eventos, nextEntrada) ->
                         batidasDia.addAll(batidas)
-                        registrarEvento(evento)
+                        eventos.forEach(::registrarEvento)
                         isEntradaProxima = nextEntrada
                     }
             }
@@ -247,6 +259,15 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
         // Save last day if not closed by Resumo:
         salvarDiaAtual()
 
+        Timber.i(
+            "ParsearXlsx | resumo dias=%d diasComBatidas=%d totalBatidas=%d diasComEventos=%d eventos=%d",
+            dias.size,
+            dias.count { it.batidas.isNotEmpty() },
+            dias.sumOf { it.batidas.size },
+            dias.count { it.eventoEspecial != null || it.eventosAdicionais.isNotEmpty() },
+            dias.sumOf { (if (it.eventoEspecial != null) 1 else 0) + it.eventosAdicionais.size },
+        )
+
         return PontoFacilExtrato(
             metadados = PontoFacilMetadados(appVersao, geradoEm, periodoInicio, periodoFim),
             dias = dias,
@@ -254,8 +275,248 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
     }
 
     /**
+     * Retorna valores úteis das colunas de dados do extrato.
+     *
+     * C e D geralmente são entrada/saída.
+     * E..H podem conter duração, saldo ou eventos repetidos por célula mesclada.
+     */
+    private fun colunasDadosLinha(row: Map<String, String>): List<String> {
+        return listOf("C", "D", "E", "F", "G", "H")
+            .mapNotNull { coluna -> row[coluna]?.trim()?.takeIf { it.isNotBlank() } }
+    }
+
+    /**
+     * Processa todos os valores úteis da linha.
+     *
+     * Regras:
+     * - HH:mm é batida, exceto "00:00" e linhas de resumo.
+     * - "05h 47m" e saldos são auxiliares, não pendências.
+     * - "Nenhum ponto registrado!" é ignorado.
+     * - Eventos repetidos na mesma linha são deduplicados.
+     */
+    private fun processarLinhaDados(
+        valores: List<String>,
+        isEntradaProxima: Boolean,
+        data: LocalDate,
+        batidasDia: MutableList<PontoFacilBatida>,
+    ): Triple<List<PontoFacilBatida>, List<EventoEspecialPF>, Boolean>? {
+        val valoresValidos = valores
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+
+        if (valoresValidos.isEmpty()) return null
+
+        // Linha de resumo deve fechar o dia no loop principal e nunca gerar batida.
+        if (valoresValidos.any(::isLinhaResumoDoExtrato)) return null
+
+        val novasBatidas = mutableListOf<PontoFacilBatida>()
+        val eventos = mutableListOf<EventoEspecialPF>()
+        val eventosJaRegistrados = linkedSetOf<String>()
+        var proximaIsEntrada = isEntradaProxima
+
+        for (valor in valoresValidos) {
+            if (
+                isLinhaResumoDoExtrato(valor) ||
+                isLinhaEstruturalDoExtrato(valor) ||
+                isEventoIgnoravelDoPontoFacil(valor) ||
+                isValorAuxiliarDoExtrato(valor)
+            ) {
+                continue
+            }
+
+            val batida = parseBatidaValor(valor, proximaIsEntrada)
+            if (batida != null) {
+                novasBatidas.add(batida)
+                proximaIsEntrada = !proximaIsEntrada
+                continue
+            }
+
+            val textoEvento = normalizarTextoEventoVisual(valor)
+
+            if (
+                isLinhaResumoDoExtrato(textoEvento) ||
+                isLinhaEstruturalDoExtrato(textoEvento) ||
+                isEventoIgnoravelDoPontoFacil(textoEvento) ||
+                isValorAuxiliarDoExtrato(textoEvento)
+            ) {
+                continue
+            }
+
+            val evento = parseEventoEspecial(textoEvento) ?: continue
+            val chave = chaveEventoEspecial(evento)
+
+            if (eventosJaRegistrados.add(chave)) {
+                eventos.add(evento)
+            }
+        }
+
+        return Triple(novasBatidas, eventos, proximaIsEntrada)
+    }
+
+    /**
+     * Extrai uma batida do valor de célula do Ponto Fácil.
+     *
+     * Aceita:
+     * - "08:11"
+     * - "08:11 ✓"
+     * - "08:11\nNSR: 000123"
+     */
+    private fun parseBatidaValor(
+        valor: String,
+        isEntrada: Boolean,
+    ): PontoFacilBatida? {
+        val normalizado = valor
+            .trim()
+            .replace("\u00A0", " ")
+
+        if (normalizado.isBlank()) return null
+        if (isValorAuxiliarDoExtrato(normalizado)) return null
+        if (isLinhaResumoDoExtrato(normalizado)) return null
+        if (isLinhaEstruturalDoExtrato(normalizado)) return null
+        if (isEventoIgnoravelDoPontoFacil(normalizado)) return null
+
+        if (normalizado.trimStart().startsWith("+") || normalizado.trimStart().startsWith("-")) {
+            return null
+        }
+
+        val horaMatch = Regex("""(?<!\d)(\d{1,2}):(\d{2})(?!\d)""")
+            .find(normalizado)
+            ?: return null
+
+        val horaInt = horaMatch.groupValues[1].toIntOrNull() ?: return null
+        val minutoInt = horaMatch.groupValues[2].toIntOrNull() ?: return null
+
+        if (horaInt !in 0..23 || minutoInt !in 0..59) return null
+
+        // "00:00" aparece em linhas de resumo. Mesmo que escape, não deve virar ponto.
+        if (horaInt == 0 && minutoInt == 0) return null
+
+        val hora = LocalTime.of(horaInt, minutoInt)
+
+        val nsr = Regex("""NSR:\s*(\w+)""", RegexOption.IGNORE_CASE)
+            .find(normalizado)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.takeIf { it.isNotBlank() }
+
+        val coordsRaw = normalizado
+            .lines()
+            .firstOrNull { linha -> REGEX_COORDS.containsMatchIn(linha) }
+
+        val (lat, lon) = parseCoordenadas(coordsRaw)
+
+        return PontoFacilBatida(
+            hora = hora,
+            nsr = nsr,
+            latitude = lat,
+            longitude = lon,
+            isEntrada = isEntrada,
+        )
+    }
+
+    /**
      * Processes column C (and D for exit) and returns parsed batidas + optional event + next isEntrada flag.
      */
+    private fun isValorAuxiliarDoExtrato(valor: String): Boolean {
+        val normalizado = valor
+            .trim()
+            .replace("\u00A0", " ")
+            .replace(Regex("\\s+"), " ")
+
+        if (normalizado.isBlank()) return true
+
+        return REGEX_DURACAO_AUXILIAR_HM.matches(normalizado) ||
+                REGEX_SALDO_AUXILIAR_HORA.matches(normalizado)
+    }
+
+    private fun isLinhaResumoDoExtrato(valor: String): Boolean {
+        val normalizado = valor
+            .trim()
+            .lowercase()
+            .replace("\u00A0", " ")
+            .replace(Regex("\\s+"), " ")
+
+        return normalizado == MARKER_RESUMO.lowercase() ||
+                normalizado.startsWith("resumo:")
+    }
+
+    private fun isLinhaEstruturalDoExtrato(valor: String): Boolean {
+        val normalizado = valor
+            .trim()
+            .lowercase()
+            .replace("\u00A0", " ")
+            .replace(Regex("\\s+"), " ")
+
+        if (normalizado.isBlank()) return true
+        if (isLinhaResumoDoExtrato(normalizado)) return true
+
+        if (normalizado == "data") return true
+        if (normalizado == "entrada") return true
+        if (normalizado == "saída" || normalizado == "saida") return true
+        if (normalizado.startsWith("trab.")) return true
+        if (normalizado.startsWith("saldo")) return true
+        if (normalizado == "banco de horas") return true
+        if (normalizado.startsWith("trabalhado no")) return true
+        if (normalizado.startsWith("horas e adicionais")) return true
+        if (normalizado.startsWith("horas normais")) return true
+        if (normalizado.startsWith("horas extras")) return true
+        if (normalizado.startsWith("intervalo")) return true
+
+        // "janeiro/2026", "fevereiro/2026" etc.
+        if (Regex("""^[a-zç]+/\d{4}$""").matches(normalizado)) return true
+
+        return false
+    }
+
+    /**
+     * Eventos que o Ponto Fácil informa, mas que não devem gerar ponto,
+     * ausência nem pendência no Meu Ponto.
+     */
+    private fun isEventoIgnoravelDoPontoFacil(valor: String): Boolean {
+        val normalizado = valor
+            .trim()
+            .lowercase()
+            .replace("\u00A0", " ")
+            .replace(Regex("\\s+"), " ")
+
+        return normalizado.contains("nenhum ponto registrado")
+    }
+
+    private fun normalizarTextoEventoVisual(texto: String): String {
+        val partes = texto
+            .lines()
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+
+        if (partes.isEmpty()) return texto.trim()
+
+        val unicos = partes.distinct()
+        return if (unicos.size == 1) unicos.first() else partes.joinToString("\n")
+    }
+
+    private fun chaveEventoEspecial(evento: EventoEspecialPF): String {
+        return when (evento) {
+            is EventoEspecialPF.AjusteManual -> "AJUSTE_MANUAL:${evento.descricao.normalizarChaveEvento()}:${evento.duracaoMinutos}"
+            is EventoEspecialPF.BancoZerado -> "BANCO_ZERADO"
+            is EventoEspecialPF.DayOff -> "DAY_OFF:${evento.obs.normalizarChaveEvento()}"
+            is EventoEspecialPF.Desconhecido -> "DESCONHECIDO:${evento.textoOriginal.normalizarChaveEvento()}:${evento.duracaoMinutos}"
+            is EventoEspecialPF.FaltaSemAbono -> "FALTA_SEM_ABONO:${evento.obs.normalizarChaveEvento()}"
+            is EventoEspecialPF.FeriadoDiaPonte -> "FERIADO_DIA_PONTE:${evento.nome.normalizarChaveEvento()}"
+            is EventoEspecialPF.FeriadoOficial -> "FERIADO_OFICIAL:${evento.nome.normalizarChaveEvento()}"
+            is EventoEspecialPF.FeriadoSemana -> "FERIADO_SEMANA:${evento.nome.normalizarChaveEvento()}"
+            is EventoEspecialPF.Ferias -> "FERIAS:${evento.contaComoTrabalhado}"
+            is EventoEspecialPF.FolgaCompensacao -> "FOLGA_COMPENSACAO:${evento.obs.normalizarChaveEvento()}"
+        }
+    }
+
+    private fun String?.normalizarChaveEvento(): String {
+        return this
+            ?.trim()
+            ?.lowercase()
+            ?.replace(Regex("\\s+"), " ")
+            .orEmpty()
+    }
+
     private fun processarColunaC(
         colC: String,
         colD: String,

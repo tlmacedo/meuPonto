@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.importacao.AnaliseImportacaoPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.EstrategiaConflitoPonto
 import br.com.tlmacedo.meuponto.domain.model.importacao.ImportacaoResultadoPendente
 import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilExtrato
@@ -13,6 +14,7 @@ import br.com.tlmacedo.meuponto.domain.model.importacao.ResultadoImportacaoPonto
 import br.com.tlmacedo.meuponto.domain.model.importacao.deserializar
 import br.com.tlmacedo.meuponto.domain.model.importacao.serializar
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.importacao.AnalisarImportacaoPontoFacilUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.ImportarPontoFacilUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.ParsearExtratoXlsxUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.SalvarLogImportacaoUseCase
@@ -39,6 +41,7 @@ data class ImportarPontoFacilUiState(
     val empregos: List<Emprego> = emptyList(),
     val empregoSelecionadoId: Long? = null,
     val extratoParseado: PontoFacilExtrato? = null,
+    val analiseImportacao: AnaliseImportacaoPontoFacil? = null,
     val previewInfo: PreviewInfo? = null,
     val resultado: ResultadoImportacaoPontoFacil? = null,
     val estrategia: EstrategiaConflitoPonto = EstrategiaConflitoPonto.MANTER_ADICIONANDO,
@@ -55,6 +58,14 @@ data class PreviewInfo(
     val periodoFormatado: String,
     val appOrigem: String,
     val geradoEm: String,
+    val diasComBatidas: Int = 0,
+    val batidasImportaveis: Int = 0,
+    val ausenciasImportaveis: Int = 0,
+    val ignorados: Int = 0,
+    val conflitos: Int = 0,
+    val pendenciasBancoZerado: Int = 0,
+    val pendenciasAjusteManual: Int = 0,
+    val pendenciasBatidaImpar: Int = 0,
 )
 
 enum class FaseImportacao {
@@ -86,6 +97,7 @@ sealed interface ImportarPontoFacilEvent {
 class ImportarPontoFacilViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val parsearExtratoXlsxUseCase: ParsearExtratoXlsxUseCase,
+    private val analisarImportacaoPontoFacilUseCase: AnalisarImportacaoPontoFacilUseCase,
     private val importarPontoFacilUseCase: ImportarPontoFacilUseCase,
     private val salvarLogImportacaoUseCase: SalvarLogImportacaoUseCase,
     private val recalcularToleranciasPontosUseCase: RecalcularToleranciasPontosUseCase,
@@ -169,12 +181,14 @@ class ImportarPontoFacilViewModel @Inject constructor(
                 val resultado = parsearExtratoXlsxUseCase(inputStream, fileSizeBytes)
                 resultado.fold(
                     onSuccess = { extrato ->
-                        val preview = construirPreview(extrato)
+                        val analise = analisarImportacaoPontoFacilUseCase(extrato)
+                        val preview = construirPreview(extrato, analise)
                         _uiState.update {
                             it.copy(
                                 fase = FaseImportacao.PREVIEW,
                                 isLoading = false,
                                 extratoParseado = extrato,
+                                analiseImportacao = analise,
                                 previewInfo = preview,
                                 mensagemErro = null,
                             )
@@ -282,22 +296,10 @@ class ImportarPontoFacilViewModel @Inject constructor(
         }.trimEnd()
     }
 
-    private fun construirPreview(extrato: PontoFacilExtrato): PreviewInfo {
-        val dias = extrato.dias
-        val totalPontos = dias.sumOf { it.batidas.size }
-        val totalEventos = dias.count { it.eventoEspecial != null && it.batidas.isEmpty() }
-
-        fun isPendencia(evento: br.com.tlmacedo.meuponto.domain.model.importacao.EventoEspecialPF) =
-            evento is br.com.tlmacedo.meuponto.domain.model.importacao.EventoEspecialPF.AjusteManual ||
-                    evento is br.com.tlmacedo.meuponto.domain.model.importacao.EventoEspecialPF.BancoZerado ||
-                    evento is br.com.tlmacedo.meuponto.domain.model.importacao.EventoEspecialPF.Desconhecido
-
-        val totalPendencias = dias.sumOf { dia ->
-            val principal = if (dia.eventoEspecial != null && isPendencia(dia.eventoEspecial)) 1 else 0
-            val adicionais = dia.eventosAdicionais.count { isPendencia(it) }
-            principal + adicionais
-        }
-
+    private fun construirPreview(
+        extrato: PontoFacilExtrato,
+        analise: AnaliseImportacaoPontoFacil = analisarImportacaoPontoFacilUseCase(extrato),
+    ): PreviewInfo {
         val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("pt", "BR"))
         val periodo = when {
             extrato.metadados.periodoInicio != null && extrato.metadados.periodoFim != null ->
@@ -305,14 +307,37 @@ class ImportarPontoFacilViewModel @Inject constructor(
             else -> "Período não identificado"
         }
 
+        Timber.i(
+            "PreviewPontoFacil | dias=%d diasComBatidas=%d batidas=%d eventos=%d importaveis=%d ausencias=%d ignorados=%d pendencias=%d bancoZerado=%d ajusteManual=%d batidaImpar=%d",
+            analise.diasEncontrados,
+            analise.diasComBatidas,
+            analise.batidasEncontradas,
+            analise.totalEventosReconhecidos,
+            analise.importaveis.size,
+            analise.ausenciasImportaveis,
+            analise.ignorados.size,
+            analise.pendencias.size,
+            analise.pendenciasBancoZerado,
+            analise.pendenciasAjusteManual,
+            analise.pendenciasBatidaImpar,
+        )
+
         return PreviewInfo(
-            diasEncontrados = dias.size,
-            pontosEncontrados = totalPontos,
-            eventosEspeciais = totalEventos,
-            pendencias = totalPendencias,
+            diasEncontrados = analise.diasEncontrados,
+            pontosEncontrados = analise.batidasEncontradas,
+            eventosEspeciais = analise.totalEventosReconhecidos,
+            pendencias = analise.pendencias.size,
             periodoFormatado = periodo,
             appOrigem = "Ponto Fácil ${extrato.metadados.appVersao}",
             geradoEm = extrato.metadados.geradoEm,
+            diasComBatidas = analise.diasComBatidas,
+            batidasImportaveis = analise.batidasImportaveis,
+            ausenciasImportaveis = analise.ausenciasImportaveis,
+            ignorados = analise.ignorados.size,
+            conflitos = analise.conflitos.size,
+            pendenciasBancoZerado = analise.pendenciasBancoZerado,
+            pendenciasAjusteManual = analise.pendenciasAjusteManual,
+            pendenciasBatidaImpar = analise.pendenciasBatidaImpar,
         )
     }
 }
