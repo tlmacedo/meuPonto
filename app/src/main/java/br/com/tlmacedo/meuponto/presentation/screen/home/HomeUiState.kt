@@ -586,6 +586,26 @@ data class HomeUiState(
                 saidaIntervaloIdeal = horarioDiaSemanaAtual?.saidaIntervaloIdeal
             )
 
+    /**
+     * O card "Intervalo em andamento" só deve ser exibido quando:
+     * - existir intervalo aberto hoje
+     * - houver menos de 4 pontos no dia
+     * - as horas trabalhadas no dia forem menores que 6h
+     *
+     * Mantemos a lista "intervalos" intacta como fonte bruta e derivamos
+     * uma lista específica para exibição na timeline.
+     */
+    val deveExibirIntervaloEmAndamentoCard: Boolean
+        get() = isHoje &&
+                intervalos.any { it.aberto } &&
+                pontosHoje.size < 4 &&
+                horasTrabalhadasDiaVisualMinutos < 360
+
+    val intervalosParaExibicao: List<IntervaloPonto>
+        get() = intervalos.filter { intervalo ->
+            if (intervalo.aberto) deveExibirIntervaloEmAndamentoCard else true
+        }
+
     val temIntervaloAberto: Boolean
         get() = isHoje && intervalos.any { it.aberto }
 
