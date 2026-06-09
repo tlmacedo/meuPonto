@@ -54,7 +54,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,7 +73,6 @@ import br.com.tlmacedo.meuponto.domain.model.importacao.EstrategiaConflitoPonto
 import br.com.tlmacedo.meuponto.domain.model.importacao.ResultadoImportacaoPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.TipoPendenciaImportacao
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.flow.collectLatest
 import java.time.format.DateTimeFormatter
@@ -96,7 +94,6 @@ fun ImportarPontoFacilScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
-    var mostrarDialogoReinicio by remember { mutableStateOf(false) }
 
     val fileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -113,26 +110,7 @@ fun ImportarPontoFacilScreen(
         }
     }
 
-    if (mostrarDialogoReinicio) {
-        ThemedAlertDialog(
-            onDismissRequest = {},
-            icon = { Icon(Icons.Outlined.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("Reiniciar aplicativo") },
-            text = {
-                Text("Para que as demais telas reflitam os dados importados, o aplicativo precisa ser reiniciado. O relatório da importação será exibido ao reabrir.")
-            },
-            confirmButton = {
-                Button(onClick = { reiniciarApp(context) }) {
-                    Text("Reiniciar agora")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { mostrarDialogoReinicio = false }) {
-                    Text("Depois")
-                }
-            }
-        )
-    }
+
 
     ThemedScaffold(
         topBar = {
@@ -171,7 +149,7 @@ fun ImportarPontoFacilScreen(
                     TelaRelatorio(
                         resultado = resultado,
                         logSalvo = uiState.logSalvo,
-                        onConcluir = { viewModel.solicitarReinicioAposImportacao() },
+                        onConcluir = onNavigateBack,
                         onNovaImportacao = { viewModel.onAction(ImportarPontoFacilAction.Reiniciar) },
                         onCompartilhar = { viewModel.formatarRelatorioTexto(resultado) },
                     )
@@ -288,13 +266,163 @@ private fun TelaPreview(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("O que será importado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(
+                        "Resumo da análise",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
                     Spacer(Modifier.height(8.dp))
                     InfoRow("Dias encontrados", "${preview.diasEncontrados}", MaterialTheme.colorScheme.onPrimaryContainer)
-                    InfoRow("Batidas de ponto", "${preview.pontosEncontrados}", MaterialTheme.colorScheme.onPrimaryContainer)
-                    InfoRow("Eventos especiais", "${preview.eventosEspeciais}", MaterialTheme.colorScheme.onPrimaryContainer)
-                    if (preview.pendencias > 0) {
-                        InfoRow("Pendências (manuais)", "${preview.pendencias}", MaterialTheme.colorScheme.error)
+                    InfoRow(
+                        "Dias com batidas",
+                        "${preview.diasComBatidas}",
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    InfoRow(
+                        "Batidas encontradas",
+                        "${preview.pontosEncontrados}",
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    InfoRow(
+                        "Eventos reconhecidos",
+                        "${preview.eventosEspeciais}",
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        }
+
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        "Será importado com segurança",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    InfoRow(
+                        "Batidas de ponto",
+                        "${preview.batidasImportaveis}",
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                    InfoRow(
+                        "Ausências reconhecidas",
+                        "${preview.ausenciasImportaveis}",
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                    InfoRow(
+                        "Total seguro para importação",
+                        "${preview.batidasImportaveis + preview.ausenciasImportaveis}",
+                        MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Inclui batidas válidas, férias e feriados reconhecidos. Não inclui ajustes manuais nem banco de horas zerado.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                }
+            }
+        }
+
+        if (preview.pendencias > 0) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            "Pendências para revisão",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        InfoRow(
+                            "Total de pendências",
+                            "${preview.pendencias}",
+                            MaterialTheme.colorScheme.onErrorContainer
+                        )
+
+                        if (preview.pendenciasBancoZerado > 0) {
+                            InfoRow(
+                                "Banco de horas zerado",
+                                "${preview.pendenciasBancoZerado}",
+                                MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+
+                        if (preview.pendenciasAjusteManual > 0) {
+                            InfoRow(
+                                "Ajustes manuais",
+                                "${preview.pendenciasAjusteManual}",
+                                MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+
+                        if (preview.pendenciasBatidaImpar > 0) {
+                            InfoRow(
+                                "Dias com batida ímpar",
+                                "${preview.pendenciasBatidaImpar}",
+                                MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Esses itens exigem decisão manual e não devem ser importados automaticamente.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (preview.ignorados > 0 || preview.conflitos > 0) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            "Itens não importados automaticamente",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(8.dp))
+
+                        if (preview.ignorados > 0) {
+                            InfoRow(
+                                "Ignorados por regra",
+                                "${preview.ignorados}",
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        if (preview.conflitos > 0) {
+                            InfoRow(
+                                "Conflitos detectados",
+                                "${preview.conflitos}",
+                                MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Dias sem ponto registrado no arquivo não criam ponto, ausência ou pendência. O app calculará o saldo normalmente se for dia útil.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -380,7 +508,11 @@ private fun TelaPreview(
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f)) { Text("Cancelar") }
-                Button(onClick = onConfirmar, enabled = uiState.empregoSelecionadoId != null, modifier = Modifier.weight(1f)) { Text("Importar") }
+                Button(
+                    onClick = onConfirmar,
+                    enabled = uiState.empregoSelecionadoId != null,
+                    modifier = Modifier.weight(1f)
+                ) { Text("Importar registros seguros") }
             }
         }
     }
@@ -566,7 +698,7 @@ private fun TelaRelatorio(
                 Button(onClick = onConcluir, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Outlined.Refresh, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Concluir e reiniciar app")
+                    Text("Concluir")
                 }
                 OutlinedButton(
                     onClick = {

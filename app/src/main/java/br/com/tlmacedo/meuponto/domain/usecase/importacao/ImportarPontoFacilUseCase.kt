@@ -54,18 +54,28 @@ class ImportarPontoFacilUseCase @Inject constructor(
                 for (evento in (listOfNotNull(dia.eventoEspecial) + dia.eventosAdicionais)) {
                     when (evento) {
                         is EventoEspecialPF.AjusteManual -> {
-                            if (importarComoDeclaracao(dia.data, empregoId, evento.duracaoMinutos, evento.descricao))
-                                ausenciasImportadas++
-                            else
-                                pendencias.add(PendenciaImportacao(dia.data, evento.descricao, TipoPendenciaImportacao.AJUSTE_MANUAL))
+                            // 17C.3: ajuste manual não é registro seguro.
+                            // Mantém como pendência para revisão posterior.
+                            pendencias.add(
+                                PendenciaImportacao(
+                                    data = dia.data,
+                                    descricao = evento.descricao,
+                                    tipo = TipoPendenciaImportacao.AJUSTE_MANUAL,
+                                )
+                            )
                         }
                         is EventoEspecialPF.BancoZerado ->
                             pendencias.add(PendenciaImportacao(dia.data, "Banco de horas zerado", TipoPendenciaImportacao.BANCO_ZERADO))
                         is EventoEspecialPF.Desconhecido -> {
-                            if (importarComoDeclaracao(dia.data, empregoId, evento.duracaoMinutos, evento.textoOriginal))
-                                ausenciasImportadas++
-                            else
-                                pendencias.add(PendenciaImportacao(dia.data, evento.textoOriginal, TipoPendenciaImportacao.EVENTO_DESCONHECIDO))
+                            // 17C.3: evento desconhecido não é registro seguro.
+                            // Mantém como pendência para revisão posterior.
+                            pendencias.add(
+                                PendenciaImportacao(
+                                    data = dia.data,
+                                    descricao = evento.textoOriginal,
+                                    tipo = TipoPendenciaImportacao.EVENTO_DESCONHECIDO,
+                                )
+                            )
                         }
                         else -> Unit
                     }
@@ -185,6 +195,31 @@ class ImportarPontoFacilUseCase @Inject constructor(
         }
 
         return Triple(importados, ignorados, substituidos)
+    }
+
+    /**
+     * 17C.3 — Define o que é seguro para importação automática.
+     *
+     * Seguro:
+     * - Batidas válidas.
+     * - Férias.
+     * - Feriados.
+     *
+     * Não seguro:
+     * - Banco de horas zerado.
+     * - Ajuste manual.
+     * - Evento desconhecido.
+     * - Batida ímpar.
+     */
+    private fun isEventoSeguroParaImportacaoAutomatica(evento: EventoEspecialPF?): Boolean {
+        return when (evento) {
+            is EventoEspecialPF.Ferias,
+            is EventoEspecialPF.FeriadoOficial,
+            is EventoEspecialPF.FeriadoDiaPonte,
+            is EventoEspecialPF.FeriadoSemana -> true
+
+            else -> false
+        }
     }
 
     private fun agruparEventosConsecutivos(dias: List<PontoFacilDia>): List<List<PontoFacilDia>> {
