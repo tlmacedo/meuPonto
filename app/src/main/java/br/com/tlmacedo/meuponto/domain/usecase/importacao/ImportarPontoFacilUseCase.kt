@@ -76,6 +76,7 @@ class ImportarPontoFacilUseCase @Inject constructor(
                         dia = dia,
                         empregoId = empregoId,
                         evento = evento,
+                        estrategia = estrategia,
                         pendencias = pendencias,
                     )
                     ausenciasImportadas += imp
@@ -87,6 +88,30 @@ class ImportarPontoFacilUseCase @Inject constructor(
             }
         }
 
+        val pendenciasOrdenadas = pendencias.sortedWith(
+            compareByDescending<PendenciaImportacao> { it.data }
+                .thenBy { it.tipo.name }
+                .thenBy { it.horarioImportado ?: it.horarioExistente ?: LocalTime.MIN }
+                .thenBy { it.descricao }
+        )
+
+        val errosOrdenados = erros.sortedWith(
+            compareByDescending<ErroImportacao> { it.data ?: LocalDate.MIN }
+                .thenBy { it.descricao }
+        )
+
+        Timber.i(
+            "ImportarPontoFacilUseCase | fim seguro estrategia=%s pontosImportados=%d pontosIgnorados=%d pontosSubstituidos=%d ausenciasImportadas=%d ausenciasIgnoradas=%d pendencias=%d erros=%d",
+            estrategia.name,
+            pontosImportados,
+            pontosIgnorados,
+            pontosSubstituidos,
+            ausenciasImportadas,
+            ausenciasIgnoradas,
+            pendenciasOrdenadas.size,
+            errosOrdenados.size,
+        )
+
         return ResultadoImportacaoPontoFacil(
             diasProcessados = extrato.dias.size,
             pontosImportados = pontosImportados,
@@ -94,8 +119,8 @@ class ImportarPontoFacilUseCase @Inject constructor(
             pontosSubstituidos = pontosSubstituidos,
             ausenciasImportadas = ausenciasImportadas,
             ausenciasIgnoradas = ausenciasIgnoradas,
-            pendencias = pendencias,
-            erros = erros,
+            pendencias = pendenciasOrdenadas,
+            erros = errosOrdenados,
             periodoInicio = extrato.metadados.periodoInicio,
             periodoFim = extrato.metadados.periodoFim,
             appOrigem = "Ponto Fácil ${extrato.metadados.appVersao}",
@@ -250,6 +275,7 @@ class ImportarPontoFacilUseCase @Inject constructor(
         dia: PontoFacilDia,
         empregoId: Long,
         evento: EventoEspecialPF,
+        estrategia: EstrategiaConflitoPonto,
         pendencias: MutableList<PendenciaImportacao>,
     ): Pair<Int, Int> {
         return when (evento) {
@@ -261,6 +287,7 @@ class ImportarPontoFacilUseCase @Inject constructor(
                     dia = dia,
                     empregoId = empregoId,
                     evento = evento,
+                    estrategia = estrategia,
                 )
             }
 
@@ -318,7 +345,15 @@ class ImportarPontoFacilUseCase @Inject constructor(
         dia: PontoFacilDia,
         empregoId: Long,
         evento: EventoEspecialPF,
+        estrategia: EstrategiaConflitoPonto,
     ): Pair<Int, Int> {
+        if (estrategia == EstrategiaConflitoPonto.SOBRESCREVER_DIA) {
+            removerAusenciasImportadasDoPontoFacilNoDia(
+                empregoId = empregoId,
+                data = dia.data,
+            )
+        }
+
         val temSobreposicao = ausenciaRepository.existeSobreposicao(
             empregoId = empregoId,
             dataInicio = dia.data,
@@ -347,6 +382,39 @@ class ImportarPontoFacilUseCase @Inject constructor(
         )
 
         return 1 to 0
+    }
+
+    private suspend fun removerAusenciasImportadasDoPontoFacilNoDia(
+        empregoId: Long,
+        data: LocalDate,
+    ): Int {
+        val ausenciasDoDia = ausenciaRepository.buscarPorData(empregoId, data)
+
+        val importadasPontoFacil = ausenciasDoDia.filter { ausencia ->
+            isAusenciaImportadaDoPontoFacil(ausencia)
+        }
+
+        importadasPontoFacil.forEach { ausencia ->
+            ausenciaRepository.excluirPorId(ausencia.id)
+        }
+
+        if (importadasPontoFacil.isNotEmpty()) {
+            Timber.i(
+                "ImportarPontoFacilUseCase | sobrescrever removeu ausencias importadas do Ponto Fácil data=%s quantidade=%d",
+                data,
+                importadasPontoFacil.size,
+            )
+        }
+
+        return importadasPontoFacil.size
+    }
+
+    private fun isAusenciaImportadaDoPontoFacil(ausencia: Ausencia): Boolean {
+        val observacao = ausencia.observacao.orEmpty()
+        val descricao = ausencia.descricao.orEmpty()
+
+        return observacao.contains("Ponto Fácil", ignoreCase = true) ||
+                descricao.contains("Ponto Fácil", ignoreCase = true)
     }
 
     private fun agruparEventosConsecutivos(dias: List<PontoFacilDia>): List<List<PontoFacilDia>> {

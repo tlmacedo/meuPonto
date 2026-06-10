@@ -90,7 +90,7 @@ sealed interface ImportarPontoFacilAction {
 
 sealed interface ImportarPontoFacilEvent {
     data class MostrarMensagem(val mensagem: String) : ImportarPontoFacilEvent
-    object SolicitarReinicio : ImportarPontoFacilEvent
+    object ImportacaoConcluida : ImportarPontoFacilEvent
 }
 
 @HiltViewModel
@@ -126,19 +126,6 @@ class ImportarPontoFacilViewModel @Inject constructor(
         }
     }
 
-    fun solicitarReinicioAposImportacao() {
-        val resultado = _uiState.value.resultado ?: return
-        viewModelScope.launch {
-            try {
-                val json = Json.encodeToString(resultado.serializar())
-                preferencesDataStore.salvarImportacaoPendente(json)
-                _eventos.emit(ImportarPontoFacilEvent.SolicitarReinicio)
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao salvar resultado pendente")
-                _eventos.emit(ImportarPontoFacilEvent.SolicitarReinicio)
-            }
-        }
-    }
 
     private fun restaurarResultadoPendente() {
         viewModelScope.launch {

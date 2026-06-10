@@ -1,6 +1,5 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
-import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -78,11 +77,6 @@ import kotlinx.coroutines.flow.collectLatest
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private fun reiniciarApp(context: Context) {
-    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-    intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-    context.startActivity(intent)
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,7 +99,7 @@ fun ImportarPontoFacilScreen(
         viewModel.eventos.collectLatest { evento ->
             when (evento) {
                 is ImportarPontoFacilEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
-                is ImportarPontoFacilEvent.SolicitarReinicio -> snackbarHostState.showSnackbar("Importação concluída.")
+                is ImportarPontoFacilEvent.ImportacaoConcluida -> snackbarHostState.showSnackbar("Importação concluída.")
             }
         }
     }
@@ -479,16 +473,22 @@ private fun TelaPreview(
                             text = { Text("Manter dados atuais e adicionar novos (recomendado)") },
                             onClick = { onAlterarEstrategia(EstrategiaConflitoPonto.MANTER_ADICIONANDO); expanded = false },
                         )
+
                         DropdownMenuItem(
                             text = { Text("Sobrescrever registros pelos do arquivo importado") },
-                            onClick = { onAlterarEstrategia(EstrategiaConflitoPonto.SOBRESCREVER_DIA); expanded = false },
+                            onClick = {
+                                onAlterarEstrategia(EstrategiaConflitoPonto.SOBRESCREVER_DIA)
+                                expanded = false
+                            },
                         )
+
+
                     }
                 }
                 // Descrição da estratégia selecionada
                 val descricao = when (uiState.estrategia) {
                     EstrategiaConflitoPonto.MANTER_ADICIONANDO ->
-                        "Mantém seus registros atuais e adiciona apenas os novos. Batidas com diferença de até 5 min de uma já existente ficam como Pendência para revisão manual."
+                        "Modo seguro recomendado: mantém seus registros atuais e adiciona apenas os novos. Batidas próximas de registros existentes ficam como pendência para revisão."
                     EstrategiaConflitoPonto.SOBRESCREVER_DIA ->
                         "Para cada dia presente no arquivo, apaga todos os pontos daquele dia no banco e substitui pelos do arquivo. Use com cuidado."
                 }
