@@ -1087,8 +1087,8 @@ internal fun HomeContent(
         )
 
         // Área rolável: feriados, ausências e pontos
-        val ultimoIntervaloAberto = remember(uiState.intervalosParaExibicao) {
-            uiState.intervalosParaExibicao.lastOrNull { it.saida == null }
+        val ultimoIntervaloAberto = remember(uiState.intervalos) {
+            uiState.intervalos.lastOrNull { it.saida == null }
         }
 
         LazyColumn(
@@ -1292,11 +1292,11 @@ internal fun HomeContent(
             }
 
             items(
-                items = uiState.intervalosParaExibicao,
+                items = uiState.intervalos,
                 key = { intervalo -> "intervalo-${intervalo.entrada.id}" }
             ) { intervalo ->
-                val isPrimeiroIntervalo = intervalo == uiState.intervalosParaExibicao.firstOrNull()
-                val isUltimoIntervalo = intervalo == uiState.intervalosParaExibicao.lastOrNull()
+                val isPrimeiroIntervalo = intervalo == uiState.intervalos.firstOrNull()
+                val isUltimoIntervalo = intervalo == uiState.intervalos.lastOrNull()
                 val existePrevisaoDepois =
                     uiState.previsaoPontos?.proximosShifts?.isNotEmpty() == true
 
@@ -1309,7 +1309,10 @@ internal fun HomeContent(
                     horaPrevisaoSaida = if (intervalo == ultimoIntervaloAberto) {
                         uiState.previsaoPontos?.saidaShiftAtual
                     } else null,
-                    dataHoraInicioIntervalo = if (isUltimoIntervalo) {
+                    dataHoraInicioIntervalo = if (
+                        isUltimoIntervalo &&
+                        uiState.deveExibirCardIntervaloAberto
+                    ) {
                         uiState.dataHoraInicioIntervaloParaCard
                     } else null,
                     isPrimeiroDaTimeline = isPrimeiroIntervalo,
