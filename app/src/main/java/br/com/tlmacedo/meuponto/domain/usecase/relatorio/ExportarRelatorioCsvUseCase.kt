@@ -169,9 +169,11 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
     }
 
     private fun formatarPontosReais(dia: ResumoDiaCompleto): String =
-        dia.pontos.joinToString(" ") { ponto ->
-            ponto.dataHora.toLocalTime().format(timeFormatter)
-        }
+        dia.pontos
+            .sortedBy { it.dataHora }
+            .joinToString(" ") { ponto ->
+                ponto.dataHora.toLocalTime().format(timeFormatter)
+            }
 
     private fun formatarPontosConsideradosSeDiferentes(dia: ResumoDiaCompleto): String {
         val existeDiferenca = dia.pontos.any { ponto ->
@@ -180,9 +182,11 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
 
         if (!existeDiferenca) return ""
 
-        return dia.pontos.joinToString(" ") { ponto ->
-            ponto.horaConsiderada.format(timeFormatter)
-        }
+        return dia.pontos
+            .sortedBy { it.dataHoraEfetiva }
+            .joinToString(" ") { ponto ->
+                ponto.horaConsiderada.format(timeFormatter)
+            }
     }
 
     private fun escapar(valor: String): String {
