@@ -5,7 +5,7 @@ import java.time.LocalDateTime
 
 enum class StatusLogImportacao { SUCESSO, PARCIAL, ERRO }
 
-enum class TipoItemLog { PENDENCIA, ERRO }
+enum class TipoItemLog { PENDENCIA, ERRO, AUDITORIA }
 
 data class LogImportacao(
     val id: Long = 0,

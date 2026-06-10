@@ -43,6 +43,22 @@ class SalvarLogImportacaoUseCase @Inject constructor(
                     subtipo = "ERRO_GERAL",
                 ))
             }
+            resultado.auditoria.forEach { a ->
+                add(
+                    ItemLogImportacao(
+                        logImportacaoId = 0,
+                        data = a.data,
+                        descricao = buildString {
+                            append(a.acao)
+                            a.valorOriginal?.let { append(" | original: $it") }
+                            a.valorAplicado?.let { append(" | aplicado: $it") }
+                            a.observacao?.let { append(" | obs: $it") }
+                        },
+                        tipo = TipoItemLog.AUDITORIA,
+                        subtipo = a.tipoPendencia.name,
+                    )
+                )
+            }
         }
 
         val log = LogImportacao(

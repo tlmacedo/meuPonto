@@ -7,15 +7,20 @@ import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.importacao.AnaliseImportacaoPontoFacil
+import br.com.tlmacedo.meuponto.domain.model.importacao.DecisaoPendenciaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.EstrategiaConflitoPonto
 import br.com.tlmacedo.meuponto.domain.model.importacao.ImportacaoResultadoPendente
+import br.com.tlmacedo.meuponto.domain.model.importacao.PendenciaImportacaoAssistidaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilExtrato
 import br.com.tlmacedo.meuponto.domain.model.importacao.ResultadoImportacaoPontoFacil
+import br.com.tlmacedo.meuponto.domain.model.importacao.SessaoImportacaoAssistidaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.deserializar
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.AnalisarImportacaoPontoFacilUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.importacao.ImportarPontoFacilUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.importacao.AplicarImportacaoAssistidaPontoFacilUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.importacao.ConstruirSessaoImportacaoAssistidaPontoFacilUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.ParsearExtratoXlsxUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.importacao.ResolverPendenciaImportacaoAssistidaPontoFacilUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.SalvarLogImportacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RecalcularToleranciasPontosUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,6 +35,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import timber.log.Timber
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
@@ -41,11 +47,14 @@ data class ImportarPontoFacilUiState(
     val extratoParseado: PontoFacilExtrato? = null,
     val analiseImportacao: AnaliseImportacaoPontoFacil? = null,
     val previewInfo: PreviewInfo? = null,
+    val sessaoAssistida: SessaoImportacaoAssistidaPontoFacil? = null,
     val resultado: ResultadoImportacaoPontoFacil? = null,
     val estrategia: EstrategiaConflitoPonto = EstrategiaConflitoPonto.MANTER_ADICIONANDO,
     val fase: FaseImportacao = FaseImportacao.IDLE,
     val logSalvo: Boolean = false,
     val mensagemErro: String? = null,
+    val diaSelecionado: LocalDate? = null,
+    val pendenciaSelecionadaId: String? = null,
 )
 
 data class PreviewInfo(
@@ -70,6 +79,7 @@ enum class FaseImportacao {
     IDLE,
     PARSEANDO,
     PREVIEW,
+    REVISAO,
     IMPORTANDO,
     CONCLUIDO,
     ERRO,
@@ -77,18 +87,28 @@ enum class FaseImportacao {
 
 sealed interface ImportarPontoFacilAction {
     data class SelecionarArquivo(val uri: Uri) : ImportarPontoFacilAction
-    data class ConfirmarImportacao(
+    data class IniciarRevisao(
         val empregoId: Long,
         val estrategia: EstrategiaConflitoPonto,
     ) : ImportarPontoFacilAction
+
+    data class ConcluirImportacao(
+        val empregoId: Long,
+    ) : ImportarPontoFacilAction
+
     data class AlterarEmprego(val empregoId: Long) : ImportarPontoFacilAction
     data class AlterarEstrategia(val estrategia: EstrategiaConflitoPonto) : ImportarPontoFacilAction
-    object Reiniciar : ImportarPontoFacilAction
+    data class AbrirPendencia(val data: LocalDate, val pendenciaId: String) :
+        ImportarPontoFacilAction
+
+    data object FecharPendencia : ImportarPontoFacilAction
+    data class AplicarDecisao(val decisao: DecisaoPendenciaPontoFacil) : ImportarPontoFacilAction
+    data object Reiniciar : ImportarPontoFacilAction
 }
 
 sealed interface ImportarPontoFacilEvent {
     data class MostrarMensagem(val mensagem: String) : ImportarPontoFacilEvent
-    object ImportacaoConcluida : ImportarPontoFacilEvent
+    data object ImportacaoConcluida : ImportarPontoFacilEvent
 }
 
 @HiltViewModel
@@ -96,7 +116,9 @@ class ImportarPontoFacilViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val parsearExtratoXlsxUseCase: ParsearExtratoXlsxUseCase,
     private val analisarImportacaoPontoFacilUseCase: AnalisarImportacaoPontoFacilUseCase,
-    private val importarPontoFacilUseCase: ImportarPontoFacilUseCase,
+    private val construirSessaoImportacaoAssistidaPontoFacilUseCase: ConstruirSessaoImportacaoAssistidaPontoFacilUseCase,
+    private val resolverPendenciaImportacaoAssistidaPontoFacilUseCase: ResolverPendenciaImportacaoAssistidaPontoFacilUseCase,
+    private val aplicarImportacaoAssistidaPontoFacilUseCase: AplicarImportacaoAssistidaPontoFacilUseCase,
     private val salvarLogImportacaoUseCase: SalvarLogImportacaoUseCase,
     private val recalcularToleranciasPontosUseCase: RecalcularToleranciasPontosUseCase,
     private val empregoRepository: EmpregoRepository,
@@ -117,13 +139,37 @@ class ImportarPontoFacilViewModel @Inject constructor(
     fun onAction(action: ImportarPontoFacilAction) {
         when (action) {
             is ImportarPontoFacilAction.SelecionarArquivo -> parsearArquivo(action.uri)
-            is ImportarPontoFacilAction.ConfirmarImportacao -> importar(action.empregoId, action.estrategia)
             is ImportarPontoFacilAction.AlterarEmprego -> _uiState.update { it.copy(empregoSelecionadoId = action.empregoId) }
             is ImportarPontoFacilAction.AlterarEstrategia -> _uiState.update { it.copy(estrategia = action.estrategia) }
-            is ImportarPontoFacilAction.Reiniciar -> reiniciar()
+            is ImportarPontoFacilAction.IniciarRevisao -> iniciarRevisao(
+                action.empregoId,
+                action.estrategia
+            )
+
+            is ImportarPontoFacilAction.ConcluirImportacao -> concluirImportacao(action.empregoId)
+            is ImportarPontoFacilAction.AbrirPendencia -> _uiState.update {
+                it.copy(diaSelecionado = action.data, pendenciaSelecionadaId = action.pendenciaId)
+            }
+
+            ImportarPontoFacilAction.FecharPendencia -> _uiState.update {
+                it.copy(diaSelecionado = null, pendenciaSelecionadaId = null)
+            }
+
+            is ImportarPontoFacilAction.AplicarDecisao -> aplicarDecisao(action.decisao)
+            ImportarPontoFacilAction.Reiniciar -> reiniciar()
         }
     }
 
+    fun pendenciaSelecionada(): PendenciaImportacaoAssistidaPontoFacil? {
+        val state = _uiState.value
+        val sessao = state.sessaoAssistida ?: return null
+        val data = state.diaSelecionado ?: return null
+        val pendenciaId = state.pendenciaSelecionadaId ?: return null
+        return sessao.dias
+            .firstOrNull { it.data == data }
+            ?.pendencias
+            ?.firstOrNull { it.id == pendenciaId }
+    }
 
     private fun restaurarResultadoPendente() {
         viewModelScope.launch {
@@ -132,7 +178,11 @@ class ImportarPontoFacilViewModel @Inject constructor(
                 preferencesDataStore.limparImportacaoPendente()
                 val resultado = Json.decodeFromString<ImportacaoResultadoPendente>(json).deserializar()
                 _uiState.update {
-                    it.copy(fase = FaseImportacao.CONCLUIDO, resultado = resultado, logSalvo = true)
+                    it.copy(
+                        fase = FaseImportacao.CONCLUIDO,
+                        resultado = resultado,
+                        logSalvo = true
+                    )
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao restaurar resultado pendente")
@@ -157,31 +207,33 @@ class ImportarPontoFacilViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(fase = FaseImportacao.PARSEANDO, isLoading = true) }
             try {
-                val fileSizeBytes = context.contentResolver.openFileDescriptor(uri, "r")
-                    ?.use { it.statSize } ?: -1L
-
+                val fileSizeBytes =
+                    context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
                 val inputStream = context.contentResolver.openInputStream(uri)
-                    ?: throw Exception("Não foi possível ler o arquivo selecionado.")
-
+                    ?: throw IllegalStateException("Não foi possível ler o arquivo selecionado.")
                 val resultado = parsearExtratoXlsxUseCase(inputStream, fileSizeBytes)
                 resultado.fold(
                     onSuccess = { extrato ->
                         val analise = analisarImportacaoPontoFacilUseCase(extrato)
-                        val preview = construirPreview(extrato, analise)
                         _uiState.update {
                             it.copy(
                                 fase = FaseImportacao.PREVIEW,
                                 isLoading = false,
                                 extratoParseado = extrato,
                                 analiseImportacao = analise,
-                                previewInfo = preview,
+                                previewInfo = construirPreview(extrato, analise),
+                                sessaoAssistida = null,
                                 mensagemErro = null,
                             )
                         }
                     },
                     onFailure = { e ->
                         _uiState.update {
-                            it.copy(fase = FaseImportacao.ERRO, isLoading = false, mensagemErro = e.message)
+                            it.copy(
+                                fase = FaseImportacao.ERRO,
+                                isLoading = false,
+                                mensagemErro = e.message
+                            )
                         }
                         _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem(e.message ?: "Erro desconhecido ao ler o arquivo."))
                     },
@@ -189,66 +241,114 @@ class ImportarPontoFacilViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao abrir arquivo")
                 _uiState.update {
-                    it.copy(fase = FaseImportacao.ERRO, isLoading = false, mensagemErro = e.message)
+                    it.copy(
+                        fase = FaseImportacao.ERRO,
+                        isLoading = false,
+                        mensagemErro = e.message
+                    )
                 }
                 _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem("Erro ao abrir o arquivo: ${e.message}"))
             }
         }
     }
 
-    private fun importar(empregoId: Long, estrategia: EstrategiaConflitoPonto) {
+    private fun iniciarRevisao(empregoId: Long, estrategia: EstrategiaConflitoPonto) {
         val extrato = _uiState.value.extratoParseado ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            try {
+                val sessao = construirSessaoImportacaoAssistidaPontoFacilUseCase(
+                    extrato,
+                    empregoId,
+                    estrategia
+                )
+                _uiState.update {
+                    it.copy(
+                        fase = FaseImportacao.REVISAO,
+                        isLoading = false,
+                        sessaoAssistida = sessao,
+                        empregoSelecionadoId = empregoId,
+                        estrategia = estrategia,
+                    )
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao iniciar revisão assistida")
+                _uiState.update {
+                    it.copy(
+                        fase = FaseImportacao.ERRO,
+                        isLoading = false,
+                        mensagemErro = e.message
+                    )
+                }
+                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem("Erro ao preparar a revisão: ${e.message}"))
+            }
+        }
+    }
+
+    private fun aplicarDecisao(decisao: DecisaoPendenciaPontoFacil) {
+        val sessao = _uiState.value.sessaoAssistida ?: return
+        val atualizada = resolverPendenciaImportacaoAssistidaPontoFacilUseCase(sessao, decisao)
+        _uiState.update {
+            it.copy(
+                sessaoAssistida = atualizada,
+                diaSelecionado = null,
+                pendenciaSelecionadaId = null,
+            )
+        }
+    }
+
+    private fun concluirImportacao(empregoId: Long) {
+        val sessao = _uiState.value.sessaoAssistida ?: return
+        if (!sessao.podeConcluirImportacao) {
+            viewModelScope.launch {
+                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem("Resolva ou ignore todas as pendências antes de concluir."))
+            }
+            return
+        }
+
         viewModelScope.launch {
             _uiState.update { it.copy(fase = FaseImportacao.IMPORTANDO, isLoading = true) }
             try {
-                val resultado = importarPontoFacilUseCase(extrato, empregoId, estrategia)
+                val resultado = aplicarImportacaoAssistidaPontoFacilUseCase(sessao)
+                val diasParaRecalculo = sessao.dias
+                    .filter { it.previa.batidasDetalhadasParaImportar.isNotEmpty() }
+                    .map { it.data }
+                    .distinct()
+                    .sorted()
 
                 runCatching {
-                    val diasComBatidasImportadas = extrato.dias
-                        .asSequence()
-                        .filter { it.batidas.isNotEmpty() }
-                        .map { it.data }
-                        .distinct()
-                        .sorted()
-                        .toList()
-
-                    var totalPontosProcessados = 0
-                    var totalPontosAtualizados = 0
-
-                    diasComBatidasImportadas.forEach { data ->
-                        val resultadoDia = recalcularToleranciasPontosUseCase.recalcularDia(
+                    diasParaRecalculo.forEach { data ->
+                        recalcularToleranciasPontosUseCase.recalcularDia(
                             empregoId = empregoId,
                             data = data,
                         )
-
-                        totalPontosProcessados += resultadoDia.totalPontos
-                        totalPontosAtualizados += resultadoDia.pontosAtualizados
                     }
-
-                    Timber.i(
-                        "Tolerâncias recalculadas após importação Ponto Fácil: empregoId=%d, dias=%d, pontos=%d, atualizados=%d, escopo=DIAS_IMPORTADOS",
-                        empregoId,
-                        diasComBatidasImportadas.size,
-                        totalPontosProcessados,
-                        totalPontosAtualizados,
+                }.onFailure {
+                    Timber.e(
+                        it,
+                        "Erro ao recalcular tolerâncias após importação assistida"
                     )
-                }.onFailure { erro ->
-                    Timber.e(erro, "Erro ao recalcular tolerâncias após importação Ponto Fácil")
                 }
 
-                val logResult = salvarLogImportacaoUseCase(resultado, empregoId, estrategia)
+                val logResult = salvarLogImportacaoUseCase(resultado, empregoId, sessao.estrategia)
                 _uiState.update {
                     it.copy(
                         fase = FaseImportacao.CONCLUIDO,
                         isLoading = false,
                         resultado = resultado,
                         logSalvo = logResult.isSuccess,
+                        sessaoAssistida = null,
                     )
                 }
+                _eventos.emit(ImportarPontoFacilEvent.ImportacaoConcluida)
             } catch (e: Exception) {
-                Timber.e(e, "Erro durante importação")
+                Timber.e(e, "Erro durante importação assistida")
                 _uiState.update {
-                    it.copy(fase = FaseImportacao.ERRO, isLoading = false, mensagemErro = e.message)
+                    it.copy(
+                        fase = FaseImportacao.ERRO,
+                        isLoading = false,
+                        mensagemErro = e.message
+                    )
                 }
                 _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem("Erro durante a importação: ${e.message}"))
             }
@@ -265,7 +365,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
     }
 
     fun formatarRelatorioTexto(resultado: ResultadoImportacaoPontoFacil): String {
-        val fmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("pt", "BR"))
+        val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("pt", "BR"))
         return buildString {
             appendLine("Relatório de Importação — ${resultado.appOrigem}")
             appendLine("Gerado em: ${resultado.geradoEm}")
@@ -277,16 +377,24 @@ class ImportarPontoFacilViewModel @Inject constructor(
             appendLine("- Dias processados: ${resultado.diasProcessados}")
             appendLine("- Batidas importadas: ${resultado.pontosImportados}")
             appendLine("- Batidas ignoradas: ${resultado.pontosIgnorados}")
-            if (resultado.pontosSubstituidos > 0) {
-                appendLine("- Batidas substituídas: ${resultado.pontosSubstituidos}")
-            }
             appendLine("- Ausências importadas: ${resultado.ausenciasImportadas}")
             appendLine("- Ausências ignoradas: ${resultado.ausenciasIgnoradas}")
+            appendLine("- Eventos de banco criados: ${resultado.eventosBancoImportados}")
+            appendLine("- Anotações aprovadas: ${resultado.anotacoesImportadas}")
+            appendLine("- Pendências resolvidas: ${resultado.pendenciasResolvidas}")
+            appendLine("- Itens ignorados pelo usuário: ${resultado.itensIgnoradosPeloUsuario}")
             if (resultado.temPendencias) {
                 appendLine()
-                appendLine("PENDÊNCIAS (${resultado.pendencias.size})")
+                appendLine("PENDÊNCIAS ABERTAS (${resultado.pendencias.size})")
                 resultado.pendencias.forEach { p ->
                     appendLine("[${p.data.format(fmt)}] [${p.tipo.name}] ${p.descricao}")
+                }
+            }
+            if (resultado.auditoria.isNotEmpty()) {
+                appendLine()
+                appendLine("AUDITORIA (${resultado.auditoria.size})")
+                resultado.auditoria.forEach { item ->
+                    appendLine("[${item.data.format(fmt)}] ${item.acao} | ${item.valorOriginal.orEmpty()} -> ${item.valorAplicado.orEmpty()}")
                 }
             }
             if (resultado.temErros) {
@@ -300,7 +408,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
         }.trimEnd()
     }
 
-    private fun construirPreview(
+    fun construirPreview(
         extrato: PontoFacilExtrato,
         analise: AnaliseImportacaoPontoFacil = analisarImportacaoPontoFacilUseCase(extrato),
     ): PreviewInfo {
@@ -308,23 +416,9 @@ class ImportarPontoFacilViewModel @Inject constructor(
         val periodo = when {
             extrato.metadados.periodoInicio != null && extrato.metadados.periodoFim != null ->
                 "${extrato.metadados.periodoInicio.format(fmt)} a ${extrato.metadados.periodoFim.format(fmt)}"
+
             else -> "Período não identificado"
         }
-
-        Timber.i(
-            "PreviewPontoFacil | dias=%d diasComBatidas=%d batidas=%d eventos=%d importaveis=%d ausencias=%d ignorados=%d pendencias=%d bancoZerado=%d ajusteManual=%d batidaImpar=%d",
-            analise.diasEncontrados,
-            analise.diasComBatidas,
-            analise.batidasEncontradas,
-            analise.totalEventosReconhecidos,
-            analise.importaveis.size,
-            analise.ausenciasImportaveis,
-            analise.ignorados.size,
-            analise.pendencias.size,
-            analise.pendenciasBancoZerado,
-            analise.pendenciasAjusteManual,
-            analise.pendenciasBatidaImpar,
-        )
 
         return PreviewInfo(
             diasEncontrados = analise.diasEncontrados,

@@ -12,6 +12,10 @@ data class ImportacaoResultadoPendente(
     val pontosSubstituidos: Int,
     val ausenciasImportadas: Int,
     val ausenciasIgnoradas: Int,
+    val eventosBancoImportados: Int = 0,
+    val anotacoesImportadas: Int = 0,
+    val pendenciasResolvidas: Int = 0,
+    val itensIgnoradosPeloUsuario: Int = 0,
     val pendencias: List<PendenciaSerializada>,
     val erros: List<ErroSerializado>,
     val periodoInicio: String?,
@@ -43,6 +47,10 @@ fun ResultadoImportacaoPontoFacil.serializar(): ImportacaoResultadoPendente =
         pontosSubstituidos = pontosSubstituidos,
         ausenciasImportadas = ausenciasImportadas,
         ausenciasIgnoradas = ausenciasIgnoradas,
+        eventosBancoImportados = eventosBancoImportados,
+        anotacoesImportadas = anotacoesImportadas,
+        pendenciasResolvidas = pendenciasResolvidas,
+        itensIgnoradosPeloUsuario = itensIgnoradosPeloUsuario,
         pendencias = pendencias.map { p ->
             PendenciaSerializada(
                 data = p.data.toString(),
@@ -67,6 +75,10 @@ fun ImportacaoResultadoPendente.deserializar(): ResultadoImportacaoPontoFacil =
         pontosSubstituidos = pontosSubstituidos,
         ausenciasImportadas = ausenciasImportadas,
         ausenciasIgnoradas = ausenciasIgnoradas,
+        eventosBancoImportados = eventosBancoImportados,
+        anotacoesImportadas = anotacoesImportadas,
+        pendenciasResolvidas = pendenciasResolvidas,
+        itensIgnoradosPeloUsuario = itensIgnoradosPeloUsuario,
         pendencias = pendencias.mapNotNull { p ->
             runCatching {
                 PendenciaImportacao(

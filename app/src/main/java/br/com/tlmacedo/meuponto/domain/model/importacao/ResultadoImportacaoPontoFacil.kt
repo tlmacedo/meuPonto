@@ -10,14 +10,19 @@ data class ResultadoImportacaoPontoFacil(
     val pontosSubstituidos: Int = 0,
     val ausenciasImportadas: Int,
     val ausenciasIgnoradas: Int,
+    val eventosBancoImportados: Int = 0,
+    val anotacoesImportadas: Int = 0,
+    val pendenciasResolvidas: Int = 0,
+    val itensIgnoradosPeloUsuario: Int = 0,
     val pendencias: List<PendenciaImportacao>,
     val erros: List<ErroImportacao>,
+    val auditoria: List<AuditoriaDecisaoImportacaoPontoFacil> = emptyList(),
     val periodoInicio: LocalDate?,
     val periodoFim: LocalDate?,
     val appOrigem: String,
     val geradoEm: String,
 ) {
-    val totalImportados get() = pontosImportados + ausenciasImportadas
+    val totalImportados get() = pontosImportados + ausenciasImportadas + eventosBancoImportados + anotacoesImportadas
     val totalIgnorados get() = pontosIgnorados + ausenciasIgnoradas
     val temPendencias get() = pendencias.isNotEmpty()
     val temErros get() = erros.isNotEmpty()

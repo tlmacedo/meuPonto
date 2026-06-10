@@ -15,6 +15,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
@@ -49,6 +50,7 @@ class CalcularBancoHorasUseCaseTest {
     private lateinit var configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository
     private lateinit var horarioDiaSemanaRepository: HorarioDiaSemanaRepository
     private lateinit var obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase
+    private lateinit var eventoBancoHorasRepository: EventoBancoHorasRepository
 
     private lateinit var useCase: CalcularBancoHorasUseCase
 
@@ -68,6 +70,7 @@ class CalcularBancoHorasUseCaseTest {
         configuracaoEmpregoRepository = mockk(relaxed = true)
         horarioDiaSemanaRepository = mockk(relaxed = true)
         obterResumoDiaCompletoUseCase = mockk()
+        eventoBancoHorasRepository = mockk(relaxed = true)
 
         useCase = CalcularBancoHorasUseCase(
             pontoRepository = pontoRepository,
@@ -79,7 +82,8 @@ class CalcularBancoHorasUseCaseTest {
             empregoRepository = empregoRepository,
             configuracaoEmpregoRepository = configuracaoEmpregoRepository,
             horarioDiaSemanaRepository = horarioDiaSemanaRepository,
-            obterResumoDiaCompletoUseCase = obterResumoDiaCompletoUseCase
+            obterResumoDiaCompletoUseCase = obterResumoDiaCompletoUseCase,
+            eventoBancoHorasRepository = eventoBancoHorasRepository,
         )
     }
 

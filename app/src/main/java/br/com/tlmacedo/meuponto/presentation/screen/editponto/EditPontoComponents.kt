@@ -19,14 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
-import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.util.helper.formatarCurto
-import br.com.tlmacedo.meuponto.util.helper.formatarHora
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import java.time.LocalDate
-import java.time.LocalTime
 
 /**
  * Componentes reutilizáveis da tela de edição de ponto.
@@ -90,55 +87,6 @@ fun DatePickerField(
                 datePickerState.selectedDateMillis
                     ?.toLocalDateFromDatePicker()
                     ?.let { onDateSelected(it) }
-                mostrarDialog = false
-            },
-            onDismiss = { mostrarDialog = false }
-        )
-    }
-}
-
-// ============================================================================
-// TIME PICKER FIELD
-// ============================================================================
-
-/**
- * Campo de texto somente leitura que abre um TimePicker do Material 3
- * ao ser clicado.
- *
- * @param label Rótulo do campo
- * @param selectedTime Hora atualmente selecionada
- * @param onTimeSelected Callback com a nova [LocalTime] confirmada
- * @param modifier Modifier opcional
- * @param enabled Controla se o campo responde a cliques (padrão: true)
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TimePickerField(
-    label: String,
-    selectedTime: LocalTime,
-    onTimeSelected: (LocalTime) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
-    var mostrarDialog by remember { mutableStateOf(false) }
-
-    OutlinedTextField(
-        value = selectedTime.formatarHora(),
-        onValueChange = {},
-        label = { Text(label) },
-        readOnly = true,
-        enabled = enabled,
-        modifier = modifier.then(
-            if (enabled) Modifier.clickable { mostrarDialog = true } else Modifier
-        )
-    )
-
-    if (mostrarDialog) {
-        TimePickerDialog(
-            titulo = label,
-            horaInicial = selectedTime,
-            onConfirm = {
-                onTimeSelected(it)
                 mostrarDialog = false
             },
             onDismiss = { mostrarDialog = false }

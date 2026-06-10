@@ -68,6 +68,8 @@ class HomeViewModelTest {
         mockk<br.com.tlmacedo.meuponto.domain.usecase.banco.VerificarCicloPendenteUseCase>(relaxed = true)
     private val fecharCicloUseCase =
         mockk<br.com.tlmacedo.meuponto.domain.usecase.banco.FecharCicloUseCase>(relaxed = true)
+    private val gerenciarCicloBancoHorasUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.banco.GerenciarCicloBancoHorasUseCase>(relaxed = true)
     private val comprovanteImageStorage =
         mockk<br.com.tlmacedo.meuponto.util.ComprovanteImageStorage>(relaxed = true)
     private val inicializarCiclosRetroativosUseCase =
@@ -98,6 +100,10 @@ class HomeViewModelTest {
         mockk<br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase>(relaxed = true)
     private val ausenciaRepository =
         mockk<br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository>(relaxed = true)
+    private val feriadoRepository =
+        mockk<br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository>(relaxed = true)
+    private val ajusteSaldoRepository =
+        mockk<br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository>(relaxed = true)
     private val salvarImagemAusenciaUseCase =
         mockk<br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase>(relaxed = true)
     private val context = mockk<Context>(relaxed = true)
@@ -148,6 +154,7 @@ class HomeViewModelTest {
             obterResumoDiaCompletoUseCase = obterResumoDiaCompletoUseCase,
             verificarCicloPendenteUseCase = verificarCicloPendenteUseCase,
             fecharCicloUseCase = fecharCicloUseCase,
+            gerenciarCicloBancoHorasUseCase = gerenciarCicloBancoHorasUseCase,
             comprovanteImageStorage = comprovanteImageStorage,
             inicializarCiclosRetroativosUseCase = inicializarCiclosRetroativosUseCase,
             reverterFechamentoIncorretoUseCase = reverterFechamentoIncorretoUseCase,
@@ -162,6 +169,8 @@ class HomeViewModelTest {
             syncPontoStatusWithWearUseCase = syncPontoStatusWithWearUseCase,
             verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
             ausenciaRepository = ausenciaRepository,
+            feriadoRepository = feriadoRepository,
+            ajusteSaldoRepository = ajusteSaldoRepository,
             salvarImagemAusenciaUseCase = salvarImagemAusenciaUseCase,
             cloudSyncQueueDao = cloudSyncQueueDao,
             validarIntegridadeDiaUseCase = validarIntegridadeDiaUseCase,
