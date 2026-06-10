@@ -12,7 +12,6 @@ import br.com.tlmacedo.meuponto.domain.model.importacao.ImportacaoResultadoPende
 import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilExtrato
 import br.com.tlmacedo.meuponto.domain.model.importacao.ResultadoImportacaoPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.deserializar
-import br.com.tlmacedo.meuponto.domain.model.importacao.serializar
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.AnalisarImportacaoPontoFacilUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.importacao.ImportarPontoFacilUseCase
@@ -29,7 +28,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import timber.log.Timber
 import java.time.format.DateTimeFormatter
@@ -206,14 +204,33 @@ class ImportarPontoFacilViewModel @Inject constructor(
                 val resultado = importarPontoFacilUseCase(extrato, empregoId, estrategia)
 
                 runCatching {
-                    val recalc = recalcularToleranciasPontosUseCase.recalcularPorEmprego(empregoId)
+                    val diasComBatidasImportadas = extrato.dias
+                        .asSequence()
+                        .filter { it.batidas.isNotEmpty() }
+                        .map { it.data }
+                        .distinct()
+                        .sorted()
+                        .toList()
+
+                    var totalPontosProcessados = 0
+                    var totalPontosAtualizados = 0
+
+                    diasComBatidasImportadas.forEach { data ->
+                        val resultadoDia = recalcularToleranciasPontosUseCase.recalcularDia(
+                            empregoId = empregoId,
+                            data = data,
+                        )
+
+                        totalPontosProcessados += resultadoDia.totalPontos
+                        totalPontosAtualizados += resultadoDia.pontosAtualizados
+                    }
 
                     Timber.i(
-                        "Tolerâncias recalculadas após importação Ponto Fácil: empregoId=%d, dias=%d, pontos=%d, atualizados=%d",
+                        "Tolerâncias recalculadas após importação Ponto Fácil: empregoId=%d, dias=%d, pontos=%d, atualizados=%d, escopo=DIAS_IMPORTADOS",
                         empregoId,
-                        recalc.totalDiasProcessados,
-                        recalc.totalPontosProcessados,
-                        recalc.totalPontosAtualizados
+                        diasComBatidasImportadas.size,
+                        totalPontosProcessados,
+                        totalPontosAtualizados,
                     )
                 }.onFailure { erro ->
                     Timber.e(erro, "Erro ao recalcular tolerâncias após importação Ponto Fácil")
