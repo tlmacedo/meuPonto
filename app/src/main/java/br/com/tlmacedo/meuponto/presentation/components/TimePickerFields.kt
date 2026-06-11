@@ -3,8 +3,10 @@ package br.com.tlmacedo.meuponto.presentation.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -24,10 +26,11 @@ import java.util.Locale
 fun TimePickerField(
     label: String,
     selectedTime: LocalTime?,
-    onTimeSelected: (LocalTime) -> Unit,
+    onTimeSelected: (LocalTime?) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     placeholder: String = "--:--",
+    showClearButton: Boolean = false,
 ) {
     var mostrarDialog by remember { mutableStateOf(false) }
 
@@ -38,6 +41,9 @@ fun TimePickerField(
         enabled = enabled,
         modifier = modifier,
         onClick = { mostrarDialog = true },
+        onClear = if (showClearButton && selectedTime != null) {
+            { onTimeSelected(null) }
+        } else null
     )
 
     if (mostrarDialog) {
@@ -98,6 +104,7 @@ private fun PickerFieldShell(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    onClear: (() -> Unit)? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -107,10 +114,19 @@ private fun PickerFieldShell(
         label = { Text(label) },
         placeholder = { Text(placeholder) },
         trailingIcon = {
-            Icon(
-                imageVector = Icons.Outlined.Schedule,
-                contentDescription = null,
-            )
+            if (onClear != null) {
+                IconButton(onClick = onClear) {
+                    Icon(
+                        imageVector = Icons.Default.Clear,
+                        contentDescription = "Limpar",
+                    )
+                }
+            } else {
+                Icon(
+                    imageVector = Icons.Outlined.Schedule,
+                    contentDescription = null,
+                )
+            }
         },
         modifier = modifier
             .fillMaxWidth()

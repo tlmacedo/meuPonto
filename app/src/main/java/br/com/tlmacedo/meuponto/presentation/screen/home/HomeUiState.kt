@@ -19,6 +19,7 @@ import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -294,7 +295,11 @@ data class HomeUiState(
     // INCONSISTÊNCIAS DO DIA ATUAL (apenas BLOQUEADO ou PENDENTE_JUSTIFICATIVA)
     val inconsistenciaHoje: PendenciaDia? = null,
     // Controle de exibição do popup de inconsistência na sessão atual
-    val inconsistenciaPopupDismissed: Boolean = false
+    val inconsistenciaPopupDismissed: Boolean = false,
+    // TODAS AS PENDÊNCIAS DO DIA SELECIONADO
+    val pendenciaDiaSelecionado: PendenciaDia? = null,
+    // PENDÊNCIAS DE OUTROS DIAS NO PERÍODO ATUAL
+    val pendenciasGerais: List<PendenciaDia> = emptyList()
 ) {
 
 
@@ -803,11 +808,33 @@ data class HomeUiState(
 
     /**
      * Inconsistências ajustadas para exibição na Home.
-     *
-     * "Saída ausente." e "Retorno do intervalo ausente." são suprimidos hoje enquanto o
-     * saldo visual for negativo — a pessoa ainda está trabalhando/em intervalo.
-     * Quando o saldo visual ficar positivo, os alertas voltam a aparecer como indicativo
-     * de esquecimento. Para dias passados, o domínio já inclui esses alertas normalmente.
+     * Consolida inconsistências do dia selecionado e de dias anteriores.
+     */
+    val inconsistenciasHome: List<Pair<LocalDate, InconsistenciaDetectada>>
+        get() {
+            val list = mutableListOf<Pair<LocalDate, InconsistenciaDetectada>>()
+
+            // 1. Inconsistências do dia selecionado
+            pendenciaDiaSelecionado?.inconsistencias?.forEach {
+                list.add(dataSelecionada to it)
+            }
+
+            // 2. Inconsistências de outros dias (apenas BLOQUEANTE e PENDENTE)
+            pendenciasGerais
+                .filter { it.data != dataSelecionada }
+                .forEach { pendencia ->
+                    pendencia.inconsistencias
+                        .filter { it.isBloqueante || it.isPendente }
+                        .forEach { inconsistencia ->
+                            list.add(pendencia.data to inconsistencia)
+                        }
+                }
+
+            return list.distinctBy { "${it.first}_${it.second.inconsistencia.name}" }
+        }
+
+    /**
+     * Inconsistências ajustadas para exibição na Home (Legado - Mantido para compatibilidade se necessário)
      */
     val listaInconsistenciasVisual: List<String>
         get() {

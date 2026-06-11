@@ -15,11 +15,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -30,6 +34,7 @@ import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -38,17 +43,21 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,11 +87,17 @@ import br.com.tlmacedo.meuponto.domain.usecase.importacao.ImportacaoAssistidaPon
 import br.com.tlmacedo.meuponto.presentation.components.DurationPickerField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerField
+import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
+import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private val PT_BR_LOCALE: Locale = Locale.forLanguageTag("pt-BR")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -311,7 +326,9 @@ private fun TelaRevisao(
     val diasComPendencia = dias.filter { it.temPendenciaAberta }
     val diasResolvidos = dias.filter { !it.temPendenciaAberta && it.decisoes.isNotEmpty() }
     val diasAutomaticos = dias.filter { !it.temPendenciaAberta && it.decisoes.isEmpty() }
-    var mostrarDiasAutomaticos by rememberSaveable(sessao.id) { mutableStateOf(false) }
+    var filtroSelecionado by rememberSaveable(sessao.id) {
+        mutableStateOf(RevisaoFiltro.PENDENCIAS)
+    }
 
     if (pendenciaSelecionada != null) {
         ResolucaoPendenciaSheet(
@@ -322,98 +339,73 @@ private fun TelaRevisao(
         )
     }
 
+    val diasFiltrados = when (filtroSelecionado) {
+        RevisaoFiltro.PENDENCIAS -> diasComPendencia
+        RevisaoFiltro.REVISADOS -> diasResolvidos
+        RevisaoFiltro.AUTOMATICOS -> diasAutomaticos
+    }
+
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        "Resumo da revisão",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    InfoRow("Dias no lote", "${sessao.totalDias}")
-                    InfoRow("Dias com pendência", "${diasComPendencia.size}")
-                    InfoRow("Dias revisados", "${diasResolvidos.size}")
-                    InfoRow("Dias automáticos", "${diasAutomaticos.size}")
-                    InfoRow("Pendências abertas", "${sessao.pendenciasAbertas}")
-                    InfoRow("Pendências resolvidas", "${sessao.pendenciasResolvidas}")
-                }
-            }
+            ResumoRevisaoCard(
+                sessao = sessao,
+                diasComPendencia = diasComPendencia.size,
+                diasResolvidos = diasResolvidos.size,
+                diasAutomaticos = diasAutomaticos.size,
+            )
+        }
+        item {
+            RevisaoFiltroRow(
+                filtroSelecionado = filtroSelecionado,
+                diasComPendencia = diasComPendencia.size,
+                diasResolvidos = diasResolvidos.size,
+                diasAutomaticos = diasAutomaticos.size,
+                onFiltroSelecionado = { filtroSelecionado = it },
+            )
         }
 
-        if (diasComPendencia.isNotEmpty()) {
-            item {
-                SecaoTitulo(
-                    titulo = "Pendências para resolver",
-                    descricao = "Esses dias exigem sua atenção antes da importação final.",
-                )
-            }
-            items(diasComPendencia) { dia ->
-                DiaRevisaoCard(
-                    dia = dia,
-                    onAbrirPendencia = onAbrirPendencia,
-                    destaquePendencia = true
-                )
-            }
+        item {
+            SecaoTitulo(
+                titulo = filtroSelecionado.titulo,
+                descricao = when (filtroSelecionado) {
+                    RevisaoFiltro.PENDENCIAS -> "Resolva ou ignore esses pontos para liberar a importação final."
+                    RevisaoFiltro.REVISADOS -> "Esses dias já receberam uma decisão manual e estão prontos para seguir."
+                    RevisaoFiltro.AUTOMATICOS -> "Dias sem conflito, já validados para importação automática."
+                },
+            )
         }
 
-        if (diasResolvidos.isNotEmpty()) {
-            item {
-                SecaoTitulo(
-                    titulo = "Dias revisados",
-                    descricao = "Dias que já receberam uma decisão manual e estão prontos para importar.",
-                )
-            }
-            items(diasResolvidos) { dia ->
-                DiaRevisaoCard(
-                    dia = dia,
-                    onAbrirPendencia = onAbrirPendencia,
-                    destaquePendencia = false
-                )
-            }
-        }
-
-        if (diasAutomaticos.isNotEmpty()) {
+        if (diasFiltrados.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            "Importação automática",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            "Nada por aqui",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            "Esses dias serão importados automaticamente. Eles ficam recolhidos por padrão para manter o foco nas pendências, mas você pode expandir para conferir.",
+                            "Nenhum dia se encaixa nesse filtro no momento.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        OutlinedButton(
-                            onClick = { mostrarDiasAutomaticos = !mostrarDiasAutomaticos },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(if (mostrarDiasAutomaticos) "Ocultar dias automáticos" else "Mostrar ${diasAutomaticos.size} dia(s) automático(s)")
-                        }
                     }
                 }
             }
-            if (mostrarDiasAutomaticos) {
-                items(diasAutomaticos) { dia ->
-                    DiaRevisaoCard(
-                        dia = dia,
-                        onAbrirPendencia = onAbrirPendencia,
-                        destaquePendencia = false
-                    )
-                }
+        } else {
+            items(diasFiltrados) { dia ->
+                DiaRevisaoCard(
+                    dia = dia,
+                    onAbrirPendencia = onAbrirPendencia,
+                    destaquePendencia = filtroSelecionado == RevisaoFiltro.PENDENCIAS && dia.temPendenciaAberta,
+                )
             }
         }
 
@@ -439,42 +431,203 @@ private fun TelaRevisao(
 }
 
 @Composable
+private fun ResumoRevisaoCard(
+    sessao: SessaoImportacaoAssistidaPontoFacil,
+    diasComPendencia: Int,
+    diasResolvidos: Int,
+    diasAutomaticos: Int,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Central de revisão",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "Revise apenas o que precisa de intervenção. Nada é gravado no app antes de concluir a importação.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ResumoMetricCard("Dias no lote", "${sessao.totalDias}", Modifier.weight(1f))
+                    ResumoMetricCard(
+                        "Pendências abertas",
+                        "${sessao.pendenciasAbertas}",
+                        Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ResumoMetricCard("Dias com pendência", "$diasComPendencia", Modifier.weight(1f))
+                    ResumoMetricCard("Dias revisados", "$diasResolvidos", Modifier.weight(1f))
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ResumoMetricCard("Dias automáticos", "$diasAutomaticos", Modifier.weight(1f))
+                    ResumoMetricCard(
+                        "Pendências resolvidas",
+                        "${sessao.pendenciasResolvidas}",
+                        Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResumoMetricCard(
+    titulo: String,
+    valor: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = CardDefaults.shape,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                valor,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                titulo,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RevisaoFiltroRow(
+    filtroSelecionado: RevisaoFiltro,
+    diasComPendencia: Int,
+    diasResolvidos: Int,
+    diasAutomaticos: Int,
+    onFiltroSelecionado: (RevisaoFiltro) -> Unit,
+) {
+    AppFilterChipFlow {
+        RevisaoFiltro.entries.forEach { filtro ->
+            val contador = when (filtro) {
+                RevisaoFiltro.PENDENCIAS -> diasComPendencia
+                RevisaoFiltro.REVISADOS -> diasResolvidos
+                RevisaoFiltro.AUTOMATICOS -> diasAutomaticos
+            }
+            BadgeFilterChip(
+                label = filtro.rotulo,
+                contador = contador,
+                selected = filtroSelecionado == filtro,
+                onClick = { onFiltroSelecionado(filtro) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun BadgeFilterChip(
+    label: String,
+    contador: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    AppFilterChip(
+        selected = selected,
+        label = "$label ($contador)",
+        onClick = onClick,
+    )
+}
+
+@Composable
 private fun DiaRevisaoCard(
     dia: DiaImportacaoAssistidaPontoFacil,
     onAbrirPendencia: (java.time.LocalDate, String) -> Unit,
     destaquePendencia: Boolean,
 ) {
-    val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("pt", "BR"))
+    val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR_LOCALE)
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = if (destaquePendencia) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface
+            containerColor = if (destaquePendencia) {
+                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.62f)
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
         ),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                "${dia.data.format(fmt)}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                dia.status.name.replace("_", " "),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (destaquePendencia) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        dia.data.format(fmt),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    StatusChipImportacao(
+                        texto = descreverStatusDia(dia),
+                        destaque = destaquePendencia,
+                    )
+                }
+                if (dia.pendencias.isNotEmpty()) {
+                    Badge(
+                        containerColor = if (destaquePendencia) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                    ) {
+                        Text("${dia.pendencias.count { it.status == StatusPendenciaImportacaoAssistida.ABERTA }}")
+                    }
+                }
+            }
             if (dia.batidasArquivo.isNotEmpty()) {
                 Text(
                     "Batidas do arquivo: ${dia.batidasArquivo.joinToString(" • ")}",
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
             if (dia.ausenciasExistentesApp.isNotEmpty()) {
                 Text(
                     "Ausências já no app: ${dia.ausenciasExistentesApp.joinToString { it.tipo.descricao }}",
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
             if (dia.pendencias.isNotEmpty()) {
@@ -484,12 +637,11 @@ private fun DiaRevisaoCard(
                         headlineContent = { Text(pendencia.descricao) },
                         supportingContent = {
                             Text(
-                                "${
-                                    pendencia.tipo.name.replace(
-                                        "_",
-                                        " "
+                                "${descreverTipoPendencia(pendencia.tipo)} • ${
+                                    descreverStatusPendencia(
+                                        pendencia.status
                                     )
-                                } • ${pendencia.status.name.replace("_", " ")}"
+                                }"
                             )
                         },
                         leadingContent = {
@@ -511,51 +663,63 @@ private fun DiaRevisaoCard(
                                         pendencia.id
                                     )
                                 }) {
-                                    Text(if (pendencia.status == StatusPendenciaImportacaoAssistida.ABERTA) "Resolver" else "Ajustar")
+                                    Text(if (pendencia.status == StatusPendenciaImportacaoAssistida.ABERTA) "Resolver" else "Revisar")
                                 }
                             }
                         },
                     )
                 }
             }
-            if (dia.previa.batidasParaImportar.isNotEmpty() || dia.previa.ausenciasParaCriar.isNotEmpty() || dia.previa.eventosBancoParaCriar.isNotEmpty()) {
-                HorizontalDivider()
-                Text("Prévia final", style = MaterialTheme.typography.labelLarge)
-                if (dia.previa.batidasParaImportar.isNotEmpty()) {
-                    Text(
-                        "Batidas: ${dia.previa.batidasParaImportar.joinToString(" • ")}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                if (dia.previa.ausenciasParaCriar.isNotEmpty()) {
-                    Text(
-                        "Ausências: ${
-                            dia.previa.ausenciasParaCriar.joinToString(" | ") {
-                                formatarPreviaAusencia(
-                                    it
-                                )
-                            }
-                        }",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                if (dia.previa.eventosBancoParaCriar.isNotEmpty()) {
-                    Text(
-                        "Eventos de banco: ${
-                            dia.previa.eventosBancoParaCriar.joinToString(" | ") {
-                                formatarPreviaEventoBanco(
-                                    it
-                                )
-                            }
-                        }",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                if (dia.previa.anotacoesParaCriar.isNotEmpty()) {
-                    Text(
-                        "Anotações: ${dia.previa.anotacoesParaCriar.joinToString(" | ") { it.titulo.ifBlank { it.descricao } }}",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+            if (dia.previa.batidasParaImportar.isNotEmpty() || dia.previa.ausenciasParaCriar.isNotEmpty() || dia.previa.eventosBancoParaCriar.isNotEmpty() || dia.previa.anotacoesParaCriar.isNotEmpty()) {
+                Surface(
+                    shape = CardDefaults.shape,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            "Prévia do que será aplicado",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        if (dia.previa.batidasParaImportar.isNotEmpty()) {
+                            Text(
+                                "Batidas: ${dia.previa.batidasParaImportar.joinToString(" • ")}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        if (dia.previa.ausenciasParaCriar.isNotEmpty()) {
+                            Text(
+                                "Ausências: ${
+                                    dia.previa.ausenciasParaCriar.joinToString(" | ") {
+                                        formatarPreviaAusencia(
+                                            it
+                                        )
+                                    }
+                                }",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        if (dia.previa.eventosBancoParaCriar.isNotEmpty()) {
+                            Text(
+                                "Eventos de banco: ${
+                                    dia.previa.eventosBancoParaCriar.joinToString(" | ") {
+                                        formatarPreviaEventoBanco(
+                                            it
+                                        )
+                                    }
+                                }",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        if (dia.previa.anotacoesParaCriar.isNotEmpty()) {
+                            Text(
+                                "Anotações: ${dia.previa.anotacoesParaCriar.joinToString(" | ") { it.titulo.ifBlank { it.descricao } }}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -585,17 +749,11 @@ private fun ResolucaoPendenciaSheet(
     onDismiss: () -> Unit,
     onAplicarDecisao: (DecisaoPendenciaPontoFacil) -> Unit,
 ) {
-    val duracaoInicialMinutos = when (val decisao = pendencia.decisao) {
-        is DecisaoPendenciaPontoFacil.ConverterAjusteManualEmAusencia -> decisao.duracaoMinutos
-        else -> pendencia.duracaoSugeridaMinutos
+    val dia = remember(sessao.id, pendencia.id) {
+        sessao.dias.firstOrNull { it.data == pendencia.data }
     }
-    val saldoInicialMinutos = when (val decisao = pendencia.decisao) {
-        is DecisaoPendenciaPontoFacil.ConverterAjusteManualEmSaldoBanco -> decisao.minutos
-        else -> ImportacaoAssistidaPontoFacilEngine.inferirMinutosAjuste(
-            pendencia.detalheOriginal ?: pendencia.descricao,
-            pendencia.duracaoSugeridaMinutos,
-        )
-    }
+    val duracaoInicialMinutos = resolverDuracaoInicial(pendencia)
+    val saldoInicialMinutos = resolverSaldoInicial(pendencia)
     var tipoAusencia: TipoAusencia by remember(pendencia.id, pendencia.decisao) {
         mutableStateOf(
             (pendencia.decisao as? DecisaoPendenciaPontoFacil.ConverterAjusteManualEmAusencia)?.tipoAusencia
@@ -628,51 +786,165 @@ private fun ResolucaoPendenciaSheet(
     var saldoMinutos by rememberSaveable(pendencia.id, pendencia.decisao) {
         mutableStateOf(saldoInicialMinutos.toString())
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                pendencia.descricao,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                pendencia.tipo.name.replace("_", " "),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+    var abaSelecionada by rememberSaveable(pendencia.id, pendencia.decisao) {
+        mutableStateOf(sugerirAbaInicialResolucao(pendencia))
+    }
+    var confirmacaoPendente by remember { mutableStateOf<ConfirmacaoAcaoImportacao?>(null) }
+    val abasDisponiveis = remember(pendencia.tipo) { abasDisponiveis(pendencia.tipo) }
+    val ultimaBatida = remember(dia?.batidasArquivo) { dia?.batidasArquivo?.maxOrNull() }
+    val validacao = validarResolucao(
+        aba = abaSelecionada,
+        horaInicio = horaInicio,
+        duracaoSelecionadaMinutos = duracaoSelecionadaMinutos,
+        saldoMinutos = saldoMinutos,
+        ultimaBatida = ultimaBatida,
+    )
+    val decisaoSelecionada = remember(
+        abaSelecionada,
+        pendencia,
+        tipoAusencia,
+        horaInicio,
+        duracaoSelecionadaMinutos,
+        observacao,
+        saldoMinutos,
+        ultimaBatida,
+    ) {
+        construirDecisaoSelecionada(
+            aba = abaSelecionada,
+            pendencia = pendencia,
+            tipoAusencia = tipoAusencia,
+            horaInicio = horaInicio,
+            duracaoSelecionadaMinutos = duracaoSelecionadaMinutos,
+            observacao = observacao,
+            saldoMinutos = saldoMinutos,
+            ultimaBatida = ultimaBatida,
+        )
+    }
 
-            when (pendencia.tipo) {
-                TipoPendenciaImportacaoAssistida.BANCO_ZERADO -> {
-                    Button(onClick = {
-                        onAplicarDecisao(
-                            DecisaoPendenciaPontoFacil.AprovarAnotacaoBancoZerado(
-                                pendencia.id,
-                                observacao = observacao
+    if (confirmacaoPendente != null) {
+        val confirmacao = confirmacaoPendente
+        ThemedAlertDialog(
+            onDismissRequest = { confirmacaoPendente = null },
+            title = { Text(confirmacao?.titulo.orEmpty()) },
+            text = { Text(confirmacao?.descricao.orEmpty()) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmacao?.decisao?.let(onAplicarDecisao)
+                    confirmacaoPendente = null
+                }) {
+                    Text(confirmacao?.confirmarLabel.orEmpty())
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmacaoPendente = null }) {
+                    Text("Voltar")
+                }
+            },
+        )
+    }
+
+    ThemedModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = Modifier
+            .navigationBarsPadding()
+            .imePadding(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    pendencia.descricao,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "${
+                        pendencia.data.format(
+                            DateTimeFormatter.ofPattern(
+                                "dd/MM/yyyy",
+                                PT_BR_LOCALE
                             )
                         )
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Aprovar anotação")
-                    }
-                    OutlinedButton(onClick = {
-                        onAplicarDecisao(DecisaoPendenciaPontoFacil.IgnorarBancoZerado(pendencia.id))
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Ignorar")
-                    }
+                    } • ${descreverTipoPendencia(pendencia.tipo)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "Escolha como o app deve tratar essa pendência. A decisão só entra no banco quando você concluir a importação.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            ScrollableTabRow(
+                selectedTabIndex = abasDisponiveis.indexOf(abaSelecionada).coerceAtLeast(0),
+                edgePadding = 0.dp,
+                containerColor = MaterialTheme.colorScheme.surface,
+            ) {
+                abasDisponiveis.forEach { aba ->
+                    Tab(
+                        selected = aba == abaSelecionada,
+                        onClick = { abaSelecionada = aba },
+                        text = {
+                            Text(
+                                text = aba.rotulo,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        },
+                    )
+                }
+            }
+
+            Surface(
+                shape = CardDefaults.shape,
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        abaSelecionada.titulo,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        abaSelecionada.descricao,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            when (abaSelecionada) {
+                ResolucaoAba.APROVAR_ANOTACAO,
+                ResolucaoAba.ANOTACAO -> {
+                    OutlinedTextField(
+                        value = observacao,
+                        onValueChange = { observacao = it },
+                        label = { Text("Observação") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
 
-                TipoPendenciaImportacaoAssistida.AJUSTE_MANUAL -> {
-                    Text("Converter em ausência", style = MaterialTheme.typography.labelLarge)
+                ResolucaoAba.AUSENCIA -> {
                     SeletorTipoAusencia(
                         valorAtual = tipoAusencia,
-                        onSelecionar = { tipoAusencia = it })
+                        onSelecionar = { tipoAusencia = it },
+                    )
                     TimePickerField(
-                        label = "Hora inicial",
-                        selectedTime = horaInicio ?: LocalTime.of(0, 0),
+                        label = "Hora inicial (vazio = última saída)",
+                        selectedTime = horaInicio,
                         onTimeSelected = { horaInicio = it },
                         modifier = Modifier.fillMaxWidth(),
+                        showClearButton = true,
+                        placeholder = "--:--",
                     )
                     DurationPickerField(
                         label = "Duração",
@@ -684,145 +956,564 @@ private fun ResolucaoPendenciaSheet(
                         value = observacao,
                         onValueChange = { observacao = it },
                         label = { Text("Observação") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Button(
-                        onClick = {
-                            onAplicarDecisao(
-                                DecisaoPendenciaPontoFacil.ConverterAjusteManualEmAusencia(
-                                    pendenciaId = pendencia.id,
-                                    tipoAusencia = tipoAusencia,
-                                    dataInicio = pendencia.data,
-                                    dataFim = pendencia.data,
-                                    horaInicio = horaInicio,
-                                    duracaoMinutos = duracaoSelecionadaMinutos,
-                                    observacao = observacao,
-                                )
-                            )
-                        },
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Salvar como ausência")
-                    }
-                    HorizontalDivider()
-                    Text(
-                        "Converter em ajuste manual de saldo",
-                        style = MaterialTheme.typography.labelLarge
                     )
+                }
+
+                ResolucaoAba.SALDO -> {
                     OutlinedTextField(
                         value = saldoMinutos,
                         onValueChange = { saldoMinutos = it },
                         label = { Text("Minutos (+/-)") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Button(
-                        onClick = {
-                            val minutos = saldoMinutos.toIntOrNull() ?: 0
-                            onAplicarDecisao(
-                                DecisaoPendenciaPontoFacil.ConverterAjusteManualEmSaldoBanco(
-                                    pendenciaId = pendencia.id,
-                                    data = pendencia.data,
-                                    minutos = minutos,
-                                    inferenciaAutomatica = ImportacaoAssistidaPontoFacilEngine.inferirSinalSaldo(
-                                        pendencia.detalheOriginal ?: pendencia.descricao
-                                    ) != null,
-                                    observacao = observacao,
-                                )
-                            )
-                        },
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Salvar como ajuste de saldo")
-                    }
-                    OutlinedButton(onClick = {
-                        onAplicarDecisao(
-                            DecisaoPendenciaPontoFacil.AprovarAjusteManualComoAnotacao(
-                                pendencia.id,
-                                observacao = observacao
-                            )
-                        )
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Aprovar só como anotação")
-                    }
-                    OutlinedButton(onClick = {
-                        onAplicarDecisao(DecisaoPendenciaPontoFacil.IgnorarAjusteManual(pendencia.id))
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Ignorar")
-                    }
+                        isError = saldoMinutos.isNotBlank() && saldoMinutos.toIntOrNull() == null,
+                    )
+                    OutlinedTextField(
+                        value = observacao,
+                        onValueChange = { observacao = it },
+                        label = { Text("Observação") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
 
-                TipoPendenciaImportacaoAssistida.BATIDA_IMPAR -> {
+                ResolucaoAba.ADICIONAR_PONTO -> {
                     TimePickerField(
                         label = "Nova batida",
                         selectedTime = horaInicio ?: LocalTime.of(0, 0),
-                        onTimeSelected = { horaInicio = it },
+                        onTimeSelected = { if (it != null) horaInicio = it },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Button(onClick = {
-                        val hora = horaInicio ?: return@Button
-                        onAplicarDecisao(
-                            DecisaoPendenciaPontoFacil.CorrigirBatidaImparAdicionandoPonto(
-                                pendenciaId = pendencia.id,
-                                data = pendencia.data,
-                                horarioNovoPonto = hora,
-                            )
-                        )
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Adicionar ponto")
-                    }
-                    OutlinedButton(onClick = {
-                        val dia = sessao.dias.firstOrNull { it.data == pendencia.data }
-                            ?: return@OutlinedButton
-                        val ultima = dia.batidasArquivo.maxOrNull() ?: return@OutlinedButton
-                        onAplicarDecisao(
-                            DecisaoPendenciaPontoFacil.CorrigirBatidaImparRemovendoBatida(
-                                pendenciaId = pendencia.id,
-                                data = pendencia.data,
-                                horarioRemovido = ultima,
-                                removerUltimaBatida = true,
-                            )
-                        )
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Remover última batida")
-                    }
-                    OutlinedButton(onClick = {
-                        onAplicarDecisao(
-                            DecisaoPendenciaPontoFacil.IgnorarDiaComBatidaImpar(
-                                pendencia.id
-                            )
-                        )
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Ignorar o dia")
-                    }
                 }
 
-                TipoPendenciaImportacaoAssistida.DUPLICATA_PROVAVEL,
-                TipoPendenciaImportacaoAssistida.CONFLITO_AUSENCIA_EXISTENTE,
-                TipoPendenciaImportacaoAssistida.EVENTO_DESCONHECIDO -> {
-                    Button(onClick = {
-                        onAplicarDecisao(DecisaoPendenciaPontoFacil.ManterDadosAtuaisDoApp(pendencia.id))
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Manter dados do app")
-                    }
-                    OutlinedButton(onClick = {
-                        onAplicarDecisao(
-                            DecisaoPendenciaPontoFacil.SubstituirDadosDoDiaPeloArquivo(
-                                pendencia.id
-                            )
-                        )
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Substituir pelo arquivo")
-                    }
-                    OutlinedButton(onClick = {
-                        onAplicarDecisao(DecisaoPendenciaPontoFacil.IgnorarPendencia(pendencia.id))
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Ignorar")
-                    }
+                ResolucaoAba.REMOVER_ULTIMA -> {
+                    OutlinedTextField(
+                        value = ultimaBatida?.toString().orEmpty(),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Batida a remover") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                ResolucaoAba.MANTER_APP,
+                ResolucaoAba.SUBSTITUIR_ARQUIVO,
+                ResolucaoAba.IGNORAR_BANCO,
+                ResolucaoAba.IGNORAR_AJUSTE,
+                ResolucaoAba.IGNORAR_DIA,
+                ResolucaoAba.IGNORAR_CONFLITO -> Unit
+            }
+
+            Surface(
+                shape = CardDefaults.shape,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        "O que acontece agora",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = descreverImpactoResolucao(
+                            aba = abaSelecionada,
+                            pendencia = pendencia,
+                            horaInicio = horaInicio,
+                            duracaoSelecionadaMinutos = duracaoSelecionadaMinutos,
+                            saldoMinutos = saldoMinutos,
+                            ultimaBatida = ultimaBatida,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
-            Spacer(Modifier.height(16.dp))
+
+            if (validacao != null) {
+                Text(
+                    validacao,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Cancelar")
+                }
+                Button(
+                    onClick = {
+                        val decisao = decisaoSelecionada ?: return@Button
+                        if (requerConfirmacaoAcao(abaSelecionada, dia)) {
+                            confirmacaoPendente = criarConfirmacaoAcao(
+                                aba = abaSelecionada,
+                                pendencia = pendencia,
+                                decisao = decisao,
+                            )
+                        } else {
+                            onAplicarDecisao(decisao)
+                        }
+                    },
+                    enabled = validacao == null && decisaoSelecionada != null,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(abaSelecionada.acaoPrimaria)
+                }
+            }
         }
     }
+}
+
+private enum class RevisaoFiltro(
+    val rotulo: String,
+    val titulo: String,
+) {
+    PENDENCIAS("Pendências", "Pendências para resolver"),
+    REVISADOS("Revisados", "Dias revisados"),
+    AUTOMATICOS("Automáticos", "Dias automáticos"),
+}
+
+internal enum class ResolucaoAba(
+    val rotulo: String,
+    val titulo: String,
+    val descricao: String,
+    val acaoPrimaria: String,
+) {
+    APROVAR_ANOTACAO(
+        rotulo = "Aprovar anotação",
+        titulo = "Registrar anotação informativa",
+        descricao = "Mantém o registro do banco zerado como anotação e evento neutro de auditoria.",
+        acaoPrimaria = "Aprovar",
+    ),
+    IGNORAR_BANCO(
+        rotulo = "Ignorar",
+        titulo = "Ignorar banco zerado",
+        descricao = "Descarta essa informação do arquivo sem criar anotação no app.",
+        acaoPrimaria = "Ignorar",
+    ),
+    AUSENCIA(
+        rotulo = "Ausência",
+        titulo = "Converter em ausência",
+        descricao = "Cria uma ausência no dia com horário e duração revisados por você.",
+        acaoPrimaria = "Salvar ausência",
+    ),
+    SALDO(
+        rotulo = "Saldo",
+        titulo = "Converter em ajuste de saldo",
+        descricao = "Cria um evento de banco de horas com crédito ou débito manual.",
+        acaoPrimaria = "Salvar saldo",
+    ),
+    ANOTACAO(
+        rotulo = "Anotação",
+        titulo = "Aprovar apenas como anotação",
+        descricao = "Guarda o ajuste manual só como referência, sem impactar ausências ou saldo.",
+        acaoPrimaria = "Salvar anotação",
+    ),
+    IGNORAR_AJUSTE(
+        rotulo = "Ignorar",
+        titulo = "Ignorar ajuste manual",
+        descricao = "Descarta esse ajuste do arquivo e não cria nenhum dado no app.",
+        acaoPrimaria = "Ignorar ajuste",
+    ),
+    ADICIONAR_PONTO(
+        rotulo = "Adicionar ponto",
+        titulo = "Completar a sequência de batidas",
+        descricao = "Adiciona uma nova batida para deixar o dia consistente antes da importação.",
+        acaoPrimaria = "Adicionar ponto",
+    ),
+    REMOVER_ULTIMA(
+        rotulo = "Remover última",
+        titulo = "Remover a última batida do arquivo",
+        descricao = "Descarta a batida final identificada no arquivo para corrigir a quantidade ímpar.",
+        acaoPrimaria = "Remover batida",
+    ),
+    IGNORAR_DIA(
+        rotulo = "Ignorar dia",
+        titulo = "Ignorar as batidas deste dia",
+        descricao = "Descarta todas as batidas importáveis deste dia e mantém o restante como está.",
+        acaoPrimaria = "Ignorar dia",
+    ),
+    MANTER_APP(
+        rotulo = "Manter app",
+        titulo = "Preservar o que já existe no app",
+        descricao = "Mantém os dados atuais do app e descarta os itens conflitantes do arquivo.",
+        acaoPrimaria = "Manter dados",
+    ),
+    SUBSTITUIR_ARQUIVO(
+        rotulo = "Substituir arquivo",
+        titulo = "Usar os dados do arquivo",
+        descricao = "Prioriza o conteúdo importado do Ponto Fácil para este dia.",
+        acaoPrimaria = "Substituir",
+    ),
+    IGNORAR_CONFLITO(
+        rotulo = "Ignorar",
+        titulo = "Ignorar pendência",
+        descricao = "Descarta os dados conflitantes deste item e segue sem importar esse trecho.",
+        acaoPrimaria = "Ignorar",
+    ),
+}
+
+private data class ConfirmacaoAcaoImportacao(
+    val titulo: String,
+    val descricao: String,
+    val confirmarLabel: String,
+    val decisao: DecisaoPendenciaPontoFacil,
+)
+
+internal fun resolverDuracaoInicial(pendencia: PendenciaImportacaoAssistidaPontoFacil): Long? =
+    when (val decisao = pendencia.decisao) {
+        is DecisaoPendenciaPontoFacil.ConverterAjusteManualEmAusencia -> decisao.duracaoMinutos
+        else -> pendencia.duracaoSugeridaMinutos
+    }
+
+internal fun resolverSaldoInicial(pendencia: PendenciaImportacaoAssistidaPontoFacil): Int =
+    when (val decisao = pendencia.decisao) {
+        is DecisaoPendenciaPontoFacil.ConverterAjusteManualEmSaldoBanco -> decisao.minutos
+        else -> ImportacaoAssistidaPontoFacilEngine.inferirMinutosAjuste(
+            pendencia.detalheOriginal ?: pendencia.descricao,
+            pendencia.duracaoSugeridaMinutos,
+        )
+    }
+
+internal fun sugerirAbaInicialResolucao(
+    pendencia: PendenciaImportacaoAssistidaPontoFacil,
+): ResolucaoAba =
+    when (val decisao = pendencia.decisao) {
+        is DecisaoPendenciaPontoFacil.AprovarAnotacaoBancoZerado -> ResolucaoAba.APROVAR_ANOTACAO
+        is DecisaoPendenciaPontoFacil.IgnorarBancoZerado -> ResolucaoAba.IGNORAR_BANCO
+        is DecisaoPendenciaPontoFacil.ConverterAjusteManualEmAusencia -> ResolucaoAba.AUSENCIA
+        is DecisaoPendenciaPontoFacil.ConverterAjusteManualEmSaldoBanco -> ResolucaoAba.SALDO
+        is DecisaoPendenciaPontoFacil.AprovarAjusteManualComoAnotacao -> ResolucaoAba.ANOTACAO
+        is DecisaoPendenciaPontoFacil.IgnorarAjusteManual -> ResolucaoAba.IGNORAR_AJUSTE
+        is DecisaoPendenciaPontoFacil.CorrigirBatidaImparAdicionandoPonto -> ResolucaoAba.ADICIONAR_PONTO
+        is DecisaoPendenciaPontoFacil.CorrigirBatidaImparRemovendoBatida -> ResolucaoAba.REMOVER_ULTIMA
+        is DecisaoPendenciaPontoFacil.IgnorarDiaComBatidaImpar -> ResolucaoAba.IGNORAR_DIA
+        is DecisaoPendenciaPontoFacil.ManterDadosAtuaisDoApp -> ResolucaoAba.MANTER_APP
+        is DecisaoPendenciaPontoFacil.SubstituirDadosDoDiaPeloArquivo -> ResolucaoAba.SUBSTITUIR_ARQUIVO
+        is DecisaoPendenciaPontoFacil.IgnorarPendencia -> ResolucaoAba.IGNORAR_CONFLITO
+        null -> when (pendencia.tipo) {
+            TipoPendenciaImportacaoAssistida.BANCO_ZERADO -> ResolucaoAba.APROVAR_ANOTACAO
+            TipoPendenciaImportacaoAssistida.AJUSTE_MANUAL -> when {
+                pendencia.duracaoSugeridaMinutos != null -> ResolucaoAba.AUSENCIA
+                ImportacaoAssistidaPontoFacilEngine.inferirSinalSaldo(
+                    pendencia.detalheOriginal ?: pendencia.descricao
+                ) != null -> ResolucaoAba.SALDO
+
+                else -> ResolucaoAba.ANOTACAO
+            }
+
+            TipoPendenciaImportacaoAssistida.BATIDA_IMPAR -> ResolucaoAba.ADICIONAR_PONTO
+            TipoPendenciaImportacaoAssistida.DUPLICATA_PROVAVEL,
+            TipoPendenciaImportacaoAssistida.CONFLITO_AUSENCIA_EXISTENTE,
+            TipoPendenciaImportacaoAssistida.EVENTO_DESCONHECIDO -> ResolucaoAba.MANTER_APP
+        }
+    }
+
+private fun abasDisponiveis(
+    tipo: TipoPendenciaImportacaoAssistida,
+): List<ResolucaoAba> =
+    when (tipo) {
+        TipoPendenciaImportacaoAssistida.BANCO_ZERADO -> listOf(
+            ResolucaoAba.APROVAR_ANOTACAO,
+            ResolucaoAba.IGNORAR_BANCO,
+        )
+
+        TipoPendenciaImportacaoAssistida.AJUSTE_MANUAL -> listOf(
+            ResolucaoAba.AUSENCIA,
+            ResolucaoAba.SALDO,
+            ResolucaoAba.ANOTACAO,
+            ResolucaoAba.IGNORAR_AJUSTE,
+        )
+
+        TipoPendenciaImportacaoAssistida.BATIDA_IMPAR -> listOf(
+            ResolucaoAba.ADICIONAR_PONTO,
+            ResolucaoAba.REMOVER_ULTIMA,
+            ResolucaoAba.IGNORAR_DIA,
+        )
+
+        TipoPendenciaImportacaoAssistida.DUPLICATA_PROVAVEL,
+        TipoPendenciaImportacaoAssistida.CONFLITO_AUSENCIA_EXISTENTE,
+        TipoPendenciaImportacaoAssistida.EVENTO_DESCONHECIDO -> listOf(
+            ResolucaoAba.MANTER_APP,
+            ResolucaoAba.SUBSTITUIR_ARQUIVO,
+            ResolucaoAba.IGNORAR_CONFLITO,
+        )
+    }
+
+private fun validarResolucao(
+    aba: ResolucaoAba,
+    horaInicio: LocalTime?,
+    duracaoSelecionadaMinutos: Long?,
+    saldoMinutos: String,
+    ultimaBatida: LocalTime?,
+): String? =
+    when (aba) {
+        ResolucaoAba.AUSENCIA -> when {
+            duracaoSelecionadaMinutos == null || duracaoSelecionadaMinutos <= 0L -> "Informe uma duração válida para a ausência."
+            else -> null
+        }
+
+        ResolucaoAba.SALDO -> if (saldoMinutos.toIntOrNull() == null) {
+            "Digite um valor numérico em minutos para o ajuste de saldo."
+        } else {
+            null
+        }
+
+        ResolucaoAba.ADICIONAR_PONTO -> if (horaInicio == null) {
+            "Escolha o horário da nova batida antes de aplicar."
+        } else {
+            null
+        }
+
+        ResolucaoAba.REMOVER_ULTIMA -> if (ultimaBatida == null) {
+            "Não foi possível localizar a última batida do arquivo para remover."
+        } else {
+            null
+        }
+
+        else -> null
+    }
+
+private fun construirDecisaoSelecionada(
+    aba: ResolucaoAba,
+    pendencia: PendenciaImportacaoAssistidaPontoFacil,
+    tipoAusencia: TipoAusencia,
+    horaInicio: LocalTime?,
+    duracaoSelecionadaMinutos: Long?,
+    observacao: String,
+    saldoMinutos: String,
+    ultimaBatida: LocalTime?,
+): DecisaoPendenciaPontoFacil? =
+    when (aba) {
+        ResolucaoAba.APROVAR_ANOTACAO -> DecisaoPendenciaPontoFacil.AprovarAnotacaoBancoZerado(
+            pendencia.id,
+            observacao = observacao,
+        )
+
+        ResolucaoAba.IGNORAR_BANCO -> DecisaoPendenciaPontoFacil.IgnorarBancoZerado(pendencia.id)
+        ResolucaoAba.AUSENCIA -> {
+            val duracao = duracaoSelecionadaMinutos ?: return null
+            DecisaoPendenciaPontoFacil.ConverterAjusteManualEmAusencia(
+                pendenciaId = pendencia.id,
+                tipoAusencia = tipoAusencia,
+                dataInicio = pendencia.data,
+                dataFim = pendencia.data,
+                horaInicio = horaInicio,
+                duracaoMinutos = duracao,
+                observacao = observacao,
+            )
+        }
+
+        ResolucaoAba.SALDO -> {
+            val minutos = saldoMinutos.toIntOrNull() ?: return null
+            DecisaoPendenciaPontoFacil.ConverterAjusteManualEmSaldoBanco(
+                pendenciaId = pendencia.id,
+                data = pendencia.data,
+                minutos = minutos,
+                inferenciaAutomatica = ImportacaoAssistidaPontoFacilEngine.inferirSinalSaldo(
+                    pendencia.detalheOriginal ?: pendencia.descricao
+                ) != null,
+                observacao = observacao,
+            )
+        }
+
+        ResolucaoAba.ANOTACAO -> DecisaoPendenciaPontoFacil.AprovarAjusteManualComoAnotacao(
+            pendencia.id,
+            observacao = observacao,
+        )
+
+        ResolucaoAba.IGNORAR_AJUSTE -> DecisaoPendenciaPontoFacil.IgnorarAjusteManual(pendencia.id)
+        ResolucaoAba.ADICIONAR_PONTO -> {
+            val hora = horaInicio ?: return null
+            DecisaoPendenciaPontoFacil.CorrigirBatidaImparAdicionandoPonto(
+                pendenciaId = pendencia.id,
+                data = pendencia.data,
+                horarioNovoPonto = hora,
+            )
+        }
+
+        ResolucaoAba.REMOVER_ULTIMA -> {
+            val ultima = ultimaBatida ?: return null
+            DecisaoPendenciaPontoFacil.CorrigirBatidaImparRemovendoBatida(
+                pendenciaId = pendencia.id,
+                data = pendencia.data,
+                horarioRemovido = ultima,
+                removerUltimaBatida = true,
+            )
+        }
+
+        ResolucaoAba.IGNORAR_DIA -> DecisaoPendenciaPontoFacil.IgnorarDiaComBatidaImpar(pendencia.id)
+        ResolucaoAba.MANTER_APP -> DecisaoPendenciaPontoFacil.ManterDadosAtuaisDoApp(pendencia.id)
+        ResolucaoAba.SUBSTITUIR_ARQUIVO -> DecisaoPendenciaPontoFacil.SubstituirDadosDoDiaPeloArquivo(
+            pendencia.id
+        )
+
+        ResolucaoAba.IGNORAR_CONFLITO -> DecisaoPendenciaPontoFacil.IgnorarPendencia(pendencia.id)
+    }
+
+internal fun requerConfirmacaoAcao(
+    aba: ResolucaoAba,
+    dia: DiaImportacaoAssistidaPontoFacil?,
+): Boolean =
+    when (aba) {
+        ResolucaoAba.SUBSTITUIR_ARQUIVO,
+        ResolucaoAba.REMOVER_ULTIMA,
+        ResolucaoAba.IGNORAR_DIA,
+        ResolucaoAba.IGNORAR_AJUSTE,
+        ResolucaoAba.IGNORAR_CONFLITO -> true
+
+        ResolucaoAba.MANTER_APP -> !dia?.batidasArquivo.isNullOrEmpty() || !dia?.eventosArquivo.isNullOrEmpty()
+        else -> false
+    }
+
+private fun criarConfirmacaoAcao(
+    aba: ResolucaoAba,
+    pendencia: PendenciaImportacaoAssistidaPontoFacil,
+    decisao: DecisaoPendenciaPontoFacil,
+): ConfirmacaoAcaoImportacao =
+    when (aba) {
+        ResolucaoAba.SUBSTITUIR_ARQUIVO -> ConfirmacaoAcaoImportacao(
+            titulo = "Substituir dados do app por dados do arquivo?",
+            descricao = "Essa escolha prioriza o conteúdo importado para ${
+                pendencia.data.format(
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR_LOCALE)
+                )
+            }. Revise se o arquivo está correto antes de seguir.",
+            confirmarLabel = "Substituir",
+            decisao = decisao,
+        )
+
+        ResolucaoAba.MANTER_APP -> ConfirmacaoAcaoImportacao(
+            titulo = "Manter somente os dados atuais do app?",
+            descricao = "As batidas importáveis desse dia serão descartadas para preservar o que já existe no app.",
+            confirmarLabel = "Manter app",
+            decisao = decisao,
+        )
+
+        ResolucaoAba.REMOVER_ULTIMA -> ConfirmacaoAcaoImportacao(
+            titulo = "Remover a última batida do arquivo?",
+            descricao = "Essa ação descarta uma batida da importação para corrigir a sequência do dia.",
+            confirmarLabel = "Remover",
+            decisao = decisao,
+        )
+
+        ResolucaoAba.IGNORAR_DIA -> ConfirmacaoAcaoImportacao(
+            titulo = "Ignorar todas as batidas deste dia?",
+            descricao = "As batidas importáveis desse dia não serão aplicadas no app.",
+            confirmarLabel = "Ignorar dia",
+            decisao = decisao,
+        )
+
+        ResolucaoAba.IGNORAR_AJUSTE,
+        ResolucaoAba.IGNORAR_CONFLITO -> ConfirmacaoAcaoImportacao(
+            titulo = "Ignorar esta pendência?",
+            descricao = "Os dados relacionados a essa pendência serão descartados da importação.",
+            confirmarLabel = "Ignorar",
+            decisao = decisao,
+        )
+
+        else -> error("A confirmação só deve ser criada para ações destrutivas.")
+    }
+
+private fun descreverImpactoResolucao(
+    aba: ResolucaoAba,
+    pendencia: PendenciaImportacaoAssistidaPontoFacil,
+    horaInicio: LocalTime?,
+    duracaoSelecionadaMinutos: Long?,
+    saldoMinutos: String,
+    ultimaBatida: LocalTime?,
+): String =
+    when (aba) {
+        ResolucaoAba.APROVAR_ANOTACAO -> "Será criada uma anotação de banco zerado para manter o histórico dessa importação."
+        ResolucaoAba.IGNORAR_BANCO -> "Nenhuma anotação será criada para este banco zerado."
+        ResolucaoAba.AUSENCIA -> {
+            val hora = horaInicio?.toString() ?: "hora a definir"
+            val duracao = formatarDuracaoHumana(duracaoSelecionadaMinutos) ?: "duração a definir"
+            "Será criada uma ausência no dia ${
+                pendencia.data.format(
+                    DateTimeFormatter.ofPattern(
+                        "dd/MM/yyyy",
+                        PT_BR_LOCALE
+                    )
+                )
+            } com início às $hora e duração de $duracao."
+        }
+
+        ResolucaoAba.SALDO -> {
+            val minutos = saldoMinutos.toIntOrNull()
+            val sinal = if ((minutos ?: 0) > 0) "+" else ""
+            val duracao = formatarDuracaoHumana(kotlin.math.abs((minutos ?: 0).toLong())) ?: "00min"
+            "Será criado um evento de banco de horas de $sinal$duracao."
+        }
+
+        ResolucaoAba.ANOTACAO -> "Será registrada apenas uma anotação informativa, sem alterar banco de horas nem ausências."
+        ResolucaoAba.IGNORAR_AJUSTE -> "O ajuste manual do arquivo será descartado."
+        ResolucaoAba.ADICIONAR_PONTO -> "Será adicionada uma nova batida em ${horaInicio?.toString() ?: "horário a definir"} para completar a sequência do dia."
+        ResolucaoAba.REMOVER_ULTIMA -> "A batida ${ultimaBatida?.toString() ?: "final"} será removida do lote importado."
+        ResolucaoAba.IGNORAR_DIA -> "Todas as batidas importáveis deste dia serão ignoradas."
+        ResolucaoAba.MANTER_APP -> "Os dados atuais do app serão preservados e os dados conflitantes do arquivo serão descartados."
+        ResolucaoAba.SUBSTITUIR_ARQUIVO -> "O app passará a considerar os dados do arquivo como referência principal deste dia."
+        ResolucaoAba.IGNORAR_CONFLITO -> "Essa pendência será descartada e nenhum novo dado desse conflito será importado."
+    }
+
+private fun descreverStatusDia(dia: DiaImportacaoAssistidaPontoFacil): String =
+    when {
+        dia.temPendenciaAberta -> "Aguardando decisão"
+        dia.decisoes.isNotEmpty() -> "Revisado e pronto"
+        else -> "Pronto automaticamente"
+    }
+
+private fun descreverStatusPendencia(status: StatusPendenciaImportacaoAssistida): String =
+    when (status) {
+        StatusPendenciaImportacaoAssistida.ABERTA -> "Aguardando decisão"
+        StatusPendenciaImportacaoAssistida.RESOLVIDA -> "Resolvida"
+        StatusPendenciaImportacaoAssistida.IGNORADA -> "Ignorada"
+        StatusPendenciaImportacaoAssistida.APROVADA_COM_ANOTACAO -> "Aprovada com anotação"
+        StatusPendenciaImportacaoAssistida.CONVERTIDA_EM_AUSENCIA -> "Convertida em ausência"
+        StatusPendenciaImportacaoAssistida.AJUSTADA_COM_BATIDA_MANUAL -> "Corrigida manualmente"
+        StatusPendenciaImportacaoAssistida.DESCARTADA -> "Descartada"
+    }
+
+private fun descreverTipoPendencia(tipo: TipoPendenciaImportacaoAssistida): String =
+    when (tipo) {
+        TipoPendenciaImportacaoAssistida.BANCO_ZERADO -> "Banco zerado"
+        TipoPendenciaImportacaoAssistida.AJUSTE_MANUAL -> "Ajuste manual"
+        TipoPendenciaImportacaoAssistida.BATIDA_IMPAR -> "Batida ímpar"
+        TipoPendenciaImportacaoAssistida.DUPLICATA_PROVAVEL -> "Duplicata provável"
+        TipoPendenciaImportacaoAssistida.CONFLITO_AUSENCIA_EXISTENTE -> "Conflito com ausência"
+        TipoPendenciaImportacaoAssistida.EVENTO_DESCONHECIDO -> "Evento desconhecido"
+    }
+
+@Composable
+private fun StatusChipImportacao(
+    texto: String,
+    destaque: Boolean,
+) {
+    androidx.compose.material3.FilterChip(
+        selected = true,
+        onClick = {},
+        enabled = false,
+        label = { Text(texto) },
+        colors = FilterChipDefaults.filterChipColors(
+            disabledContainerColor = if (destaque) {
+                MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+            } else {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+            },
+            disabledLabelColor = if (destaque) {
+                MaterialTheme.colorScheme.onErrorContainer
+            } else {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            },
+        ),
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1031,7 +1722,7 @@ private fun TelaRelatorio(
     onCompartilhar: () -> String,
 ) {
     val context = LocalContext.current
-    val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("pt", "BR"))
+    val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR_LOCALE)
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1223,10 +1914,10 @@ private fun formatarDuracaoHumana(totalMinutos: Long?): String? {
     val horas = totalMinutos / 60L
     val minutos = totalMinutos % 60L
     return buildString {
-        if (horas > 0) append("%02dh".format(Locale("pt", "BR"), horas))
+        if (horas > 0) append("%02dh".format(PT_BR_LOCALE, horas))
         if (minutos > 0) {
             if (isNotEmpty()) append(' ')
-            append("%02dmin".format(Locale("pt", "BR"), minutos))
+            append("%02dmin".format(PT_BR_LOCALE, minutos))
         }
         if (isEmpty()) append("00min")
     }
@@ -1235,7 +1926,7 @@ private fun formatarDuracaoHumana(totalMinutos: Long?): String? {
 private fun formatarPreviaAusencia(
     ausencia: br.com.tlmacedo.meuponto.domain.model.importacao.AusenciaResolvidaPontoFacil,
 ): String {
-    val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("pt", "BR"))
+    val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR_LOCALE)
     val periodo = when {
         ausencia.dataInicio != ausencia.dataFim -> {
             val dias = java.time.temporal.ChronoUnit.DAYS.between(

@@ -46,6 +46,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCa
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesProximoEventoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ListarPendenciasPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
@@ -143,6 +144,7 @@ class HomeViewModel @Inject constructor(
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
     private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase,
+    private val listarPendenciasPontoUseCase: ListarPendenciasPontoUseCase,
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
     private val deveExibirAvaliacaoUseCase: DeveExibirAvaliacaoUseCase,
     private val cloudImageSyncScheduler: CloudImageSyncScheduler,
@@ -1930,12 +1932,16 @@ class HomeViewModel @Inject constructor(
                 val empregoAnterior = _uiState.value.empregoAtivo
                 _uiState.update { it.copy(empregoAtivo = emprego) }
 
-                if (emprego != null && empregoAnterior?.id != emprego.id) {
-                    carregarConfiguracaoEmprego(emprego.id)
-                    carregarPontosDoDia()
-                    carregarBancoHoras()
-                    carregarFechamentoCicloAnterior()
-                    verificarCicloBancoHoras()
+                if (emprego != null) {
+                    if (empregoAnterior?.id != emprego.id) {
+                        carregarConfiguracaoEmprego(emprego.id)
+                        carregarPontosDoDia()
+                        carregarBancoHoras()
+                        carregarFechamentoCicloAnterior()
+                        verificarCicloBancoHoras()
+                    }
+                    // Carrega pendências sempre que o emprego ativo mudar (ou periodicamente)
+                    carregarPendenciasGerais(emprego.id)
                 }
             }
         }
@@ -2009,26 +2015,55 @@ class HomeViewModel @Inject constructor(
                 // Sincronizar com Wear OS sempre que os pontos do dia mudarem
                 if (data == LocalDate.now()) {
                     syncPontoStatusWithWearUseCase()
-                    verificarInconsistenciaHoje(empregoId, resumoCompleto)
                 }
+                verificarInconsistencias(empregoId, resumoCompleto)
             }
         }
     }
 
-    private suspend fun verificarInconsistenciaHoje(
+    private suspend fun verificarInconsistencias(
         empregoId: Long,
         resumoCompleto: br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
     ) {
         val configuracao = _uiState.value.configuracaoEmprego
         val pontosAnteriores = if (resumoCompleto.pontos.isNotEmpty()) {
-            pontoRepository.buscarPorEmpregoEData(empregoId, LocalDate.now().minusDays(1))
+            pontoRepository.buscarPorEmpregoEData(empregoId, resumoCompleto.data.minusDays(1))
         } else emptyList()
+
         val pendencia = validarIntegridadeDiaUseCase(
             resumo = resumoCompleto,
             configuracaoEmprego = configuracao,
             pontosAnteriores = pontosAnteriores
         )
-        _uiState.update { it.copy(inconsistenciaHoje = pendencia) }
+
+        _uiState.update {
+            it.copy(
+                pendenciaDiaSelecionado = pendencia,
+                // InconsistênciaHoje continua apenas para o popup de 'Hoje'
+                inconsistenciaHoje = if (resumoCompleto.isHoje) pendencia else it.inconsistenciaHoje
+            )
+        }
+    }
+
+    private fun carregarPendenciasGerais(empregoId: Long) {
+        viewModelScope.launch {
+            try {
+                // Carrega pendências dos últimos 30 dias até hoje
+                val dataFim = LocalDate.now()
+                val dataInicio = dataFim.minusDays(30)
+
+                val resultado = listarPendenciasPontoUseCase(empregoId, dataInicio, dataFim)
+
+                // Consolida todas as pendências (BLOQUEADOS, PENDENTES e INFORMATIVOS)
+                val todas = (resultado.bloqueados + resultado.pendentes + resultado.informativos)
+                    .distinctBy { it.data }
+                    .sortedByDescending { it.data }
+
+                _uiState.update { it.copy(pendenciasGerais = todas) }
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao carregar pendências gerais")
+            }
+        }
     }
 
     fun dismissarPopupInconsistencia() {

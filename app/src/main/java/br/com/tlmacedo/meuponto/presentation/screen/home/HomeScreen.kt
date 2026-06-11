@@ -108,7 +108,6 @@ import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
-import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
@@ -139,6 +138,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -878,17 +878,8 @@ internal fun HomeContent(
         uiState.pontosHoje.any { it.dataAutoFilled }
     }
 
-    val inconsistencias = remember(uiState.listaInconsistenciasVisual) {
-        uiState.listaInconsistenciasVisual
-    }
-
-    val tipoAlertaInconsistencia = remember(uiState.resumoDia.status) {
-        when (uiState.resumoDia.status) {
-            StatusDiaResumo.FALTA -> TipoAlertaInline.BLOQUEANTE
-            StatusDiaResumo.PENDENTE_JUSTIFICATIVA -> TipoAlertaInline.PENDENTE
-            StatusDiaResumo.NEGATIVO -> TipoAlertaInline.ATENCAO
-            else -> TipoAlertaInline.ATENCAO
-        }
+    val inconsistencias = remember(uiState.inconsistenciasHome) {
+        uiState.inconsistenciasHome
     }
 
     uiState.ausenciaParaExcluir?.let { ausencia ->
@@ -1223,15 +1214,32 @@ internal fun HomeContent(
                 }
             }
 
-            // Inconsistências do dia (persistentes — derivadas do resumoDia)
+            // Inconsistências (do dia e de outros dias)
             if (inconsistencias.isNotEmpty() && !uiState.isFuturo) {
                 items(
                     items = inconsistencias,
-                    key = { msg -> "inconsistencia_$msg" }
-                ) { msg ->
+                    key = { "${it.first}_${it.second.inconsistencia.name}" }
+                ) { (data, detectada) ->
+                    val isOutroDia = data != uiState.dataSelecionada
+                    val titulo = if (isOutroDia) {
+                        "${detectada.inconsistencia.descricao} (${data.format(DateFormatters.DATA)})"
+                    } else {
+                        detectada.inconsistencia.descricao
+                    }
+
+                    val tipo = when {
+                        detectada.isBloqueante -> TipoAlertaInline.BLOQUEANTE
+                        detectada.isPendente -> TipoAlertaInline.PENDENTE
+                        else -> TipoAlertaInline.INFO
+                    }
+
                     AlertaInlineCard(
-                        tipo = tipoAlertaInconsistencia,
-                        mensagem = msg
+                        tipo = tipo,
+                        titulo = titulo,
+                        mensagem = detectada.detalhes ?: "",
+                        onClick = if (isOutroDia) {
+                            { onAction(HomeAction.SelecionarData(data)) }
+                        } else null
                     )
                 }
             }

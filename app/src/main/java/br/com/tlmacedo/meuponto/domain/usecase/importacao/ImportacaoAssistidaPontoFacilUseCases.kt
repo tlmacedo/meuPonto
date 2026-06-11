@@ -432,11 +432,20 @@ internal object ImportacaoAssistidaPontoFacilEngine {
                 }
 
                 is DecisaoPendenciaPontoFacil.ConverterAjusteManualEmAusencia -> {
+                    val horaInicioFinal = decisao.horaInicio ?: run {
+                        val todas = if (substituirDadosDoDia) {
+                            batidasDetalhadas.map { it.hora }
+                        } else {
+                            (batidasDetalhadas.map { it.hora } + batidasExistentes).distinct()
+                        }.sorted()
+                        if (todas.size % 2 == 0) todas.lastOrNull() else todas.dropLast(1)
+                            .lastOrNull()
+                    }
                     ausenciasParaCriar += AusenciaResolvidaPontoFacil(
                         tipoAusencia = decisao.tipoAusencia,
                         dataInicio = decisao.dataInicio,
                         dataFim = decisao.dataFim,
-                        horaInicio = decisao.horaInicio,
+                        horaInicio = horaInicioFinal,
                         horaFim = decisao.horaFim,
                         duracaoMinutos = decisao.duracaoMinutos,
                         observacao = decisao.observacao,

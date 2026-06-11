@@ -62,6 +62,12 @@ private val TextFieldValueSaver = listSaver<TextFieldValue, Any>(
     }
 )
 
+internal data class TimeSegmentInputResult(
+    val segmentText: String,
+    val overflowText: String = "",
+    val shouldComplete: Boolean = false,
+)
+
 /**
  * Campo compacto no formato HH:mm.
  *
@@ -90,6 +96,7 @@ fun TimeCompactField(
 
     var hora by rememberSaveable { mutableStateOf(horaInicial) }
     var minuto by rememberSaveable { mutableStateOf(minutoInicial) }
+    var selecionarMinutoAoFocar by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(value) {
         val (novaHora, novoMinuto) = splitTime(value)
@@ -150,6 +157,12 @@ fun TimeCompactField(
             onValueChange = { novoValor ->
                 hora = novoValor
             },
+            onOverflowChange = { overflow ->
+                minuto = overflow
+                selecionarMinutoAoFocar = overflow.isEmpty()
+            },
+            supportsFourDigitShortcut = maxDigitosHora == 2,
+            overflowMaxValue = maxMinuto,
             onCompleted = {
                 minutoRequester.requestFocus()
             }
@@ -181,6 +194,7 @@ fun TimeCompactField(
             onValueChange = { novoValor ->
                 minuto = novoValor
             },
+            selectAllOnProgrammaticFocus = selecionarMinutoAoFocar,
             onCompleted = {}
         )
     }
@@ -229,6 +243,10 @@ private fun TimeSegmentField(
     onFocused: () -> Unit,
     onFocusLost: () -> Unit,
     onValueChange: (String) -> Unit,
+    onOverflowChange: (String) -> Unit = {},
+    supportsFourDigitShortcut: Boolean = false,
+    overflowMaxValue: Int = 59,
+    selectAllOnProgrammaticFocus: Boolean = true,
     onCompleted: () -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -313,20 +331,23 @@ private fun TimeSegmentField(
         BasicTextField(
             value = internalValue,
             onValueChange = { incoming ->
-                val filtrado = normalizarSegmentoDigitado(
+                val resultado = normalizarSegmentoDigitado(
                     texto = incoming.text,
                     maxValue = maxValue,
-                    maxDigits = maxDigits
+                    maxDigits = maxDigits,
+                    supportsFourDigitShortcut = supportsFourDigitShortcut,
+                    overflowMaxValue = overflowMaxValue,
                 )
 
                 internalValue = TextFieldValue(
-                    text = filtrado,
-                    selection = TextRange(filtrado.length)
+                    text = resultado.segmentText,
+                    selection = TextRange(resultado.segmentText.length)
                 )
 
-                onValueChange(filtrado)
+                onValueChange(resultado.segmentText)
+                onOverflowChange(resultado.overflowText)
 
-                if (filtrado.length == maxDigits) {
+                if (resultado.shouldComplete) {
                     onCompleted()
                 }
             },
@@ -352,7 +373,11 @@ private fun TimeSegmentField(
                     if (focusState.isFocused) {
                         onFocused()
                         internalValue = internalValue.copy(
-                            selection = TextRange(0, internalValue.text.length)
+                            selection = if (selectAllOnProgrammaticFocus) {
+                                TextRange(0, internalValue.text.length)
+                            } else {
+                                TextRange(internalValue.text.length)
+                            }
                         )
                     } else {
                         onFocusLost()
@@ -398,21 +423,73 @@ private fun TimeSegmentField(
     }
 }
 
-private fun normalizarSegmentoDigitado(
+internal fun normalizarSegmentoDigitado(
     texto: String,
     maxValue: Int,
-    maxDigits: Int
-): String {
-    val digitos = texto.filter(Char::isDigit).take(maxDigits)
+    maxDigits: Int,
+    supportsFourDigitShortcut: Boolean = false,
+    overflowMaxValue: Int = 59,
+): TimeSegmentInputResult {
+    val digitosBrutos = texto.filter(Char::isDigit)
 
-    if (digitos.isBlank()) return ""
+    if (digitosBrutos.isBlank()) return TimeSegmentInputResult(segmentText = "")
 
-    if (digitos.length < maxDigits) {
-        return digitos
+    if (supportsFourDigitShortcut && digitosBrutos.length > maxDigits) {
+        val segmento = normalizarSegmentoCompleto(
+            digitos = digitosBrutos.take(maxDigits),
+            maxValue = maxValue,
+            maxDigits = maxDigits,
+        )
+        val overflow = normalizarOverflowMinuto(
+            digitos = digitosBrutos.drop(maxDigits).take(2),
+            maxValue = overflowMaxValue,
+        )
+        return TimeSegmentInputResult(
+            segmentText = segmento,
+            overflowText = overflow,
+            shouldComplete = true,
+        )
     }
 
+    val digitos = digitosBrutos.take(maxDigits)
+
+    if (digitos.isBlank()) return TimeSegmentInputResult(segmentText = "")
+
+    if (digitos.length < maxDigits) {
+        return TimeSegmentInputResult(segmentText = digitos)
+    }
+
+    return TimeSegmentInputResult(
+        segmentText = normalizarSegmentoCompleto(
+            digitos = digitos,
+            maxValue = maxValue,
+            maxDigits = maxDigits,
+        ),
+        shouldComplete = true,
+    )
+}
+
+private fun normalizarSegmentoCompleto(
+    digitos: String,
+    maxValue: Int,
+    maxDigits: Int,
+): String {
     val valor = digitos.toIntOrNull() ?: return ""
 
+    return valor
+        .coerceIn(0, maxValue)
+        .toString()
+        .padStart(maxDigits.coerceAtMost(2), '0')
+}
+
+private fun normalizarOverflowMinuto(
+    digitos: String,
+    maxValue: Int,
+): String {
+    if (digitos.isBlank()) return ""
+    if (digitos.length < 2) return digitos
+
+    val valor = digitos.toIntOrNull() ?: return ""
     return valor
         .coerceIn(0, maxValue)
         .toString()

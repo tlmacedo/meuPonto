@@ -175,7 +175,9 @@ fun EditPontoScreen(
                 label = "Hora",
                 selectedTime = uiState.hora,
                 onTimeSelected = { hora ->
-                    viewModel.onAction(EditPontoAction.AlterarHora(hora))
+                    if (hora != null) {
+                        viewModel.onAction(EditPontoAction.AlterarHora(hora))
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !uiState.isLoading

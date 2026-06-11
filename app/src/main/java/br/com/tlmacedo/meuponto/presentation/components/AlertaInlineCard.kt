@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,14 +39,23 @@ fun AlertaInlineCard(
     mensagem: String,
     titulo: String? = null,
     onDismiss: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val (_, contentColor, icone) = alertaEstilo(tipo)
 
+    val surfaceModifier = if (onClick != null) {
+        modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    } else {
+        modifier.fillMaxWidth()
+    }
+
     ThemedSectionSurface(
         selected = true,
         accentColor = contentColor,
-        modifier = modifier.fillMaxWidth()
+        modifier = surfaceModifier
     ) {
         Row(
             modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
