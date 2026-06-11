@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -41,6 +42,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalTime
 
 private val TextFieldValueSaver = listSaver<TextFieldValue, Any>(
@@ -251,6 +254,7 @@ private fun TimeSegmentField(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val scope = rememberCoroutineScope()
 
     var internalValue by rememberSaveable(
         value,
@@ -345,10 +349,15 @@ private fun TimeSegmentField(
                 )
 
                 onValueChange(resultado.segmentText)
-                onOverflowChange(resultado.overflowText)
+                if (resultado.overflowText.isNotEmpty()) {
+                    onOverflowChange(resultado.overflowText)
+                }
 
                 if (resultado.shouldComplete) {
-                    onCompleted()
+                    scope.launch {
+                        delay(10)
+                        onCompleted()
+                    }
                 }
             },
             enabled = enabled,
@@ -434,14 +443,18 @@ internal fun normalizarSegmentoDigitado(
 
     if (digitosBrutos.isBlank()) return TimeSegmentInputResult(segmentText = "")
 
-    if (supportsFourDigitShortcut && digitosBrutos.length > maxDigits) {
+    // Atalho: digitou tudo de uma vez (ex: 0830) ou digitou 3 dígitos (ex: 123)
+    if (supportsFourDigitShortcut && digitosBrutos.length >= 3) {
+        val totalDigits = digitosBrutos.length
+        val hourDigits = if (totalDigits >= 4) 2 else 1
+        
         val segmento = normalizarSegmentoCompleto(
-            digitos = digitosBrutos.take(maxDigits),
+            digitos = digitosBrutos.take(hourDigits),
             maxValue = maxValue,
             maxDigits = maxDigits,
         )
         val overflow = normalizarOverflowMinuto(
-            digitos = digitosBrutos.drop(maxDigits).take(2),
+            digitos = digitosBrutos.drop(hourDigits).take(2),
             maxValue = overflowMaxValue,
         )
         return TimeSegmentInputResult(
@@ -455,18 +468,34 @@ internal fun normalizarSegmentoDigitado(
 
     if (digitos.isBlank()) return TimeSegmentInputResult(segmentText = "")
 
-    if (digitos.length < maxDigits) {
-        return TimeSegmentInputResult(segmentText = digitos)
+    // Se já atingiu o máximo de dígitos, completa
+    if (digitos.length == maxDigits) {
+        return TimeSegmentInputResult(
+            segmentText = normalizarSegmentoCompleto(
+                digitos = digitos,
+                maxValue = maxValue,
+                maxDigits = maxDigits,
+            ),
+            shouldComplete = true,
+        )
     }
 
-    return TimeSegmentInputResult(
-        segmentText = normalizarSegmentoCompleto(
-            digitos = digitos,
-            maxValue = maxValue,
-            maxDigits = maxDigits,
-        ),
-        shouldComplete = true,
-    )
+    // Lógica para avanço "inteligente":
+    // Se o primeiro dígito for tal que nenhuma combinação de 2 dígitos seria válida
+    // Ex: horas (max 23) -> se digitar 3, 4, 5... já sabemos que é 03, 04, 05...
+    if (maxDigits == 2 && digitos.length == 1) {
+        val primeiroDigito = digitos[0].digitToInt()
+        val limiteSuperiorPrimeiroDigito = maxValue / 10
+
+        if (primeiroDigito > limiteSuperiorPrimeiroDigito) {
+            return TimeSegmentInputResult(
+                segmentText = digitos.padStart(2, '0'),
+                shouldComplete = true
+            )
+        }
+    }
+
+    return TimeSegmentInputResult(segmentText = digitos)
 }
 
 private fun normalizarSegmentoCompleto(
