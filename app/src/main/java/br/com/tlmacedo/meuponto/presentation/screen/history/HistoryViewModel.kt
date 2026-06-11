@@ -113,8 +113,11 @@ class HistoryViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 preferenciasRepository.observarResumoPeriodoItensVisiveis(),
-                preferenciasRepository.observarResumoPeriodoOrdemItens()
-            ) { visibles, order -> visibles to order }.collect { (keys, orderKeys) ->
+                preferenciasRepository.observarResumoPeriodoOrdemItens(),
+                preferenciasRepository.observarDicaArrastarResumoVista()
+            ) { visibles, order, dicaVista ->
+                Triple(visibles, order, dicaVista)
+            }.collect { (keys, orderKeys, dicaVista) ->
                 val itensVisiveis = keys.mapNotNull { key ->
                     ResumoPeriodoCardItem.entries.firstOrNull { it.name == key }
                 }.toSet().ifEmpty { ResumoPeriodoCardItem.entries.toSet() }
@@ -128,10 +131,17 @@ class HistoryViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         resumoPeriodoItensVisiveis = itensVisiveis,
-                        resumoPeriodoOrdemItens = ordemValida
+                        resumoPeriodoOrdemItens = ordemValida,
+                        showResumoDragTip = !dicaVista
                     )
                 }
             }
+        }
+    }
+
+    fun dispensarDicaArrastarResumo() {
+        viewModelScope.launch {
+            preferenciasRepository.marcarDicaArrastarResumoVista()
         }
     }
 

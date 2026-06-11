@@ -51,6 +51,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -242,6 +243,7 @@ fun HistoryScreen(
         onExportar = viewModel::exportarParaCsv,
         onTogglePeriodoSelection = viewModel::togglePeriodoSelection,
         onShowPeriodoSelector = viewModel::setShowPeriodoSelector,
+        onDismissDragTip = viewModel::dispensarDicaArrastarResumo,
         snackbarHostState = snackbarHostState
     )
 }
@@ -266,6 +268,7 @@ fun HistoryContent(
     onExportar: () -> Unit,
     onTogglePeriodoSelection: (PeriodoHistorico) -> Unit,
     onShowPeriodoSelector: (Boolean) -> Unit,
+    onDismissDragTip: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -420,9 +423,11 @@ fun HistoryContent(
                             isExpandido = uiState.resumoExpandido,
                             itensVisiveis = uiState.resumoPeriodoItensVisiveis,
                             ordemItens = uiState.resumoPeriodoOrdemItens,
+                            showDragTip = uiState.showResumoDragTip,
                             onToggle = onToggleResumoExpandido,
                             onSaveItems = onSaveResumoPeriodoItems,
-                            onNavigateToGraficos = onNavigateToGraficos
+                            onNavigateToGraficos = onNavigateToGraficos,
+                            onDismissDragTip = onDismissDragTip
                         )
                     }
 
@@ -902,14 +907,36 @@ private fun ResumoMes(
     isExpandido: Boolean,
     itensVisiveis: Set<ResumoPeriodoCardItem>,
     ordemItens: List<ResumoPeriodoCardItem>,
+    showDragTip: Boolean,
     onToggle: () -> Unit,
     onSaveItems: (Set<ResumoPeriodoCardItem>, List<ResumoPeriodoCardItem>) -> Unit,
     onNavigateToGraficos: () -> Unit,
+    onDismissDragTip: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showAusenciasDialog by remember { mutableStateOf(false) }
     var showDescansoDialog by remember { mutableStateOf(false) }
     var showConfigResumoDialog by remember { mutableStateOf(false) }
+    var showHelpDialog by remember { mutableStateOf(false) }
+
+    if (showHelpDialog) {
+        ThemedAlertDialog(
+            onDismissRequest = { showHelpDialog = false },
+            confirmButton = {
+                TextButton(onClick = { showHelpDialog = false }) {
+                    Text("Entendido")
+                }
+            },
+            icon = { Icon(Icons.AutoMirrored.Filled.HelpOutline, null) },
+            title = { Text("Personalizar Resumo") },
+            text = {
+                Text(
+                    "Você pode personalizar quais informações aparecem no resumo clicando no ícone de engrenagem.\n\n" +
+                            "Além disso, pode pressionar e arrastar os cards para reorganizá-los na ordem que preferir!"
+                )
+            }
+        )
+    }
 
     if (showAusenciasDialog) {
         AusenciasDetalheDialog(
@@ -974,13 +1001,32 @@ private fun ResumoMes(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = if (isPeriodoFuturo) "Previsão do Período" else "Resumo do Período",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = if (isPeriodoFuturo) PurpleFeriado else MaterialTheme.colorScheme.primary,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
-                )
+                ) {
+                    Text(
+                        text = if (isPeriodoFuturo) "Previsão do Período" else "Resumo do Período",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Black,
+                        color = if (isPeriodoFuturo) PurpleFeriado else MaterialTheme.colorScheme.primary
+                    )
+                    IconButton(
+                        onClick = { showHelpDialog = true },
+                        modifier = Modifier
+                            .size(32.dp)
+                            .padding(start = 4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = "Ajuda",
+                            tint = if (isPeriodoFuturo) PurpleFeriado.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary.copy(
+                                alpha = 0.7f
+                            ),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { showConfigResumoDialog = true }) {
@@ -1063,6 +1109,16 @@ private fun ResumoMes(
                 exit = shrinkVertically() + fadeOut()
             ) {
                 Column {
+                    if (showDragTip) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        AlertaInlineCard(
+                            tipo = TipoAlertaInline.INFO,
+                            titulo = "Dica de personalização",
+                            mensagem = "Pressione e arraste os cards para reorganizá-los como preferir!",
+                            onDismiss = onDismissDragTip
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(20.dp))
 
                     val itensExpandido = itensVisiveisOrdenados.filterNot { item ->

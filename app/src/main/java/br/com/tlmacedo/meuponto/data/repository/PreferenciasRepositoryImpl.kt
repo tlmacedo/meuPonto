@@ -120,6 +120,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
             stringSetPreferencesKey("historico_resumo_periodo_itens_visiveis")
         val HISTORICO_RESUMO_PERIODO_ORDEM =
             stringPreferencesKey("historico_resumo_periodo_ordem")
+        val DICA_ARRASTAR_RESUMO_VISTA = booleanPreferencesKey("dica_arrastar_resumo_vista")
         val APELIDO_USUARIO = stringPreferencesKey("apelido_usuario")
     }
 
@@ -647,6 +648,18 @@ class PreferenciasRepositoryImpl @Inject constructor(
                 ?.takeIf { it.isNotEmpty() }
                 ?: Defaults.HISTORICO_RESUMO_PERIODO_ORDEM
         }
+
+    override suspend fun isDicaArrastarResumoVista(): Boolean =
+        context.dataStore.data.map { it[PreferencesKeys.DICA_ARRASTAR_RESUMO_VISTA] ?: false }
+            .first()
+
+    override suspend fun marcarDicaArrastarResumoVista() {
+        context.dataStore.edit { it[PreferencesKeys.DICA_ARRASTAR_RESUMO_VISTA] = true }
+    }
+
+    override fun observarDicaArrastarResumoVista(): Flow<Boolean> =
+        context.dataStore.data.map { it[PreferencesKeys.DICA_ARRASTAR_RESUMO_VISTA] ?: false }
+
 
     override suspend fun obterApelidoUsuario(): String? =
         context.dataStore.data.first()[PreferencesKeys.APELIDO_USUARIO]

@@ -325,6 +325,11 @@ interface PreferenciasRepository {
     suspend fun definirResumoPeriodoOrdemItens(ordem: List<String>)
     fun observarResumoPeriodoOrdemItens(): Flow<List<String>>
 
+    // ---- Dicas e Onboarding ----
+    suspend fun isDicaArrastarResumoVista(): Boolean
+    suspend fun marcarDicaArrastarResumoVista()
+    fun observarDicaArrastarResumoVista(): Flow<Boolean>
+
     // ========================================================================
     // Avaliação na Play Store
     // ========================================================================

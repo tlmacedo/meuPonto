@@ -498,7 +498,8 @@ data class HistoryUiState(
     val saldoInicialPeriodo: Int = 0,
     val resumoPeriodo: ResumoPeriodo = ResumoPeriodo(),
     val todasAusencias: List<Ausencia> = emptyList(),
-    val todosFeriados: List<Feriado> = emptyList<Feriado>()
+    val todosFeriados: List<Feriado> = emptyList<Feriado>(),
+    val showResumoDragTip: Boolean = false
 ) {
     val hasRegistros: Boolean get() = diasHistorico.isNotEmpty()
 
