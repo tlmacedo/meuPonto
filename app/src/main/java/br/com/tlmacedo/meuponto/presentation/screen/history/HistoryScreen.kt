@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -20,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +43,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -92,7 +98,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
@@ -104,25 +109,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -146,6 +144,10 @@ import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterBottomSheet
+import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
+import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
+import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSection
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -163,12 +165,13 @@ import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyStaggeredGridState
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
-import kotlin.math.roundToInt
 import androidx.compose.material.icons.outlined.Warning as WarningIcon
 
 @Composable
@@ -267,6 +270,7 @@ fun HistoryContent(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     var showFabMenu by remember { mutableStateOf(false) }
+    var showHistoryFilters by rememberSaveable { mutableStateOf(false) }
 
     val registrosFiltrados = remember(
         uiState.diasHistorico,
@@ -286,6 +290,28 @@ fun HistoryContent(
     }
 
     val mesFormatter = remember { DateFormatters.MES_ANO }
+    val filterOptions = buildHistoryFilterOptions(uiState.resumoPeriodo, uiState.filtrosAtivos)
+
+    if (showHistoryFilters) {
+        HistoryFilterBottomSheet(
+            filtrosAtivos = uiState.filtrosAtivos,
+            options = filterOptions,
+            onDismiss = { showHistoryFilters = false },
+            onApply = { novosFiltros ->
+                sincronizarFiltrosHistorico(
+                    filtrosAtuais = uiState.filtrosAtivos,
+                    filtrosDesejados = novosFiltros,
+                    onToggleFiltro = onFiltroSelecionado,
+                    onLimparFiltros = onLimparFiltros,
+                )
+                showHistoryFilters = false
+            },
+            onClear = {
+                onLimparFiltros()
+                showHistoryFilters = false
+            },
+        )
+    }
 
     ThemedScaffold(
         showAdBanner = true,
@@ -405,7 +431,9 @@ fun HistoryContent(
                             resumoPeriodo = uiState.resumoPeriodo,
                             filtrosAtivos = uiState.filtrosAtivos,
                             onFiltroClick = onFiltroSelecionado,
-                            onLimparFiltros = onLimparFiltros
+                            onLimparFiltros = onLimparFiltros,
+                            onAbrirFiltros = { showHistoryFilters = true },
+                            options = filterOptions,
                         )
                     }
                 }
@@ -556,7 +584,9 @@ private fun SecaoFiltros(
     resumoPeriodo: ResumoPeriodo,
     filtrosAtivos: Set<FiltroHistorico>,
     onFiltroClick: (FiltroHistorico) -> Unit,
-    onLimparFiltros: () -> Unit
+    onLimparFiltros: () -> Unit,
+    onAbrirFiltros: () -> Unit,
+    options: List<HistoryFilterOption>,
 ) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(
@@ -564,114 +594,161 @@ private fun SecaoFiltros(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "Detalhes (toque para filtrar)",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            HistoryFilterSummaryCard(
+                filtrosAtivos = filtrosAtivos,
+                options = options,
+                onAbrirFiltros = onAbrirFiltros,
+                modifier = Modifier.weight(1f)
             )
+        }
+    }
+}
+
+@Composable
+private fun HistoryFilterSummaryCard(
+    filtrosAtivos: Set<FiltroHistorico>,
+    options: List<HistoryFilterOption>,
+    onAbrirFiltros: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val filtrosSelecionados = options.filter { it.isSelected && it.filtro != FiltroHistorico.TODOS }
+    val titulo = if (filtrosSelecionados.isEmpty()) "Filtros do histórico" else "Filtros ativos"
+    val descricao = when {
+        filtrosSelecionados.isEmpty() -> "Refine a lista por status, ausências e exceções."
+        filtrosSelecionados.size == 1 -> filtrosSelecionados.first().label
+        else -> buildString {
+            append(filtrosSelecionados.first().label)
+            append(" + ")
+            append(filtrosSelecionados.size - 1)
+            append(" filtro(s)")
+        }
+    }
+
+    Surface(
+        modifier = modifier.clickable(onClick = onAbrirFiltros),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
             if (filtrosAtivos.isNotEmpty()) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.44f)
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
+            }
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (filtrosAtivos.isNotEmpty()) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Tune,
+                    contentDescription = null,
+                    tint = if (filtrosAtivos.isNotEmpty()) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Limpar",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { onLimparFiltros() }
+                    text = titulo,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = descricao,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = if (filtrosAtivos.isNotEmpty()) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                }
+            ) {
+                Text(
+                    text = if (filtrosAtivos.isNotEmpty()) "${filtrosAtivos.size}" else "Ver",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (filtrosAtivos.isNotEmpty()) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(8.dp))
+@Composable
+private fun HistoryFilterBottomSheet(
+    filtrosAtivos: Set<FiltroHistorico>,
+    options: List<HistoryFilterOption>,
+    onDismiss: () -> Unit,
+    onApply: (Set<FiltroHistorico>) -> Unit,
+    onClear: () -> Unit,
+) {
+    var draft by remember(filtrosAtivos) { mutableStateOf(filtrosAtivos) }
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            if (resumoPeriodo.diasUteis > 0) {
-                ResumoSecundarioChip(
-                    emoji = "📅", label = "Úteis", valor = resumoPeriodo.diasUteis,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.UTEIS),
-                    onClick = { onFiltroClick(FiltroHistorico.UTEIS) }
-                )
-            }
-            if (resumoPeriodo.diasCompletos > 0) {
-                ResumoSecundarioChip(
-                    emoji = "✅", label = "Completos", valor = resumoPeriodo.diasCompletos,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.COMPLETOS),
-                    onClick = { onFiltroClick(FiltroHistorico.COMPLETOS) }
-                )
-            }
-            if (resumoPeriodo.temDiasFuturos) {
-                ResumoSecundarioChip(
-                    emoji = "🔮", label = "Futuros", valor = resumoPeriodo.diasFuturos,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.FUTUROS),
-                    corFundo = PurpleFeriado.copy(alpha = 0.1f),
-                    onClick = { onFiltroClick(FiltroHistorico.FUTUROS) }
-                )
-            }
-            if (resumoPeriodo.diasIncompletos > 0) {
-                ResumoSecundarioChip(
-                    emoji = "🔄", label = "Incompletos", valor = resumoPeriodo.diasIncompletos,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.INCOMPLETOS),
-                    onClick = { onFiltroClick(FiltroHistorico.INCOMPLETOS) }
-                )
-            }
-            if (resumoPeriodo.diasDescanso > 0) {
-                ResumoSecundarioChip(
-                    emoji = "🛋️", label = "Folga semanal", valor = resumoPeriodo.diasDescanso,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.DESCANSO),
-                    onClick = { onFiltroClick(FiltroHistorico.DESCANSO) }
-                )
-            }
-            if (resumoPeriodo.diasFolgaDayOff > 0) {
-                ResumoSecundarioChip(
-                    emoji = "🎁", label = "Day-off", valor = resumoPeriodo.diasFolgaDayOff,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.DAY_OFF),
-                    onClick = { onFiltroClick(FiltroHistorico.DAY_OFF) }
-                )
-            }
-            if (resumoPeriodo.diasFeriado > 0) {
-                ResumoSecundarioChip(
-                    emoji = "🎉", label = "Feriados", valor = resumoPeriodo.diasFeriado,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.FERIADOS),
-                    onClick = { onFiltroClick(FiltroHistorico.FERIADOS) }
-                )
-            }
-            if (resumoPeriodo.diasFerias > 0) {
-                ResumoSecundarioChip(
-                    emoji = "🏖️", label = "Férias", valor = resumoPeriodo.diasFerias,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.FERIAS),
-                    onClick = { onFiltroClick(FiltroHistorico.FERIAS) }
-                )
-            }
-            if (resumoPeriodo.temDeclaracoes) {
-                ResumoSecundarioChip(
-                    emoji = "📄", label = "Declarações", valor = resumoPeriodo.quantidadeDeclaracoes,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.DECLARACOES),
-                    onClick = { onFiltroClick(FiltroHistorico.DECLARACOES) }
-                )
-            }
-            if (resumoPeriodo.temAtestados) {
-                ResumoSecundarioChip(
-                    emoji = "🏥", label = "Atestados", valor = resumoPeriodo.quantidadeAtestados,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.ATESTADOS),
-                    onClick = { onFiltroClick(FiltroHistorico.ATESTADOS) }
-                )
-            }
-            if (resumoPeriodo.diasFaltas > 0) {
-                ResumoSecundarioChip(
-                    emoji = "❌", label = "Faltas", valor = resumoPeriodo.diasFaltas,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.FALTAS),
-                    corFundo = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
-                    onClick = { onFiltroClick(FiltroHistorico.FALTAS) }
-                )
-            }
-            if (resumoPeriodo.diasComProblemas > 0) {
-                ResumoSecundarioChip(
-                    emoji = "⚠️", label = "Problemas", valor = resumoPeriodo.diasComProblemas,
-                    isSelected = filtrosAtivos.contains(FiltroHistorico.COM_PROBLEMAS),
-                    corFundo = Amber.copy(alpha = 0.1f),
-                    onClick = { onFiltroClick(FiltroHistorico.COM_PROBLEMAS) }
-                )
+    AppFilterBottomSheet(
+        title = "Filtros do histórico",
+        subtitle = "Refine os dias por status, ausências e exceções.",
+        clearEnabled = draft.isNotEmpty(),
+        onDismissRequest = onDismiss,
+        onClear = onClear,
+        onApply = { onApply(draft) }
+    ) {
+        historyFilterSections.forEach { section ->
+            val sectionOptions = options.filter { it.section == section }
+            if (sectionOptions.isEmpty()) return@forEach
+
+            AppFilterSection(title = section.title) {
+                AppFilterChipFlow {
+                    sectionOptions.forEach { option ->
+                        AppFilterChip(
+                            selected = if (option.filtro == FiltroHistorico.TODOS) {
+                                draft.isEmpty()
+                            } else {
+                                option.filtro in draft
+                            },
+                            label = option.sheetLabel,
+                            onClick = {
+                                draft = when (option.filtro) {
+                                    FiltroHistorico.TODOS -> emptySet()
+                                    else -> if (option.filtro in draft) {
+                                        draft - option.filtro
+                                    } else {
+                                        draft + option.filtro
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
             }
         }
     }
@@ -1115,223 +1192,155 @@ private fun ResumoPeriodoMasonryGrid(
     onPersistOrder: (List<ResumoPeriodoCardItem>) -> Unit,
     cardContent: @Composable (ResumoPeriodoCardItem, Modifier) -> Unit
 ) {
-    val itensOrdenados = remember(itens, itensVisiveis, ordemGlobalBase) {
+    val itensOrdenadosBase = remember(itens, itensVisiveis, ordemGlobalBase) {
         val base = itens.ifEmpty { ordemGlobalBase }
         base
             .distinct()
             .filter { it in itensVisiveis }
     }
 
-    if (itensOrdenados.isEmpty()) return
+    if (itensOrdenadosBase.isEmpty()) return
 
     val unidadeAltura = 52.dp
     val espacamento = 8.dp
     val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
 
-    val boundsPorItem = remember { mutableStateMapOf<ResumoPeriodoCardItem, Rect>() }
-    var itemArrastando by remember { mutableStateOf<ResumoPeriodoCardItem?>(null) }
-    var dragOffset by remember { mutableStateOf(Offset.Zero) }
-    var dragStartCenter by remember { mutableStateOf(Offset.Zero) }
+    var itensOrdenados by remember(itensOrdenadosBase) { mutableStateOf(itensOrdenadosBase) }
+    val lazyGridState = rememberLazyStaggeredGridState()
 
-    LaunchedEffect(itensOrdenados) {
-        boundsPorItem.keys.removeAll { it !in itensOrdenados }
-        itemArrastando = null
-        dragOffset = Offset.Zero
-        dragStartCenter = Offset.Zero
+    LaunchedEffect(itensOrdenadosBase) {
+        itensOrdenados = itensOrdenadosBase
     }
 
-    fun moverItemNaOrdemGlobal(
-        itemOrigem: ResumoPeriodoCardItem,
-        itemDestino: ResumoPeriodoCardItem
-    ) {
-        if (itemOrigem == itemDestino) return
-
+    fun moverItemNaOrdemLocal(origemIndex: Int, destinoIndex: Int) {
+        if (origemIndex == destinoIndex) return
         val ordemVisivelAtual = itensOrdenados.toMutableList()
-        val origemIndex = ordemVisivelAtual.indexOf(itemOrigem)
-        val destinoIndex = ordemVisivelAtual.indexOf(itemDestino)
-
-        if (origemIndex == -1 || destinoIndex == -1) return
-
+        if (origemIndex !in ordemVisivelAtual.indices) return
         val removido = ordemVisivelAtual.removeAt(origemIndex)
         val indiceAjustado = destinoIndex.coerceIn(0, ordemVisivelAtual.size)
         ordemVisivelAtual.add(indiceAjustado, removido)
-
-        val itensMoviveis = ordemVisivelAtual.toSet()
-        val filaMovivel = ordemVisivelAtual.toMutableList()
-
-        val ordemGlobalNormalizada = ordemGlobalBase
-            .distinct()
-            .toMutableList()
-            .apply {
-                ResumoPeriodoCardItem.entries.forEach { item ->
-                    if (!contains(item)) add(item)
-                }
-            }
-
-        val novaOrdemGlobal = ordemGlobalNormalizada.map { item ->
-            if (item in itensMoviveis && filaMovivel.isNotEmpty()) {
-                filaMovivel.removeAt(0)
-            } else {
-                item
-            }
-        }
-
-        onPersistOrder(novaOrdemGlobal)
+        itensOrdenados = ordemVisivelAtual
     }
 
-    fun concluirArraste() {
-        val origem = itemArrastando ?: return
-        val centroAtual = dragStartCenter + dragOffset
-
-        val destino = boundsPorItem
-            .filterKeys { it != origem }
-            .minByOrNull { (_, rect) ->
-                val centro = rect.center
-                val dx = centro.x - centroAtual.x
-                val dy = centro.y - centroAtual.y
-                dx * dx + dy * dy
-            }
-            ?.key
-
-        if (destino != null) {
-            moverItemNaOrdemGlobal(origem, destino)
-        }
-
-        itemArrastando = null
-        dragOffset = Offset.Zero
-        dragStartCenter = Offset.Zero
+    fun persistirOrdemAtual() {
+        val ordemGlobalFinal = mergeVisibleOrderIntoGlobal(
+            baseOrder = ordemGlobalBase
+                .distinct()
+                .toMutableList()
+                .apply {
+                    ResumoPeriodoCardItem.entries.forEach { item ->
+                        if (!contains(item)) add(item)
+                    }
+                },
+            visibleSet = itensVisiveis,
+            visibleOrdered = itensOrdenados
+        )
+        onPersistOrder(ordemGlobalFinal)
     }
 
-    // Grid invisível com reordenação manual:
-    //
-    // - A ordem dos cards é definida pelo usuário.
-    // - A posição visual é recalculada automaticamente pelo masonry.
-    // - Os cards mantêm alturas proporcionais 1, 2 e 3.
-    // - Ao soltar um card sobre outro, a ordem persistida é atualizada.
-    Layout(
-        modifier = Modifier.fillMaxWidth(),
-        content = {
+    val reorderableState = rememberReorderableLazyStaggeredGridState(
+        lazyStaggeredGridState = lazyGridState,
+        scrollThresholdPadding = PaddingValues(vertical = 48.dp),
+        onMove = { from, to ->
+            moverItemNaOrdemLocal(from.index, to.index)
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        },
+    )
+
+    val alturaGrid = remember(itensOrdenados, unidadeAltura, espacamento, density) {
+        with(density) {
+            val unidadePx = unidadeAltura.roundToPx()
+            val espacamentoPx = espacamento.roundToPx()
+            val alturasColunas = IntArray(2)
+
             itensOrdenados.forEach { item ->
-                val isDragging = itemArrastando == item
+                val span = item.resumoPeriodoRowSpan().coerceIn(1, 3)
+                val alturaCard = unidadePx * span + espacamentoPx * (span - 1)
+                val coluna = if (alturasColunas[0] <= alturasColunas[1]) 0 else 1
+                alturasColunas[coluna] += alturaCard + espacamentoPx
+            }
+
+            val alturaTotalPx = (alturasColunas.maxOrNull() ?: 0)
+                .let { if (it > 0) it - espacamentoPx else unidadePx }
+                .coerceAtLeast(unidadePx)
+
+            alturaTotalPx.toDp()
+        }
+    }
+
+    LazyVerticalStaggeredGrid(
+        columns = StaggeredGridCells.Fixed(2),
+        state = lazyGridState,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(alturaGrid),
+        userScrollEnabled = false,
+        verticalItemSpacing = espacamento,
+        horizontalArrangement = Arrangement.spacedBy(espacamento),
+    ) {
+        items(
+            items = itensOrdenados,
+            key = { item -> item.name },
+        ) { item ->
+            ReorderableItem(
+                state = reorderableState,
+                key = item.name,
+            ) { isDragging ->
+                val scale by animateFloatAsState(
+                    targetValue = if (isDragging) 1.035f else 1f,
+                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 540f),
+                    label = "dragScale_${item.name}"
+                )
+                val interactionSource = remember { MutableInteractionSource() }
+                val alturaCard = unidadeAltura * item.resumoPeriodoRowSpan() +
+                        espacamento * (item.resumoPeriodoRowSpan() - 1)
+                val handleModifier = Modifier.draggableHandle(
+                    enabled = true,
+                    interactionSource = interactionSource,
+                    onDragStarted = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    },
+                    onDragStopped = {
+                        persistirOrdemAtual()
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    },
+                )
 
                 Box(
                     modifier = Modifier
+                        .animateItem()
                         .fillMaxWidth()
+                        .height(alturaCard)
                         .zIndex(if (isDragging) 2f else 0f)
-                        .scale(if (isDragging) 1.03f else 1f)
-                        .offset {
-                            if (isDragging) {
-                                IntOffset(
-                                    x = dragOffset.x.roundToInt(),
-                                    y = dragOffset.y.roundToInt()
-                                )
-                            } else {
-                                IntOffset.Zero
-                            }
-                        }
-                        .onGloballyPositioned { coordinates ->
-                            val posicao = coordinates.positionInParent()
-                            boundsPorItem[item] = Rect(
-                                left = posicao.x,
-                                top = posicao.y,
-                                right = posicao.x + coordinates.size.width,
-                                bottom = posicao.y + coordinates.size.height
-                            )
-                        }
-                        .pointerInput(item, itensOrdenados) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = {
-                                    itemArrastando = item
-                                    dragOffset = Offset.Zero
-                                    dragStartCenter = boundsPorItem[item]?.center ?: Offset.Zero
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                },
-                                onDrag = { change, dragAmount ->
-                                    dragOffset += dragAmount
-                                },
-                                onDragEnd = {
-                                    concluirArraste()
-                                },
-                                onDragCancel = {
-                                    itemArrastando = null
-                                    dragOffset = Offset.Zero
-                                    dragStartCenter = Offset.Zero
-                                }
-                            )
-                        }
+                        .shadow(
+                            elevation = if (isDragging) 14.dp else 0.dp,
+                            shape = RoundedCornerShape(18.dp),
+                            ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                        )
+                        .scale(scale)
                 ) {
                     cardContent(
                         item,
                         Modifier.fillMaxSize()
                     )
-
-                    // Pequeno indicativo visual de que o card pode ser arrastado.
-                    Icon(
-                        imageVector = Icons.Default.DragHandle,
-                        contentDescription = "Arrastar card",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 0.85f else 0.35f),
+                    IconButton(
+                        onClick = {},
+                        interactionSource = interactionSource,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
-                            .size(16.dp)
-                    )
+                            .then(handleModifier)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DragHandle,
+                            contentDescription = "Arrastar card",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 0.9f else 0.42f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
-            }
-        }
-    ) { measurables, constraints ->
-        val espacamentoPx = espacamento.roundToPx()
-        val unidadePx = unidadeAltura.roundToPx()
-
-        val larguraDisponivel = constraints.maxWidth
-        val larguraColuna = ((larguraDisponivel - espacamentoPx) / 2)
-            .coerceAtLeast(0)
-
-        val alturasColunas = IntArray(2) { 0 }
-
-        data class PosicaoCard(
-            val placeable: Placeable,
-            val xPx: Int,
-            val yPx: Int
-        )
-
-        val posicoes = measurables.mapIndexed { index, measurable ->
-            val item = itensOrdenados[index]
-            val span = item.resumoPeriodoRowSpan().coerceIn(1, 3)
-            val alturaCard = unidadePx * span + espacamentoPx * (span - 1)
-
-            val coluna = if (alturasColunas[0] <= alturasColunas[1]) 0 else 1
-            val x = coluna * (larguraColuna + espacamentoPx)
-            val y = alturasColunas[coluna]
-
-            val placeable = measurable.measure(
-                Constraints.fixed(
-                    width = larguraColuna,
-                    height = alturaCard
-                )
-            )
-
-            alturasColunas[coluna] += alturaCard + espacamentoPx
-
-            PosicaoCard(
-                placeable = placeable,
-                xPx = x,
-                yPx = y
-            )
-        }
-
-        val alturaTotal = alturasColunas.maxOrNull()
-            ?.let { if (it > 0) it - espacamentoPx else 0 }
-            ?: 0
-
-        layout(
-            width = larguraDisponivel,
-            height = alturaTotal.coerceAtLeast(0)
-        ) {
-            posicoes.forEach { posicao ->
-                posicao.placeable.placeRelative(
-                    posicao.xPx,
-                    posicao.yPx
-                )
             }
         }
     }
@@ -1360,6 +1369,169 @@ private fun mergeVisibleOrderIntoGlobal(
     return baseOrder.map { item ->
         if (item in visibleSet) queue.removeFirstOrNull() ?: item else item
     }
+}
+
+private enum class HistoryFilterSection(val title: String) {
+    PRINCIPAIS("Visão geral"),
+    AUSENCIAS("Ausências e exceções"),
+    ESPECIAIS("Especiais")
+}
+
+private data class HistoryFilterOption(
+    val filtro: FiltroHistorico,
+    val label: String,
+    val emoji: String,
+    val count: Int,
+    val isSelected: Boolean,
+    val section: HistoryFilterSection,
+    val backgroundColor: Color? = null,
+) {
+    val sheetLabel: String
+        get() = if (count > 0) "$emoji $label • $count" else "$emoji $label"
+}
+
+private val historyFilterSections = listOf(
+    HistoryFilterSection.PRINCIPAIS,
+    HistoryFilterSection.AUSENCIAS,
+    HistoryFilterSection.ESPECIAIS,
+)
+
+@Composable
+private fun buildHistoryFilterOptions(
+    resumoPeriodo: ResumoPeriodo,
+    filtrosAtivos: Set<FiltroHistorico>,
+): List<HistoryFilterOption> = listOf(
+    HistoryFilterOption(
+        filtro = FiltroHistorico.TODOS,
+        label = "Todos",
+        emoji = "✨",
+        count = resumoPeriodo.totalDiasPeriodo,
+        isSelected = filtrosAtivos.isEmpty(),
+        section = HistoryFilterSection.PRINCIPAIS,
+    ),
+    HistoryFilterOption(
+        FiltroHistorico.UTEIS,
+        "Úteis",
+        "📅",
+        resumoPeriodo.diasUteis,
+        FiltroHistorico.UTEIS in filtrosAtivos,
+        HistoryFilterSection.PRINCIPAIS
+    ),
+    HistoryFilterOption(
+        FiltroHistorico.COMPLETOS,
+        "Completos",
+        "✅",
+        resumoPeriodo.diasCompletos,
+        FiltroHistorico.COMPLETOS in filtrosAtivos,
+        HistoryFilterSection.PRINCIPAIS
+    ),
+    HistoryFilterOption(
+        FiltroHistorico.INCOMPLETOS,
+        "Incompletos",
+        "🔄",
+        resumoPeriodo.diasIncompletos,
+        FiltroHistorico.INCOMPLETOS in filtrosAtivos,
+        HistoryFilterSection.PRINCIPAIS
+    ),
+    HistoryFilterOption(
+        filtro = FiltroHistorico.COM_PROBLEMAS,
+        label = "Problemas",
+        emoji = "⚠️",
+        count = resumoPeriodo.diasComProblemas,
+        isSelected = FiltroHistorico.COM_PROBLEMAS in filtrosAtivos,
+        section = HistoryFilterSection.PRINCIPAIS,
+        backgroundColor = Amber.copy(alpha = 0.1f),
+    ),
+    HistoryFilterOption(
+        FiltroHistorico.DECLARACOES,
+        "Declarações",
+        "📄",
+        resumoPeriodo.quantidadeDeclaracoes,
+        FiltroHistorico.DECLARACOES in filtrosAtivos,
+        HistoryFilterSection.AUSENCIAS
+    ),
+    HistoryFilterOption(
+        FiltroHistorico.ATESTADOS,
+        "Atestados",
+        "🏥",
+        resumoPeriodo.quantidadeAtestados,
+        FiltroHistorico.ATESTADOS in filtrosAtivos,
+        HistoryFilterSection.AUSENCIAS
+    ),
+    HistoryFilterOption(
+        filtro = FiltroHistorico.FALTAS,
+        label = "Faltas",
+        emoji = "❌",
+        count = resumoPeriodo.diasFaltas,
+        isSelected = FiltroHistorico.FALTAS in filtrosAtivos,
+        section = HistoryFilterSection.AUSENCIAS,
+        backgroundColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
+    ),
+    HistoryFilterOption(
+        FiltroHistorico.FERIAS,
+        "Férias",
+        "🏖️",
+        resumoPeriodo.diasFerias,
+        FiltroHistorico.FERIAS in filtrosAtivos,
+        HistoryFilterSection.AUSENCIAS
+    ),
+    HistoryFilterOption(
+        FiltroHistorico.FERIADOS,
+        "Feriados",
+        "🎉",
+        resumoPeriodo.diasFeriado,
+        FiltroHistorico.FERIADOS in filtrosAtivos,
+        HistoryFilterSection.AUSENCIAS
+    ),
+    HistoryFilterOption(
+        FiltroHistorico.FOLGAS,
+        "Folgas",
+        "😴",
+        resumoPeriodo.diasFolga,
+        FiltroHistorico.FOLGAS in filtrosAtivos,
+        HistoryFilterSection.AUSENCIAS
+    ),
+    HistoryFilterOption(
+        FiltroHistorico.DESCANSO,
+        "Folga semanal",
+        "🛋️",
+        resumoPeriodo.diasDescanso,
+        FiltroHistorico.DESCANSO in filtrosAtivos,
+        HistoryFilterSection.AUSENCIAS
+    ),
+    HistoryFilterOption(
+        FiltroHistorico.DAY_OFF,
+        "Day-off",
+        "🎁",
+        resumoPeriodo.diasFolgaDayOff,
+        FiltroHistorico.DAY_OFF in filtrosAtivos,
+        HistoryFilterSection.AUSENCIAS
+    ),
+    HistoryFilterOption(
+        filtro = FiltroHistorico.FUTUROS,
+        label = "Futuros",
+        emoji = "🔮",
+        count = resumoPeriodo.diasFuturos,
+        isSelected = FiltroHistorico.FUTUROS in filtrosAtivos,
+        section = HistoryFilterSection.ESPECIAIS,
+        backgroundColor = PurpleFeriado.copy(alpha = 0.1f),
+    )
+)
+
+private fun sincronizarFiltrosHistorico(
+    filtrosAtuais: Set<FiltroHistorico>,
+    filtrosDesejados: Set<FiltroHistorico>,
+    onToggleFiltro: (FiltroHistorico) -> Unit,
+    onLimparFiltros: () -> Unit,
+) {
+    if (filtrosDesejados.isEmpty()) {
+        onLimparFiltros()
+        return
+    }
+
+    val diferencas =
+        (filtrosAtuais union filtrosDesejados) - (filtrosAtuais intersect filtrosDesejados)
+    diferencas.forEach(onToggleFiltro)
 }
 
 @Composable

@@ -293,6 +293,7 @@ dependencies {
     implementation(libs.androidx.material3.windowSizeClass)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.reorderable)
 
     // Hilt
     implementation(libs.hilt.android)
