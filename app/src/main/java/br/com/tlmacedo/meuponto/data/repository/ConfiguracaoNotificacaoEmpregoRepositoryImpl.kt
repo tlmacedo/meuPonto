@@ -22,7 +22,9 @@ class ConfiguracaoNotificacaoEmpregoRepositoryImpl @Inject constructor(
         val existente = dao.buscarPorEmpregoId(empregoId)
         if (existente != null) return existente.toDomain()
 
-        dao.inserir(fallback.toNotificacaoEmpregoEntity(empregoId = empregoId))
+        if (dao.existeEmprego(empregoId)) {
+            dao.inserir(fallback.toNotificacaoEmpregoEntity(empregoId = empregoId))
+        }
         return fallback
     }
 
@@ -32,6 +34,8 @@ class ConfiguracaoNotificacaoEmpregoRepositoryImpl @Inject constructor(
         }
 
     override suspend fun salvar(empregoId: Long, config: ConfiguracaoNotificacoes) {
+        if (!dao.existeEmprego(empregoId)) return
+
         val existente = dao.buscarPorEmpregoId(empregoId)
         dao.inserir(
             config.toNotificacaoEmpregoEntity(

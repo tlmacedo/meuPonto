@@ -63,10 +63,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSummaryCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.FeriadoCard
-import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.FeriadoFilterChips
+import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.FeriadoFilterBottomSheet
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.ImportarFeriadosDialog
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -131,6 +132,7 @@ fun FeriadosListContent(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     var searchActive by remember { mutableStateOf(false) }
+    var showFilterSheet by remember { mutableStateOf(false) }
 
     // Dialog de importação
     if (uiState.showImportDialog || uiState.importacaoEmAndamento) {
@@ -285,25 +287,22 @@ fun FeriadosListContent(
                 }
 
                 // Filtros
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    FeriadoFilterChips(
-                        tiposSelecionados = uiState.filtroTipos,
-                        anoSelecionado = uiState.filtroAno,
-                        anosDisponiveis = uiState.anosDisponiveis,
-                        ordemData = uiState.ordemData,
-                        buscaAtiva = uiState.searchQuery.isNotBlank(),
-                        onToggleTipo = { onEvent(FeriadosListEvent.OnToggleTipo(it)) },
-                        onAnoChange = { onEvent(FeriadosListEvent.OnFiltroAnoChange(it)) },
-                        onToggleOrdem = { onEvent(FeriadosListEvent.OnToggleOrdem) },
-                        onLimparFiltros = { onEvent(FeriadosListEvent.OnLimparFiltros) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 0.dp)
-                    )
+                val temFiltrosAtivos = uiState.filtroTipos.isNotEmpty() || uiState.filtroAno != null
+                val filtrosDescricao = when {
+                    !temFiltrosAtivos -> "Refine por tipo e ano"
+                    uiState.filtroTipos.size == 1 -> uiState.filtroTipos.first().descricao
+                    uiState.filtroTipos.isNotEmpty() -> "${uiState.filtroTipos.first().descricao} + ${uiState.filtroTipos.size - 1} tipo(s)"
+                    uiState.filtroAno != null -> "Ano ${uiState.filtroAno}"
+                    else -> "Filtros ativos"
                 }
+
+                AppFilterSummaryCard(
+                    title = if (temFiltrosAtivos) "Filtros ativos" else "Filtros de feriados",
+                    description = filtrosDescricao,
+                    activeFiltersCount = uiState.filtroTipos.size + (if (uiState.filtroAno != null) 1 else 0),
+                    onOpenFilters = { showFilterSheet = true },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
             }
 
             // Conteúdo
@@ -444,6 +443,23 @@ fun FeriadosListContent(
                         }
                     }
                 }
+            }
+
+            if (showFilterSheet) {
+                FeriadoFilterBottomSheet(
+                    tiposSelecionados = uiState.filtroTipos,
+                    anoSelecionado = uiState.filtroAno,
+                    anosDisponiveis = uiState.anosDisponiveis,
+                    ordemData = uiState.ordemData,
+                    onDismissRequest = { showFilterSheet = false },
+                    onApply = { tipos, ano, ordem ->
+                        onEvent(FeriadosListEvent.OnAplicarFiltros(tipos, ano, ordem))
+                        showFilterSheet = false
+                    },
+                    onClear = {
+                        onEvent(FeriadosListEvent.OnLimparFiltros)
+                    }
+                )
             }
         }
     }

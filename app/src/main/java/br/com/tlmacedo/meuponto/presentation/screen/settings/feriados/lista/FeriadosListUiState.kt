@@ -42,6 +42,8 @@ sealed class FeriadosListEvent {
     data class OnSearchQueryChange(val query: String) : FeriadosListEvent()
     data class OnToggleTipo(val tipo: TipoFeriado) : FeriadosListEvent()
     data class OnFiltroAnoChange(val ano: Int?) : FeriadosListEvent()
+    data class OnAplicarFiltros(val tipos: Set<TipoFeriado>, val ano: Int?, val ordem: OrdemData) :
+        FeriadosListEvent()
     data object OnToggleOrdem : FeriadosListEvent()
     data object OnToggleVisualizacao : FeriadosListEvent()
     data class OnMesChange(val mes: YearMonth) : FeriadosListEvent()

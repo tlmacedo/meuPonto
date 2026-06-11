@@ -72,6 +72,18 @@ class FeriadosListViewModel @Inject constructor(
                 atualizarDiasCalendario()
             }
 
+            is FeriadosListEvent.OnAplicarFiltros -> {
+                _uiState.update {
+                    it.copy(
+                        filtroTipos = event.tipos,
+                        filtroAno = event.ano,
+                        ordemData = event.ordem
+                    )
+                }
+                aplicarFiltros()
+                atualizarDiasCalendario()
+            }
+
             FeriadosListEvent.OnToggleOrdem -> {
                 _uiState.update { state ->
                     val novaOrdem = when (state.ordemData) {
@@ -223,12 +235,14 @@ class FeriadosListViewModel @Inject constructor(
         // Ordenar por data conforme direção selecionada
         filtrados = when (state.ordemData) {
             OrdemData.CRESCENTE -> filtrados.sortedWith(
-                compareBy<Feriado> { it.calcularProximaOcorrencia() ?: LocalDate.MAX }
+                compareBy<Feriado> { it.calcularDataOrdenacao(state.filtroAno) ?: LocalDate.MAX }
                     .thenBy { it.nome }
             )
 
             OrdemData.DECRESCENTE -> filtrados.sortedWith(
-                compareByDescending<Feriado> { it.calcularProximaOcorrencia() ?: LocalDate.MIN }
+                compareByDescending<Feriado> {
+                    it.calcularDataOrdenacao(state.filtroAno) ?: LocalDate.MIN
+                }
                     .thenBy { it.nome }
             )
         }
@@ -237,16 +251,16 @@ class FeriadosListViewModel @Inject constructor(
     }
 
     /**
-     * Calcula a próxima ocorrência de um feriado para fins de ordenação.
+     * Calcula a data para fins de ordenação, respeitando a prioridade de Ano, Mês e Dia.
+     * Caso não haja um ano definido (feriado ANUAL), tenta usar o ano do filtro ou ano 0.
      */
-    private fun Feriado.calcularProximaOcorrencia(): LocalDate? {
-        val hoje = LocalDate.now()
+    private fun Feriado.calcularDataOrdenacao(anoFiltro: Int?): LocalDate? {
         return when (recorrencia) {
             RecorrenciaFeriado.ANUAL -> {
-                diaMes?.let { dm ->
-                    val esteAno = dm.atYear(hoje.year)
-                    if (esteAno.isBefore(hoje)) dm.atYear(hoje.year + 1) else esteAno
-                }
+                // Se temos um ano de filtro, usamos ele para que o feriado anual
+                // fique na ordem cronológica correta entre os feriados únicos daquele ano.
+                // Caso contrário, usamos ano 0 para agrupá-los no topo (ou fundo).
+                diaMes?.atYear(anoFiltro ?: 0)
             }
 
             RecorrenciaFeriado.UNICO -> dataEspecifica

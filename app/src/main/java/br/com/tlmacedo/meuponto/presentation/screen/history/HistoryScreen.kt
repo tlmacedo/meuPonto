@@ -149,6 +149,7 @@ import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterBottomSh
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSection
+import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSummaryCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -617,96 +618,19 @@ private fun HistoryFilterSummaryCard(
     modifier: Modifier = Modifier,
 ) {
     val filtrosSelecionados = options.filter { it.isSelected && it.filtro != FiltroHistorico.TODOS }
-    val titulo = if (filtrosSelecionados.isEmpty()) "Filtros do histórico" else "Filtros ativos"
-    val descricao = when {
+    val filtrosDescricao = when {
         filtrosSelecionados.isEmpty() -> "Refine a lista por status, ausências e exceções."
         filtrosSelecionados.size == 1 -> filtrosSelecionados.first().label
-        else -> buildString {
-            append(filtrosSelecionados.first().label)
-            append(" + ")
-            append(filtrosSelecionados.size - 1)
-            append(" filtro(s)")
-        }
+        else -> "${filtrosSelecionados.first().label} + ${filtrosSelecionados.size - 1} filtro(s)"
     }
 
-    Surface(
-        modifier = modifier.clickable(onClick = onAbrirFiltros),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            1.dp,
-            if (filtrosAtivos.isNotEmpty()) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.44f)
-            } else {
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
-            }
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = if (filtrosAtivos.isNotEmpty()) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-                }
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Tune,
-                    contentDescription = null,
-                    tint = if (filtrosAtivos.isNotEmpty()) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.padding(10.dp)
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = titulo,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = descricao,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = if (filtrosAtivos.isNotEmpty()) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                }
-            ) {
-                Text(
-                    text = if (filtrosAtivos.isNotEmpty()) "${filtrosAtivos.size}" else "Ver",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (filtrosAtivos.isNotEmpty()) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
-        }
-    }
+    AppFilterSummaryCard(
+        title = if (filtrosSelecionados.isEmpty()) "Filtros do histórico" else "Filtros ativos",
+        description = filtrosDescricao,
+        activeFiltersCount = filtrosAtivos.size,
+        onOpenFilters = onAbrirFiltros,
+        modifier = modifier
+    )
 }
 
 @Composable

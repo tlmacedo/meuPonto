@@ -7,7 +7,8 @@ import javax.inject.Inject
 
 class ExcluirEmpregoUseCase @Inject constructor(
     private val empregoRepository: EmpregoRepository,
-    private val pontoRepository: PontoRepository
+    private val pontoRepository: PontoRepository,
+    private val preferenciasRepository: br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 ) {
     sealed class Resultado {
         object Sucesso : Resultado()
@@ -21,6 +22,18 @@ class ExcluirEmpregoUseCase @Inject constructor(
 
         return try {
             empregoRepository.excluir(emprego)
+
+            // Se era o emprego ativo, troca para outro ou limpa
+            val empregoAtivoId = preferenciasRepository.obterEmpregoAtivoId()
+            if (empregoAtivoId == empregoId) {
+                val outrosAtivos = empregoRepository.buscarAtivos()
+                if (outrosAtivos.isNotEmpty()) {
+                    preferenciasRepository.definirEmpregoAtivoId(outrosAtivos.first().id)
+                } else {
+                    preferenciasRepository.limparEmpregoAtivo()
+                }
+            }
+
             Resultado.Sucesso
         } catch (e: Exception) {
             Resultado.Erro("Erro ao excluir emprego: ${e.message}")

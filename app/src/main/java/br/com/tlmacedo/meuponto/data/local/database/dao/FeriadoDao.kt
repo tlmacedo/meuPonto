@@ -66,8 +66,8 @@ interface FeriadoDao {
         """
         SELECT * FROM feriados 
         ORDER BY 
-            CASE WHEN diaMes IS NOT NULL THEN diaMes ELSE '' END,
-            CASE WHEN dataEspecifica IS NOT NULL THEN dataEspecifica ELSE '' END
+            COALESCE(anoReferencia, strftime('%Y', dataEspecifica), '0000'),
+            COALESCE(diaMes, strftime('%m-%d', dataEspecifica))
     """
     )
     suspend fun buscarTodos(): List<FeriadoEntity>
@@ -80,8 +80,8 @@ interface FeriadoDao {
         """
         SELECT * FROM feriados 
         ORDER BY 
-            CASE WHEN diaMes IS NOT NULL THEN diaMes ELSE '' END,
-            CASE WHEN dataEspecifica IS NOT NULL THEN dataEspecifica ELSE '' END
+            COALESCE(anoReferencia, strftime('%Y', dataEspecifica), '0000'),
+            COALESCE(diaMes, strftime('%m-%d', dataEspecifica))
     """
     )
     fun observarTodos(): Flow<List<FeriadoEntity>>
@@ -91,8 +91,8 @@ interface FeriadoDao {
         SELECT * FROM feriados 
         WHERE ativo = 1 
         ORDER BY 
-            CASE WHEN diaMes IS NOT NULL THEN diaMes ELSE '' END,
-            CASE WHEN dataEspecifica IS NOT NULL THEN dataEspecifica ELSE '' END
+            COALESCE(anoReferencia, strftime('%Y', dataEspecifica), '0000'),
+            COALESCE(diaMes, strftime('%m-%d', dataEspecifica))
     """
     )
     suspend fun buscarTodosAtivos(): List<FeriadoEntity>
@@ -102,8 +102,8 @@ interface FeriadoDao {
         SELECT * FROM feriados 
         WHERE ativo = 1 
         ORDER BY 
-            CASE WHEN diaMes IS NOT NULL THEN diaMes ELSE '' END,
-            CASE WHEN dataEspecifica IS NOT NULL THEN dataEspecifica ELSE '' END
+            COALESCE(anoReferencia, strftime('%Y', dataEspecifica), '0000'),
+            COALESCE(diaMes, strftime('%m-%d', dataEspecifica))
     """
     )
     fun observarTodosAtivos(): Flow<List<FeriadoEntity>>
@@ -125,8 +125,7 @@ interface FeriadoDao {
             OR (recorrencia = 'UNICO' AND anoReferencia = :ano)
         )
         ORDER BY 
-            CASE WHEN diaMes IS NOT NULL THEN diaMes ELSE '' END,
-            CASE WHEN dataEspecifica IS NOT NULL THEN dataEspecifica ELSE '' END
+            COALESCE(diaMes, strftime('%m-%d', dataEspecifica))
     """
     )
     suspend fun buscarPorAno(ano: Int): List<FeriadoEntity>
@@ -140,8 +139,7 @@ interface FeriadoDao {
             OR (recorrencia = 'UNICO' AND anoReferencia = :ano)
         )
         ORDER BY 
-            CASE WHEN diaMes IS NOT NULL THEN diaMes ELSE '' END,
-            CASE WHEN dataEspecifica IS NOT NULL THEN dataEspecifica ELSE '' END
+            COALESCE(diaMes, strftime('%m-%d', dataEspecifica))
     """
     )
     fun observarPorAno(ano: Int): Flow<List<FeriadoEntity>>
@@ -230,8 +228,8 @@ interface FeriadoDao {
             OR (recorrencia = 'UNICO' AND dataEspecifica BETWEEN :dataInicio AND :dataFim)
         )
         ORDER BY 
-            CASE WHEN diaMes IS NOT NULL THEN diaMes ELSE '' END,
-            CASE WHEN dataEspecifica IS NOT NULL THEN dataEspecifica ELSE '' END
+            COALESCE(anoReferencia, strftime('%Y', dataEspecifica), '0000'),
+            COALESCE(diaMes, strftime('%m-%d', dataEspecifica))
     """
     )
     suspend fun buscarPorPeriodo(dataInicio: LocalDate, dataFim: LocalDate): List<FeriadoEntity>
@@ -245,8 +243,8 @@ interface FeriadoDao {
         SELECT * FROM feriados 
         WHERE ativo = 1 AND tipo = :tipo
         ORDER BY 
-            CASE WHEN diaMes IS NOT NULL THEN diaMes ELSE '' END,
-            CASE WHEN dataEspecifica IS NOT NULL THEN dataEspecifica ELSE '' END
+            COALESCE(anoReferencia, strftime('%Y', dataEspecifica), '0000'),
+            COALESCE(diaMes, strftime('%m-%d', dataEspecifica))
     """
     )
     suspend fun buscarPorTipo(tipo: TipoFeriado): List<FeriadoEntity>
@@ -256,8 +254,8 @@ interface FeriadoDao {
         SELECT * FROM feriados 
         WHERE ativo = 1 AND tipo = :tipo
         ORDER BY 
-            CASE WHEN diaMes IS NOT NULL THEN diaMes ELSE '' END,
-            CASE WHEN dataEspecifica IS NOT NULL THEN dataEspecifica ELSE '' END
+            COALESCE(anoReferencia, strftime('%Y', dataEspecifica), '0000'),
+            COALESCE(diaMes, strftime('%m-%d', dataEspecifica))
     """
     )
     fun observarPorTipo(tipo: TipoFeriado): Flow<List<FeriadoEntity>>
@@ -278,8 +276,8 @@ interface FeriadoDao {
             OR (abrangencia = 'EMPREGO_ESPECIFICO' AND empregoId = :empregoId)
         )
         ORDER BY 
-            CASE WHEN diaMes IS NOT NULL THEN diaMes ELSE '' END,
-            CASE WHEN dataEspecifica IS NOT NULL THEN dataEspecifica ELSE '' END
+            COALESCE(anoReferencia, strftime('%Y', dataEspecifica), '0000'),
+            COALESCE(diaMes, strftime('%m-%d', dataEspecifica))
     """
     )
     suspend fun buscarPorEmprego(empregoId: Long): List<FeriadoEntity>
@@ -293,8 +291,8 @@ interface FeriadoDao {
             OR (abrangencia = 'EMPREGO_ESPECIFICO' AND empregoId = :empregoId)
         )
         ORDER BY 
-            CASE WHEN diaMes IS NOT NULL THEN diaMes ELSE '' END,
-            CASE WHEN dataEspecifica IS NOT NULL THEN dataEspecifica ELSE '' END
+            COALESCE(anoReferencia, strftime('%Y', dataEspecifica), '0000'),
+            COALESCE(diaMes, strftime('%m-%d', dataEspecifica))
     """
     )
     fun observarPorEmprego(empregoId: Long): Flow<List<FeriadoEntity>>

@@ -31,4 +31,7 @@ interface ConfiguracaoNotificacaoEmpregoDao {
 
     @Query("SELECT id FROM empregos WHERE id NOT IN (SELECT empregoId FROM configuracoes_notificacao_emprego)")
     suspend fun listarEmpregosSemConfiguracao(): List<Long>
+
+    @Query("SELECT COUNT(*) FROM empregos WHERE id = :empregoId")
+    suspend fun existeEmprego(empregoId: Long): Boolean
 }

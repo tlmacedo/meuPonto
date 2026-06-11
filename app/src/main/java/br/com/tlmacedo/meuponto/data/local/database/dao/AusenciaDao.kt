@@ -65,7 +65,7 @@ interface AusenciaDao {
     @Query(
         """
         SELECT * FROM ausencias 
-        ORDER BY dataInicio DESC
+        ORDER BY strftime('%Y', dataInicio) DESC, strftime('%m', dataInicio) DESC, strftime('%d', dataInicio) DESC
     """
     )
     suspend fun buscarTodas(): List<AusenciaEntity>
@@ -73,7 +73,7 @@ interface AusenciaDao {
     @Query(
         """
         SELECT * FROM ausencias 
-        ORDER BY dataInicio DESC
+        ORDER BY strftime('%Y', dataInicio) DESC, strftime('%m', dataInicio) DESC, strftime('%d', dataInicio) DESC
     """
     )
     fun observarTodas(): Flow<List<AusenciaEntity>>
@@ -82,7 +82,7 @@ interface AusenciaDao {
         """
         SELECT * FROM ausencias 
         WHERE ativo = 1 
-        ORDER BY dataInicio DESC
+        ORDER BY strftime('%Y', dataInicio) DESC, strftime('%m', dataInicio) DESC, strftime('%d', dataInicio) DESC
     """
     )
     suspend fun buscarTodasAtivas(): List<AusenciaEntity>
@@ -91,7 +91,7 @@ interface AusenciaDao {
         """
         SELECT * FROM ausencias 
         WHERE ativo = 1 
-        ORDER BY dataInicio DESC
+        ORDER BY strftime('%Y', dataInicio) DESC, strftime('%m', dataInicio) DESC, strftime('%d', dataInicio) DESC
     """
     )
     fun observarTodasAtivas(): Flow<List<AusenciaEntity>>
@@ -104,7 +104,7 @@ interface AusenciaDao {
         """
         SELECT * FROM ausencias 
         WHERE empregoId = :empregoId 
-        ORDER BY dataInicio DESC
+        ORDER BY strftime('%Y', dataInicio) DESC, strftime('%m', dataInicio) DESC, strftime('%d', dataInicio) DESC
     """
     )
     suspend fun buscarPorEmprego(empregoId: Long): List<AusenciaEntity>
@@ -113,7 +113,7 @@ interface AusenciaDao {
         """
         SELECT * FROM ausencias 
         WHERE empregoId = :empregoId 
-        ORDER BY dataInicio DESC
+        ORDER BY strftime('%Y', dataInicio) DESC, strftime('%m', dataInicio) DESC, strftime('%d', dataInicio) DESC
     """
     )
     fun observarPorEmprego(empregoId: Long): Flow<List<AusenciaEntity>>
@@ -122,7 +122,7 @@ interface AusenciaDao {
         """
         SELECT * FROM ausencias 
         WHERE empregoId = :empregoId AND ativo = 1 
-        ORDER BY dataInicio DESC
+        ORDER BY strftime('%Y', dataInicio) DESC, strftime('%m', dataInicio) DESC, strftime('%d', dataInicio) DESC
     """
     )
     suspend fun buscarAtivasPorEmprego(empregoId: Long): List<AusenciaEntity>
@@ -131,7 +131,7 @@ interface AusenciaDao {
         """
         SELECT * FROM ausencias 
         WHERE empregoId = :empregoId AND ativo = 1 
-        ORDER BY dataInicio DESC
+        ORDER BY strftime('%Y', dataInicio) DESC, strftime('%m', dataInicio) DESC, strftime('%d', dataInicio) DESC
     """
     )
     fun observarAtivasPorEmprego(empregoId: Long): Flow<List<AusenciaEntity>>
@@ -176,7 +176,7 @@ interface AusenciaDao {
         AND ativo = 1 
         AND dataInicio <= :dataFim 
         AND dataFim >= :dataInicio
-        ORDER BY dataInicio
+        ORDER BY strftime('%Y', dataInicio), strftime('%m', dataInicio), strftime('%d', dataInicio)
     """
     )
     suspend fun buscarPorPeriodo(
@@ -192,7 +192,7 @@ interface AusenciaDao {
         AND ativo = 1 
         AND dataInicio <= :dataFim 
         AND dataFim >= :dataInicio
-        ORDER BY dataInicio
+        ORDER BY strftime('%Y', dataInicio), strftime('%m', dataInicio), strftime('%d', dataInicio)
     """
     )
     fun observarPorPeriodo(
@@ -211,7 +211,7 @@ interface AusenciaDao {
         WHERE empregoId = :empregoId 
         AND tipo = :tipo 
         AND ativo = 1 
-        ORDER BY dataInicio DESC
+        ORDER BY strftime('%Y', dataInicio) DESC, strftime('%m', dataInicio) DESC, strftime('%d', dataInicio) DESC
     """
     )
     suspend fun buscarPorTipo(empregoId: Long, tipo: TipoAusencia): List<AusenciaEntity>
@@ -241,7 +241,7 @@ interface AusenciaDao {
         WHERE empregoId = :empregoId 
         AND tipo = :tipo 
         AND ativo = 1 
-        ORDER BY dataInicio DESC
+        ORDER BY strftime('%Y', dataInicio) DESC, strftime('%m', dataInicio) DESC, strftime('%d', dataInicio) DESC
     """
     )
     fun observarPorTipo(empregoId: Long, tipo: TipoAusencia): Flow<List<AusenciaEntity>>
@@ -263,7 +263,7 @@ interface AusenciaDao {
             OR (strftime('%Y', dataFim) = :ano)
             OR (dataInicio < :anoInicio AND dataFim > :anoFim)
         )
-        ORDER BY dataInicio
+        ORDER BY strftime('%Y', dataInicio), strftime('%m', dataInicio), strftime('%d', dataInicio)
     """
     )
     suspend fun buscarPorAno(
@@ -283,7 +283,7 @@ interface AusenciaDao {
         AND ativo = 1 
         AND dataInicio <= :mesUltimoDia 
         AND dataFim >= :mesPrimeiroDia
-        ORDER BY dataInicio
+        ORDER BY strftime('%Y', dataInicio), strftime('%m', dataInicio), strftime('%d', dataInicio)
     """
     )
     suspend fun buscarPorMes(
@@ -299,7 +299,7 @@ interface AusenciaDao {
         AND ativo = 1 
         AND dataInicio <= :mesUltimoDia 
         AND dataFim >= :mesPrimeiroDia
-        ORDER BY dataInicio
+        ORDER BY strftime('%Y', dataInicio), strftime('%m', dataInicio), strftime('%d', dataInicio)
     """
     )
     fun observarPorMes(

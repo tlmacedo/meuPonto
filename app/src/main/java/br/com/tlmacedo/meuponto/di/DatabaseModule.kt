@@ -14,6 +14,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoEmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoNotificacaoEmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoPontesAnoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.EmpregoDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.EventoBancoHorasDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FechamentoPeriodoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FeriadoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
@@ -26,7 +27,6 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.MarcadorDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.PontoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.VersaoJornadaDao
-import br.com.tlmacedo.meuponto.data.local.database.dao.EventoBancoHorasDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -47,6 +47,7 @@ object DatabaseModule {
             "meuponto.db"
         )
             .addMigrations(*MeuPontoDatabase.MIGRATIONS)
+            .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
     }
 

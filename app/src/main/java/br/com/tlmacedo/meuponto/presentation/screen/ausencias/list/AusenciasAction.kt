@@ -17,6 +17,8 @@ sealed interface AusenciasAction {
     // Filtros
     data class ToggleTipo(val tipo: TipoAusencia) : AusenciasAction
     data class FiltroAnoChange(val ano: Int?) : AusenciasAction
+    data class AplicarFiltros(val tipos: Set<TipoAusencia>, val ano: Int?, val ordem: OrdemData) :
+        AusenciasAction
     data object ToggleOrdem : AusenciasAction
     data object LimparFiltros : AusenciasAction
     data object ToggleVisualizacao : AusenciasAction

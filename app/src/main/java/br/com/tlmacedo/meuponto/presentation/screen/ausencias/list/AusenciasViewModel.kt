@@ -64,6 +64,11 @@ class AusenciasViewModel @Inject constructor(
             // Filtros
             is AusenciasAction.ToggleTipo -> toggleTipo(action.tipo)
             is AusenciasAction.FiltroAnoChange -> filtrarPorAno(action.ano)
+            is AusenciasAction.AplicarFiltros -> aplicarFiltros(
+                action.tipos,
+                action.ano,
+                action.ordem
+            )
             is AusenciasAction.ToggleOrdem -> toggleOrdem()
             is AusenciasAction.LimparFiltros -> limparFiltros()
 
@@ -179,6 +184,17 @@ class AusenciasViewModel @Inject constructor(
         }
 
         _uiState.update { it.copy(diasHistorico = diasList) }
+    }
+
+    private fun aplicarFiltros(tipos: Set<TipoAusencia>, ano: Int?, ordem: OrdemData) {
+        _uiState.update { state ->
+            state.copy(
+                filtroTipos = tipos,
+                filtroAno = ano,
+                ordemData = ordem
+            )
+        }
+        atualizarDiasCalendario()
     }
 
     private fun toggleTipo(tipo: TipoAusencia) {

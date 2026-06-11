@@ -42,7 +42,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -58,10 +60,11 @@ import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSummaryCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.AusenciaCard
-import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.AusenciaFilterChips
+import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.AusenciaFilterBottomSheet
 import kotlinx.coroutines.flow.collectLatest
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -86,6 +89,8 @@ fun AusenciasScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    var showFilterSheet by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     // Eventos
@@ -196,15 +201,20 @@ fun AusenciasScreen(
             ) {
                 if (!uiState.visualizacaoCalendario) {
                     // Filtros (Apenas na Lista)
-                    AusenciaFilterChips(
-                        tiposSelecionados = uiState.filtroTipos,
-                        anoSelecionado = uiState.filtroAno,
-                        anosDisponiveis = uiState.anosDisponiveis,
-                        ordemData = uiState.ordemData,
-                        onToggleTipo = { viewModel.onAction(AusenciasAction.ToggleTipo(it)) },
-                        onAnoChange = { viewModel.onAction(AusenciasAction.FiltroAnoChange(it)) },
-                        onToggleOrdem = { viewModel.onAction(AusenciasAction.ToggleOrdem) },
-                        onLimparFiltros = { viewModel.onAction(AusenciasAction.LimparFiltros) }
+                    val filtrosDescricao = when {
+                        !uiState.temFiltrosAtivos -> "Refine por tipo e ano"
+                        uiState.filtroTipos.size == 1 -> uiState.filtroTipos.first().descricao
+                        uiState.filtroTipos.isNotEmpty() -> "${uiState.filtroTipos.first().descricao} + ${uiState.filtroTipos.size - 1} tipo(s)"
+                        uiState.filtroAno != null -> "Ano ${uiState.filtroAno}"
+                        else -> "Filtros ativos"
+                    }
+
+                    AppFilterSummaryCard(
+                        title = if (uiState.temFiltrosAtivos) "Filtros ativos" else "Filtros de ausências",
+                        description = filtrosDescricao,
+                        activeFiltersCount = uiState.filtroTipos.size + (if (uiState.filtroAno != null) 1 else 0),
+                        onOpenFilters = { showFilterSheet = true },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 } else {
                     // Seletor de Ano no Calendário
@@ -390,6 +400,23 @@ fun AusenciasScreen(
                             }
                         }
                     }
+                }
+
+                if (showFilterSheet) {
+                    AusenciaFilterBottomSheet(
+                        tiposSelecionados = uiState.filtroTipos,
+                        anoSelecionado = uiState.filtroAno,
+                        anosDisponiveis = uiState.anosDisponiveis,
+                        ordemData = uiState.ordemData,
+                        onDismissRequest = { showFilterSheet = false },
+                        onApply = { tipos, ano, ordem ->
+                            viewModel.onAction(AusenciasAction.AplicarFiltros(tipos, ano, ordem))
+                            showFilterSheet = false
+                        },
+                        onClear = {
+                            viewModel.onAction(AusenciasAction.LimparFiltros)
+                        }
+                    )
                 }
             }
         }
