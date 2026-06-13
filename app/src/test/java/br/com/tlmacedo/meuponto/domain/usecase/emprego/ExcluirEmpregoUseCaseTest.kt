@@ -19,12 +19,15 @@ class ExcluirEmpregoUseCaseTest {
     private lateinit var useCase: ExcluirEmpregoUseCase
     private val empregoRepository: EmpregoRepository = mockk()
     private val pontoRepository: PontoRepository = mockk()
+    private val preferenciasRepository: br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository =
+        mockk(relaxed = true)
 
     @Before
     fun setup() {
         useCase = ExcluirEmpregoUseCase(
             empregoRepository = empregoRepository,
-            pontoRepository = pontoRepository
+            pontoRepository = pontoRepository,
+            preferenciasRepository = preferenciasRepository
         )
     }
 

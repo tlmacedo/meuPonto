@@ -21,6 +21,9 @@ data class ResultadoImportacaoPontoFacil(
     val periodoFim: LocalDate?,
     val appOrigem: String,
     val geradoEm: String,
+    val diasRecalculados: Int = 0,
+    val pontosRecalculados: Int = 0,
+    val pontosComHoraConsideradaAtualizada: Int = 0,
 ) {
     val totalImportados get() = pontosImportados + ausenciasImportadas + eventosBancoImportados + anotacoesImportadas
     val totalIgnorados get() = pontosIgnorados + ausenciasIgnoradas

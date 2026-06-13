@@ -1,7 +1,9 @@
 package br.com.tlmacedo.meuponto.domain.usecase.importacao
 
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.EventoBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoEventoBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -27,6 +29,7 @@ import br.com.tlmacedo.meuponto.domain.model.importacao.StatusPendenciaImportaca
 import br.com.tlmacedo.meuponto.domain.model.importacao.TipoAnotacaoImportacaoPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.TipoPendenciaImportacao
 import br.com.tlmacedo.meuponto.domain.model.importacao.TipoPendenciaImportacaoAssistida
+import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
@@ -97,6 +100,7 @@ class AplicarImportacaoAssistidaPontoFacilUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
     private val ausenciaRepository: AusenciaRepository,
     private val eventoBancoHorasRepository: EventoBancoHorasRepository,
+    private val ajusteSaldoRepository: AjusteSaldoRepository,
 ) {
     suspend operator fun invoke(sessao: SessaoImportacaoAssistidaPontoFacil): ResultadoImportacaoPontoFacil {
         var pontosImportados = 0
@@ -207,7 +211,28 @@ class AplicarImportacaoAssistidaPontoFacilUseCase @Inject constructor(
                     eventosBancoImportados++
                 }
 
-                anotacoesImportadas += previa.anotacoesParaCriar.size
+                previa.anotacoesParaCriar.forEach { anotacao ->
+                    ajusteSaldoRepository.inserir(
+                        AjusteSaldo(
+                            empregoId = sessao.empregoId,
+                            data = anotacao.data,
+                            minutos = 0,
+                            tipo = TipoAjusteSaldo.INFORMATIVO,
+                            justificativa = buildString {
+                                if (anotacao.titulo.isNotBlank()) {
+                                    append(anotacao.titulo)
+                                    append(": ")
+                                }
+                                append(anotacao.descricao)
+                                if (!contains("Ponto Fácil", ignoreCase = true)) {
+                                    append(" (Importado do Ponto Fácil)")
+                                }
+                            }
+                        )
+                    )
+                    anotacoesImportadas++
+                }
+
                 itensIgnoradosPeloUsuario += dia.pendencias.count {
                     it.status == StatusPendenciaImportacaoAssistida.IGNORADA ||
                             it.status == StatusPendenciaImportacaoAssistida.DESCARTADA
@@ -607,7 +632,8 @@ internal object ImportacaoAssistidaPontoFacilEngine {
         val observacao = ausencia.observacao.orEmpty()
         val descricao = ausencia.descricao.orEmpty()
         return observacao.contains("Ponto Fácil", ignoreCase = true) ||
-                descricao.contains("Ponto Fácil", ignoreCase = true)
+                descricao.contains("Ponto Fácil", ignoreCase = true) ||
+                observacao.contains("(Importado do Ponto Fácil)", ignoreCase = true)
     }
 
     private fun statusPorDecisao(decisao: DecisaoPendenciaPontoFacil): StatusPendenciaImportacaoAssistida =

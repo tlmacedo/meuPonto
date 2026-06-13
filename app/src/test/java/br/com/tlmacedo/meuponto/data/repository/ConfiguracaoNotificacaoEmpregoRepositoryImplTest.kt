@@ -126,4 +126,7 @@ private class FakeConfiguracaoNotificacaoEmpregoDao(
 
     override suspend fun listarEmpregosSemConfiguracao(): List<Long> =
         empregos.filterNot { state.value.containsKey(it) }
+
+    override suspend fun existeEmprego(empregoId: Long): Boolean =
+        empregos.contains(empregoId)
 }

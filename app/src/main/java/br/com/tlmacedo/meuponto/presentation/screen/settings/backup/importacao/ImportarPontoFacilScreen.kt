@@ -330,6 +330,10 @@ private fun TelaRevisao(
         mutableStateOf(RevisaoFiltro.PENDENCIAS)
     }
 
+    // Se o filtro atual ficar vazio por causa de uma resolução, e houver pendências em outros filtros,
+    // não mudamos automaticamente para não confundir o usuário, mas o filtro de Pendências
+    // agora está mais robusto: um dia só sai dele quando TODAS as pendências do dia forem resolvidas.
+
     if (pendenciaSelecionada != null) {
         ResolucaoPendenciaSheet(
             sessao = sessao,
@@ -1774,6 +1778,39 @@ private fun TelaRelatorio(
                     InfoRow("Anotações", "${resultado.anotacoesImportadas}")
                     InfoRow("Pendências resolvidas", "${resultado.pendenciasResolvidas}")
                     InfoRow("Erros", "${resultado.erros.size}")
+                }
+            }
+        }
+        if (resultado.diasRecalculados > 0) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            "Recálculo de integridade",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "As batidas importadas passaram pelo motor de tolerâncias do app.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        InfoRow("Dias processados", "${resultado.diasRecalculados}")
+                        InfoRow("Pontos validados", "${resultado.pontosRecalculados}")
+                        InfoRow(
+                            "Tolerâncias aplicadas",
+                            "${resultado.pontosComHoraConsideradaAtualizada}"
+                        )
+                    }
                 }
             }
         }

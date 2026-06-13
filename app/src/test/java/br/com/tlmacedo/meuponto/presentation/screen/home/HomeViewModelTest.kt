@@ -177,7 +177,8 @@ class HomeViewModelTest {
             resolverFotoPontoUseCase = resolverFotoPontoUseCase,
             deveExibirAvaliacaoUseCase = deveExibirAvaliacaoUseCase,
             cloudImageSyncScheduler = cloudImageSyncScheduler,
-            agendarLembretesProximoEventoUseCase = agendarLembretesProximoEventoUseCase
+            agendarLembretesProximoEventoUseCase = agendarLembretesProximoEventoUseCase,
+            listarPendenciasPontoUseCase = mockk(relaxed = true)
         )
         viewModelStore.put("home", viewModel)
     }

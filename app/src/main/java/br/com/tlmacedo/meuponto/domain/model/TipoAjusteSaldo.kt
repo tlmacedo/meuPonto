@@ -44,6 +44,9 @@ enum class TipoAjusteSaldo(
     /** Desconto/penalidade */
     DESCONTO("Desconto", "➖"),
 
+    /** Registro informativo de importação ou anotação sem impacto no saldo */
+    INFORMATIVO("Informativo", "ℹ️"),
+
     /** Outros ajustes não categorizados */
     OUTRO("Outro", "📝");
 

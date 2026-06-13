@@ -309,19 +309,26 @@ class ImportarPontoFacilViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(fase = FaseImportacao.IMPORTANDO, isLoading = true) }
             try {
-                val resultado = aplicarImportacaoAssistidaPontoFacilUseCase(sessao)
+                val resultadoBase = aplicarImportacaoAssistidaPontoFacilUseCase(sessao)
                 val diasParaRecalculo = sessao.dias
                     .filter { it.previa.batidasDetalhadasParaImportar.isNotEmpty() }
                     .map { it.data }
                     .distinct()
                     .sorted()
 
+                var diasRecalculados = 0
+                var pontosRecalculados = 0
+                var pontosAtualizados = 0
+
                 runCatching {
                     diasParaRecalculo.forEach { data ->
-                        recalcularToleranciasPontosUseCase.recalcularDia(
+                        val res = recalcularToleranciasPontosUseCase.recalcularDia(
                             empregoId = empregoId,
                             data = data,
                         )
+                        diasRecalculados++
+                        pontosRecalculados += res.totalPontos
+                        pontosAtualizados += res.pontosAtualizados
                     }
                 }.onFailure {
                     Timber.e(
@@ -330,12 +337,19 @@ class ImportarPontoFacilViewModel @Inject constructor(
                     )
                 }
 
-                val logResult = salvarLogImportacaoUseCase(resultado, empregoId, sessao.estrategia)
+                val resultadoFinal = resultadoBase.copy(
+                    diasRecalculados = diasRecalculados,
+                    pontosRecalculados = pontosRecalculados,
+                    pontosComHoraConsideradaAtualizada = pontosAtualizados
+                )
+
+                val logResult =
+                    salvarLogImportacaoUseCase(resultadoFinal, empregoId, sessao.estrategia)
                 _uiState.update {
                     it.copy(
                         fase = FaseImportacao.CONCLUIDO,
                         isLoading = false,
-                        resultado = resultado,
+                        resultado = resultadoFinal,
                         logSalvo = logResult.isSuccess,
                         sessaoAssistida = null,
                     )
@@ -383,6 +397,11 @@ class ImportarPontoFacilViewModel @Inject constructor(
             appendLine("- Anotações aprovadas: ${resultado.anotacoesImportadas}")
             appendLine("- Pendências resolvidas: ${resultado.pendenciasResolvidas}")
             appendLine("- Itens ignorados pelo usuário: ${resultado.itensIgnoradosPeloUsuario}")
+            appendLine()
+            appendLine("RECÁLCULO")
+            appendLine("- Dias recalculados: ${resultado.diasRecalculados}")
+            appendLine("- Pontos recalculados: ${resultado.pontosRecalculados}")
+            appendLine("- Hora considerada atualizada: ${resultado.pontosComHoraConsideradaAtualizada}")
             if (resultado.temPendencias) {
                 appendLine()
                 appendLine("PENDÊNCIAS ABERTAS (${resultado.pendencias.size})")
