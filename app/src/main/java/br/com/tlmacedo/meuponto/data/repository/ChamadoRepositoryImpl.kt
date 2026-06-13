@@ -344,17 +344,10 @@ class ChamadoRepositoryImpl @Inject constructor(
     }
 
     private fun calcularStatusPersistidoAposResposta(resposta: RespostaChamado): StatusChamado {
-        if (resposta.novoStatus == StatusChamado.NAO_REPRODUZIDO) {
-            return StatusChamado.AGUARDANDO_USUARIO
-        }
-        if (resposta.novoStatus == StatusChamado.DUPLICADO) {
-            return StatusChamado.CANCELADO
-        }
-
-        val statusIndicaCorrecaoTecnica = resposta.novoStatus == StatusChamado.RESOLVIDO ||
-                resposta.novoStatus == StatusChamado.FECHADO ||
-                resposta.novoStatus == StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE ||
-                resposta.novoStatus == StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
+        val statusIndicaCorrecaoTecnica =
+            resposta.novoStatus == StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ||
+                    resposta.novoStatus == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
+                    resposta.novoStatus == StatusChamado.FECHADO
 
         val versaoAlvo = resposta.solucaoDisponivelVersionCode
         val solucaoEstaEmVersaoFutura = versaoAlvo != null && versaoAlvo > BuildConfig.VERSION_CODE
@@ -424,7 +417,6 @@ class ChamadoRepositoryImpl @Inject constructor(
                 atualizadoEm = agora,
                 resolvidoEm = resolvidoEm,
                 solucaoDisponivelVersionName = if (
-                    statusPersistido == StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE ||
                     statusPersistido == StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ||
                     statusPersistido == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
                     devePreencherResolvidoEm(statusPersistido)
@@ -434,7 +426,6 @@ class ChamadoRepositoryImpl @Inject constructor(
                     null
                 },
                 solucaoDisponivelVersionCode = if (
-                    statusPersistido == StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE ||
                     statusPersistido == StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ||
                     statusPersistido == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
                     devePreencherResolvidoEm(statusPersistido)
@@ -454,7 +445,7 @@ class ChamadoRepositoryImpl @Inject constructor(
                     statusNovo = statusPersistido.name,
                     mensagem = when (statusPersistido) {
                         StatusChamado.AGUARDANDO_USUARIO ->
-                            if (resposta.novoStatus == StatusChamado.NAO_REPRODUZIDO) {
+                            if (resposta.supportStatus == StatusChamado.NAO_REPRODUZIDO) {
                                 "RETORNO_NAO_REPRODUZIDO_RECEBIDO: ${resposta.mensagem}"
                             } else {
                                 "SOLICITACAO_EQUIPE_RECEBIDA: ${resposta.mensagem}"
@@ -467,7 +458,7 @@ class ChamadoRepositoryImpl @Inject constructor(
                             "SOLUCAO_INSTALADA_DETECTADA: ${resposta.mensagem}"
 
                         StatusChamado.CANCELADO ->
-                            if (resposta.novoStatus == StatusChamado.DUPLICADO) {
+                            if (resposta.supportStatus == StatusChamado.DUPLICADO) {
                                 "RETORNO_DUPLICADO_RECEBIDO: ${resposta.mensagem}"
                             } else {
                                 "PACOTE_EQUIPE_IMPORTADO: [${resposta.respondidoPor}] ${resposta.mensagem}"

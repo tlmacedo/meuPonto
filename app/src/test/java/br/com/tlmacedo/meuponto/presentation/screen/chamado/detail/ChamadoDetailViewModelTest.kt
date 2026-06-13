@@ -98,6 +98,7 @@ class ChamadoDetailViewModelTest {
             supportRevision = 2,
             tokenSync = chamado.tokenSync,
             novoStatus = StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+            supportStatus = "RESOLVIDO",
             mensagem = "A correção foi liberada.",
             tituloMensagemUsuario = "Chamado resolvido pela equipe",
             proximaAcao = "Atualize o app e teste novamente.",

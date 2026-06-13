@@ -72,17 +72,17 @@ class ChamadoListTextFormattersTest {
     @Test
     fun formatarResumoFiltrosChamado_deveExibirStatusComoResumo() {
         val resultado = formatarResumoFiltrosChamado(
-            ChamadoListFiltros(status = ChamadoStatusFiltro.RESOLVIDOS)
+            ChamadoListFiltros(status = ChamadoStatusFiltro.FECHADOS)
         )
 
-        assertThat(resultado).isEqualTo("Resolvidos")
+        assertThat(resultado).isEqualTo("Fechados")
     }
 
     @Test
     fun formatarResumoFiltrosChamado_deveCombinarFiltrosAtivos() {
         val resultado = formatarResumoFiltrosChamado(
             ChamadoListFiltros(
-                status = ChamadoStatusFiltro.AGUARDANDO_RELEASE,
+                status = ChamadoStatusFiltro.AGUARDANDO_VERSAO,
                 periodo = ChamadoPeriodoFiltro.ULTIMOS_30_DIAS,
                 categoria = CategoriaChamado.BUG,
                 prioridade = PrioridadeChamado.ALTA
@@ -92,7 +92,7 @@ class ChamadoListTextFormattersTest {
         // Usa os labels reais dos enums para proteger a regra do resumo sem
         // acoplar o teste a uma tradução específica que possa mudar no domínio.
         val esperado = listOf(
-            ChamadoStatusFiltro.AGUARDANDO_RELEASE.label,
+            ChamadoStatusFiltro.AGUARDANDO_VERSAO.label,
             ChamadoPeriodoFiltro.ULTIMOS_30_DIAS.label,
             CategoriaChamado.BUG.label,
             PrioridadeChamado.ALTA.label

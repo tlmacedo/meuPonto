@@ -45,6 +45,14 @@ class ExportarRespostaChamadoUseCaseTest {
         )
 
         coEvery { chamadoRepository.buscarPorId(1L) } returns chamado
+        coEvery { chamadoRepository.buscarHistorico(1L) } returns emptyList()
+        coEvery {
+            chamadoRepository.atualizarStatus(
+                any(),
+                any(),
+                any()
+            )
+        } returns Result.success(chamado)
         coEvery { chamadoUsuarioResolver.resolver() } returns usuario
         every { chamadoPackageService.criarPacote(capture(paramsSlot)) } returns pacote
 
@@ -63,12 +71,12 @@ class ExportarRespostaChamadoUseCaseTest {
 
     @Test
     fun `executar falha quando chamado nao esta aguardando usuario`() = runTest {
-        coEvery { chamadoRepository.buscarPorId(1L) } returns chamado(StatusChamado.EM_ANALISE)
+        coEvery { chamadoRepository.buscarPorId(1L) } returns chamado(StatusChamado.ABERTO)
 
         val resultado = useCase.executar(1L, "Resposta", emptyList())
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("não está aguardando")
+        assertThat(resultado.exceptionOrNull()?.message).contains("não permite resposta")
     }
 
     private fun chamado(

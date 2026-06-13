@@ -343,7 +343,7 @@ class ChamadoDetailViewModel @Inject constructor(
                 _importState.update {
                     it.copy(
                         processando = false,
-                        erro = "Este chamado só pode ser fechado após testar a solução na versão $descricaoVersao. Atualize o app e tente novamente."
+                        erro = "A solução deste chamado está prevista para a versão $descricaoVersao. Sua versão atual ainda não contém essa correção. Atualize o aplicativo antes de testar."
                     )
                 }
                 return@launch
@@ -367,6 +367,38 @@ class ChamadoDetailViewModel @Inject constructor(
                         it.copy(
                             processando = false,
                             erro = e.message ?: "Erro ao fechar o chamado."
+                        )
+                    }
+                }
+        }
+    }
+
+    fun onMarcarNaoResolveu() {
+        viewModelScope.launch {
+            val chamadoAtual = (uiState.value as? ChamadoDetailUiState.Success)?.chamado
+
+            if (chamadoAtual?.status != StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE) {
+                return@launch
+            }
+
+            _importState.update { it.copy(processando = true, erro = null) }
+            val resultado = withContext(Dispatchers.IO) {
+                chamadoRepository.atualizarStatus(
+                    chamadoId = chamadoId,
+                    novoStatus = StatusChamado.REABERTO,
+                    mensagem = "USUARIO_INFORMOU_NAO_RESOLVIDO: usuário testou a versão corrigida e informou que o problema persiste."
+                )
+            }
+            resultado
+                .onSuccess {
+                    _importState.update { it.copy(processando = false) }
+                }
+                .onFailure { e ->
+                    Timber.e(e, "Erro ao marcar como não resolvido")
+                    _importState.update {
+                        it.copy(
+                            processando = false,
+                            erro = e.message ?: "Erro ao reabrir o chamado."
                         )
                     }
                 }

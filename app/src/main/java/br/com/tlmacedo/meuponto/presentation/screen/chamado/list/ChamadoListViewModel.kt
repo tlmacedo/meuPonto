@@ -159,8 +159,11 @@ enum class ChamadoStatusFiltro(val label: String) {
     TODOS("Todos"),
     ABERTOS("Abertos"),
     AGUARDANDO_USUARIO("Aguardando usuário"),
-    AGUARDANDO_RELEASE("Aguardando atualização"),
-    RESOLVIDOS("Resolvidos"),
+    RESPONDIDOS("Respondidos"),
+    AGUARDANDO_VERSAO("Aguardando versão"),
+    AGUARDANDO_TESTE("Aguardando teste"),
+    REABERTOS("Reabertos"),
+    FECHADOS("Fechados"),
     CANCELADOS("Cancelados")
 }
 
@@ -195,22 +198,30 @@ fun filtrarChamados(
             ChamadoStatusFiltro.TODOS -> true
             ChamadoStatusFiltro.ABERTOS -> chamado.status in setOf(
                 StatusChamado.ABERTO,
-                StatusChamado.EM_ANALISE,
-                StatusChamado.EM_PROGRESSO
+                StatusChamado.PACOTE_EXPORTADO,
+                StatusChamado.ENVIADO_PARA_EQUIPE
             )
 
             ChamadoStatusFiltro.AGUARDANDO_USUARIO ->
                 chamado.status == StatusChamado.AGUARDANDO_USUARIO
 
-            ChamadoStatusFiltro.AGUARDANDO_RELEASE ->
-                chamado.status == StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE
+            ChamadoStatusFiltro.RESPONDIDOS ->
+                chamado.status == StatusChamado.RESPONDIDO_PELO_USUARIO
 
-            ChamadoStatusFiltro.RESOLVIDOS -> chamado.status in setOf(
-                StatusChamado.RESOLVIDO,
-                StatusChamado.FECHADO
-            )
+            ChamadoStatusFiltro.AGUARDANDO_VERSAO ->
+                chamado.status == StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
 
-            ChamadoStatusFiltro.CANCELADOS -> chamado.status == StatusChamado.CANCELADO
+            ChamadoStatusFiltro.AGUARDANDO_TESTE ->
+                chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE
+
+            ChamadoStatusFiltro.REABERTOS ->
+                chamado.status == StatusChamado.REABERTO
+
+            ChamadoStatusFiltro.FECHADOS ->
+                chamado.status == StatusChamado.FECHADO
+
+            ChamadoStatusFiltro.CANCELADOS ->
+                chamado.status == StatusChamado.CANCELADO
         }
         val matchesBusca = buscaNormalizada.isBlank() ||
                 chamado.identificador.lowercase().contains(buscaNormalizada) ||

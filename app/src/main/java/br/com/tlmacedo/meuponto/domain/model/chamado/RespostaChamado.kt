@@ -14,6 +14,7 @@ data class RespostaChamado(
     val supportRevision: Int? = null,
     val tokenSync: String,
     val novoStatus: StatusChamado,
+    val supportStatus: String, // Status original vindo do suporte
     val mensagem: String,
     val tituloMensagemUsuario: String? = null,
     val proximaAcao: String? = null,

@@ -107,7 +107,8 @@ private enum class AcaoSincronizacao(val rotulo: String) {
     RESPONDER("Responder"),
     ENVIAR_REABERTURA("Enviar reabertura"),
     INFORMAR_NAO_RESOLVEU("Não resolveu"),
-    MARCAR_ENVIADO("Marcar enviado");
+    MARCAR_ENVIADO("Marcar enviado"),
+    ABRIR_PLAY_STORE("Abrir Play Store");
 
     fun icone() = when (this) {
         GERAR_ZIP -> Icons.Outlined.Share
@@ -116,13 +117,15 @@ private enum class AcaoSincronizacao(val rotulo: String) {
         IMPORTAR_RETORNO -> Icons.Outlined.FileDownload
         RESPONDER, ENVIAR_REABERTURA, INFORMAR_NAO_RESOLVEU -> Icons.AutoMirrored.Outlined.Send
         MARCAR_ENVIADO -> Icons.Outlined.CheckCircle
+        ABRIR_PLAY_STORE -> Icons.Outlined.CloudUpload
     }
 
     fun ehAcaoDeFluxo(): Boolean = when (this) {
         IMPORTAR_RETORNO,
         RESPONDER,
         ENVIAR_REABERTURA,
-        INFORMAR_NAO_RESOLVEU -> true
+        INFORMAR_NAO_RESOLVEU,
+        ABRIR_PLAY_STORE -> true
 
         GERAR_ZIP,
         COMPARTILHAR_ZIP,
@@ -174,16 +177,16 @@ private fun sincronizacaoContexto(status: StatusChamado): ContextoSincronizacaoU
         acaoSecundaria = AcaoSincronizacao.COMPARTILHAR_REVISAO
     )
 
-    StatusChamado.REABERTO -> ContextoSincronizacaoUi(
-        situacaoAtual = "O chamado foi reaberto porque a solução anterior não resolveu o problema.",
-        proximoPasso = "Envie uma nova revisão com o que continua acontecendo no app.",
-        acaoPrimaria = AcaoSincronizacao.ENVIAR_REABERTURA,
+    StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO -> ContextoSincronizacaoUi(
+        situacaoAtual = "A solução deste chamado está prevista para uma versão futura.",
+        proximoPasso = "Atualize o aplicativo pela Play Store quando a nova versão estiver disponível.",
+        acaoPrimaria = AcaoSincronizacao.ABRIR_PLAY_STORE,
         acaoSecundaria = AcaoSincronizacao.IMPORTAR_RETORNO
     )
 
     StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE -> ContextoSincronizacaoUi(
         situacaoAtual = "A versão instalada já contém a correção indicada pela equipe.",
-        proximoPasso = "Teste o fluxo corrigido. Se o problema continuar, envie uma nova revisão.",
+        proximoPasso = "Teste o fluxo corrigido. Se o problema continuar, use a ação “Não resolveu”.",
         acaoPrimaria = AcaoSincronizacao.INFORMAR_NAO_RESOLVEU,
         acaoSecundaria = AcaoSincronizacao.IMPORTAR_RETORNO
     )
@@ -269,6 +272,7 @@ fun ChamadoDetailScreen(
         onCompartilharUltimaResposta = viewModel::onCompartilharUltimaRespostaUsuario,
         onMarcarComoEnviadoParaEquipe = viewModel::onMarcarComoEnviadoParaEquipe,
         onFecharChamadoResolvido = viewModel::onFecharChamadoResolvido,
+        onMarcarNaoResolveu = viewModel::onMarcarNaoResolveu,
         onAbrirChamadoRelacionado = onAbrirChamadoRelacionado,
         onExportacaoMensagemLida = viewModel::onExportacaoMensagemLida
     )
@@ -293,6 +297,7 @@ fun ChamadoDetailContent(
     onCompartilharUltimaResposta: () -> Unit = {},
     onMarcarComoEnviadoParaEquipe: () -> Unit = {},
     onFecharChamadoResolvido: () -> Unit = {},
+    onMarcarNaoResolveu: () -> Unit = {},
     onAbrirChamadoRelacionado: (Long) -> Unit = {},
     onExportacaoMensagemLida: () -> Unit = {}
 ) {
@@ -367,6 +372,7 @@ fun ChamadoDetailContent(
                         onCompartilharUltimaResposta = onCompartilharUltimaResposta,
                         onMarcarComoEnviadoParaEquipe = onMarcarComoEnviadoParaEquipe,
                         onFecharChamadoResolvido = onFecharChamadoResolvido,
+                        onMarcarNaoResolveu = onMarcarNaoResolveu,
                         onAbrirChamadoRelacionado = onAbrirChamadoRelacionado,
                         onImportacaoMensagemLida = onImportacaoMensagemLida,
                         onExportacaoMensagemLida = onExportacaoMensagemLida
@@ -390,6 +396,7 @@ fun ChamadoDetailSuccessContent(
     onCompartilharUltimaResposta: () -> Unit = {},
     onMarcarComoEnviadoParaEquipe: () -> Unit = {},
     onFecharChamadoResolvido: () -> Unit = {},
+    onMarcarNaoResolveu: () -> Unit = {},
     onAbrirChamadoRelacionado: (Long) -> Unit = {},
     onImportacaoMensagemLida: () -> Unit = {},
     onExportacaoMensagemLida: () -> Unit = {}
@@ -531,7 +538,7 @@ fun ChamadoDetailSuccessContent(
 
                         Text(
                             text = if (fechamentoBloqueadoPorVersao) {
-                                "Este chamado ainda não pode ser fechado neste aparelho. A correção exige no mínimo a versão ${descricaoVersaoMinimaSolucao ?: "informada pela equipe"}. Atualize o app, teste novamente e só então confirme a resolução."
+                                "A solução deste chamado está prevista para a versão ${descricaoVersaoMinimaSolucao ?: "informada pela equipe"}. Sua versão atual ainda não contém essa correção. Atualize o aplicativo antes de testar."
                             } else {
                                 "A versão atual do app já contém a correção informada pela equipe. Teste novamente. Se estiver tudo certo, feche como resolvido. Se não resolveu, use a ação “Não resolveu” para gerar uma nova revisão com logs, relato e evidências."
                             },
@@ -551,24 +558,48 @@ fun ChamadoDetailSuccessContent(
                             )
                         }
 
-                        Button(
-                            onClick = onFecharChamadoResolvido,
-                            enabled = !importState.processando && !fechamentoBloqueadoPorVersao,
-                            modifier = Modifier.fillMaxWidth()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.CheckCircle,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                if (fechamentoBloqueadoPorVersao) {
-                                    "Atualize o app para fechar"
-                                } else {
-                                    "Fechar como resolvido"
-                                }
-                            )
+                            Button(
+                                onClick = onFecharChamadoResolvido,
+                                enabled = !importState.processando && !fechamentoBloqueadoPorVersao,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CheckCircle,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    if (fechamentoBloqueadoPorVersao) {
+                                        "Aguarde"
+                                    } else {
+                                        "Resolvido"
+                                    }
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = onMarcarNaoResolveu,
+                                enabled = !importState.processando,
+                                modifier = Modifier.weight(1f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+                                ),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Close,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Não resolveu")
+                            }
                         }
                     }
                 }
@@ -940,6 +971,21 @@ fun SincronizacaoZipCard(
                             AcaoSincronizacao.INFORMAR_NAO_RESOLVEU -> onExportarResposta()
 
                             AcaoSincronizacao.MARCAR_ENVIADO -> onMarcarComoEnviadoParaEquipe()
+                            AcaoSincronizacao.ABRIR_PLAY_STORE -> {
+                                runCatching {
+                                    val intent = Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("market://details?id=${context.packageName}")
+                                    )
+                                    context.startActivity(intent)
+                                }.onFailure {
+                                    val intent = Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")
+                                    )
+                                    context.startActivity(intent)
+                                }
+                            }
                         }
                     },
                     enabled = !isProcessing,
@@ -984,6 +1030,21 @@ fun SincronizacaoZipCard(
                                 AcaoSincronizacao.INFORMAR_NAO_RESOLVEU -> onExportarResposta()
 
                                 AcaoSincronizacao.MARCAR_ENVIADO -> onMarcarComoEnviadoParaEquipe()
+                                AcaoSincronizacao.ABRIR_PLAY_STORE -> {
+                                    runCatching {
+                                        val intent = Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("market://details?id=${context.packageName}")
+                                        )
+                                        context.startActivity(intent)
+                                    }.onFailure {
+                                        val intent = Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")
+                                        )
+                                        context.startActivity(intent)
+                                    }
+                                }
                             }
                         },
                         enabled = !isProcessing,

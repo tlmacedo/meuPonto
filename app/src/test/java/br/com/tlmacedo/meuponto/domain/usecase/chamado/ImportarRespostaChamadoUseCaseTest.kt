@@ -45,7 +45,7 @@ class ImportarRespostaChamadoUseCaseTest {
         descricao = "Descrição do erro",
         categoria = CategoriaChamado.BUG,
         prioridade = PrioridadeChamado.ALTA,
-        status = StatusChamado.EM_ANALISE,
+        status = StatusChamado.ABERTO,
         usuarioEmail = "usuario@test.com",
         usuarioNome = "Usuário Teste",
         resposta = null,
@@ -73,7 +73,7 @@ class ImportarRespostaChamadoUseCaseTest {
         assertThat(resultado.isSuccess).isTrue()
         val resposta = resultado.getOrThrow()
         assertThat(resposta.identificador).isEqualTo(identificadorTeste)
-        assertThat(resposta.novoStatus).isEqualTo(StatusChamado.EM_PROGRESSO)
+        assertThat(resposta.novoStatus).isEqualTo(StatusChamado.AGUARDANDO_USUARIO)
         assertThat(resposta.sequencia).isEqualTo(2)
         assertThat(resposta.tokenSync).isEqualTo(tokenSyncValido)
         assertThat(resposta.solucaoDisponivelVersionName).isEqualTo("1.2.10")
@@ -205,7 +205,7 @@ class ImportarRespostaChamadoUseCaseTest {
     @Test
     fun `aplicar deve atualizar chamado quando tokens correspondem e sequencia e valida`() = runTest {
         val resposta = respostaChamadoValida()
-        val chamadoAtualizado = chamadoBase.copy(status = StatusChamado.EM_PROGRESSO)
+        val chamadoAtualizado = chamadoBase.copy(status = StatusChamado.AGUARDANDO_USUARIO)
         coEvery { chamadoRepository.buscarPorId(1L) } returns chamadoBase
         coEvery { chamadoRepository.aplicarResposta(1L, resposta) } returns Result.success(chamadoAtualizado)
 
@@ -223,7 +223,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.aplicar(1L, resposta)
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("Token de validação inválido")
+        assertThat(resultado.exceptionOrNull()?.message).contains("original deste aparelho")
         coVerify(exactly = 0) { chamadoRepository.aplicarResposta(any(), any()) }
     }
 
@@ -248,7 +248,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.aplicar(1L, resposta)
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("Identificador")
+        assertThat(resultado.exceptionOrNull()?.message).contains("não existe neste aparelho")
         coVerify(exactly = 0) { chamadoRepository.aplicarResposta(any(), any()) }
     }
 
@@ -260,7 +260,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.aplicar(99L, resposta)
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("não encontrado")
+        assertThat(resultado.exceptionOrNull()?.message).contains("não existe neste aparelho")
     }
 
     @Test
@@ -272,7 +272,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.aplicar(1L, resposta)
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("token de sincronização")
+        assertThat(resultado.exceptionOrNull()?.message).contains("original deste aparelho")
     }
 
     @Test
@@ -294,7 +294,7 @@ class ImportarRespostaChamadoUseCaseTest {
         identificador = identificadorTeste,
         sequencia = 2,
         tokenSync = tokenSyncValido,
-        novoStatus = "EM_PROGRESSO",
+        novoStatus = "AGUARDANDO_USUARIO",
         mensagem = "Estamos trabalhando no seu chamado.",
         comentarios = listOf("Por favor aguarde."),
         solicitacoes = emptyList(),
@@ -308,7 +308,8 @@ class ImportarRespostaChamadoUseCaseTest {
         identificador = identificadorTeste,
         sequencia = 2,
         tokenSync = tokenSyncValido,
-        novoStatus = StatusChamado.EM_PROGRESSO,
+        novoStatus = StatusChamado.AGUARDANDO_USUARIO,
+        supportStatus = "EM_PROGRESSO",
         mensagem = "Estamos trabalhando no seu chamado.",
         comentarios = listOf("Por favor aguarde."),
         solicitacoes = emptyList(),

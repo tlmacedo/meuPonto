@@ -155,6 +155,7 @@ class ChamadoZipWriterTest {
             relato = relatoTeste,
             historico = historicoTeste,
             respostaUsuario = null,
+            chamadoMd = "Resumo",
             logs = "Logs do app",
             anexos = listOf(
                 ChamadoAnexoZipInput(
@@ -215,6 +216,7 @@ class ChamadoZipWriterTest {
             relato = relatoTeste,
             historico = historicoTeste,
             respostaUsuario = null,
+            chamadoMd = "Resumo",
             logs = "Logs",
             anexos = listOf(
                 ChamadoAnexoZipInput(
@@ -262,6 +264,7 @@ class ChamadoZipWriterTest {
             relato = relatoTeste,
             historico = historicoTeste,
             respostaUsuario = null,
+            chamadoMd = "Resumo",
             logs = "",
             anexos = emptyList(),
             gson = gson
@@ -286,6 +289,7 @@ class ChamadoZipWriterTest {
             relato = relatoTeste,
             historico = historicoTeste,
             respostaUsuario = null,
+            chamadoMd = "Resumo",
             logs = "",
             anexos = emptyList(),
             gson = gson
@@ -340,6 +344,7 @@ class ChamadoZipWriterTest {
             relato = relatoTeste,
             historico = historicoTeste,
             respostaUsuario = respostaUsuario,
+            chamadoMd = "Resumo",
             logs = "Logs",
             anexos = emptyList(),
             gson = gson

@@ -32,21 +32,35 @@ class ChamadoRespostaParser @Inject constructor(
     companion object {
         private val gson = Gson()
 
+        private const val MAX_ZIP_CONTENT_SIZE = 10 * 1024 * 1024 // 10MB
+        private val EXTENSOES_TEXTO = setOf("json", "txt", "md")
+
         const val MANIFEST_ENTRY = "manifest.json"
         const val CHAMADO_ENTRY = "chamado.json"
 
         fun parseZip(inputStream: InputStream): Result<ChamadoParsedPackage> = runCatching {
             val entries = linkedMapOf<String, String>()
+            var totalSize = 0L
 
             inputStream.buffered().use { buffered ->
                 ZipInputStream(buffered).use { zip ->
                     var entry = zip.nextEntry
                     while (entry != null) {
                         validarEntry(entry.name)
-                        entries[entry.name] = if (!entry.isDirectory) {
-                            zip.bufferedReader(Charsets.UTF_8).readText()
-                        } else {
-                            ""
+                        if (!entry.isDirectory) {
+                            val extensao = entry.name.substringAfterLast('.', "").lowercase()
+                            if (extensao in EXTENSOES_TEXTO) {
+                                val content = zip.bufferedReader(Charsets.UTF_8).readText()
+                                entries[entry.name] = content
+                                totalSize += content.length
+                            } else {
+                                entries[entry.name] = "[Arquivo Binário]"
+                                totalSize += entry.size.coerceAtLeast(0)
+                            }
+
+                            if (totalSize > MAX_ZIP_CONTENT_SIZE) {
+                                throw Exception("O pacote excede o tamanho máximo permitido.")
+                            }
                         }
                         zip.closeEntry()
                         entry = zip.nextEntry

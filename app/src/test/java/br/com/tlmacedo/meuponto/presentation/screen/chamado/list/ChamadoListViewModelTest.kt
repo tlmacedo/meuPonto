@@ -112,7 +112,7 @@ class ChamadoListViewModelTest {
 
         val viewModel = ChamadoListViewModel(chamadoRepository)
 
-        viewModel.alterarStatusFiltro(ChamadoStatusFiltro.RESOLVIDOS)
+        viewModel.alterarStatusFiltro(ChamadoStatusFiltro.FECHADOS)
         val filtrado = viewModel.uiState.value as ChamadoListUiState.Success
         assertThat(filtrado.chamados.map { it.id }).containsExactly(3L)
         assertThat(filtrado.filtros.possuiFiltrosAtivos).isTrue()

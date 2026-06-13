@@ -64,6 +64,7 @@ class ChamadoPackageService @Inject constructor(
         val envelope = criarEnvelopeV2(params)
         val historico = criarHistorico(params)
         val respostaUsuario = criarRespostaUsuario(params)
+        val chamadoMd = criarChamadoMd(params)
         val anexos = params.anexos.mapIndexed { index, uri ->
             ChamadoAnexoZipInput(
                 name = "anexos/${nomeAnexo(index, uri)}",
@@ -79,6 +80,7 @@ class ChamadoPackageService @Inject constructor(
             relato = relato,
             historico = historico,
             respostaUsuario = respostaUsuario,
+            chamadoMd = chamadoMd,
             logs = logs,
             anexos = anexos,
             gson = gson
@@ -169,9 +171,32 @@ class ChamadoPackageService @Inject constructor(
                 } else {
                     "resposta_usuario.json"
                 },
+                documentoHumano = "chamado.md",
                 historico = "historico.json"
             )
         )
+    }
+
+    private fun criarChamadoMd(params: ChamadoPackageParams): String = buildString {
+        appendLine("# Chamado: ${params.identificador}")
+        appendLine()
+        appendLine("## Informações Gerais")
+        appendLine("- **Título**: ${params.titulo}")
+        appendLine("- **Categoria**: ${params.categoria.label}")
+        appendLine("- **Prioridade**: ${params.prioridade.label}")
+        appendLine("- **Status Atual**: ${params.tipo}")
+        appendLine("- **Criado em**: ${params.criadoEm}")
+        appendLine()
+        appendLine("## Relato do Usuário")
+        appendLine(params.descricao)
+        appendLine()
+        params.passosParaReproduzir?.takeIf { it.isNotBlank() }?.let {
+            appendLine("## Passos para Reproduzir")
+            appendLine(it)
+            appendLine()
+        }
+        appendLine("---")
+        appendLine("Gerado pelo Meu Ponto v${BuildConfig.VERSION_NAME} em ${LocalDateTime.now()}")
     }
 
     private fun criarHistorico(params: ChamadoPackageParams): HistoricoExportacaoV2 =
@@ -280,6 +305,7 @@ internal object ChamadoZipWriter {
         relato: RelatoSaida,
         historico: HistoricoExportacaoV2,
         respostaUsuario: RespostaUsuarioExportacaoV2?,
+        chamadoMd: String,
         logs: String,
         anexos: List<ChamadoAnexoZipInput>,
         gson: Gson
@@ -289,6 +315,7 @@ internal object ChamadoZipWriter {
         ZipOutputStream(zipFile.outputStream().buffered()).use { zip ->
             zip.putTextEntry("chamado.json", gson.toJson(envelope))
             zip.putTextEntry("historico.json", gson.toJson(historico))
+            zip.putTextEntry("chamado.md", chamadoMd)
             zip.putTextEntry("app/logs.txt", logs)
             // manifest.json — lido pelo app ao importar resposta
             zip.putTextEntry("manifest.json", gson.toJson(manifest))

@@ -108,6 +108,7 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
                     supportRevision = retorno.supportRevision,
                     tokenSync = retorno.tokenSync ?: pacote.manifestEntrada?.tokenSync.orEmpty(),
                     novoStatus = novoStatus,
+                    supportStatus = retorno.supportStatus,
                     mensagem = mensagem,
                     tituloMensagemUsuario = retorno.mensagemUsuario?.titulo,
                     proximaAcao = retorno.mensagemUsuario?.proximaAcao,
@@ -180,6 +181,7 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
                 supportRevision = null,
                 tokenSync = tokenSync,
                 novoStatus = novoStatus,
+                supportStatus = manifest.novoStatus ?: "",
                 mensagem = manifest.mensagem ?: "",
                 tituloMensagemUsuario = null,
                 proximaAcao = null,
@@ -212,7 +214,7 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
      */
     suspend fun aplicar(chamadoId: Long, resposta: RespostaChamado): Result<Chamado> {
         val chamado = chamadoRepository.buscarPorId(chamadoId)
-            ?: return Result.failure(Exception("Chamado não encontrado neste dispositivo."))
+            ?: return Result.failure(Exception("Este retorno pertence ao chamado ${resposta.identificador}, mas ele não existe neste aparelho."))
         Timber.i(
             "Aplicando resposta de chamado chamadoId=%d identificador=%s sequencia=%d",
             chamadoId,
@@ -224,8 +226,7 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         if (chamado.identificador != resposta.identificador) {
             return Result.failure(
                 Exception(
-                    "Identificador incompatível: este arquivo de resposta não corresponde a este chamado. " +
-                            "Verifique se selecionou o arquivo correto."
+                    "Este retorno pertence ao chamado ${resposta.identificador}, mas ele não existe neste aparelho."
                 )
             )
         }
@@ -234,15 +235,14 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         if (chamado.tokenSync.isBlank()) {
             return Result.failure(
                 Exception(
-                    "Este chamado não possui token de sincronização. " +
-                        "Pode ser um chamado antigo; entre em contato com o suporte."
+                    "Este pacote não corresponde ao chamado original deste aparelho."
                 )
             )
         }
         if (chamado.tokenSync != resposta.tokenSync) {
             return Result.failure(
                 Exception(
-                    "Token de validação inválido. O arquivo pode ter sido alterado ou não pertence a este chamado."
+                    "Este pacote não corresponde ao chamado original deste aparelho."
                 )
             )
         }
@@ -251,8 +251,7 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         if (resposta.sequencia <= chamado.sequenciaSync) {
             return Result.failure(
                 Exception(
-                    "Este pacote já foi importado anteriormente. " +
-                        "Não é possível importar o mesmo arquivo duas vezes."
+                    "Este pacote já foi importado ou pertence a uma revisão anterior do chamado."
                 )
             )
         }
@@ -277,8 +276,10 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
     }
 
     private fun mapearStatus(status: String): StatusChamado? = when (status) {
-        StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE.name -> StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
-        StatusChamado.RESOLVIDO.name -> StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
+        StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE -> StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
+        StatusChamado.RESOLVIDO -> StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
+        StatusChamado.NAO_REPRODUZIDO -> StatusChamado.AGUARDANDO_USUARIO
+        StatusChamado.DUPLICADO -> StatusChamado.CANCELADO
         else -> runCatching { StatusChamado.valueOf(status) }.getOrNull()
     }
 }

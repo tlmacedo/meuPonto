@@ -27,7 +27,7 @@ interface ChamadoDao {
     @Query("SELECT * FROM chamados WHERE usuarioEmail = :usuarioEmail ORDER BY criadoEm DESC")
     fun observarTodosPorUsuario(usuarioEmail: String): Flow<List<ChamadoEntity>>
 
-    @Query("SELECT * FROM chamados WHERE status IN ('ABERTO', 'PACOTE_EXPORTADO', 'ENVIADO_PARA_EQUIPE', 'EM_ANALISE', 'EM_PROGRESSO', 'AGUARDANDO_USUARIO', 'RESPONDIDO_PELO_USUARIO', 'REABERTO', 'RESOLVIDO_AGUARDANDO_VERSAO', 'SOLUCAO_INSTALADA_AGUARDANDO_TESTE', 'CORRIGIDO_AGUARDANDO_RELEASE') ORDER BY criadoEm DESC")
+    @Query("SELECT * FROM chamados WHERE status IN ('ABERTO', 'PACOTE_EXPORTADO', 'ENVIADO_PARA_EQUIPE', 'AGUARDANDO_USUARIO', 'RESPONDIDO_PELO_USUARIO', 'REABERTO', 'RESOLVIDO_AGUARDANDO_VERSAO', 'SOLUCAO_INSTALADA_AGUARDANDO_TESTE') ORDER BY criadoEm DESC")
     fun observarAbertos(): Flow<List<ChamadoEntity>>
 
     @Query("SELECT * FROM chamados WHERE id = :id")
@@ -94,7 +94,7 @@ interface ChamadoDao {
     @Query(
         """
         SELECT * FROM chamados
-        WHERE status IN ('CORRIGIDO_AGUARDANDO_RELEASE', 'RESOLVIDO_AGUARDANDO_VERSAO')
+        WHERE status IN ('RESOLVIDO_AGUARDANDO_VERSAO')
           AND solucaoDisponivelVersionCode IS NOT NULL
           AND solucaoDisponivelVersionCode <= :versionCode
         ORDER BY solucaoDisponivelVersionCode ASC, atualizadoEm DESC

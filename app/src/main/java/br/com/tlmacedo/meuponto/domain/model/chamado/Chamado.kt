@@ -60,17 +60,19 @@ enum class StatusChamado(val label: String) {
     ABERTO("Aberto"),
     PACOTE_EXPORTADO("Pacote exportado"),
     ENVIADO_PARA_EQUIPE("Enviado para equipe"),
-    EM_ANALISE("Em análise"),
-    EM_PROGRESSO("Em progresso"),
     AGUARDANDO_USUARIO("Aguardando usuário"),
     RESPONDIDO_PELO_USUARIO("Respondido pelo usuário"),
-    REABERTO("Reaberto"),
     RESOLVIDO_AGUARDANDO_VERSAO("Resolvido, aguardando versão"),
     SOLUCAO_INSTALADA_AGUARDANDO_TESTE("Solução instalada, aguardando teste"),
-    RESOLVIDO("Resolvido"),
-    CORRIGIDO_AGUARDANDO_RELEASE("Corrigido, aguardando atualização"),
+    REABERTO("Reaberto"),
     FECHADO("Fechado"),
-    CANCELADO("Cancelado"),
-    NAO_REPRODUZIDO("Não reproduzido"),
-    DUPLICADO("Duplicado"),
+    CANCELADO("Cancelado");
+
+    companion object {
+        // Status legados ou externos que devem ser mapeados para os oficiais
+        const val CORRIGIDO_AGUARDANDO_RELEASE = "CORRIGIDO_AGUARDANDO_RELEASE"
+        const val RESOLVIDO = "RESOLVIDO"
+        const val NAO_REPRODUZIDO = "NAO_REPRODUZIDO"
+        const val DUPLICADO = "DUPLICADO"
+    }
 }
