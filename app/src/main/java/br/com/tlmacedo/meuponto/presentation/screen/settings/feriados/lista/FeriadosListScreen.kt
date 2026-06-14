@@ -79,6 +79,7 @@ import java.util.Locale
  * @author Thiago
  * @since 3.0.0
  * @updated 12.2.0 - Adicionada visualização de calendário anual
+ * @updated 1.2.20 - Seleção de múltiplos anos na listagem
  */
 @Composable
 fun FeriadosListScreen(
@@ -221,18 +222,18 @@ fun FeriadosListContent(
         ) {
             if (uiState.visualizacaoCalendario) {
                 YearNavigator(
-                    ano = uiState.filtroAno ?: java.time.LocalDate.now().year,
+                    ano = uiState.anoCalendario,
                     onAnoAnterior = {
                         onEvent(
-                            FeriadosListEvent.OnFiltroAnoChange(
-                                (uiState.filtroAno ?: java.time.LocalDate.now().year) - 1
+                            FeriadosListEvent.OnAnoCalendarioChange(
+                                uiState.anoCalendario - 1
                             )
                         )
                     },
                     onProximoAno = {
                         onEvent(
-                            FeriadosListEvent.OnFiltroAnoChange(
-                                (uiState.filtroAno ?: java.time.LocalDate.now().year) + 1
+                            FeriadosListEvent.OnAnoCalendarioChange(
+                                uiState.anoCalendario + 1
                             )
                         )
                     }
@@ -287,19 +288,26 @@ fun FeriadosListContent(
                 }
 
                 // Filtros
-                val temFiltrosAtivos = uiState.filtroTipos.isNotEmpty() || uiState.filtroAno != null
+                val temFiltrosAtivos =
+                    uiState.filtroTipos.isNotEmpty() || uiState.filtroAnos.isNotEmpty()
                 val filtrosDescricao = when {
                     !temFiltrosAtivos -> "Refine por tipo e ano"
                     uiState.filtroTipos.size == 1 -> uiState.filtroTipos.first().descricao
                     uiState.filtroTipos.isNotEmpty() -> "${uiState.filtroTipos.first().descricao} + ${uiState.filtroTipos.size - 1} tipo(s)"
-                    uiState.filtroAno != null -> "Ano ${uiState.filtroAno}"
+                    uiState.filtroAnos.size == 1 ->
+                        "Ano ${uiState.filtroAnos.first()}"
+
+                    uiState.filtroAnos.isNotEmpty() ->
+                        "${uiState.filtroAnos.size} anos selecionados"
+
                     else -> "Filtros ativos"
                 }
 
                 AppFilterSummaryCard(
                     title = if (temFiltrosAtivos) "Filtros ativos" else "Filtros de feriados",
                     description = filtrosDescricao,
-                    activeFiltersCount = uiState.filtroTipos.size + (if (uiState.filtroAno != null) 1 else 0),
+                    activeFiltersCount =
+                        uiState.filtroTipos.size + uiState.filtroAnos.size,
                     onOpenFilters = { showFilterSheet = true },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
@@ -318,7 +326,7 @@ fun FeriadosListContent(
 
                 uiState.visualizacaoCalendario -> {
                     val listState = rememberLazyListState()
-                    val ano = uiState.filtroAno ?: java.time.LocalDate.now().year
+                    val ano = uiState.anoCalendario
                     val months = remember(ano) { (1..12).map { YearMonth.of(ano, it) } }
 
                     LaunchedEffect(ano) {
@@ -387,7 +395,7 @@ fun FeriadosListContent(
 
                     LaunchedEffect(
                         uiState.filtroTipos,
-                        uiState.filtroAno,
+                        uiState.filtroAnos,
                         uiState.searchQuery,
                         uiState.ordemData
                     ) {
@@ -448,12 +456,18 @@ fun FeriadosListContent(
             if (showFilterSheet) {
                 FeriadoFilterBottomSheet(
                     tiposSelecionados = uiState.filtroTipos,
-                    anoSelecionado = uiState.filtroAno,
+                    anosSelecionados = uiState.filtroAnos,
                     anosDisponiveis = uiState.anosDisponiveis,
                     ordemData = uiState.ordemData,
                     onDismissRequest = { showFilterSheet = false },
-                    onApply = { tipos, ano, ordem ->
-                        onEvent(FeriadosListEvent.OnAplicarFiltros(tipos, ano, ordem))
+                    onApply = { tipos, anos, ordem ->
+                        onEvent(
+                            FeriadosListEvent.OnAplicarFiltros(
+                                tipos = tipos,
+                                anos = anos,
+                                ordem = ordem
+                            )
+                        )
                         showFilterSheet = false
                     },
                     onClear = {

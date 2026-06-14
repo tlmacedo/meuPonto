@@ -25,6 +25,7 @@ import javax.inject.Singleton
  * - Compressão JPEG qualidade 85
  * - Diretório organizado por emprego/ano/mês
  * - Nomenclatura: ausencia_{id}_{timestamp}.jpg
+ * - Compatibilidade com referências legadas contendo apenas o nome do arquivo
  */
 @Singleton
 class AusenciaImageStorage @Inject constructor(
@@ -163,8 +164,74 @@ class AusenciaImageStorage @Inject constructor(
             )
         }/$fileName"
 
-    private fun getFileFromRelativePath(relativePath: String): File =
-        File(getRootDirectory(), relativePath)
+    /**
+     * Resolve o caminho persistido da imagem de ausência.
+     *
+     * O formato atual armazena o caminho relativo completo:
+     * ausencias/emprego_<id>/<ano>/<mes>/<arquivo>.
+     *
+     * Versões antigas podiam armazenar somente o nome do arquivo. Para manter
+     * compatibilidade com backups anteriores, nomes simples são procurados
+     * recursivamente dentro da árvore de imagens de ausências.
+     */
+    private fun getFileFromRelativePath(relativePath: String): File {
+        val normalizedPath = relativePath
+            .trim()
+            .replace('\\', '/')
+            .removePrefix("/")
+
+        require(normalizedPath.isNotBlank()) {
+            "Caminho da imagem de ausência está vazio"
+        }
+
+        val pathParts = normalizedPath
+            .split('/')
+            .filter { it.isNotBlank() }
+
+        require(".." !in pathParts) {
+            "Caminho inválido para imagem de ausência"
+        }
+
+        val rootDirectory = getRootDirectory().canonicalFile
+        val directFile = File(rootDirectory, normalizedPath).canonicalFile
+
+        require(
+            directFile.path == rootDirectory.path ||
+                    directFile.path.startsWith(rootDirectory.path + File.separator)
+        ) {
+            "Caminho fora do diretório de comprovantes"
+        }
+
+        if (directFile.exists()) {
+            return directFile
+        }
+
+        /*
+         * Compatibilidade com registros antigos que armazenaram apenas o
+         * nome do arquivo, sem o caminho relativo completo.
+         */
+        if (pathParts.size == 1) {
+            val legacyFileName = pathParts.first()
+            val absencesRoot = File(rootDirectory, AUSENCIA_DIR)
+
+            val legacyMatch = absencesRoot
+                .takeIf { it.exists() && it.isDirectory }
+                ?.walkTopDown()
+                ?.firstOrNull { candidate ->
+                    candidate.isFile && candidate.name == legacyFileName
+                }
+
+            if (legacyMatch != null) {
+                Timber.i(
+                    "Imagem de ausência legada localizada: %s",
+                    legacyMatch.relativeTo(rootDirectory).invariantSeparatorsPath
+                )
+                return legacyMatch
+            }
+        }
+
+        return directFile
+    }
 
     private fun resizeIfNeeded(bitmap: Bitmap): Bitmap {
         val w = bitmap.width

@@ -12,23 +12,40 @@ import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSection
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.lista.OrdemData
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeriadoFilterBottomSheet(
     tiposSelecionados: Set<TipoFeriado>,
-    anoSelecionado: Int?,
+    anosSelecionados: Set<Int>,
     anosDisponiveis: List<Int>,
     ordemData: OrdemData,
     onDismissRequest: () -> Unit,
-    onApply: (Set<TipoFeriado>, Int?, OrdemData) -> Unit,
+    onApply: (Set<TipoFeriado>, Set<Int>, OrdemData) -> Unit,
     onClear: () -> Unit
 ) {
-    var draftTipos by remember(tiposSelecionados) { mutableStateOf(tiposSelecionados) }
-    var draftAno by remember(anoSelecionado) { mutableStateOf(anoSelecionado) }
-    var draftOrdem by remember(ordemData) { mutableStateOf(ordemData) }
+    val anoAtual = LocalDate.now().year
 
-    val temFiltrosAtivos = draftTipos.isNotEmpty() || draftAno != null
+    var draftTipos by remember(tiposSelecionados) {
+        mutableStateOf(tiposSelecionados)
+    }
+
+    var draftAnos by remember(anosSelecionados) {
+        mutableStateOf(
+            anosSelecionados.ifEmpty {
+                setOf(anoAtual)
+            }
+        )
+    }
+
+    var draftOrdem by remember(ordemData) {
+        mutableStateOf(ordemData)
+    }
+
+    val temFiltrosAtivos =
+        draftTipos.isNotEmpty() ||
+                draftAnos != setOf(anoAtual)
 
     AppFilterBottomSheet(
         title = "Filtros de Feriados",
@@ -37,11 +54,17 @@ fun FeriadoFilterBottomSheet(
         onDismissRequest = onDismissRequest,
         onClear = {
             draftTipos = emptySet()
-            draftAno = null
+            draftAnos = setOf(anoAtual)
             draftOrdem = OrdemData.CRESCENTE
             onClear()
         },
-        onApply = { onApply(draftTipos, draftAno, draftOrdem) }
+        onApply = {
+            onApply(
+                draftTipos,
+                draftAnos.ifEmpty { setOf(anoAtual) },
+                draftOrdem
+            )
+        }
     ) {
         // Seção: Ordenação
         AppFilterSection(
@@ -84,19 +107,27 @@ fun FeriadoFilterBottomSheet(
             }
         }
 
-        // Seção: Ano
+        // Seção: anos com seleção múltipla.
         if (anosDisponiveis.isNotEmpty()) {
             AppFilterSection(
-                title = "Ano",
-                subtitle = "Filtrar por ano específico"
+                title = "Anos",
+                subtitle = "Selecione um ou mais anos"
             ) {
                 AppFilterChipFlow {
                     anosDisponiveis.forEach { ano ->
                         AppFilterChip(
-                            selected = draftAno == ano,
+                            selected = ano in draftAnos,
                             label = ano.toString(),
                             onClick = {
-                                draftAno = if (draftAno == ano) null else ano
+                                draftAnos = if (ano in draftAnos) {
+                                    /*
+                                     * O modal permite desmarcar livremente. Ao
+                                     * aplicar, uma seleção vazia volta ao ano atual.
+                                     */
+                                    draftAnos - ano
+                                } else {
+                                    draftAnos + ano
+                                }
                             }
                         )
                     }

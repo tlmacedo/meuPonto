@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.data.repository
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
@@ -13,7 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
@@ -26,6 +26,9 @@ import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Implementação do backup completo com validação prévia, staging e rollback.
+ */
 @Singleton
 class BackupRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -44,6 +47,7 @@ class BackupRepositoryImpl @Inject constructor(
         private const val ENTRY_MANIFEST = "manifest/backup_manifest.txt"
         private const val ENTRY_COMPROVANTES_ROOT = "files/comprovantes"
         private const val ENTRY_LOGOS_ROOT = "files/logos"
+        private const val ENTRY_CHAMADOS_ROOT = "files/chamados"
         private const val ENTRY_DATASTORE_ROOT = "datastore"
     }
 
@@ -302,6 +306,7 @@ class BackupRepositoryImpl @Inject constructor(
 
         val comprovanteDir = File(context.filesDir, "comprovantes")
         val logosDir = File(context.filesDir, "logos")
+        val chamadosDir = File(context.filesDir, "chamados")
         val dataStoreDir = File(context.filesDir, "datastore")
 
         ZipOutputStream(outputStream.buffered()).use { zip ->
@@ -313,6 +318,7 @@ class BackupRepositoryImpl @Inject constructor(
                 appendLine("includes_datastore=true")
                 appendLine("includes_comprovantes=${comprovanteDir.exists()}")
                 appendLine("includes_logos=${logosDir.exists()}")
+                appendLine("includes_chamados=${chamadosDir.exists()}")
                 appendLine("tokens_encrypted_restoration=excluded")
             }
             zip.write(manifest.toByteArray())
@@ -321,105 +327,471 @@ class BackupRepositoryImpl @Inject constructor(
             addFileToZip(zip, dbFile, ENTRY_DB)
             addDirectoryToZip(zip, comprovanteDir, ENTRY_COMPROVANTES_ROOT)
             addDirectoryToZip(zip, logosDir, ENTRY_LOGOS_ROOT)
+            addDirectoryToZip(zip, chamadosDir, ENTRY_CHAMADOS_ROOT)
             addDirectoryToZip(zip, dataStoreDir, ENTRY_DATASTORE_ROOT)
 
             zip.finish()
         }
     }
 
+    /**
+     * Importa um backup completo ou banco legado usando staging e rollback.
+     *
+     * Nenhum arquivo oficial é apagado antes que o pacote e o banco tenham
+     * sido extraídos e validados integralmente.
+     */
     private suspend fun importarBackupCompleto(inputStream: InputStream) {
-        val buffered = BufferedInputStream(inputStream)
-        buffered.mark(8)
-        val header = ByteArray(4)
-        val bytesRead = buffered.read(header)
-        buffered.reset()
+        val restoreRoot = File(
+            context.cacheDir,
+            "backup_restore_${System.currentTimeMillis()}"
+        )
 
-        val isZip = bytesRead == 4 &&
-                header[0] == 'P'.code.toByte() &&
-                header[1] == 'K'.code.toByte()
+        val sourceFile = File(restoreRoot, "source_backup")
+        val stagingRoot = File(restoreRoot, "staging")
+        val rollbackRoot = File(restoreRoot, "rollback")
 
-        if (!isZip) {
-            importarBancoLegadoDb(buffered)
-            return
-        }
+        restoreRoot.mkdirs()
 
-        database.close()
+        try {
+            sourceFile.outputStream().buffered().use { output ->
+                inputStream.copyTo(output)
+            }
 
-        val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
-        val walFile = File(dbFile.path + "-wal")
-        val shmFile = File(dbFile.path + "-shm")
+            require(sourceFile.exists() && sourceFile.length() > 0L) {
+                "Arquivo de backup vazio"
+            }
 
-        val comprovanteDir = File(context.filesDir, "comprovantes")
-        val logosDir = File(context.filesDir, "logos")
-        val dataStoreDir = File(context.filesDir, "datastore")
+            val isZip = sourceFile.inputStream().buffered().use { input ->
+                val header = ByteArray(4)
+                val bytesRead = input.read(header)
 
-        if (dbFile.exists()) dbFile.delete()
-        if (walFile.exists()) walFile.delete()
-        if (shmFile.exists()) shmFile.delete()
-        if (comprovanteDir.exists()) comprovanteDir.deleteRecursively()
-        if (logosDir.exists()) logosDir.deleteRecursively()
-        if (dataStoreDir.exists()) dataStoreDir.deleteRecursively()
+                bytesRead == 4 &&
+                        header[0] == 'P'.code.toByte() &&
+                        header[1] == 'K'.code.toByte()
+            }
 
-        comprovanteDir.mkdirs()
-        logosDir.mkdirs()
-        dataStoreDir.mkdirs()
-        dbFile.parentFile?.mkdirs()
+            stagingRoot.mkdirs()
 
-        ZipInputStream(buffered).use { zip ->
-            var entry = zip.nextEntry
-            while (entry != null) {
-                if (!entry.isDirectory) {
-                    when {
-                        entry.name == ENTRY_DB -> {
-                            dbFile.outputStream().use { out -> zip.copyTo(out) }
-                        }
+            val stagedDb = if (isZip) {
+                extrairBackupZipParaStaging(
+                    sourceFile = sourceFile,
+                    stagingRoot = stagingRoot
+                )
+            } else {
+                val legacyDb = File(
+                    stagingRoot,
+                    "database/${MeuPontoDatabase.DATABASE_NAME}"
+                )
+                legacyDb.parentFile?.mkdirs()
+                sourceFile.copyTo(legacyDb, overwrite = true)
+                legacyDb
+            }
 
-                        entry.name.startsWith("$ENTRY_COMPROVANTES_ROOT/") -> {
-                            val rel = entry.name.removePrefix("$ENTRY_COMPROVANTES_ROOT/")
-                            val destFile = File(comprovanteDir, rel).canonicalFile
-                            if (destFile.canonicalPath.startsWith(comprovanteDir.canonicalPath)) {
-                                destFile.parentFile?.mkdirs()
-                                destFile.outputStream().use { out -> zip.copyTo(out) }
-                            }
-                        }
+            validarBancoSQLite(stagedDb)
 
-                        entry.name.startsWith("$ENTRY_LOGOS_ROOT/") -> {
-                            val rel = entry.name.removePrefix("$ENTRY_LOGOS_ROOT/")
-                            val destFile = File(logosDir, rel).canonicalFile
-                            if (destFile.canonicalPath.startsWith(logosDir.canonicalPath)) {
-                                destFile.parentFile?.mkdirs()
-                                destFile.outputStream().use { out -> zip.copyTo(out) }
-                            }
-                        }
+            /*
+             * Consolida WAL/SHM antes de criar o snapshot de segurança.
+             * O snapshot é criado enquanto os dados atuais ainda estão intactos.
+             */
+            checkpointManager.prepareForBackup()
 
-                        entry.name.startsWith("$ENTRY_DATASTORE_ROOT/") -> {
-                            val rel = entry.name.removePrefix("$ENTRY_DATASTORE_ROOT/")
-                            val destFile = File(dataStoreDir, rel).canonicalFile
-                            if (destFile.canonicalPath.startsWith(dataStoreDir.canonicalPath)) {
-                                destFile.parentFile?.mkdirs()
-                                destFile.outputStream().use { out -> zip.copyTo(out) }
-                            }
-                        }
+            criarSnapshotAtual(rollbackRoot)
+
+            var substituicaoIniciada = false
+
+            try {
+                database.close()
+                substituicaoIniciada = true
+
+                aplicarStaging(stagingRoot)
+
+                /*
+                 * Valida novamente o banco já instalado no destino oficial.
+                 * Se qualquer cópia tiver falhado, o rollback é disparado.
+                 */
+                validarBancoSQLite(
+                    context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
+                )
+
+                Timber.i(
+                    "Backup restaurado com staging e validação. zip=%s",
+                    isZip
+                )
+            } catch (restoreError: Exception) {
+                Timber.e(
+                    restoreError,
+                    "Falha durante substituição do backup. Iniciando rollback."
+                )
+
+                if (substituicaoIniciada) {
+                    runCatching {
+                        restaurarSnapshot(rollbackRoot)
+                    }.onFailure { rollbackError ->
+                        restoreError.addSuppressed(rollbackError)
+                        Timber.e(
+                            rollbackError,
+                            "Falha crítica ao executar rollback do backup"
+                        )
                     }
                 }
-                zip.closeEntry()
-                entry = zip.nextEntry
+
+                throw restoreError
+            }
+        } finally {
+            runCatching {
+                restoreRoot.deleteRecursively()
+            }.onFailure {
+                Timber.w(it, "Não foi possível limpar staging do backup")
             }
         }
     }
 
-    private fun importarBancoLegadoDb(inputStream: InputStream) {
-        database.close()
+    /**
+     * Extrai apenas entradas reconhecidas para uma área temporária.
+     *
+     * Caminhos absolutos e entradas com travessia são rejeitados antes que
+     * qualquer arquivo oficial do aplicativo seja modificado.
+     */
+    private fun extrairBackupZipParaStaging(
+        sourceFile: File,
+        stagingRoot: File
+    ): File {
+        var manifestEncontrado = false
+        var bancoEncontrado = false
 
-        val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
-        val walFile = File(dbFile.path + "-wal")
-        val shmFile = File(dbFile.path + "-shm")
+        ZipInputStream(sourceFile.inputStream().buffered()).use { zip ->
+            var entry = zip.nextEntry
 
-        if (walFile.exists()) walFile.delete()
-        if (shmFile.exists()) shmFile.delete()
+            while (entry != null) {
+                /*
+                 * A entrada é normalizada apenas quanto ao separador.
+                 * A barra inicial não é removida, pois caminhos absolutos
+                 * devem ser rejeitados explicitamente pelo validador.
+                 */
+                val entryName = entry.name
+                    .replace('\\', '/')
 
-        dbFile.outputStream().use { output ->
-            inputStream.copyTo(output)
+                validarNomeEntradaZip(entryName)
+
+                if (!entry.isDirectory && entradaBackupPermitida(entryName)) {
+                    val destination = destinoSeguro(
+                        root = stagingRoot,
+                        relativePath = entryName
+                    )
+
+                    destination.parentFile?.mkdirs()
+                    destination.outputStream().buffered().use { output ->
+                        zip.copyTo(output)
+                    }
+
+                    if (entryName == ENTRY_MANIFEST) {
+                        manifestEncontrado = true
+                    }
+
+                    if (entryName == ENTRY_DB) {
+                        bancoEncontrado = true
+                    }
+                }
+
+                zip.closeEntry()
+                entry = zip.nextEntry
+            }
+        }
+
+        require(manifestEncontrado) {
+            "Manifesto do backup não encontrado"
+        }
+
+        require(bancoEncontrado) {
+            "Banco de dados não encontrado no backup"
+        }
+
+        validarManifestoBackup(
+            File(stagingRoot, ENTRY_MANIFEST)
+        )
+
+        return File(stagingRoot, ENTRY_DB)
+    }
+
+    private fun entradaBackupPermitida(entryName: String): Boolean =
+        entryName == ENTRY_MANIFEST ||
+                entryName == ENTRY_DB ||
+                entryName.startsWith("$ENTRY_COMPROVANTES_ROOT/") ||
+                entryName.startsWith("$ENTRY_LOGOS_ROOT/") ||
+                entryName.startsWith("$ENTRY_CHAMADOS_ROOT/") ||
+                entryName.startsWith("$ENTRY_DATASTORE_ROOT/")
+
+    private fun validarNomeEntradaZip(entryName: String) {
+        val parts = entryName
+            .split('/')
+            .filter { it.isNotBlank() }
+
+        require(entryName.isNotBlank()) {
+            "Entrada vazia no arquivo ZIP"
+        }
+
+        require(!entryName.startsWith("/")) {
+            "Entrada absoluta não permitida: $entryName"
+        }
+
+        require(".." !in parts) {
+            "Entrada insegura no ZIP: $entryName"
+        }
+    }
+
+    private fun destinoSeguro(
+        root: File,
+        relativePath: String
+    ): File {
+        val canonicalRoot = root.canonicalFile
+        val destination = File(canonicalRoot, relativePath).canonicalFile
+
+        require(
+            destination.path == canonicalRoot.path ||
+                    destination.path.startsWith(
+                        canonicalRoot.path + File.separator
+                    )
+        ) {
+            "Entrada fora do diretório permitido: $relativePath"
+        }
+
+        return destination
+    }
+
+    private fun validarManifestoBackup(manifestFile: File) {
+        require(manifestFile.exists()) {
+            "Manifesto do backup não encontrado"
+        }
+
+        val values = manifestFile
+            .readLines()
+            .mapNotNull { line ->
+                val separator = line.indexOf('=')
+                if (separator <= 0) {
+                    null
+                } else {
+                    line.substring(0, separator).trim() to
+                            line.substring(separator + 1).trim()
+                }
+            }
+            .toMap()
+
+        require(values["backup_type"] == "meuponto_full_zip") {
+            "Tipo de backup incompatível"
+        }
+
+        val version = values["version"]?.toIntOrNull()
+            ?: throw IllegalArgumentException(
+                "Versão do backup ausente ou inválida"
+            )
+
+        require(version in 1..1) {
+            "Versão de backup não suportada: $version"
+        }
+
+        require(
+            values["database"] == MeuPontoDatabase.DATABASE_NAME
+        ) {
+            "Banco declarado no manifesto é incompatível"
+        }
+    }
+
+    /**
+     * Abre o banco em modo somente leitura e executa verificação nativa.
+     */
+    private fun validarBancoSQLite(databaseFile: File) {
+        require(databaseFile.exists() && databaseFile.length() > 0L) {
+            "Banco de dados ausente ou vazio"
+        }
+
+        var sqliteDatabase: SQLiteDatabase? = null
+
+        try {
+            sqliteDatabase = SQLiteDatabase.openDatabase(
+                databaseFile.absolutePath,
+                null,
+                SQLiteDatabase.OPEN_READONLY
+            )
+
+            sqliteDatabase.rawQuery(
+                "PRAGMA integrity_check(1)",
+                null
+            ).use { cursor ->
+                require(cursor.moveToFirst()) {
+                    "Não foi possível verificar a integridade do banco"
+                }
+
+                val status = cursor.getString(0)
+
+                require(status.equals("ok", ignoreCase = true)) {
+                    "Banco de dados corrompido: $status"
+                }
+            }
+        } finally {
+            sqliteDatabase?.close()
+        }
+    }
+
+    /**
+     * Copia o estado atual para rollback antes de qualquer remoção.
+     */
+    private fun criarSnapshotAtual(rollbackRoot: File) {
+        rollbackRoot.mkdirs()
+
+        val dbFile = context.getDatabasePath(
+            MeuPontoDatabase.DATABASE_NAME
+        )
+
+        if (dbFile.exists()) {
+            val backupDb = File(
+                rollbackRoot,
+                "database/${MeuPontoDatabase.DATABASE_NAME}"
+            )
+            backupDb.parentFile?.mkdirs()
+            dbFile.copyTo(backupDb, overwrite = true)
+        }
+
+        copiarDiretorioSeExistir(
+            source = File(context.filesDir, "comprovantes"),
+            destination = File(rollbackRoot, ENTRY_COMPROVANTES_ROOT)
+        )
+
+        copiarDiretorioSeExistir(
+            source = File(context.filesDir, "logos"),
+            destination = File(rollbackRoot, ENTRY_LOGOS_ROOT)
+        )
+
+        copiarDiretorioSeExistir(
+            source = File(context.filesDir, "chamados"),
+            destination = File(rollbackRoot, ENTRY_CHAMADOS_ROOT)
+        )
+
+        copiarDiretorioSeExistir(
+            source = File(context.filesDir, "datastore"),
+            destination = File(rollbackRoot, ENTRY_DATASTORE_ROOT)
+        )
+    }
+
+    private fun aplicarStaging(stagingRoot: File) {
+        limparDestinosAtuais()
+
+        val stagedDb = File(stagingRoot, ENTRY_DB)
+        val targetDb = context.getDatabasePath(
+            MeuPontoDatabase.DATABASE_NAME
+        )
+
+        targetDb.parentFile?.mkdirs()
+        stagedDb.copyTo(targetDb, overwrite = true)
+
+        copiarDiretorioSeExistir(
+            source = File(stagingRoot, ENTRY_COMPROVANTES_ROOT),
+            destination = File(context.filesDir, "comprovantes")
+        )
+
+        copiarDiretorioSeExistir(
+            source = File(stagingRoot, ENTRY_LOGOS_ROOT),
+            destination = File(context.filesDir, "logos")
+        )
+
+        copiarDiretorioSeExistir(
+            source = File(stagingRoot, ENTRY_CHAMADOS_ROOT),
+            destination = File(context.filesDir, "chamados")
+        )
+
+        copiarDiretorioSeExistir(
+            source = File(stagingRoot, ENTRY_DATASTORE_ROOT),
+            destination = File(context.filesDir, "datastore")
+        )
+    }
+
+    private fun restaurarSnapshot(rollbackRoot: File) {
+        limparDestinosAtuais()
+
+        val backupDb = File(
+            rollbackRoot,
+            "database/${MeuPontoDatabase.DATABASE_NAME}"
+        )
+
+        if (backupDb.exists()) {
+            val targetDb = context.getDatabasePath(
+                MeuPontoDatabase.DATABASE_NAME
+            )
+            targetDb.parentFile?.mkdirs()
+            backupDb.copyTo(targetDb, overwrite = true)
+        }
+
+        copiarDiretorioSeExistir(
+            source = File(rollbackRoot, ENTRY_COMPROVANTES_ROOT),
+            destination = File(context.filesDir, "comprovantes")
+        )
+
+        copiarDiretorioSeExistir(
+            source = File(rollbackRoot, ENTRY_LOGOS_ROOT),
+            destination = File(context.filesDir, "logos")
+        )
+
+        copiarDiretorioSeExistir(
+            source = File(rollbackRoot, ENTRY_CHAMADOS_ROOT),
+            destination = File(context.filesDir, "chamados")
+        )
+
+        copiarDiretorioSeExistir(
+            source = File(rollbackRoot, ENTRY_DATASTORE_ROOT),
+            destination = File(context.filesDir, "datastore")
+        )
+    }
+
+    private fun limparDestinosAtuais() {
+        val dbFile = context.getDatabasePath(
+            MeuPontoDatabase.DATABASE_NAME
+        )
+
+        listOf(
+            dbFile,
+            File(dbFile.path + "-wal"),
+            File(dbFile.path + "-shm")
+        ).forEach { file ->
+            if (file.exists() && !file.delete()) {
+                throw IllegalStateException(
+                    "Não foi possível remover ${file.name}"
+                )
+            }
+        }
+
+        listOf(
+            File(context.filesDir, "comprovantes"),
+            File(context.filesDir, "logos"),
+            File(context.filesDir, "chamados"),
+            File(context.filesDir, "datastore")
+        ).forEach { directory ->
+            if (
+                directory.exists() &&
+                !directory.deleteRecursively()
+            ) {
+                throw IllegalStateException(
+                    "Não foi possível remover ${directory.name}"
+                )
+            }
+        }
+    }
+
+    private fun copiarDiretorioSeExistir(
+        source: File,
+        destination: File
+    ) {
+        if (!source.exists()) {
+            return
+        }
+
+        destination.parentFile?.mkdirs()
+
+        val copied = source.copyRecursively(
+            target = destination,
+            overwrite = true
+        )
+
+        require(copied) {
+            "Falha ao copiar diretório ${source.absolutePath}"
         }
     }
 

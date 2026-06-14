@@ -30,6 +30,7 @@ import javax.inject.Inject
  * @updated 5.3.0 - Suporte a múltiplos filtros de tipo e ordenação
  * @updated 12.1.1 - Adicionado suporte ao job metadata
  * @updated 12.2.0 - Adicionada visualização de calendário anual
+ * @updated 1.2.20 - Filtro por múltiplos anos com ano atual como padrão
  */
 @HiltViewModel
 class FeriadosListViewModel @Inject constructor(
@@ -66,9 +67,17 @@ class FeriadosListViewModel @Inject constructor(
                 aplicarFiltros()
             }
 
-            is FeriadosListEvent.OnFiltroAnoChange -> {
-                _uiState.update { it.copy(filtroAno = event.ano) }
-                aplicarFiltros()
+            is FeriadosListEvent.OnAnoCalendarioChange -> {
+                /*
+                 * A navegação do calendário não altera os anos escolhidos
+                 * para a listagem.
+                 */
+                _uiState.update {
+                    it.copy(
+                        anoCalendario = event.ano,
+                        mesVisualizacao = java.time.YearMonth.of(event.ano, 1)
+                    )
+                }
                 atualizarDiasCalendario()
             }
 
@@ -76,7 +85,9 @@ class FeriadosListViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         filtroTipos = event.tipos,
-                        filtroAno = event.ano,
+                        filtroAnos = event.anos.ifEmpty {
+                            setOf(LocalDate.now().year)
+                        },
                         ordemData = event.ordem
                     )
                 }
@@ -108,7 +119,7 @@ class FeriadosListViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         filtroTipos = emptySet(),
-                        filtroAno = null,
+                        filtroAnos = setOf(LocalDate.now().year),
                         searchQuery = "",
                         ordemData = OrdemData.CRESCENTE
                     )
@@ -214,11 +225,18 @@ class FeriadosListViewModel @Inject constructor(
             filtrados = filtrados.filter { it.tipo in state.filtroTipos }
         }
 
-        // Filtro por ano
-        state.filtroAno?.let { ano ->
-            filtrados = filtrados.filter { feriado ->
-                feriado.anoReferencia == ano || feriado.anoReferencia == null
-            }
+        /*
+         * Filtro por múltiplos anos:
+         * - feriados anuais não possuem ano de referência e permanecem visíveis;
+         * - feriados únicos aparecem quando pertencem a qualquer ano selecionado.
+         */
+        val anosSelecionados = state.filtroAnos.ifEmpty {
+            setOf(LocalDate.now().year)
+        }
+
+        filtrados = filtrados.filter { feriado ->
+            feriado.anoReferencia == null ||
+                    feriado.anoReferencia in anosSelecionados
         }
 
         // Filtro por busca
@@ -235,13 +253,15 @@ class FeriadosListViewModel @Inject constructor(
         // Ordenar por data conforme direção selecionada
         filtrados = when (state.ordemData) {
             OrdemData.CRESCENTE -> filtrados.sortedWith(
-                compareBy<Feriado> { it.calcularDataOrdenacao(state.filtroAno) ?: LocalDate.MAX }
+                compareBy<Feriado> {
+                    it.calcularDataOrdenacao(state.filtroAnos) ?: LocalDate.MAX
+                }
                     .thenBy { it.nome }
             )
 
             OrdemData.DECRESCENTE -> filtrados.sortedWith(
                 compareByDescending<Feriado> {
-                    it.calcularDataOrdenacao(state.filtroAno) ?: LocalDate.MIN
+                    it.calcularDataOrdenacao(state.filtroAnos) ?: LocalDate.MIN
                 }
                     .thenBy { it.nome }
             )
@@ -251,16 +271,20 @@ class FeriadosListViewModel @Inject constructor(
     }
 
     /**
-     * Calcula a data para fins de ordenação, respeitando a prioridade de Ano, Mês e Dia.
-     * Caso não haja um ano definido (feriado ANUAL), tenta usar o ano do filtro ou ano 0.
+     * Calcula a data usada na ordenação.
+     *
+     * Para feriados anuais, usa o menor ano selecionado como referência.
+     * Feriados únicos preservam a data específica gravada.
      */
-    private fun Feriado.calcularDataOrdenacao(anoFiltro: Int?): LocalDate? {
+    private fun Feriado.calcularDataOrdenacao(
+        anosFiltro: Set<Int>
+    ): LocalDate? {
         return when (recorrencia) {
             RecorrenciaFeriado.ANUAL -> {
-                // Se temos um ano de filtro, usamos ele para que o feriado anual
-                // fique na ordem cronológica correta entre os feriados únicos daquele ano.
-                // Caso contrário, usamos ano 0 para agrupá-los no topo (ou fundo).
-                diaMes?.atYear(anoFiltro ?: 0)
+                val anoReferenciaOrdenacao = anosFiltro.minOrNull()
+                    ?: LocalDate.now().year
+
+                diaMes?.atYear(anoReferenciaOrdenacao)
             }
 
             RecorrenciaFeriado.UNICO -> dataEspecifica
@@ -353,7 +377,7 @@ class FeriadosListViewModel @Inject constructor(
         val state = _uiState.value
         val feriados = state.feriados.filter { it.ativo }
 
-        val ano = state.filtroAno ?: LocalDate.now().year
+        val ano = state.anoCalendario
         val dataInicioAno = LocalDate.of(ano, 1, 1)
         val dataFimAno = LocalDate.of(ano, 12, 31)
 

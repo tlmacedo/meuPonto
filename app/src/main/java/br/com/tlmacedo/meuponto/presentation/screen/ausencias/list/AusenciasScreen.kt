@@ -77,6 +77,7 @@ import java.util.Locale
  * @since 4.0.0
  * @updated 5.6.0 - Filtros múltiplos e lista unificada
  * @updated 12.2.0 - Adicionada visualização de calendário anual
+ * @updated 1.2.20 - Removido resumo estatístico da lista de ausências
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -344,36 +345,6 @@ fun AusenciasScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            // Header com contagem e resumo
-                            item {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.padding(bottom = 8.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.ausencia_total_resumo,
-                                            uiState.totalAusenciasFiltradas,
-                                            uiState.totalDiasAusencia
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-
-                                    // Resumo por tipo
-                                    if (uiState.totalDiasPorTipo.isNotEmpty()) {
-                                        Text(
-                                            text = uiState.totalDiasPorTipo.entries.joinToString(" • ") { (tipo, dias) ->
-                                                "${tipo.emoji} $dias"
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
-                                }
-                            }
-
                             items(
                                 items = uiState.ausenciasFiltradas,
                                 key = { it.id }
@@ -381,21 +352,42 @@ fun AusenciasScreen(
                                 AusenciaCard(
                                     ausencia = ausencia,
                                     onEditar = {
-                                        viewModel.onAction(AusenciasAction.EditarAusencia(ausencia))
+                                        viewModel.onAction(
+                                            AusenciasAction.EditarAusencia(ausencia)
+                                        )
                                     },
                                     onExcluir = {
                                         viewModel.onAction(
-                                            AusenciasAction.SolicitarExclusao(
-                                                ausencia
-                                            )
+                                            AusenciasAction.SolicitarExclusao(ausencia)
                                         )
                                     },
-                                    onVisualizarFoto = if (!ausencia.imagemUri.isNullOrBlank()) {
-                                        { viewModel.onAction(AusenciasAction.VisualizarFoto(ausencia)) }
-                                    } else null,
-                                    onAdicionarFoto = if (ausencia.imagemUri.isNullOrBlank()) {
-                                        { viewModel.onAction(AusenciasAction.EditarAusencia(ausencia)) }
-                                    } else null
+                                    onVisualizarImagem = if (
+                                        !ausencia.imagemUri.isNullOrBlank()
+                                    ) {
+                                        {
+                                            viewModel.onAction(
+                                                AusenciasAction.VisualizarFoto(ausencia)
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    /*
+                                     * A inclusão da imagem permanece centralizada no
+                                     * formulário de edição, que já controla seleção,
+                                     * persistência e atualização do comprovante.
+                                     */
+                                    onAdicionarImagem = if (
+                                        ausencia.imagemUri.isNullOrBlank()
+                                    ) {
+                                        {
+                                            viewModel.onAction(
+                                                AusenciasAction.EditarAusencia(ausencia)
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    }
                                 )
                             }
                         }

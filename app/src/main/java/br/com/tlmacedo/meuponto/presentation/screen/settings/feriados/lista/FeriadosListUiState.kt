@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.lista
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
+import java.time.LocalDate
 import java.time.YearMonth
 
 enum class OrdemData(val descricao: String, val emoji: String) {
@@ -16,8 +17,19 @@ data class FeriadosListUiState(
     val feriadosFiltrados: List<Feriado> = emptyList(),
     val diasHistorico: List<InfoDiaHistorico> = emptyList(),
     val filtroTipos: Set<TipoFeriado> = emptySet(),
-    val filtroAno: Int? = null,
+
+    /*
+     * A lista aceita múltiplos anos. O ano atual é selecionado por padrão
+     * para que a abertura da tela tenha um recorte previsível.
+     */
+    val filtroAnos: Set<Int> = setOf(LocalDate.now().year),
     val anosDisponiveis: List<Int> = emptyList(),
+
+    /*
+     * O calendário permanece anual. Este estado é independente do filtro
+     * múltiplo usado pela visualização em lista.
+     */
+    val anoCalendario: Int = LocalDate.now().year,
     val searchQuery: String = "",
     val ordemData: OrdemData = OrdemData.CRESCENTE,
     val visualizacaoCalendario: Boolean = false,
@@ -34,16 +46,28 @@ data class FeriadosListUiState(
     val feriadosAgrupados: Map<TipoFeriado, List<Feriado>> get() = feriadosFiltrados.groupBy { it.tipo }
     val totalFeriados: Int get() = feriados.size
     val totalFeriadosFiltrados: Int get() = feriadosFiltrados.size
-    val temFiltrosAtivos: Boolean get() = filtroTipos.isNotEmpty() || filtroAno != null || searchQuery.isNotBlank()
-    val quantidadeTiposSelecionados: Int get() = filtroTipos.size
+    val temFiltrosAtivos: Boolean
+        get() = filtroTipos.isNotEmpty() ||
+                filtroAnos != setOf(LocalDate.now().year) ||
+                searchQuery.isNotBlank()
+
+    val quantidadeTiposSelecionados: Int
+        get() = filtroTipos.size
+
+    val quantidadeAnosSelecionados: Int
+        get() = filtroAnos.size
 }
 
 sealed class FeriadosListEvent {
     data class OnSearchQueryChange(val query: String) : FeriadosListEvent()
     data class OnToggleTipo(val tipo: TipoFeriado) : FeriadosListEvent()
-    data class OnFiltroAnoChange(val ano: Int?) : FeriadosListEvent()
-    data class OnAplicarFiltros(val tipos: Set<TipoFeriado>, val ano: Int?, val ordem: OrdemData) :
-        FeriadosListEvent()
+    data class OnAnoCalendarioChange(val ano: Int) : FeriadosListEvent()
+
+    data class OnAplicarFiltros(
+        val tipos: Set<TipoFeriado>,
+        val anos: Set<Int>,
+        val ordem: OrdemData
+    ) : FeriadosListEvent()
     data object OnToggleOrdem : FeriadosListEvent()
     data object OnToggleVisualizacao : FeriadosListEvent()
     data class OnMesChange(val mes: YearMonth) : FeriadosListEvent()

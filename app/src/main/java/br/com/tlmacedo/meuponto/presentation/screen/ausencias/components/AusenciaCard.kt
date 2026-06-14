@@ -1,7 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/ausencias/components/AusenciaCard.kt
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,13 +16,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -56,16 +62,19 @@ import java.util.Locale
  * @author Thiago
  * @since 4.0.0
  * @updated 5.6.0 - Menu dropdown com ações
+ * @updated 1.2.20 - Removidas ações visíveis e ampliadas descrição e observação
+ * @updated 1.2.20 - Ações agrupadas em menu de três pontos
  */
 @Composable
 fun AusenciaCard(
     ausencia: Ausencia,
     onEditar: () -> Unit,
     onExcluir: () -> Unit,
-    onVisualizarFoto: (() -> Unit)? = null,
-    onAdicionarFoto: (() -> Unit)? = null,
+    onVisualizarImagem: (() -> Unit)? = null,
+    onAdicionarImagem: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    var showMenu by remember { mutableStateOf(false) }
 
     if (ausencia.ativo) 1f else 0.6f
 
@@ -256,47 +265,125 @@ fun AusenciaCard(
                         }
                     }
 
-                    // Observação (se houver)
-                    ausencia.observacao?.takeIf { it.isNotBlank() }?.let { obs ->
-                        Text(
-                            text = obs,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    /*
+                     * A descrição recebe a largura antes ocupada pelas ações.
+                     * Valores equivalentes ao título são ignorados para evitar repetição.
+                     */
+                    ausencia.descricao
+                        ?.takeIf { descricao ->
+                            descricao.isNotBlank() &&
+                                    !descricao.equals(ausencia.tipoDescricao, ignoreCase = true) &&
+                                    !descricao.equals(ausencia.tipo.descricao, ignoreCase = true)
+                        }
+                        ?.let { descricao ->
+                            Text(
+                                text = descricao,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                    // A observação pode ocupar até duas linhas dentro do card.
+                    ausencia.observacao
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { observacao ->
+                            Text(
+                                text = observacao,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                 }
             }
 
-            // Ações diretas
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (ausencia.imagemUri.isNullOrBlank() && onAdicionarFoto != null) {
-                    IconButton(onClick = onAdicionarFoto) {
-                        Icon(
-                            Icons.Default.AddAPhoto,
-                            contentDescription = "Adicionar comprovante"
-                        )
-                    }
-                } else if (!ausencia.imagemUri.isNullOrBlank() && onVisualizarFoto != null) {
-                    IconButton(onClick = onVisualizarFoto) {
-                        Icon(
-                            Icons.Default.Visibility,
-                            contentDescription = "Ver comprovante"
-                        )
-                    }
-                }
-                IconButton(onClick = onEditar) {
+            /*
+             * O card mantém somente um acionador compacto. As operações ficam
+             * agrupadas no menu para liberar largura para descrição e observação.
+             */
+            Box {
+                IconButton(
+                    onClick = { showMenu = true },
+                    modifier = Modifier.size(40.dp)
+                ) {
                     Icon(
-                        Icons.Default.Edit,
-                        contentDescription = stringResource(R.string.btn_editar)
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "Ações da ausência",
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                IconButton(onClick = onExcluir) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.btn_excluir),
-                        tint = MaterialTheme.colorScheme.error
+
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false }
+                ) {
+                    if (ausencia.imagemUri.isNullOrBlank()) {
+                        DropdownMenuItem(
+                            text = { Text("Adicionar imagem") },
+                            onClick = {
+                                showMenu = false
+                                onAdicionarImagem?.invoke()
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.AddAPhoto,
+                                    contentDescription = null
+                                )
+                            },
+                            enabled = onAdicionarImagem != null
+                        )
+                    } else {
+                        DropdownMenuItem(
+                            text = { Text("Ver imagem") },
+                            onClick = {
+                                showMenu = false
+                                onVisualizarImagem?.invoke()
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Visibility,
+                                    contentDescription = null
+                                )
+                            },
+                            enabled = onVisualizarImagem != null
+                        )
+                    }
+
+                    DropdownMenuItem(
+                        text = { Text("Editar ausência") },
+                        onClick = {
+                            showMenu = false
+                            onEditar()
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = null
+                            )
+                        }
+                    )
+
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "Excluir ausência",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        onClick = {
+                            showMenu = false
+                            onExcluir()
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
                     )
                 }
             }

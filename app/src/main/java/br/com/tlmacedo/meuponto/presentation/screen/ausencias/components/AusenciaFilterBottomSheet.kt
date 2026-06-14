@@ -51,12 +51,12 @@ fun AusenciaFilterBottomSheet(
             AppFilterChipFlow {
                 AppFilterChip(
                     selected = draftOrdem == OrdemData.DECRESCENTE,
-                    label = "Mais recentes",
+                    label = "Datas decrescentes",
                     onClick = { draftOrdem = OrdemData.DECRESCENTE }
                 )
                 AppFilterChip(
                     selected = draftOrdem == OrdemData.CRESCENTE,
-                    label = "Mais antigas",
+                    label = "Datas crescentes",
                     onClick = { draftOrdem = OrdemData.CRESCENTE }
                 )
             }
