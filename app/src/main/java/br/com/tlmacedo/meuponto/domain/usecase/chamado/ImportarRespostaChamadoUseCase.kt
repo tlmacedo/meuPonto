@@ -106,7 +106,9 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
                     identificador = envelopeV2.chamadoId,
                     sequencia = envelopeV2.packageRevision,
                     supportRevision = retorno.supportRevision,
-                    tokenSync = retorno.tokenSync ?: pacote.manifestEntrada?.tokenSync.orEmpty(),
+                    protocoloV2 = true,
+                    tokenSync = retorno.tokenSync
+                        ?: pacote.manifestEntrada?.tokenSync.orEmpty(),
                     novoStatus = novoStatus,
                     supportStatus = retorno.supportStatus,
                     mensagem = mensagem,
@@ -179,6 +181,7 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
                 identificador = identificador,
                 sequencia = sequencia,
                 supportRevision = null,
+                protocoloV2 = false,
                 tokenSync = tokenSync,
                 novoStatus = novoStatus,
                 supportStatus = manifest.novoStatus ?: "",
@@ -231,7 +234,17 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
             )
         }
 
-        // Validar tokenSync — verificação de autenticidade principal
+        /*
+         * Validar vínculo e autenticidade.
+         *
+         * No protocolo legado, tokenSync é obrigatório e deve coincidir.
+         *
+         * No protocolo V2, o desktop pode omitir o token por segurança. O
+         * pacote já passou pela validação do envelope, destino, arquivos e
+         * hashes; ainda exigimos chamado local com token, identificador exato
+         * e revisão posterior. Quando o V2 trouxer token, ele também deve
+         * coincidir.
+         */
         if (chamado.tokenSync.isBlank()) {
             return Result.failure(
                 Exception(
@@ -239,7 +252,15 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
                 )
             )
         }
-        if (chamado.tokenSync != resposta.tokenSync) {
+
+        val tokenResposta = resposta.tokenSync.trim()
+
+        val tokenInvalido = when {
+            resposta.protocoloV2 && tokenResposta.isBlank() -> false
+            else -> chamado.tokenSync != tokenResposta
+        }
+
+        if (tokenInvalido) {
             return Result.failure(
                 Exception(
                     "Este pacote não corresponde ao chamado original deste aparelho."

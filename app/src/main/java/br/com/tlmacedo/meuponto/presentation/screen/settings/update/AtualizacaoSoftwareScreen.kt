@@ -1,8 +1,5 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.update
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +38,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
+import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -334,26 +332,3 @@ private fun SoftwareVersionHalo(
     }
 }
 
-private fun abrirPlayStore(context: Context) {
-    val packageName = context.packageName.removeSuffix(".debug")
-
-    val marketIntent = Intent(
-        Intent.ACTION_VIEW,
-        Uri.parse("market://details?id=$packageName")
-    ).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-
-    val webIntent = Intent(
-        Intent.ACTION_VIEW,
-        Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
-    ).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-
-    runCatching {
-        context.startActivity(marketIntent)
-    }.onFailure {
-        context.startActivity(webIntent)
-    }
-}

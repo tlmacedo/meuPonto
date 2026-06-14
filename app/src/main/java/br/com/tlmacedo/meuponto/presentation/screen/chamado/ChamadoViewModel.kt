@@ -179,6 +179,54 @@ class ChamadoViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Marca o chamado como enviado quando o pacote é entregue ao fluxo de
+     * compartilhamento do WhatsApp.
+     *
+     * O Android não informa se a mensagem foi lida ou entregue ao contato;
+     * o registro representa o início bem-sucedido do compartilhamento.
+     */
+    fun onCompartilhamentoWhatsAppIniciado(chamadoId: Long) {
+        viewModelScope.launch {
+            val chamado = withContext(Dispatchers.IO) {
+                chamadoRepository.buscarPorId(chamadoId)
+            } ?: return@launch
+
+            if (
+                chamado.status == StatusChamado.ENVIADO_PARA_EQUIPE ||
+                chamado.status != StatusChamado.PACOTE_EXPORTADO
+            ) {
+                return@launch
+            }
+
+            val resultado = withContext(Dispatchers.IO) {
+                chamadoRepository.atualizarStatus(
+                    chamadoId = chamadoId,
+                    novoStatus = StatusChamado.ENVIADO_PARA_EQUIPE,
+                    mensagem = "PACOTE_ENVIADO_PARA_EQUIPE: " +
+                            "compartilhamento iniciado pelo WhatsApp."
+                )
+            }
+
+            resultado
+                .onSuccess {
+                    _uiState.update { state ->
+                        state.copy(
+                            sucesso = "Pacote aberto no WhatsApp e chamado marcado como enviado."
+                        )
+                    }
+                }
+                .onFailure { erro ->
+                    _uiState.update { state ->
+                        state.copy(
+                            erro = erro.message
+                                ?: "O WhatsApp foi aberto, mas não foi possível atualizar o chamado."
+                        )
+                    }
+                }
+        }
+    }
+
     fun avaliarChamado(chamadoId: Long, nota: Int, comentario: String?) {
         viewModelScope.launch {
             val avaliacao = AvaliacaoChamado(

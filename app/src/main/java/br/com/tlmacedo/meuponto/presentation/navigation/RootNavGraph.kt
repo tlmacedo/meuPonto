@@ -1,8 +1,5 @@
 package br.com.tlmacedo.meuponto.presentation.navigation
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.BorderStroke
@@ -42,6 +39,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.screen.onboarding.OnboardingScreen
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateAlertUiState
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
+import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 
@@ -354,25 +352,3 @@ private fun NovaVersaoDisponivelDialog(
     )
 }
 
-private fun abrirPlayStore(context: Context) {
-    val packageName = context.packageName.removeSuffix(".debug")
-    val marketIntent = Intent(
-        Intent.ACTION_VIEW,
-        Uri.parse("market://details?id=$packageName")
-    ).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-
-    val webIntent = Intent(
-        Intent.ACTION_VIEW,
-        Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
-    ).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-
-    runCatching {
-        context.startActivity(marketIntent)
-    }.onFailure {
-        context.startActivity(webIntent)
-    }
-}

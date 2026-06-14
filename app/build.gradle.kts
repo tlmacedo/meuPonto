@@ -22,6 +22,24 @@ val secrets = Properties().apply {
 
 fun secrets(key: String, fallback: String = "") = secrets.getProperty(key, fallback)
 
+/*
+ * Link usado por todos os botões que direcionam para a Play Store.
+ *
+ * Pode ser sobrescrito em gradle.properties:
+ * MEU_PONTO_PLAY_STORE_URL=https://play.google.com/store/apps/details?id=br.com.tlmacedo.meuponto
+ *
+ * Também pode ser informado com:
+ * -PMEU_PONTO_PLAY_STORE_URL="https://..."
+ */
+val playStoreUrl = providers.gradleProperty("MEU_PONTO_PLAY_STORE_URL")
+    .orElse(
+        "https://play.google.com/apps/internaltest/4701377844863163760"
+    )
+    .get()
+
+fun String.asBuildConfigString(): String =
+    "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
     namespace = "br.com.tlmacedo.meuponto"
     compileSdk = 36
@@ -42,6 +60,11 @@ android {
         buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
         buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "false")
         buildConfigField("String", "CHAMADO_API_BASE_URL", "\"${secrets("CHAMADO_API_BASE_URL") ?: ""}\"")
+        buildConfigField(
+            "String",
+            "PLAY_STORE_URL",
+            playStoreUrl.asBuildConfigString()
+        )
         buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "false")
 
         applicationId = "br.com.tlmacedo.meuponto"

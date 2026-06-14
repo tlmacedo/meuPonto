@@ -87,6 +87,7 @@ import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTo
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.StatusChip
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.getStatusColor
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
 import java.io.File
 import java.time.LocalDateTime
@@ -972,19 +973,7 @@ fun SincronizacaoZipCard(
 
                             AcaoSincronizacao.MARCAR_ENVIADO -> onMarcarComoEnviadoParaEquipe()
                             AcaoSincronizacao.ABRIR_PLAY_STORE -> {
-                                runCatching {
-                                    val intent = Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse("market://details?id=${context.packageName}")
-                                    )
-                                    context.startActivity(intent)
-                                }.onFailure {
-                                    val intent = Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")
-                                    )
-                                    context.startActivity(intent)
-                                }
+                                abrirPlayStore(context)
                             }
                         }
                     },
@@ -1031,19 +1020,7 @@ fun SincronizacaoZipCard(
 
                                 AcaoSincronizacao.MARCAR_ENVIADO -> onMarcarComoEnviadoParaEquipe()
                                 AcaoSincronizacao.ABRIR_PLAY_STORE -> {
-                                    runCatching {
-                                        val intent = Intent(
-                                            Intent.ACTION_VIEW,
-                                            Uri.parse("market://details?id=${context.packageName}")
-                                        )
-                                        context.startActivity(intent)
-                                    }.onFailure {
-                                        val intent = Intent(
-                                            Intent.ACTION_VIEW,
-                                            Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")
-                                        )
-                                        context.startActivity(intent)
-                                    }
+                                    abrirPlayStore(context)
                                 }
                             }
                         },

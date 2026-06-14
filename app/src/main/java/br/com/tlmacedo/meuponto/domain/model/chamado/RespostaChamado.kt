@@ -12,6 +12,15 @@ data class RespostaChamado(
     val identificador: String,
     val sequencia: Int,
     val supportRevision: Int? = null,
+
+    /**
+     * Indica que a resposta veio do envelope V2.
+     *
+     * No protocolo V2 o aplicativo desktop pode não devolver o tokenSync.
+     * Nesse caso, a autenticidade é validada pelo envelope, hashes,
+     * identificador do chamado e revisão anti-replay.
+     */
+    val protocoloV2: Boolean = false,
     val tokenSync: String,
     val novoStatus: StatusChamado,
     val supportStatus: String, // Status original vindo do suporte

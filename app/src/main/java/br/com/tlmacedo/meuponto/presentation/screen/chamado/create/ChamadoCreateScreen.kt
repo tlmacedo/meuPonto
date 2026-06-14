@@ -93,6 +93,9 @@ fun ChamadoCreateScreen(
                 prioridade = prioridade,
                 anexos = anexos
             )
+        },
+        onWhatsAppCompartilhado = { chamadoId ->
+            viewModel.onCompartilhamentoWhatsAppIniciado(chamadoId)
         }
     )
 }
@@ -103,7 +106,15 @@ fun ChamadoCreateContent(
     uiState: ChamadoUiState,
     onBackClick: () -> Unit,
     onNavigateToDetail: (Long) -> Unit = {},
-    onSubmit: (String, String, String, CategoriaChamado, PrioridadeChamado, List<Uri>) -> Unit
+    onSubmit: (
+        String,
+        String,
+        String,
+        CategoriaChamado,
+        PrioridadeChamado,
+        List<Uri>
+    ) -> Unit,
+    onWhatsAppCompartilhado: (Long) -> Unit = {}
 ) {
     var titulo by remember { mutableStateOf("") }
     var descricao by remember { mutableStateOf("") }
@@ -320,11 +331,17 @@ fun ChamadoCreateContent(
                         }
                         Button(
                             onClick = {
-                                compartilharPacoteChamadoPorWhatsApp(
-                                    context,
-                                    uiState.pacote.uri,
-                                    uiState.pacote.fileName
-                                )
+                                runCatching {
+                                    compartilharPacoteChamadoPorWhatsApp(
+                                        context,
+                                        uiState.pacote.uri,
+                                        uiState.pacote.fileName
+                                    )
+                                }.onSuccess {
+                                    uiState.chamadoCriadoId?.let(
+                                        onWhatsAppCompartilhado
+                                    )
+                                }
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
