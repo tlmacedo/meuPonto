@@ -66,6 +66,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.AusenciaCard
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.AusenciaFilterBottomSheet
 import kotlinx.coroutines.flow.collectLatest
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -86,6 +87,7 @@ fun AusenciasScreen(
     onNovaAusencia: () -> Unit,
     onNovaAusenciaComData: (String) -> Unit,
     onEditarAusencia: (Long) -> Unit,
+    onNavigateToDia: (LocalDate) -> Unit,
     viewModel: AusenciasViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -387,6 +389,9 @@ fun AusenciasScreen(
                                         }
                                     } else {
                                         null
+                                    },
+                                    onClick = {
+                                        onNavigateToDia(ausencia.dataInicio)
                                     }
                                 )
                             }

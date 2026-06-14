@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,6 +73,7 @@ fun AusenciaCard(
     onExcluir: () -> Unit,
     onVisualizarImagem: (() -> Unit)? = null,
     onAdicionarImagem: (() -> Unit)? = null,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
@@ -81,6 +83,7 @@ fun AusenciaCard(
     ThemedCard(
         modifier = modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .alpha(if (ausencia.ativo) 1f else 0.55f)
             .semantics(mergeDescendants = true) {
                 role = Role.Button

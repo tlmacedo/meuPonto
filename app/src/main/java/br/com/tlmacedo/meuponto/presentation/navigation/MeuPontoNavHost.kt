@@ -239,8 +239,18 @@ fun NavGraphBuilder.meuPontoNavGraph(
                 navController.navigate(MeuPontoDestinations.novaAusencia(data = data))
             },
             onEditarAusencia = { ausenciaId ->
-                navController.navigate(MeuPontoDestinations.editarAusencia(ausenciaId))
-            })
+                navController.navigate(
+                    MeuPontoDestinations.editarAusencia(ausenciaId)
+                )
+            },
+            onNavigateToDia = { data ->
+                navController.navigate(
+                    MeuPontoDestinations.homeComData(data.toString())
+                ) {
+                    launchSingleTop = true
+                }
+            }
+        )
     }
 
     composable(
@@ -734,8 +744,18 @@ fun NavGraphBuilder.meuPontoNavGraph(
                 navController.navigate(MeuPontoDestinations.novaAusencia(data = data))
             },
             onEditarAusencia = { ausenciaId ->
-                navController.navigate(MeuPontoDestinations.editarAusencia(ausenciaId))
-            })
+                navController.navigate(
+                    MeuPontoDestinations.editarAusencia(ausenciaId)
+                )
+            },
+            onNavigateToDia = { data ->
+                navController.navigate(
+                    MeuPontoDestinations.homeComData(data.toString())
+                ) {
+                    launchSingleTop = true
+                }
+            }
+        )
     }
 
     // ===== INÍCIOS DE CICLO DO BANCO =====
@@ -770,8 +790,18 @@ fun NavGraphBuilder.meuPontoNavGraph(
                 navController.navigate(MeuPontoDestinations.NOVO_FERIADO_BASE)
             },
             onNavigateToNovoComData = { data ->
-                navController.navigate(MeuPontoDestinations.novoFeriado(data = data))
-            })
+                navController.navigate(
+                    MeuPontoDestinations.novoFeriado(data = data)
+                )
+            },
+            onNavigateToDia = { data ->
+                navController.navigate(
+                    MeuPontoDestinations.homeComData(data.toString())
+                ) {
+                    launchSingleTop = true
+                }
+            }
+        )
     }
 
     composable(

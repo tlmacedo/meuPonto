@@ -55,7 +55,7 @@ fun FeriadoFilterBottomSheet(
         onClear = {
             draftTipos = emptySet()
             draftAnos = setOf(anoAtual)
-            draftOrdem = OrdemData.CRESCENTE
+            draftOrdem = OrdemData.DECRESCENTE
             onClear()
         },
         onApply = {

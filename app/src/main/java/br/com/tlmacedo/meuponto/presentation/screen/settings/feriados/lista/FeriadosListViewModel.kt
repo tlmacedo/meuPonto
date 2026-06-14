@@ -121,7 +121,7 @@ class FeriadosListViewModel @Inject constructor(
                         filtroTipos = emptySet(),
                         filtroAnos = setOf(LocalDate.now().year),
                         searchQuery = "",
-                        ordemData = OrdemData.CRESCENTE
+                        ordemData = OrdemData.DECRESCENTE
                     )
                 }
                 aplicarFiltros()

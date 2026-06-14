@@ -228,7 +228,8 @@ class AusenciasViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 filtroTipos = emptySet(),
-                filtroAno = LocalDate.now().year
+                filtroAno = LocalDate.now().year,
+                ordemData = OrdemData.DECRESCENTE
             )
         }
         atualizarDiasCalendario()

@@ -31,7 +31,7 @@ data class FeriadosListUiState(
      */
     val anoCalendario: Int = LocalDate.now().year,
     val searchQuery: String = "",
-    val ordemData: OrdemData = OrdemData.CRESCENTE,
+    val ordemData: OrdemData = OrdemData.DECRESCENTE,
     val visualizacaoCalendario: Boolean = false,
     val mesVisualizacao: YearMonth = YearMonth.now(),
     val showImportDialog: Boolean = false,

@@ -69,6 +69,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.FeriadoCard
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.FeriadoFilterBottomSheet
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.ImportarFeriadosDialog
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -87,6 +88,7 @@ fun FeriadosListScreen(
     onNavigateToEditar: (Long) -> Unit,
     onNavigateToNovo: () -> Unit,
     onNavigateToNovoComData: (String) -> Unit = {},
+    onNavigateToDia: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FeriadosListViewModel = hiltViewModel()
 ) {
@@ -111,6 +113,7 @@ fun FeriadosListScreen(
         onNavigateToEditar = onNavigateToEditar,
         onNavigateToNovo = onNavigateToNovo,
         onNavigateToNovoComData = onNavigateToNovoComData,
+        onNavigateToDia = onNavigateToDia,
         onEvent = viewModel::onEvent,
         modifier = modifier,
         snackbarHostState = snackbarHostState
@@ -128,6 +131,7 @@ fun FeriadosListContent(
     onNavigateToEditar: (Long) -> Unit,
     onNavigateToNovo: () -> Unit,
     onNavigateToNovoComData: (String) -> Unit,
+    onNavigateToDia: (LocalDate) -> Unit,
     onEvent: (FeriadosListEvent) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
@@ -445,6 +449,21 @@ fun FeriadosListContent(
                                     },
                                     onToggleAtivo = {
                                         onEvent(FeriadosListEvent.OnToggleAtivo(feriado))
+                                    },
+                                    onClick = {
+                                        val anoNavegacao =
+                                            uiState.filtroAnos.maxOrNull()
+                                                ?: LocalDate.now().year
+
+                                        val dataNavegacao =
+                                            feriado.dataEspecifica
+                                                ?: feriado.getDataParaAno(
+                                                    anoNavegacao
+                                                )
+
+                                        dataNavegacao?.let(
+                                            onNavigateToDia
+                                        )
                                     }
                                 )
                             }

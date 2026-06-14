@@ -39,7 +39,7 @@ data class AusenciasUiState(
     // Filtros
     val filtroTipos: Set<TipoAusencia> = emptySet(),
     val filtroAno: Int? = LocalDate.now().year,
-    val ordemData: OrdemData = OrdemData.CRESCENTE,
+    val ordemData: OrdemData = OrdemData.DECRESCENTE,
 
     // Visualização
     val visualizacaoCalendario: Boolean = false,
