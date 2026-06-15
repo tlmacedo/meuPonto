@@ -37,9 +37,7 @@ import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.temporal.ChronoUnit
 import javax.inject.Inject
-import kotlin.math.abs
 
 class ConstruirSessaoImportacaoAssistidaPontoFacilUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
@@ -80,6 +78,58 @@ class ResolverPendenciaImportacaoAssistidaPontoFacilUseCase @Inject constructor(
         sessao: SessaoImportacaoAssistidaPontoFacil,
         decisao: DecisaoPendenciaPontoFacil,
     ): SessaoImportacaoAssistidaPontoFacil {
+        val ocorrencias = sessao.dias.flatMap { dia ->
+            dia.pendencias
+                .filter { it.id == decisao.pendenciaId }
+                .map { pendencia -> dia.data to pendencia }
+        }
+
+        /*
+         * Log temporário deste chamado.
+         *
+         * Permite distinguir:
+         * - ID inexistente;
+         * - ID duplicado;
+         * - decisão aplicada sem mudança de status;
+         * - sessão correta sendo atualizada.
+         */
+        Timber.i(
+            "PontoFacilResolucao | sessao=%s decisao=%s pendenciaId=%s " +
+                    "ocorrencias=%d dias=%d abertasAntes=%d",
+            sessao.id,
+            decisao::class.simpleName,
+            decisao.pendenciaId,
+            ocorrencias.size,
+            sessao.dias.size,
+            sessao.pendenciasAbertas
+        )
+
+        if (ocorrencias.isEmpty()) {
+            val idsDisponiveis = sessao.dias
+                .flatMap { dia ->
+                    dia.pendencias.map { pendencia ->
+                        "${dia.data}:${pendencia.id}:${pendencia.status}"
+                    }
+                }
+                .joinToString("|")
+
+            Timber.e(
+                "PontoFacilResolucao | pendencia não encontrada. " +
+                        "procurada=%s disponiveis=%s",
+                decisao.pendenciaId,
+                idsDisponiveis
+            )
+        }
+
+        if (ocorrencias.size > 1) {
+            Timber.e(
+                "PontoFacilResolucao | pendencia duplicada. id=%s " +
+                        "datas=%s",
+                decisao.pendenciaId,
+                ocorrencias.joinToString { it.first.toString() }
+            )
+        }
+
         val diasAtualizados = sessao.dias.map { dia ->
             if (dia.pendencias.none { it.id == decisao.pendenciaId }) {
                 dia
@@ -92,7 +142,25 @@ class ResolverPendenciaImportacaoAssistidaPontoFacilUseCase @Inject constructor(
             }
         }
 
-        return sessao.copy(dias = diasAtualizados)
+        val sessaoAtualizada = sessao.copy(
+            dias = diasAtualizados
+        )
+
+        val statusDepois = sessaoAtualizada.dias
+            .flatMap { it.pendencias }
+            .firstOrNull { it.id == decisao.pendenciaId }
+            ?.status
+
+        Timber.i(
+            "PontoFacilResolucao | pendenciaId=%s statusDepois=%s " +
+                    "abertasDepois=%d podeConcluir=%s",
+            decisao.pendenciaId,
+            statusDepois,
+            sessaoAtualizada.pendenciasAbertas,
+            sessaoAtualizada.podeConcluirImportacao
+        )
+
+        return sessaoAtualizada
     }
 }
 
@@ -311,52 +379,40 @@ internal object ImportacaoAssistidaPontoFacilEngine {
                     duracaoSugeridaMinutos = evento.duracaoMinutos?.toLong(),
                 )
 
-                is EventoEspecialPF.Desconhecido -> pendencias += PendenciaImportacaoAssistidaPontoFacil(
-                    data = dia.data,
-                    tipo = TipoPendenciaImportacaoAssistida.EVENTO_DESCONHECIDO,
-                    descricao = evento.textoOriginal,
-                    detalheOriginal = evento.textoOriginal,
-                    duracaoSugeridaMinutos = evento.duracaoMinutos?.toLong(),
-                )
+                is EventoEspecialPF.Desconhecido -> {
+                    /*
+                     * Eventos desconhecidos não controlam a gravação dos pontos.
+                     * NSR, localização e registros seguem a estratégia global.
+                     */
+                    Timber.w(
+                        "Ponto Fácil: evento desconhecido ignorado na sessão. " +
+                                "data=%s texto=%s",
+                        dia.data,
+                        evento.textoOriginal
+                    )
+                }
 
                 else -> Unit
             }
         }
 
-        if (ausenciasExistentes.isNotEmpty() && dia.batidas.isNotEmpty()) {
-            pendencias += PendenciaImportacaoAssistidaPontoFacil(
-                data = dia.data,
-                tipo = TipoPendenciaImportacaoAssistida.CONFLITO_AUSENCIA_EXISTENTE,
-                descricao = "Há ausência cadastrada no app e o arquivo traz batidas para este dia.",
-            )
-        }
+        /*
+         * A existência de ausência no app não transforma cada batida em
+         * pendência. A estratégia escolhida governa os registros:
+         *
+         * - SOBRESCREVER_DIA substitui os pontos e remove somente ausências
+         *   anteriormente importadas pelo Ponto Fácil;
+         * - MANTER_ADICIONANDO preserva os dados atuais e adiciona registros
+         *   novos, sem apagar ausências cadastradas manualmente.
+         */
 
-        if (estrategia == EstrategiaConflitoPonto.MANTER_ADICIONANDO) {
-            dia.batidas.forEach { batida ->
-                val dataHora = dia.data.atTime(batida.hora)
-                val duplicataExata =
-                    pontosExistentes.any { it.dataHora == dataHora || (batida.nsr != null && batida.nsr == it.nsr) }
-                if (!duplicataExata) {
-                    val existenteProximo = pontosExistentes.firstOrNull {
-                        abs(
-                            ChronoUnit.MINUTES.between(
-                                it.dataHora,
-                                dataHora
-                            )
-                        ) <= 5
-                    }
-                    if (existenteProximo != null) {
-                        pendencias += PendenciaImportacaoAssistidaPontoFacil(
-                            data = dia.data,
-                            tipo = TipoPendenciaImportacaoAssistida.DUPLICATA_PROVAVEL,
-                            descricao = "Batida próxima a registro existente do app.",
-                            detalheOriginal = "Existente ${existenteProximo.horaConsiderada} × arquivo ${batida.hora}",
-                            horarioReferencia = batida.hora,
-                        )
-                    }
-                }
-            }
-        }
+        /*
+         * Em MANTER_ADICIONANDO somente duplicatas exatas são descartadas
+         * automaticamente durante o recálculo/aplicação.
+         *
+         * Uma batida próxima, mas com horário ou NSR diferente, é um registro
+         * novo e não deve exigir decisão manual.
+         */
 
         val diaAssistido = DiaImportacaoAssistidaPontoFacil(
             data = dia.data,

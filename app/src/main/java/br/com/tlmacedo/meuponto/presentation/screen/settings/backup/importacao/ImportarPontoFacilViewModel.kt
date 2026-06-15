@@ -25,6 +25,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.importacao.SalvarLogImportacaoUse
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RecalcularToleranciasPontosUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import timber.log.Timber
 import java.time.LocalDate
@@ -42,6 +44,14 @@ import javax.inject.Inject
 
 data class ImportarPontoFacilUiState(
     val isLoading: Boolean = false,
+
+    /**
+     * Texto exibido enquanto um arquivo XLSX está sendo lido e analisado.
+     *
+     * O processamento ocorre fora da thread principal para permitir que o
+     * Compose desenhe e atualize o indicador de progresso imediatamente.
+     */
+    val mensagemProcessamento: String? = null,
     val empregos: List<Emprego> = emptyList(),
     val empregoSelecionadoId: Long? = null,
     val extratoParseado: PontoFacilExtrato? = null,
@@ -204,50 +214,95 @@ class ImportarPontoFacilViewModel @Inject constructor(
     }
 
     private fun parsearArquivo(uri: Uri) {
+        /*
+         * O parser do XLSX percorre o ZIP interno, XMLs e centenas ou
+         * milhares de registros. Ele não pode executar na thread principal,
+         * pois isso impede o Compose de desenhar o spinner de processamento.
+         */
         viewModelScope.launch {
-            _uiState.update { it.copy(fase = FaseImportacao.PARSEANDO, isLoading = true) }
-            try {
-                val fileSizeBytes =
-                    context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
-                val inputStream = context.contentResolver.openInputStream(uri)
-                    ?: throw IllegalStateException("Não foi possível ler o arquivo selecionado.")
-                val resultado = parsearExtratoXlsxUseCase(inputStream, fileSizeBytes)
-                resultado.fold(
-                    onSuccess = { extrato ->
-                        val analise = analisarImportacaoPontoFacilUseCase(extrato)
-                        _uiState.update {
-                            it.copy(
-                                fase = FaseImportacao.PREVIEW,
-                                isLoading = false,
-                                extratoParseado = extrato,
-                                analiseImportacao = analise,
-                                previewInfo = construirPreview(extrato, analise),
-                                sessaoAssistida = null,
-                                mensagemErro = null,
-                            )
-                        }
-                    },
-                    onFailure = { e ->
-                        _uiState.update {
-                            it.copy(
-                                fase = FaseImportacao.ERRO,
-                                isLoading = false,
-                                mensagemErro = e.message
-                            )
-                        }
-                        _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem(e.message ?: "Erro desconhecido ao ler o arquivo."))
-                    },
+            _uiState.update {
+                it.copy(
+                    fase = FaseImportacao.PARSEANDO,
+                    isLoading = true,
+                    mensagemProcessamento =
+                        "Lendo arquivo do Ponto Fácil…",
+                    mensagemErro = null,
                 )
+            }
+
+            try {
+                val extrato = withContext(Dispatchers.IO) {
+                    val fileSizeBytes =
+                        context.contentResolver
+                            .openFileDescriptor(uri, "r")
+                            ?.use { descriptor ->
+                                descriptor.statSize
+                            }
+                            ?: -1L
+
+                    context.contentResolver
+                        .openInputStream(uri)
+                        ?.use { inputStream ->
+                            parsearExtratoXlsxUseCase(
+                                inputStream = inputStream,
+                                fileSizeBytes = fileSizeBytes,
+                            ).getOrThrow()
+                        }
+                        ?: throw IllegalStateException(
+                            "Não foi possível ler o arquivo selecionado."
+                        )
+                }
+
+                _uiState.update {
+                    it.copy(
+                        mensagemProcessamento =
+                            "Analisando registros…"
+                    )
+                }
+
+                val analiseEPreview = withContext(Dispatchers.Default) {
+                    val analise =
+                        analisarImportacaoPontoFacilUseCase(extrato)
+
+                    analise to construirPreview(
+                        extrato = extrato,
+                        analise = analise,
+                    )
+                }
+
+                val analise = analiseEPreview.first
+                val preview = analiseEPreview.second
+
+                _uiState.update {
+                    it.copy(
+                        fase = FaseImportacao.PREVIEW,
+                        isLoading = false,
+                        mensagemProcessamento = null,
+                        extratoParseado = extrato,
+                        analiseImportacao = analise,
+                        previewInfo = preview,
+                        sessaoAssistida = null,
+                        mensagemErro = null,
+                    )
+                }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao abrir arquivo")
+                Timber.e(e, "Erro ao abrir ou analisar arquivo")
+
                 _uiState.update {
                     it.copy(
                         fase = FaseImportacao.ERRO,
                         isLoading = false,
-                        mensagemErro = e.message
+                        mensagemProcessamento = null,
+                        mensagemErro = e.message,
                     )
                 }
-                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem("Erro ao abrir o arquivo: ${e.message}"))
+
+                _eventos.emit(
+                    ImportarPontoFacilEvent.MostrarMensagem(
+                        "Erro ao abrir o arquivo: " +
+                                (e.message ?: "erro desconhecido")
+                    )
+                )
             }
         }
     }
@@ -286,8 +341,30 @@ class ImportarPontoFacilViewModel @Inject constructor(
     }
 
     private fun aplicarDecisao(decisao: DecisaoPendenciaPontoFacil) {
-        val sessao = _uiState.value.sessaoAssistida ?: return
-        val atualizada = resolverPendenciaImportacaoAssistidaPontoFacilUseCase(sessao, decisao)
+        val stateAntes = _uiState.value
+        val sessao = stateAntes.sessaoAssistida
+
+        if (sessao == null) {
+            Timber.e(
+                "PontoFacilResolucao | sessão ausente ao aplicar decisão"
+            )
+            return
+        }
+
+        Timber.i(
+            "PontoFacilResolucao | ViewModel antes: dia=%s " +
+                    "selecionada=%s decisao=%s",
+            stateAntes.diaSelecionado,
+            stateAntes.pendenciaSelecionadaId,
+            decisao.pendenciaId
+        )
+
+        val atualizada =
+            resolverPendenciaImportacaoAssistidaPontoFacilUseCase(
+                sessao,
+                decisao
+            )
+
         _uiState.update {
             it.copy(
                 sessaoAssistida = atualizada,
@@ -295,6 +372,16 @@ class ImportarPontoFacilViewModel @Inject constructor(
                 pendenciaSelecionadaId = null,
             )
         }
+
+        val stateDepois = _uiState.value
+
+        Timber.i(
+            "PontoFacilResolucao | ViewModel depois: abertas=%d " +
+                    "podeConcluir=%s sessaoAlterada=%s",
+            stateDepois.sessaoAssistida?.pendenciasAbertas ?: -1,
+            stateDepois.sessaoAssistida?.podeConcluirImportacao,
+            atualizada != sessao
+        )
     }
 
     private fun concluirImportacao(empregoId: Long) {

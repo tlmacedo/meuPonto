@@ -20,7 +20,9 @@ import javax.inject.Inject
  * Regras fechadas no 17C:
  * - Batidas válidas são importáveis.
  * - Férias/feriados/folgas reconhecidos são importáveis como ausência/evento.
- * - Banco zerado, ajuste manual e evento desconhecido são pendências.
+ * - Banco zerado, ajuste manual e batida ímpar são pendências.
+ * - Eventos não reconhecidos são registrados em log e ignorados; registros,
+ *   NSRs e metadados técnicos são tratados conforme a estratégia escolhida.
  * - "Nenhum ponto registrado!" já foi ignorado pelo parser; dias sem batidas/eventos
  *   ficam registrados como ignorados por ausência de registro no arquivo.
  */
@@ -134,12 +136,16 @@ class AnalisarImportacaoPontoFacilUseCase @Inject constructor() {
                     }
 
                     is EventoEspecialPF.Desconhecido -> {
-                        pendencias.add(
-                            PendenciaAnalisePontoFacil(
-                                data = dia.data,
-                                tipo = TipoPendenciaAnalisePontoFacil.EVENTO_DESCONHECIDO,
-                                descricao = evento.textoOriginal,
-                            )
+                        /*
+                         * A estratégia de conflito decide o tratamento dos
+                         * registros. Texto não reconhecido não pode transformar
+                         * cada NSR/localização em uma decisão manual.
+                         */
+                        Timber.w(
+                            "Ponto Fácil: evento não reconhecido ignorado na análise. " +
+                                    "data=%s texto=%s",
+                            dia.data,
+                            evento.textoOriginal
                         )
                     }
                 }

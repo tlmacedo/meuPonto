@@ -71,8 +71,8 @@ android {
         minSdk = 26
         targetSdk = 36
         version = "1.2"
-        versionCode = 19
-        versionName = "1.2.19"
+        versionCode = 20
+        versionName = "1.2.20"
 
         testInstrumentationRunner = "br.com.tlmacedo.meuponto.HiltTestRunner"
         vectorDrawables {

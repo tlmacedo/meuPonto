@@ -319,6 +319,7 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
                 isLinhaResumoDoExtrato(valor) ||
                 isLinhaEstruturalDoExtrato(valor) ||
                 isEventoIgnoravelDoPontoFacil(valor) ||
+                isMetadadoTecnicoBatida(valor) ||
                 isValorAuxiliarDoExtrato(valor)
             ) {
                 continue
@@ -337,6 +338,7 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
                 isLinhaResumoDoExtrato(textoEvento) ||
                 isLinhaEstruturalDoExtrato(textoEvento) ||
                 isEventoIgnoravelDoPontoFacil(textoEvento) ||
+                isMetadadoTecnicoBatida(textoEvento) ||
                 isValorAuxiliarDoExtrato(textoEvento)
             ) {
                 continue
@@ -480,6 +482,41 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
             .replace(Regex("\\s+"), " ")
 
         return normalizado.contains("nenhum ponto registrado")
+    }
+
+    /**
+     * Identifica células auxiliares pertencentes a uma batida.
+     *
+     * Algumas versões do Ponto Fácil exportam hora, NSR, endereço e
+     * coordenadas em células separadas. Quando a célula não contém a hora,
+     * ela não representa um evento especial e não deve gerar pendência.
+     */
+    private fun isMetadadoTecnicoBatida(valor: String): Boolean {
+        val normalizado = valor
+            .trim()
+            .replace("\u00A0", " ")
+
+        if (normalizado.isBlank()) return false
+
+        val linhas = normalizado
+            .lines()
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+
+        val possuiNsr = linhas.any {
+            it.startsWith("NSR:", ignoreCase = true)
+        }
+
+        val possuiCoordenadas = linhas.any {
+            REGEX_COORDS.containsMatchIn(it)
+        }
+
+        /*
+         * NSR e coordenadas são metadados inequívocos de registro.
+         * Endereço sozinho não é descartado para evitar esconder um evento
+         * textual legítimo exportado pelo Ponto Fácil.
+         */
+        return possuiNsr || possuiCoordenadas
     }
 
     private fun normalizarTextoEventoVisual(texto: String): String {

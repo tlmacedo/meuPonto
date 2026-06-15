@@ -73,6 +73,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.importacao.DecisaoPendenciaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.DiaImportacaoAssistidaPontoFacil
@@ -144,7 +146,10 @@ fun ImportarPontoFacilScreen(
         ) { fase ->
             when (fase) {
                 FaseImportacao.IDLE -> TelaIdle { fileLauncher.launch("application/*") }
-                FaseImportacao.PARSEANDO -> TelaCarregando("Lendo arquivo...")
+                FaseImportacao.PARSEANDO -> TelaCarregando(
+                    uiState.mensagemProcessamento
+                        ?: "Processando arquivo…"
+                )
                 FaseImportacao.PREVIEW -> TelaPreview(
                     uiState = uiState,
                     onAlterarEmprego = { viewModel.onAction(ImportarPontoFacilAction.AlterarEmprego(it)) },
@@ -628,10 +633,13 @@ private fun DiaRevisaoCard(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            if (dia.ausenciasExistentesApp.isNotEmpty()) {
-                Text(
-                    "Ausências já no app: ${dia.ausenciasExistentesApp.joinToString { it.tipo.descricao }}",
-                    style = MaterialTheme.typography.bodySmall,
+            if (
+                dia.pontosExistentesApp.isNotEmpty() ||
+                dia.ausenciasExistentesApp.isNotEmpty()
+            ) {
+                DadosAtuaisAppCard(
+                    pontos = dia.pontosExistentesApp,
+                    ausencias = dia.ausenciasExistentesApp,
                 )
             }
             if (dia.pendencias.isNotEmpty()) {
@@ -727,6 +735,272 @@ private fun DiaRevisaoCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * Exibe os dados já cadastrados no aplicativo para apoiar a decisão do
+ * usuário durante a revisão da importação.
+ *
+ * A seção é apenas informativa: não altera as regras de conflito nem os
+ * objetos que serão persistidos.
+ */
+@Composable
+private fun DadosAtuaisAppCard(
+    pontos: List<Ponto>,
+    ausencias: List<Ausencia>,
+) {
+    Surface(
+        shape = CardDefaults.shape,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(
+            alpha = 0.52f
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "Dados atuais no app",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+            )
+
+            if (pontos.isNotEmpty()) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Text(
+                        text = if (pontos.size == 1) {
+                            "1 registro de ponto"
+                        } else {
+                            "${pontos.size} registros de ponto"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+
+                    pontos
+                        .sortedBy { it.dataHora }
+                        .forEach { ponto ->
+                            Text(
+                                text = formatarPontoExistente(ponto),
+                                style = MaterialTheme.typography.bodySmall,
+                                color =
+                                    MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                }
+            }
+
+            if (pontos.isNotEmpty() && ausencias.isNotEmpty()) {
+                HorizontalDivider()
+            }
+
+            if (ausencias.isNotEmpty()) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = if (ausencias.size == 1) {
+                            "1 ausência cadastrada"
+                        } else {
+                            "${ausencias.size} ausências cadastradas"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+
+                    ausencias
+                        .sortedWith(
+                            compareBy<Ausencia> { it.dataInicio }
+                                .thenBy { it.tipo.descricao }
+                        )
+                        .forEach { ausencia ->
+                            Surface(
+                                shape = CardDefaults.shape,
+                                color = MaterialTheme.colorScheme.surface,
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement =
+                                        Arrangement.spacedBy(3.dp),
+                                ) {
+                                    Text(
+                                        text = ausencia.tipo.descricao,
+                                        style =
+                                            MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+
+                                    formatarPeriodoAusencia(
+                                        ausencia
+                                    ).forEach { linha ->
+                                        Text(
+                                            text = linha,
+                                            style =
+                                                MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                }
+            }
+        }
+    }
+}
+
+private fun formatarPontoExistente(
+    ponto: Ponto,
+): String = buildString {
+    append("• ")
+    append(ponto.horaFormatada)
+
+    if (ponto.temAjusteTolerancia) {
+        append(" → considerado ")
+        append(ponto.horaConsideradaFormatada)
+    }
+
+    ponto.nsr
+        ?.takeIf { it.isNotBlank() }
+        ?.let {
+            append(" • NSR ")
+            append(it)
+        }
+
+    if (ponto.isEditadoManualmente) {
+        append(" • editado manualmente")
+    }
+
+    ponto.observacao
+        ?.takeIf { it.isNotBlank() }
+        ?.let {
+            append("\n  Observação: ")
+            append(it)
+        }
+
+    ponto.endereco
+        ?.takeIf { it.isNotBlank() }
+        ?.let {
+            append("\n  Local: ")
+            append(it)
+        }
+}
+
+private fun formatarPeriodoAusencia(
+    ausencia: Ausencia,
+): List<String> {
+    val dataFormatter =
+        DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR_LOCALE)
+
+    val linhas = mutableListOf<String>()
+
+    val periodo = if (
+        ausencia.dataInicio == ausencia.dataFim
+    ) {
+        ausencia.dataInicio.format(dataFormatter)
+    } else {
+        "${ausencia.dataInicio.format(dataFormatter)} a " +
+                ausencia.dataFim.format(dataFormatter)
+    }
+
+    linhas += "Período: $periodo"
+
+    ausencia.horaInicio?.let { inicio ->
+        val duracao = ausencia.duracaoDeclaracaoMinutos
+
+        if (duracao != null && duracao > 0) {
+            val fim = inicio.plusMinutes(duracao.toLong())
+
+            linhas += buildString {
+                append("Horário: ")
+                append(inicio)
+                append(" às ")
+                append(fim)
+                append(" • ")
+                append(formatarMinutosAusencia(duracao))
+            }
+        } else {
+            linhas += "Início: $inicio"
+        }
+    }
+
+    ausencia.duracaoAbonoMinutos
+        ?.takeIf { it > 0 }
+        ?.let {
+            linhas += "Abono: ${formatarMinutosAusencia(it)}"
+        }
+
+    ausencia.descricao
+        ?.takeIf {
+            it.isNotBlank() &&
+                    !it.equals(
+                        ausencia.tipo.descricao,
+                        ignoreCase = true
+                    )
+        }
+        ?.let {
+            linhas += "Descrição: $it"
+        }
+
+    ausencia.observacao
+        ?.takeIf { it.isNotBlank() }
+        ?.let {
+            linhas += "Observação: $it"
+        }
+
+    val periodoAquisitivo = when {
+        ausencia.dataInicioPeriodoAquisitivo != null &&
+                ausencia.dataFimPeriodoAquisitivo != null -> {
+            ausencia.dataInicioPeriodoAquisitivo.format(
+                dataFormatter
+            ) + " a " +
+                    ausencia.dataFimPeriodoAquisitivo.format(
+                        dataFormatter
+                    )
+        }
+
+        !ausencia.periodoAquisitivo.isNullOrBlank() -> {
+            ausencia.periodoAquisitivo
+        }
+
+        else -> null
+    }
+
+    periodoAquisitivo?.let {
+        linhas += "Período aquisitivo: $it"
+    }
+
+    if (!ausencia.imagemUri.isNullOrBlank()) {
+        linhas += "Anexo: imagem disponível"
+    }
+
+    if (!ausencia.ativo) {
+        linhas += "Situação: desativada"
+    }
+
+    return linhas
+}
+
+private fun formatarMinutosAusencia(
+    totalMinutos: Int,
+): String {
+    val horas = totalMinutos / 60
+    val minutos = totalMinutos % 60
+
+    return when {
+        horas > 0 && minutos > 0 ->
+            "${horas}h ${minutos.toString().padStart(2, '0')}min"
+
+        horas > 0 ->
+            "${horas}h"
+
+        else ->
+            "${minutos}min"
     }
 }
 
