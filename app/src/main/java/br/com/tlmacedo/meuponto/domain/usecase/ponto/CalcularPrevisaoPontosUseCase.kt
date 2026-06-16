@@ -43,91 +43,317 @@ data class PrevisaoPontos(
  */
 class CalcularPrevisaoPontosUseCase @Inject constructor() {
 
+    private companion object {
+        /**
+         * O Meu Ponto suporta no máximo oito turnos no mesmo dia.
+         *
+         * Cada turno completo possui uma entrada e uma saída. Portanto, oito
+         * turnos correspondem a dezesseis registros. Quinze registros
+         * representam sete turnos completos e o oitavo turno em andamento.
+         */
+        const val MAX_TURNOS_POR_DIA = 8
+        const val MAX_REGISTROS_POR_DIA = MAX_TURNOS_POR_DIA * 2
+    }
+
     operator fun invoke(
         pontosRegistrados: List<Ponto>,
         contextoJornadaDia: ContextoJornadaDia
     ): PrevisaoPontos {
         if (pontosRegistrados.isEmpty()) return PrevisaoPontos()
-        if (contextoJornadaDia.jornadaDoDiaMinutos <= 0) return PrevisaoPontos()
 
-        val horaEntrada = pontosRegistrados
-            .minByOrNull { it.dataHora }
-            ?.horaEfetiva
-            ?: return PrevisaoPontos()
-
-        // Offset usado apenas para os horários intermediários
-        val offsetMinutos: Long? = contextoJornadaDia.entradaIdeal?.let { entradaIdeal ->
-            ChronoUnit.MINUTES.between(entradaIdeal, horaEntrada)
+        if (contextoJornadaDia.jornadaDoDiaMinutos <= 0) {
+            return PrevisaoPontos()
         }
 
-        val saidaIntervaloPrevisao: LocalTime? = offsetMinutos?.let {
-            contextoJornadaDia.saidaIntervaloIdeal?.plusMinutes(it)
+        /*
+         * Não é seguro calcular uma previsão parcial quando o dia ultrapassa
+         * o limite funcional de oito turnos. Nenhum ponto é descartado ou
+         * ignorado silenciosamente.
+         */
+        if (pontosRegistrados.size > MAX_REGISTROS_POR_DIA) {
+            return PrevisaoPontos()
         }
 
-        val voltaIntervaloPrevisao: LocalTime? = offsetMinutos?.let {
-            contextoJornadaDia.voltaIntervaloIdeal?.plusMinutes(it)
-        }
+        val pontosOrdenados =
+            pontosRegistrados.sortedBy { it.dataHora }
 
-        // Saída final = entrada + jornada do dia (com acréscimo) + intervalo entre turnos
-        val intervaloAlmocoMinutos = calcularIntervaloAlmocoMinutos(contextoJornadaDia)
-        val saidaFinalPrevisao = horaEntrada.plusMinutes(
-            contextoJornadaDia.jornadaDoDiaMinutos.toLong() + intervaloAlmocoMinutos
-        )
+        /*
+         * horaEfetiva apenas consulta o horário já calculado no ponto.
+         *
+         * Quando existe tolerância aplicada, ela fornece a hora considerada.
+         * Este use case não cria, altera ou recalcula tolerância.
+         */
+        val horariosEfetivos =
+            pontosOrdenados.map { it.horaEfetiva }
 
-        val n = pontosRegistrados.size
-
-        return when (n) {
-            1 -> PrevisaoPontos(
-                // Se não há horário de saída para intervalo, o turno atual vai direto para saída final
-                saidaShiftAtual = saidaIntervaloPrevisao ?: saidaFinalPrevisao,
-                proximosShifts = if (voltaIntervaloPrevisao != null) {
-                    listOf(PrevisaoShift(voltaIntervaloPrevisao, saidaFinalPrevisao))
-                } else emptyList()
+        val minutosTrabalhadosConcluidos =
+            calcularMinutosTrabalhadosConcluidos(
+                horariosEfetivos
             )
 
-            2 -> {
-                // Quando o usuário já saiu para o intervalo, a volta é calculada a partir
-                // da hora CONSIDERADA da saída + intervalo mínimo configurado na jornada.
-                val saidaIntervaloEfetiva = pontosRegistrados.sortedBy { it.dataHora }[1].horaEfetiva
-                val voltaIntervaloEfetiva = saidaIntervaloEfetiva
-                    .plusMinutes(contextoJornadaDia.intervaloMinimoMinutos.toLong())
-                PrevisaoPontos(
-                    saidaShiftAtual = null,
-                    proximosShifts = if (contextoJornadaDia.intervaloMinimoMinutos > 0 ||
-                        contextoJornadaDia.voltaIntervaloIdeal != null
-                    ) {
-                        listOf(PrevisaoShift(voltaIntervaloEfetiva, saidaFinalPrevisao))
-                    } else emptyList()
-                )
-            }
+        val minutosRestantes = maxOf(
+            0L,
+            contextoJornadaDia.jornadaDoDiaMinutos.toLong() -
+                    minutosTrabalhadosConcluidos
+        )
 
-            3 -> {
-                val sorted = pontosRegistrados.sortedBy { it.dataHora }
-                val horaSaidaIntervalo = sorted[1].horaEfetiva
-                val horaVoltaIntervalo = sorted[2].horaEfetiva
-                val minutosTrabalhadosPrimeiro =
-                    ChronoUnit.MINUTES.between(horaEntrada, horaSaidaIntervalo)
-                val minutosRestantes = maxOf(
-                    0L,
-                    contextoJornadaDia.jornadaDoDiaMinutos.toLong() - minutosTrabalhadosPrimeiro
-                )
-                PrevisaoPontos(
-                    saidaShiftAtual = horaVoltaIntervalo.plusMinutes(minutosRestantes),
-                    proximosShifts = emptyList()
-                )
-            }
+        if (minutosRestantes == 0L) {
+            return PrevisaoPontos()
+        }
 
-            else -> PrevisaoPontos()
+        val intervaloPrincipalCumprido =
+            intervaloPrincipalFoiCumprido(
+                horariosEfetivos = horariosEfetivos,
+                intervaloMinimoMinutos =
+                    contextoJornadaDia.intervaloMinimoMinutos
+            )
+
+        return if (horariosEfetivos.size % 2 == 0) {
+            calcularPrevisaoDuranteIntervalo(
+                horariosEfetivos = horariosEfetivos,
+                minutosRestantes = minutosRestantes,
+                intervaloPrincipalCumprido =
+                    intervaloPrincipalCumprido,
+                contexto = contextoJornadaDia
+            )
+        } else {
+            calcularPrevisaoDuranteTurno(
+                horariosEfetivos = horariosEfetivos,
+                minutosRestantes = minutosRestantes,
+                intervaloPrincipalCumprido =
+                    intervaloPrincipalCumprido,
+                contexto = contextoJornadaDia
+            )
         }
     }
 
-    private fun calcularIntervaloAlmocoMinutos(contexto: ContextoJornadaDia): Long {
-        val saida = contexto.saidaIntervaloIdeal
-        val volta = contexto.voltaIntervaloIdeal
-        return when {
-            saida != null && volta != null -> ChronoUnit.MINUTES.between(saida, volta)
-            saida != null || volta != null -> contexto.intervaloMinimoMinutos.toLong()
-            else -> 0L
+    /**
+     * Calcula a previsão quando existe um turno aberto.
+     *
+     * Se o intervalo principal já foi realizado, o trabalho restante começa
+     * na hora efetiva da última entrada. Isso permite que uma hora considerada
+     * por tolerância seja respeitada sem modificar a regra de tolerância.
+     */
+    private fun calcularPrevisaoDuranteTurno(
+        horariosEfetivos: List<LocalTime>,
+        minutosRestantes: Long,
+        intervaloPrincipalCumprido: Boolean,
+        contexto: ContextoJornadaDia
+    ): PrevisaoPontos {
+        val entradaTurnoAtual = horariosEfetivos.last()
+
+        if (
+            intervaloPrincipalCumprido ||
+            contexto.intervaloMinimoMinutos <= 0
+        ) {
+            return PrevisaoPontos(
+                saidaShiftAtual =
+                    entradaTurnoAtual.plusMinutes(minutosRestantes)
+            )
+        }
+
+        /*
+         * O intervalo mínimo é indivisível.
+         *
+         * Pausas curtas anteriores não diminuem sua duração. Enquanto nenhum
+         * intervalo contínuo atingir o mínimo configurado, a previsão final
+         * reserva o intervalo mínimo completo.
+         */
+        val intervaloMinimo =
+            contexto.intervaloMinimoMinutos.toLong()
+
+        val saidaFinalComIntervaloPendente =
+            entradaTurnoAtual.plusMinutes(
+                minutosRestantes + intervaloMinimo
+            )
+
+        val saidaAlmocoPrevista =
+            calcularSaidaAlmocoPrevista(
+                primeiraEntrada = horariosEfetivos.first(),
+                entradaTurnoAtual = entradaTurnoAtual,
+                contexto = contexto
+            )
+
+        /*
+         * Quando a saída planejada para o intervalo principal ainda está à
+         * frente, a previsão pode informar tanto o próximo horário de almoço
+         * quanto o turno posterior.
+         */
+        if (saidaAlmocoPrevista != null) {
+            val minutosAteAlmoco = maxOf(
+                0L,
+                ChronoUnit.MINUTES.between(
+                    entradaTurnoAtual,
+                    saidaAlmocoPrevista
+                )
+            )
+
+            val trabalhoDepoisAlmoco = maxOf(
+                0L,
+                minutosRestantes - minutosAteAlmoco
+            )
+
+            val voltaAlmocoPrevista =
+                saidaAlmocoPrevista.plusMinutes(intervaloMinimo)
+
+            val saidaFinalPrevista =
+                voltaAlmocoPrevista.plusMinutes(
+                    trabalhoDepoisAlmoco
+                )
+
+            return PrevisaoPontos(
+                saidaShiftAtual = saidaAlmocoPrevista,
+                proximosShifts = listOf(
+                    PrevisaoShift(
+                        horaEntrada = voltaAlmocoPrevista,
+                        horaSaida = saidaFinalPrevista
+                    )
+                )
+            )
+        }
+
+        return PrevisaoPontos(
+            saidaShiftAtual = saidaFinalComIntervaloPendente
+        )
+    }
+
+    /**
+     * Calcula a previsão quando o usuário está fora de um turno.
+     *
+     * Quando ainda não existe um intervalo principal válido, o intervalo
+     * atualmente aberto é projetado com a duração mínima completa.
+     */
+    private fun calcularPrevisaoDuranteIntervalo(
+        horariosEfetivos: List<LocalTime>,
+        minutosRestantes: Long,
+        intervaloPrincipalCumprido: Boolean,
+        contexto: ContextoJornadaDia
+    ): PrevisaoPontos {
+        if (
+            intervaloPrincipalCumprido ||
+            contexto.intervaloMinimoMinutos <= 0
+        ) {
+            return PrevisaoPontos()
+        }
+
+        val saidaIntervaloAtual = horariosEfetivos.last()
+
+        val voltaPrevista =
+            saidaIntervaloAtual.plusMinutes(
+                contexto.intervaloMinimoMinutos.toLong()
+            )
+
+        return PrevisaoPontos(
+            saidaShiftAtual = null,
+            proximosShifts = listOf(
+                PrevisaoShift(
+                    horaEntrada = voltaPrevista,
+                    horaSaida =
+                        voltaPrevista.plusMinutes(minutosRestantes)
+                )
+            )
+        )
+    }
+
+    /**
+     * Soma somente os turnos completos:
+     *
+     * registros 1 e 2
+     * registros 3 e 4
+     * registros 5 e 6
+     *
+     * O mesmo pareamento continua até os registros 15 e 16.
+     * Um turno aberto não é somado porque sua duração ainda é uma previsão.
+     */
+    private fun calcularMinutosTrabalhadosConcluidos(
+        horariosEfetivos: List<LocalTime>
+    ): Long {
+        var total = 0L
+        var indiceEntrada = 0
+
+        while (indiceEntrada + 1 < horariosEfetivos.size) {
+            total += duracaoNaoNegativa(
+                inicio = horariosEfetivos[indiceEntrada],
+                fim = horariosEfetivos[indiceEntrada + 1]
+            )
+
+            indiceEntrada += 2
+        }
+
+        return total
+    }
+
+    /**
+     * Verifica cada intervalo contínuo individualmente:
+     *
+     * registro 2 até registro 3
+     * registro 4 até registro 5
+     * registro 6 até registro 7
+     *
+     * Pausas diferentes nunca são somadas. O intervalo principal somente é
+     * considerado cumprido quando um único período contínuo atinge o mínimo.
+     */
+    private fun intervaloPrincipalFoiCumprido(
+        horariosEfetivos: List<LocalTime>,
+        intervaloMinimoMinutos: Int
+    ): Boolean {
+        if (intervaloMinimoMinutos <= 0) return true
+
+        var indiceSaida = 1
+
+        while (indiceSaida + 1 < horariosEfetivos.size) {
+            val duracaoIntervalo =
+                duracaoNaoNegativa(
+                    inicio = horariosEfetivos[indiceSaida],
+                    fim = horariosEfetivos[indiceSaida + 1]
+                )
+
+            if (duracaoIntervalo >= intervaloMinimoMinutos) {
+                return true
+            }
+
+            indiceSaida += 2
+        }
+
+        return false
+    }
+
+    /**
+     * Mantém a previsão planejada de almoço quando ela ainda é futura em
+     * relação ao turno atualmente aberto.
+     */
+    private fun calcularSaidaAlmocoPrevista(
+        primeiraEntrada: LocalTime,
+        entradaTurnoAtual: LocalTime,
+        contexto: ContextoJornadaDia
+    ): LocalTime? {
+        val entradaIdeal =
+            contexto.entradaIdeal ?: return null
+
+        val saidaIntervaloIdeal =
+            contexto.saidaIntervaloIdeal ?: return null
+
+        val deslocamentoEntrada =
+            ChronoUnit.MINUTES.between(
+                entradaIdeal,
+                primeiraEntrada
+            )
+
+        val saidaPrevista =
+            saidaIntervaloIdeal.plusMinutes(
+                deslocamentoEntrada
+            )
+
+        return saidaPrevista.takeIf {
+            it.isAfter(entradaTurnoAtual)
         }
     }
+
+    private fun duracaoNaoNegativa(
+        inicio: LocalTime,
+        fim: LocalTime
+    ): Long = maxOf(
+        0L,
+        ChronoUnit.MINUTES.between(inicio, fim)
+    )
 }

@@ -247,4 +247,563 @@ class CalcularPrevisaoPontosUseCaseTest {
         assertNull("Jornada completa — sem saída prevista.", resultado.saidaShiftAtual)
         assertTrue("Jornada completa — nenhum próximo shift.", resultado.proximosShifts.isEmpty())
     }
+
+    @Test
+    fun `pausa curta nao deve abater intervalo minimo da previsao final`() {
+        // Cenário do chamado CHM-20260615-0B434720:
+        //
+        // 08:03 entrada
+        // 12:01 saída para pausa curta
+        // 12:18 retorno da pausa curta
+        //
+        // A pausa de 17 minutos não cumpre nem reduz o intervalo mínimo
+        // indivisível de 60 minutos.
+        every { contexto.jornadaDoDiaMinutos } returns 492
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns LocalTime.of(8, 0)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(12, 0)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(13, 0)
+
+        val pontos = listOf(
+            ponto(LocalTime.of(8, 3)),
+            ponto(LocalTime.of(12, 1)),
+            ponto(LocalTime.of(12, 18))
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        // Trabalho concluído: 3h58min = 238 minutos.
+        // Restante: 492 - 238 = 254 minutos.
+        // Previsão: 12:18 + 254 minutos + 60 minutos = 17:32.
+        assertEquals(
+            LocalTime.of(17, 32),
+            resultado.saidaShiftAtual
+        )
+        assertTrue(resultado.proximosShifts.isEmpty())
+    }
+
+    @Test
+    fun `duas pausas curtas nao devem ser somadas para cumprir intervalo minimo`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns null
+        every { contexto.saidaIntervaloIdeal } returns null
+        every { contexto.voltaIntervaloIdeal } returns null
+
+        val pontos = listOf(
+            ponto(LocalTime.of(8, 0)),
+            ponto(LocalTime.of(10, 0)),
+            ponto(LocalTime.of(10, 30)),
+            ponto(LocalTime.of(12, 30)),
+            ponto(LocalTime.of(13, 0))
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        assertEquals(
+            LocalTime.of(18, 0),
+            resultado.saidaShiftAtual
+        )
+        assertTrue(resultado.proximosShifts.isEmpty())
+    }
+
+    @Test
+    fun `intervalo continuo igual ao minimo deve liberar previsao sem novo almoco`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+
+        val pontos = listOf(
+            ponto(LocalTime.of(8, 0)),
+            ponto(LocalTime.of(12, 0)),
+            ponto(LocalTime.of(13, 0))
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        assertEquals(
+            LocalTime.of(17, 0),
+            resultado.saidaShiftAtual
+        )
+        assertTrue(resultado.proximosShifts.isEmpty())
+    }
+
+    @Test
+    fun `apos almoco previsao deve usar hora considerada do retorno`() {
+        every { contexto.jornadaDoDiaMinutos } returns 492
+        every { contexto.intervaloMinimoMinutos } returns 60
+
+        val pontos = listOf(
+            ponto(LocalTime.of(8, 32)),
+            ponto(LocalTime.of(12, 28)),
+            pontoComTolerancia(
+                horaReal = LocalTime.of(13, 42),
+                horaConsiderada = LocalTime.of(13, 28)
+            )
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        assertEquals(
+            LocalTime.of(17, 44),
+            resultado.saidaShiftAtual
+        )
+    }
+
+    @Test
+    fun `com cinco registros e almoco valido deve usar ultimo retorno considerado`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+
+        val pontos = listOf(
+            ponto(LocalTime.of(8, 0)),
+            ponto(LocalTime.of(10, 0)),
+            ponto(LocalTime.of(10, 15)),
+            ponto(LocalTime.of(12, 0)),
+            pontoComTolerancia(
+                horaReal = LocalTime.of(13, 12),
+                horaConsiderada = LocalTime.of(13, 0)
+            )
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        assertEquals(
+            LocalTime.of(17, 15),
+            resultado.saidaShiftAtual
+        )
+    }
+
+    @Test
+    fun `antes do almoco deve informar saida para intervalo e turno posterior`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns LocalTime.of(8, 0)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(12, 0)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(13, 0)
+
+        val resultado = useCase(
+            pontosRegistrados = listOf(
+                ponto(LocalTime.of(8, 5))
+            ),
+            contextoJornadaDia = contexto
+        )
+
+        assertEquals(
+            LocalTime.of(12, 5),
+            resultado.saidaShiftAtual
+        )
+
+        assertEquals(
+            1,
+            resultado.proximosShifts.size
+        )
+
+        assertEquals(
+            LocalTime.of(13, 5),
+            resultado.proximosShifts.single().horaEntrada
+        )
+
+        assertEquals(
+            LocalTime.of(17, 5),
+            resultado.proximosShifts.single().horaSaida
+        )
+    }
+
+    @Test
+    fun `quinze registros devem permitir oitavo turno em andamento`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+
+        val pontos = listOf(
+            ponto(LocalTime.of(6, 0)),
+            ponto(LocalTime.of(7, 0)),
+            ponto(LocalTime.of(7, 10)),
+            ponto(LocalTime.of(8, 10)),
+            ponto(LocalTime.of(8, 20)),
+            ponto(LocalTime.of(9, 20)),
+            ponto(LocalTime.of(9, 30)),
+            ponto(LocalTime.of(10, 30)),
+            ponto(LocalTime.of(11, 30)),
+            ponto(LocalTime.of(12, 30)),
+            ponto(LocalTime.of(12, 40)),
+            ponto(LocalTime.of(13, 40)),
+            ponto(LocalTime.of(13, 50)),
+            ponto(LocalTime.of(14, 50)),
+            ponto(LocalTime.of(15, 0))
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        /*
+         * Sete turnos completos de uma hora totalizam 420 minutos.
+         * Restam 60 minutos. Existe intervalo contínuo de uma hora entre
+         * 10:30 e 11:30. O oitavo turno começa às 15:00.
+         */
+        assertEquals(
+            LocalTime.of(16, 0),
+            resultado.saidaShiftAtual
+        )
+    }
+
+    @Test
+    fun `dezesseis registros devem ser aceitos como oito turnos completos`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+
+        val pontos = listOf(
+            ponto(LocalTime.of(6, 0)),
+            ponto(LocalTime.of(7, 0)),
+            ponto(LocalTime.of(7, 10)),
+            ponto(LocalTime.of(8, 10)),
+            ponto(LocalTime.of(8, 20)),
+            ponto(LocalTime.of(9, 20)),
+            ponto(LocalTime.of(9, 30)),
+            ponto(LocalTime.of(10, 30)),
+            ponto(LocalTime.of(11, 30)),
+            ponto(LocalTime.of(12, 30)),
+            ponto(LocalTime.of(12, 40)),
+            ponto(LocalTime.of(13, 40)),
+            ponto(LocalTime.of(13, 50)),
+            ponto(LocalTime.of(14, 50)),
+            ponto(LocalTime.of(15, 0)),
+            ponto(LocalTime.of(16, 0))
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        /*
+         * Oito turnos completos de uma hora totalizam a jornada de 480
+         * minutos. Não existe outro horário de saída a prever.
+         */
+        assertNull(resultado.saidaShiftAtual)
+        assertTrue(resultado.proximosShifts.isEmpty())
+    }
+
+    @Test
+    fun `dezessete registros devem impedir previsao parcial`() {
+        every { contexto.jornadaDoDiaMinutos } returns 540
+        every { contexto.intervaloMinimoMinutos } returns 60
+
+        val pontos = listOf(
+            ponto(LocalTime.of(5, 0)),
+            ponto(LocalTime.of(5, 30)),
+            ponto(LocalTime.of(5, 40)),
+            ponto(LocalTime.of(6, 10)),
+            ponto(LocalTime.of(6, 20)),
+            ponto(LocalTime.of(6, 50)),
+            ponto(LocalTime.of(7, 0)),
+            ponto(LocalTime.of(7, 30)),
+            ponto(LocalTime.of(8, 30)),
+            ponto(LocalTime.of(9, 0)),
+            ponto(LocalTime.of(9, 10)),
+            ponto(LocalTime.of(9, 40)),
+            ponto(LocalTime.of(9, 50)),
+            ponto(LocalTime.of(10, 20)),
+            ponto(LocalTime.of(10, 30)),
+            ponto(LocalTime.of(11, 0)),
+            ponto(LocalTime.of(11, 10))
+        )
+
+        val resultado = useCase(pontos, contexto)
+
+        assertNull(resultado.saidaShiftAtual)
+        assertTrue(resultado.proximosShifts.isEmpty())
+    }
+
+    // ================================================================
+    // PREVISÕES APÓS REGISTROS FUTUROS
+    // ================================================================
+
+    @Test
+    fun `registro futuro 1 deve prever saida para almoco e turno posterior`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns LocalTime.of(8, 0)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(12, 0)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(13, 0)
+
+        val resultado = useCase(
+            pontosRegistrados = listOf(
+                ponto(LocalTime.of(8, 0))
+            ),
+            contextoJornadaDia = contexto
+        )
+
+        assertEquals(
+            "Com apenas a entrada, o próximo registro previsto é a saída para o almoço.",
+            LocalTime.of(12, 0),
+            resultado.saidaShiftAtual
+        )
+
+        assertEquals(
+            1,
+            resultado.proximosShifts.size
+        )
+
+        val turnoFuturo = resultado.proximosShifts.single()
+
+        assertEquals(
+            LocalTime.of(13, 0),
+            turnoFuturo.horaEntrada
+        )
+
+        assertEquals(
+            LocalTime.of(17, 0),
+            turnoFuturo.horaSaida
+        )
+    }
+
+    @Test
+    fun `registro futuro 2 deve prever retorno do almoco e saida final`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns LocalTime.of(8, 0)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(12, 0)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(13, 0)
+
+        val resultado = useCase(
+            pontosRegistrados = listOf(
+                ponto(LocalTime.of(8, 0)),
+                ponto(LocalTime.of(12, 0))
+            ),
+            contextoJornadaDia = contexto
+        )
+
+        assertNull(
+            "Durante o intervalo não existe saída do turno atual a prever.",
+            resultado.saidaShiftAtual
+        )
+
+        assertEquals(
+            1,
+            resultado.proximosShifts.size
+        )
+
+        val turnoFuturo = resultado.proximosShifts.single()
+
+        assertEquals(
+            "O retorno previsto deve respeitar o intervalo mínimo completo.",
+            LocalTime.of(13, 0),
+            turnoFuturo.horaEntrada
+        )
+
+        assertEquals(
+            LocalTime.of(17, 0),
+            turnoFuturo.horaSaida
+        )
+    }
+
+    @Test
+    fun `registro futuro 3 deve prever somente saida final apos almoco`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns LocalTime.of(8, 0)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(12, 0)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(13, 0)
+
+        val resultado = useCase(
+            pontosRegistrados = listOf(
+                ponto(LocalTime.of(8, 0)),
+                ponto(LocalTime.of(12, 0)),
+                ponto(LocalTime.of(13, 0))
+            ),
+            contextoJornadaDia = contexto
+        )
+
+        assertEquals(
+            LocalTime.of(17, 0),
+            resultado.saidaShiftAtual
+        )
+
+        assertTrue(
+            resultado.proximosShifts.isEmpty()
+        )
+    }
+
+    @Test
+    fun `inicio atrasado deve deslocar todas as previsoes futuras`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns LocalTime.of(8, 0)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(12, 0)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(13, 0)
+
+        val resultado = useCase(
+            pontosRegistrados = listOf(
+                ponto(LocalTime.of(8, 20))
+            ),
+            contextoJornadaDia = contexto
+        )
+
+        assertEquals(
+            "Uma entrada vinte minutos atrasada desloca a saída prevista para almoço.",
+            LocalTime.of(12, 20),
+            resultado.saidaShiftAtual
+        )
+
+        val turnoFuturo = resultado.proximosShifts.single()
+
+        assertEquals(
+            LocalTime.of(13, 20),
+            turnoFuturo.horaEntrada
+        )
+
+        assertEquals(
+            LocalTime.of(17, 20),
+            turnoFuturo.horaSaida
+        )
+    }
+
+    @Test
+    fun `saida antecipada para almoco deve recalcular retorno e saida futura`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns LocalTime.of(8, 0)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(12, 0)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(13, 0)
+
+        val resultado = useCase(
+            pontosRegistrados = listOf(
+                ponto(LocalTime.of(8, 0)),
+                ponto(LocalTime.of(11, 30))
+            ),
+            contextoJornadaDia = contexto
+        )
+
+        val turnoFuturo = resultado.proximosShifts.single()
+
+        assertEquals(
+            LocalTime.of(12, 30),
+            turnoFuturo.horaEntrada
+        )
+
+        /*
+         * Foram trabalhadas 3h30 antes do almoço.
+         * Restam 4h30, então a saída prevista fica em 17:00.
+         */
+        assertEquals(
+            LocalTime.of(17, 0),
+            turnoFuturo.horaSaida
+        )
+    }
+
+    @Test
+    fun `retorno futuro com tolerancia deve usar hora considerada na previsao`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns LocalTime.of(8, 0)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(12, 0)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(13, 0)
+
+        val resultado = useCase(
+            pontosRegistrados = listOf(
+                ponto(LocalTime.of(8, 0)),
+                ponto(LocalTime.of(12, 0)),
+                pontoComTolerancia(
+                    horaReal = LocalTime.of(13, 15),
+                    horaConsiderada = LocalTime.of(13, 0)
+                )
+            ),
+            contextoJornadaDia = contexto
+        )
+
+        assertEquals(
+            "A previsão deve partir da hora considerada já registrada.",
+            LocalTime.of(17, 0),
+            resultado.saidaShiftAtual
+        )
+    }
+
+    @Test
+    fun `pausa futura curta apos almoco nao deve criar novo almoco`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns LocalTime.of(8, 0)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(12, 0)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(13, 0)
+
+        val resultado = useCase(
+            pontosRegistrados = listOf(
+                ponto(LocalTime.of(8, 0)),
+                ponto(LocalTime.of(12, 0)),
+                ponto(LocalTime.of(13, 0)),
+                ponto(LocalTime.of(15, 0)),
+                ponto(LocalTime.of(15, 10))
+            ),
+            contextoJornadaDia = contexto
+        )
+
+        /*
+         * Trabalho concluído:
+         * 08:00 até 12:00 = 240 minutos
+         * 13:00 até 15:00 = 120 minutos
+         *
+         * Total = 360 minutos
+         * Restante = 120 minutos
+         *
+         * A nova entrada é 15:10, então a saída prevista é 17:10.
+         */
+        assertEquals(
+            LocalTime.of(17, 10),
+            resultado.saidaShiftAtual
+        )
+
+        assertTrue(
+            resultado.proximosShifts.isEmpty()
+        )
+    }
+
+    @Test
+    fun `registros futuros fora de ordem devem ser ordenados antes da previsao`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns LocalTime.of(8, 0)
+        every { contexto.saidaIntervaloIdeal } returns LocalTime.of(12, 0)
+        every { contexto.voltaIntervaloIdeal } returns LocalTime.of(13, 0)
+
+        val resultado = useCase(
+            pontosRegistrados = listOf(
+                ponto(LocalTime.of(13, 0)),
+                ponto(LocalTime.of(8, 0)),
+                ponto(LocalTime.of(12, 0))
+            ),
+            contextoJornadaDia = contexto
+        )
+
+        assertEquals(
+            "A ordem de entrada da lista não pode alterar a previsão.",
+            LocalTime.of(17, 0),
+            resultado.saidaShiftAtual
+        )
+    }
+
+    @Test
+    fun `sem horarios ideais deve prever saida final reservando intervalo minimo`() {
+        every { contexto.jornadaDoDiaMinutos } returns 480
+        every { contexto.intervaloMinimoMinutos } returns 60
+        every { contexto.entradaIdeal } returns null
+        every { contexto.saidaIntervaloIdeal } returns null
+        every { contexto.voltaIntervaloIdeal } returns null
+
+        val resultado = useCase(
+            pontosRegistrados = listOf(
+                ponto(LocalTime.of(8, 0))
+            ),
+            contextoJornadaDia = contexto
+        )
+
+        /*
+         * Sem horários ideais não é possível prever a hora exata do almoço.
+         * A saída final continua reservando jornada de 8h e intervalo de 1h.
+         */
+        assertEquals(
+            LocalTime.of(17, 0),
+            resultado.saidaShiftAtual
+        )
+
+        assertTrue(
+            resultado.proximosShifts.isEmpty()
+        )
+    }
+
 }
