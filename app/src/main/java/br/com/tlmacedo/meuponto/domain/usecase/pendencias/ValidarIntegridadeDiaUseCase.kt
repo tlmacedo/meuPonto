@@ -11,8 +11,11 @@ import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.SelecionarIntervaloPrincipal
 import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import javax.inject.Inject
 
 /**
@@ -112,17 +115,12 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
         // 2. Pendentes de Justificativa (Apenas se houver jornada planejada)
         if (temJornadaPlanejada) {
             // Intervalo menor que o mínimo
-            resumo.intervalos.filter { it.temPausaAntes }.forEach { intervalo ->
-                val pausaReal = intervalo.pausaAntesMinutosReal ?: 0
-                if (pausaReal < intervaloMinimoAplicavelMinutos) {
-                    inconsistencias.add(
-                        InconsistenciaDetectada(
-                            Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE,
-                            detalhes = "Realizado: ${pausaReal}min | Mínimo: ${intervaloMinimoAplicavelMinutos}min"
-                        )
-                    )
-                }
-            }
+            validarIntervaloMinimo(
+                resumo = resumo,
+                pontos = pontos,
+                intervaloMinimoAplicavelMinutos =
+                    intervaloMinimoAplicavelMinutos
+            )?.let(inconsistencias::add)
 
             // Turno maior que 6h
             resumo.intervalos.forEach { intervalo ->
@@ -238,4 +236,213 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
             isHoje = isHoje
         )
     }
+
+    private data class PausaValidacaoIntervalo(
+        val indiceRetorno: Int,
+        val saida: Ponto,
+        val retorno: Ponto,
+        val minutosReais: Int,
+        val minutosConsiderados: Int
+    )
+
+    private fun validarIntervaloMinimo(
+        resumo: ResumoDiaCompleto,
+        pontos: List<Ponto>,
+        intervaloMinimoAplicavelMinutos: Int
+    ): InconsistenciaDetectada? {
+        if (intervaloMinimoAplicavelMinutos <= 0) return null
+        if (pontos.size < 3) return null
+
+        val pausas = calcularPausasValidacaoIntervalo(pontos)
+        if (pausas.isEmpty()) return null
+
+        /*
+         * Jornada de 8h ou mais:
+         * o intervalo mínimo é a pausa principal de almoço. Café e saída
+         * rápida não devem gerar INTERVALO_MINIMO_INSUFICIENTE.
+         */
+        if (resumo.cargaHorariaEfetivaMinutos >= 480) {
+            val saidaIntervaloIdeal =
+                resumo.contextoJornadaDia?.saidaIntervaloIdeal
+                    ?: resumo.horarioDiaSemana?.saidaIntervaloIdeal
+
+            val almocoPrincipal =
+                SelecionarIntervaloPrincipal.selecionar(
+                    pontos = pontos,
+                    intervaloMinimoMinutos =
+                        intervaloMinimoAplicavelMinutos,
+                    saidaIntervaloIdeal =
+                        saidaIntervaloIdeal
+                )
+
+            if (almocoPrincipal != null) {
+                val intervaloConsiderado =
+                    Duration.between(
+                        almocoPrincipal.saida.dataHoraEfetiva,
+                        almocoPrincipal.retorno.dataHoraEfetiva
+                    )
+                        .toMinutes()
+                        .toInt()
+                        .coerceAtLeast(0)
+
+                if (intervaloConsiderado >= intervaloMinimoAplicavelMinutos) {
+                    return null
+                }
+
+                return inconsistenciaIntervaloMinimo(
+                    realizadoMinutos = intervaloConsiderado,
+                    minimoMinutos = intervaloMinimoAplicavelMinutos
+                )
+            }
+
+            /*
+             * Sem almoço principal válido, geramos no máximo uma pendência
+             * usando a pausa mais provável de almoço, sem somar pausas.
+             */
+            val pausaReferencia =
+                selecionarPausaReferenciaParaIntervaloInsuficiente(
+                    pausas = pausas,
+                    saidaIntervaloIdeal = saidaIntervaloIdeal
+                )
+
+            return inconsistenciaIntervaloMinimo(
+                realizadoMinutos =
+                    pausaReferencia.minutosConsiderados,
+                minimoMinutos =
+                    intervaloMinimoAplicavelMinutos
+            )
+        }
+
+        /*
+         * Jornada menor que 8h:
+         * basta existir uma pausa contínua considerada de pelo menos 15min.
+         * Não avaliamos toda pausa isoladamente.
+         */
+        val existePausaSuficiente =
+            pausas.any {
+                it.minutosConsiderados >= intervaloMinimoAplicavelMinutos
+            }
+
+        if (existePausaSuficiente) return null
+
+        val pausaReferencia =
+            pausas.maxByOrNull { it.minutosConsiderados }
+                ?: return null
+
+        return inconsistenciaIntervaloMinimo(
+            realizadoMinutos =
+                pausaReferencia.minutosConsiderados,
+            minimoMinutos =
+                intervaloMinimoAplicavelMinutos
+        )
+    }
+
+    private fun calcularPausasValidacaoIntervalo(
+        pontos: List<Ponto>
+    ): List<PausaValidacaoIntervalo> {
+        val ordenados = pontos.sortedWith(
+            compareBy<Ponto> { it.data }
+                .thenBy { it.hora }
+                .thenBy { it.id }
+        )
+
+        val pausas = mutableListOf<PausaValidacaoIntervalo>()
+
+        var indiceRetorno = 2
+        while (indiceRetorno < ordenados.size) {
+            val saida = ordenados[indiceRetorno - 1]
+            val retorno = ordenados[indiceRetorno]
+
+            val minutosReais =
+                Duration.between(
+                    saida.dataHoraReal(),
+                    retorno.dataHoraReal()
+                )
+                    .toMinutes()
+                    .toInt()
+                    .coerceAtLeast(0)
+
+            val minutosConsiderados =
+                Duration.between(
+                    saida.dataHoraEfetiva,
+                    retorno.dataHoraEfetiva
+                )
+                    .toMinutes()
+                    .toInt()
+                    .coerceAtLeast(0)
+
+            pausas += PausaValidacaoIntervalo(
+                indiceRetorno = indiceRetorno,
+                saida = saida,
+                retorno = retorno,
+                minutosReais = minutosReais,
+                minutosConsiderados = minutosConsiderados
+            )
+
+            indiceRetorno += 2
+        }
+
+        return pausas
+    }
+
+    private fun selecionarPausaReferenciaParaIntervaloInsuficiente(
+        pausas: List<PausaValidacaoIntervalo>,
+        saidaIntervaloIdeal: LocalTime?
+    ): PausaValidacaoIntervalo {
+        if (saidaIntervaloIdeal == null) {
+            return pausas.maxWithOrNull(
+                compareBy<PausaValidacaoIntervalo> {
+                    it.minutosConsiderados
+                }
+                    .thenByDescending { it.indiceRetorno }
+            )
+                ?: pausas.first()
+        }
+
+        return pausas.minWithOrNull(
+            compareBy<PausaValidacaoIntervalo> {
+                distanciaCircularMinutos(
+                    primeiro = it.saida.hora,
+                    segundo = saidaIntervaloIdeal
+                )
+            }
+                .thenBy { it.saida.dataHoraReal() }
+                .thenBy { it.indiceRetorno }
+        )
+            ?: pausas.first()
+    }
+
+    private fun inconsistenciaIntervaloMinimo(
+        realizadoMinutos: Int,
+        minimoMinutos: Int
+    ): InconsistenciaDetectada {
+        return InconsistenciaDetectada(
+            Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE,
+            detalhes =
+                "Realizado: ${realizadoMinutos}min | Mínimo: ${minimoMinutos}min"
+        )
+    }
+
+    private fun distanciaCircularMinutos(
+        primeiro: LocalTime,
+        segundo: LocalTime
+    ): Int {
+        val direta =
+            kotlin.math.abs(
+                Duration.between(primeiro, segundo)
+                    .toMinutes()
+                    .toInt()
+            )
+
+        return minOf(
+            direta,
+            24 * 60 - direta
+        )
+    }
+
+    private fun Ponto.dataHoraReal(): LocalDateTime {
+        return LocalDateTime.of(data, hora)
+    }
+
+
 }

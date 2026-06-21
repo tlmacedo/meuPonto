@@ -173,6 +173,50 @@ class ValidarIntegridadeDiaUseCaseTest {
         )
     }
 
+
+    @Test
+    fun `cafe antes do almoco principal nao deve gerar intervalo minimo insuficiente`() = runTest {
+        val dataCaso = LocalDate.of(2026, 6, 15)
+
+        val pontos = listOf(
+            ponto(dataCaso, "08:03"),
+            ponto(dataCaso, "12:01"),
+            ponto(dataCaso, "12:18"),
+            ponto(dataCaso, "13:31"),
+            /*
+             * Almoço real 13:31–14:40 = 69min.
+             * Com tolerância, a entrada considerada é 14:31,
+             * logo o almoço considerado cumpre 60min.
+             */
+            ponto(
+                data = dataCaso,
+                hora = "14:40",
+                horaConsiderada = "14:31"
+            ),
+            ponto(dataCaso, "18:06")
+        )
+
+        coEvery { obterResumoDia(empregoId, dataCaso) } returns resumo(
+            data = dataCaso,
+            pontos = pontos,
+            jornadaMinutos = 480,
+            saldoMinutos = 34,
+            intervaloPrevistoMinutos = 60,
+            toleranciaIntervaloMinutos = 10
+        )
+
+        val resultado = useCase(empregoId, dataCaso)
+
+        assertTrue(
+            "Café de 17min antes do almoço principal não pode gerar intervalo mínimo insuficiente.",
+            resultado == null ||
+                    resultado.inconsistencias.none {
+                        it.inconsistencia ==
+                                Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE
+                    }
+        )
+    }
+
     @Test
     fun `saldo negativo deve ser apenas informativo`() = runTest {
         val pontos = listOf(
@@ -200,12 +244,18 @@ class ValidarIntegridadeDiaUseCaseTest {
         )
     }
 
-    private fun ponto(data: LocalDate, hora: String): Ponto {
+    private fun ponto(
+        data: LocalDate,
+        hora: String,
+        horaConsiderada: String? = null
+    ): Ponto {
         val localTime = LocalTime.parse(hora)
         return Ponto(
             empregoId = empregoId,
             dataHora = LocalDateTime.of(data, localTime),
-            horaConsiderada = localTime
+            horaConsiderada = horaConsiderada
+                ?.let(LocalTime::parse)
+                ?: localTime
         )
     }
 

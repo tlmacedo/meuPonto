@@ -5,12 +5,10 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
 import timber.log.Timber
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.inject.Inject
-import kotlin.math.abs
 
 /**
  * Recalcula a horaConsiderada dos pontos de um dia.
@@ -35,7 +33,8 @@ class RecalcularPontosDiaUseCase @Inject constructor(
             val pontos = pontoRepository
                 .buscarPorEmpregoEData(empregoId, data)
                 .sortedWith(
-                    compareBy<Ponto> { it.dataHora }
+                    compareBy<Ponto> { it.data }
+                        .thenBy { it.hora }
                         .thenBy { it.id }
                 )
 
@@ -119,7 +118,8 @@ class RecalcularPontosDiaUseCase @Inject constructor(
     ): List<Ponto> {
         return calcularPontosNormalizados(
             pontos = pontos.sortedWith(
-                compareBy<Ponto> { it.dataHora }
+                compareBy<Ponto> { it.data }
+                    .thenBy { it.hora }
                     .thenBy { it.id }
             ),
             contexto = contexto
@@ -166,87 +166,69 @@ class RecalcularPontosDiaUseCase @Inject constructor(
         toleranciaVoltaIntervaloMinutos: Int,
         saidaIntervaloIdeal: LocalTime?
     ): CandidatoTolerancia? {
-        if (pontos.size < 3) return null
-        if (intervaloMinimoMinutos <= 0) return null
-        if (toleranciaVoltaIntervaloMinutos <= 0) return null
-
-        val turnos = pontos
-            .chunked(2)
-            .mapIndexed { indiceTurno, par ->
-                TurnoBase(
-                    indiceTurno = indiceTurno,
-                    entrada = par[0],
-                    saida = par.getOrNull(1)
-                )
-            }
-
-        if (turnos.size < 2) return null
-
-        val limiteComTolerancia = intervaloMinimoMinutos + toleranciaVoltaIntervaloMinutos
-        val candidatos = mutableListOf<CandidatoTolerancia>()
-
-        for (indiceTurnoAtual in 1 until turnos.size) {
-            val turnoAnterior = turnos[indiceTurnoAtual - 1]
-            val turnoAtual = turnos[indiceTurnoAtual]
-
-            val saidaAnterior = turnoAnterior.saida ?: continue
-            val entradaAtual = turnoAtual.entrada
-
-            val saidaAnteriorDataHora = saidaAnterior.dataHoraReal()
-            val entradaAtualDataHora = entradaAtual.dataHoraReal()
-
-            val intervaloRealMinutos = Duration.between(
-                saidaAnteriorDataHora,
-                entradaAtualDataHora
+        val intervaloPrincipal =
+            SelecionarIntervaloPrincipal.selecionar(
+                pontos = pontos,
+                intervaloMinimoMinutos =
+                    intervaloMinimoMinutos,
+                saidaIntervaloIdeal =
+                    saidaIntervaloIdeal
             )
-                .toMinutes()
-                .toInt()
+                ?: return null
 
-            if (intervaloRealMinutos <= intervaloMinimoMinutos) {
-                continue
-            }
-
-            if (intervaloRealMinutos > limiteComTolerancia) {
-                continue
-            }
-
-            val horaConsideradaCalculada = saidaAnteriorDataHora
-                .plusMinutes(intervaloMinimoMinutos.toLong())
-                .toLocalTime()
-
-            val distanciaSaidaIdeal = calcularDistanciaSaidaIdealMinutos(
-                saidaReal = saidaAnterior.hora,
-                saidaIdeal = saidaIntervaloIdeal
-            )
-
-            candidatos.add(
-                CandidatoTolerancia(
-                    indiceTurnoAtual = indiceTurnoAtual,
-                    entradaAtual = entradaAtual,
-                    saidaAnterior = saidaAnterior,
-                    intervaloRealMinutos = intervaloRealMinutos,
-                    distanciaSaidaIdealMinutos = distanciaSaidaIdeal,
-                    horaConsideradaCalculada = horaConsideradaCalculada
-                )
-            )
+        /*
+         * O intervalo pode ser o principal mesmo sem receber tolerância:
+         *
+         * - mínimo exato;
+         * - tolerância desativada;
+         * - excesso acima do limite.
+         *
+         * Nesses casos nenhum retorno é ajustado, mas também não se procura
+         * outro intervalo posterior para aplicar tolerância.
+         */
+        if (toleranciaVoltaIntervaloMinutos <= 0) {
+            return null
         }
 
-        return candidatos.minWithOrNull(
-            compareBy<CandidatoTolerancia> { it.distanciaSaidaIdealMinutos }
-                .thenBy { it.indiceTurnoAtual }
-        )
-    }
+        val limiteComTolerancia =
+            intervaloMinimoMinutos +
+                    toleranciaVoltaIntervaloMinutos
 
-    private fun calcularDistanciaSaidaIdealMinutos(
-        saidaReal: LocalTime,
-        saidaIdeal: LocalTime?
-    ): Int {
-        if (saidaIdeal == null) return 0
+        if (
+            intervaloPrincipal.intervaloRealMinutos <=
+            intervaloMinimoMinutos
+        ) {
+            return null
+        }
 
-        return abs(
-            Duration.between(saidaIdeal, saidaReal)
-                .toMinutes()
-                .toInt()
+        if (
+            intervaloPrincipal.intervaloRealMinutos >
+            limiteComTolerancia
+        ) {
+            return null
+        }
+
+        val horaConsideradaCalculada =
+            intervaloPrincipal.saida.dataHoraReal()
+                .plusMinutes(
+                    intervaloMinimoMinutos.toLong()
+                )
+                .toLocalTime()
+
+        return CandidatoTolerancia(
+            indiceTurnoAtual =
+                intervaloPrincipal.indiceRetorno / 2,
+            entradaAtual =
+                intervaloPrincipal.retorno,
+            saidaAnterior =
+                intervaloPrincipal.saida,
+            intervaloRealMinutos =
+                intervaloPrincipal.intervaloRealMinutos,
+            distanciaSaidaIdealMinutos =
+                intervaloPrincipal
+                    .distanciaSaidaIdealMinutos,
+            horaConsideradaCalculada =
+                horaConsideradaCalculada
         )
     }
 

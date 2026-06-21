@@ -219,7 +219,10 @@ class OrquestrarLembretesDiaUseCaseTest {
 
         useCase(empregoId = empregoId, data = data)
 
-        val saida = notificacao(TipoNotificacaoDia.SAIDA)
+        val saida = notificacaoRepository.salvas.first {
+            it.tipo == TipoNotificacaoDia.SAIDA &&
+                    it.tipoMensagem == TipoNotificacaoPonto.SAIDA_CASA_NO_HORARIO
+        }
         assertThat(saida.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
         assertThat(saida.horario).isEqualTo(data.atTime(17, 12))
     }
@@ -251,7 +254,7 @@ class OrquestrarLembretesDiaUseCaseTest {
         assertThat(notificacaoRepository.salvas.map { it.status }.distinct())
             .containsExactly(StatusNotificacaoDia.INDISPONIVEL)
         assertThat(notificacaoRepository.salvas.map { it.motivo }.distinct())
-            .containsExactly("Dia sem jornada útil")
+            .containsExactly("Lembretes bloqueados: folga")
     }
 
     @Test

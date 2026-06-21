@@ -12,32 +12,28 @@ import kotlin.math.abs
 /**
  * Converte pontos do dia em turnos.
  *
- * Regra:
- * - ponto[0] + ponto[1] = turno 1
- * - ponto[2] + ponto[3] = turno 2
- * - ponto[4] + ponto[5] = turno 3
+ * Regra de almoço:
+ * - o almoço do dia é único;
+ * - precisa cumprir o intervalo mínimo;
+ * - precisa estar dentro da janela do horário ideal de saída para almoço;
+ * - entre candidatos, vence o intervalo cuja saída está mais próxima do ideal;
+ * - se o almoço principal cumpriu o mínimo exato, ele já consome o almoço do dia;
+ * - nenhum outro intervalo posterior pode virar almoço nem receber tolerância de almoço.
  *
- * O intervalo é sempre:
- * - saída do turno anterior -> entrada do próximo turno
- *
- * A tolerância de volta do intervalo:
- * - só pode ser aplicada uma vez por dia
- * - só aplica em intervalo real > intervalo mínimo
- * - só aplica se intervalo real <= intervalo mínimo + tolerância
- * - se houver mais de um intervalo elegível, aplica no intervalo cuja entrada (volta)
- *   esteja mais próxima de voltaIntervaloIdeal configurado na jornada
- *
- * Detecção de tolerância já armazenada:
- * - Se Ponto.temAjusteTolerancia for true (horaConsiderada ≠ hora), a tolerância
- *   foi aplicada e armazenada por RecalcularPontosDiaUseCase.
- *   O mapper lê o valor salvo em vez de re-derivar.
+ * Observação:
+ * - a hora considerada já persistida continua sendo usada para cálculo de duração;
+ * - o intervalo real exibido continua usando a hora real.
  */
 fun List<Ponto>.toIntervalosPonto(
     intervaloMinimoMinutos: Int = 60,
     toleranciaVoltaIntervaloMinutos: Int = 0,
     saidaIntervaloIdeal: LocalTime? = null
 ): List<IntervaloPonto> {
-    val pontosOrdenados = sortedBy { it.dataHoraEfetiva }
+    val pontosOrdenados = sortedWith(
+        compareBy<Ponto> { it.data }
+            .thenBy { it.hora }
+            .thenBy { it.id }
+    )
 
     if (pontosOrdenados.isEmpty()) return emptyList()
 
@@ -57,49 +53,97 @@ fun List<Ponto>.toIntervalosPonto(
         saidaIntervaloIdeal = saidaIntervaloIdeal
     )
 
+    val indiceTurnoAlmocoPrincipal =
+        pausas.values
+            .firstOrNull { it.ehAlmocoPrincipal }
+            ?.indiceTurnoAtual
+
     val indiceTurnoComToleranciaArmazenada =
-        turnosBase.indexOfFirst { it.entrada.temAjusteTolerancia }
+        turnosBase.indexOfFirst { turno ->
+            turno.entrada.temAjusteTolerancia &&
+                    turnosBase.indexOf(turno) == indiceTurnoAlmocoPrincipal
+        }
             .takeIf { it >= 0 }
-    val indiceTurnoComToleranciaDerivada = if (indiceTurnoComToleranciaArmazenada == null) {
-        selecionarTurnoQueRecebeTolerancia(pausas)
-    } else {
-        null
-    }
+
+    val indiceTurnoComToleranciaDerivada =
+        if (indiceTurnoComToleranciaArmazenada == null) {
+            selecionarTurnoQueRecebeTolerancia(pausas)
+        } else {
+            null
+        }
 
     return turnosBase.mapIndexed { index, turno ->
         val pausaAntes = pausas[index]
         val entrada = turno.entrada
 
-        // Detecta se a tolerância já foi computada e armazenada no banco.
-        // Nesse caso, lemos diretamente de horaConsiderada em vez de re-derivar.
-        val toleranciaJaArmazenada = entrada.temAjusteTolerancia
+        /*
+         * Tolerância armazenada só pode ser aceita se pertence ao almoço
+         * principal. Isso evita exibir tolerância antiga em outro intervalo
+         * quando um almoço mínimo anterior já consumiu o almoço do dia.
+         */
+        val toleranciaJaArmazenada =
+            entrada.temAjusteTolerancia &&
+                    index == indiceTurnoAlmocoPrincipal
 
-        val toleranciaAplicadaNesteTurno = toleranciaJaArmazenada ||
-                (index == indiceTurnoComToleranciaDerivada &&
+        val toleranciaAplicadaNesteTurno =
+            toleranciaJaArmazenada ||
+                    (
+                            index == indiceTurnoComToleranciaDerivada &&
                         pausaAntes != null &&
-                        pausaAntes.elegivelParaTolerancia)
+                                    pausaAntes.elegivelParaTolerancia
+                            )
 
         val pausaConsiderada: Int? = when {
             pausaAntes == null -> null
+
             toleranciaJaArmazenada -> {
-                // Lê o intervalo considerado dos valores já armazenados.
-                val saidaAnteriorEfetiva = turnosBase.getOrNull(index - 1)?.saida?.dataHoraEfetiva
+                val saidaAnteriorEfetiva =
+                    turnosBase.getOrNull(index - 1)
+                        ?.saida
+                        ?.dataHoraEfetiva
+
                 if (saidaAnteriorEfetiva != null) {
-                    Duration.between(saidaAnteriorEfetiva, entrada.dataHoraEfetiva)
-                        .toMinutes().toInt().coerceAtLeast(0)
+                    Duration.between(
+                        saidaAnteriorEfetiva,
+                        entrada.dataHoraEfetiva
+                    )
+                        .toMinutes()
+                        .toInt()
+                        .coerceAtLeast(0)
                 } else {
                     intervaloMinimoMinutos
                 }
             }
 
-            toleranciaAplicadaNesteTurno -> intervaloMinimoMinutos
-            else -> pausaAntes.minutosReais
+            toleranciaAplicadaNesteTurno ->
+                intervaloMinimoMinutos
+
+            else ->
+                pausaAntes.minutosReais
         }
 
         val horaEntradaConsiderada: LocalDateTime? = when {
-            toleranciaJaArmazenada -> entrada.dataHoraEfetiva
+            /*
+             * O primeiro ponto do dia também pode ter hora considerada
+             * validada para cálculo, por exemplo entrada real 08:05
+             * considerada 08:00.
+             *
+             * Isso não é tolerância de almoço e não deve depender de pausa
+             * anterior.
+             */
+            index == 0 && entrada.temAjusteTolerancia ->
+                entrada.dataHoraEfetiva
+
+            /*
+             * Para retornos de pausa, só aceitamos hora considerada
+             * armazenada se o retorno pertence ao almoço principal.
+             */
+            toleranciaJaArmazenada ->
+                entrada.dataHoraEfetiva
+
             toleranciaAplicadaNesteTurno && pausaAntes != null ->
-                pausaAntes.saidaAnteriorDataHora.plusMinutes(intervaloMinimoMinutos.toLong())
+                pausaAntes.saidaAnteriorDataHora
+                    .plusMinutes(intervaloMinimoMinutos.toLong())
 
             else -> null
         }
@@ -127,7 +171,8 @@ private data class PausaEntreTurnos(
     val minutosReais: Int,
     val tipoPausa: TipoPausa,
     val elegivelParaTolerancia: Boolean,
-    val distanciaDaSaidaIdealMinutos: Int
+    val distanciaDaSaidaIdealMinutos: Int,
+    val ehAlmocoPrincipal: Boolean
 )
 
 private fun calcularPausasEntreTurnos(
@@ -138,7 +183,7 @@ private fun calcularPausasEntreTurnos(
 ): Map<Int, PausaEntreTurnos> {
     if (turnos.size <= 1) return emptyMap()
 
-    val pausas = mutableMapOf<Int, PausaEntreTurnos>()
+    val pausasBase = mutableListOf<PausaBase>()
 
     for (indiceTurnoAtual in 1 until turnos.size) {
         val turnoAnterior = turnos[indiceTurnoAtual - 1]
@@ -147,8 +192,6 @@ private fun calcularPausasEntreTurnos(
         val saidaAnterior = turnoAnterior.saida ?: continue
         val entradaAtual = turnoAtual.entrada
 
-        // Usa hora bruta (dataHora) para o intervalo real, independentemente
-        // do horaConsiderada já armazenado, garantindo o valor correto de "real".
         val saidaAnteriorDataHora = saidaAnterior.dataHora
         val entradaAtualDataHora = entradaAtual.dataHora
 
@@ -160,65 +203,132 @@ private fun calcularPausasEntreTurnos(
             .toInt()
             .coerceAtLeast(0)
 
-        val limiteComTolerancia = intervaloMinimoMinutos + toleranciaVoltaIntervaloMinutos
-
-        val elegivel = minutosReais > intervaloMinimoMinutos &&
-                minutosReais <= limiteComTolerancia &&
-                toleranciaVoltaIntervaloMinutos > 0
-
-        // Seleciona pelo horário de SAÍDA para o almoço mais próximo do
-        // saidaIntervaloIdeal configurado na versão do dia da semana.
-        val distanciaVoltaIdeal = calcularDistanciaSaidaIdealEmMinutos(
+        val distanciaSaidaIdeal = calcularDistanciaSaidaIdealEmMinutos(
             saidaReal = saidaAnteriorDataHora.toLocalTime(),
             saidaIdeal = saidaIntervaloIdeal
         )
 
-        pausas[indiceTurnoAtual] = PausaEntreTurnos(
+        pausasBase += PausaBase(
             indiceTurnoAtual = indiceTurnoAtual,
             saidaAnteriorDataHora = saidaAnteriorDataHora,
             entradaAtualDataHora = entradaAtualDataHora,
             minutosReais = minutosReais,
-            tipoPausa = minutosReais.toTipoPausa(intervaloMinimoMinutos),
-            elegivelParaTolerancia = elegivel,
-            distanciaDaSaidaIdealMinutos = distanciaVoltaIdeal
+            distanciaDaSaidaIdealMinutos = distanciaSaidaIdeal
         )
     }
 
+    val indiceAlmocoPrincipal = selecionarIndiceAlmocoPrincipal(
+        pausas = pausasBase,
+        intervaloMinimoMinutos = intervaloMinimoMinutos,
+        saidaIntervaloIdeal = saidaIntervaloIdeal
+    )
+
+    return pausasBase.associate { pausa ->
+        val ehAlmocoPrincipal =
+            pausa.indiceTurnoAtual == indiceAlmocoPrincipal
+
+        val limiteComTolerancia =
+            intervaloMinimoMinutos +
+                    toleranciaVoltaIntervaloMinutos.coerceAtLeast(0)
+
+        val elegivelParaTolerancia =
+            ehAlmocoPrincipal &&
+                    toleranciaVoltaIntervaloMinutos > 0 &&
+                    pausa.minutosReais > intervaloMinimoMinutos &&
+                    pausa.minutosReais <= limiteComTolerancia
+
+        pausa.indiceTurnoAtual to PausaEntreTurnos(
+            indiceTurnoAtual = pausa.indiceTurnoAtual,
+            saidaAnteriorDataHora = pausa.saidaAnteriorDataHora,
+            entradaAtualDataHora = pausa.entradaAtualDataHora,
+            minutosReais = pausa.minutosReais,
+            tipoPausa = pausa.minutosReais.toTipoPausa(
+                ehAlmocoPrincipal = ehAlmocoPrincipal
+            ),
+            elegivelParaTolerancia = elegivelParaTolerancia,
+            distanciaDaSaidaIdealMinutos =
+                pausa.distanciaDaSaidaIdealMinutos,
+            ehAlmocoPrincipal = ehAlmocoPrincipal
+        )
+    }
+}
+
+private data class PausaBase(
+    val indiceTurnoAtual: Int,
+    val saidaAnteriorDataHora: LocalDateTime,
+    val entradaAtualDataHora: LocalDateTime,
+    val minutosReais: Int,
+    val distanciaDaSaidaIdealMinutos: Int
+)
+
+private fun selecionarIndiceAlmocoPrincipal(
+    pausas: List<PausaBase>,
+    intervaloMinimoMinutos: Int,
+    saidaIntervaloIdeal: LocalTime?
+): Int? {
+    if (saidaIntervaloIdeal == null) return null
+
     return pausas
+        .filter { pausa ->
+            pausa.minutosReais >= intervaloMinimoMinutos &&
+                    pausa.distanciaDaSaidaIdealMinutos <=
+                    JANELA_ALMOCO_MINUTOS
+        }
+        .minWithOrNull(
+            compareBy<PausaBase> {
+                it.distanciaDaSaidaIdealMinutos
+            }
+                .thenBy { it.saidaAnteriorDataHora }
+                .thenBy { it.indiceTurnoAtual }
+        )
+        ?.indiceTurnoAtual
 }
 
 private fun selecionarTurnoQueRecebeTolerancia(
     pausas: Map<Int, PausaEntreTurnos>
 ): Int? {
     return pausas.values
-        .filter { it.elegivelParaTolerancia }
+        .filter {
+            it.ehAlmocoPrincipal &&
+                    it.elegivelParaTolerancia
+        }
         .minWithOrNull(
-            compareBy<PausaEntreTurnos> { it.distanciaDaSaidaIdealMinutos }
+            compareBy<PausaEntreTurnos> {
+                it.distanciaDaSaidaIdealMinutos
+            }
                 .thenBy { it.indiceTurnoAtual }
         )
         ?.indiceTurnoAtual
 }
 
+private const val JANELA_ALMOCO_MINUTOS = 120
+
 /**
- * Distância em minutos entre o horário real de saída para o almoço e o ideal configurado
- * na versão da jornada do dia da semana.
- * Quando não há ideal configurado, todas as pausas recebem distância 0 e o desempate
- * fica pelo primeiro intervalo elegível do dia.
+ * Distância circular entre o horário real de saída do intervalo e o ideal.
  */
 private fun calcularDistanciaSaidaIdealEmMinutos(
     saidaReal: LocalTime,
     saidaIdeal: LocalTime?
 ): Int {
-    if (saidaIdeal == null) return 0
+    val ideal = saidaIdeal ?: return Int.MAX_VALUE
 
-    return abs(Duration.between(saidaIdeal, saidaReal).toMinutes().toInt())
+    val diferencaDireta = abs(
+        Duration.between(saidaReal, ideal)
+            .toMinutes()
+            .toInt()
+    )
+
+    return minOf(
+        diferencaDireta,
+        24 * 60 - diferencaDireta
+    )
 }
 
 private fun Int.toTipoPausa(
-    intervaloMinimoMinutos: Int
+    ehAlmocoPrincipal: Boolean
 ): TipoPausa {
     return when {
-        this >= intervaloMinimoMinutos -> TipoPausa.ALMOCO
+        ehAlmocoPrincipal -> TipoPausa.ALMOCO
         this <= 30 -> TipoPausa.CAFE
         else -> TipoPausa.SAIDA_RAPIDA
     }

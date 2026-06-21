@@ -51,6 +51,8 @@ class MigracaoManager @Inject constructor(
             booleanPreferencesKey("migracao_hora_considerada_20260604")
         private val MIGRACAO_TOLERANCIAS_ATUALIZACAO_20260607 =
             booleanPreferencesKey("migracao_tolerancias_atualizacao_20260607")
+        private val MIGRACAO_HORA_CONSIDERADA_ALMOCO_PRINCIPAL_20260621 =
+            booleanPreferencesKey("migracao_hora_considerada_almoco_principal_20260621")
     }
 
     /**
@@ -63,6 +65,7 @@ class MigracaoManager @Inject constructor(
         executarMigracaoToleranciaIntervalo()
         executarMigracaoHoraConsiderada20260604()
         executarMigracaoToleranciasAtualizacao20260607()
+        executarMigracaoHoraConsideradaAlmocoPrincipal20260621()
         executarMigracaoConfiguracoesNotificacaoRoom()
         executarMigracaoApelidoUsuarioRoom()
         // executarSeedChamadosWhatsapp()
@@ -156,6 +159,57 @@ class MigracaoManager @Inject constructor(
             }
         } catch (e: Exception) {
             Timber.e(e, "Erro ao executar migração de tolerâncias 2026-06-07")
+        }
+    }
+
+    /**
+     * Migração 2026-06-21.
+     *
+     * Recalcula novamente a horaConsiderada dos pontos existentes após a
+     * correção da regra de almoço principal único:
+     *
+     * - dataHora/data/hora continuam sendo a hora real/original do ponto;
+     * - horaConsiderada é a hora válida para cálculo;
+     * - pontos sem ajuste válido devem persistir horaConsiderada = hora;
+     * - apenas o retorno do almoço principal pode manter tolerância aplicada.
+     *
+     * Esta migração corrige dados históricos onde um segundo intervalo do dia
+     * manteve horaConsiderada antiga, mesmo após o almoço principal já ter
+     * cumprido o mínimo.
+     */
+    private suspend fun executarMigracaoHoraConsideradaAlmocoPrincipal20260621() {
+        val jaExecutada = context.migracaoDataStore.data
+            .map { preferences ->
+                preferences[MIGRACAO_HORA_CONSIDERADA_ALMOCO_PRINCIPAL_20260621] ?: false
+            }
+            .first()
+
+        if (jaExecutada) {
+            Timber.d("Migração horaConsiderada almoço principal 2026-06-21 já executada")
+            return
+        }
+
+        Timber.i("Executando migração 2026-06-21 - Normalização de horaConsiderada...")
+
+        try {
+            val resultado = recalcularToleranciasPontosUseCase()
+
+            if (resultado.sucesso) {
+                context.migracaoDataStore.edit { preferences ->
+                    preferences[MIGRACAO_HORA_CONSIDERADA_ALMOCO_PRINCIPAL_20260621] = true
+                }
+
+                Timber.i(
+                    "Migração 2026-06-21 concluída: %d dias, %d pontos, %d atualizados",
+                    resultado.totalDiasProcessados,
+                    resultado.totalPontosProcessados,
+                    resultado.totalPontosAtualizados
+                )
+            } else {
+                Timber.e("Migração 2026-06-21 concluída com erros: ${resultado.erros}")
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao executar migração 2026-06-21")
         }
     }
 
@@ -302,6 +356,8 @@ class MigracaoManager @Inject constructor(
             "config_notificacoes_room_202605" -> MIGRACAO_CONFIG_NOTIFICACOES_ROOM_202605
             "apelido_usuario_room_20260531" -> MIGRACAO_APELIDO_USUARIO_ROOM_20260531
             "hora_considerada_20260604" -> MIGRACAO_HORA_CONSIDERADA_20260604
+            "hora_considerada_almoco_principal_20260621" ->
+                MIGRACAO_HORA_CONSIDERADA_ALMOCO_PRINCIPAL_20260621
             else -> {
                 Timber.w("Chave de migração desconhecida: $chave")
                 return

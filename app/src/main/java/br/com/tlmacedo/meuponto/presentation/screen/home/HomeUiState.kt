@@ -808,20 +808,38 @@ data class HomeUiState(
 
     /**
      * Inconsistências ajustadas para exibição na Home.
-     * Consolida inconsistências do dia selecionado e de dias anteriores.
+     *
+     * Regra de visibilidade:
+     * - inconsistência não resolvida aparece do dia da inconsistência
+     *   até o dia atual;
+     * - nunca aparece em dias anteriores ao dia da inconsistência;
+     * - inconsistência resolvida não aparece, pois deixa de ser retornada
+     *   pela validação;
+     * - inconsistência justificada aparece somente no próprio dia da
+     *   inconsistência.
      */
     val inconsistenciasHome: List<Pair<LocalDate, InconsistenciaDetectada>>
         get() {
             val list = mutableListOf<Pair<LocalDate, InconsistenciaDetectada>>()
+            val hoje = LocalDate.now()
+            val dataLimiteExibicao = minOf(dataSelecionada, hoje)
 
-            // 1. Inconsistências do dia selecionado
-            pendenciaDiaSelecionado?.inconsistencias?.forEach {
-                list.add(dataSelecionada to it)
-            }
+            // 1. Inconsistências do dia selecionado.
+            pendenciaDiaSelecionado
+                ?.takeIf { !it.data.isAfter(hoje) }
+                ?.inconsistencias
+                ?.forEach { inconsistencia ->
+                    list.add(dataSelecionada to inconsistencia)
+                }
 
-            // 2. Inconsistências de outros dias (apenas BLOQUEANTE e PENDENTE)
+            // 2. Inconsistências pendentes de dias anteriores ou do período
+            //    visível até a data selecionada, sem avançar após hoje.
             pendenciasGerais
-                .filter { it.data != dataSelecionada }
+                .filter { pendencia ->
+                    pendencia.data != dataSelecionada &&
+                            !pendencia.data.isAfter(dataLimiteExibicao) &&
+                            !pendencia.temJustificativa
+                }
                 .forEach { pendencia ->
                     pendencia.inconsistencias
                         .filter { it.isBloqueante || it.isPendente }

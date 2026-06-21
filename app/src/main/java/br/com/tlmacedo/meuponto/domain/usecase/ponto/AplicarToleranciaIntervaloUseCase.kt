@@ -8,6 +8,12 @@ import java.time.Duration
 import java.time.LocalTime
 import javax.inject.Inject
 
+/**
+ * Aplica a tolerância somente ao retorno do intervalo principal selecionado.
+ *
+ * A seleção do intervalo principal é compartilhada com o recálculo oficial,
+ * evitando que fluxos diferentes escolham almoços diferentes.
+ */
 class AplicarToleranciaIntervaloUseCase @Inject constructor(
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository
@@ -21,43 +27,72 @@ class AplicarToleranciaIntervaloUseCase @Inject constructor(
         val motivoAjuste: String?
     ) {
         fun pontoAtualizado(): Ponto {
-            return if (foiAjustado && horaConsiderada != null) {
-                pontoOriginal.copy(horaConsiderada = horaConsiderada)
-            } else {
-                pontoOriginal
-            }
+            /*
+             * Todo ponto que não pertence ao intervalo principal volta à hora
+             * real. Isso remove uma tolerância antiga quando um novo intervalo
+             * mais próximo do almoço passa a ser selecionado.
+             */
+            return pontoOriginal.copy(
+                horaConsiderada = if (
+                    foiAjustado &&
+                    horaConsiderada != null
+                ) {
+                    horaConsiderada
+                } else {
+                    pontoOriginal.hora
+                }
+            )
         }
     }
 
-    suspend operator fun invoke(pontos: List<Ponto>, empregoId: Long): List<Ponto> {
-        if (pontos.size < 4) return pontos
+    suspend operator fun invoke(
+        pontos: List<Ponto>,
+        empregoId: Long
+    ): List<Ponto> {
+        if (pontos.isEmpty()) return emptyList()
 
-        val pontosOrdenados = pontos.sortedBy { it.dataHora }
+        val pontosOrdenados = pontos.sortedWith(
+            compareBy<Ponto> { it.data }
+                .thenBy { it.hora }
+                .thenBy { it.id }
+        )
+
         val data = pontosOrdenados.first().data
-        val diaSemana = DiaSemana.fromJavaDayOfWeek(data.dayOfWeek)
+        val diaSemana =
+            DiaSemana.fromJavaDayOfWeek(data.dayOfWeek)
 
-        val versaoJornada = versaoJornadaRepository.buscarPorEmpregoEData(empregoId, data)
+        val versaoJornada =
+            versaoJornadaRepository.buscarPorEmpregoEData(
+                empregoId,
+                data
+            )
 
         val configDia = versaoJornada?.let {
-            horarioDiaSemanaRepository.buscarPorVersaoEDia(it.id, diaSemana)
-        } ?: horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
+            horarioDiaSemanaRepository.buscarPorVersaoEDia(
+                it.id,
+                diaSemana
+            )
+        } ?: horarioDiaSemanaRepository.buscarPorEmpregoEDia(
+            empregoId,
+            diaSemana
+        )
 
-        // A versão da jornada é a fonte de verdade para regra global de intervalo.
-        // HorarioDiaSemana mantém campos legados apenas até a limpeza da Fase 1.3.
-        val intervaloMinimoMinutos = versaoJornada?.intervaloMinimoAlmocoMinutos
-            ?: configDia?.intervaloMinimoMinutos
-            ?: 60
+        val intervaloMinimoMinutos =
+            versaoJornada?.intervaloMinimoAlmocoMinutos
+                ?: configDia?.intervaloMinimoMinutos
+                ?: 60
 
-        val toleranciaMinutos = versaoJornada?.toleranciaRetornoIntervaloMinutos
-            ?: 0
-
-        val saidaIntervaloIdeal = configDia?.saidaIntervaloIdeal
+        val toleranciaMinutos =
+            versaoJornada?.toleranciaRetornoIntervaloMinutos
+                ?: 0
 
         return aplicarTolerancia(
-            pontosOrdenados,
-            intervaloMinimoMinutos,
-            toleranciaMinutos,
-            saidaIntervaloIdeal
+            pontosOrdenados = pontosOrdenados,
+            intervaloMinimoMinutos =
+                intervaloMinimoMinutos,
+            toleranciaMinutos = toleranciaMinutos,
+            saidaIntervaloIdeal =
+                configDia?.saidaIntervaloIdeal
         )
     }
 
@@ -67,181 +102,268 @@ class AplicarToleranciaIntervaloUseCase @Inject constructor(
         toleranciaMinutos: Int,
         saidaIntervaloIdeal: LocalTime? = null
     ): List<Ponto> {
-        if (pontos.size < 4) return pontos
-        val pontosOrdenados = pontos.sortedBy { it.dataHora }
+        val pontosOrdenados = pontos.sortedWith(
+            compareBy<Ponto> { it.data }
+                .thenBy { it.hora }
+                .thenBy { it.id }
+        )
+
         return aplicarTolerancia(
-            pontosOrdenados,
-            intervaloMinimoMinutos,
-            toleranciaMinutos,
-            saidaIntervaloIdeal
+            pontosOrdenados = pontosOrdenados,
+            intervaloMinimoMinutos =
+                intervaloMinimoMinutos,
+            toleranciaMinutos = toleranciaMinutos,
+            saidaIntervaloIdeal =
+                saidaIntervaloIdeal
         )
     }
 
-    suspend fun calcularDetalhado(pontos: List<Ponto>, empregoId: Long): List<ResultadoTolerancia> {
-        val pontosOrdenados = pontos.sortedBy { it.dataHora }
+    suspend fun calcularDetalhado(
+        pontos: List<Ponto>,
+        empregoId: Long
+    ): List<ResultadoTolerancia> {
+        val pontosOrdenados = pontos.sortedWith(
+            compareBy<Ponto> { it.data }
+                .thenBy { it.hora }
+                .thenBy { it.id }
+        )
 
-        if (pontosOrdenados.size < 4) {
-            return pontosOrdenados.map { ponto ->
-                ResultadoTolerancia(ponto, null, false, 0, 0, null)
-            }
+        if (pontosOrdenados.isEmpty()) {
+            return emptyList()
         }
 
         val data = pontosOrdenados.first().data
-        val diaSemana = DiaSemana.fromJavaDayOfWeek(data.dayOfWeek)
+        val diaSemana =
+            DiaSemana.fromJavaDayOfWeek(data.dayOfWeek)
 
-        val versaoJornada = versaoJornadaRepository.buscarPorEmpregoEData(empregoId, data)
+        val versaoJornada =
+            versaoJornadaRepository.buscarPorEmpregoEData(
+                empregoId,
+                data
+            )
+
         val configDia = versaoJornada?.let {
-            horarioDiaSemanaRepository.buscarPorVersaoEDia(it.id, diaSemana)
-        } ?: horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
-
-        // Mantém o cálculo detalhado alinhado ao cálculo principal.
-        val intervaloMinimoMinutos = versaoJornada?.intervaloMinimoAlmocoMinutos
-            ?: configDia?.intervaloMinimoMinutos
-            ?: 60
-
-        val toleranciaMinutos = versaoJornada?.toleranciaRetornoIntervaloMinutos
-            ?: 0
-        val saidaIntervaloIdeal = configDia?.saidaIntervaloIdeal
-
-        val limiteMaximoMinutos = intervaloMinimoMinutos + toleranciaMinutos
-        val indiceAlmoco = identificarIndiceAlmoco(
-            pontosOrdenados,
-            intervaloMinimoMinutos,
-            toleranciaMinutos,
-            saidaIntervaloIdeal
+            horarioDiaSemanaRepository.buscarPorVersaoEDia(
+                it.id,
+                diaSemana
+            )
+        } ?: horarioDiaSemanaRepository.buscarPorEmpregoEDia(
+            empregoId,
+            diaSemana
         )
 
-        return pontosOrdenados.mapIndexed { indice, ponto ->
-            calcularToleranciaParaPonto(
-                ponto,
-                indice,
-                pontosOrdenados,
+        val intervaloMinimoMinutos =
+            versaoJornada?.intervaloMinimoAlmocoMinutos
+                ?: configDia?.intervaloMinimoMinutos
+                ?: 60
+
+        val toleranciaMinutos =
+            versaoJornada?.toleranciaRetornoIntervaloMinutos
+                ?: 0
+
+        return calcularResultados(
+            pontosOrdenados = pontosOrdenados,
+            intervaloMinimoMinutos =
                 intervaloMinimoMinutos,
-                limiteMaximoMinutos,
-                indiceAlmoco
-            )
-        }
+            toleranciaMinutos = toleranciaMinutos,
+            saidaIntervaloIdeal =
+                configDia?.saidaIntervaloIdeal
+        )
     }
 
     private fun aplicarTolerancia(
         pontosOrdenados: List<Ponto>,
         intervaloMinimoMinutos: Int,
         toleranciaMinutos: Int,
-        saidaIntervaloIdeal: LocalTime? = null
+        saidaIntervaloIdeal: LocalTime?
     ): List<Ponto> {
-        val limiteMaximoMinutos = intervaloMinimoMinutos + toleranciaMinutos
-        val indiceAlmoco = identificarIndiceAlmoco(
-            pontosOrdenados,
-            intervaloMinimoMinutos,
-            toleranciaMinutos,
-            saidaIntervaloIdeal
-        )
-
-        return pontosOrdenados.mapIndexed { indice, ponto ->
-            calcularToleranciaParaPonto(
-                ponto,
-                indice,
-                pontosOrdenados,
+        return calcularResultados(
+            pontosOrdenados = pontosOrdenados,
+            intervaloMinimoMinutos =
                 intervaloMinimoMinutos,
-                limiteMaximoMinutos,
-                indiceAlmoco
-            ).pontoAtualizado()
-        }
+            toleranciaMinutos = toleranciaMinutos,
+            saidaIntervaloIdeal =
+                saidaIntervaloIdeal
+        ).map { it.pontoAtualizado() }
     }
 
-    private fun identificarIndiceAlmoco(
-        pontos: List<Ponto>,
-        minimo: Int,
-        tolerancia: Int,
-        ideal: LocalTime?
-    ): Int? {
-        val pausas = mutableListOf<Pair<Int, Long>>()
-        var i = 2
-        while (i < pontos.size) {
-            val saida = pontos[i - 1]
-            val entrada = pontos[i]
-            val duracao = Duration.between(saida.dataHora, entrada.dataHora).toMinutes()
-            pausas.add((i / 2 - 1) to duracao)
-            i += 2
-        }
-        if (pausas.isEmpty()) return null
-
-        val pausasLongas = pausas.filter { it.second >= (minimo - tolerancia) }
-
-        return if (ideal != null && pausasLongas.isNotEmpty()) {
-            pausasLongas.minByOrNull { p ->
-                val horaSaida = pontos[(p.first + 1) * 2 - 1].dataHora.toLocalTime()
-                Math.abs(Duration.between(horaSaida, ideal).toMinutes())
-            }?.first
-        } else if (pausasLongas.isNotEmpty()) {
-            pausasLongas.minByOrNull { Math.abs(it.second - minimo) }?.first
-        } else {
-            pausas.maxByOrNull { it.second }?.first
-        }
-    }
-
-    private fun calcularToleranciaParaPonto(
-        ponto: Ponto,
-        indice: Int,
+    private fun calcularResultados(
         pontosOrdenados: List<Ponto>,
         intervaloMinimoMinutos: Int,
-        limiteMaximoMinutos: Int,
-        indiceAlmoco: Int?
-    ): ResultadoTolerancia {
-        // A volta do intervalo i (0-based) está no índice (i+1)*2 da lista de pontos
-        val indicePausaAtual = if (indice >= 2 && indice % 2 == 0) (indice / 2 - 1) else -1
-        val isVoltaAlmoco = indiceAlmoco != null && indicePausaAtual == indiceAlmoco
-
-        if (!isVoltaAlmoco) {
-            return ResultadoTolerancia(ponto, null, false, 0, 0, null)
-        }
-
-        val saidaIntervalo = pontosOrdenados[indice - 1]
-        val intervaloRealMinutos =
-            Duration.between(saidaIntervalo.dataHora, ponto.dataHora).toMinutes()
-        val dentroTolerancia = intervaloRealMinutos <= limiteMaximoMinutos
-
-        return if (dentroTolerancia && intervaloRealMinutos > intervaloMinimoMinutos) {
-            val horaConsiderada =
-                saidaIntervalo.dataHora.plusMinutes(intervaloMinimoMinutos.toLong()).toLocalTime()
-            ResultadoTolerancia(
-                ponto, horaConsiderada, true, intervaloRealMinutos, intervaloMinimoMinutos.toLong(),
-                "Intervalo de ${intervaloRealMinutos}min ajustado para ${intervaloMinimoMinutos}min"
+        toleranciaMinutos: Int,
+        saidaIntervaloIdeal: LocalTime?
+    ): List<ResultadoTolerancia> {
+        val intervaloPrincipal =
+            SelecionarIntervaloPrincipal.selecionar(
+                pontos = pontosOrdenados,
+                intervaloMinimoMinutos =
+                    intervaloMinimoMinutos,
+                saidaIntervaloIdeal =
+                    saidaIntervaloIdeal
             )
-        } else {
-            ResultadoTolerancia(
-                ponto, null, false, intervaloRealMinutos, intervaloRealMinutos,
-                if (intervaloRealMinutos > limiteMaximoMinutos) "Intervalo excedeu tolerância" else null
-            )
+
+        return pontosOrdenados.mapIndexed { indice, ponto ->
+            if (
+                intervaloPrincipal == null ||
+                indice != intervaloPrincipal.indiceRetorno
+            ) {
+                ResultadoTolerancia(
+                    pontoOriginal = ponto,
+                    horaConsiderada = null,
+                    foiAjustado = false,
+                    intervaloRealMinutos = 0,
+                    intervaloConsideradoMinutos = 0,
+                    motivoAjuste = null
+                )
+            } else {
+                calcularParaIntervaloPrincipal(
+                    ponto = ponto,
+                    intervaloPrincipal =
+                        intervaloPrincipal,
+                    intervaloMinimoMinutos =
+                        intervaloMinimoMinutos,
+                    toleranciaMinutos =
+                        toleranciaMinutos
+                )
+            }
         }
     }
 
+    private fun calcularParaIntervaloPrincipal(
+        ponto: Ponto,
+        intervaloPrincipal:
+        SelecionarIntervaloPrincipal.Resultado,
+        intervaloMinimoMinutos: Int,
+        toleranciaMinutos: Int
+    ): ResultadoTolerancia {
+        val intervaloReal =
+            intervaloPrincipal.intervaloRealMinutos
+
+        val limiteMaximo =
+            intervaloMinimoMinutos +
+                    toleranciaMinutos.coerceAtLeast(0)
+
+        val deveAjustar =
+            toleranciaMinutos > 0 &&
+                    intervaloReal >
+                    intervaloMinimoMinutos &&
+                    intervaloReal <= limiteMaximo
+
+        if (!deveAjustar) {
+            return ResultadoTolerancia(
+                pontoOriginal = ponto,
+                horaConsiderada = null,
+                foiAjustado = false,
+                intervaloRealMinutos =
+                    intervaloReal.toLong(),
+                intervaloConsideradoMinutos =
+                    intervaloReal.toLong(),
+                motivoAjuste = when {
+                    intervaloReal ==
+                            intervaloMinimoMinutos ->
+                        "Intervalo mínimo cumprido sem necessidade de ajuste"
+
+                    toleranciaMinutos <= 0 ->
+                        "Tolerância desativada"
+
+                    intervaloReal > limiteMaximo ->
+                        "Intervalo principal excedeu a tolerância"
+
+                    else -> null
+                }
+            )
+        }
+
+        val horaConsiderada =
+            intervaloPrincipal.saida.dataHora
+                .plusMinutes(
+                    intervaloMinimoMinutos.toLong()
+                )
+                .toLocalTime()
+
+        return ResultadoTolerancia(
+            pontoOriginal = ponto,
+            horaConsiderada = horaConsiderada,
+            foiAjustado = true,
+            intervaloRealMinutos =
+                intervaloReal.toLong(),
+            intervaloConsideradoMinutos =
+                intervaloMinimoMinutos.toLong(),
+            motivoAjuste =
+                "Intervalo principal de ${intervaloReal}min " +
+                        "ajustado para ${intervaloMinimoMinutos}min"
+        )
+    }
+
+    /**
+     * Cálculo isolado de um par.
+     *
+     * Este método não escolhe o intervalo principal do dia. Ele deve ser
+     * usado apenas quando o chamador já sabe que o par é o intervalo
+     * principal.
+     */
     fun calcularParaPonto(
         saidaIntervalo: Ponto,
         voltaIntervalo: Ponto,
         intervaloMinimoMinutos: Int,
         toleranciaMinutos: Int
     ): ResultadoTolerancia {
-        val limiteMaximoMinutos = intervaloMinimoMinutos + toleranciaMinutos
         val intervaloRealMinutos =
-            Duration.between(saidaIntervalo.dataHora, voltaIntervalo.dataHora).toMinutes()
-        val dentroTolerancia = intervaloRealMinutos <= limiteMaximoMinutos
+            Duration.between(
+                saidaIntervalo.dataHora,
+                voltaIntervalo.dataHora
+            )
+                .toMinutes()
 
-        return if (dentroTolerancia && intervaloRealMinutos > intervaloMinimoMinutos) {
+        val limiteMaximoMinutos =
+            intervaloMinimoMinutos +
+                    toleranciaMinutos.coerceAtLeast(0)
+
+        val deveAjustar =
+            toleranciaMinutos > 0 &&
+                    intervaloRealMinutos >
+                    intervaloMinimoMinutos &&
+                    intervaloRealMinutos <=
+                    limiteMaximoMinutos
+
+        return if (deveAjustar) {
             val horaConsiderada =
-                saidaIntervalo.dataHora.plusMinutes(intervaloMinimoMinutos.toLong()).toLocalTime()
+                saidaIntervalo.dataHora
+                    .plusMinutes(
+                        intervaloMinimoMinutos.toLong()
+                    )
+                    .toLocalTime()
+
             ResultadoTolerancia(
-                voltaIntervalo,
-                horaConsiderada,
-                true,
-                intervaloRealMinutos,
-                intervaloMinimoMinutos.toLong(),
-                "Intervalo ajustado de ${intervaloRealMinutos}min para ${intervaloMinimoMinutos}min"
+                pontoOriginal = voltaIntervalo,
+                horaConsiderada = horaConsiderada,
+                foiAjustado = true,
+                intervaloRealMinutos =
+                    intervaloRealMinutos,
+                intervaloConsideradoMinutos =
+                    intervaloMinimoMinutos.toLong(),
+                motivoAjuste =
+                    "Intervalo ajustado de " +
+                            "${intervaloRealMinutos}min para " +
+                            "${intervaloMinimoMinutos}min"
             )
         } else {
             ResultadoTolerancia(
-                voltaIntervalo, null, false, intervaloRealMinutos, intervaloRealMinutos,
-                if (intervaloRealMinutos > limiteMaximoMinutos) "Intervalo excedeu tolerância" else null
+                pontoOriginal = voltaIntervalo,
+                horaConsiderada = null,
+                foiAjustado = false,
+                intervaloRealMinutos =
+                    intervaloRealMinutos,
+                intervaloConsideradoMinutos =
+                    intervaloRealMinutos,
+                motivoAjuste = if (
+                    intervaloRealMinutos >
+                    limiteMaximoMinutos
+                ) {
+                    "Intervalo excedeu tolerância"
+                } else {
+                    null
+                }
             )
         }
     }

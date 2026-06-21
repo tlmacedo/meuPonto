@@ -12,6 +12,7 @@ import br.com.tlmacedo.meuponto.domain.service.LembreteAlarmScheduler
 import br.com.tlmacedo.meuponto.domain.service.LembreteWorkCanceller
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.SelecionarIntervaloPrincipal
 import timber.log.Timber
 import java.time.Clock
 import java.time.Duration
@@ -82,7 +83,21 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             return
         }
 
-        val pontos = resumo.pontos.sortedBy { it.dataHora }
+        /*
+         * Para notificações, a hora válida é a hora efetiva/considerada.
+         * Se houve tolerância no retorno do almoço, a previsão de saída
+         * deve partir da hora considerada, e não da hora real.
+         */
+        val pontos = ordenarPontosParaNotificacao(resumo.pontos)
+        val intervaloPrincipal = SelecionarIntervaloPrincipal.selecionar(
+            pontos = pontos,
+            intervaloMinimoMinutos = contexto.intervaloMinimoMinutos,
+            saidaIntervaloIdeal = contexto.saidaIntervaloIdeal
+        )
+        val saidaAlmocoPendente = selecionarSaidaAlmocoPendente(
+            pontos = pontos,
+            saidaIntervaloIdeal = contexto.saidaIntervaloIdeal
+        )
         val apelido = preferenciasRepository.obterApelidoUsuario()
             ?.takeIf { it.isNotBlank() }
             ?: "Tudo bem"
@@ -143,7 +158,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
         }
 
         val inicio = contexto.entradaIdeal?.let { data.atTime(it) }
-        val pontoAntesInicio = inicio != null && pontos.any { !it.dataHora.isAfter(inicio) }
+        val pontoAntesInicio = inicio != null && pontos.any { !it.dataHoraEfetiva.isAfter(inicio) }
         offsets(
             config.entradaAntesMinutos,
             config.entradaNoHorarioAtivo,
@@ -167,12 +182,22 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
         val saidaIntervaloIdeal = contexto.saidaIntervaloIdeal
         val entradaConsiderada = pontos.getOrNull(0)?.horaEfetiva
         val horarioIntervalo =
-            if (entradaConsiderada != null && entradaIdeal != null && saidaIntervaloIdeal != null) {
-                val offsetEntrada = Duration.between(entradaIdeal, entradaConsiderada).toMinutes()
-                data.atTime(saidaIntervaloIdeal.plusMinutes(offsetEntrada))
+            if (
+                entradaConsiderada != null &&
+                entradaIdeal != null &&
+                saidaIntervaloIdeal != null
+            ) {
+                val offsetEntrada =
+                    Duration.between(entradaIdeal, entradaConsiderada)
+                        .toMinutes()
+
+                data.atTime(
+                    saidaIntervaloIdeal.plusMinutes(offsetEntrada)
+                )
             } else {
                 null
             }
+
         offsets(
             config.intervaloAntesMinutos,
             config.intervaloNoHorarioAtivo,
@@ -184,25 +209,36 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
                     horarioBase = horarioIntervalo,
                     ativo = config.horaIntervaloAtivo,
                     motivoCancelado = when {
-                        pontos.isEmpty() -> "Aguardando registro de entrada"
-                        pontos.size >= 2 -> "Saída para intervalo já registrada"
+                        pontos.isEmpty() ->
+                            "Aguardando registro de entrada"
+
+                        intervaloPrincipal != null ||
+                                saidaAlmocoPendente != null ->
+                            "Saída para intervalo já registrada"
+
                         else -> null
                     },
                     offset = offset
                 )
             }
 
-        val horarioRetornoBase = pontos.getOrNull(1)?.horaEfetiva?.let { saidaAlmoco ->
-            data.atTime(saidaAlmoco)
+        val horarioRetornoBase = saidaAlmocoPendente?.let { saidaAlmoco ->
+            /*
+             * Retorno é calculado a partir da hora considerada/efetiva da
+             * saída de almoço. A tolerância não é recalculada aqui.
+             */
+            saidaAlmoco.dataHoraEfetiva
                 .plusMinutes(contexto.intervaloMinimoMinutos.toLong())
         }
+
         val retornoOffsets = offsets(
             antesMinutos = config.retornoAntesMinutos,
             noHorario = config.retornoNoHorarioAtivo,
             depoisMinutos = config.retornoDepoisMinutos
         )
+
         val podeAgendarRetorno = config.horaRetornarAtivo &&
-            pontos.size == 2 &&
+                saidaAlmocoPendente != null &&
                 horarioRetornoBase != null
 
         if (podeAgendarRetorno) {
@@ -224,20 +260,23 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
                 horarioBase = null,
                 ativo = true,
                 motivoCancelado = when {
-                    pontos.size < 2 -> "Aguardando saída para almoço"
-                    pontos.size >= 3 -> "Retorno do almoço já registrado"
-                    else -> "Não foi possível calcular o horário"
+                    intervaloPrincipal != null ->
+                        "Retorno do almoço já registrado"
+
+                    pontos.size % 2 == 1 ->
+                        "Aguardando saída para almoço"
+
+                    else ->
+                        "Não foi possível calcular o horário"
                 }
             )
         }
 
         val horarioSaidaBase = calcularHorarioSaida(
-            data,
-            pontos.map { it.horaEfetiva },
-            contexto.jornadaDoDiaMinutos,
-            contexto.intervaloMinimoMinutos,
-            contexto.toleranciaVoltaIntervaloMinutos
+            pontos = pontos,
+            jornadaMinutos = contexto.jornadaDoDiaMinutos
         )
+
         val saidaOffsets = offsets(
             antesMinutos = config.saidaAntesMinutos,
             noHorario = config.saidaNoHorarioAtivo,
@@ -378,28 +417,103 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
     }
 
     private fun calcularHorarioSaida(
-        data: LocalDate,
-        horas: List<LocalTime>,
-        jornadaMinutos: Int,
-        intervaloMinimo: Int,
-        toleranciaIntervalo: Int
+        pontos: List<Ponto>,
+        jornadaMinutos: Int
     ): LocalDateTime? {
-        val entrada = horas.getOrNull(0) ?: return null
-        val saidaAlmoco = horas.getOrNull(1) ?: return null
-        val voltaAlmoco = horas.getOrNull(2) ?: return null
-        val pausaReal =
-            Duration.between(saidaAlmoco, voltaAlmoco).toMinutes().toInt().coerceAtLeast(0)
-        val pausaConsiderada = if (
-            pausaReal >= intervaloMinimo &&
-            pausaReal <= intervaloMinimo + toleranciaIntervalo
+        val pontosOrdenados = ordenarPontosParaNotificacao(pontos)
+
+        if (
+            pontosOrdenados.size < 3 ||
+            pontosOrdenados.size % 2 == 0
         ) {
-            intervaloMinimo
-        } else {
-            pausaReal
+            return null
         }
-        return data.atTime(entrada)
-            .plusMinutes(jornadaMinutos.toLong())
-            .plusMinutes(pausaConsiderada.toLong())
+
+        val entradaTurnoAtual =
+            pontosOrdenados.lastOrNull()
+                ?: return null
+
+        val minutosTrabalhadosFechados =
+            calcularMinutosTrabalhadosFechadosAntesDoTurnoAtual(
+                pontosOrdenados
+            )
+
+        val minutosRestantes =
+            (jornadaMinutos - minutosTrabalhadosFechados)
+                .coerceAtLeast(0)
+
+        /*
+         * A saída final parte da hora considerada/efetiva da entrada atual.
+         * Assim, um retorno de almoço com tolerância aplicada não adiciona
+         * a tolerância ao restante da jornada.
+         */
+        return entradaTurnoAtual.dataHoraEfetiva
+            .plusMinutes(minutosRestantes.toLong())
+    }
+
+    private fun calcularMinutosTrabalhadosFechadosAntesDoTurnoAtual(
+        pontos: List<Ponto>
+    ): Int {
+        val limiteExclusivo = pontos.lastIndex
+        if (limiteExclusivo <= 0) return 0
+
+        return pontos
+            .subList(0, limiteExclusivo)
+            .chunked(2)
+            .sumOf { par ->
+                val entrada = par.getOrNull(0) ?: return@sumOf 0
+                val saida = par.getOrNull(1) ?: return@sumOf 0
+
+                Duration.between(
+                    entrada.dataHoraEfetiva,
+                    saida.dataHoraEfetiva
+                )
+                    .toMinutes()
+                    .toInt()
+                    .coerceAtLeast(0)
+            }
+    }
+
+    private fun ordenarPontosParaNotificacao(
+        pontos: List<Ponto>
+    ): List<Ponto> {
+        return pontos.sortedWith(
+            compareBy<Ponto> { it.data }
+                .thenBy { it.horaEfetiva }
+                .thenBy { it.id }
+        )
+    }
+
+    private fun selecionarSaidaAlmocoPendente(
+        pontos: List<Ponto>,
+        saidaIntervaloIdeal: LocalTime?
+    ): Ponto? {
+        if (saidaIntervaloIdeal == null) return null
+        if (pontos.size < 2 || pontos.size % 2 != 0) return null
+
+        val saidaPendente = pontos.last()
+
+        val distancia = distanciaCircularMinutos(
+            saidaPendente.hora,
+            saidaIntervaloIdeal
+        )
+
+        return saidaPendente.takeIf {
+            distancia <= SelecionarIntervaloPrincipal.JANELA_ALMOCO_MINUTOS
+        }
+    }
+
+    private fun distanciaCircularMinutos(
+        primeiro: LocalTime,
+        segundo: LocalTime
+    ): Int {
+        val direta = kotlin.math.abs(
+            Duration.between(primeiro, segundo)
+                .toMinutes()
+                .toInt()
+        )
+
+        return minOf(direta, 24 * 60 - direta)
     }
 
     private fun calcularAlertaTurnoMaximo(
@@ -415,7 +529,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             )
         }
 
-        val pontosOrdenados = pontos.sortedBy { it.dataHora }
+        val pontosOrdenados = ordenarPontosParaNotificacao(pontos)
         val entradaTurno = when {
             pontosOrdenados.size % 2 == 1 -> pontosOrdenados.last()
             pontosOrdenados.size >= 2 -> pontosOrdenados[pontosOrdenados.lastIndex - 1]
@@ -462,7 +576,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             )
         }
 
-        val pontosOrdenados = pontos.sortedBy { it.dataHora }
+        val pontosOrdenados = ordenarPontosParaNotificacao(pontos)
         val turnoAberto = pontosOrdenados.size % 2 == 1
         val entradaReferencia = when {
             turnoAberto -> pontosOrdenados.last()

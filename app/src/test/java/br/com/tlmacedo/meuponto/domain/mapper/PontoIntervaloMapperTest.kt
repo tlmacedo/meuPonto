@@ -68,7 +68,10 @@ class PontoIntervaloMapperTest {
         val resultado = listOf(
             ponto("08:00"), ponto("12:00"),
             ponto("13:00"), ponto("17:00")
-        ).toIntervalosPonto(intervaloMinimoMinutos = 60)
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
 
         assertEquals(2, resultado.size)
         // Turno 1: 08:00–12:00 = 240 min
@@ -107,7 +110,8 @@ class PontoIntervaloMapperTest {
             ponto("13:00"), ponto("17:00")
         ).toIntervalosPonto(
             intervaloMinimoMinutos = 60,
-            toleranciaVoltaIntervaloMinutos = 10
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
         )
 
         assertFalse(resultado[1].toleranciaAplicada)
@@ -123,7 +127,8 @@ class PontoIntervaloMapperTest {
             ponto("13:05"), ponto("17:00")
         ).toIntervalosPonto(
             intervaloMinimoMinutos = 60,
-            toleranciaVoltaIntervaloMinutos = 10
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
         )
 
         assertTrue(
@@ -171,12 +176,20 @@ class PontoIntervaloMapperTest {
         val semTolerancia = listOf(
             ponto("08:00"), ponto("12:00"),
             ponto("13:05"), ponto("17:00")
-        ).toIntervalosPonto(intervaloMinimoMinutos = 60, toleranciaVoltaIntervaloMinutos = 0)
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 0,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
 
         val comTolerancia = listOf(
             ponto("08:00"), ponto("12:00"),
             ponto("13:05"), ponto("17:00")
-        ).toIntervalosPonto(intervaloMinimoMinutos = 60, toleranciaVoltaIntervaloMinutos = 10)
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
 
         assertEquals(235, semTolerancia[1].duracaoTurnoMinutos)
         assertEquals(240, comTolerancia[1].duracaoTurnoMinutos)
@@ -191,7 +204,8 @@ class PontoIntervaloMapperTest {
             ponto("14:03"), ponto("18:00")
         ).toIntervalosPonto(
             intervaloMinimoMinutos = 60,
-            toleranciaVoltaIntervaloMinutos = 10
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
         )
 
         val comTolerancia = resultado.count { it.toleranciaAplicada }
@@ -238,7 +252,10 @@ class PontoIntervaloMapperTest {
         val resultado = listOf(
             ponto("08:00"), ponto("12:00"),
             ponto("13:10"), ponto("17:00")
-        ).toIntervalosPonto(intervaloMinimoMinutos = 60)
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
 
         assertEquals(TipoPausa.ALMOCO, resultado[1].tipoPausa)
     }
@@ -283,7 +300,10 @@ class PontoIntervaloMapperTest {
             ponto("12:00"),
             ponto("13:05", horaConsiderada = "13:00"),
             ponto("17:00")
-        ).toIntervalosPonto(intervaloMinimoMinutos = 60)
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
 
         assertEquals(2, resultado.size)
         assertEquals(65, resultado[1].pausaAntesMinutosReal)
@@ -309,6 +329,55 @@ class PontoIntervaloMapperTest {
         assertEquals(1, resultado.size)
         assertTrue(resultado[0].aberto)
         assertEquals(0, resultado[0].duracaoTurnoMinutos)
+    }
+
+    @Test
+    fun `primeiro intervalo minimo consome almoco e bloqueia tolerancia posterior`() {
+        val data = LocalDate.of(2026, 6, 17)
+
+        fun pontoDoDia(
+            hora: String,
+            horaConsiderada: String? = null
+        ): Ponto {
+            val horaReal = LocalTime.parse(hora)
+            return Ponto(
+                empregoId = 1L,
+                dataHora = LocalDateTime.of(data, horaReal),
+                horaConsiderada = horaConsiderada
+                    ?.let(LocalTime::parse)
+                    ?: horaReal
+            )
+        }
+
+        val resultado = listOf(
+            pontoDoDia("08:20"),
+            pontoDoDia("12:50"),
+            pontoDoDia("13:50"),
+            pontoDoDia("18:29"),
+            /*
+             * Simula também uma hora considerada antiga indevida.
+             * Como o almoço principal já foi 12:50–13:50,
+             * este segundo intervalo não pode exibir tolerância aplicada.
+             */
+            pontoDoDia("19:39", horaConsiderada = "19:29"),
+            pontoDoDia("20:43")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
+
+        assertEquals(3, resultado.size)
+
+        assertEquals(TipoPausa.ALMOCO, resultado[1].tipoPausa)
+        assertEquals(60, resultado[1].pausaAntesMinutosReal)
+        assertEquals(60, resultado[1].pausaAntesMinutosConsiderada)
+        assertFalse(resultado[1].toleranciaAplicada)
+
+        assertEquals(TipoPausa.SAIDA_RAPIDA, resultado[2].tipoPausa)
+        assertEquals(70, resultado[2].pausaAntesMinutosReal)
+        assertEquals(70, resultado[2].pausaAntesMinutosConsiderada)
+        assertFalse(resultado[2].toleranciaAplicada)
     }
 
 }
