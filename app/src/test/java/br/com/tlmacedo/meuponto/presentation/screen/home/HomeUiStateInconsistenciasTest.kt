@@ -46,7 +46,7 @@ class HomeUiStateInconsistenciasTest {
     }
 
     @Test
-    fun `inconsistencia justificada aparece somente no proprio dia`() {
+    fun `inconsistencia justificada nao aparece como alerta na home`() {
         val hoje = LocalDate.now()
         val dataInconsistencia = hoje.minusDays(2)
         val dataPosterior = hoje.minusDays(1)
@@ -77,10 +77,7 @@ class HomeUiStateInconsistenciasTest {
             )
         )
 
-        assertEquals(
-            listOf(dataInconsistencia),
-            stateProprioDia.inconsistenciasHome.map { it.first }
-        )
+        assertTrue(stateProprioDia.inconsistenciasHome.isEmpty())
     }
 
     @Test
@@ -99,7 +96,8 @@ class HomeUiStateInconsistenciasTest {
     private fun pendencia(
         data: LocalDate,
         temJustificativa: Boolean = false,
-        inconsistencia: Inconsistencia = Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE
+        inconsistencia: Inconsistencia = Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE,
+        justificativa: String? = null
     ): PendenciaDia {
         return PendenciaDia(
             data = data,
@@ -108,7 +106,48 @@ class HomeUiStateInconsistenciasTest {
             ),
             quantidadePontos = 4,
             temJustificativa = temJustificativa,
+            justificativa = justificativa,
             isHoje = data == LocalDate.now()
         )
     }
+
+    @Test
+    fun `justificativa registrada elegivel aparece como info fixa somente no proprio dia`() {
+        val hoje = LocalDate.now()
+        val dataInconsistencia = hoje.minusDays(1)
+
+        val stateProprioDia = HomeUiState(
+            dataSelecionada = dataInconsistencia,
+            pendenciaDiaSelecionado = pendencia(
+                data = dataInconsistencia,
+                temJustificativa = true,
+                inconsistencia = Inconsistencia.JORNADA_EXCEDIDA_10H,
+                justificativa = "Autorizado pelo gestor."
+            )
+        )
+
+        assertEquals(
+            Inconsistencia.JORNADA_EXCEDIDA_10H,
+            stateProprioDia.justificativaInfoHome?.first?.inconsistencia
+        )
+        assertEquals(
+            "Autorizado pelo gestor.",
+            stateProprioDia.justificativaInfoHome?.second
+        )
+
+        val stateOutroDia = HomeUiState(
+            dataSelecionada = hoje,
+            pendenciasGerais = listOf(
+                pendencia(
+                    data = dataInconsistencia,
+                    temJustificativa = true,
+                    inconsistencia = Inconsistencia.JORNADA_EXCEDIDA_10H,
+                    justificativa = "Autorizado pelo gestor."
+                )
+            )
+        )
+
+        assertEquals(null, stateOutroDia.justificativaInfoHome)
+    }
+
 }

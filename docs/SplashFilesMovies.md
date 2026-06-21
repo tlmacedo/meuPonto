@@ -9,7 +9,7 @@
   dois dedos em sinal de paz e amor e ao fundo aparece em letras grandes e visíveis o texto “Toma
   sua tela Splash” falado por voz alegre. Sem partes íntimas expostas.
 
-- [ ] **Ideia 2 – Titanic (Jack e Rose na proa)**  
+- [ X ] **Ideia 2 – Titanic (Jack e Rose na proa)**  
   Prompt: Crie um vídeo vertical retrato de 10 segundos em estilo semi-realista cinematográfico,
   concept art moderno, proporção 16:9 centralizado no frame. Um labrador macho e uma raposa fêmea
   representam Jack e Rose na proa do Titanic, com roupas da época. Fundo mostra o mar ao pôr do sol.
@@ -27,7 +27,7 @@
   paz e amor e o texto “Toma sua tela Splash” surge ao fundo com narração. Sem partes íntimas
   expostas.
 
-- [ ] **Ideia 4 – Star Wars (Luke e a Força)**  
+- [  ] **Ideia 4 – Star Wars (Luke e a Força)**  
   Prompt: Crie um vídeo vertical retrato de 10 segundos em estilo semi-realista cinematográfico,
   concept art moderno, proporção 16:9 centralizado no frame. Um urso pardo macho engraçado
   representa Luke Skywalker usando a Força, com roupa de Jedi. Fundo mostra o deserto de Tatooine.
@@ -132,7 +132,7 @@
   engraçada. No segundo 10, levanta dois dedos em sinal de paz e amor e o texto “Toma sua tela
   Splash” aparece grande ao fundo e é falado. Sem partes íntimas expostas.
 
-- [ ] **Ideia 17 – O Silêncio dos Inocentes (Hannibal)**  
+- [ X ] **Ideia 17 – O Silêncio dos Inocentes (Hannibal)**  
   Prompt: Crie um vídeo vertical retrato de 10 segundos em estilo semi-realista cinematográfico,
   concept art moderno, proporção 16:9 centralizado no frame. Um lobo macho engraçado representa
   Hannibal Lecter com máscara. Fundo mostra cela de prisão. Ele caminha até a grade e inclina a
@@ -156,10 +156,74 @@
   lutador!” com voz engraçada. No segundo 10, levanta dois dedos em sinal de paz e amor e o texto
   “Toma sua tela Splash” surge ao fundo com narração. Sem partes íntimas expostas.
 
-- [ ] **Ideia 20 – O Exterminador do Futuro (Terminator)**  
+- [ X ] **Ideia 20 – O Exterminador do Futuro (Terminator)**  
   Prompt: Crie um vídeo vertical retrato de 10 segundos em estilo semi-realista cinematográfico,
   concept art moderno, proporção 16:9 centralizado no frame. Um tigre macho engraçado representa o
   Terminator com jaqueta de couro. Fundo mostra Los Angeles à noite. Ele caminha devagar com
   expressão séria por 8 segundos. No segundo 9, diz “I’ll be back” com voz grave e engraçada. No
   segundo 10, levanta dois dedos em sinal de paz e amor e o texto “Toma sua tela Splash” aparece
   grande ao fundo e é falado. Sem partes íntimas expostas.
+
+Here are a few new themes and prompt suggestions for your app's splash screens, following the exact
+10-second formula and style you established in your previous files.
+
+### Theme 1: Pets in Famous Artworks
+
+This theme places animals inside recognizable, classic paintings, adding a modern and humorous twist
+to fine art.
+
+* **[ ] Idea 1 – The Mona Lisa (Louvre)**
+  **Prompt:** Create a 10-second vertical portrait video in a semi-realistic cinematic style, modern
+  concept art, 16:9 aspect ratio centered in the frame. A funny female Afghan Hound represents the
+  Mona Lisa, wearing Renaissance clothing. The background shows the classic painted landscape. She
+  sits with her paws crossed and a mysterious smile for 8 seconds. At second 9, she says "O segredo
+  é o petisco!" with a funny voice. At second 10, she raises two fingers in a peace sign and the
+  text "Toma sua tela Splash" appears large in the background and is spoken. No exposed intimate
+  parts.
+* **[ ] Idea 2 – The Scream (Edvard Munch)**
+  **Prompt:** Create a 10-second vertical portrait video in a semi-realistic cinematic style, modern
+  concept art, 16:9 aspect ratio centered in the frame. A funny male Chihuahua represents the figure
+  in The Scream. The background shows a swirling orange and red sunset on a bridge. He holds his
+  paws to his cheeks with a dramatic expression for 8 seconds. At second 9, he says "Cadê meu
+  brinquedo?!" with a high-pitched, funny voice. At second 10, he raises two fingers in a peace sign
+  and the text "Toma sua tela Splash" appears large in the background and is spoken. No exposed
+  intimate parts.
+
+### Theme 2: Epic Historical Moments
+
+Placing pets in iconic moments of human history, dressed in period-accurate or thematic gear.
+
+* **[ ] Idea 3 – The First Pet on the Moon**
+  **Prompt:** Create a 10-second vertical portrait video in a semi-realistic cinematic style, modern
+  concept art, 16:9 aspect ratio centered in the frame. A funny male Beagle represents an astronaut
+  during the 1969 moon landing, wearing a full spacesuit with the helmet off. The background shows
+  the lunar surface and Earth in the distance. He plants a flag and floats in low gravity for 8
+  seconds. At second 9, he says "Um pequeno passo para um cão" with a funny, radio-static voice. At
+  second 10, he raises two fingers in a peace sign and the text "Toma sua tela Splash" appears large
+  in the background and is spoken. No exposed intimate parts.
+* **[ ] Idea 4 – Feudal Japan (Samurai)**
+  **Prompt:** Create a 10-second vertical portrait video in a semi-realistic cinematic style, modern
+  concept art, 16:9 aspect ratio centered in the frame. A funny male Shiba Inu represents a noble
+  samurai, wearing full traditional red armor. The background shows a Japanese temple with falling
+  cherry blossom petals. He practices with a bamboo sword for 8 seconds. At second 9, he says "Honra
+  e petiscos!" with a deep, funny voice. At second 10, he raises two fingers in a peace sign and the
+  text "Toma sua tela Splash" appears large in the background and is spoken. No exposed intimate
+  parts.
+
+### Theme 3: Retro Video Game Tropes
+
+Nostalgic gaming moments recreated with realistic-looking pets acting as the heroes.
+
+* **[ ] Idea 5 – The Fighting Game Champion**
+  **Prompt:** Create a 10-second vertical portrait video in a semi-realistic cinematic style, modern
+  concept art, 16:9 aspect ratio centered in the frame. A funny female Bulldog represents a classic
+  arcade fighter, wearing a martial arts gi and a red headband. The background shows a retro 2D
+  fighting stage in a neon city. She throws soft punches in the air for 8 seconds. At second 9, she
+  says "K.O.!" with an exaggerated, funny announcer voice. At second 10, she raises two fingers in a
+  peace sign and the text "Toma sua tela Splash" appears large in the background and is spoken. No
+  exposed intimate parts.
+
+---
+
+Would you like me to flesh out a full list of 20 ideas for one of these specific themes, or would
+you like me to go ahead and generate a video for one of them?

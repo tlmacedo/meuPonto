@@ -600,6 +600,7 @@ private fun PendenciaCard(
                     InconsistenciasLista(
                         inconsistencias = dia.inconsistencias,
                         temJustificativa = dia.temJustificativa,
+                        justificativa = dia.justificativa,
                         onJustificar = onJustificar
                     )
                 }
@@ -612,6 +613,7 @@ private fun PendenciaCard(
 private fun InconsistenciasLista(
     inconsistencias: List<InconsistenciaDetectada>,
     temJustificativa: Boolean,
+    justificativa: String?,
     onJustificar: () -> Unit
 ) {
     Column(
@@ -675,6 +677,17 @@ private fun InconsistenciasLista(
                         color = MaterialTheme.colorScheme.tertiary
                     )
                 }
+
+                justificativa
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { textoJustificativa ->
+                        Text(
+                            text = textoJustificativa,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
             } else {
                 Spacer(Modifier.width(1.dp))
             }

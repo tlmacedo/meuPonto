@@ -19,6 +19,7 @@ import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
@@ -807,6 +808,38 @@ data class HomeUiState(
         }
 
     /**
+     * Justificativa registrada para exibição fixa na Home.
+     *
+     * Exibe somente no próprio dia da pendência e apenas para as regras
+     * principais que exigem ação do usuário: turno/jornada acima do permitido,
+     * intervalo mínimo/intrajornada e ponto ímpar.
+     */
+    val justificativaInfoHome: Pair<InconsistenciaDetectada, String?>?
+        get() {
+            val pendencia = pendenciaDiaSelecionado ?: return null
+
+            if (!pendencia.temJustificativa) return null
+            if (pendencia.data != dataSelecionada) return null
+            if (pendencia.data.isAfter(LocalDate.now())) return null
+
+            val inconsistencia = pendencia.inconsistencias.firstOrNull {
+                it.inconsistencia in setOf(
+                    Inconsistencia.TURNO_EXCEDIDO_6H,
+                    Inconsistencia.JORNADA_EXCEDIDA_10H,
+                    Inconsistencia.JORNADA_EXCEDIDA,
+                    Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE,
+                    Inconsistencia.INTERVALO_ALMOCO_INSUFICIENTE,
+                    Inconsistencia.REGISTROS_IMPARES,
+                    Inconsistencia.REGISTROS_IMPARES_PASSADO,
+                    Inconsistencia.ENTRADA_SEM_SAIDA_PASSADO,
+                    Inconsistencia.ENTRADA_SEM_SAIDA
+                )
+            } ?: return null
+
+            return inconsistencia to pendencia.justificativa
+        }
+
+    /**
      * Inconsistências ajustadas para exibição na Home.
      *
      * Regra de visibilidade:
@@ -826,7 +859,10 @@ data class HomeUiState(
 
             // 1. Inconsistências do dia selecionado.
             pendenciaDiaSelecionado
-                ?.takeIf { !it.data.isAfter(hoje) }
+                ?.takeIf {
+                    !it.temJustificativa &&
+                            !it.data.isAfter(hoje)
+                }
                 ?.inconsistencias
                 ?.forEach { inconsistencia ->
                     list.add(dataSelecionada to inconsistencia)

@@ -133,7 +133,8 @@ class PendenciasViewModel @Inject constructor(
             it.copy(
                 dialogoJustificativa = DialogoJustificativaState(
                     pendencia = pendencia,
-                    sugestoes = sugestoes
+                    sugestoes = sugestoes,
+                    textoAtual = pendencia.justificativa.orEmpty()
                 )
             )
         }

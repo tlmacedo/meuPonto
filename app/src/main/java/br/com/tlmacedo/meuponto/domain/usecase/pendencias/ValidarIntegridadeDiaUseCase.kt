@@ -228,11 +228,19 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
 
         if (inconsistencias.isEmpty()) return null
 
+        val justificativaInconsistencia =
+            pontos.firstNotNullOfOrNull { ponto ->
+                ponto.justificativaInconsistencia
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
+            }
+
         return PendenciaDia(
             data = resumo.data,
             inconsistencias = inconsistencias.distinctBy { it.inconsistencia },
             quantidadePontos = pontos.size,
-            temJustificativa = pontos.any { !it.justificativaInconsistencia.isNullOrBlank() },
+            temJustificativa = justificativaInconsistencia != null,
+            justificativa = justificativaInconsistencia,
             isHoje = isHoje
         )
     }
