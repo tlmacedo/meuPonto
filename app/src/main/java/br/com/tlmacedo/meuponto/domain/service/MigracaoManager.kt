@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
-// import br.com.tlmacedo.meuponto.domain.usecase.chamado.PopularChamadosInicialUseCase
 import br.com.tlmacedo.meuponto.data.repository.PreferenciasRepositoryImpl
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoNotificacaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RecalcularToleranciasPontosUseCase
@@ -34,15 +33,12 @@ class MigracaoManager @Inject constructor(
     private val preferenciasRepository: PreferenciasRepositoryImpl,
     private val configuracaoNotificacaoEmpregoRepository: ConfiguracaoNotificacaoEmpregoRepository,
     private val usuarioDao: br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
-    // private val popularChamadosInicialUseCase: PopularChamadosInicialUseCase
 ) {
 
     companion object {
         // Chaves das migrações - adicione novas migrações aqui
         private val MIGRACAO_V7_1_TOLERANCIA_INTERVALO =
             booleanPreferencesKey("migracao_v7_1_tolerancia_intervalo")
-        private val SEED_CHAMADOS_WHATSAPP_20260521 =
-            booleanPreferencesKey("seed_chamados_whatsapp_20260521")
         private val MIGRACAO_CONFIG_NOTIFICACOES_ROOM_202605 =
             booleanPreferencesKey("migracao_config_notificacoes_room_202605")
         private val MIGRACAO_APELIDO_USUARIO_ROOM_20260531 =
@@ -68,7 +64,6 @@ class MigracaoManager @Inject constructor(
         executarMigracaoHoraConsideradaAlmocoPrincipal20260621()
         executarMigracaoConfiguracoesNotificacaoRoom()
         executarMigracaoApelidoUsuarioRoom()
-        // executarSeedChamadosWhatsapp()
 
         Timber.i("Verificação de migrações concluída")
     }
@@ -213,35 +208,6 @@ class MigracaoManager @Inject constructor(
         }
     }
 
-    private suspend fun executarSeedChamadosWhatsapp() {
-        val jaExecutada = context.migracaoDataStore.data
-            .map { preferences -> preferences[SEED_CHAMADOS_WHATSAPP_20260521] ?: false }
-            .first()
-
-        if (jaExecutada) {
-            Timber.d("Seed chamados WhatsApp 21/05/2026 já executado")
-            return
-        }
-
-        Timber.i("Executando seed de chamados do WhatsApp (21/05/2026)...")
-
-        try {
-            // val resultado = popularChamadosInicialUseCase()
-            //
-            // Timber.i(
-            //     "Seed chamados concluído: %d inseridos, %d ignorados (já existiam)",
-            //     resultado.inseridos,
-            //     resultado.ignorados
-            // )
-
-            context.migracaoDataStore.edit { preferences ->
-                preferences[SEED_CHAMADOS_WHATSAPP_20260521] = true
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Erro ao executar seed de chamados")
-        }
-    }
-
     /**
      * Copia a configuração global legada do DataStore para uma configuração
      * independente de notificações por emprego no Room.
@@ -352,7 +318,6 @@ class MigracaoManager @Inject constructor(
     suspend fun resetarMigracao(chave: String) {
         val preferencesKey = when (chave) {
             "v7.1_tolerancia_intervalo" -> MIGRACAO_V7_1_TOLERANCIA_INTERVALO
-            "seed_chamados_whatsapp_20260521" -> SEED_CHAMADOS_WHATSAPP_20260521
             "config_notificacoes_room_202605" -> MIGRACAO_CONFIG_NOTIFICACOES_ROOM_202605
             "apelido_usuario_room_20260531" -> MIGRACAO_APELIDO_USUARIO_ROOM_20260531
             "hora_considerada_20260604" -> MIGRACAO_HORA_CONSIDERADA_20260604
