@@ -172,7 +172,7 @@ Here are a few new themes and prompt suggestions for your app's splash screens, 
 This theme places animals inside recognizable, classic paintings, adding a modern and humorous twist
 to fine art.
 
-* **[ ] Idea 1 – The Mona Lisa (Louvre)**
+* **[ X ] Idea 1 – The Mona Lisa (Louvre)**
   **Prompt:** Create a 10-second vertical portrait video in a semi-realistic cinematic style, modern
   concept art, 16:9 aspect ratio centered in the frame. A funny female Afghan Hound represents the
   Mona Lisa, wearing Renaissance clothing. The background shows the classic painted landscape. She
@@ -201,7 +201,7 @@ Placing pets in iconic moments of human history, dressed in period-accurate or t
   seconds. At second 9, he says "Um pequeno passo para um cão" with a funny, radio-static voice. At
   second 10, he raises two fingers in a peace sign and the text "Toma sua tela Splash" appears large
   in the background and is spoken. No exposed intimate parts.
-* **[ ] Idea 4 – Feudal Japan (Samurai)**
+* **[ X ] Idea 4 – Feudal Japan (Samurai)**
   **Prompt:** Create a 10-second vertical portrait video in a semi-realistic cinematic style, modern
   concept art, 16:9 aspect ratio centered in the frame. A funny male Shiba Inu represents a noble
   samurai, wearing full traditional red armor. The background shows a Japanese temple with falling

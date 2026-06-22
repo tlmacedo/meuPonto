@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.components.input.devePublicarTempoCompacto
+import br.com.tlmacedo.meuponto.presentation.components.input.normalizarSegmentoDigitado
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.time.LocalTime
@@ -43,4 +45,77 @@ class TimePickerDialogTest {
         assertThat(ajustarHoraPorMinuto(LocalTime.of(23, 59), 1))
             .isEqualTo(LocalTime.of(0, 0))
     }
+
+    @Test
+    fun `campo de horario nao publica hora parcial enquanto hora esta focada`() {
+        assertThat(
+            devePublicarTempoCompacto(
+                hora = "1",
+                minuto = "30",
+                maxHora = 23,
+                maxMinuto = 59,
+                maxDigitosHora = 2,
+                horaEstaFocada = true
+            )
+        ).isFalse()
+
+        assertThat(
+            devePublicarTempoCompacto(
+                hora = "10",
+                minuto = "30",
+                maxHora = 23,
+                maxMinuto = 59,
+                maxDigitosHora = 2,
+                horaEstaFocada = true
+            )
+        ).isTrue()
+
+        assertThat(
+            devePublicarTempoCompacto(
+                hora = "1",
+                minuto = "30",
+                maxHora = 23,
+                maxMinuto = 59,
+                maxDigitosHora = 2,
+                horaEstaFocada = false
+            )
+        ).isTrue()
+    }
+
+    @Test
+    fun `normalizacao de hora permite segundo digito antes de avancar para minuto`() {
+        val primeiroDigito = normalizarSegmentoDigitado(
+            texto = "1",
+            maxValue = 23,
+            maxDigits = 2,
+            supportsFourDigitShortcut = true,
+            overflowMaxValue = 59
+        )
+
+        assertThat(primeiroDigito.segmentText).isEqualTo("1")
+        assertThat(primeiroDigito.shouldComplete).isFalse()
+
+        val segundoDigito = normalizarSegmentoDigitado(
+            texto = "10",
+            maxValue = 23,
+            maxDigits = 2,
+            supportsFourDigitShortcut = true,
+            overflowMaxValue = 59
+        )
+
+        assertThat(segundoDigito.segmentText).isEqualTo("10")
+        assertThat(segundoDigito.shouldComplete).isTrue()
+
+        val horaSemSegundoDigitoPossivel = normalizarSegmentoDigitado(
+            texto = "3",
+            maxValue = 23,
+            maxDigits = 2,
+            supportsFourDigitShortcut = true,
+            overflowMaxValue = 59
+        )
+
+        assertThat(horaSemSegundoDigitoPossivel.segmentText).isEqualTo("03")
+        assertThat(horaSemSegundoDigitoPossivel.shouldComplete).isTrue()
+    }
+
 }

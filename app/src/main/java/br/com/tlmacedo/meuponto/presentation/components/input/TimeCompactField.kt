@@ -100,6 +100,8 @@ fun TimeCompactField(
     var hora by rememberSaveable { mutableStateOf(horaInicial) }
     var minuto by rememberSaveable { mutableStateOf(minutoInicial) }
     var selecionarMinutoAoFocar by rememberSaveable { mutableStateOf(true) }
+    var horaEstaFocada by rememberSaveable { mutableStateOf(false) }
+    var minutoEstaFocado by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(value) {
         val (novaHora, novoMinuto) = splitTime(value)
@@ -113,17 +115,19 @@ fun TimeCompactField(
         }
     }
 
-    LaunchedEffect(hora, minuto, maxHora, maxMinuto) {
+    LaunchedEffect(hora, minuto, maxHora, maxMinuto, maxDigitosHora, horaEstaFocada) {
         when {
             hora.isEmpty() && minuto.isEmpty() -> {
                 onValueChange("")
             }
 
-            hora.isNotBlank() && minuto.length == 2 && isValidTime(
-                hora,
-                minuto,
-                maxHora,
-                maxMinuto
+            devePublicarTempoCompacto(
+                hora = hora,
+                minuto = minuto,
+                maxHora = maxHora,
+                maxMinuto = maxMinuto,
+                maxDigitosHora = maxDigitosHora,
+                horaEstaFocada = horaEstaFocada
             ) -> {
                 val horaFormatada = hora.toIntOrNull()
                     ?.coerceIn(0, maxHora)
@@ -155,8 +159,15 @@ fun TimeCompactField(
             maxValue = maxHora,
             maxDigits = maxDigitosHora,
             focusRequester = horaRequester,
-            onFocused = onHoraFocused,
-            onFocusLost = onFocusCleared,
+            onFocused = {
+                horaEstaFocada = true
+                minutoEstaFocado = false
+                onHoraFocused()
+            },
+            onFocusLost = {
+                horaEstaFocada = false
+                onFocusCleared()
+            },
             onValueChange = { novoValor ->
                 hora = novoValor
             },
@@ -192,8 +203,15 @@ fun TimeCompactField(
             maxValue = maxMinuto,
             maxDigits = 2,
             focusRequester = minutoRequester,
-            onFocused = onMinutoFocused,
-            onFocusLost = onFocusCleared,
+            onFocused = {
+                minutoEstaFocado = true
+                horaEstaFocada = false
+                onMinutoFocused()
+            },
+            onFocusLost = {
+                minutoEstaFocado = false
+                onFocusCleared()
+            },
             onValueChange = { novoValor ->
                 minuto = novoValor
             },
@@ -533,6 +551,40 @@ private fun splitTime(value: String): Pair<String, String> {
     val minuto = partes[1].filter(Char::isDigit).take(2)
 
     return hora to minuto
+}
+
+internal fun devePublicarTempoCompacto(
+    hora: String,
+    minuto: String,
+    maxHora: Int,
+    maxMinuto: Int,
+    maxDigitosHora: Int,
+    horaEstaFocada: Boolean
+): Boolean {
+    if (hora.isBlank() || minuto.length != 2) return false
+
+    if (!isValidTime(
+            hour = hora,
+            minute = minuto,
+            maxHour = maxHora,
+            maxMinute = maxMinuto
+        )
+    ) {
+        return false
+    }
+
+    /*
+     * Enquanto o campo de hora está focado, não publicamos uma hora parcial.
+     *
+     * Sem essa proteção, ao tentar digitar 10, 11, 12 etc., o primeiro dígito
+     * "1" era imediatamente normalizado para "01" porque o minuto já estava
+     * preenchido. Isso reconstruía o estado externo e impedia a digitação
+     * confortável de horários com dois dígitos.
+     *
+     * Horário: hora 0..23, minuto 0..59.
+     * Duração: hora 0..999, minuto 0..59.
+     */
+    return !horaEstaFocada || hora.length >= maxDigitosHora
 }
 
 private fun isValidTime(
