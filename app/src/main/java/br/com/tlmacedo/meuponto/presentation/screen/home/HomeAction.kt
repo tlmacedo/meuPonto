@@ -51,6 +51,9 @@ sealed interface HomeAction {
     /** Atualiza a hora no modal de registro */
     data class AtualizarHoraRegistroModal(val hora: LocalTime) : HomeAction
 
+    /** Define se o horário pertence ao dia seguinte dentro do ciclo selecionado */
+    data class DefinirDiaSeguinteRegistroModal(val ativo: Boolean) : HomeAction
+
     /** Abre o seletor de hora no modal de registro */
     data object AbrirTimePickerRegistroModal : HomeAction
 

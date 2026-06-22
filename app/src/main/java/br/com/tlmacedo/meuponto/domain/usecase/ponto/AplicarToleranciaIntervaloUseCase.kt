@@ -52,8 +52,7 @@ class AplicarToleranciaIntervaloUseCase @Inject constructor(
         if (pontos.isEmpty()) return emptyList()
 
         val pontosOrdenados = pontos.sortedWith(
-            compareBy<Ponto> { it.data }
-                .thenBy { it.hora }
+            compareBy<Ponto> { it.dataHora }
                 .thenBy { it.id }
         )
 
@@ -103,8 +102,7 @@ class AplicarToleranciaIntervaloUseCase @Inject constructor(
         saidaIntervaloIdeal: LocalTime? = null
     ): List<Ponto> {
         val pontosOrdenados = pontos.sortedWith(
-            compareBy<Ponto> { it.data }
-                .thenBy { it.hora }
+            compareBy<Ponto> { it.dataHora }
                 .thenBy { it.id }
         )
 
@@ -123,8 +121,7 @@ class AplicarToleranciaIntervaloUseCase @Inject constructor(
         empregoId: Long
     ): List<ResultadoTolerancia> {
         val pontosOrdenados = pontos.sortedWith(
-            compareBy<Ponto> { it.data }
-                .thenBy { it.hora }
+            compareBy<Ponto> { it.dataHora }
                 .thenBy { it.id }
         )
 

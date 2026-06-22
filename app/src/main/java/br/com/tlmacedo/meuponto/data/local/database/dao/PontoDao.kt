@@ -42,18 +42,18 @@ interface PontoDao {
 
     // === Consultas gerais ===
 
-    @Query("SELECT * FROM pontos WHERE is_deleted = 0 ORDER BY data DESC, hora DESC")
+    @Query("SELECT * FROM pontos WHERE is_deleted = 0 ORDER BY data DESC, dataHora DESC")
     fun listarTodos(): Flow<List<PontoEntity>>
 
-    @Query("SELECT * FROM pontos WHERE is_deleted = 0 ORDER BY data DESC, hora DESC")
+    @Query("SELECT * FROM pontos WHERE is_deleted = 0 ORDER BY data DESC, dataHora DESC")
     fun observarTodos(): Flow<List<PontoEntity>>
 
     // === Consultas por Emprego ===
 
-    @Query("SELECT * FROM pontos WHERE empregoId = :empregoId AND is_deleted = 0 ORDER BY data DESC, hora DESC")
+    @Query("SELECT * FROM pontos WHERE empregoId = :empregoId AND is_deleted = 0 ORDER BY data DESC, dataHora DESC")
     fun listarPorEmprego(empregoId: Long): Flow<List<PontoEntity>>
 
-    @Query("SELECT * FROM pontos WHERE empregoId = :empregoId AND is_deleted = 0 ORDER BY data DESC, hora DESC")
+    @Query("SELECT * FROM pontos WHERE empregoId = :empregoId AND is_deleted = 0 ORDER BY data DESC, dataHora DESC")
     fun observarPorEmprego(empregoId: Long): Flow<List<PontoEntity>>
 
     @Query("SELECT COUNT(*) FROM pontos WHERE empregoId = :empregoId AND is_deleted = 0")
@@ -64,13 +64,13 @@ interface PontoDao {
 
     // === Consultas por Data ===
 
-    @Query("SELECT * FROM pontos WHERE data = :data AND is_deleted = 0 ORDER BY hora ASC")
+    @Query("SELECT * FROM pontos WHERE data = :data AND is_deleted = 0 ORDER BY dataHora ASC")
     fun listarPorData(data: LocalDate): Flow<List<PontoEntity>>
 
-    @Query("SELECT * FROM pontos WHERE empregoId = :empregoId AND data = :data AND is_deleted = 0 ORDER BY hora ASC")
+    @Query("SELECT * FROM pontos WHERE empregoId = :empregoId AND data = :data AND is_deleted = 0 ORDER BY dataHora ASC")
     suspend fun buscarPorEmpregoEData(empregoId: Long, data: LocalDate): List<PontoEntity>
 
-    @Query("SELECT * FROM pontos WHERE empregoId = :empregoId AND data = :data AND is_deleted = 0 ORDER BY hora ASC")
+    @Query("SELECT * FROM pontos WHERE empregoId = :empregoId AND data = :data AND is_deleted = 0 ORDER BY dataHora ASC")
     fun observarPorEmpregoEData(empregoId: Long, data: LocalDate): Flow<List<PontoEntity>>
 
     // === Consultas por Período ===
@@ -80,7 +80,7 @@ interface PontoDao {
         SELECT * FROM pontos 
         WHERE data BETWEEN :dataInicio AND :dataFim 
         AND is_deleted = 0 
-        ORDER BY data DESC, hora DESC
+        ORDER BY data DESC, dataHora DESC
     """
     )
     fun listarPorPeriodo(dataInicio: LocalDate, dataFim: LocalDate): Flow<List<PontoEntity>>
@@ -91,7 +91,7 @@ interface PontoDao {
         WHERE empregoId = :empregoId 
         AND data BETWEEN :dataInicio AND :dataFim 
         AND is_deleted = 0 
-        ORDER BY data DESC, hora DESC
+        ORDER BY data DESC, dataHora DESC
     """
     )
     fun listarPorEmpregoEPeriodo(
@@ -106,7 +106,7 @@ interface PontoDao {
         WHERE empregoId = :empregoId 
         AND data BETWEEN :dataInicio AND :dataFim 
         AND is_deleted = 0 
-        ORDER BY data ASC, hora ASC
+        ORDER BY data ASC, dataHora ASC
     """
     )
     suspend fun buscarPorEmpregoEPeriodo(
@@ -121,7 +121,7 @@ interface PontoDao {
         WHERE empregoId = :empregoId 
         AND data BETWEEN :dataInicio AND :dataFim 
         AND is_deleted = 0 
-        ORDER BY data ASC, hora ASC
+        ORDER BY data ASC, dataHora ASC
     """
     )
     fun observarPorEmpregoEPeriodo(

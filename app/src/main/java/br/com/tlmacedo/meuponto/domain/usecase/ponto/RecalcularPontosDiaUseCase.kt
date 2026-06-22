@@ -118,8 +118,7 @@ class RecalcularPontosDiaUseCase @Inject constructor(
     ): List<Ponto> {
         return calcularPontosNormalizados(
             pontos = pontos.sortedWith(
-                compareBy<Ponto> { it.data }
-                    .thenBy { it.hora }
+                compareBy<Ponto> { it.dataHora }
                     .thenBy { it.id }
             ),
             contexto = contexto
@@ -251,7 +250,7 @@ class RecalcularPontosDiaUseCase @Inject constructor(
     }
 
     private fun Ponto.dataHoraReal(): LocalDateTime {
-        return LocalDateTime.of(data, hora)
+        return dataHora
     }
 }
 

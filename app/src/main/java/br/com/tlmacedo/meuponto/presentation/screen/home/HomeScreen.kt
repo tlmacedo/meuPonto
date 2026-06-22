@@ -821,6 +821,7 @@ private fun HomeDialogs(
             onAbrirTimePicker = { onAction(HomeAction.AbrirTimePickerRegistroModal) },
             onFecharTimePicker = { onAction(HomeAction.FecharTimePickerRegistroModal) },
             onHoraSelecionada = { onAction(HomeAction.AtualizarHoraRegistroModal(it)) },
+            onDiaSeguinteChange = { onAction(HomeAction.DefinirDiaSeguinteRegistroModal(it)) },
             onConfirmar = { onAction(HomeAction.ConfirmarRegistroPontoModal) },
             onDismiss = { onAction(HomeAction.FecharRegistrarPontoModal) }
         )

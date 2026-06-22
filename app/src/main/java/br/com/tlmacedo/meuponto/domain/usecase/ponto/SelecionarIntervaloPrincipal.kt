@@ -48,8 +48,7 @@ internal object SelecionarIntervaloPrincipal {
         val horarioIdeal = saidaIntervaloIdeal ?: return null
 
         val ordenados = pontos.sortedWith(
-            compareBy<Ponto> { it.data }
-                .thenBy { it.hora }
+            compareBy<Ponto> { it.dataHora }
                 .thenBy { it.id }
         )
 
@@ -126,6 +125,6 @@ internal object SelecionarIntervaloPrincipal {
     }
 
     private fun Ponto.dataHoraReal(): LocalDateTime {
-        return LocalDateTime.of(data, hora)
+        return dataHora
     }
 }

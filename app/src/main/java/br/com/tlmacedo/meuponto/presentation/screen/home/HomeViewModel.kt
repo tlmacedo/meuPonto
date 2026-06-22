@@ -18,6 +18,7 @@ import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
+import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.Usuario
@@ -568,6 +569,7 @@ class HomeViewModel @Inject constructor(
             )
 
             is HomeAction.AtualizarHoraRegistroModal -> atualizarHoraRegistroModal(action.hora)
+            is HomeAction.DefinirDiaSeguinteRegistroModal -> definirDiaSeguinteRegistroModal(action.ativo)
             is HomeAction.AbrirTimePickerRegistroModal -> abrirTimePickerRegistroModal()
             is HomeAction.FecharTimePickerRegistroModal -> fecharTimePickerRegistroModal()
             is HomeAction.CapturarLocalizacaoRegistroModal -> capturarLocalizacaoRegistroModal()
@@ -728,6 +730,9 @@ class HomeViewModel @Inject constructor(
             viewModelScope.launch {
                 val configuracao = _uiState.value.configuracaoEmprego ?: return@launch
                 val dataSelecionada = _uiState.value.dataSelecionada
+                val dataEsperadaComprovante =
+                    _uiState.value.registrarPontoModal?.dataHora?.toLocalDate()
+                        ?: dataSelecionada
                 val empregoAtivo = _uiState.value.empregoAtivo ?: return@launch
                 val empregoId = empregoAtivo.id
 
@@ -1069,7 +1074,8 @@ class HomeViewModel @Inject constructor(
     private fun abrirRegistrarPontoModal(dataHora: LocalDateTime) {
         viewModelScope.launch {
             val empregoId = _uiState.value.empregoAtivo?.id ?: 0L
-            val diaSemana = DiaSemana.fromJavaDayOfWeek(dataHora.dayOfWeek)
+            val dataCompetencia = _uiState.value.dataSelecionada
+            val diaSemana = DiaSemana.fromJavaDayOfWeek(dataCompetencia.dayOfWeek)
             val horarioDiaSemana =
                 horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
 
@@ -1093,6 +1099,7 @@ class HomeViewModel @Inject constructor(
                 it.copy(
                     registrarPontoModal = RegistrarPontoModalState(
                         dataHora = dataHora,
+                        dataCompetencia = dataCompetencia,
                         isObservacaoObrigatoria = observacaoObrigatoria
                     )
                 )
@@ -1196,7 +1203,9 @@ class HomeViewModel @Inject constructor(
                         // Validações Condicionais (Somente se fotoValidarComprovante estiver ativa)
                         if (validarComprovante) {
                             // 1. Validação de Data
-                            if (resultado.data != null && resultado.data != dataSelecionada) {
+                            if (resultado.data != null && resultado.data != (_uiState.value.registrarPontoModal?.dataHora?.toLocalDate()
+                                    ?: dataSelecionada)
+                            ) {
                                 limparFotoOcrInvalida()
                                 val dataFormatada =
                                     resultado.data.format(DateFormatters.DATA)
@@ -1436,9 +1445,13 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             val modal = _uiState.value.registrarPontoModal ?: return@launch
             val empregoId = _uiState.value.empregoAtivo?.id ?: return@launch
-            val novaDataHora = LocalDateTime.of(modal.dataHora.toLocalDate(), hora)
+            val novaDataHora = montarDataHoraRegistro(
+                dataCompetencia = modal.dataCompetencia,
+                hora = hora,
+                isDiaSeguinte = modal.isDiaSeguinte
+            )
 
-            val diaSemana = DiaSemana.fromJavaDayOfWeek(novaDataHora.dayOfWeek)
+            val diaSemana = DiaSemana.fromJavaDayOfWeek(modal.dataCompetencia.dayOfWeek)
             val horarioDiaSemana =
                 horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
 
@@ -1449,7 +1462,7 @@ class HomeViewModel @Inject constructor(
                     dataHora = novaDataHora,
                     horaConsiderada = novaDataHora.toLocalTime()
                 ),
-                data = novaDataHora.toLocalDate(),
+                data = modal.dataCompetencia,
                 horarioDiaSemana = horarioDiaSemana,
                 tipoAusencia = _uiState.value.resumoDia.tipoAusencia
             )
@@ -1469,6 +1482,38 @@ class HomeViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    private fun definirDiaSeguinteRegistroModal(ativo: Boolean) {
+        _uiState.update { state ->
+            val modal = state.registrarPontoModal ?: return@update state
+            val novaDataHora = montarDataHoraRegistro(
+                dataCompetencia = modal.dataCompetencia,
+                hora = modal.dataHora.toLocalTime(),
+                isDiaSeguinte = ativo
+            )
+
+            state.copy(
+                registrarPontoModal = modal.copy(
+                    dataHora = novaDataHora,
+                    dataAutoFilled = false
+                )
+            )
+        }
+    }
+
+    private fun montarDataHoraRegistro(
+        dataCompetencia: LocalDate,
+        hora: LocalTime,
+        isDiaSeguinte: Boolean
+    ): LocalDateTime {
+        val dataReal = if (isDiaSeguinte) {
+            dataCompetencia.plusDays(1)
+        } else {
+            dataCompetencia
+        }
+
+        return LocalDateTime.of(dataReal, hora)
     }
 
     private fun abrirTimePickerRegistroModal() {
@@ -1571,7 +1616,7 @@ class HomeViewModel @Inject constructor(
 
             // Validar comentário obrigatório
             val config = _uiState.value.configuracaoEmprego
-            val diaSemana = DiaSemana.fromJavaDayOfWeek(modalState.dataHora.dayOfWeek)
+            val diaSemana = DiaSemana.fromJavaDayOfWeek(modalState.dataCompetencia.dayOfWeek)
             val horarioDiaSemana =
                 horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
 
@@ -1582,7 +1627,7 @@ class HomeViewModel @Inject constructor(
                     dataHora = modalState.dataHora,
                     horaConsiderada = modalState.dataHora.toLocalTime()
                 ),
-                data = modalState.dataHora.toLocalDate(),
+                data = modalState.dataCompetencia,
                 horarioDiaSemana = horarioDiaSemana,
                 tipoAusencia = _uiState.value.resumoDia.tipoAusencia
             )
@@ -1615,6 +1660,7 @@ class HomeViewModel @Inject constructor(
             val parametros = RegistrarPontoUseCase.Parametros(
                 empregoId = empregoId,
                 dataHora = modalState.dataHora,
+                dataCompetencia = modalState.dataCompetencia,
                 observacao = modalState.observacao.takeIf { it.isNotBlank() },
                 nsr = if (_uiState.value.nsrHabilitado) modalState.nsr else null,
                 latitude = modalState.latitude,
@@ -1663,9 +1709,14 @@ class HomeViewModel @Inject constructor(
 
                     val horaFormatada =
                         modalState.dataHora.format(DateFormatters.HORA)
+                    val sufixoDia = if (modalState.isDiaSeguinte) {
+                        " do dia seguinte"
+                    } else {
+                        ""
+                    }
                     val tipoDescricao = _uiState.value.proximoTipo.descricao
                     _uiEvent.emit(
-                        HomeUiEvent.MostrarMensagem("$tipoDescricao registrada às $horaFormatada")
+                        HomeUiEvent.MostrarMensagem("$tipoDescricao registrada às $horaFormatada$sufixoDia")
                     )
 
                     AnalyticsHelper.logPontoRegistrado(_uiState.value.pontosHoje.size + 1)
@@ -2039,6 +2090,11 @@ class HomeViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 pendenciaDiaSelecionado = pendencia,
+                pendenciasGerais = reconciliarPendenciasGeraisHome(
+                    atuais = it.pendenciasGerais,
+                    pendenciaAtualizada = pendencia,
+                    dataAtualizada = resumoCompleto.data
+                ),
                 // InconsistênciaHoje continua apenas para o popup de 'Hoje'
                 inconsistenciaHoje = if (resumoCompleto.isHoje) pendencia else it.inconsistenciaHoje
             )
@@ -2257,6 +2313,11 @@ class HomeViewModel @Inject constructor(
                 ausenciasDoDia = emptyList(),
                 ausenciaDoDia = null,
                 metadataFerias = null,
+                /*
+                 * Evita exibir alertas da data anterior enquanto a nova data
+                 * ainda está carregando e será revalidada.
+                 */
+                pendenciaDiaSelecionado = null,
                 isLoading = true
             )
         }
@@ -2800,3 +2861,29 @@ class HomeViewModel @Inject constructor(
         }
     }
 }
+
+/**
+ * Mantém a lista geral de pendências sincronizada com a validação mais recente
+ * do dia selecionado.
+ *
+ * A Home usa pendenciasGerais para exibir alertas de dias anteriores. Quando uma
+ * pendência é justificada no próprio dia, pendenciaDiaSelecionado passa a ser INFO,
+ * mas pendenciasGerais pode continuar com a versão antiga bloqueante/pendente.
+ * Esta reconciliação substitui a entrada da mesma data pela versão atualizada.
+ */
+internal fun reconciliarPendenciasGeraisHome(
+    atuais: List<PendenciaDia>,
+    pendenciaAtualizada: PendenciaDia?,
+    dataAtualizada: LocalDate
+): List<PendenciaDia> {
+    val semDataAtualizada = atuais.filterNot { it.data == dataAtualizada }
+
+    return if (pendenciaAtualizada != null) {
+        (semDataAtualizada + pendenciaAtualizada)
+    } else {
+        semDataAtualizada
+    }
+        .distinctBy { it.data }
+        .sortedByDescending { it.data }
+}
+

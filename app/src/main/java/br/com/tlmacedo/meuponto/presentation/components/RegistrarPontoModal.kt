@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -97,6 +98,7 @@ fun RegistrarPontoModal(
     onAbrirTimePicker: () -> Unit,
     onFecharTimePicker: () -> Unit,
     onHoraSelecionada: (LocalTime) -> Unit,
+    onDiaSeguinteChange: (Boolean) -> Unit,
     onConfirmar: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -173,7 +175,16 @@ fun RegistrarPontoModal(
                 onClick = onAbrirTimePicker
             )
 
-            Spacer(modifier = Modifier.height(if (adaptive.isShortHeight) 12.dp else 18.dp))
+            Spacer(modifier = Modifier.height(if (adaptive.isShortHeight) 8.dp else 12.dp))
+
+            DiaSeguinteRegistroCard(
+                checked = state.isDiaSeguinte,
+                enabled = !state.isSaving,
+                accentColor = corPrincipal,
+                onCheckedChange = onDiaSeguinteChange
+            )
+
+            Spacer(modifier = Modifier.height(if (adaptive.isShortHeight) 8.dp else 12.dp))
 
             if (fotoHabilitada) {
 //                RegistrarModalSectionHeader(
@@ -266,6 +277,64 @@ fun RegistrarPontoModal(
         }
     }
 }
+
+
+@Composable
+private fun DiaSeguinteRegistroCard(
+    checked: Boolean,
+    enabled: Boolean,
+    accentColor: Color,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    OutlinedCard(
+        onClick = {
+            if (enabled) {
+                onCheckedChange(!checked)
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+        ),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (checked) {
+                accentColor.copy(alpha = 0.70f)
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
+            }
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = checked,
+                enabled = enabled,
+                onCheckedChange = onCheckedChange
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Column {
+                Text(
+                    text = "Do dia seguinte",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Mantém o ponto no ciclo selecionado, mas registra a data real no próximo dia.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
 
 @Composable
 private fun RegistrarModalHeader(

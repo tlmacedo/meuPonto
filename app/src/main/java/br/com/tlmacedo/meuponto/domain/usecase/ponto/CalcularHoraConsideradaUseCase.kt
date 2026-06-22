@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import timber.log.Timber
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.inject.Inject
@@ -52,17 +53,18 @@ class CalcularHoraConsideradaUseCase @Inject constructor(
     suspend operator fun invoke(
         empregoId: Long,
         dataHora: LocalDateTime,
-        indicePonto: Int
+        indicePonto: Int,
+        dataCompetencia: LocalDate = dataHora.toLocalDate()
     ): LocalTime {
         val horaReal = dataHora.toLocalTime()
 
         // Busca a versão da jornada vigente
         val versao =
-            versaoJornadaRepository.buscarPorEmpregoEData(empregoId, dataHora.toLocalDate())
+            versaoJornadaRepository.buscarPorEmpregoEData(empregoId, dataCompetencia)
                 ?: return horaReal
 
         // Busca configuração do dia
-        val diaSemana = DiaSemana.fromJavaDayOfWeek(dataHora.dayOfWeek)
+        val diaSemana = DiaSemana.fromJavaDayOfWeek(dataCompetencia.dayOfWeek)
         val horarioDia = horarioDiaSemanaRepository.buscarPorVersaoEDia(versao.id, diaSemana)
 
         // Apenas entradas pares (exceto a primeira) podem ter tolerância de intervalo
@@ -74,7 +76,13 @@ class CalcularHoraConsideradaUseCase @Inject constructor(
         val saidaIntervaloIdeal = horarioDia?.saidaIntervaloIdeal
 
         return calcularToleranciaVoltaIntervalo(
-            empregoId, dataHora, versao, intervaloMinimo, indicePonto, saidaIntervaloIdeal
+            empregoId,
+            dataHora,
+            dataCompetencia,
+            versao,
+            intervaloMinimo,
+            indicePonto,
+            saidaIntervaloIdeal
         )
     }
 
@@ -111,6 +119,7 @@ class CalcularHoraConsideradaUseCase @Inject constructor(
     private suspend fun calcularToleranciaVoltaIntervalo(
         empregoId: Long,
         dataHora: LocalDateTime,
+        dataCompetencia: LocalDate,
         versao: VersaoJornada,
         intervaloMinimoMinutos: Int,
         indicePonto: Int,
@@ -122,7 +131,7 @@ class CalcularHoraConsideradaUseCase @Inject constructor(
         if (toleranciaMinutos <= 0) return horaReal
 
         // Busca os pontos do dia
-        val pontosNoDia = pontoRepository.buscarPorEmpregoEData(empregoId, dataHora.toLocalDate())
+        val pontosNoDia = pontoRepository.buscarPorEmpregoEData(empregoId, dataCompetencia)
             .sortedBy { it.dataHora }
 
         val indiceSaidaAnterior = indicePonto - 1
@@ -173,7 +182,12 @@ class CalcularHoraConsideradaUseCase @Inject constructor(
         val indicePonto = pontosNoDia.indexOfFirst { it.id == ponto.id }
         if (indicePonto < 0) return ponto
 
-        val novaHoraConsiderada = invoke(ponto.empregoId, ponto.dataHora, indicePonto)
+        val novaHoraConsiderada = invoke(
+            empregoId = ponto.empregoId,
+            dataHora = ponto.dataHora,
+            indicePonto = indicePonto,
+            dataCompetencia = ponto.data
+        )
         return ponto.comHoraConsiderada(novaHoraConsiderada)
     }
 
@@ -183,7 +197,12 @@ class CalcularHoraConsideradaUseCase @Inject constructor(
             .sortedBy { it.dataHora }
 
         return pontosNoDia.mapIndexed { index, ponto ->
-            val novaHoraConsiderada = invoke(empregoId, ponto.dataHora, index)
+            val novaHoraConsiderada = invoke(
+                empregoId = empregoId,
+                dataHora = ponto.dataHora,
+                indicePonto = index,
+                dataCompetencia = data
+            )
             ponto.comHoraConsiderada(novaHoraConsiderada)
         }
     }

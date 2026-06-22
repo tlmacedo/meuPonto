@@ -173,6 +173,7 @@ data class FotoModalState(
  */
 data class RegistrarPontoModalState(
     val dataHora: LocalDateTime,
+    val dataCompetencia: LocalDate = dataHora.toLocalDate(),
     val nsr: String = "",
     val observacao: String = "",
     val fotoUri: Uri? = null,
@@ -197,6 +198,9 @@ data class RegistrarPontoModalState(
 
     val dataFormatada: String
         get() = dataHora.format(DateFormatters.DATA)
+
+    val isDiaSeguinte: Boolean
+        get() = dataHora.toLocalDate().isAfter(dataCompetencia)
 }
 
 /**
@@ -746,11 +750,18 @@ data class HomeUiState(
                 val entrada = pontosOrdenados[index]
                 val saida = pontosOrdenados[index + 1]
 
-                val horaEntrada = entrada.horaConsiderada ?: entrada.hora
-                val horaSaida = saida.horaConsiderada ?: saida.hora
+                /*
+                 * Usa dataHoraEfetiva, e não apenas LocalTime.
+                 * Em ponto do dia seguinte, a data de competência continua no
+                 * ciclo selecionado, mas dataHoraEfetiva preserva a data real
+                 * do registro. Sem isso, 20:00 -> 04:35 viraria duração
+                 * negativa e seria zerado pelo coerceAtLeast(0).
+                 */
+                val dataHoraEntrada = entrada.dataHoraEfetiva
+                val dataHoraSaida = saida.dataHoraEfetiva
 
-                totalMinutos += java.time.Duration
-                    .between(horaEntrada, horaSaida)
+                totalMinutos += Duration
+                    .between(dataHoraEntrada, dataHoraSaida)
                     .toMinutes()
                     .coerceAtLeast(0)
                     .toInt()
@@ -764,10 +775,11 @@ data class HomeUiState(
             val temPontoAberto = index < pontosOrdenados.size
             if (temPontoAberto && isHoje && dataSelecionada == LocalDate.now()) {
                 val pontoAberto = pontosOrdenados.last()
-                val inicioTurnoAberto = pontoAberto.horaConsiderada ?: pontoAberto.hora
+                val inicioTurnoAberto = pontoAberto.dataHoraEfetiva
+                val fimTurnoAberto = LocalDateTime.of(LocalDate.now(), horaAtual)
 
-                totalMinutos += java.time.Duration
-                    .between(inicioTurnoAberto, horaAtual)
+                totalMinutos += Duration
+                    .between(inicioTurnoAberto, fimTurnoAberto)
                     .toMinutes()
                     .coerceAtLeast(0)
                     .toInt()
@@ -860,7 +872,13 @@ data class HomeUiState(
             // 1. Inconsistências do dia selecionado.
             pendenciaDiaSelecionado
                 ?.takeIf {
-                    !it.temJustificativa &&
+                    /*
+                     * Proteção contra estado antigo durante troca de data:
+                     * pendência do dia selecionado só pode gerar alerta se a
+                     * própria data da pendência for a data selecionada.
+                     */
+                    it.data == dataSelecionada &&
+                            !it.temJustificativa &&
                             !it.data.isAfter(hoje)
                 }
                 ?.inconsistencias

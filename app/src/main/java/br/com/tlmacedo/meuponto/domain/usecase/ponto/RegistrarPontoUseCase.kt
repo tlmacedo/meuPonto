@@ -55,6 +55,7 @@ class RegistrarPontoUseCase @Inject constructor(
     data class Parametros(
         val empregoId: Long? = null,
         val dataHora: LocalDateTime? = null,
+        val dataCompetencia: LocalDate? = null,
         val observacao: String? = null,
         val nsr: String? = null,
         val latitude: Double? = null,
@@ -73,7 +74,7 @@ class RegistrarPontoUseCase @Inject constructor(
 
             val dataHoraOriginal = parametros.dataHora ?: LocalDateTime.now()
             val dataHora = dataHoraOriginal.truncatedTo(ChronoUnit.MINUTES)
-            val data = dataHora.toLocalDate()
+            val data = parametros.dataCompetencia ?: dataHora.toLocalDate()
 
             // 1. Buscar Versão da Jornada para a data do ponto
             val versaoJornada = versaoJornadaRepository.buscarPorEmpregoEData(empregoId, data)
@@ -109,7 +110,8 @@ class RegistrarPontoUseCase @Inject constructor(
             val horaConsiderada: LocalTime = calcularHoraConsideradaUseCase(
                 empregoId = empregoId,
                 dataHora = dataHora,
-                indicePonto = indicePonto
+                indicePonto = indicePonto,
+                dataCompetencia = data
             )
 
             // Regra de integridade:
@@ -142,6 +144,7 @@ class RegistrarPontoUseCase @Inject constructor(
             val ponto = Ponto(
                 empregoId = empregoId,
                 dataHora = dataHora,
+                data = data,
                 horaConsiderada = horaConsiderada,
                 observacao = parametros.observacao,
                 nsr = parametros.nsr,
@@ -199,6 +202,7 @@ class RegistrarPontoUseCase @Inject constructor(
             Parametros(
                 empregoId = empregoId,
                 dataHora = LocalDateTime.of(data, hora),
+                dataCompetencia = data,
                 nsr = nsr,
                 latitude = latitude,
                 longitude = longitude,
@@ -255,11 +259,13 @@ class RegistrarPontoUseCase @Inject constructor(
         dataHoraNovoPonto: LocalDateTime,
         horaConsideradaNovoPonto: LocalTime
     ): Int {
+        val dataHoraEfetivaNovoPonto =
+            LocalDateTime.of(dataHoraNovoPonto.toLocalDate(), horaConsideradaNovoPonto)
+
         val pontosEfetivos = (
                 pontosNoDia.map { it.dataHoraEfetiva } +
-                        LocalDateTime.of(data, horaConsideradaNovoPonto)
+                        dataHoraEfetivaNovoPonto
                 )
-            .filter { it.toLocalDate() == data }
             .sorted()
 
         var totalMinutos = 0L

@@ -30,8 +30,12 @@ fun List<Ponto>.toIntervalosPonto(
     saidaIntervaloIdeal: LocalTime? = null
 ): List<IntervaloPonto> {
     val pontosOrdenados = sortedWith(
-        compareBy<Ponto> { it.data }
-            .thenBy { it.hora }
+        /*
+         * A ordenação precisa usar dataHora real, e não data + hora.
+         * Em registro do dia seguinte, data representa o dia de competência
+         * do ciclo, enquanto dataHora guarda o instante real do ponto.
+         */
+        compareBy<Ponto> { it.dataHora }
             .thenBy { it.id }
     )
 

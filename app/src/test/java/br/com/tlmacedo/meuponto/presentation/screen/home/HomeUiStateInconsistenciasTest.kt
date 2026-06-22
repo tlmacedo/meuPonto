@@ -93,6 +93,26 @@ class HomeUiStateInconsistenciasTest {
         assertTrue(state.inconsistenciasHome.isEmpty())
     }
 
+    @Test
+    fun `pendencia selecionada de outra data nao aparece como alerta na home`() {
+        val hoje = LocalDate.now()
+        val dataSelecionada = hoje
+        val dataPendenciaAntiga = hoje.minusDays(1)
+
+        val state = HomeUiState(
+            dataSelecionada = dataSelecionada,
+            pendenciaDiaSelecionado = pendencia(
+                data = dataPendenciaAntiga,
+                temJustificativa = false,
+                inconsistencia = Inconsistencia.JORNADA_EXCEDIDA_10H
+            ),
+            pendenciasGerais = emptyList()
+        )
+
+        assertTrue(state.inconsistenciasHome.isEmpty())
+    }
+
+
     private fun pendencia(
         data: LocalDate,
         temJustificativa: Boolean = false,

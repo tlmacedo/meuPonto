@@ -64,14 +64,22 @@ data class Ponto(
     // === Soft Delete ===
     val isDeleted: Boolean = false,
     val deletedAt: Long? = null,
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    /**
+     * Dia de competência do ponto.
+     *
+     * Normalmente é igual à data real de dataHora. Em jornadas que atravessam
+     * a meia-noite, permanece no dia do ciclo original, enquanto dataHora
+     * guarda a data e hora real do registro.
+     */
+    val data: LocalDate = dataHora.toLocalDate()
 ) {
     // ========================================================================
     // PROPRIEDADES DERIVADAS
     // ========================================================================
 
-    /** Data do registro (extraída de dataHora) */
-    val data: LocalDate
+    /** Data real do registro, extraída de dataHora. */
+    val dataReal: LocalDate
         get() = dataHora.toLocalDate()
 
     /** Hora do registro REAL (extraída de dataHora) */
@@ -87,7 +95,7 @@ data class Ponto(
      * Retorna horaConsiderada (que já inclui tolerância aplicada).
      */
     val dataHoraEfetiva: LocalDateTime
-        get() = LocalDateTime.of(data, horaEfetiva)
+        get() = LocalDateTime.of(dataReal, horaEfetiva)
 
     /**
      * Verifica se houve ajuste de tolerância (hora considerada diferente da hora real).
