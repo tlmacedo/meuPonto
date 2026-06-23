@@ -333,7 +333,12 @@ private fun EditarVersaoForm(
         ConfiguracaoSection(
             title = "Jornada e Carga Horária",
             icon = Icons.Default.Schedule,
-            subtitle = "Carga: ${uiState.cargaHorariaDiariaMinutos} min | Int: ${uiState.intervaloAlmocoFormatado}",
+            subtitle = montarResumoJornadaCargaHoraria(
+                cargaHorariaDiariaFormatada = uiState.cargaHorariaDiariaFormatada,
+                acrescimoMinutosDiasPontes = uiState.acrescimoMinutosDiasPontes,
+                acrescimoMinutosDiasPontesFormatado = uiState.acrescimoMinutosDiasPontesFormatado,
+                intervaloAlmocoFormatado = uiState.intervaloAlmocoFormatado
+            ),
             expanded = uiState.secaoExpandida == SecaoVersao.JORNADA_CARGA,
             onToggle = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.JORNADA_CARGA)) },
             showSaveButton = uiState.temMudancasJornada,
@@ -855,3 +860,27 @@ private fun EditarVersaoContentPreview() {
         }
     }
 }
+
+internal fun montarResumoJornadaCargaHoraria(
+    cargaHorariaDiariaFormatada: String,
+    acrescimoMinutosDiasPontes: Int,
+    acrescimoMinutosDiasPontesFormatado: String,
+    intervaloAlmocoFormatado: String
+): String {
+    /*
+     * O resumo da seção é visual e deve usar a mesma representação usada
+     * nos controles da tela. Os valores persistidos continuam em minutos,
+     * mas a UI não deve expor "480 min" para carga diária.
+     *
+     * A carga diária precisa deixar claro o acréscimo de dias ponte quando
+     * existir. Exemplo: "Carga: 08:00 + 12min | Int: 01:00".
+     */
+    val cargaComAcrescimo = if (acrescimoMinutosDiasPontes > 0) {
+        "$cargaHorariaDiariaFormatada + $acrescimoMinutosDiasPontesFormatado"
+    } else {
+        cargaHorariaDiariaFormatada
+    }
+
+    return "Carga: $cargaComAcrescimo | Int: $intervaloAlmocoFormatado"
+}
+
