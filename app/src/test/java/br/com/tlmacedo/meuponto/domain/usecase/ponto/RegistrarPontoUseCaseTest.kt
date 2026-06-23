@@ -171,7 +171,8 @@ class RegistrarPontoUseCaseTest {
         )
 
         // Total trabalhado: 08-12 = 240min, 13-17:30 = 270min.
-        // Total: 510min. Hora extra: 30min. Como o limite é 30, não bloqueia.
+        // Total: 510min. Hora extra: 30min.
+        // Como a regra é > limite, exatamente 30min ainda não bloqueia.
         val resultado = useCase(
             RegistrarPontoUseCase.Parametros(
                 empregoId = empregoId,
@@ -185,6 +186,98 @@ class RegistrarPontoUseCaseTest {
             pontoRepository.inserir(any())
         }
     }
+
+    @Test
+    fun `deve bloquear hora extra acima do limite quando comentario obrigatorio estiver ativo`() =
+        runTest {
+            configurarComentarioObrigatorio(
+                obrigatorio = true,
+                limiteMinutos = 30
+            )
+
+            coEvery {
+                pontoRepository.buscarPorEmpregoEData(empregoId, data)
+            } returns listOf(
+                ponto("08:00"),
+                ponto("12:00"),
+                ponto("13:00")
+            )
+
+            // Total trabalhado: 08-12 = 240min, 13-17:31 = 271min.
+            // Total: 511min. Hora extra: 31min. Como passou do limite de 30, bloqueia.
+            val resultado = useCase(
+                RegistrarPontoUseCase.Parametros(
+                    empregoId = empregoId,
+                    dataHora = data.atTime(17, 31),
+                    observacao = null
+                )
+            )
+
+            assertTrue(resultado is RegistrarPontoUseCase.Resultado.Validacao)
+            val validacao = resultado as RegistrarPontoUseCase.Resultado.Validacao
+            assertTrue(validacao.erros.first().contains("observação", ignoreCase = true))
+
+            coVerify(exactly = 0) {
+                pontoRepository.inserir(any())
+            }
+        }
+
+    @Test
+    fun `deve considerar acrescimo da versao antes de exigir comentario por hora extra`() =
+        runTest {
+            configurarComentarioObrigatorio(
+                obrigatorio = true,
+                limiteMinutos = 20
+            )
+
+            coEvery {
+                versaoJornadaRepository.buscarPorEmpregoEData(empregoId, data)
+            } returns versao(
+                jornadaMinutos = 480,
+                acrescimoMinutos = 12
+            )
+
+            coEvery {
+                pontoRepository.buscarPorEmpregoEData(empregoId, data)
+            } returns listOf(
+                ponto("08:00"),
+                ponto("12:00"),
+                ponto("13:00")
+            )
+
+            // Total trabalhado: 512min.
+            // Carga base: 480min, acréscimo: 12min, jornada efetiva: 492min.
+            // Hora extra efetiva: 20min. Como a regra é > limite, não bloqueia.
+            val resultadoIgualAoLimite = useCase(
+                RegistrarPontoUseCase.Parametros(
+                    empregoId = empregoId,
+                    dataHora = data.atTime(17, 32),
+                    observacao = null
+                )
+            )
+
+            assertTrue(resultadoIgualAoLimite is RegistrarPontoUseCase.Resultado.Sucesso)
+
+            coEvery {
+                pontoRepository.buscarPorEmpregoEData(empregoId, data)
+            } returns listOf(
+                ponto("08:00"),
+                ponto("12:00"),
+                ponto("13:00")
+            )
+
+            // Total trabalhado: 513min.
+            // Hora extra efetiva: 21min. Como passou do limite de 20, bloqueia.
+            val resultadoAcimaDoLimite = useCase(
+                RegistrarPontoUseCase.Parametros(
+                    empregoId = empregoId,
+                    dataHora = data.atTime(17, 33),
+                    observacao = null
+                )
+            )
+
+            assertTrue(resultadoAcimaDoLimite is RegistrarPontoUseCase.Resultado.Validacao)
+        }
 
     @Test
     fun `deve permitir hora extra sem comentario quando regra estiver desativada`() = runTest {
@@ -477,12 +570,16 @@ class RegistrarPontoUseCaseTest {
         )
     }
 
-    private fun versao(jornadaMinutos: Int): VersaoJornada {
+    private fun versao(
+        jornadaMinutos: Int,
+        acrescimoMinutos: Int = 0
+    ): VersaoJornada {
         return VersaoJornada(
             id = 1L,
             empregoId = empregoId,
             dataInicio = data.minusDays(30),
-            cargaHorariaDiariaMinutos = jornadaMinutos
+            cargaHorariaDiariaMinutos = jornadaMinutos,
+            acrescimoMinutosDiasPontes = acrescimoMinutos
         )
     }
 

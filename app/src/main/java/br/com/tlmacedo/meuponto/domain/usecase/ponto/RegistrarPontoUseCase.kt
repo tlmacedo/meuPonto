@@ -133,7 +133,7 @@ class RegistrarPontoUseCase @Inject constructor(
                 deveExigirComentarioHoraExtra(
                     configuracaoObrigatoria = configuracao?.comentarioObrigatorioHoraExtra == true,
                     limiteHoraExtraSemComentario = configuracao?.limiteHoraExtraSemComentario ?: 0,
-                    jornadaPrevistaMinutos = versaoJornada.cargaHorariaDiariaMinutos,
+                    jornadaPrevistaMinutos = versaoJornada.jornadaTrabalhoDiariaMinutos,
                     pontosNoDia = pontosNoDia,
                     data = data,
                     dataHoraNovoPonto = dataHora,
@@ -224,6 +224,9 @@ class RegistrarPontoUseCase @Inject constructor(
      * Verifica se o novo ponto gera hora extra acima do limite configurado
      * e se a observação está ausente.
      *
+     * A comparação é estritamente maior que o limite: se o usuário permitir
+     * 20 minutos sem justificativa, exatamente 20 minutos ainda são permitidos.
+     *
      * A validação só bloqueia quando o novo ponto fecha um par de entrada/saída.
      * Se o usuário está apenas registrando uma entrada, ainda não existe jornada
      * completa suficiente para decidir sobre hora extra.
@@ -254,6 +257,14 @@ class RegistrarPontoUseCase @Inject constructor(
         )
 
         val minutosHoraExtra = minutosTrabalhados - jornadaPrevistaMinutos
+
+        /*
+         * Regra de negócio:
+         * - Jornada prevista já deve ser a jornada efetiva da versão do emprego
+         *   para o dia, ou seja, carga base + acréscimos aplicáveis.
+         * - O comentário só passa a ser obrigatório quando a hora extra for
+         *   maior que o limite configurado pelo usuário.
+         */
         return minutosHoraExtra > limiteHoraExtraSemComentario
     }
 
