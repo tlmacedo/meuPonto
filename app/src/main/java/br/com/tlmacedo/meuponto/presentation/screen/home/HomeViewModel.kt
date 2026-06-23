@@ -1608,8 +1608,9 @@ class HomeViewModel @Inject constructor(
                 return@launch
             }
 
-            // Validar NSR obrigatório
-            if (_uiState.value.nsrHabilitado && modalState.nsr.isBlank()) {
+            // Validar NSR obrigatório.
+            // NSR habilitado apenas exibe o campo; a obrigatoriedade é uma regra separada.
+            if (_uiState.value.nsrObrigatorio && modalState.nsr.isBlank()) {
                 _uiEvent.emit(HomeUiEvent.MostrarErro("O NSR é obrigatório."))
                 return@launch
             }

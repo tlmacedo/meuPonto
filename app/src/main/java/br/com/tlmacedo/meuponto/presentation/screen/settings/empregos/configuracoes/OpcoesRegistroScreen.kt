@@ -133,6 +133,15 @@ private fun OpcoesRegistroContent(
 
                 AnimatedVisibility(visible = uiState.habilitarNsr) {
                     Column(modifier = Modifier.padding(top = 8.dp)) {
+                        SwitchOption(
+                            title = "NSR Obrigatório",
+                            description = "Impedir registro sem informar o NSR",
+                            checked = uiState.nsrObrigatorio,
+                            onCheckedChange = {
+                                onAction(OpcoesRegistroAction.AlterarNsrObrigatorio(it))
+                            }
+                        )
+
                         Text(
                             text = "Tipo de NSR",
                             style = MaterialTheme.typography.titleSmall,
@@ -181,6 +190,19 @@ private fun OpcoesRegistroContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(top = 8.dp)
                     ) {
+                        SwitchOption(
+                            title = "Localização Obrigatória",
+                            description = "Impedir registro sem coordenadas geográficas",
+                            checked = uiState.localizacaoObrigatoria,
+                            onCheckedChange = {
+                                onAction(
+                                    OpcoesRegistroAction.AlterarLocalizacaoObrigatoria(
+                                        it
+                                    )
+                                )
+                            }
+                        )
+
                         SwitchOption(
                             title = "Captura Automática",
                             description = "Obter localização sem intervenção do usuário",

@@ -16,6 +16,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoEmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoNotificacaoEmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoPontesAnoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.EmpregoDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.EventoBancoHorasDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FechamentoPeriodoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FeriadoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
@@ -28,7 +29,6 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.MarcadorDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.PontoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.VersaoJornadaDao
-import br.com.tlmacedo.meuponto.data.local.database.dao.EventoBancoHorasDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.AjusteSalarialEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.AjusteSaldoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.AuditLogEntity
@@ -39,6 +39,7 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.ConfiguracaoEmpregoEn
 import br.com.tlmacedo.meuponto.data.local.database.entity.ConfiguracaoNotificacaoEmpregoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.ConfiguracaoPontesAnoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.EmpregoEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.EventoBancoHorasEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.FechamentoPeriodoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.FeriadoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.FotoComprovanteEntity
@@ -52,7 +53,6 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.MarcadorEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.PontoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.VersaoJornadaEntity
-import br.com.tlmacedo.meuponto.data.local.database.entity.EventoBancoHorasEntity
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_10_11
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_11_12
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_12_13
@@ -104,12 +104,13 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_53_54
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_54_55
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_55_56
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_56_57
+import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_57_58
+import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_58_59
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_5_6
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_6_7
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_7_8
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_8_9
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_9_10
-import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_57_58
 
 @Database(
     entities = [
@@ -138,7 +139,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_57_58
         UsuarioEntity::class,
         VersaoJornadaEntity::class
     ],
-    version = 58,
+    version = 59,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -183,7 +184,7 @@ abstract class MeuPontoDatabase : RoomDatabase() {
             MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49,
             MIGRATION_49_50, MIGRATION_50_51, MIGRATION_51_52, MIGRATION_52_53,
             MIGRATION_53_54, MIGRATION_54_55, MIGRATION_55_56, MIGRATION_56_57,
-            MIGRATION_57_58
+            MIGRATION_57_58, MIGRATION_58_59
         )
     }
 }

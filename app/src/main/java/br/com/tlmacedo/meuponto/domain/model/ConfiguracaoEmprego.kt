@@ -26,6 +26,9 @@ data class ConfiguracaoEmprego(
     val habilitarNsr: Boolean = false,
     val tipoNsr: TipoNsr = TipoNsr.NUMERICO,
 
+    /** Quando true, impede concluir o registro sem informar NSR. */
+    val nsrObrigatorio: Boolean = false,
+
     // ════════════════════════════════════════════════════════════════════════
     // LOCALIZAÇÃO
     // ════════════════════════════════════════════════════════════════════════
@@ -33,6 +36,9 @@ data class ConfiguracaoEmprego(
     val habilitarLocalizacao: Boolean = false,
     val localizacaoAutomatica: Boolean = true,
     val exibirLocalizacaoDetalhes: Boolean = true,
+
+    /** Quando true, impede concluir o registro sem coordenadas de localização. */
+    val localizacaoObrigatoria: Boolean = false,
     val latitude: Double? = null,
     val longitude: Double? = null,
     val raioGeofencing: Int = 200,

@@ -39,6 +39,8 @@ data class ConfiguracaoEmpregoEntity(
     val habilitarNsr: Boolean = false,
     @ColumnInfo(defaultValue = "NUMERICO")
     val tipoNsr: TipoNsr = TipoNsr.NUMERICO,
+    @ColumnInfo(defaultValue = "0")
+    val nsrObrigatorio: Boolean = false,
 
     // ════════════════════════════════════════════════════════════════════════
     // LOCALIZAÇÃO
@@ -50,6 +52,8 @@ data class ConfiguracaoEmpregoEntity(
     val localizacaoAutomatica: Boolean = true,
     @ColumnInfo(defaultValue = "1")
     val exibirLocalizacaoDetalhes: Boolean = true,
+    @ColumnInfo(defaultValue = "0")
+    val localizacaoObrigatoria: Boolean = false,
     val latitude: Double? = null,
     val longitude: Double? = null,
     @ColumnInfo(defaultValue = "200")
@@ -122,9 +126,11 @@ fun ConfiguracaoEmpregoEntity.toDomain(): ConfiguracaoEmprego =
         empregoId = empregoId,
         habilitarNsr = habilitarNsr,
         tipoNsr = tipoNsr,
+        nsrObrigatorio = nsrObrigatorio,
         habilitarLocalizacao = habilitarLocalizacao,
         localizacaoAutomatica = localizacaoAutomatica,
         exibirLocalizacaoDetalhes = exibirLocalizacaoDetalhes,
+        localizacaoObrigatoria = localizacaoObrigatoria,
         latitude = latitude,
         longitude = longitude,
         raioGeofencing = raioGeofencing,
@@ -157,9 +163,11 @@ fun ConfiguracaoEmprego.toEntity(): ConfiguracaoEmpregoEntity =
         empregoId = empregoId,
         habilitarNsr = habilitarNsr,
         tipoNsr = tipoNsr,
+        nsrObrigatorio = nsrObrigatorio,
         habilitarLocalizacao = habilitarLocalizacao,
         localizacaoAutomatica = localizacaoAutomatica,
         exibirLocalizacaoDetalhes = exibirLocalizacaoDetalhes,
+        localizacaoObrigatoria = localizacaoObrigatoria,
         latitude = latitude,
         longitude = longitude,
         raioGeofencing = raioGeofencing,

@@ -41,12 +41,34 @@ class OpcoesRegistroViewModel @Inject constructor(
 
     fun onAction(action: OpcoesRegistroAction) {
         when (action) {
-            is OpcoesRegistroAction.AlterarHabilitarNsr -> _uiState.update { it.copy(habilitarNsr = action.habilitar) }
+            is OpcoesRegistroAction.AlterarHabilitarNsr -> _uiState.update {
+                it.copy(
+                    habilitarNsr = action.habilitar,
+                    nsrObrigatorio = if (!action.habilitar) false else it.nsrObrigatorio
+                )
+            }
+
             is OpcoesRegistroAction.AlterarTipoNsr -> _uiState.update { it.copy(tipoNsr = action.tipo) }
+            is OpcoesRegistroAction.AlterarNsrObrigatorio -> _uiState.update {
+                if (it.habilitarNsr) {
+                    it.copy(nsrObrigatorio = action.obrigatorio)
+                } else {
+                    it
+                }
+            }
             is OpcoesRegistroAction.AlterarHabilitarLocalizacao -> _uiState.update {
                 it.copy(
-                    habilitarLocalizacao = action.habilitar
+                    habilitarLocalizacao = action.habilitar,
+                    localizacaoObrigatoria = if (!action.habilitar) false else it.localizacaoObrigatoria
                 )
+            }
+
+            is OpcoesRegistroAction.AlterarLocalizacaoObrigatoria -> _uiState.update {
+                if (it.habilitarLocalizacao) {
+                    it.copy(localizacaoObrigatoria = action.obrigatoria)
+                } else {
+                    it
+                }
             }
 
             is OpcoesRegistroAction.AlterarLocalizacaoAutomatica -> _uiState.update {
@@ -138,9 +160,11 @@ class OpcoesRegistroViewModel @Inject constructor(
                     logoEmprego = emprego?.logo,
                     habilitarNsr = config?.habilitarNsr ?: false,
                     tipoNsr = config?.tipoNsr ?: TipoNsr.NUMERICO,
+                    nsrObrigatorio = config?.nsrObrigatorio ?: false,
                     habilitarLocalizacao = config?.habilitarLocalizacao ?: false,
                     localizacaoAutomatica = config?.localizacaoAutomatica ?: false,
                     exibirLocalizacaoDetalhes = config?.exibirLocalizacaoDetalhes ?: false,
+                    localizacaoObrigatoria = config?.localizacaoObrigatoria ?: false,
                     fotoHabilitada = config?.fotoHabilitada ?: false,
                     fotoObrigatoria = config?.fotoObrigatoria ?: false,
                     fotoValidarComprovante = config?.fotoValidarComprovante ?: false,
@@ -161,9 +185,11 @@ class OpcoesRegistroViewModel @Inject constructor(
             (configuracaoOriginal ?: ConfiguracaoEmprego(empregoId = empregoId)).copy(
                 habilitarNsr = configAtual.habilitarNsr,
                 tipoNsr = configAtual.tipoNsr,
+                nsrObrigatorio = configAtual.nsrObrigatorio,
                 habilitarLocalizacao = configAtual.habilitarLocalizacao,
                 localizacaoAutomatica = configAtual.localizacaoAutomatica,
                 exibirLocalizacaoDetalhes = configAtual.exibirLocalizacaoDetalhes,
+                localizacaoObrigatoria = configAtual.localizacaoObrigatoria,
                 fotoHabilitada = configAtual.fotoHabilitada,
                 fotoObrigatoria = configAtual.fotoObrigatoria,
                 fotoValidarComprovante = configAtual.fotoValidarComprovante,
@@ -197,9 +223,11 @@ data class OpcoesRegistroUiState(
     val logoEmprego: String? = null,
     val habilitarNsr: Boolean = false,
     val tipoNsr: TipoNsr = TipoNsr.NUMERICO,
+    val nsrObrigatorio: Boolean = false,
     val habilitarLocalizacao: Boolean = false,
     val localizacaoAutomatica: Boolean = false,
     val exibirLocalizacaoDetalhes: Boolean = false,
+    val localizacaoObrigatoria: Boolean = false,
     val fotoHabilitada: Boolean = false,
     val fotoObrigatoria: Boolean = false,
     val fotoValidarComprovante: Boolean = false,
@@ -213,7 +241,9 @@ data class OpcoesRegistroUiState(
 sealed interface OpcoesRegistroAction {
     data class AlterarHabilitarNsr(val habilitar: Boolean) : OpcoesRegistroAction
     data class AlterarTipoNsr(val tipo: TipoNsr) : OpcoesRegistroAction
+    data class AlterarNsrObrigatorio(val obrigatorio: Boolean) : OpcoesRegistroAction
     data class AlterarHabilitarLocalizacao(val habilitar: Boolean) : OpcoesRegistroAction
+    data class AlterarLocalizacaoObrigatoria(val obrigatoria: Boolean) : OpcoesRegistroAction
     data class AlterarLocalizacaoAutomatica(val automatica: Boolean) : OpcoesRegistroAction
     data class AlterarExibirLocalizacaoDetalhes(val exibir: Boolean) : OpcoesRegistroAction
     data class AlterarFotoHabilitada(val habilitada: Boolean) : OpcoesRegistroAction

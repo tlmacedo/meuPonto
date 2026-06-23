@@ -69,7 +69,8 @@ class RegistrarPontoUseCaseTest {
             calcularHoraConsideradaUseCase(
                 empregoId = empregoId,
                 dataHora = any(),
-                indicePonto = any()
+                indicePonto = any(),
+                dataCompetencia = any()
             )
         } answers {
             val dataHora = arg<LocalDateTime>(1)
@@ -283,7 +284,8 @@ class RegistrarPontoUseCaseTest {
             calcularHoraConsideradaUseCase(
                 empregoId = empregoId,
                 dataHora = dataHora,
-                indicePonto = 2
+                indicePonto = 2,
+                dataCompetencia = data
             )
         } returns LocalTime.of(13, 0)
 
@@ -335,7 +337,8 @@ class RegistrarPontoUseCaseTest {
             calcularHoraConsideradaUseCase(
                 empregoId = empregoSelecionadoId,
                 dataHora = dataHora,
-                indicePonto = any()
+                indicePonto = any(),
+                dataCompetencia = any()
             )
         } returns LocalTime.of(9, 0)
 
@@ -357,6 +360,106 @@ class RegistrarPontoUseCaseTest {
 
         coVerify(exactly = 0) {
             pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        }
+    }
+
+
+    @Test
+    fun `nao deve exigir nsr quando nsr estiver habilitado mas nao obrigatorio`() = runTest {
+        coEvery {
+            configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
+        } returns ConfiguracaoEmprego(
+            empregoId = empregoId,
+            habilitarNsr = true,
+            nsrObrigatorio = false
+        )
+        coEvery {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        } returns emptyList()
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                empregoId = empregoId,
+                dataHora = data.atTime(8, 0),
+                nsr = null
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+    }
+
+    @Test
+    fun `deve exigir nsr quando nsr estiver habilitado e obrigatorio`() = runTest {
+        coEvery {
+            configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
+        } returns ConfiguracaoEmprego(
+            empregoId = empregoId,
+            habilitarNsr = true,
+            nsrObrigatorio = true
+        )
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                empregoId = empregoId,
+                dataHora = data.atTime(8, 0),
+                nsr = null
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.NsrObrigatorio)
+        coVerify(exactly = 0) {
+            pontoRepository.inserir(any())
+        }
+    }
+
+    @Test
+    fun `nao deve exigir localizacao quando localizacao estiver habilitada mas nao obrigatoria`() =
+        runTest {
+            coEvery {
+                configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
+            } returns ConfiguracaoEmprego(
+                empregoId = empregoId,
+                habilitarLocalizacao = true,
+                localizacaoObrigatoria = false
+            )
+            coEvery {
+                pontoRepository.buscarPorEmpregoEData(empregoId, data)
+            } returns emptyList()
+
+            val resultado = useCase(
+                RegistrarPontoUseCase.Parametros(
+                    empregoId = empregoId,
+                    dataHora = data.atTime(8, 0),
+                    latitude = null,
+                    longitude = null
+                )
+            )
+
+            assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+        }
+
+    @Test
+    fun `deve exigir localizacao quando localizacao estiver habilitada e obrigatoria`() = runTest {
+        coEvery {
+            configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
+        } returns ConfiguracaoEmprego(
+            empregoId = empregoId,
+            habilitarLocalizacao = true,
+            localizacaoObrigatoria = true
+        )
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                empregoId = empregoId,
+                dataHora = data.atTime(8, 0),
+                latitude = null,
+                longitude = null
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.LocalizacaoObrigatoria)
+        coVerify(exactly = 0) {
+            pontoRepository.inserir(any())
         }
     }
 

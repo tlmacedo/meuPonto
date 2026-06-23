@@ -83,13 +83,22 @@ class RegistrarPontoUseCase @Inject constructor(
             // 2. Buscar configurações fixas do emprego
             val configuracao = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
 
-            // 3. Validar NSR se habilitado (ConfiguracaoEmprego)
-            if (configuracao?.habilitarNsr == true && parametros.nsr.isNullOrBlank()) {
+            // 3. Validar NSR obrigatório.
+            // Habilitar NSR apenas libera o campo; a obrigatoriedade é configurável.
+            if (
+                configuracao?.habilitarNsr == true &&
+                configuracao.nsrObrigatorio &&
+                parametros.nsr.isNullOrBlank()
+            ) {
                 return Resultado.NsrObrigatorio(configuracao.tipoNsr)
             }
 
-            // 4. Validar localização se habilitada (ConfiguracaoEmprego)
-            if (configuracao?.habilitarLocalizacao == true) {
+            // 4. Validar localização obrigatória.
+            // Habilitar localização apenas permite capturar/vincular coordenadas.
+            if (
+                configuracao?.habilitarLocalizacao == true &&
+                configuracao.localizacaoObrigatoria
+            ) {
                 if (parametros.latitude == null || parametros.longitude == null) {
                     return Resultado.LocalizacaoObrigatoria
                 }

@@ -363,6 +363,9 @@ data class HomeUiState(
     val nsrHabilitado: Boolean
         get() = configuracaoEmprego?.habilitarNsr == true
 
+    val nsrObrigatorio: Boolean
+        get() = nsrHabilitado && configuracaoEmprego?.nsrObrigatorio == true
+
     val tipoNsr: TipoNsr
         get() = configuracaoEmprego?.tipoNsr ?: TipoNsr.NUMERICO
 
@@ -382,6 +385,9 @@ data class HomeUiState(
 
     val localizacaoHabilitada: Boolean
         get() = configuracaoEmprego?.habilitarLocalizacao == true
+
+    val localizacaoObrigatoria: Boolean
+        get() = localizacaoHabilitada && configuracaoEmprego?.localizacaoObrigatoria == true
 
     // ========================================================================
     // FERIADOS
