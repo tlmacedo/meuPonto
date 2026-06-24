@@ -27,6 +27,11 @@ class SalvarPreferenciasGlobaisUseCase @Inject constructor(
         dataStore.salvarAparencia(temaEscuro, usarCoresDoSistema, corDestaque)
     }
 
+    suspend fun salvarTelaSplash(exibir: Boolean) {
+        Timber.d("UseCase: Salvando preferência de tela splash")
+        dataStore.salvarTelaSplash(exibir)
+    }
+
     suspend fun salvarNotificacoes(
         lembretePontoAtivo: Boolean,
         alertaFeriadoAtivo: Boolean,

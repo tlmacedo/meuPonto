@@ -46,6 +46,9 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         val TEMA_ESCURO = intPreferencesKey("tema_escuro")
         val USAR_CORES_SISTEMA = booleanPreferencesKey("usar_cores_sistema")
         val COR_DESTAQUE = longPreferencesKey("cor_destaque")
+        val EXIBIR_TELA_SPLASH = booleanPreferencesKey("exibir_tela_splash")
+        val TELA_SPLASH_PERGUNTA_RESPONDIDA =
+            booleanPreferencesKey("tela_splash_pergunta_respondida")
         val LEMBRETE_PONTO_ATIVO = booleanPreferencesKey("lembrete_ponto_ativo")
         val ALERTA_FERIADO_ATIVO = booleanPreferencesKey("alerta_feriado_ativo")
         val ALERTA_BANCO_HORAS_ATIVO = booleanPreferencesKey("alerta_banco_horas_ativo")
@@ -98,6 +101,8 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             ),
             usarCoresDoSistema = prefs[Keys.USAR_CORES_SISTEMA] ?: true,
             corDestaque = prefs[Keys.COR_DESTAQUE] ?: 0xFF6200EE,
+            exibirTelaSplash = prefs[Keys.EXIBIR_TELA_SPLASH] ?: true,
+            telaSplashPerguntaRespondida = prefs[Keys.TELA_SPLASH_PERGUNTA_RESPONDIDA] ?: false,
             lembretePontoAtivo = prefs[Keys.LEMBRETE_PONTO_ATIVO] ?: true,
             alertaFeriadoAtivo = prefs[Keys.ALERTA_FERIADO_ATIVO] ?: true,
             alertaBancoHorasAtivo = prefs[Keys.ALERTA_BANCO_HORAS_ATIVO] ?: true,
@@ -145,6 +150,31 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             prefs[Keys.TEMA_ESCURO] = temaEscuro.ordinal
             prefs[Keys.USAR_CORES_SISTEMA] = usarCoresDoSistema
             prefs[Keys.COR_DESTAQUE] = corDestaque
+        }
+    }
+
+    suspend fun salvarTelaSplash(exibir: Boolean) {
+        /*
+         * Preferência global, vale para todos os empregos e usuários locais.
+         * O padrão permanece ativado para cumprir o chamado, mas o usuário pode
+         * desativar quando não quiser ver a tela splash na abertura.
+         */
+        Timber.d("Salvando tela splash: exibir=$exibir")
+        context.prefsGlobaisDataStore.edit { prefs ->
+            prefs[Keys.EXIBIR_TELA_SPLASH] = exibir
+        }
+    }
+
+    suspend fun salvarRespostaPerguntaTelaSplash(exibir: Boolean) {
+        /*
+         * Após a primeira splash, o usuário escolhe se quer continuar vendo a
+         * animação em toda abertura. A pergunta não deve aparecer novamente
+         * depois de respondida, mas a escolha pode ser alterada em Aparência.
+         */
+        Timber.d("Salvando resposta da pergunta de tela splash: exibir=$exibir")
+        context.prefsGlobaisDataStore.edit { prefs ->
+            prefs[Keys.EXIBIR_TELA_SPLASH] = exibir
+            prefs[Keys.TELA_SPLASH_PERGUNTA_RESPONDIDA] = true
         }
     }
 

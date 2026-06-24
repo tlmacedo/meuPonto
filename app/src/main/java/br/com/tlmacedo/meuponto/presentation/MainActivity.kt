@@ -9,8 +9,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,6 +76,49 @@ class MainActivity : FragmentActivity() {
                         onSplashFinished = viewModel::onConditionalSplashFinished
                     ) {
                         RootNavGraph(viewModel = viewModel)
+                    }
+
+                    if (conditionalSplashState.showPreferenceDialog) {
+                        AlertDialog(
+                            onDismissRequest = {
+                                /*
+                                 * A pergunta precisa de uma escolha explícita para
+                                 * não ficar ambígua. Ela só aparece uma vez, depois
+                                 * da primeira splash, e a resposta salva a preferência.
+                                 */
+                            },
+                            title = {
+                                Text("Quer continuar vendo a tela splash?")
+                            },
+                            text = {
+                                Text(
+                                    "Você acabou de ver a tela splash de abertura. " +
+                                            "Quer que ela continue aparecendo todas as vezes que abrir o app?\n\n" +
+                                            "Sua escolha será salva agora. Se mudar de ideia, acesse:\n\n" +
+                                            "1. Abra Configurações Gerais.\n" +
+                                            "2. Entre em Aparência.\n" +
+                                            "3. Na seção Telas splash, ative ou desative Exibir telas splash."
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        viewModel.onSplashPreferenceAnswered(true)
+                                    }
+                                ) {
+                                    Text("Continuar exibindo")
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(
+                                    onClick = {
+                                        viewModel.onSplashPreferenceAnswered(false)
+                                    }
+                                ) {
+                                    Text("Não mostrar mais")
+                                }
+                            }
+                        )
                     }
                 }
             }

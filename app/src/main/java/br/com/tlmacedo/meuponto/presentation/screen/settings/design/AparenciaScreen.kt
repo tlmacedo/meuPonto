@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Brightness2
@@ -41,6 +43,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -144,6 +147,65 @@ fun AparenciaScreen(
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    TextButton(
+                                        enabled = !uiState.isSavingApelido &&
+                                                uiState.apelidoUsuario.trim() != uiState.apelidoUsuarioSalvo,
+                                        onClick = {
+                                            viewModel.onAction(AparenciaAction.SalvarApelidoUsuario)
+                                        }
+                                    ) {
+                                        Text(
+                                            if (uiState.isSavingApelido) {
+                                                "Salvando..."
+                                            } else {
+                                                "Salvar apelido"
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionHeader(title = "Telas splash", icon = Icons.Outlined.AutoAwesome)
+                        ThemedSectionSurface(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Exibir telas splash",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "Mostra a animação de abertura do app. Pode ser desativado a qualquer momento.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Switch(
+                                    checked = uiState.exibirTelaSplash,
+                                    onCheckedChange = {
+                                        viewModel.onAction(
+                                            AparenciaAction.ToggleExibirTelaSplash(it)
+                                        )
+                                    }
+                                )
                             }
                         }
                     }
@@ -153,103 +215,157 @@ fun AparenciaScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SectionHeader(title = "Tema do aplicativo", icon = Icons.Outlined.Palette)
 
-                        TemaOption(
-                            tema = AppTheme.LIGHT,
-                            icon = Icons.Outlined.LightMode,
-                            isSelected = uiState.temaSelecionado == AppTheme.LIGHT.key,
-                            isPremiumAtivo = uiState.isPremiumAtivo,
+                        ThemedSectionSurface(
                             onClick = {
-                                viewModel.onAction(
-                                    AparenciaAction.PrevisualiarTema(
-                                        AppTheme.LIGHT.key
-                                    )
+                                viewModel.onAction(AparenciaAction.ToggleTemaExpandido)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(16.dp)
+                            ) {
+                                ThemedIconTile(
+                                    icon = Icons.Outlined.Palette,
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
-                            }
-                        )
 
-                        TemaOption(
-                            tema = AppTheme.DARK,
-                            icon = Icons.Outlined.DarkMode,
-                            isSelected = uiState.temaSelecionado == AppTheme.DARK.key,
-                            isPremiumAtivo = uiState.isPremiumAtivo,
-                            onClick = {
-                                viewModel.onAction(
-                                    AparenciaAction.PrevisualiarTema(
-                                        AppTheme.DARK.key
-                                    )
-                                )
-                            }
-                        )
+                                Spacer(modifier = Modifier.width(16.dp))
 
-                        TemaOption(
-                            tema = AppTheme.LIGHT_PREMIUM,
-                            icon = Icons.Outlined.LightMode,
-                            isSelected = uiState.temaSelecionado == AppTheme.LIGHT_PREMIUM.key,
-                            isPremiumAtivo = uiState.isPremiumAtivo,
-                            onClick = {
-                                viewModel.onAction(
-                                    AparenciaAction.PrevisualiarTema(
-                                        AppTheme.LIGHT_PREMIUM.key
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = AppTheme.fromKey(uiState.temaSelecionado).titulo,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
                                     )
-                                )
-                            }
-                        )
+                                    Text(
+                                        text = if (uiState.temaExpandido) {
+                                            "Toque para recolher a lista de temas"
+                                        } else {
+                                            "Toque para escolher outro tema"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
 
-                        TemaOption(
-                            tema = AppTheme.DARK_PREMIUM,
-                            icon = Icons.Outlined.Contrast,
-                            isSelected = uiState.temaSelecionado == AppTheme.DARK_PREMIUM.key,
-                            isPremiumAtivo = uiState.isPremiumAtivo,
-                            onClick = {
-                                viewModel.onAction(
-                                    AparenciaAction.PrevisualiarTema(
-                                        AppTheme.DARK_PREMIUM.key
-                                    )
+                                Icon(
+                                    imageVector = if (uiState.temaExpandido) {
+                                        Icons.Default.KeyboardArrowUp
+                                    } else {
+                                        Icons.Default.KeyboardArrowDown
+                                    },
+                                    contentDescription = if (uiState.temaExpandido) {
+                                        "Recolher temas"
+                                    } else {
+                                        "Expandir temas"
+                                    },
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
                             }
-                        )
+                        }
 
-                        TemaOption(
-                            tema = AppTheme.DARKULA,
-                            icon = Icons.Outlined.Code,
-                            isSelected = uiState.temaSelecionado == AppTheme.DARKULA.key,
-                            isPremiumAtivo = uiState.isPremiumAtivo,
-                            onClick = {
-                                viewModel.onAction(
-                                    AparenciaAction.PrevisualiarTema(
-                                        AppTheme.DARKULA.key
-                                    )
+                        AnimatedVisibility(visible = uiState.temaExpandido) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TemaOption(
+                                    tema = AppTheme.LIGHT,
+                                    icon = Icons.Outlined.LightMode,
+                                    isSelected = uiState.temaSelecionado == AppTheme.LIGHT.key,
+                                    isPremiumAtivo = uiState.isPremiumAtivo,
+                                    onClick = {
+                                        viewModel.onAction(
+                                            AparenciaAction.PrevisualiarTema(
+                                                AppTheme.LIGHT.key
+                                            )
+                                        )
+                                    }
                                 )
-                            }
-                        )
 
-                        TemaOption(
-                            tema = AppTheme.AMOLED_DARK,
-                            icon = Icons.Outlined.Brightness2,
-                            isSelected = uiState.temaSelecionado == AppTheme.AMOLED_DARK.key,
-                            isPremiumAtivo = uiState.isPremiumAtivo,
-                            onClick = {
-                                viewModel.onAction(
-                                    AparenciaAction.PrevisualiarTema(
-                                        AppTheme.AMOLED_DARK.key
-                                    )
+                                TemaOption(
+                                    tema = AppTheme.DARK,
+                                    icon = Icons.Outlined.DarkMode,
+                                    isSelected = uiState.temaSelecionado == AppTheme.DARK.key,
+                                    isPremiumAtivo = uiState.isPremiumAtivo,
+                                    onClick = {
+                                        viewModel.onAction(
+                                            AparenciaAction.PrevisualiarTema(
+                                                AppTheme.DARK.key
+                                            )
+                                        )
+                                    }
                                 )
-                            }
-                        )
 
-                        TemaOption(
-                            tema = AppTheme.SYSTEM,
-                            icon = Icons.Outlined.PhoneAndroid,
-                            isSelected = uiState.temaSelecionado == AppTheme.SYSTEM.key,
-                            isPremiumAtivo = uiState.isPremiumAtivo,
-                            onClick = {
-                                viewModel.onAction(
-                                    AparenciaAction.PrevisualiarTema(
-                                        AppTheme.SYSTEM.key
-                                    )
+                                TemaOption(
+                                    tema = AppTheme.LIGHT_PREMIUM,
+                                    icon = Icons.Outlined.LightMode,
+                                    isSelected = uiState.temaSelecionado == AppTheme.LIGHT_PREMIUM.key,
+                                    isPremiumAtivo = uiState.isPremiumAtivo,
+                                    onClick = {
+                                        viewModel.onAction(
+                                            AparenciaAction.PrevisualiarTema(
+                                                AppTheme.LIGHT_PREMIUM.key
+                                            )
+                                        )
+                                    }
+                                )
+
+                                TemaOption(
+                                    tema = AppTheme.DARK_PREMIUM,
+                                    icon = Icons.Outlined.Contrast,
+                                    isSelected = uiState.temaSelecionado == AppTheme.DARK_PREMIUM.key,
+                                    isPremiumAtivo = uiState.isPremiumAtivo,
+                                    onClick = {
+                                        viewModel.onAction(
+                                            AparenciaAction.PrevisualiarTema(
+                                                AppTheme.DARK_PREMIUM.key
+                                            )
+                                        )
+                                    }
+                                )
+
+                                TemaOption(
+                                    tema = AppTheme.DARKULA,
+                                    icon = Icons.Outlined.Code,
+                                    isSelected = uiState.temaSelecionado == AppTheme.DARKULA.key,
+                                    isPremiumAtivo = uiState.isPremiumAtivo,
+                                    onClick = {
+                                        viewModel.onAction(
+                                            AparenciaAction.PrevisualiarTema(
+                                                AppTheme.DARKULA.key
+                                            )
+                                        )
+                                    }
+                                )
+
+                                TemaOption(
+                                    tema = AppTheme.AMOLED_DARK,
+                                    icon = Icons.Outlined.Brightness2,
+                                    isSelected = uiState.temaSelecionado == AppTheme.AMOLED_DARK.key,
+                                    isPremiumAtivo = uiState.isPremiumAtivo,
+                                    onClick = {
+                                        viewModel.onAction(
+                                            AparenciaAction.PrevisualiarTema(
+                                                AppTheme.AMOLED_DARK.key
+                                            )
+                                        )
+                                    }
+                                )
+
+                                TemaOption(
+                                    tema = AppTheme.SYSTEM,
+                                    icon = Icons.Outlined.PhoneAndroid,
+                                    isSelected = uiState.temaSelecionado == AppTheme.SYSTEM.key,
+                                    isPremiumAtivo = uiState.isPremiumAtivo,
+                                    onClick = {
+                                        viewModel.onAction(
+                                            AparenciaAction.PrevisualiarTema(
+                                                AppTheme.SYSTEM.key
+                                            )
+                                        )
+                                    }
                                 )
                             }
-                        )
+                        }
                     }
                 }
 

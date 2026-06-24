@@ -24,8 +24,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -85,22 +87,46 @@ class MainViewModel @Inject constructor(
                 Timber.d("Nickname recuperado do DataStore: '$nickname'")
             }
 
+            val preferenciasGlobais = preferencesDataStore.preferenciasGlobais.first()
             val showSplash = conditionalSplashResolver.shouldShow(
                 deviceSerial = serial,
-                userNickname = nickname
+                userNickname = nickname,
+                splashAtivo = preferenciasGlobais.exibirTelaSplash
             )
+            val devePerguntarSobreSplash = showSplash &&
+                    !preferenciasGlobais.telaSplashPerguntaRespondida
+
             _conditionalSplashState.value = ConditionalSplashUiState(
                 showSplash = showSplash,
-                finished = !showSplash
+                finished = !showSplash,
+                askPreferenceAfterFinish = devePerguntarSobreSplash
             )
         }
     }
 
     fun onConditionalSplashFinished() {
+        val devePerguntar = _conditionalSplashState.value.askPreferenceAfterFinish
+
         _conditionalSplashState.value = ConditionalSplashUiState(
             showSplash = false,
-            finished = true
+            finished = true,
+            showPreferenceDialog = devePerguntar
         )
+    }
+
+    fun onSplashPreferenceAnswered(continuarExibindo: Boolean) {
+        viewModelScope.launch {
+            preferencesDataStore.salvarRespostaPerguntaTelaSplash(
+                exibir = continuarExibindo
+            )
+
+            _conditionalSplashState.update {
+                it.copy(
+                    showPreferenceDialog = false,
+                    askPreferenceAfterFinish = false
+                )
+            }
+        }
     }
 
     private val _oauthDeepLink = MutableSharedFlow<Uri>(extraBufferCapacity = 1)

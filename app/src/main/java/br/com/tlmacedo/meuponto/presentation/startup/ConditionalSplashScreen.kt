@@ -225,5 +225,13 @@ fun VideoSplashScreen(
 
 data class ConditionalSplashUiState(
     val showSplash: Boolean = false,
-    val finished: Boolean = false
+    val finished: Boolean = false,
+
+    /*
+     * showPreferenceDialog controla a pergunta que aparece depois da splash.
+     * askPreferenceAfterFinish guarda que a pergunta deve abrir assim que a
+     * tela splash terminar.
+     */
+    val showPreferenceDialog: Boolean = false,
+    val askPreferenceAfterFinish: Boolean = false
 )

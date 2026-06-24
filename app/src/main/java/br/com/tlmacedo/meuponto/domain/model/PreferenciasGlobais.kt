@@ -19,6 +19,13 @@ data class PreferenciasGlobais(
     val temaEscuro: TemaEscuro = TemaEscuro.SISTEMA,
     val usarCoresDoSistema: Boolean = true,
     val corDestaque: Long = 0xFF6200EE,
+    val exibirTelaSplash: Boolean = true,
+
+    /*
+     * Controla se o usuário já respondeu a pergunta exibida após a primeira
+     * tela splash. A escolha salva também atualiza exibirTelaSplash.
+     */
+    val telaSplashPerguntaRespondida: Boolean = false,
 
     // Notificações
     val lembretePontoAtivo: Boolean = true,
