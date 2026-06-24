@@ -67,6 +67,13 @@ class MainViewModel @Inject constructor(
     val conditionalSplashState: StateFlow<ConditionalSplashUiState> =
         _conditionalSplashState.asStateFlow()
 
+    /*
+     * Quando o app é aberto por um arquivo de retorno de chamado, o objetivo
+     * principal é importar esse arquivo. Nesse cenário, a splash e o diálogo
+     * pós-splash precisam ser ignorados para não bloquear nem atrasar o fluxo.
+     */
+    private var ignorarSplashPorImportacaoResposta: Boolean = false
+
     init {
         viewModelScope.launch {
             _temImportacaoPendente.value = preferencesDataStore.obterImportacaoPendente() != null
@@ -88,6 +95,17 @@ class MainViewModel @Inject constructor(
             }
 
             val preferenciasGlobais = preferencesDataStore.preferenciasGlobais.first()
+
+            if (ignorarSplashPorImportacaoResposta) {
+                _conditionalSplashState.value = ConditionalSplashUiState(
+                    showSplash = false,
+                    finished = true,
+                    showPreferenceDialog = false,
+                    askPreferenceAfterFinish = false
+                )
+                return@launch
+            }
+
             val showSplash = conditionalSplashResolver.shouldShow(
                 deviceSerial = serial,
                 userNickname = nickname,
@@ -144,6 +162,20 @@ class MainViewModel @Inject constructor(
     }
 
     fun onRespostaChamadoRecebida(uri: Uri) {
+        /*
+         * Importação externa de retorno de chamado deve entrar direto no fluxo
+         * de importação. Não deve abrir splash nem diálogo pós-splash, e também
+         * não deve marcar a pergunta pós-splash como respondida, pois essa
+         * pergunta pertence apenas à primeira abertura normal do app.
+         */
+        ignorarSplashPorImportacaoResposta = true
+        _conditionalSplashState.value = ConditionalSplashUiState(
+            showSplash = false,
+            finished = true,
+            showPreferenceDialog = false,
+            askPreferenceAfterFinish = false
+        )
+
         viewModelScope.launch {
             _erroImportacaoRespostaExterna.value = null
             val resposta = withContext(Dispatchers.IO) {
