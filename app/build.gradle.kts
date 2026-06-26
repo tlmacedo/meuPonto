@@ -60,6 +60,18 @@ android {
         buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
         buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "false")
         buildConfigField("String", "CHAMADO_API_BASE_URL", "\"${secrets("CHAMADO_API_BASE_URL") ?: ""}\"")
+        /*
+         * URL pública do manifest de splashes remotas.
+         * Exemplo em secrets.properties:
+         * SPLASH_MANIFEST_URL=https://meuponto-splash.pages.dev/manifest.json
+         *
+         * Se vazio, a splash remota fica desativada e o app usa apenas a splash local.
+         */
+        buildConfigField(
+            "String",
+            "SPLASH_MANIFEST_URL",
+            secrets("SPLASH_MANIFEST_URL").asBuildConfigString()
+        )
         buildConfigField(
             "String",
             "PLAY_STORE_URL",
@@ -71,8 +83,8 @@ android {
         minSdk = 26
         targetSdk = 36
         version = "1.2"
-        versionCode = 22
-        versionName = "1.2.22"
+        versionCode = 23
+        versionName = "1.2.23"
 
         testInstrumentationRunner = "br.com.tlmacedo.meuponto.HiltTestRunner"
         vectorDrawables {

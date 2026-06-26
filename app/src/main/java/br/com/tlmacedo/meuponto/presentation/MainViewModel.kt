@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.repository.RemoteSplashRepository
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ImportarRespostaChamadoUseCase
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashResolver
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashUiState
@@ -45,6 +46,7 @@ class MainViewModel @Inject constructor(
     private val importarRespostaChamadoUseCase: ImportarRespostaChamadoUseCase,
     private val preferencesDataStore: PreferenciasGlobaisDataStore,
     private val conditionalSplashResolver: ConditionalSplashResolver,
+    private val remoteSplashRepository: RemoteSplashRepository,
     private val deviceSerialProvider: DeviceSerialProvider,
     private val authRepository: AuthRepository,
 ) : ViewModel() {
@@ -78,6 +80,13 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             _temImportacaoPendente.value = preferencesDataStore.obterImportacaoPendente() != null
         }
+        viewModelScope.launch(Dispatchers.IO) {
+            /*
+             * A atualização remota nunca bloqueia a abertura do app. A splash
+             * atual usa somente vídeo remoto que já estava baixado e validado.
+             */
+            remoteSplashRepository.sincronizarCache()
+        }
         avaliarSplashCondicional()
         carregarAlertasUpdateChamados()
     }
@@ -106,24 +115,46 @@ class MainViewModel @Inject constructor(
                 return@launch
             }
 
+            val splashRemota = remoteSplashRepository.obterSplashParaExibicao(
+                exibirSplashNormal = preferenciasGlobais.exibirTelaSplash
+            )
+
+            /*
+             * Splash normal respeita a preferência do usuário. Campanha
+             * obrigatória já vem filtrada pelo repositório e pode forçar a
+             * exibição mesmo quando a preferência normal está desligada.
+             */
+            val splashAtivo = preferenciasGlobais.exibirTelaSplash || splashRemota != null
+
             val showSplash = conditionalSplashResolver.shouldShow(
                 deviceSerial = serial,
                 userNickname = nickname,
-                splashAtivo = preferenciasGlobais.exibirTelaSplash
+                splashAtivo = splashAtivo
             )
             val devePerguntarSobreSplash = showSplash &&
+                    splashRemota == null &&
                     !preferenciasGlobais.telaSplashPerguntaRespondida
 
             _conditionalSplashState.value = ConditionalSplashUiState(
                 showSplash = showSplash,
                 finished = !showSplash,
+                remoteVideoPath = splashRemota?.filePath,
+                remoteSplashId = splashRemota?.id,
                 askPreferenceAfterFinish = devePerguntarSobreSplash
             )
         }
     }
 
     fun onConditionalSplashFinished() {
-        val devePerguntar = _conditionalSplashState.value.askPreferenceAfterFinish
+        val estadoAtual = _conditionalSplashState.value
+        val devePerguntar = estadoAtual.askPreferenceAfterFinish
+        val remoteSplashId = estadoAtual.remoteSplashId
+
+        if (!remoteSplashId.isNullOrBlank()) {
+            viewModelScope.launch(Dispatchers.IO) {
+                remoteSplashRepository.registrarExibicao(remoteSplashId)
+            }
+        }
 
         _conditionalSplashState.value = ConditionalSplashUiState(
             showSplash = false,
@@ -172,6 +203,8 @@ class MainViewModel @Inject constructor(
         _conditionalSplashState.value = ConditionalSplashUiState(
             showSplash = false,
             finished = true,
+            remoteVideoPath = null,
+            remoteSplashId = null,
             showPreferenceDialog = false,
             askPreferenceAfterFinish = false
         )

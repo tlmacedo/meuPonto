@@ -57,6 +57,7 @@ fun ConditionalSplashGate(
             targetState.showSplash -> {
                 ConditionalSplashScreen(
                     modifier = modifier,
+                    remoteVideoPath = targetState.remoteVideoPath,
                     onSplashFinished = onSplashFinished
                 )
             }
@@ -75,9 +76,24 @@ fun ConditionalSplashGate(
 @Composable
 fun ConditionalSplashScreen(
     modifier: Modifier = Modifier,
+    remoteVideoPath: String? = null,
     onSplashFinished: () -> Unit
 ) {
     val context = LocalContext.current
+
+    /*
+     * A splash remota só chega aqui quando já foi baixada e validada.
+     * Se não houver vídeo remoto pronto, preservamos exatamente o fluxo local
+     * atual: sorteio entre imagem e vídeos em res/raw.
+     */
+    if (!remoteVideoPath.isNullOrBlank()) {
+        VideoSplashScreen(
+            modifier = modifier,
+            videoPath = remoteVideoPath,
+            onFinished = onSplashFinished
+        )
+        return
+    }
     val videoResIds = remember {
         var count = 0
         val ids = mutableListOf<Int>()
@@ -167,21 +183,24 @@ fun ImageSplashScreen(
 @Composable
 fun VideoSplashScreen(
     modifier: Modifier = Modifier,
-    videoResId: Int,
+    videoResId: Int = 0,
+    videoPath: String? = null,
     onFinished: () -> Unit
 ) {
-    println("DEBUG_SPLASH: Exibindo VideoSplashScreen com ID $videoResId")
+    println("DEBUG_SPLASH: Exibindo VideoSplashScreen com ID $videoResId path=$videoPath")
     val context = LocalContext.current
 
-    if (videoResId == 0) {
+    if (videoPath.isNullOrBlank() && videoResId == 0) {
         ImageSplashScreen(modifier = modifier, onFinished = onFinished)
         return
     }
 
-    val exoPlayer = remember {
+    val mediaUri = videoPath
+        ?: "android.resource://${context.packageName}/$videoResId"
+
+    val exoPlayer = remember(mediaUri) {
         ExoPlayer.Builder(context).build().apply {
-            val mediaItem =
-                MediaItem.fromUri("android.resource://${context.packageName}/$videoResId")
+            val mediaItem = MediaItem.fromUri(mediaUri)
             setMediaItem(mediaItem)
             repeatMode = Player.REPEAT_MODE_OFF // Vídeo deve tocar apenas uma vez
             prepare()
@@ -226,6 +245,13 @@ fun VideoSplashScreen(
 data class ConditionalSplashUiState(
     val showSplash: Boolean = false,
     val finished: Boolean = false,
+
+    /*
+     * Se preenchido, aponta para um vídeo remoto já baixado e validado no cache.
+     * Quando nulo, a tela usa a splash local atual como fallback.
+     */
+    val remoteVideoPath: String? = null,
+    val remoteSplashId: String? = null,
 
     /*
      * showPreferenceDialog controla a pergunta que aparece depois da splash.

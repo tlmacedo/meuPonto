@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoEmpregoRepositoryImp
 import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoNotificacaoEmpregoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.DropboxBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.EmpregoRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.EventoBancoHorasRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.FechamentoPeriodoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.FotoComprovanteRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.GoogleDriveBackupRepositoryImpl
@@ -22,6 +23,7 @@ import br.com.tlmacedo.meuponto.data.repository.MarcadorRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.NotificacaoDiaRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.OneDriveBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.PontoRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.RemoteSplashRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.VersaoJornadaRepositoryImpl
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository
@@ -33,6 +35,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoNotificacaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FotoComprovanteRepository
 import br.com.tlmacedo.meuponto.domain.repository.HistoricoCargoRepository
@@ -44,14 +47,13 @@ import br.com.tlmacedo.meuponto.domain.repository.MarcadorRepository
 import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.repository.RemoteSplashRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
-import br.com.tlmacedo.meuponto.data.repository.EventoBancoHorasRepositoryImpl
-import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -152,5 +154,11 @@ abstract class RepositoryModule {
     abstract fun bindEventoBancoHorasRepository(
         impl: EventoBancoHorasRepositoryImpl
     ): EventoBancoHorasRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindRemoteSplashRepository(
+        impl: RemoteSplashRepositoryImpl
+    ): RemoteSplashRepository
 
 }
