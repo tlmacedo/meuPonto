@@ -17,10 +17,17 @@ class CalcularSaudeDoEmpregoUseCase @Inject constructor(
     private val verificarBackupSaudavelUseCase: VerificarBackupSaudavelUseCase
 ) {
     data class SaudeEmprego(
+        /*
+         * Mantido para compatibilidade com a UI atual, mas agora representa
+         * apenas pendências abertas que ainda precisam de ação.
+         */
         val totalPendenciasMes: Int,
         val temBloqueantes: Boolean,
         val backupStatus: VerificarBackupSaudavelUseCase.StatusBackup,
-        val percentualSaude: Int // 0-100
+        val percentualSaude: Int, // 0-100
+        val totalPendenciasAbertas: Int = totalPendenciasMes,
+        val totalPendenciasJustificadas: Int = 0,
+        val totalInformativosMes: Int = 0
     )
 
     suspend operator fun invoke(
@@ -35,11 +42,24 @@ class CalcularSaudeDoEmpregoUseCase @Inject constructor(
 
         val backup = verificarBackupSaudavelUseCase()
 
+        /*
+         * Regras da saúde:
+         * - pendências abertas penalizam;
+         * - inconsistências justificadas continuam visíveis como informativas,
+         *   mas não penalizam porque já foram tratadas pelo usuário;
+         * - informativos puros também não reduzem a saúde.
+         */
+        val totalPendenciasAbertas =
+            pendencias.bloqueados.size + pendencias.pendentes.size + pendencias.emAndamento.size
+        val totalPendenciasJustificadas =
+            pendencias.informativos.count { it.temJustificativa }
+        val totalInformativosMes = pendencias.informativos.size
+
         // Lógica de Score
         var score = 100
 
-        // Cada dia com pendência reduz 5 pontos (máx 40)
-        score -= (pendencias.total * 5).coerceAtMost(40)
+        // Cada dia com pendência aberta reduz 5 pontos (máx 40)
+        score -= (totalPendenciasAbertas * 5).coerceAtMost(40)
 
         // Se houver bloqueados tiram 30 pontos fixos
         if (pendencias.bloqueados.isNotEmpty()) {
@@ -55,10 +75,13 @@ class CalcularSaudeDoEmpregoUseCase @Inject constructor(
         }
 
         return SaudeEmprego(
-            totalPendenciasMes = pendencias.total,
+            totalPendenciasMes = totalPendenciasAbertas,
             temBloqueantes = pendencias.bloqueados.isNotEmpty(),
             backupStatus = backup,
-            percentualSaude = score.coerceIn(0, 100)
+            percentualSaude = score.coerceIn(0, 100),
+            totalPendenciasAbertas = totalPendenciasAbertas,
+            totalPendenciasJustificadas = totalPendenciasJustificadas,
+            totalInformativosMes = totalInformativosMes
         )
     }
 }

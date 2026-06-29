@@ -282,11 +282,7 @@ private fun SaudeCard(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
-                val mensagemSaude = when {
-                    saude.percentualSaude >= 90 -> "Excelente! Tudo em dia."
-                    saude.percentualSaude >= 70 -> "Atenção: Algumas pendências."
-                    else -> if (saude.totalPendenciasMes > 0) "Crítico: Regularize seus registros." else "Atenção: Sincronize seu backup na nuvem."
-                }
+                val mensagemSaude = mensagemSaudePonto(saude)
                 Text(
                     text = mensagemSaude,
                     style = MaterialTheme.typography.bodySmall,
@@ -318,6 +314,51 @@ private fun SaudeCard(
         }
     }
 }
+
+private fun mensagemSaudePonto(
+    saude: br.com.tlmacedo.meuponto.domain.usecase.pendencias.CalcularSaudeDoEmpregoUseCase.SaudeEmprego
+): String {
+    val abertas = saude.totalPendenciasAbertas
+    val justificadas = saude.totalPendenciasJustificadas
+
+    /*
+     * A mensagem diferencia pendências abertas das já justificadas para não
+     * passar a impressão de que um item tratado continua prejudicando a saúde.
+     */
+    val resumoPendencias = when {
+        abertas > 0 && justificadas > 0 ->
+            "${pluralizarPendencia(abertas)} aberta(s) · ${pluralizarPendencia(justificadas)} justificada(s)"
+
+        abertas > 0 ->
+            "${pluralizarPendencia(abertas)} aberta(s)"
+
+        justificadas > 0 ->
+            "${pluralizarPendencia(justificadas)} justificada(s)"
+
+        else -> null
+    }
+
+    return when {
+        abertas > 0 && saude.percentualSaude < 70 ->
+            "Crítico: $resumoPendencias."
+
+        abertas > 0 ->
+            "Atenção: $resumoPendencias."
+
+        justificadas > 0 && saude.percentualSaude >= 90 ->
+            "Tudo certo: $resumoPendencias."
+
+        saude.percentualSaude >= 90 ->
+            "Excelente! Tudo em dia."
+
+        else ->
+            "Atenção: Sincronize seu backup na nuvem."
+    }
+}
+
+private fun pluralizarPendencia(quantidade: Int): String =
+    "$quantidade ${if (quantidade == 1) "pendência" else "pendências"}"
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -541,7 +582,7 @@ private fun PendenciaCard(
                 Box(
                     modifier = Modifier
                         .width(4.dp)
-                        .height(72.dp)
+                        .height(96.dp)
                         .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
                         .background(animatedBorderColor)
                 )
@@ -571,6 +612,15 @@ private fun PendenciaCard(
                         text = diaSemanaFormatado(dia.data),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    /*
+                     * Resumo visível no card recolhido para evitar que o usuário
+                     * precise expandir cada pendência apenas para descobrir o motivo.
+                     */
+                    PendenciaResumoRecolhido(
+                        dia = dia,
+                        cor = cor
                     )
                 }
                 StatusChip(status = dia.status, cor = cor)
@@ -610,6 +660,71 @@ private fun PendenciaCard(
 }
 
 @Composable
+private fun PendenciaResumoRecolhido(
+    dia: PendenciaDia,
+    cor: Color
+) {
+    val motivoPrincipal = dia.inconsistencias
+        .firstOrNull()
+        ?.inconsistencia
+        ?.descricao
+        ?: dia.status.label
+
+    val quantidadeExtra = (dia.inconsistencias.size - 1).coerceAtLeast(0)
+
+    Column(
+        modifier = Modifier.padding(top = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = motivoPrincipal,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (dia.temJustificativa) {
+                PendenciaResumoChip(
+                    texto = "Justificada",
+                    cor = MaterialTheme.colorScheme.tertiary
+                )
+            }
+
+            if (quantidadeExtra > 0) {
+                PendenciaResumoChip(
+                    texto = "+$quantidadeExtra itens",
+                    cor = cor
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PendenciaResumoChip(
+    texto: String,
+    cor: Color
+) {
+    Text(
+        text = texto,
+        style = MaterialTheme.typography.labelSmall,
+        color = cor,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(cor.copy(alpha = 0.12f))
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    )
+}
+
+
+@Composable
 private fun InconsistenciasLista(
     inconsistencias: List<InconsistenciaDetectada>,
     temJustificativa: Boolean,
@@ -633,7 +748,9 @@ private fun InconsistenciasLista(
                         .background(cor)
                         .align(Alignment.CenterVertically)
                 )
-                Column {
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
                     Text(
                         text = item.inconsistencia.descricao,
                         style = MaterialTheme.typography.bodySmall,
@@ -653,28 +770,46 @@ private fun InconsistenciasLista(
             }
         }
 
-        Row(
+        /*
+         * O bloco de justificativa não deve dividir a mesma linha com textos longos
+         * e o botão de ação. Em telas estreitas, isso fazia o botão "Editar"
+         * quebrar verticalmente e sobrepor/cortar a justificativa.
+         */
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (temJustificativa) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = "Justificativa registrada",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Justificativa registrada",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    AcaoJustificativaPendencia(
+                        temJustificativa = true,
+                        onJustificar = onJustificar
                     )
                 }
 
@@ -685,37 +820,54 @@ private fun InconsistenciasLista(
                             text = textoJustificativa,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 6.dp)
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
             } else {
-                Spacer(Modifier.width(1.dp))
-            }
-
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(onClick = onJustificar)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Edit,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(14.dp)
-                )
-                Text(
-                    text = if (temJustificativa) "Editar" else "Justificar",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    AcaoJustificativaPendencia(
+                        temJustificativa = false,
+                        onJustificar = onJustificar
+                    )
+                }
             }
         }
     }
 }
+
+@Composable
+private fun AcaoJustificativaPendencia(
+    temJustificativa: Boolean,
+    onJustificar: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(onClick = onJustificar)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Edit,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(14.dp)
+        )
+        Text(
+            text = if (temJustificativa) "Editar" else "Justificar",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
 
 @Composable
 private fun StatusChip(status: StatusDiaPonto, cor: Color) {
