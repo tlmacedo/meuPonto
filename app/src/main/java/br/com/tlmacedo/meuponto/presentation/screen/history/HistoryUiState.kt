@@ -492,7 +492,7 @@ data class HistoryUiState(
     val resumoExpandido: Boolean = true,
     val resumoPeriodoItensVisiveis: Set<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toSet(),
     val resumoPeriodoOrdemItens: List<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toList(),
-    val visualizacaoCalendario: Boolean = false,
+    val visualizacaoCalendario: Boolean = true,
     val filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     val saldosAcumuladosPorDia: Map<LocalDate, Int> = emptyMap(),
     val saldoInicialPeriodo: Int = 0,

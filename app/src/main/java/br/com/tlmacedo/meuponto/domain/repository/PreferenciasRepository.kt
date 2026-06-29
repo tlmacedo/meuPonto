@@ -325,6 +325,16 @@ interface PreferenciasRepository {
     suspend fun definirResumoPeriodoOrdemItens(ordem: List<String>)
     fun observarResumoPeriodoOrdemItens(): Flow<List<String>>
 
+    /**
+     * Preferência visual do Histórico.
+     *
+     * true = calendário, false = lista.
+     * O padrão é calendário para manter a tela mais visual na primeira abertura.
+     */
+    suspend fun isHistoricoVisualizacaoCalendario(): Boolean
+    suspend fun definirHistoricoVisualizacaoCalendario(calendario: Boolean)
+    fun observarHistoricoVisualizacaoCalendario(): Flow<Boolean>
+
     // ---- Dicas e Onboarding ----
     suspend fun isDicaArrastarResumoVista(): Boolean
     suspend fun marcarDicaArrastarResumoVista()

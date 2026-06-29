@@ -120,6 +120,8 @@ class PreferenciasRepositoryImpl @Inject constructor(
             stringSetPreferencesKey("historico_resumo_periodo_itens_visiveis")
         val HISTORICO_RESUMO_PERIODO_ORDEM =
             stringPreferencesKey("historico_resumo_periodo_ordem")
+        val HISTORICO_VISUALIZACAO_CALENDARIO =
+            booleanPreferencesKey("historico_visualizacao_calendario")
         val DICA_ARRASTAR_RESUMO_VISTA = booleanPreferencesKey("dica_arrastar_resumo_vista")
         val APELIDO_USUARIO = stringPreferencesKey("apelido_usuario")
     }
@@ -198,6 +200,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
             "SALDO_INICIAL",
             "BANCO_HORAS"
         )
+        const val HISTORICO_VISUALIZACAO_CALENDARIO = true
     }
 
     // ========================================================================
@@ -647,6 +650,28 @@ class PreferenciasRepositoryImpl @Inject constructor(
                 ?.filter { it.isNotBlank() }
                 ?.takeIf { it.isNotEmpty() }
                 ?: Defaults.HISTORICO_RESUMO_PERIODO_ORDEM
+        }
+
+    override suspend fun isHistoricoVisualizacaoCalendario(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.HISTORICO_VISUALIZACAO_CALENDARIO]
+            ?: Defaults.HISTORICO_VISUALIZACAO_CALENDARIO
+    }
+
+    override suspend fun definirHistoricoVisualizacaoCalendario(calendario: Boolean) {
+        /*
+         * Preferência visual do Histórico.
+         * Como o backup completo já exporta/importa a pasta datastore, esta
+         * escolha acompanha automaticamente exportações e restaurações do app.
+         */
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HISTORICO_VISUALIZACAO_CALENDARIO] = calendario
+        }
+    }
+
+    override fun observarHistoricoVisualizacaoCalendario(): Flow<Boolean> =
+        context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.HISTORICO_VISUALIZACAO_CALENDARIO]
+                ?: Defaults.HISTORICO_VISUALIZACAO_CALENDARIO
         }
 
     override suspend fun isDicaArrastarResumoVista(): Boolean =

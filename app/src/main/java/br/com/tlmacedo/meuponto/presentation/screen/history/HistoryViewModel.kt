@@ -77,6 +77,7 @@ class HistoryViewModel @Inject constructor(
     private var empregoIdAtual: Long? = null
     private var empregoAtual: Emprego? = null
     private var configuracaoAtual: ConfiguracaoEmprego? = null
+    private var visualizacaoDefinidaPorArgumento: Boolean = false
 
     private data class VersaoCache(
         val versao: VersaoJornada,
@@ -84,6 +85,8 @@ class HistoryViewModel @Inject constructor(
     )
 
     init {
+        observarPreferenciaVisualizacaoHistorico()
+
         // Aplica filtro inicial se fornecido via navegação
         savedStateHandle.get<String>(MeuPontoDestinations.ARG_FILTRO)?.let { filtroStr ->
             // Ignora se for o placeholder literal (pode ocorrer em navegação incorreta)
@@ -91,15 +94,36 @@ class HistoryViewModel @Inject constructor(
 
             try {
                 val filtro = FiltroHistorico.valueOf(filtroStr)
-                if (filtro == FiltroHistorico.CALENDARIO) {
-                    _uiState.update {
-                        it.copy(
-                            visualizacaoCalendario = true,
-                            filtrosAtivos = emptySet()
-                        )
+                when (filtro) {
+                    FiltroHistorico.CALENDARIO -> {
+                        visualizacaoDefinidaPorArgumento = true
+                        _uiState.update {
+                            it.copy(
+                                visualizacaoCalendario = true,
+                                filtrosAtivos = emptySet()
+                            )
+                        }
+                        viewModelScope.launch {
+                            preferenciasRepository.definirHistoricoVisualizacaoCalendario(true)
+                        }
                     }
-                } else {
-                    _uiState.update { it.copy(filtrosAtivos = setOf(filtro)) }
+
+                    FiltroHistorico.LISTA -> {
+                        visualizacaoDefinidaPorArgumento = true
+                        _uiState.update {
+                            it.copy(
+                                visualizacaoCalendario = false,
+                                filtrosAtivos = emptySet()
+                            )
+                        }
+                        viewModelScope.launch {
+                            preferenciasRepository.definirHistoricoVisualizacaoCalendario(false)
+                        }
+                    }
+
+                    else -> {
+                        _uiState.update { it.copy(filtrosAtivos = setOf(filtro)) }
+                    }
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Filtro inválido recebido: $filtroStr")
@@ -107,6 +131,18 @@ class HistoryViewModel @Inject constructor(
         }
         carregarConfiguracaoEHistorico()
         observarPreferenciasResumoPeriodo()
+    }
+
+    private fun observarPreferenciaVisualizacaoHistorico() {
+        viewModelScope.launch {
+            preferenciasRepository.observarHistoricoVisualizacaoCalendario().collect { calendario ->
+                if (!visualizacaoDefinidaPorArgumento) {
+                    _uiState.update { state ->
+                        state.copy(visualizacaoCalendario = calendario)
+                    }
+                }
+            }
+        }
     }
 
     private fun observarPreferenciasResumoPeriodo() {
@@ -145,8 +181,22 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
-    fun toggleVisualizacao() =
-        _uiState.update { it.copy(visualizacaoCalendario = !it.visualizacaoCalendario) }
+    fun toggleVisualizacao() {
+        val novaVisualizacaoCalendario = !_uiState.value.visualizacaoCalendario
+
+        _uiState.update {
+            it.copy(
+                visualizacaoCalendario = novaVisualizacaoCalendario,
+                diasExpandidos = emptyList()
+            )
+        }
+
+        viewModelScope.launch {
+            preferenciasRepository.definirHistoricoVisualizacaoCalendario(
+                novaVisualizacaoCalendario
+            )
+        }
+    }
 
     fun alterarFiltro(filtro: FiltroHistorico) {
         _uiState.update { state ->
