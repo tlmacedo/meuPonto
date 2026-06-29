@@ -284,6 +284,38 @@ data class InfoDiaHistorico(
     val totalMinutosDeclaracoes: Int
         get() = resumoCompleto.totalMinutosDeclaracoes
 
+    val temDeclaracaoAbonada: Boolean
+        get() = totalMinutosDeclaracoes > 0
+
+    val totalComputadoHistoricoMinutos: Int
+        get() = horasTrabalhadasMinutos + totalMinutosDeclaracoes
+
+    val jornadaCompletaComAbono: Boolean
+        get() = resumoCompleto.cargaHorariaEfetivaMinutos > 0 &&
+                totalComputadoHistoricoMinutos >= resumoCompleto.cargaHorariaEfetivaMinutos
+
+    val quantidadeTurnos: Int
+        get() = intervalos.size
+
+    val descricaoJornadaComDeclaracao: String?
+        get() {
+            if (!temDeclaracaoAbonada) return null
+
+            /*
+             * Quando uma declaração/ausência abonada completa a jornada, o
+             * Histórico deve mostrar a composição do dia em vez de marcar como
+             * jornada incompleta. O tempo trabalhado continua separado do abono.
+             */
+            val turnos = when (quantidadeTurnos) {
+                0 -> "sem turno"
+                1 -> "1 turno"
+                else -> "$quantidadeTurnos turnos"
+            }
+
+            return "${formatarMinutosHistorico(horasTrabalhadasMinutos)} ($turnos) + " +
+                    "${formatarMinutosHistorico(totalMinutosDeclaracoes)} (Decla)"
+        }
+
     val isSemJornada: Boolean
         get() = isFolgaSemanal
 
@@ -331,16 +363,24 @@ data class InfoDiaHistorico(
     val descricaoCurta: String?
         get() = when {
             temFeriado -> feriado?.nome ?: resumoCompleto.descricaoDiaEspecial ?: "Feriado"
-            ausenciaPrincipal != null -> ausenciaPrincipal?.tipoDescricaoCompleta
+            ausenciaPrincipal != null && !temDeclaracaoAbonada -> ausenciaPrincipal?.tipoDescricaoCompleta
             isFolgaSemanal -> "Folga semanal"
+
+            /*
+             * Se declaração/ausência abonada completou a jornada, não é uma
+             * jornada incompleta para o usuário. Mostramos a composição visual.
+             */
+            temDeclaracaoAbonada && jornadaCompletaComAbono -> descricaoJornadaComDeclaracao
+
             temProblemas || pendenciaDia != null -> {
                 pendenciaDia?.inconsistencias?.firstOrNull()?.inconsistencia?.descricao
-                    ?: resumoDia.listaInconsistencias.firstOrNull()
+                    ?: resumoDia.listaInconsistencias
+                        .firstOrNull { it != "Jornada incompleta" || !jornadaCompletaComAbono }
                     ?: if (resumoCompleto.isFalta) "Falta injustificada"
-                    else "Jornada incompleta"
+                    else if (!jornadaCompletaComAbono) "Jornada incompleta" else descricaoJornadaComDeclaracao
             }
 
-            else -> null
+            else -> descricaoJornadaComDeclaracao
         }
 }
 
@@ -587,3 +627,17 @@ data class HistoryUiState(
     fun saldoAcumuladoAte(data: LocalDate): Int =
         saldosAcumuladosPorDia[data] ?: saldoInicialPeriodo
 }
+
+
+private fun formatarMinutosHistorico(totalMinutos: Int): String {
+    /*
+     * Formatador local do UiState para evitar dependência de extensões de UI.
+     * Mantém o padrão visual compacto usado no Histórico: 04h 35min.
+     */
+    val sinal = if (totalMinutos < 0) "-" else ""
+    val absoluto = kotlin.math.abs(totalMinutos)
+    val horas = absoluto / 60
+    val minutos = absoluto % 60
+    return "%s%02dh %02dmin".format(sinal, horas, minutos)
+}
+

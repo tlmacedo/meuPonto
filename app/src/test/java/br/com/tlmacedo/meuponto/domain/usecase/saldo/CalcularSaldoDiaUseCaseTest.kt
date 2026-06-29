@@ -1,9 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.saldo
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
-import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
-import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -134,6 +132,17 @@ class CalcularSaldoDiaUseCaseTest {
         assertEquals(0L, resultado.esperadoMinutos)
         assertEquals(240L, resultado.saldoMinutos)
         assertFalse(resultado.isDiaUtil)
+    }
+
+    @Test
+    fun `dia atual sem pontos deve ter esperado e saldo zerados`() {
+        val resultado = useCase.calcularComPontos(emptyList(), 480L)
+
+        assertEquals(LocalDate.now(), resultado.data)
+        assertEquals(0L, resultado.trabalhadoMinutos)
+        assertEquals(0L, resultado.esperadoMinutos)
+        assertEquals(0L, resultado.saldoMinutos)
+        assertEquals("+00h 00min", resultado.saldoFormatado)
     }
 
     @Test

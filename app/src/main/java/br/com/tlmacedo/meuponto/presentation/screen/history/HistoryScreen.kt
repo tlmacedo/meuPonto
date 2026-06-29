@@ -2709,23 +2709,39 @@ private fun DiaCard(
                                     Spacer(modifier = Modifier.width(4.dp))
                                 }
                                 Text(
-                                    resumoCompleto.horasTrabalhadasMinutos.minutosParaDuracaoCompacta(),
+                                    /*
+                                     * Quando há declaração/ausência abonada no dia,
+                                     * o total exibido no cabeçalho deve refletir o
+                                     * total computado para a jornada.
+                                     */
+                                    if (infoDia.temDeclaracaoAbonada) {
+                                        infoDia.totalComputadoHistoricoMinutos.minutosParaDuracaoCompacta()
+                                    } else {
+                                        resumoCompleto.horasTrabalhadasMinutos.minutosParaDuracaoCompacta()
+                                    },
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = statusColor
                                 )
                             }
                             Text(
-                                "${infoDia.intervalos.size} turno(s)",
+                                if (infoDia.temDeclaracaoAbonada) {
+                                    "com declaração"
+                                } else {
+                                    "${infoDia.intervalos.size} turno(s)"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
-                            Text(
-                                "Sem registro",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            val textoSemRegistro = textoHistoricoSemRegistro(infoDia)
+                            if (textoSemRegistro.isNotBlank()) {
+                                Text(
+                                    textoSemRegistro,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.width(4.dp))
@@ -2800,6 +2816,21 @@ private fun DiaCard(
         }
     }
 }
+
+private fun textoHistoricoSemRegistro(infoDia: InfoDiaHistorico): String {
+    /*
+     * Regras visuais do Histórico:
+     * - futuro sem registro não mostra nada;
+     * - descanso/folga semanal já passado aparece como descanso semanal;
+     * - demais dias sem ponto continuam como sem registro.
+     */
+    return when {
+        infoDia.resumoCompleto.isFuturo -> ""
+        infoDia.isFolgaSemanal -> "Descanso semanal"
+        else -> "Sem registro"
+    }
+}
+
 
 @Composable
 private fun InconsistenciaBadge(pendenciaDia: PendenciaDia?) {

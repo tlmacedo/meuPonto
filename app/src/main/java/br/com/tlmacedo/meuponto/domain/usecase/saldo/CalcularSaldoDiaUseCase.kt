@@ -109,7 +109,17 @@ class CalcularSaldoDiaUseCase @Inject constructor(
         val intervaloReal = calcularIntervaloReal(pontos)
         val intervaloConsiderado = calcularIntervaloConsiderado(pontos)
         val isDiaUtil = isDiaUtil(data)
-        val esperado = if (isDiaUtil) cargaHorariaDiariaMinutos else 0L
+        val isHojeSemPontoRegistrado = data == LocalDate.now() && pontos.isEmpty()
+        val esperado = when {
+            /*
+             * Antes da primeira batida do dia atual, não existe jornada iniciada
+             * para fins de saldo/alerta. Isso evita notificação e UI negativa
+             * enquanto o usuário ainda não registrou entrada.
+             */
+            isHojeSemPontoRegistrado -> 0L
+            isDiaUtil -> cargaHorariaDiariaMinutos
+            else -> 0L
+        }
         val temAjuste = pontos.any { it.temAjusteTolerancia }
 
         return SaldoDia(

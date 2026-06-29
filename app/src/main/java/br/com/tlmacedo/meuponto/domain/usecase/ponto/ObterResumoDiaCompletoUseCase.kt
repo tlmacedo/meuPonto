@@ -107,8 +107,21 @@ data class ResumoDiaCompleto(
         get() = horasTrabalhadasMinutos + tempoAbonadoMinutos
 
     val saldoDiaMinutos: Int
-        get() = saldoDiaMinutosCalculado
-            ?: (minutosComputaveisJornada - cargaHorariaEfetivaMinutos)
+        get() {
+            /*
+             * Regra de produto:
+             * o dia corrente sem nenhum ponto registrado ainda não deve entrar
+             * no cálculo de saldo. Antes da primeira batida, o usuário ainda não
+             * iniciou a jornada; portanto Home, Histórico, Pendências e alertas
+             * não devem exibir saldo negativo desse dia.
+             *
+             * Dias passados sem registro continuam sendo calculados normalmente.
+             */
+            if (isHojeSemPontoRegistrado) return 0
+
+            return saldoDiaMinutosCalculado
+                ?: (minutosComputaveisJornada - cargaHorariaEfetivaMinutos)
+        }
 
     val cargaHorariaEfetiva: Duration
         get() = Duration.ofMinutes(cargaHorariaEfetivaMinutos.toLong())
@@ -124,6 +137,9 @@ data class ResumoDiaCompleto(
 
     val temPontos: Boolean
         get() = pontos.isNotEmpty()
+
+    val isHojeSemPontoRegistrado: Boolean
+        get() = isHoje && pontos.isEmpty() && !isDiaEspecial
 
     val jornadaCompleta: Boolean
         get() = pontos.size >= 4

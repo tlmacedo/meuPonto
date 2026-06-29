@@ -1,19 +1,14 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
-import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
-import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataFeriasUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
-import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
-import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
-import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -175,6 +170,22 @@ class ObterResumoDiaCompletoUseCaseTest {
         assertEquals(-JORNADA_MINUTOS, resultado.saldoDiaMinutos)
         assertFalse(resultado.temPontos)
     }
+
+    @Test
+    fun `dia atual sem registro nao deve gerar saldo negativo`() {
+        val resultado = useCase.invokeComDados(
+            data = LocalDate.now(),
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            cargaHorariaBasePadrao = JORNADA_MINUTOS
+        )
+
+        assertEquals(0, resultado.horasTrabalhadasMinutos)
+        assertEquals(0, resultado.saldoDiaMinutos)
+        assertFalse(resultado.temPontos)
+        assertTrue(resultado.isHojeSemPontoRegistrado)
+    }
+
 
     // ─────────────────────────────────────────────────────────────────────────
     // 2. CompensacaoBanco (REGRESSÃO — bug corrigido em 1.2)
