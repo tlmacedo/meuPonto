@@ -184,6 +184,38 @@ class AusenciaRegrasTest {
     }
 
     @Test
+    fun `abono deve manter exatamente o mesmo comportamento da declaracao`() {
+        val ausencia = Ausencia(
+            empregoId = empregoId,
+            tipo = TipoAusencia.Abono,
+            dataInicio = data,
+            dataFim = data,
+            horaInicio = LocalTime.of(10, 0),
+            duracaoDeclaracaoMinutos = 120,
+            duracaoAbonoMinutos = 120
+        )
+
+        val regra = ausencia.regraNegocio
+
+        assertEquals(
+            ComportamentoAusencia.JORNADA_NORMAL_ABONO_PARCIAL,
+            regra.comportamento
+        )
+        assertTrue(regra.abonaParcial)
+        assertTrue(ausencia.documentoObrigatorio)
+        assertTrue(ausencia.permiteNovoRegistroPonto)
+        assertFalse(ausencia.entraComoTipoPrincipalDoDia)
+        assertEquals(jornada, ausencia.calcularJornadaConsideradaMinutos(jornada))
+        assertEquals(120, ausencia.calcularTempoAbonadoMinutos(jornada, minutosTrabalhados = 0))
+        assertEquals(120, ausencia.calcularTempoAbonadoMinutos(jornada, minutosTrabalhados = 240))
+        assertEquals(
+            "Abono deve manter o mesmo comportamento da declaração, limitado apenas à duração real informada.",
+            120,
+            ausencia.calcularTempoAbonadoMinutos(jornada, minutosTrabalhados = 450)
+        )
+    }
+
+    @Test
     fun `declaracao deve manter abono mesmo quando ultrapassa a jornada`() {
         val ausencia = declaracao(
             duracaoDeclaracaoMinutos = 120,

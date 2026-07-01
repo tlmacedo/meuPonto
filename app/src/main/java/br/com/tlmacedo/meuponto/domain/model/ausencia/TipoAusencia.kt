@@ -149,6 +149,27 @@ sealed class TipoAusencia(
         override val usaIntervaloHoras = true
     }
 
+    object Abono : TipoAusencia(
+        descricao = "Abono",
+        emoji = "🧾",
+        classificacaoDia = ClassificacaoDia.AUSENCIA,
+        requerDocumento = true,
+        permiteAnexo = true,
+        isPlanejada = false,
+        explicacaoImpacto = "Abona apenas minutos ou horas da jornada, com o mesmo comportamento de uma declaração.",
+        exemploUso = "Abono de horas, dia ou período concedido pela empresa.",
+        labelObservacao = "Motivo do abono",
+        placeholderObservacao = "Ex: Abono concedido pela empresa das 14h às 16h"
+    ) {
+        /*
+         * Abono é propositalmente equivalente à Declaração.
+         * A diferença é apenas a identidade do tipo para separar lançamentos
+         * médicos de abonos concedidos pela empresa.
+         */
+        override val regraCalculo = RegraDiaNormal
+        override val usaIntervaloHoras = true
+    }
+
     object DayOff : TipoAusencia(
         descricao = "Day off",
         emoji = "🏝️",
@@ -249,6 +270,7 @@ sealed class TipoAusencia(
                 Feriado.Facultativo,
                 Atestado,
                 Declaracao,
+                Abono,
                 DayOff,
                 CompensacaoBanco,
                 Falta.Justificada,
@@ -269,6 +291,7 @@ sealed class TipoAusencia(
             listOf(
                 Atestado,
                 Declaracao,
+                Abono,
                 DayOff,
                 CompensacaoBanco,
                 Falta.Justificada,

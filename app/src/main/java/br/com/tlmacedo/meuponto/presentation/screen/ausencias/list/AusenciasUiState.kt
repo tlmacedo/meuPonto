@@ -342,7 +342,8 @@ data class AusenciaFormUiState(
             }
 
             TipoAusencia.Atestado -> empregoId > 0 && observacao.isNotBlank()
-            TipoAusencia.Declaracao -> {
+            TipoAusencia.Declaracao,
+            TipoAusencia.Abono -> {
                 empregoId > 0 &&
                         observacao.isNotBlank() &&
                         duracaoDeclaracaoTotalMinutos > 0 &&
@@ -377,17 +378,17 @@ data class AusenciaFormUiState(
             tipo == TipoAusencia.Atestado && observacao.isBlank() ->
                 "Informe o motivo do atestado"
 
-            tipo == TipoAusencia.Declaracao && observacao.isBlank() ->
-                "Informe o motivo da declaração"
+            tipo.usaIntervaloHoras && observacao.isBlank() ->
+                "Informe o motivo da ${tipo.descricao.lowercase()}"
 
-            tipo == TipoAusencia.Declaracao && duracaoDeclaracaoTotalMinutos <= 0 ->
-                "Informe a duração da declaração"
+            tipo.usaIntervaloHoras && duracaoDeclaracaoTotalMinutos <= 0 ->
+                "Informe a duração da ${tipo.descricao.lowercase()}"
 
-            tipo == TipoAusencia.Declaracao && duracaoAbonoTotalMinutos <= 0 ->
+            tipo.usaIntervaloHoras && duracaoAbonoTotalMinutos <= 0 ->
                 "Informe o tempo de abono"
 
-            tipo == TipoAusencia.Declaracao && duracaoAbonoTotalMinutos > duracaoDeclaracaoTotalMinutos ->
-                "O tempo de abono não pode ser maior que a duração da declaração"
+            tipo.usaIntervaloHoras && duracaoAbonoTotalMinutos > duracaoDeclaracaoTotalMinutos ->
+                "O tempo de abono não pode ser maior que a duração da ${tipo.descricao.lowercase()}"
 
             tipo == TipoAusencia.Falta.Justificada && observacao.isBlank() ->
                 "Informe o motivo da falta justificada"
@@ -430,9 +431,9 @@ data class AusenciaFormUiState(
             dataFim = if (tipo.usaPeriodo) dataFimFinal else dataInicio,
             descricao = descricao.ifBlank { tipo.descricao },
             observacao = observacao.ifBlank { null },
-            horaInicio = if (tipo == TipoAusencia.Declaracao) horaInicio else null,
-            duracaoDeclaracaoMinutos = if (tipo == TipoAusencia.Declaracao) duracaoDeclaracaoTotalMinutos else null,
-            duracaoAbonoMinutos = if (tipo == TipoAusencia.Declaracao) duracaoAbonoTotalMinutos else null,
+            horaInicio = if (tipo.usaIntervaloHoras) horaInicio else null,
+            duracaoDeclaracaoMinutos = if (tipo.usaIntervaloHoras) duracaoDeclaracaoTotalMinutos else null,
+            duracaoAbonoMinutos = if (tipo.usaIntervaloHoras) duracaoAbonoTotalMinutos else null,
             dataInicioPeriodoAquisitivo = if (tipo == TipoAusencia.Ferias) dataInicioPeriodoAquisitivo else null,
             dataFimPeriodoAquisitivo = if (tipo == TipoAusencia.Ferias) dataFimPeriodoAquisitivo else null,
             periodoAquisitivo = if (tipo == TipoAusencia.Ferias) periodoAquisitivo.ifBlank { null } else null,

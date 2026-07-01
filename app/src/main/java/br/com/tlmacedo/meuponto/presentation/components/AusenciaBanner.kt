@@ -124,22 +124,30 @@ fun AusenciaBanner(
     val contentColor = ausencia.tipo.getContentColor(isDark)
 
     val isDeclaracao = ausencia.tipo == TipoAusencia.Declaracao
+    val isAbono = ausencia.tipo == TipoAusencia.Abono
+    val isParcialComAbono = isDeclaracao || isAbono
     val possuiImagem = !ausencia.imagemUri.isNullOrBlank()
 
     val titulo = when {
         isDeclaracao -> "Declaração"
+        isAbono -> "Abono"
         else -> ausencia.tipo.descricao
     }
 
     val subtituloPrincipal = when {
-        isDeclaracao -> {
-            val declarado = (ausencia.duracaoDeclaracaoMinutos ?: 0).formatarComoDuracaoCurta()
+        isParcialComAbono -> {
+            val periodo = (ausencia.duracaoDeclaracaoMinutos ?: 0).formatarComoDuracaoCurta()
             val abonado = (ausencia.duracaoAbonoMinutos ?: 0).formatarComoDuracaoCurta()
-            "Declarado $declarado • Abonado $abonado"
+            val prefixo = if (isAbono) "Período" else "Declarado"
+            "$prefixo $periodo • Abonado $abonado"
         }
 
         else -> null
     }
+
+    val motivoResumoColapsado = ausencia.observacao
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
 
     when {
         possuiImagem -> "Comprovante anexado"
@@ -148,7 +156,7 @@ fun AusenciaBanner(
     }
 
     // Cálculo assíncrono do dia de retorno
-    val deveMostrarRetorno = ausencia.tipo != TipoAusencia.Declaracao
+    val deveMostrarRetorno = !isParcialComAbono
 
     val dataRetornoState =
         if (
@@ -248,7 +256,7 @@ fun AusenciaBanner(
                     )
 
                     val subtituloText = when {
-                        isDeclaracao -> subtituloPrincipal
+                        isParcialComAbono -> subtituloPrincipal
                             ?: "Ausência parcial com abono de jornada"
 
                         else -> stringResource(
@@ -263,6 +271,16 @@ fun AusenciaBanner(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+
+                    if (!isExpanded && motivoResumoColapsado != null) {
+                        Text(
+                            text = motivoResumoColapsado,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = contentColor.copy(alpha = 0.92f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 // Expand/Collapse
@@ -307,7 +325,8 @@ fun AusenciaBanner(
                             contentColor = contentColor
                         )
 
-                        TipoAusencia.Declaracao -> DeclaracaoContent(
+                        TipoAusencia.Declaracao,
+                        TipoAusencia.Abono -> DeclaracaoContent(
                             ausencia = ausencia,
                             contentColor = contentColor,
                             possuiImagem = possuiImagem,
@@ -664,9 +683,11 @@ private fun DeclaracaoContent(
             }
 
             if (tempoDeclarado > 0) {
+                val labelPeriodo =
+                    if (ausencia.tipo == TipoAusencia.Abono) "Período" else "Declarado"
                 InfoChip(
                     icon = Icons.Default.Timer,
-                    text = "Declarado ${tempoDeclarado.formatarComoDuracaoCurta()}",
+                    text = "$labelPeriodo ${tempoDeclarado.formatarComoDuracaoCurta()}",
                     contentColor = contentColor
                 )
             }
@@ -1075,7 +1096,8 @@ private fun TipoAusencia.getContentColor(isDark: Boolean): Color = when (this.to
 private fun TipoAusencia.getIcon(): ImageVector = when (this) {
     TipoAusencia.Ferias -> Icons.Default.BeachAccess
     TipoAusencia.Atestado -> Icons.Default.LocalHospital
-    TipoAusencia.Declaracao -> Icons.Default.Receipt
+    TipoAusencia.Declaracao,
+    TipoAusencia.Abono -> Icons.Default.Receipt
     TipoAusencia.DayOff,
     TipoAusencia.Folga -> Icons.Default.Home
 

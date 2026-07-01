@@ -115,7 +115,7 @@ class AusenciaFormViewModel @Inject constructor(
                     if (tipo == TipoAusencia.Ferias) {
                         atualizarMetadataFerias(data)
                     }
-                    if (tipo == TipoAusencia.Declaracao) {
+                    if (tipo.usaIntervaloHoras) {
                         carregarInfoDia(data)
                     }
                 }
@@ -193,7 +193,7 @@ class AusenciaFormViewModel @Inject constructor(
                 if (ausencia.tipo == TipoAusencia.Ferias) {
                     atualizarMetadataFerias(ausencia.dataInicio)
                 }
-                if (ausencia.tipo == TipoAusencia.Declaracao) {
+                if (ausencia.tipo.usaIntervaloHoras) {
                     carregarInfoDia(ausencia.dataInicio)
                 }
             } else {
@@ -476,10 +476,10 @@ class AusenciaFormViewModel @Inject constructor(
                 descricao = if (state.descricao.isBlank()) tipo.descricao else state.descricao,
                 showTipoSelector = false,
                 tipoFolga = state.tipoFolga,
-                horaInicio = if (tipo == TipoAusencia.Declaracao) LocalTime.of(8, 0) else state.horaInicio,
+                horaInicio = if (tipo.usaIntervaloHoras) LocalTime.of(8, 0) else state.horaInicio,
                 periodoAquisitivo = if (tipo == TipoAusencia.Ferias) state.periodoAquisitivo else "",
                 imagemUri = if (tipo.permiteAnexo) state.imagemUri else null,
-                abonoAutoCompletar = if (tipo != TipoAusencia.Declaracao) false else state.abonoAutoCompletar
+                abonoAutoCompletar = if (!tipo.usaIntervaloHoras) false else state.abonoAutoCompletar
             )
         }
         if (tipo == TipoAusencia.Ferias) {
@@ -487,7 +487,7 @@ class AusenciaFormViewModel @Inject constructor(
         } else {
             _uiState.update { it.copy(metadataFerias = null) }
         }
-        if (tipo == TipoAusencia.Declaracao) {
+        if (tipo.usaIntervaloHoras) {
             carregarInfoDia(_uiState.value.dataInicio)
         }
     }
@@ -505,7 +505,7 @@ class AusenciaFormViewModel @Inject constructor(
             if (_uiState.value.tipo == TipoAusencia.Ferias) {
                 atualizarMetadataFerias(_uiState.value.dataInicio)
             }
-            if (_uiState.value.tipo == TipoAusencia.Declaracao) {
+            if (_uiState.value.tipo.usaIntervaloHoras) {
                 carregarInfoDia(data)
             }
         }

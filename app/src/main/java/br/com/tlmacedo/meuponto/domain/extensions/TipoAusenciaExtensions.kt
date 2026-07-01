@@ -45,6 +45,9 @@ val TipoAusencia.isAtestado: Boolean
 val TipoAusencia.isDeclaracao: Boolean
     get() = this is TipoAusencia.Declaracao
 
+val TipoAusencia.isAbono: Boolean
+    get() = this is TipoAusencia.Abono
+
 val TipoAusencia.isDayOff: Boolean
     get() = this is TipoAusencia.DayOff
 
@@ -68,6 +71,9 @@ val TipoAusencia?.isAtestadoOrFalse: Boolean
 
 val TipoAusencia?.isDeclaracaoOrFalse: Boolean
     get() = this?.isDeclaracao == true
+
+val TipoAusencia?.isAbonoOrFalse: Boolean
+    get() = this?.isAbono == true
 
 val TipoAusencia?.isDayOffOrFalse: Boolean
     get() = this?.isDayOff == true
@@ -104,7 +110,7 @@ val TipoAusencia.isDebito: Boolean
     }
 
 val TipoAusencia.isParcial: Boolean
-    get() = isDeclaracao
+    get() = isDeclaracao || isAbono
 
 val TipoAusencia.isIntegral: Boolean
     get() = !isParcial
@@ -132,6 +138,12 @@ val TipoAusencia.prioridade: Int
         TipoAusencia.Falta.Justificada -> 90
         TipoAusencia.Atestado -> 80
         TipoAusencia.Declaracao -> 70
+        /*
+         * Abono mantém a mesma regra funcional da Declaração.
+         * A prioridade precisa ser única porque o teste de domínio exige
+         * ordenação determinística entre todos os tipos.
+         */
+        TipoAusencia.Abono -> 69
         TipoAusencia.DayOff -> 60
         TipoAusencia.CompensacaoBanco -> 50
         TipoAusencia.Ferias -> 40
@@ -160,7 +172,8 @@ fun TipoAusencia.toTipoJornadaDia(): TipoJornadaDia {
 
         TipoAusencia.DayOff,
         TipoAusencia.Falta.Justificada,
-        TipoAusencia.Declaracao -> TipoJornadaDia.COMPENSACAO
+        TipoAusencia.Declaracao,
+        TipoAusencia.Abono -> TipoJornadaDia.COMPENSACAO
 
         TipoAusencia.Falta.Injustificada,
         TipoAusencia.CompensacaoBanco -> TipoJornadaDia.NORMAL

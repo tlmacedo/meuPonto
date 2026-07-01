@@ -440,7 +440,11 @@ fun AusenciaFormScreen(
 
                         // Card: Tempo da declaração
                         FormSectionCard(
-                            title = stringResource(R.string.ausencia_tempo_declaracao),
+                            title = if (uiState.tipo == TipoAusencia.Abono) {
+                                "Tempo do abono"
+                            } else {
+                                stringResource(R.string.ausencia_tempo_declaracao)
+                            },
                             icon = Icons.Default.HourglassEmpty
                         ) {
                             DurationInputField(

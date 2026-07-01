@@ -23,7 +23,8 @@ fun TipoAusencia.toIcon(): ImageVector {
         TipoAusencia.Feriado.Facultativo -> Icons.Default.EventBusy
 
         TipoAusencia.Atestado -> Icons.Default.LocalHospital
-        TipoAusencia.Declaracao -> Icons.Default.Receipt
+        TipoAusencia.Declaracao,
+        TipoAusencia.Abono -> Icons.Default.Receipt
         TipoAusencia.DayOff -> Icons.Default.WorkOff
         TipoAusencia.CompensacaoBanco -> Icons.Default.Timer
         TipoAusencia.Falta.Justificada -> Icons.Default.Schedule
@@ -40,6 +41,7 @@ fun TipoAusencia.toLabel(): String {
         TipoAusencia.Feriado.Facultativo -> "Facultativo"
         TipoAusencia.Atestado -> "Atestado"
         TipoAusencia.Declaracao -> "Declaração"
+        TipoAusencia.Abono -> "Abono"
         TipoAusencia.DayOff -> "Day off"
         TipoAusencia.CompensacaoBanco -> "Diminuir banco"
         TipoAusencia.Falta.Justificada -> "Falta justificada"

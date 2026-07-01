@@ -275,6 +275,12 @@ data class InfoDiaHistorico(
     val declaracoes: List<Ausencia>
         get() = resumoCompleto.declaracoes
 
+    val declaracoesMedicas: List<Ausencia>
+        get() = declaracoes.filter { it.tipo == TipoAusencia.Declaracao }
+
+    val abonos: List<Ausencia>
+        get() = declaracoes.filter { it.tipo == TipoAusencia.Abono }
+
     val atestados: List<Ausencia>
         get() = ausencias.filter { it.tipo == TipoAusencia.Atestado }
 
@@ -297,6 +303,20 @@ data class InfoDiaHistorico(
     val quantidadeTurnos: Int
         get() = intervalos.size
 
+    val labelComAusenciaParcial: String
+        get() = when {
+            abonos.isNotEmpty() && declaracoesMedicas.isEmpty() -> "com abono"
+            declaracoesMedicas.isNotEmpty() && abonos.isEmpty() -> "com declaração"
+            else -> "com declaração/abono"
+        }
+
+    val sufixoComposicaoAusenciaParcial: String
+        get() = when {
+            abonos.isNotEmpty() && declaracoesMedicas.isEmpty() -> "Abono"
+            declaracoesMedicas.isNotEmpty() && abonos.isEmpty() -> "Decla"
+            else -> "Abono/Decla"
+        }
+
     val descricaoJornadaComDeclaracao: String?
         get() {
             if (!temDeclaracaoAbonada) return null
@@ -313,7 +333,7 @@ data class InfoDiaHistorico(
             }
 
             return "${formatarMinutosHistorico(horasTrabalhadasMinutos)} ($turnos) + " +
-                    "${formatarMinutosHistorico(totalMinutosDeclaracoes)} (Decla)"
+                    "${formatarMinutosHistorico(totalMinutosDeclaracoes)} ($sufixoComposicaoAusenciaParcial)"
         }
 
     val isSemJornada: Boolean
@@ -348,7 +368,8 @@ data class InfoDiaHistorico(
             TipoAusencia.Feriado.Facultativo -> "📌"
 
             TipoAusencia.Atestado -> "🏥"
-            TipoAusencia.Declaracao -> "📄"
+            TipoAusencia.Declaracao,
+            TipoAusencia.Abono -> "📄"
 
             TipoAusencia.DayOff -> {
                 if (ausencia.tipoFolga == TipoFolga.DAY_OFF) "🎁" else "😴"

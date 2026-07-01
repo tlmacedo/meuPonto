@@ -255,7 +255,9 @@ private fun ExplicacaoDiaRow(dia: ExplicacaoDiaUI) {
 private fun iconePorTipo(tipo: TipoAusencia?): Pair<ImageVector, Color> = when (tipo) {
     is TipoAusencia.Ferias -> Icons.Default.BeachAccess to infoColor()
     is TipoAusencia.Feriado -> Icons.Default.CalendarToday to MaterialTheme.colorScheme.tertiary
-    is TipoAusencia.Atestado, is TipoAusencia.Declaracao -> Icons.Default.LocalHospital to warningColor()
+    is TipoAusencia.Atestado,
+    is TipoAusencia.Declaracao,
+    is TipoAusencia.Abono -> Icons.Default.LocalHospital to warningColor()
     null -> Icons.Default.CheckCircle to saldoColor(1)
     else -> Icons.Default.CalendarToday to MaterialTheme.colorScheme.onSurfaceVariant
 }

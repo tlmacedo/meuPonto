@@ -2726,7 +2726,7 @@ private fun DiaCard(
                             }
                             Text(
                                 if (infoDia.temDeclaracaoAbonada) {
-                                    "com declaração"
+                                    infoDia.labelComAusenciaParcial
                                 } else {
                                     "${infoDia.intervalos.size} turno(s)"
                                 },
@@ -2745,7 +2745,7 @@ private fun DiaCard(
                         }
                     }
                     Spacer(modifier = Modifier.width(4.dp))
-                    InconsistenciaBadge(pendenciaDia = infoDia.pendenciaDia)
+                    InconsistenciaBadge(pendenciaDia = pendenciaHistorico(infoDia))
                     Spacer(modifier = Modifier.width(2.dp))
                     Icon(
                         if (isExpandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -2762,12 +2762,13 @@ private fun DiaCard(
                 exit = shrinkVertically()
             ) {
                 Column(modifier = Modifier.padding(top = 12.dp)) {
-                    val pendencia = infoDia.pendenciaDia
+                    val pendencia = pendenciaHistorico(infoDia)
+                    val inconsistenciasLegado = inconsistenciasLegadoHistorico(infoDia)
                     if (pendencia != null) {
                         InconsistenciasSection(pendencia)
                         Spacer(Modifier.height(8.dp))
-                    } else if (resumo.listaInconsistencias.isNotEmpty()) {
-                        InconsistenciasSectionLegacy(resumo.listaInconsistencias)
+                    } else if (inconsistenciasLegado.isNotEmpty()) {
+                        InconsistenciasSectionLegacy(inconsistenciasLegado)
                         Spacer(Modifier.height(8.dp))
                     }
                     infoDia.feriado?.let { FeriadoInfoSection(it); Spacer(Modifier.height(8.dp)) }
@@ -2829,6 +2830,44 @@ private fun textoHistoricoSemRegistro(infoDia: InfoDiaHistorico): String {
         infoDia.isFolgaSemanal -> "Descanso semanal"
         else -> "Sem registro"
     }
+}
+
+private fun pendenciaHistorico(infoDia: InfoDiaHistorico): PendenciaDia? {
+    val pendencia = infoDia.pendenciaDia ?: return null
+    if (!infoDia.jornadaCompletaComAbono) return pendencia
+
+    /*
+     * Quando Declaração ou Abono completa a jornada, inconsistências de batida
+     * incompleta no restante do dia deixam de ser pendência útil no Histórico.
+     */
+    val filtradas = pendencia.inconsistencias.filterNot {
+        inconsistenciaCobertaPorAusenciaParcial(it.inconsistencia.descricao)
+    }
+
+    return if (filtradas.isEmpty()) {
+        null
+    } else {
+        pendencia.copy(inconsistencias = filtradas)
+    }
+}
+
+private fun inconsistenciasLegadoHistorico(infoDia: InfoDiaHistorico): List<String> {
+    val inconsistencias = infoDia.resumoDia.listaInconsistencias
+    if (!infoDia.jornadaCompletaComAbono) return inconsistencias
+
+    return inconsistencias.filterNot(::inconsistenciaCobertaPorAusenciaParcial)
+}
+
+private fun inconsistenciaCobertaPorAusenciaParcial(descricao: String): Boolean {
+    val normalizada = descricao.trim().lowercase()
+
+    return normalizada == "retorno do intervalo ausente." ||
+            normalizada == "retorno do intervalo ausente" ||
+            normalizada == "saída ausente." ||
+            normalizada == "saída ausente" ||
+            normalizada == "saida ausente." ||
+            normalizada == "saida ausente" ||
+            normalizada == "jornada incompleta"
 }
 
 
@@ -2988,6 +3027,15 @@ private fun DeclaracoesSection(
     minutosAlemJornada: Int = 0
 ) {
     val timeFormatter = remember { DateFormatters.HORA }
+    val temAbono = declaracoes.any { it.tipo == TipoAusencia.Abono }
+    val temDeclaracao = declaracoes.any { it.tipo == TipoAusencia.Declaracao }
+    val titulo = when {
+        temAbono && !temDeclaracao -> "Abonos (${declaracoes.size})"
+        temDeclaracao && !temAbono -> "Declarações (${declaracoes.size})"
+        else -> "Declarações/Abonos (${declaracoes.size})"
+    }
+    val icone = if (temAbono && !temDeclaracao) "🧾" else "📄"
+
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
@@ -3000,10 +3048,10 @@ private fun DeclaracoesSection(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("📄", style = MaterialTheme.typography.bodyMedium)
+                    Text(icone, style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        "Declarações (${declaracoes.size})",
+                        titulo,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )

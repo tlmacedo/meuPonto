@@ -140,17 +140,21 @@ fun AusenciaCard(
                 ) {
                     // Nome do tipo
                     Text(
-                        text = stringResource(
-                            when (ausencia.tipo) {
-                                TipoAusencia.Ferias -> R.string.tipo_ausencia_ferias
-                                TipoAusencia.Atestado -> R.string.tipo_ausencia_atestado
-                                TipoAusencia.Declaracao -> R.string.tipo_ausencia_declaracao
-                                TipoAusencia.Falta.Justificada -> R.string.tipo_ausencia_falta_justificada
-                                TipoAusencia.DayOff -> R.string.tipo_ausencia_folga
-                                TipoAusencia.Falta.Injustificada -> R.string.tipo_ausencia_falta_injustificada
-                                else -> R.string.tipo_ausencia_declaracao // Fallback
-                            }
-                        ),
+                        text = if (ausencia.tipo == TipoAusencia.Abono) {
+                            "Abono"
+                        } else {
+                            stringResource(
+                                when (ausencia.tipo) {
+                                    TipoAusencia.Ferias -> R.string.tipo_ausencia_ferias
+                                    TipoAusencia.Atestado -> R.string.tipo_ausencia_atestado
+                                    TipoAusencia.Declaracao -> R.string.tipo_ausencia_declaracao
+                                    TipoAusencia.Falta.Justificada -> R.string.tipo_ausencia_falta_justificada
+                                    TipoAusencia.DayOff -> R.string.tipo_ausencia_folga
+                                    TipoAusencia.Falta.Injustificada -> R.string.tipo_ausencia_falta_injustificada
+                                    else -> R.string.tipo_ausencia_declaracao // Fallback
+                                }
+                            )
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -227,7 +231,8 @@ fun AusenciaCard(
                             }
                         }
 
-                        TipoAusencia.Declaracao -> {
+                        TipoAusencia.Declaracao,
+                        TipoAusencia.Abono -> {
                             ausencia.horaInicio?.let { horaInicio ->
                                 val horaStr = horaInicio.toString().substring(0, 5)
                                 val duracaoStr =
@@ -444,7 +449,8 @@ private val TipoAusencia.cor: Color
     get() = when (this) {
         TipoAusencia.Ferias -> MaterialBlue            // Azul
         TipoAusencia.Atestado -> MaterialRed          // Vermelho
-        TipoAusencia.Declaracao -> MaterialPurple        // Roxo
+        TipoAusencia.Declaracao,
+        TipoAusencia.Abono -> MaterialPurple        // Roxo
         TipoAusencia.Falta.Justificada -> AmberDark // Âmbar
         TipoAusencia.DayOff -> MaterialGreenDark             // Verde
         TipoAusencia.Falta.Injustificada -> MediumGray // Cinza

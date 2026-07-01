@@ -57,7 +57,15 @@ class TipoAusenciaExtensionsTest {
     @Test
     fun `isDeclaracao deve ser true apenas para Declaracao`() {
         assertTrue(TipoAusencia.Declaracao.isDeclaracao)
+        assertFalse(TipoAusencia.Abono.isDeclaracao)
         assertFalse(TipoAusencia.Atestado.isDeclaracao)
+    }
+
+    @Test
+    fun `isAbono deve ser true apenas para Abono`() {
+        assertTrue(TipoAusencia.Abono.isAbono)
+        assertFalse(TipoAusencia.Declaracao.isAbono)
+        assertFalse(TipoAusencia.Atestado.isAbono)
     }
 
     @Test
@@ -144,8 +152,9 @@ class TipoAusenciaExtensionsTest {
     }
 
     @Test
-    fun `isParcial deve ser true apenas para Declaracao`() {
+    fun `isParcial deve ser true para Declaracao e Abono`() {
         assertTrue(TipoAusencia.Declaracao.isParcial)
+        assertTrue(TipoAusencia.Abono.isParcial)
         assertFalse(TipoAusencia.Ferias.isParcial)
         assertFalse(TipoAusencia.Atestado.isParcial)
     }
@@ -187,6 +196,7 @@ class TipoAusenciaExtensionsTest {
             TipoAusencia.Falta.Justificada,
             TipoAusencia.Atestado,
             TipoAusencia.Declaracao,
+            TipoAusencia.Abono,
             TipoAusencia.DayOff,
             TipoAusencia.CompensacaoBanco,
             TipoAusencia.Ferias,
@@ -238,5 +248,6 @@ class TipoAusenciaExtensionsTest {
         assertEquals(TipoJornadaDia.COMPENSACAO, TipoAusencia.DayOff.toTipoJornadaDia())
         assertEquals(TipoJornadaDia.COMPENSACAO, TipoAusencia.Falta.Justificada.toTipoJornadaDia())
         assertEquals(TipoJornadaDia.COMPENSACAO, TipoAusencia.Declaracao.toTipoJornadaDia())
+        assertEquals(TipoJornadaDia.COMPENSACAO, TipoAusencia.Abono.toTipoJornadaDia())
     }
 }

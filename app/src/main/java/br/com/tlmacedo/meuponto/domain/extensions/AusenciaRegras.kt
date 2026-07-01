@@ -154,12 +154,13 @@ val Ausencia.regraNegocio: RegraAusenciaDia
                 descricaoRegra = "Atestado: documento obrigatório; abona o restante da jornada."
             )
 
-            TipoAusencia.Declaracao -> RegraAusenciaDia(
+            TipoAusencia.Declaracao,
+            TipoAusencia.Abono -> RegraAusenciaDia(
                 comportamento = ComportamentoAusencia.JORNADA_NORMAL_ABONO_PARCIAL,
                 documentoObrigatorio = true,
                 permiteAnexo = true,
                 permiteNovoRegistroPonto = true,
-                descricaoRegra = "Declaração: documento obrigatório; soma tempo considerado ao cálculo do saldo."
+                descricaoRegra = "Declaração/Abono: documento obrigatório; soma tempo considerado ao cálculo do saldo."
             )
 
             TipoAusencia.Falta.Justificada -> RegraAusenciaDia(
@@ -221,7 +222,7 @@ val Ausencia.permiteNovoRegistroPonto: Boolean
  * Ela é detalhe parcial do dia.
  */
 val Ausencia.entraComoTipoPrincipalDoDia: Boolean
-    get() = tipo != TipoAusencia.Declaracao
+    get() = tipo != TipoAusencia.Declaracao && tipo != TipoAusencia.Abono
 
 /**
  * Jornada considerada pela ausência.
