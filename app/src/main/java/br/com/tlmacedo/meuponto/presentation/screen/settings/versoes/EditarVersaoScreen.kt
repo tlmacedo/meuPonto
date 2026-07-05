@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -120,7 +122,7 @@ fun EditarVersaoScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditarVersaoContent(
     uiState: EditarVersaoUiState,
@@ -239,6 +241,7 @@ fun EditarVersaoContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditarVersaoForm(
     uiState: EditarVersaoUiState,
@@ -479,12 +482,18 @@ private fun EditarVersaoForm(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text("Primeiro Dia da Semana", style = MaterialTheme.typography.bodyMedium)
-            Row(
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                /*
+                 * Os sete dias da semana não cabem de forma confiável em uma única Row
+                 * em telas estreitas. FlowRow mantém todos os chips visíveis,
+                 * quebrando linha quando necessário sem esconder Sex/Sáb.
+                 */
                 DiaSemana.entries.forEach { dia ->
                     FilterChip(
                         selected = uiState.primeiroDiaSemana == dia,
