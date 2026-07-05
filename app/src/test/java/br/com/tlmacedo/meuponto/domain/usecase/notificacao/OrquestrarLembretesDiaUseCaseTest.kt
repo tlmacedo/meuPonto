@@ -164,6 +164,56 @@ class OrquestrarLembretesDiaUseCaseTest {
     }
 
     @Test
+    fun `saida curta fora do horario de almoco agenda retorno da pausa atual`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:00"), ponto("09:00"))
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val retornos = notificacaoRepository.salvas.filter {
+            it.tipo == TipoNotificacaoDia.RETORNO
+        }
+
+        assertThat(retornos).hasSize(3)
+        assertThat(retornos.map { it.status }).containsExactly(
+            StatusNotificacaoDia.AGENDADA,
+            StatusNotificacaoDia.AGENDADA,
+            StatusNotificacaoDia.AGENDADA
+        ).inOrder()
+        assertThat(retornos.map { it.horario }).containsExactly(
+            data.atTime(9, 50),
+            data.atTime(10, 0),
+            data.atTime(10, 10)
+        ).inOrder()
+        assertThat(retornos.map { it.tipoMensagem }).containsExactly(
+            TipoNotificacaoPonto.VOLTA_INTERVALO_ANTES,
+            TipoNotificacaoPonto.VOLTA_INTERVALO_NO_HORARIO,
+            TipoNotificacaoPonto.VOLTA_INTERVALO_DEPOIS
+        ).inOrder()
+    }
+
+    @Test
+    fun `retorno de saida curta mantem almoco e saida final recalculados`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = listOf(ponto("08:00"), ponto("09:00"), ponto("09:20"))
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        val intervalo = notificacao(TipoNotificacaoDia.INTERVALO)
+        val saida = notificacaoRepository.salvas.first {
+            it.tipo == TipoNotificacaoDia.SAIDA &&
+                    it.tipoMensagem == TipoNotificacaoPonto.SAIDA_CASA_NO_HORARIO
+        }
+
+        assertThat(intervalo.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
+        assertThat(intervalo.horario).isEqualTo(data.atTime(12, 0))
+        assertThat(saida.status).isEqualTo(StatusNotificacaoDia.AGENDADA)
+        assertThat(saida.horario).isEqualTo(data.atTime(16, 32))
+    }
+
+    @Test
     fun `volta do almoco as 14h00 agenda saidas com offsets`() = runTest {
         coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
             pontos = listOf(ponto("08:00"), ponto("12:00"), ponto("13:00"))

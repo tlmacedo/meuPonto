@@ -94,9 +94,8 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             intervaloMinimoMinutos = contexto.intervaloMinimoMinutos,
             saidaIntervaloIdeal = contexto.saidaIntervaloIdeal
         )
-        val saidaAlmocoPendente = selecionarSaidaAlmocoPendente(
-            pontos = pontos,
-            saidaIntervaloIdeal = contexto.saidaIntervaloIdeal
+        val saidaAlmocoPendente = selecionarSaidaIntervaloPendente(
+            pontos = pontos
         )
         val apelido = preferenciasRepository.obterApelidoUsuario()
             ?.takeIf { it.isNotBlank() }
@@ -484,23 +483,21 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
         )
     }
 
-    private fun selecionarSaidaAlmocoPendente(
-        pontos: List<Ponto>,
-        saidaIntervaloIdeal: LocalTime?
+    private fun selecionarSaidaIntervaloPendente(
+        pontos: List<Ponto>
     ): Ponto? {
-        if (saidaIntervaloIdeal == null) return null
         if (pontos.size < 2 || pontos.size % 2 != 0) return null
 
-        val saidaPendente = pontos.last()
-
-        val distancia = distanciaCircularMinutos(
-            saidaPendente.hora,
-            saidaIntervaloIdeal
-        )
-
-        return saidaPendente.takeIf {
-            distancia <= SelecionarIntervaloPrincipal.JANELA_ALMOCO_MINUTOS
-        }
+        /*
+         * Para a notificação de retorno, qualquer saída aberta precisa gerar
+         * um próximo lembrete de volta. A regra de almoço principal continua
+         * separada em SelecionarIntervaloPrincipal, usada apenas quando o
+         * intervalo já foi fechado e precisa ser classificado para cálculo.
+         *
+         * Sem isso, uma saída curta fora da janela do almoço ficava sem alerta
+         * de retorno e a sequência de próximos lembretes parecia travada.
+         */
+        return pontos.last()
     }
 
     private fun distanciaCircularMinutos(
