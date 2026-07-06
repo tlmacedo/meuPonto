@@ -231,7 +231,16 @@ class BackupViewModel @Inject constructor(
                 // desconectado quando o token ainda está sendo renovado pelo GMS.
                 val contaGoogle = cloudBackupRepository.getContaConectada()
                 val isGoogleReal = contaGoogle != null
-                val ultimoLocalReal = backupRepository.obterDataUltimoBackupLocal() ?: 0L
+                val backupsLocaisReais = backupRepository.obterBackupsLocais()
+                val ultimoLocalReal = backupsLocaisReais.firstOrNull()?.dataCriacao
+                    ?: backupRepository.obterDataUltimoBackupLocal()
+                    ?: 0L
+
+                Timber.tag("MeuPontoBackup").i(
+                    "ui_observar_preferencias_backups_locais quantidade=%d ultimo=%d",
+                    backupsLocaisReais.size,
+                    ultimoLocalReal
+                )
 
                 if (ultimoLocalReal == 0L && prefs.ultimoBackupLocal != 0L) {
                     preferencesDataStore.salvarBackup(
@@ -245,7 +254,8 @@ class BackupViewModel @Inject constructor(
                         isGoogleAutenticado = isGoogleReal,
                         contaGoogle = contaGoogle ?: prefs.contaGoogleConectada,
                         backupNuvemAtivo = if (isGoogleReal) prefs.backupNuvemAtivo else false,
-                        ultimoBackupLocal = if (ultimoLocalReal > 0) ultimoLocalReal else null
+                        ultimoBackupLocal = if (ultimoLocalReal > 0) ultimoLocalReal else null,
+                        backupsLocais = backupsLocaisReais
                     )
                 }
 
@@ -592,13 +602,29 @@ class BackupViewModel @Inject constructor(
     private fun exportarBackup(outputStream: OutputStream) {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "exportar") }
+
+            Timber.tag("MeuPontoBackup").i("ui_exportar_backup_inicio")
+
+            // A exportação cria uma cópia interna e também escreve o pacote no destino escolhido.
+            // Recarregar estatísticas no sucesso garante que a lista reflita o novo arquivo sem sair da tela.
             backupRepository.realizarBackupLocal()
+                .onFailure { e ->
+                    Timber.tag("MeuPontoBackup")
+                        .w(e, "ui_exportar_backup_copia_interna_falha motivo=%s", e.message)
+                }
+
             backupRepository.exportarBanco(outputStream)
                 .onSuccess {
                     AnalyticsHelper.logBackupRealizado("local")
+                    carregarEstatisticas()
+                    Timber.tag("MeuPontoBackup").i("ui_exportar_backup_concluido")
                     _eventos.emit(BackupEvent.ExportacaoConcluida)
                 }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao exportar pacote completo: ${e.message}")) }
+                .onFailure { e ->
+                    Timber.tag("MeuPontoBackup")
+                        .e(e, "ui_exportar_backup_falha motivo=%s", e.message)
+                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao exportar pacote completo: ${e.message}"))
+                }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -867,13 +893,36 @@ class BackupViewModel @Inject constructor(
     private fun testarIntegridadeLocal(nomeArquivo: String) {
         viewModelScope.launch {
             val backup = _uiState.value.backupsLocais.find { it.nome == nomeArquivo }
-            if (backup == null) { _eventos.emit(BackupEvent.MostrarMensagem("Arquivo não encontrado")); return@launch }
-            val result = testarIntegridadeBackupUseCase(backup.caminho)
-            _eventos.emit(
-                BackupEvent.MostrarMensagem(
-                    if (result.isSuccess) "Backup íntegro! Pronto para uso." else "Atenção: Este arquivo parece estar corrompido."
+
+            if (backup == null) {
+                Timber.tag("MeuPontoBackup").w(
+                    "validacao_ui_arquivo_nao_encontrado nome=%s totalListados=%d",
+                    nomeArquivo,
+                    _uiState.value.backupsLocais.size
                 )
+                _eventos.emit(BackupEvent.MostrarMensagem("Arquivo não encontrado"))
+                return@launch
+            }
+
+            Timber.tag("MeuPontoBackup").i(
+                "validacao_ui_solicitada nome=%s caminho=%s tamanho=%d dataCriacao=%d",
+                backup.nome,
+                backup.caminho,
+                backup.tamanho,
+                backup.dataCriacao
             )
+
+            val result = testarIntegridadeBackupUseCase(backup.caminho)
+
+            val mensagem = result.fold(
+                onSuccess = { "Backup íntegro! Pronto para uso." },
+                onFailure = { error ->
+                    val motivo = error.message ?: "falha não identificada"
+                    "Atenção: backup inválido. Motivo: $motivo"
+                }
+            )
+
+            _eventos.emit(BackupEvent.MostrarMensagem(mensagem))
         }
     }
 

@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.data.repository
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.os.Environment
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
@@ -49,6 +50,8 @@ class BackupRepositoryImpl @Inject constructor(
         private const val ENTRY_LOGOS_ROOT = "files/logos"
         private const val ENTRY_CHAMADOS_ROOT = "files/chamados"
         private const val ENTRY_DATASTORE_ROOT = "datastore"
+
+        private const val LOG_TAG = "MeuPontoBackup"
     }
 
     override suspend fun exportarBanco(outputStream: OutputStream): Result<Unit> =
@@ -181,12 +184,25 @@ class BackupRepositoryImpl @Inject constructor(
             val fileName = "${BACKUP_PREFIX}${timestamp}${BACKUP_EXT}"
             val backupFile = File(folderBackups, fileName)
 
+            Timber.tag(LOG_TAG).i(
+                "backup_local_inicio arquivo=%s pasta=%s",
+                fileName,
+                folderBackups.absolutePath
+            )
+
             backupFile.outputStream().use { exportarBackupCompleto(it) }
+
+            Timber.tag(LOG_TAG).i(
+                "backup_local_concluido arquivo=%s tamanho=%d caminho=%s",
+                backupFile.name,
+                backupFile.length(),
+                backupFile.absolutePath
+            )
 
             preferencesDataStore.registrarBackupRealizado(isNuvem = false)
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao realizar backup local completo")
+            Timber.tag(LOG_TAG).e(e, "backup_local_falha motivo=%s", e.message)
             Result.failure(e)
         }
     }
@@ -207,10 +223,31 @@ class BackupRepositoryImpl @Inject constructor(
     override suspend fun obterBackupsLocais(): List<LocalBackupFile> = withContext(Dispatchers.IO) {
         try {
             val folder = getBackupFolder()
-            if (!folder.exists()) return@withContext emptyList()
 
-            folder.listFiles { file -> isBackupFile(file) }
+            Timber.tag(LOG_TAG).i(
+                "scan_backups_locais_inicio pasta=%s existe=%s",
+                folder.absolutePath,
+                folder.exists()
+            )
+
+            if (!folder.exists()) {
+                Timber.tag(LOG_TAG).i(
+                    "scan_backups_locais_resultado pasta=%s quantidade=0 motivo=pasta_inexistente",
+                    folder.absolutePath
+                )
+                return@withContext emptyList()
+            }
+
+            val backups = folder.listFiles { file -> isBackupFile(file) }
                 ?.map {
+                    Timber.tag(LOG_TAG).i(
+                        "scan_backup_local_item nome=%s tamanho=%d modificado=%d caminho=%s",
+                        it.name,
+                        it.length(),
+                        it.lastModified(),
+                        it.absolutePath
+                    )
+
                     LocalBackupFile(
                         nome = it.name,
                         caminho = it.absolutePath,
@@ -220,7 +257,17 @@ class BackupRepositoryImpl @Inject constructor(
                 }
                 ?.sortedByDescending { it.dataCriacao }
                 ?: emptyList()
-        } catch (_: Exception) {
+
+            Timber.tag(LOG_TAG).i(
+                "scan_backups_locais_resultado pasta=%s quantidade=%d tamanhoTotal=%d",
+                folder.absolutePath,
+                backups.size,
+                backups.sumOf { it.tamanho }
+            )
+
+            backups
+        } catch (e: Exception) {
+            Timber.tag(LOG_TAG).e(e, "scan_backups_locais_falha motivo=%s", e.message)
             emptyList()
         }
     }
@@ -230,13 +277,29 @@ class BackupRepositoryImpl @Inject constructor(
             try {
                 val folder = getBackupFolder()
                 val file = File(folder, nomeArquivo)
+
+                Timber.tag(LOG_TAG).i(
+                    "backup_local_exclusao_inicio nome=%s caminho=%s existe=%s tamanho=%d",
+                    nomeArquivo,
+                    file.absolutePath,
+                    file.exists(),
+                    if (file.exists()) file.length() else -1L
+                )
+
                 if (file.exists() && file.delete()) {
+                    Timber.tag(LOG_TAG).i("backup_local_exclusao_concluida nome=%s", nomeArquivo)
                     verificarELimparDataStoreSeVazio()
                     Result.success(Unit)
                 } else {
+                    Timber.tag(LOG_TAG).w(
+                        "backup_local_exclusao_falha nome=%s motivo=nao_encontrado_ou_delete_false",
+                        nomeArquivo
+                    )
                     Result.failure(Exception("Arquivo não encontrado ou erro ao excluir"))
                 }
             } catch (e: Exception) {
+                Timber.tag(LOG_TAG)
+                    .e(e, "backup_local_exclusao_falha nome=%s motivo=%s", nomeArquivo, e.message)
                 Result.failure(e)
             }
         }
@@ -272,15 +335,32 @@ class BackupRepositoryImpl @Inject constructor(
             try {
                 val folder = getBackupFolder()
                 val backupFile = File(folder, nomeArquivo)
+
+                Timber.tag(LOG_TAG).i(
+                    "backup_local_restore_inicio nome=%s caminho=%s existe=%s tamanho=%d",
+                    nomeArquivo,
+                    backupFile.absolutePath,
+                    backupFile.exists(),
+                    if (backupFile.exists()) backupFile.length() else -1L
+                )
+
                 if (!backupFile.exists()) {
+                    Timber.tag(LOG_TAG).w(
+                        "backup_local_restore_falha nome=%s motivo=arquivo_nao_encontrado",
+                        nomeArquivo
+                    )
                     return@withContext Result.failure(Exception("Arquivo de backup não encontrado"))
                 }
 
                 backupFile.inputStream().use { input ->
                     importarBackupCompleto(input)
                 }
+
+                Timber.tag(LOG_TAG).i("backup_local_restore_concluido nome=%s", nomeArquivo)
                 Result.success(Unit)
             } catch (e: Exception) {
+                Timber.tag(LOG_TAG)
+                    .e(e, "backup_local_restore_falha nome=%s motivo=%s", nomeArquivo, e.message)
                 Result.failure(e)
             }
         }
@@ -829,6 +909,53 @@ class BackupRepositoryImpl @Inject constructor(
         val hashEmprego =
             (emprego?.apelido ?: emprego?.nome ?: "default").hashCode().toString(16).take(10)
 
-        return File(context.getExternalFilesDir(null), "Meu Ponto/$hashEmprego/backups")
+        val downloadsDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ?: context.getExternalFilesDir(null)
+            ?: context.filesDir
+
+        val targetFolder = File(downloadsDir, "Meu Ponto/$hashEmprego/backups")
+
+        Timber.tag(LOG_TAG).i(
+            "backup_folder_resolvido empregoId=%d hash=%s downloadsDir=%s target=%s existe=%s",
+            empregoId,
+            hashEmprego,
+            downloadsDir.absolutePath,
+            targetFolder.absolutePath,
+            targetFolder.exists()
+        )
+
+        // Migra backups gerados antes do chamado, quando a pasta ficava na raiz externa privada.
+        // A migração é conservadora: copia apenas arquivos de backup ainda inexistentes no novo destino.
+        val legacyFolder = File(context.getExternalFilesDir(null), "Meu Ponto/$hashEmprego/backups")
+        if (legacyFolder.absolutePath != targetFolder.absolutePath && legacyFolder.exists()) {
+            targetFolder.mkdirs()
+            val legacyFiles = legacyFolder.listFiles { file -> isBackupFile(file) }.orEmpty()
+
+            Timber.tag(LOG_TAG).i(
+                "backup_migracao_legado_inicio origem=%s destino=%s arquivos=%d",
+                legacyFolder.absolutePath,
+                targetFolder.absolutePath,
+                legacyFiles.size
+            )
+
+            legacyFiles.forEach { source ->
+                val destination = File(targetFolder, source.name)
+                if (!destination.exists()) {
+                    source.copyTo(destination, overwrite = false)
+                    Timber.tag(LOG_TAG).i(
+                        "backup_migracao_legado_copiado nome=%s tamanho=%d",
+                        source.name,
+                        source.length()
+                    )
+                } else {
+                    Timber.tag(LOG_TAG).i(
+                        "backup_migracao_legado_ignorado nome=%s motivo=destino_ja_existe",
+                        source.name
+                    )
+                }
+            }
+        }
+
+        return targetFolder
     }
 }

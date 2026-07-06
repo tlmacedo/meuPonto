@@ -28,15 +28,27 @@ class LocalBackupWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         return try {
-            Timber.d("Iniciando backup local automático")
+            Timber.tag("MeuPontoBackup").i(
+                "worker_backup_local_inicio tentativa=%d",
+                runAttemptCount
+            )
+
             val res = backupRepository.realizarBackupLocal()
+
             if (res.isSuccess) {
+                Timber.tag("MeuPontoBackup").i("worker_backup_local_concluido")
                 Result.success()
             } else {
+                Timber.tag("MeuPontoBackup").w(
+                    "worker_backup_local_falha tentativa=%d retry=%s motivo=%s",
+                    runAttemptCount,
+                    runAttemptCount < 3,
+                    res.exceptionOrNull()?.message
+                )
                 if (runAttemptCount < 3) Result.retry() else Result.failure()
             }
         } catch (e: Exception) {
-            Timber.e(e, "Falha no backup local automático")
+            Timber.tag("MeuPontoBackup").e(e, "worker_backup_local_excecao motivo=%s", e.message)
             Result.failure()
         }
     }
