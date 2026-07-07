@@ -14,6 +14,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,8 +100,6 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionHeader
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveMetricGrid
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
-import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
@@ -724,21 +723,33 @@ fun BackupScreen(
                     expanded = showMigracaoExpandida,
                     onToggle = { showMigracaoExpandida = !showMigracaoExpandida }
                 ) {
-                    ThemedOutlinedSurface(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                    ThemedOutlinedSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        accentColor = MaterialTheme.colorScheme.primary
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
                             Text(
-                                "Importe seus pontos e ausências de outro app diretamente para o MeuPonto.",
+                                "Importe pontos e ausências de outro app diretamente para o MeuPonto.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(Modifier.height(16.dp))
-                            Button(
+                            OutlinedButton(
                                 onClick = onNavigateToImportarPontoFacil,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp),
+                                shape = RoundedCornerShape(25.dp)
                             ) {
                                 Icon(Icons.Outlined.FileOpen, null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Importar do Ponto Fácil (.xlsx)")
+                                Text(
+                                    "Importar do Ponto Fácil (.xlsx)",
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                     }
@@ -881,14 +892,20 @@ fun BackupScreen(
                             Button(
                                 onClick = { showConfirmLimpeza = true },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
                                 ),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp),
+                                shape = RoundedCornerShape(26.dp)
                             ) {
                                 Icon(Icons.Outlined.DeleteSweep, null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Limpar Dados Agora")
+                                Text(
+                                    "Limpar Dados Agora",
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                     }
@@ -1153,20 +1170,21 @@ private fun CollapsibleBackupSectionCard(
 ) {
     ThemedOutlinedSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(30.dp),
         accentColor = accentColor
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clickable(onClick = onToggle)
                     .padding(horizontal = 18.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
+                    color = accentColor.copy(alpha = 0.12f)
                 ) {
                     Box(
                         modifier = Modifier.padding(13.dp),
@@ -1183,13 +1201,15 @@ private fun CollapsibleBackupSectionCard(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = summary,
@@ -1200,21 +1220,28 @@ private fun CollapsibleBackupSectionCard(
                     )
                 }
 
-                IconButton(
-                    onClick = onToggle,
-                    modifier = Modifier.size(42.dp)
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
                 ) {
-                    BackupChevronIndicator(
-                        expanded = expanded,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BackupChevronIndicator(
+                            expanded = expanded,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
 
             if (expanded) {
                 HorizontalDivider(
                     thickness = 0.8.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
                 )
 
                 Column(
@@ -1241,68 +1268,85 @@ private fun ArquivoLocalSection(
 ) {
     ThemedOutlinedSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp)
+        shape = RoundedCornerShape(24.dp),
+        accentColor = MaterialTheme.colorScheme.primary
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                )
-
-                Text(
-                    text = "Exporte um pacote ZIP completo com banco, imagens, logos e preferências restauráveis.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Text(
-                text = "O pacote exportado também pode ser validado e restaurado pelos backups internos desta tela.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Text(
-                text = "Nome esperado do arquivo: meuponto_back_yyyymmdd_hhmmss.zip",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = onExportarBanco,
-                    enabled = !isProcessando,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp)
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                 ) {
-                    if (isProcessando && operacaoAtual == "exportar") {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp
+                    Box(
+                        modifier = Modifier.padding(10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
                         )
-                        Spacer(Modifier.width(8.dp))
-                    } else {
-                        Icon(Icons.Outlined.FilePresent, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
                     }
-                    Text("Exportar Pacote Completo")
                 }
 
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Pacote restaurável completo",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        text = "Exporte um ZIP com banco, imagens, logos e preferências. O pacote também pode ser validado e restaurado pelos backups internos desta tela.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Text(
+                        text = "Nome esperado: meuponto_back_yyyymmdd_hhmmss.zip",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            Button(
+                onClick = onExportarBanco,
+                enabled = !isProcessando,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(26.dp)
+            ) {
+                if (isProcessando && operacaoAtual == "exportar") {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                } else {
+                    Icon(Icons.Outlined.FilePresent, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(
+                    text = "Exportar Pacote Completo",
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
@@ -1328,16 +1372,24 @@ private fun BackupsLocaisResumoSection(
 
     ThemedOutlinedSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp)
+        shape = RoundedCornerShape(28.dp),
+        accentColor = MaterialTheme.colorScheme.primary
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
+                ThemedIconTile(
+                    icon = Icons.Outlined.Storage,
+                    tint = MaterialTheme.colorScheme.primary,
+                    size = 50.dp,
+                    iconSize = 25.dp
+                )
+
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1345,6 +1397,7 @@ private fun BackupsLocaisResumoSection(
                     Text(
                         text = "Backups salvos neste aparelho",
                         style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -1359,46 +1412,55 @@ private fun BackupsLocaisResumoSection(
                     )
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
+                    TextButton(onClick = onAbrirLista) {
+                        Text("Ver todos")
+                    }
                     IconButton(
                         onClick = onAbrirAjuda,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
                             Icons.Outlined.Info,
                             contentDescription = "Ajuda sobre validação do backup",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
-                    }
-
-                    TextButton(onClick = onAbrirLista) {
-                        Text("Ver todos")
                     }
                 }
             }
 
             HorizontalDivider(
                 thickness = 0.8.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)
             )
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ThemedIconTile(
-                    icon = Icons.Outlined.Storage,
-                    tint = MaterialTheme.colorScheme.primary,
-                    size = 42.dp,
-                    iconSize = 21.dp
-                )
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(11.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
 
                 Column(
                     modifier = Modifier.weight(1f),
@@ -1413,7 +1475,7 @@ private fun BackupsLocaisResumoSection(
                     Text(
                         text = dataFormatada,
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -2604,7 +2666,11 @@ private fun EstatisticasCard(
     isLoading: Boolean, modifier: Modifier = Modifier
 ) {
     val adaptive = LocalAdaptiveInfo.current
-    ThemedOutlinedSurface(modifier = modifier.fillMaxWidth()) {
+    ThemedOutlinedSurface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        accentColor = MaterialTheme.colorScheme.primary
+    ) {
         if (isLoading) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -2616,54 +2682,101 @@ private fun EstatisticasCard(
                 CircularProgressIndicator(modifier = Modifier.size(32.dp))
             }
         } else {
-            Column(modifier = Modifier.padding(adaptive.cardPadding)) {
+            Column(
+                modifier = Modifier.padding(adaptive.cardPadding),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 AdaptiveMetricGrid(
                     modifier = Modifier.fillMaxWidth(),
                     preferRowInCompact = true,
                     minRowWidth = 300.dp,
                     itemSpacing = 10.dp,
                     content = {
-                        EstatisticaItem(totalEmpregos.toString(), "Empregos", Modifier.weight(1f))
-                        EstatisticaItem(totalPontos.toString(), "Registros", Modifier.weight(1f))
-                        EstatisticaItem(totalFeriados.toString(), "Feriados", Modifier.weight(1f))
+                        EstatisticaItem(
+                            totalEmpregos.toString(),
+                            "Empregos",
+                            Icons.Outlined.FilePresent,
+                            Modifier.weight(1f)
+                        )
+                        EstatisticaItem(
+                            totalPontos.toString(),
+                            "Registros",
+                            Icons.Outlined.History,
+                            Modifier.weight(1f)
+                        )
+                        EstatisticaItem(
+                            totalFeriados.toString(),
+                            "Feriados",
+                            Icons.Outlined.TaskAlt,
+                            Modifier.weight(1f)
+                        )
                     },
                     stackedContent = {
                         EstatisticaItem(
                             totalEmpregos.toString(),
                             "Empregos",
+                            Icons.Outlined.FilePresent,
                             Modifier.fillMaxWidth()
                         )
                         EstatisticaItem(
                             totalPontos.toString(),
                             "Registros",
+                            Icons.Outlined.History,
                             Modifier.fillMaxWidth()
                         )
                         EstatisticaItem(
                             totalFeriados.toString(),
                             "Feriados",
+                            Icons.Outlined.TaskAlt,
                             Modifier.fillMaxWidth()
                         )
                     }
                 )
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    thickness = 0.8.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                )
+
                 AdaptiveMetricGrid(
                     modifier = Modifier.fillMaxWidth(),
                     preferRowInCompact = true,
                     minRowWidth = 300.dp,
                     itemSpacing = 10.dp,
                     content = {
-                        EstatisticaItem(tamanhoBanco, "Banco DB", Modifier.weight(1f))
-                        EstatisticaItem(tamanhoImagens, "Imagens", Modifier.weight(1f))
-                        EstatisticaItem(tamanhoEstimado, "Total", Modifier.weight(1f))
+                        EstatisticaItem(
+                            tamanhoBanco,
+                            "Banco DB",
+                            Icons.Outlined.Storage,
+                            Modifier.weight(1f)
+                        )
+                        EstatisticaItem(
+                            tamanhoImagens,
+                            "Imagens",
+                            Icons.Outlined.FileOpen,
+                            Modifier.weight(1f)
+                        )
+                        EstatisticaItem(
+                            tamanhoEstimado,
+                            "Total",
+                            Icons.Outlined.CheckCircle,
+                            Modifier.weight(1f)
+                        )
                     },
                     stackedContent = {
-                        EstatisticaItem(tamanhoBanco, "Banco DB", Modifier.fillMaxWidth())
-                        EstatisticaItem(tamanhoImagens, "Imagens", Modifier.fillMaxWidth())
-                        EstatisticaItem(tamanhoEstimado, "Total", Modifier.fillMaxWidth())
+                        EstatisticaItem(
+                            tamanhoBanco,
+                            "Banco DB",
+                            Icons.Outlined.Storage,
+                            Modifier.fillMaxWidth()
+                        )
+                        EstatisticaItem(
+                            tamanhoImagens,
+                            "Imagens",
+                            Icons.Outlined.FileOpen,
+                            Modifier.fillMaxWidth()
+                        )
+                        EstatisticaItem(
+                            tamanhoEstimado,
+                            "Total",
+                            Icons.Outlined.CheckCircle,
+                            Modifier.fillMaxWidth()
+                        )
                     }
                 )
             }
@@ -2672,42 +2785,64 @@ private fun EstatisticasCard(
 }
 
 @Composable
-private fun EstatisticaItem(valor: String, label: String, modifier: Modifier = Modifier) {
-    val adaptive = LocalAdaptiveInfo.current
-    val theme = LocalAppThemeController.current
-    val premium = LocalPremiumTokens.current
-    val isLightPremium = theme.themeKey == "light_premium"
+private fun EstatisticaItem(
+    valor: String,
+    label: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier
+) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = if (isLightPremium) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
         border = BorderStroke(
             1.dp,
-            if (isLightPremium) premium.cardBorder.copy(alpha = 0.78f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.62f else 0.48f)
-        ),
-        shadowElevation = if (isLightPremium) 2.dp else 0.dp
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+        )
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp)
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                valor,
-                style = if (adaptive.isLargeFont) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                label,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+            ) {
+                Box(
+                    modifier = Modifier.padding(8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                Text(
+                    valor,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
+
