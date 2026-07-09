@@ -36,7 +36,7 @@ class ValidarVersaoJornadaUseCase @Inject constructor() {
         )
 
         data object DiaInicioFechamentoInvalido : ErroValidacao(
-            "Dia de início do fechamento deve estar entre 1 e 30",
+            "Dia de início do fechamento deve estar entre 1 e 28",
             "DIA_INICIO_INVALIDO"
         )
 
@@ -80,12 +80,16 @@ class ValidarVersaoJornadaUseCase @Inject constructor() {
         }
 
         // Validação do dia de início do fechamento RH
-        if (versaoJornada.diaInicioFechamentoRH !in 1..30) {
+        if (versaoJornada.diaInicioFechamentoRH !in 1..28) {
             erros.add(ErroValidacao.DiaInicioFechamentoInvalido)
         }
 
         // Validação do período de banco de horas
-        val periodoBancoTotal = versaoJornada.periodoBancoSemanas + versaoJornada.periodoBancoMeses
+        val periodoBancoTotal =
+            versaoJornada.periodoBancoDias +
+                    versaoJornada.periodoBancoSemanas +
+                    versaoJornada.periodoBancoMeses +
+                    versaoJornada.periodoBancoAnos
         if (versaoJornada.bancoHorasHabilitado && periodoBancoTotal == 0) {
             erros.add(ErroValidacao.PeriodoBancoInvalido)
         }

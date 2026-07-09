@@ -1,32 +1,82 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/remote/api/ChamadoApiService.kt
 package br.com.tlmacedo.meuponto.data.remote.api
 
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.AvaliacaoRequest
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoCriadoResponse
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoDto
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRespostaRemotaDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.DispositivoTokensDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ItensEnvelopeDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ReabrirChamadoSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ReabrirChamadoSyncResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RefreshTokenSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RegistrarDispositivoSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RegistrarDispositivoSyncResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncResponseDto
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
-import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
+/**
+ * Contrato REST do MeuPontoChamados-Backend (rotas /api/v1/mobile).
+ * Autenticação: JWT de device injetado pelo interceptor do NetworkModule;
+ * registrar/refresh são as únicas rotas públicas.
+ */
 interface ChamadoApiService {
 
-    @POST("chamados")
+    @POST("api/v1/mobile/dispositivos/registrar")
+    suspend fun registrarDispositivo(
+        @Body request: RegistrarDispositivoSyncRequest
+    ): Response<RegistrarDispositivoSyncResponse>
+
+    @POST("api/v1/mobile/auth/refresh")
+    suspend fun refreshToken(
+        @Body request: RefreshTokenSyncRequest
+    ): Response<DispositivoTokensDto>
+
+    @POST("api/v1/mobile/chamados")
     suspend fun criarChamado(
-        @Body request: CriarChamadoRequest
-    ): Response<ChamadoCriadoResponse>
+        @Body request: CriarChamadoSyncRequest
+    ): Response<CriarChamadoSyncResponse>
 
-    @GET("chamados/{id}")
+    @GET("api/v1/mobile/chamados/{id}")
     suspend fun buscarChamado(
-        @Path("id") id: String
-    ): Response<ChamadoDto>
+        @Path("id") remoteId: String
+    ): Response<ChamadoRemotoDetalheDto>
 
-    @PUT("chamados/{id}/avaliar")
-    suspend fun avaliarChamado(
-        @Path("id") id: String,
-        @Body request: AvaliacaoRequest
+    @GET("api/v1/mobile/chamados/{id}/respostas")
+    suspend fun listarRespostas(
+        @Path("id") remoteId: String
+    ): Response<ItensEnvelopeDto<ChamadoRespostaRemotaDto>>
+
+    @POST("api/v1/mobile/chamados/{id}/validacao")
+    suspend fun criarValidacao(
+        @Path("id") remoteId: String,
+        @Body request: CriarValidacaoSyncRequest
     ): Response<Unit>
+
+    @POST("api/v1/mobile/chamados/{id}/reabrir")
+    suspend fun reabrirChamado(
+        @Path("id") remoteId: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body request: ReabrirChamadoSyncRequest
+    ): Response<ReabrirChamadoSyncResponse>
+
+    @GET("api/v1/mobile/sync")
+    suspend fun sync(
+        @Query("cursor") cursor: Long,
+        @Query("limit") limit: Int = 50
+    ): Response<SyncResponseDto>
+
+    @POST("api/v1/mobile/chamados/bootstrap")
+    suspend fun bootstrap(
+        @Body request: BootstrapSyncRequest
+    ): Response<BootstrapSyncResponse>
 }

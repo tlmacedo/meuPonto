@@ -1,0 +1,48 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/repository/ChamadoSyncRepository.kt
+package br.com.tlmacedo.meuponto.domain.repository
+
+import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+
+/** Evento remoto aplicado localmente durante um ciclo de sync. */
+data class ChamadoSyncEventoAplicado(
+    val chamadoLocalId: Long,
+    val identificador: String,
+    val tipo: String,
+    val statusAnterior: StatusChamado? = null,
+    val statusNovo: StatusChamado? = null,
+)
+
+/**
+ * Sincronização de chamados com o MeuPontoChamados-Backend:
+ * outbox (upload), eventos incrementais (download) e bootstrap de legados.
+ * O fluxo por ZIP continua existindo como fallback offline.
+ */
+interface ChamadoSyncRepository {
+
+    /** false quando o build não tem CHAMADO_API_BASE_URL configurada. */
+    val habilitado: Boolean
+
+    /** Registra o dispositivo no backend se ainda não há tokens válidos. Idempotente. */
+    suspend fun garantirDispositivoRegistrado(): Result<Unit>
+
+    /** Drena a outbox em ordem FIFO. Retorna o número de operações confirmadas. */
+    suspend fun processarOutbox(): Result<Int>
+
+    /** Busca e aplica eventos incrementais a partir do cursor salvo. */
+    suspend fun sincronizarEventos(): Result<List<ChamadoSyncEventoAplicado>>
+
+    /** Envia chamados legados sem vínculo remoto (roda uma única vez). */
+    suspend fun executarBootstrapSeNecessario(): Result<Int>
+
+    suspend fun enfileirarCriacao(chamadoLocalId: Long)
+
+    suspend fun enfileirarReabertura(chamadoLocalId: Long, motivo: String?)
+
+    suspend fun enfileirarValidacao(chamadoLocalId: Long, resolvido: Boolean, comentario: String?)
+
+    /** true se há itens na outbox aguardando envio. */
+    suspend fun existePendencia(): Boolean
+
+    /** Quantidade de chamados em status não terminal (justificam polling). */
+    suspend fun contarChamadosAtivos(): Int
+}

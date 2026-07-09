@@ -200,7 +200,7 @@ class EditarVersaoViewModel @Inject constructor(
 
             is EditarVersaoAction.AlterarDiaInicioFechamentoRH -> _uiState.update {
                 it.copy(
-                    diaInicioFechamentoRH = action.dia.coerceIn(1, 30)
+                    diaInicioFechamentoRH = action.dia.coerceIn(1, 28)
                 )
             }
 

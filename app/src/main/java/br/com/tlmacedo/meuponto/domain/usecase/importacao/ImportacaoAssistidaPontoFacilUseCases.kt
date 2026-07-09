@@ -37,7 +37,9 @@ import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import kotlin.math.abs
 
 class ConstruirSessaoImportacaoAssistidaPontoFacilUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
@@ -407,12 +409,36 @@ internal object ImportacaoAssistidaPontoFacilEngine {
          */
 
         /*
-         * Em MANTER_ADICIONANDO somente duplicatas exatas são descartadas
-         * automaticamente durante o recálculo/aplicação.
-         *
-         * Uma batida próxima, mas com horário ou NSR diferente, é um registro
-         * novo e não deve exigir decisão manual.
+         * Em MANTER_ADICIONANDO, duplicatas exatas podem ser descartadas
+         * automaticamente, mas batidas muito próximas de um registro existente
+         * continuam exigindo confirmação do usuário para evitar importação
+         * acidental de um registro duplicado com horário ligeiramente diferente.
          */
+        if (estrategia == EstrategiaConflitoPonto.MANTER_ADICIONANDO) {
+            dia.batidas.forEach { batida ->
+                val dataHoraImportada = dia.data.atTime(batida.hora)
+                val duplicataExata = pontosExistentes.any {
+                    it.dataHora == dataHoraImportada || (batida.nsr != null && batida.nsr == it.nsr)
+                }
+
+                if (!duplicataExata) {
+                    val existenteProximo = pontosExistentes
+                        .sortedBy { it.dataHora }
+                        .firstOrNull {
+                            abs(ChronoUnit.MINUTES.between(it.dataHora, dataHoraImportada)) <= 5
+                        }
+
+                    if (existenteProximo != null) {
+                        pendencias += PendenciaImportacaoAssistidaPontoFacil(
+                            data = dia.data,
+                            tipo = TipoPendenciaImportacaoAssistida.DUPLICATA_PROVAVEL,
+                            descricao = "Batida próxima a registro existente: ${existenteProximo.horaConsiderada} (existente) x ${batida.hora} (importado).",
+                            detalheOriginal = "Registro existente ${existenteProximo.horaConsiderada} e importado ${batida.hora}.",
+                        )
+                    }
+                }
+            }
+        }
 
         val diaAssistido = DiaImportacaoAssistidaPontoFacil(
             data = dia.data,

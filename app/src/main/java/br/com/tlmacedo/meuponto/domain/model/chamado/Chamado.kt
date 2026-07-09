@@ -30,7 +30,14 @@ data class Chamado(
     val sequenciaSync: Int = 0,
     val solucaoDisponivelVersionName: String? = null,
     val solucaoDisponivelVersionCode: Int? = null,
-    val updateAlertadoEm: LocalDateTime? = null
+    val updateAlertadoEm: LocalDateTime? = null,
+    /** UUID do chamado no backend, preenchido após o primeiro envio bem-sucedido. */
+    val remoteId: String? = null,
+    /** Código público atribuído pelo backend. */
+    val codigoPublico: String? = null,
+    /** Estado de sincronização: LOCAL_ONLY, PENDING, SYNCED ou ERROR. */
+    val syncStatus: String = "LOCAL_ONLY",
+    val lastSyncedAt: String? = null
 )
 
 data class AvaliacaoChamado(

@@ -1,0 +1,549 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/ChamadoSyncRepositoryImpl.kt
+package br.com.tlmacedo.meuponto.data.repository
+
+import android.os.Build
+import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoSyncOutboxDao
+import br.com.tlmacedo.meuponto.data.local.database.entity.ChamadoEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.ChamadoSyncOutboxEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntity
+import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
+import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.AppInfoSyncDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapItemDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapResultadoDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.DispositivoInfoSyncDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ReabrirChamadoSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RegistrarDispositivoSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncEventoDto
+import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncEventoAplicado
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
+import br.com.tlmacedo.meuponto.util.ChamadoStatusSyncMapper
+import com.google.gson.Gson
+import retrofit2.Response
+import timber.log.Timber
+import java.io.IOException
+import java.time.LocalDateTime
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class ChamadoSyncRepositoryImpl @Inject constructor(
+    private val chamadoDao: ChamadoDao,
+    private val outboxDao: ChamadoSyncOutboxDao,
+    private val apiService: ChamadoApiService,
+    private val syncPreferences: ChamadoSyncPreferences,
+    private val gson: Gson,
+) : ChamadoSyncRepository {
+
+    companion object {
+        private const val SYNC_STATUS_PENDING = "PENDING"
+        private const val SYNC_STATUS_SYNCED = "SYNCED"
+        private const val SYNC_STATUS_ERROR = "ERROR"
+        private const val TAMANHO_LOTE_BOOTSTRAP = 50
+        private const val MAX_PAGINAS_POR_CICLO = 20
+    }
+
+    override val habilitado: Boolean
+        get() = BuildConfig.CHAMADO_API_BASE_URL.isNotBlank()
+
+    override suspend fun garantirDispositivoRegistrado(): Result<Unit> {
+        if (!habilitado) return Result.failure(IllegalStateException("Sync de chamados desabilitado."))
+        if (syncPreferences.possuiTokens) return Result.success(Unit)
+
+        return try {
+            val response = apiService.registrarDispositivo(
+                RegistrarDispositivoSyncRequest(
+                    codigoDispositivo = syncPreferences.installationId,
+                    modelo = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
+                    androidVersao = Build.VERSION.RELEASE,
+                    appVersao = BuildConfig.VERSION_NAME,
+                    appBuild = BuildConfig.VERSION_CODE,
+                )
+            )
+
+            val body = response.body()
+            val tokens = body?.tokens
+
+            if (!response.isSuccessful || body == null || tokens == null) {
+                return Result.failure(IOException("Registro do dispositivo falhou: HTTP ${response.code()}"))
+            }
+
+            syncPreferences.dispositivoId = body.id
+            syncPreferences.accessToken = tokens.accessToken
+            syncPreferences.refreshToken = tokens.refreshToken
+            Timber.i("Dispositivo de chamados registrado no backend (id=%s)", body.id)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Timber.w(e, "Erro ao registrar dispositivo de chamados")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun processarOutbox(): Result<Int> {
+        val registro = garantirDispositivoRegistrado()
+        if (registro.isFailure) return Result.failure(registro.exceptionOrNull()!!)
+
+        var confirmadas = 0
+
+        for (item in outboxDao.listarPendentes()) {
+            val chamado = chamadoDao.buscarPorId(item.chamadoLocalId)
+
+            if (chamado == null) {
+                // Chamado apagado localmente: descarta a operação órfã.
+                outboxDao.excluir(item)
+                continue
+            }
+
+            try {
+                val sucesso = when (item.operation) {
+                    ChamadoSyncOutboxEntity.OP_CREATE -> enviarCriacao(item, chamado)
+                    ChamadoSyncOutboxEntity.OP_REABRIR -> enviarReabertura(item, chamado)
+                    ChamadoSyncOutboxEntity.OP_VALIDACAO -> enviarValidacao(item, chamado)
+                    else -> {
+                        Timber.w("Operação de outbox desconhecida: %s", item.operation)
+                        outboxDao.excluir(item)
+                        false
+                    }
+                }
+
+                if (sucesso) confirmadas++
+            } catch (e: IOException) {
+                // Sem rede ou servidor fora: para o ciclo e deixa o WorkManager reagendar.
+                outboxDao.atualizar(
+                    item.copy(
+                        tentativas = item.tentativas + 1,
+                        ultimoErro = e.message
+                    )
+                )
+                return if (confirmadas > 0) Result.success(confirmadas) else Result.failure(e)
+            }
+        }
+
+        return Result.success(confirmadas)
+    }
+
+    private suspend fun enviarCriacao(
+        item: ChamadoSyncOutboxEntity,
+        chamado: ChamadoEntity
+    ): Boolean {
+        if (chamado.remoteId != null) {
+            outboxDao.excluir(item)
+            return false
+        }
+
+        val response = apiService.criarChamado(
+            CriarChamadoSyncRequest(
+                codigoLocal = chamado.identificador,
+                titulo = chamado.titulo,
+                descricao = chamado.descricao,
+                categoria = chamado.categoria,
+                prioridade = chamado.prioridade,
+                app = AppInfoSyncDto(
+                    versao = BuildConfig.VERSION_NAME,
+                    build = BuildConfig.VERSION_CODE
+                ),
+                dispositivo = DispositivoInfoSyncDto(
+                    idLocal = syncPreferences.installationId,
+                    modelo = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
+                    android = Build.VERSION.RELEASE,
+                ),
+            )
+        )
+
+        val body = response.body()
+
+        if (!response.isSuccessful || body == null) {
+            return tratarFalhaHttp(item, chamado, response)
+        }
+
+        vincularChamadoRemoto(chamado, body.id, body.codigoPublico, body.status)
+        outboxDao.excluir(item)
+        return true
+    }
+
+    private suspend fun enviarReabertura(
+        item: ChamadoSyncOutboxEntity,
+        chamado: ChamadoEntity
+    ): Boolean {
+        val remoteId = chamado.remoteId
+            ?: return false.also {
+                // CREATE ainda pendente na frente da fila: tenta no próximo ciclo.
+                Timber.d(
+                    "Reabertura aguardando vínculo remoto do chamado %s",
+                    chamado.identificador
+                )
+            }
+
+        val motivo = item.payload
+            ?.let {
+                runCatching {
+                    gson.fromJson(
+                        it,
+                        ReabrirChamadoSyncRequest::class.java
+                    )
+                }.getOrNull()
+            }
+            ?.motivo
+
+        val response = apiService.reabrirChamado(
+            remoteId,
+            item.idempotencyKey,
+            ReabrirChamadoSyncRequest(motivo)
+        )
+
+        if (!response.isSuccessful) {
+            return tratarFalhaHttp(item, chamado, response)
+        }
+
+        chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_SYNCED)
+        outboxDao.excluir(item)
+        return true
+    }
+
+    private suspend fun enviarValidacao(
+        item: ChamadoSyncOutboxEntity,
+        chamado: ChamadoEntity
+    ): Boolean {
+        val remoteId = chamado.remoteId ?: return false
+
+        val request = item.payload
+            ?.let {
+                runCatching {
+                    gson.fromJson(
+                        it,
+                        CriarValidacaoSyncRequest::class.java
+                    )
+                }.getOrNull()
+            }
+            ?: return false.also { outboxDao.excluir(item) }
+
+        val response = apiService.criarValidacao(remoteId, request)
+
+        if (!response.isSuccessful) {
+            return tratarFalhaHttp(item, chamado, response)
+        }
+
+        outboxDao.excluir(item)
+        return true
+    }
+
+    /**
+     * 4xx é erro definitivo (payload inválido, chamado inexistente): remove da fila
+     * e marca o chamado como ERROR para exibição na UI. 5xx é transitório: mantém
+     * na fila e interrompe o ciclo via IOException para o backoff do WorkManager.
+     */
+    private suspend fun tratarFalhaHttp(
+        item: ChamadoSyncOutboxEntity,
+        chamado: ChamadoEntity,
+        response: Response<*>,
+    ): Boolean {
+        val erro = "HTTP ${response.code()}: ${response.errorBody()?.string()?.take(300)}"
+
+        if (response.code() in 500..599) {
+            throw IOException(erro)
+        }
+
+        Timber.w(
+            "Operação %s do chamado %s rejeitada: %s",
+            item.operation,
+            chamado.identificador,
+            erro
+        )
+        chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_ERROR)
+        outboxDao.excluir(item)
+        return false
+    }
+
+    override suspend fun sincronizarEventos(): Result<List<ChamadoSyncEventoAplicado>> {
+        val registro = garantirDispositivoRegistrado()
+        if (registro.isFailure) return Result.failure(registro.exceptionOrNull()!!)
+
+        val aplicados = mutableListOf<ChamadoSyncEventoAplicado>()
+
+        return try {
+            var paginas = 0
+
+            while (paginas < MAX_PAGINAS_POR_CICLO) {
+                val response = apiService.sync(cursor = syncPreferences.syncCursor)
+                val body = response.body()
+
+                if (!response.isSuccessful || body == null) {
+                    return Result.failure(IOException("Sync falhou: HTTP ${response.code()}"))
+                }
+
+                body.eventos.forEach { evento ->
+                    aplicarEvento(evento)?.let { aplicados.add(it) }
+                }
+
+                // Só avança o cursor depois de persistir os eventos da página.
+                syncPreferences.syncCursor = body.proximoCursor
+
+                if (!body.temMais) break
+                paginas++
+            }
+
+            Result.success(aplicados)
+        } catch (e: Exception) {
+            Timber.w(e, "Erro no sync incremental de chamados")
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun aplicarEvento(evento: SyncEventoDto): ChamadoSyncEventoAplicado? {
+        val chamado = chamadoDao.buscarPorRemoteId(evento.chamadoId)
+            ?: chamadoDao.buscarPorIdentificador(evento.codigoPublico)
+            ?: return null.also {
+                Timber.d(
+                    "Evento %d ignorado: chamado remoto %s sem par local",
+                    evento.id,
+                    evento.chamadoId
+                )
+            }
+
+        val agora = LocalDateTime.now().toString()
+
+        return when (evento.tipo) {
+            SyncEventoDto.TIPO_STATUS_ALTERADO -> {
+                val statusRemoto = evento.payload?.get("status")?.asString ?: return null
+                val statusLocal =
+                    ChamadoStatusSyncMapper.remotoParaLocal(statusRemoto) ?: return null
+
+                if (statusLocal.name == chamado.status) return null
+
+                chamadoDao.atualizarStatus(chamado.id, statusLocal.name, agora)
+                chamadoDao.inserirHistorico(
+                    HistoricoChamadoEntity(
+                        id = 0,
+                        chamadoId = chamado.id,
+                        chamadoIdentificador = chamado.identificador,
+                        statusAnterior = chamado.status,
+                        statusNovo = statusLocal.name,
+                        mensagem = "Status atualizado pela equipe de suporte.",
+                        autor = "Equipe de suporte",
+                        criadoEm = agora,
+                    )
+                )
+
+                ChamadoSyncEventoAplicado(
+                    chamadoLocalId = chamado.id,
+                    identificador = chamado.identificador,
+                    tipo = evento.tipo,
+                    statusAnterior = runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull(),
+                    statusNovo = statusLocal,
+                )
+            }
+
+            SyncEventoDto.TIPO_RESPOSTA_CRIADA -> {
+                val respostaId = evento.payload?.get("respostaId")?.asString
+                val resposta = buscarRespostaRemota(chamado, respostaId) ?: return null
+
+                chamadoDao.inserirHistorico(
+                    HistoricoChamadoEntity(
+                        id = 0,
+                        chamadoId = chamado.id,
+                        chamadoIdentificador = chamado.identificador,
+                        statusAnterior = null,
+                        statusNovo = chamado.status,
+                        mensagem = "RESPOSTA_SUPORTE: ${
+                            resposta.titulo.orEmpty().ifBlank { "Resposta técnica" }
+                        }\n${resposta.mensagem}",
+                        autor = "Equipe de suporte",
+                        criadoEm = agora,
+                    )
+                )
+
+                chamadoDao.atualizar(
+                    chamado.copy(
+                        resposta = resposta.mensagem,
+                        lastSyncedAt = agora,
+                    )
+                )
+
+                ChamadoSyncEventoAplicado(
+                    chamadoLocalId = chamado.id,
+                    identificador = chamado.identificador,
+                    tipo = evento.tipo,
+                )
+            }
+
+            else -> {
+                // Evento desconhecido: o backend pode evoluir antes do app. Ignorar com log.
+                Timber.i("Evento de sync desconhecido ignorado: %s", evento.tipo)
+                null
+            }
+        }
+    }
+
+    private suspend fun buscarRespostaRemota(chamado: ChamadoEntity, respostaId: String?) =
+        chamado.remoteId?.let { remoteId ->
+            runCatching {
+                val itens = apiService.listarRespostas(remoteId).body()?.itens.orEmpty()
+                itens.firstOrNull { it.id == respostaId } ?: itens.lastOrNull()
+            }.getOrNull()
+        }
+
+    override suspend fun executarBootstrapSeNecessario(): Result<Int> {
+        if (syncPreferences.bootstrapConcluido) return Result.success(0)
+
+        val registro = garantirDispositivoRegistrado()
+        if (registro.isFailure) return Result.failure(registro.exceptionOrNull()!!)
+
+        return try {
+            val pendentes = chamadoDao.listarSemVinculoRemoto()
+                // Chamados com CREATE na outbox sobem pelo fluxo normal.
+                .filter {
+                    outboxDao.listarPorChamado(it.id)
+                        .none { op -> op.operation == ChamadoSyncOutboxEntity.OP_CREATE }
+                }
+
+            var vinculados = 0
+
+            pendentes.chunked(TAMANHO_LOTE_BOOTSTRAP).forEach { lote ->
+                val response = apiService.bootstrap(
+                    BootstrapSyncRequest(
+                        itens = lote.map { chamado ->
+                            BootstrapItemDto(
+                                codigoLocal = chamado.identificador,
+                                titulo = chamado.titulo,
+                                descricao = chamado.descricao,
+                                categoria = chamado.categoria,
+                                prioridade = chamado.prioridade,
+                                statusLocal = chamado.status,
+                                criadoEmLocal = chamado.criadoEm,
+                                app = AppInfoSyncDto(
+                                    versao = BuildConfig.VERSION_NAME,
+                                    build = BuildConfig.VERSION_CODE
+                                ),
+                            )
+                        }
+                    )
+                )
+
+                val body = response.body()
+                    ?: throw IOException("Bootstrap falhou: HTTP ${response.code()}")
+
+                body.resultados.forEach { resultado ->
+                    if (resultado.acao == BootstrapResultadoDto.ACAO_ERRO || resultado.id == null) {
+                        Timber.w(
+                            "Bootstrap rejeitou %s: %s",
+                            resultado.codigoLocal,
+                            resultado.mensagem
+                        )
+                        return@forEach
+                    }
+
+                    lote.firstOrNull { it.identificador == resultado.codigoLocal }?.let { chamado ->
+                        vincularChamadoRemoto(
+                            chamado,
+                            resultado.id,
+                            resultado.codigoPublico,
+                            resultado.status
+                        )
+                        vinculados++
+                    }
+                }
+
+                // Primeiro bootstrap: o estado atual dos chamados já veio na resposta,
+                // então eventos anteriores ao cursorAtual são redundantes.
+                if (syncPreferences.syncCursor == 0L) {
+                    syncPreferences.syncCursor = body.cursorAtual
+                }
+            }
+
+            syncPreferences.bootstrapConcluido = true
+            Timber.i("Bootstrap de chamados concluído: %d vinculados", vinculados)
+            Result.success(vinculados)
+        } catch (e: Exception) {
+            Timber.w(e, "Erro no bootstrap de chamados legados")
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun vincularChamadoRemoto(
+        chamado: ChamadoEntity,
+        remoteId: String,
+        codigoPublico: String?,
+        statusRemoto: String?,
+    ) {
+        val agora = LocalDateTime.now().toString()
+
+        chamadoDao.atualizarVinculoRemoto(
+            id = chamado.id,
+            remoteId = remoteId,
+            codigoPublico = codigoPublico,
+            syncStatus = SYNC_STATUS_SYNCED,
+            lastSyncedAt = agora,
+        )
+
+        // Chamado aceito pelo backend: estados puramente locais avançam para
+        // o status mapeado do remoto (ex.: ABERTO -> ENVIADO_PARA_EQUIPE).
+        val statusLocal = statusRemoto?.let { ChamadoStatusSyncMapper.remotoParaLocal(it) }
+        val statusAtual = runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
+
+        if (statusLocal != null && statusAtual != null &&
+            ChamadoStatusSyncMapper.isPuramenteLocal(statusAtual) && statusLocal != statusAtual
+        ) {
+            chamadoDao.atualizarStatus(chamado.id, statusLocal.name, agora)
+            chamadoDao.inserirHistorico(
+                HistoricoChamadoEntity(
+                    id = 0,
+                    chamadoId = chamado.id,
+                    chamadoIdentificador = chamado.identificador,
+                    statusAnterior = chamado.status,
+                    statusNovo = statusLocal.name,
+                    mensagem = "Chamado recebido pela equipe de suporte.",
+                    autor = "Sistema",
+                    criadoEm = agora,
+                )
+            )
+        }
+    }
+
+    override suspend fun enfileirarCriacao(chamadoLocalId: Long) {
+        chamadoDao.atualizarSyncStatus(chamadoLocalId, SYNC_STATUS_PENDING)
+        outboxDao.inserir(
+            ChamadoSyncOutboxEntity(
+                chamadoLocalId = chamadoLocalId,
+                operation = ChamadoSyncOutboxEntity.OP_CREATE,
+                idempotencyKey = "CREATE:${UUID.randomUUID()}",
+            )
+        )
+    }
+
+    override suspend fun enfileirarReabertura(chamadoLocalId: Long, motivo: String?) {
+        outboxDao.inserir(
+            ChamadoSyncOutboxEntity(
+                chamadoLocalId = chamadoLocalId,
+                operation = ChamadoSyncOutboxEntity.OP_REABRIR,
+                payload = gson.toJson(ReabrirChamadoSyncRequest(motivo)),
+                idempotencyKey = "REABRIR:${UUID.randomUUID()}",
+            )
+        )
+    }
+
+    override suspend fun enfileirarValidacao(
+        chamadoLocalId: Long,
+        resolvido: Boolean,
+        comentario: String?
+    ) {
+        outboxDao.inserir(
+            ChamadoSyncOutboxEntity(
+                chamadoLocalId = chamadoLocalId,
+                operation = ChamadoSyncOutboxEntity.OP_VALIDACAO,
+                payload = gson.toJson(CriarValidacaoSyncRequest(resolvido, comentario)),
+                idempotencyKey = "VALIDACAO:${UUID.randomUUID()}",
+            )
+        )
+    }
+
+    override suspend fun existePendencia(): Boolean = outboxDao.contarPendentes() > 0
+
+    override suspend fun contarChamadosAtivos(): Int = chamadoDao.contarAtivos()
+}

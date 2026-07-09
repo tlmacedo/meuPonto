@@ -272,7 +272,7 @@ data class VersaoJornada(
      * Retorna o par (dataInicio, dataFim) do período.
      */
     fun calcularPeriodoRH(dataReferencia: LocalDate): Pair<LocalDate, LocalDate> {
-        val diaConfigurado = diaInicioFechamentoRH.coerceIn(1, 30)
+        val diaConfigurado = diaInicioFechamentoRH.coerceIn(1, 28)
         val diaNoMesReferencia = diaSeguroNoMes(dataReferencia, diaConfigurado)
 
         val dataInicioPeriodo = if (dataReferencia.dayOfMonth >= diaNoMesReferencia) {
@@ -290,7 +290,7 @@ data class VersaoJornada(
     }
 
     /**
-     * Mantém a configuração RH entre 1 e 30, usando o último dia válido em meses menores.
+     * Mantém a configuração RH entre 1 e 28 para evitar variações de mês.
      */
     private fun diaSeguroNoMes(data: LocalDate, diaConfigurado: Int): Int {
         return diaConfigurado.coerceAtMost(data.lengthOfMonth())

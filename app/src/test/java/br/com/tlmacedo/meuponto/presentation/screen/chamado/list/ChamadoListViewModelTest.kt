@@ -25,6 +25,8 @@ class ChamadoListViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val chamadoRepository = mockk<ChamadoRepository>(relaxed = true)
+    private val chamadoSyncScheduler =
+        mockk<br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler>(relaxed = true)
     private val agora = LocalDateTime.of(2026, 5, 23, 12, 0)
     private lateinit var chamados: List<Chamado>
 
@@ -110,7 +112,7 @@ class ChamadoListViewModelTest {
     fun `viewModel aplica e limpa filtros`() = runTest {
         every { chamadoRepository.observarTodos() } returns flowOf(chamados)
 
-        val viewModel = ChamadoListViewModel(chamadoRepository)
+        val viewModel = ChamadoListViewModel(chamadoRepository, chamadoSyncScheduler)
 
         viewModel.alterarStatusFiltro(ChamadoStatusFiltro.FECHADOS)
         val filtrado = viewModel.uiState.value as ChamadoListUiState.Success

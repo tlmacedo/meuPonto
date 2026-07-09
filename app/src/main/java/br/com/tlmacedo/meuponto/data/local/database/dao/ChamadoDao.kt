@@ -125,6 +125,36 @@ interface ChamadoDao {
         atualizadoEm: String
     )
 
+    // ── Sincronização com o backend ──────────────────────────────────────────
+
+    @Query("SELECT * FROM chamados WHERE remoteId = :remoteId")
+    suspend fun buscarPorRemoteId(remoteId: String): ChamadoEntity?
+
+    @Query("SELECT * FROM chamados WHERE remoteId IS NULL ORDER BY criadoEm ASC")
+    suspend fun listarSemVinculoRemoto(): List<ChamadoEntity>
+
+    @Query(
+        """
+        UPDATE chamados
+        SET remoteId = :remoteId, codigoPublico = :codigoPublico,
+            syncStatus = :syncStatus, lastSyncedAt = :lastSyncedAt
+        WHERE id = :id
+    """
+    )
+    suspend fun atualizarVinculoRemoto(
+        id: Long,
+        remoteId: String,
+        codigoPublico: String?,
+        syncStatus: String,
+        lastSyncedAt: String
+    )
+
+    @Query("UPDATE chamados SET syncStatus = :syncStatus WHERE id = :id")
+    suspend fun atualizarSyncStatus(id: Long, syncStatus: String)
+
+    @Query("SELECT COUNT(*) FROM chamados WHERE status NOT IN ('FECHADO', 'CANCELADO')")
+    suspend fun contarAtivos(): Int
+
     // ── Histórico ─────────────────────────────────────────────────────────────
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

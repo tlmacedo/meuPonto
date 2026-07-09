@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ChamadoListViewModel @Inject constructor(
-    private val chamadoRepository: ChamadoRepository
+    private val chamadoRepository: ChamadoRepository,
+    private val chamadoSyncScheduler: ChamadoSyncScheduler
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ChamadoListUiState>(ChamadoListUiState.Loading)
@@ -40,13 +42,16 @@ class ChamadoListViewModel @Inject constructor(
     private var loadJob: Job? = null
 
     init {
-
         loadChamados()
+        // Sync imediato ao abrir a tela: novidades do suporte descem sem o
+        // usuário precisar esperar o polling periódico.
+        chamadoSyncScheduler.agendarSyncImediato()
     }
 
     fun refresh() {
         viewModelScope.launch {
             _isRefreshing.value = true
+            chamadoSyncScheduler.agendarSyncImediato()
             loadChamados()
             _isRefreshing.value = false
         }

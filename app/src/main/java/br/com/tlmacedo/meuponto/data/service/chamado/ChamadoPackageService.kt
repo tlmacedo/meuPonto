@@ -31,6 +31,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import java.io.File
 import java.io.InputStream
+import java.text.Normalizer
 import java.time.LocalDateTime
 import java.util.Locale
 import java.util.zip.ZipEntry
@@ -277,9 +278,11 @@ class ChamadoPackageService @Inject constructor(
         }.getOrNull()
 
     private fun sanitizarNome(value: String): String =
-        value
+        Normalizer.normalize(value, Normalizer.Form.NFD)
+            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
             .lowercase(Locale.ROOT)
             .replace(Regex("[^a-z0-9._-]+"), "_")
+            .replace(Regex("_+"), "_")
             .trim('_', '.', '-')
 
 

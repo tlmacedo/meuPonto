@@ -41,6 +41,7 @@ class CalcularSaldoPeriodoUseCaseTest {
         coEvery { calcularSaldoDiaUseCase(empregoId, dataInicio) } returns saldoSeg
         coEvery { calcularSaldoDiaUseCase(empregoId, dataInicio.plusDays(1)) } returns saldoTer
         coEvery { calcularSaldoDiaUseCase(empregoId, dataInicio.plusDays(2)) } returns saldoQua
+        coEvery { ajusteSaldoRepository.buscarPorEmprego(empregoId) } returns emptyList()
         coEvery { ajusteSaldoRepository.buscarPorPeriodo(empregoId, dataInicio, dataFim) } returns emptyList()
 
         val resultado = useCase(empregoId, dataInicio, dataFim)
@@ -57,6 +58,7 @@ class CalcularSaldoPeriodoUseCaseTest {
         val ajuste = criarAjuste(empregoId, dataInicio, 120) // +2h
 
         coEvery { calcularSaldoDiaUseCase(empregoId, dataInicio) } returns saldo
+        coEvery { ajusteSaldoRepository.buscarPorEmprego(empregoId) } returns emptyList()
         coEvery { ajusteSaldoRepository.buscarPorPeriodo(empregoId, dataInicio, dataFim) } returns listOf(ajuste)
 
         val resultado = useCase(empregoId, dataInicio, dataFim)
@@ -73,6 +75,7 @@ class CalcularSaldoPeriodoUseCaseTest {
         val ajuste = criarAjuste(empregoId, dataInicio, -90) // -1h30
 
         coEvery { calcularSaldoDiaUseCase(empregoId, dataInicio) } returns saldo
+        coEvery { ajusteSaldoRepository.buscarPorEmprego(empregoId) } returns emptyList()
         coEvery { ajusteSaldoRepository.buscarPorPeriodo(empregoId, dataInicio, dataFim) } returns listOf(ajuste)
 
         val resultado = useCase(empregoId, dataInicio, dataFim)
@@ -86,6 +89,7 @@ class CalcularSaldoPeriodoUseCaseTest {
         val saldo = criarSaldoDia(data, 0L)
 
         coEvery { calcularSaldoDiaUseCase(empregoId, data) } returns saldo
+        coEvery { ajusteSaldoRepository.buscarPorEmprego(empregoId) } returns emptyList()
         coEvery { ajusteSaldoRepository.buscarPorPeriodo(empregoId, data, data) } returns emptyList()
 
         val resultado = useCase(empregoId, data, data)
@@ -109,6 +113,7 @@ class CalcularSaldoPeriodoUseCaseTest {
         saldos.forEach { (data, minutos) ->
             coEvery { calcularSaldoDiaUseCase(empregoId, data) } returns criarSaldoDia(data, minutos)
         }
+        coEvery { ajusteSaldoRepository.buscarPorEmprego(empregoId) } returns emptyList()
         coEvery { ajusteSaldoRepository.buscarPorPeriodo(empregoId, dataInicio, dataFim) } returns emptyList()
 
         val resultado = useCase(empregoId, dataInicio, dataFim)

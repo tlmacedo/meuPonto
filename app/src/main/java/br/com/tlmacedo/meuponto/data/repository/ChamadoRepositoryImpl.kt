@@ -10,8 +10,6 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntit
 import br.com.tlmacedo.meuponto.data.mapper.toDomain
 import br.com.tlmacedo.meuponto.data.mapper.toEntity
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.AvaliacaoRequest
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoRequest
 import br.com.tlmacedo.meuponto.domain.model.chamado.AvaliacaoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
@@ -19,7 +17,10 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
+import br.com.tlmacedo.meuponto.util.ChamadoStatusSyncMapper
 import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
+import br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -38,7 +39,9 @@ class ChamadoRepositoryImpl @Inject constructor(
     private val chamadoDao: ChamadoDao,
     private val chamadoApiService: ChamadoApiService,
     private val authRepository: AuthRepository,
-    private val syncHasher: ChamadoSyncHasher
+    private val syncHasher: ChamadoSyncHasher,
+    private val chamadoSyncRepository: ChamadoSyncRepository,
+    private val chamadoSyncScheduler: ChamadoSyncScheduler
 ) : ChamadoRepository {
 
     override fun observarTodos(): Flow<List<Chamado>> = flow {
@@ -227,40 +230,25 @@ class ChamadoRepositoryImpl @Inject constructor(
             val localId = chamadoDao.inserir(chamado.toEntity())
             val chamadoComId = chamado.copy(id = localId)
 
-            // Envia para a API
-            val request = CriarChamadoRequest(
-                titulo = chamadoComId.titulo,
-                descricao = chamadoComId.descricao,
-                passosParaReproduzir = chamadoComId.passosParaReproduzir,
-                deviceInfo = chamadoComId.deviceInfo,
-                categoria = chamadoComId.categoria,
-                prioridade = chamadoComId.prioridade,
-                empregoId = chamadoComId.empregoId,
-                usuarioEmail = chamadoComId.usuarioEmail,
-                usuarioNome = chamadoComId.usuarioNome
-            )
-
-            val response = chamadoApiService.criarChamado(request)
-            val finalIdentificador = if (response.isSuccessful) {
-                response.body()!!.identificador
-            } else {
-                Timber.w("Falha ao criar chamado na API: ${response.code()}")
-                chamadoComId.identificador
-            }
-
-            // Gerar tokenSync com o identificador final (pode ser o da API ou o local)
+            // Gerar tokenSync (usado pelo protocolo ZIP, que permanece como fallback)
             val tokenSync = syncHasher.gerarTokenSync(
-                identificador = finalIdentificador,
+                identificador = chamadoComId.identificador,
                 email = chamadoComId.usuarioEmail,
                 criadoEm = chamadoComId.criadoEm.toString()
             )
 
             val chamadoFinal = chamadoComId.copy(
-                identificador = finalIdentificador,
                 tokenSync = tokenSync,
                 sequenciaSync = 0  // 0 = nenhuma resposta importada ainda
             )
             chamadoDao.atualizar(chamadoFinal.toEntity())
+
+            // Envio ao backend via outbox: o worker faz o upload assim que houver
+            // rede (offline-first — o usuário não precisa fazer nada).
+            if (chamadoSyncRepository.habilitado) {
+                chamadoSyncRepository.enfileirarCriacao(localId)
+                chamadoSyncScheduler.agendarSyncImediato()
+            }
 
             chamadoDao.inserirHistorico(
                 HistoricoChamadoEntity(
@@ -284,23 +272,31 @@ class ChamadoRepositoryImpl @Inject constructor(
 
     override suspend fun sincronizarStatus(id: String): Result<Chamado> {
         return try {
-            val response = chamadoApiService.buscarChamado(id)
-            if (response.isSuccessful) {
-                val chamadoRemoto = response.body()!!.toDomain()
-                // Busca se já existe localmente para manter o ID interno
-                val existente = chamadoDao.buscarPorIdentificador(id)
-                val entityParaSalvar = chamadoRemoto.copy(id = existente?.id ?: 0).toEntity()
+            val existente = chamadoDao.buscarPorIdentificador(id)
+                ?: return Result.failure(Exception("Chamado não encontrado localmente."))
 
-                if (existente != null) {
-                    chamadoDao.atualizar(entityParaSalvar)
-                } else {
-                    chamadoDao.inserir(entityParaSalvar)
-                }
+            val remoteId = existente.remoteId
+                ?: return Result.failure(Exception("Chamado ainda não sincronizado com o backend."))
 
-                Result.success(chamadoRemoto)
-            } else {
-                Result.failure(Exception("Erro HTTP ${response.code()}"))
+            val response = chamadoApiService.buscarChamado(remoteId)
+            val detalhe = response.body()
+
+            if (!response.isSuccessful || detalhe == null) {
+                return Result.failure(Exception("Erro HTTP ${response.code()}"))
             }
+
+            val statusLocal = ChamadoStatusSyncMapper.remotoParaLocal(detalhe.status)
+
+            if (statusLocal != null && statusLocal.name != existente.status) {
+                chamadoDao.atualizarStatus(
+                    existente.id,
+                    statusLocal.name,
+                    LocalDateTime.now().toString()
+                )
+            }
+
+            val atualizado = chamadoDao.buscarPorId(existente.id)!!.toDomain()
+            Result.success(atualizado)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao sincronizar status do chamado")
             Result.failure(e)
@@ -313,25 +309,30 @@ class ChamadoRepositoryImpl @Inject constructor(
         comentario: String?
     ): Result<Unit> {
         return try {
-            val request = AvaliacaoRequest(nota = nota, comentario = comentario)
-            val response = chamadoApiService.avaliarChamado(id, request)
-            if (response.isSuccessful) {
-                // Se enviou para a API com sucesso, atualiza localmente se encontrar pelo identificador
-                val existente = chamadoDao.buscarPorIdentificador(id)
-                if (existente != null) {
-                    salvarAvaliacao(
-                        existente.id,
-                        AvaliacaoChamado(
-                            nota = nota,
-                            comentario = comentario,
-                            avaliadoEm = LocalDateTime.now()
-                        )
-                    )
-                }
-                Result.success(Unit)
-            } else {
-                Result.failure(Exception("Erro HTTP ${response.code()}"))
+            // Avaliação é registrada localmente; quando o chamado está vinculado ao
+            // backend, sobe como validação (resolvido = nota >= 4) via outbox.
+            val existente = chamadoDao.buscarPorIdentificador(id)
+                ?: return Result.failure(Exception("Chamado não encontrado."))
+
+            salvarAvaliacao(
+                existente.id,
+                AvaliacaoChamado(
+                    nota = nota,
+                    comentario = comentario,
+                    avaliadoEm = LocalDateTime.now()
+                )
+            )
+
+            if (chamadoSyncRepository.habilitado && existente.remoteId != null) {
+                chamadoSyncRepository.enfileirarValidacao(
+                    chamadoLocalId = existente.id,
+                    resolvido = nota >= 4,
+                    comentario = comentario,
+                )
+                chamadoSyncScheduler.agendarSyncImediato()
             }
+
+            Result.success(Unit)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao avaliar chamado")
             Result.failure(e)

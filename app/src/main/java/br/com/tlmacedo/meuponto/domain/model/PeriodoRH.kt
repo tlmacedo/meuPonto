@@ -68,7 +68,7 @@ data class PeriodoRH(
          * Cria um PeriodoRH a partir de uma data de referência e dia de início.
          */
         fun criarPara(dataReferencia: LocalDate, diaInicioFechamento: Int): PeriodoRH {
-            val diaConfigurado = diaInicioFechamento.coerceIn(1, 30)
+            val diaConfigurado = diaInicioFechamento.coerceIn(1, 28)
             val diaNoMesReferencia = diaSeguroNoMes(dataReferencia, diaConfigurado)
 
             val dataInicio = if (dataReferencia.dayOfMonth >= diaNoMesReferencia) {
@@ -91,8 +91,8 @@ data class PeriodoRH(
         }
 
         /**
-         * Mantém a escolha do usuário entre 1 e 30, mas evita datas inválidas.
-         * Ex: dia 30 em fevereiro comum vira 28; em fevereiro bissexto vira 29.
+         * Mantém a escolha do usuário entre 1 e 28 para garantir períodos RH
+         * estáveis em todos os meses.
          */
         private fun diaSeguroNoMes(data: LocalDate, diaConfigurado: Int): Int {
             return diaConfigurado.coerceAtMost(data.lengthOfMonth())

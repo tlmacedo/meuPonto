@@ -3,6 +3,8 @@ package br.com.tlmacedo.meuponto.di
 
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.remote.api.BrasilApiService
+import br.com.tlmacedo.meuponto.data.remote.api.ChamadoAuthInterceptor
+import br.com.tlmacedo.meuponto.data.remote.api.ChamadoTokenAuthenticator
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import dagger.Module
@@ -65,11 +67,30 @@ object NetworkModule {
     @Provides
     @Singleton
     @Named("chamado")
-    fun provideChamadoRetrofit(okHttpClient: OkHttpClient, gson: Gson): Retrofit {
+    fun provideChamadoOkHttpClient(
+        okHttpClient: OkHttpClient,
+        authInterceptor: ChamadoAuthInterceptor,
+        tokenAuthenticator: ChamadoTokenAuthenticator,
+    ): OkHttpClient {
+        // Client dedicado: JWT do device em toda chamada + refresh automático em 401.
+        return okHttpClient.newBuilder()
+            .addInterceptor(authInterceptor)
+            .authenticator(tokenAuthenticator)
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    @Named("chamado")
+    fun provideChamadoRetrofit(
+        @Named("chamado") okHttpClient: OkHttpClient,
+        gson: Gson,
+    ): Retrofit {
         // URL configurada via BuildConfig (secrets.properties: CHAMADO_API_BASE_URL).
         // Se vazia (build sem backend), as chamadas falharão graciosamente — o
         // ChamadoRepositoryImpl já persiste tudo localmente antes de tentar a API.
         val baseUrl = BuildConfig.CHAMADO_API_BASE_URL.takeIf { it.isNotBlank() }
+            ?.let { if (it.endsWith("/")) it else "$it/" }
             ?: BrasilApiService.BASE_URL   // fallback não-nulo para satisfazer o Retrofit
 
         return Retrofit.Builder()

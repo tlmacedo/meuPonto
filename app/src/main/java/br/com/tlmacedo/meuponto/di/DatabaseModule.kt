@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.AjusteSaldoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AuditLogDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AusenciaDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoSyncOutboxDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoEmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoNotificacaoEmpregoDao
@@ -81,6 +82,11 @@ object DatabaseModule {
 
     @Provides
     fun provideChamadoDao(db: MeuPontoDatabase): ChamadoDao = db.chamadoDao()
+
+    @Provides
+    @Singleton
+    fun provideChamadoSyncOutboxDao(db: MeuPontoDatabase): ChamadoSyncOutboxDao =
+        db.chamadoSyncOutboxDao()
 
     @Provides
     fun provideHistoricoChamadoDao(db: MeuPontoDatabase): HistoricoChamadoDao =

@@ -3,70 +3,67 @@ package br.com.tlmacedo.meuponto.worker
 
 import android.content.Context
 import androidx.hilt.work.HiltWorker
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import androidx.work.workDataOf
-import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
-import br.com.tlmacedo.meuponto.domain.service.EmailNotificacaoService
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
+import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.firstOrNull
 import timber.log.Timber
-import java.util.concurrent.TimeUnit
 
+/**
+ * Ciclo completo de sincronização de chamados (orquestrador):
+ * 1. Bootstrap dos legados (uma única vez).
+ * 2. Upload da outbox (criações, reaberturas, validações pendentes).
+ * 3. Download incremental de eventos (status, respostas) via cursor.
+ * 4. Reajusta o agendamento periódico conforme o estado resultante.
+ */
 @HiltWorker
 class ChamadoSyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val chamadoRepository: ChamadoRepository,
-    private val emailService: EmailNotificacaoService
+    private val chamadoSyncRepository: ChamadoSyncRepository,
+    private val sistemaNotificacaoService: SistemaNotificacaoService,
+    private val chamadoSyncScheduler: ChamadoSyncScheduler,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val chamadoId = inputData.getLong(KEY_CHAMADO_ID, -1L)
-        if (chamadoId == -1L) {
-            Timber.e("ChamadoSyncWorker: ID do chamado inválido. Falha.")
-            return Result.failure()
+        if (!chamadoSyncRepository.habilitado) {
+            Timber.d("ChamadoSyncWorker: sync desabilitado (sem CHAMADO_API_BASE_URL)")
+            return Result.success()
         }
 
         return try {
-            val chamado = chamadoRepository.observarPorId(chamadoId).firstOrNull()
-                ?: run {
-                    Timber.e("ChamadoSyncWorker: chamado não encontrado. Falha.")
-                    return Result.failure()
+            chamadoSyncRepository.executarBootstrapSeNecessario()
+                .onFailure {
+                    Timber.w(
+                        it,
+                        "Bootstrap falhou; seguirá tentando nos próximos ciclos"
+                    )
                 }
 
-            // Envia para API
-            chamadoRepository.sincronizarChamado(chamado.identificador)
-                .fold(
-                    onSuccess = {
-                        emailService.notificarNovoChamado(chamado)
-                        Timber.i("Chamado ${chamado.identificador} sincronizado com sucesso")
-                        Result.success()
-                    },
-                    onFailure = { e ->
-                        Timber.e(
-                            e,
-                            "Falha ao sincronizar chamado (tentativa: $runAttemptCount)"
-                        )
+            val upload = chamadoSyncRepository.processarOutbox()
+            val download = chamadoSyncRepository.sincronizarEventos()
 
-                        val errorMessage = e.message ?: ""
-                        if (errorMessage.contains("401") || errorMessage.contains(
-                                "unauthorized",
-                                ignoreCase = true
-                            )
-                        ) {
-                            return@fold Result.failure()
-                        }
+            download.getOrNull()?.forEach { evento ->
+                if (evento.statusAnterior != null && evento.statusNovo != null &&
+                    evento.statusAnterior != evento.statusNovo
+                ) {
+                    sistemaNotificacaoService.notificarMudancaStatusChamado(
+                        identificador = evento.identificador,
+                        statusAnterior = evento.statusAnterior,
+                        statusNovo = evento.statusNovo,
+                    )
+                }
+            }
 
-                        if (runAttemptCount < 3) Result.retry() else Result.failure()
-                    }
-                )
+            chamadoSyncScheduler.ajustarAgendamentoPeriodico()
+
+            when {
+                upload.isSuccess && download.isSuccess -> Result.success()
+                runAttemptCount < 3 -> Result.retry()
+                else -> Result.failure()
+            }
         } catch (e: Exception) {
             Timber.e(e, "Erro crítico no ChamadoSyncWorker")
             if (runAttemptCount < 3) Result.retry() else Result.failure()
@@ -74,20 +71,6 @@ class ChamadoSyncWorker @AssistedInject constructor(
     }
 
     companion object {
-        const val KEY_CHAMADO_ID = "chamado_id"
-
-        fun enqueue(context: Context, chamadoId: Long) {
-            val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .build()
-
-            val workRequest = OneTimeWorkRequestBuilder<ChamadoSyncWorker>()
-                .setInputData(workDataOf(KEY_CHAMADO_ID to chamadoId))
-                .setConstraints(constraints)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-                .build()
-
-            WorkManager.getInstance(context).enqueue(workRequest)
-        }
+        const val WORK_NAME = "ChamadoSyncImediato"
     }
 }

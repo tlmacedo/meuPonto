@@ -72,6 +72,9 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
     @Inject
     lateinit var assinaturaTestOverrideDataSource: AssinaturaTestOverrideDataSource
 
+    @Inject
+    lateinit var chamadoSyncScheduler: br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
+
     /**
      * Escopo de coroutine vinculado ao ciclo de vida da aplicação.
      * Usa [SupervisorJob] para que falhas em uma coroutine não cancelem as demais.
@@ -230,6 +233,9 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
         applicationScope.launch {
             TrashCleanupWorker.schedule(this@MeuPontoApplication)
             agendarLembretesUseCase()
+            // Polling de chamados só fica agendado enquanto houver chamado
+            // ativo ou outbox pendente (ChamadoSyncScheduler decide).
+            chamadoSyncScheduler.ajustarAgendamentoPeriodico()
         }
         val workManager = WorkManager.getInstance(this)
         workManager.enqueueUniquePeriodicWork(

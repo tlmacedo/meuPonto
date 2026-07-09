@@ -1,0 +1,164 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/remote/dto/chamado/ChamadoSyncDtos.kt
+package br.com.tlmacedo.meuponto.data.remote.dto.chamado
+
+import com.google.gson.JsonObject
+
+// DTOs do protocolo de sincronização com o MeuPontoChamados-Backend
+// (contratos da Fase 7: JWT de device + sync incremental + bootstrap).
+
+data class RegistrarDispositivoSyncRequest(
+    val codigoDispositivo: String,
+    val apelido: String? = null,
+    val modelo: String? = null,
+    val androidVersao: String? = null,
+    val appVersao: String? = null,
+    val appBuild: Int? = null,
+)
+
+data class DispositivoTokensDto(
+    val accessToken: String,
+    val accessTokenExpiraEm: String?,
+    val refreshToken: String,
+    val refreshTokenExpiraEm: String?,
+)
+
+data class RegistrarDispositivoSyncResponse(
+    val id: String,
+    val codigoDispositivo: String,
+    val mensagem: String?,
+    val tokens: DispositivoTokensDto?,
+)
+
+data class RefreshTokenSyncRequest(
+    val dispositivoId: String,
+    val refreshToken: String,
+)
+
+data class AppInfoSyncDto(
+    val versao: String? = null,
+    val build: Int? = null,
+)
+
+data class DispositivoInfoSyncDto(
+    val idLocal: String,
+    val modelo: String? = null,
+    val android: String? = null,
+)
+
+data class CriarChamadoSyncRequest(
+    val codigoLocal: String,
+    val protocoloVersao: Int = 3,
+    val titulo: String,
+    val descricao: String,
+    val categoria: String,
+    val prioridade: String,
+    val app: AppInfoSyncDto? = null,
+    val dispositivo: DispositivoInfoSyncDto,
+    val diagnostico: JsonObject? = null,
+)
+
+data class CriarChamadoSyncResponse(
+    val id: String,
+    val codigoPublico: String,
+    val status: String,
+    val mensagem: String?,
+    val jaExistia: Boolean = false,
+)
+
+data class SyncEventoDto(
+    val id: Long,
+    val chamadoId: String,
+    val codigoPublico: String,
+    val tipo: String,
+    val payload: JsonObject?,
+    val criadoEm: String,
+) {
+    companion object {
+        const val TIPO_STATUS_ALTERADO = "STATUS_ALTERADO"
+        const val TIPO_RESPOSTA_CRIADA = "RESPOSTA_CRIADA"
+    }
+}
+
+data class SyncResponseDto(
+    val eventos: List<SyncEventoDto>,
+    val proximoCursor: Long,
+    val temMais: Boolean,
+    val serverTime: String?,
+)
+
+data class BootstrapItemDto(
+    val codigoLocal: String,
+    val titulo: String,
+    val descricao: String,
+    val categoria: String,
+    val prioridade: String,
+    val protocoloVersao: Int = 3,
+    val statusLocal: String? = null,
+    val criadoEmLocal: String? = null,
+    val app: AppInfoSyncDto? = null,
+)
+
+data class BootstrapSyncRequest(
+    val itens: List<BootstrapItemDto>,
+)
+
+data class BootstrapResultadoDto(
+    val codigoLocal: String,
+    val acao: String,
+    val id: String?,
+    val codigoPublico: String?,
+    val status: String?,
+    val mensagem: String?,
+) {
+    companion object {
+        const val ACAO_CRIADO = "CRIADO"
+        const val ACAO_VINCULADO = "VINCULADO"
+        const val ACAO_ERRO = "ERRO"
+    }
+}
+
+data class BootstrapSyncResponse(
+    val resultados: List<BootstrapResultadoDto>,
+    val cursorAtual: Long,
+)
+
+data class ReabrirChamadoSyncRequest(
+    val motivo: String? = null,
+)
+
+data class ReabrirChamadoSyncResponse(
+    val id: String,
+    val codigoPublico: String,
+    val status: String,
+    val mensagem: String?,
+)
+
+data class ChamadoRemotoDetalheDto(
+    val id: String,
+    val codigoPublico: String,
+    val codigoLocal: String?,
+    val titulo: String?,
+    val status: String,
+    val criadoEm: String?,
+    val atualizadoEm: String?,
+)
+
+data class ChamadoRespostaRemotaDto(
+    val id: String,
+    val chamadoId: String,
+    val titulo: String?,
+    val mensagem: String,
+    val statusResultante: String?,
+    val visivelMobile: Boolean,
+    val criadoPorTipo: String?,
+    val criadoEm: String?,
+)
+
+data class ItensEnvelopeDto<T>(
+    val itens: List<T>,
+)
+
+data class CriarValidacaoSyncRequest(
+    val resolvido: Boolean,
+    val comentario: String? = null,
+)

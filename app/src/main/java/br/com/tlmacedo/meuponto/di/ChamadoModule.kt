@@ -5,13 +5,16 @@ import android.content.Context
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
 import br.com.tlmacedo.meuponto.data.repository.ChamadoRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.ChamadoSyncRepositoryImpl
 import br.com.tlmacedo.meuponto.data.service.ChamadoIdentificadorServiceImpl
 import br.com.tlmacedo.meuponto.data.service.EmailNotificacaoServiceImpl
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
 import br.com.tlmacedo.meuponto.domain.service.ChamadoIdentificadorService
 import br.com.tlmacedo.meuponto.domain.service.EmailNotificacaoService
 import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
+import br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -52,8 +55,22 @@ object ChamadoModule {
         chamadoDao: ChamadoDao,
         chamadoApiService: ChamadoApiService,
         authRepository: AuthRepository,
-        syncHasher: ChamadoSyncHasher
+        syncHasher: ChamadoSyncHasher,
+        chamadoSyncRepository: ChamadoSyncRepository,
+        chamadoSyncScheduler: ChamadoSyncScheduler
     ): ChamadoRepository {
-        return ChamadoRepositoryImpl(context, chamadoDao, chamadoApiService, authRepository, syncHasher)
+        return ChamadoRepositoryImpl(
+            context,
+            chamadoDao,
+            chamadoApiService,
+            authRepository,
+            syncHasher,
+            chamadoSyncRepository,
+            chamadoSyncScheduler
+        )
     }
+
+    @Provides
+    @Singleton
+    fun provideChamadoSyncRepository(impl: ChamadoSyncRepositoryImpl): ChamadoSyncRepository = impl
 }

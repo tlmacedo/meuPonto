@@ -5,63 +5,53 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
-import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.firstOrNull
 import timber.log.Timber
 
+/**
+ * Polling periódico (15 min via ChamadoSyncScheduler) enquanto houver chamados
+ * ativos ou outbox pendente. Executa o mesmo ciclo do ChamadoSyncWorker; o
+ * cursor incremental garante que rodadas repetidas sejam baratas e idempotentes.
+ */
 @HiltWorker
 class ChamadoStatusPollingWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val chamadoRepository: ChamadoRepository,
-    private val sistemaNotificacaoService: SistemaNotificacaoService
+    private val chamadoSyncRepository: ChamadoSyncRepository,
+    private val sistemaNotificacaoService: SistemaNotificacaoService,
+    private val chamadoSyncScheduler: ChamadoSyncScheduler,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        if (!chamadoSyncRepository.habilitado) return Result.success()
+
         return try {
-            val chamadosAbertos = chamadoRepository
-                .listarChamadosAbertos()
-                .firstOrNull()
-                ?: emptyList()
+            chamadoSyncRepository.executarBootstrapSeNecessario()
+                .onFailure { Timber.w(it, "Bootstrap falhou durante polling") }
 
-            var allSucceeded = true
+            chamadoSyncRepository.processarOutbox()
+                .onFailure { Timber.w(it, "Upload da outbox falhou durante polling") }
 
-            for (chamado in chamadosAbertos) {
-                val statusAnterior: StatusChamado = chamado.status
+            val download = chamadoSyncRepository.sincronizarEventos()
 
-                val resultSinc = chamadoRepository.sincronizarChamado(chamado.identificador)
-
-                resultSinc.onSuccess { chamadoAtualizado ->
-                    if (chamadoAtualizado.status != statusAnterior) {
-                        sistemaNotificacaoService.notificarMudancaStatusChamado(
-                            identificador = chamadoAtualizado.identificador,
-                            statusAnterior = statusAnterior,
-                            statusNovo = chamadoAtualizado.status
-                        )
-                    }
-                }.onFailure { e ->
-                    Timber.e(
-                        e,
-                        "Falha ao sincronizar status do chamado ${chamado.identificador} durante o polling."
+            download.getOrNull()?.forEach { evento ->
+                if (evento.statusAnterior != null && evento.statusNovo != null &&
+                    evento.statusAnterior != evento.statusNovo
+                ) {
+                    sistemaNotificacaoService.notificarMudancaStatusChamado(
+                        identificador = evento.identificador,
+                        statusAnterior = evento.statusAnterior,
+                        statusNovo = evento.statusNovo,
                     )
-                    allSucceeded = false
-                    val errorMessage = e.message ?: ""
-                    if (errorMessage.contains("401") || errorMessage.contains(
-                            "unauthorized",
-                            ignoreCase = true
-                        )
-                    ) {
-                        // Se for erro de autenticação, não adianta tentar novamente imediatamente
-                        allSucceeded = false
-                    }
                 }
             }
 
-            if (allSucceeded) Result.success() else Result.retry() // Se algum falhou, tenta novamente mais tarde
+            chamadoSyncScheduler.ajustarAgendamentoPeriodico()
+
+            if (download.isSuccess) Result.success() else Result.retry()
         } catch (e: Exception) {
             Timber.e(e, "Erro crítico no ChamadoStatusPollingWorker")
             Result.retry()

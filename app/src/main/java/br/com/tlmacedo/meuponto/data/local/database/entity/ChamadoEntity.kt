@@ -36,5 +36,13 @@ data class ChamadoEntity(
     val solucaoDisponivelVersionName: String? = null,
     val solucaoDisponivelVersionCode: Int? = null,
     /** Preenchido quando o usuário já foi alertado que a solução está disponível no update atual. */
-    val updateAlertadoEm: String? = null
+    val updateAlertadoEm: String? = null,
+    /** UUID do chamado no backend, preenchido após o primeiro envio bem-sucedido. */
+    val remoteId: String? = null,
+    /** Código público atribuído pelo backend (pode diferir do identificador local). */
+    val codigoPublico: String? = null,
+    /** Estado de sincronização com o backend: LOCAL_ONLY, PENDING, SYNCED ou ERROR. */
+    val syncStatus: String = "LOCAL_ONLY",
+    /** Última sincronização bem-sucedida (upload ou evento aplicado). */
+    val lastSyncedAt: String? = null
 )
