@@ -7,8 +7,10 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.ChamadoSyncOutboxEnti
 import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntity
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.MensagemUsuarioSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncEventoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncResponseDto
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
@@ -18,11 +20,14 @@ import com.google.gson.JsonParser
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -55,8 +60,6 @@ class ChamadoSyncRepositoryImplTest {
         every { syncPreferences.possuiTokens } returns true
         every { syncPreferences.syncCursor } returns 0L
         every { syncPreferences.syncCursor = any() } just Runs
-        every { syncPreferences.resyncCompletoVersion } returns 0
-        every { syncPreferences.resyncCompletoVersion = any() } just Runs
     }
 
     @Test
@@ -164,20 +167,34 @@ class ChamadoSyncRepositoryImplTest {
             }
             val chamadoComAnexo = chamadoSincronizado.copy(anexos = "[\"${anexo.absolutePath}\"]")
 
-            coEvery { chamadoDao.listarSincronizadosComVinculoRemoto() } returns listOf(
+            coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(
                 chamadoComAnexo
             )
-            coEvery { outboxDao.listarPorChamado(chamadoComAnexo.id) } returnsMany listOf(
-                emptyList(),
-                emptyList()
+            coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
+            coEvery { apiService.buscarChamado("remote-10") } returns Response.success(
+                ChamadoRemotoDetalheDto(
+                    id = "remote-10",
+                    codigoPublico = "CHM-PUBLICO-10",
+                    codigoLocal = chamadoComAnexo.identificador,
+                    titulo = chamadoComAnexo.titulo,
+                    status = "RECEBIDO",
+                    criadoEm = "2026-07-09T10:00:00",
+                    atualizadoEm = "2026-07-09T10:00:00",
+                )
             )
 
             val resultado = repository.executarResyncCompletoSeNecessario()
 
             assertThat(resultado.isSuccess).isTrue()
-            assertThat(resultado.getOrNull()).isEqualTo(2)
-            coVerify(exactly = 2) { outboxDao.inserir(any()) }
-            every { syncPreferences.resyncCompletoVersion = 1 } just Runs
+            assertThat(resultado.getOrNull()).isEqualTo(1)
+            coVerify {
+                chamadoDao.atualizar(match {
+                    it.id == chamadoComAnexo.id &&
+                            it.codigoPublico == "CHM-PUBLICO-10" &&
+                            it.syncStatus == "SYNCED" &&
+                            it.lastSyncedAt != null
+                })
+            }
         }
 
     @Test
@@ -237,6 +254,80 @@ class ChamadoSyncRepositoryImplTest {
             coVerify { apiService.enviarAnexoMultipart("remote-11", "ANEXO:1", any()) }
             coVerify { chamadoDao.atualizarSyncStatus(chamado.id, "SYNCED") }
             coVerify { outboxDao.excluir(outbox) }
+        }
+
+    @Test
+    fun `processarOutbox recria fila quando mensagem recebe 404 sem perder a acao do usuario`() =
+        runTest {
+            val chamado = chamadoEntity(
+                id = 12L,
+                remoteId = "remote-12",
+                codigoPublico = "CHM-PUBLICO-12",
+                syncStatus = "PENDING",
+            )
+            val mensagem = ChamadoSyncOutboxEntity(
+                id = 3L,
+                chamadoLocalId = chamado.id,
+                operation = ChamadoSyncOutboxEntity.OP_MENSAGEM,
+                payload = Gson().toJson(MensagemUsuarioSyncRequest("Ainda acontece")),
+                idempotencyKey = "MENSAGEM:1",
+            )
+            val anexo = ChamadoSyncOutboxEntity(
+                id = 4L,
+                chamadoLocalId = chamado.id,
+                operation = ChamadoSyncOutboxEntity.OP_ANEXO,
+                payload = Gson().toJson(
+                    mapOf(
+                        "caminhoLocal" to createTempFile("replay-anexo", ".txt").toFile().apply {
+                            writeText("evidencia")
+                            deleteOnExit()
+                        }.absolutePath,
+                        "nomeArquivo" to "evidencia.txt",
+                        "mimeType" to "text/plain",
+                        "tamanhoBytes" to 9L,
+                        "sha256" to "dummy"
+                    )
+                ),
+                idempotencyKey = "ANEXO:1",
+            )
+            coEvery { outboxDao.listarPendentes() } returns listOf(mensagem)
+            coEvery { outboxDao.buscarPorId(mensagem.id) } returns mensagem
+            coEvery { chamadoDao.buscarPorId(chamado.id) } returns chamado
+            coEvery {
+                apiService.enviarMensagem(
+                    "remote-12",
+                    "MENSAGEM:1",
+                    any()
+                )
+            } returns Response.error(
+                404,
+                """{"erro":"CHAMADO_NAO_ENCONTRADO"}"""
+                    .toResponseBody("application/json".toMediaType())
+            )
+            coEvery { outboxDao.listarPorChamado(chamado.id) } returnsMany listOf(
+                listOf(mensagem, anexo),
+                emptyList(),
+                emptyList(),
+            )
+            coEvery { outboxDao.inserir(any()) } returnsMany listOf(100L, 101L, 102L)
+
+            val resultado = repository.processarOutbox()
+
+            assertThat(resultado.isSuccess).isTrue()
+            assertThat(resultado.getOrNull()).isEqualTo(0)
+            coVerify { chamadoDao.resetarVinculoRemoto(chamado.id, "PENDING") }
+            coVerify { outboxDao.excluir(mensagem) }
+            coVerify { outboxDao.excluir(anexo) }
+            coVerifyOrder {
+                outboxDao.inserir(match { it.operation == ChamadoSyncOutboxEntity.OP_CREATE })
+                outboxDao.inserir(match { it.operation == ChamadoSyncOutboxEntity.OP_ANEXO })
+                outboxDao.inserir(
+                    match {
+                        it.operation == ChamadoSyncOutboxEntity.OP_MENSAGEM &&
+                                it.payload == mensagem.payload
+                    }
+                )
+            }
         }
 
     private fun chamadoEntity(

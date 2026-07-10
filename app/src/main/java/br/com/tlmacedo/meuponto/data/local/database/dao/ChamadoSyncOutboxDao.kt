@@ -25,6 +25,9 @@ interface ChamadoSyncOutboxDao {
     @Query("SELECT * FROM chamado_sync_outbox ORDER BY id ASC")
     suspend fun listarPendentes(): List<ChamadoSyncOutboxEntity>
 
+    @Query("SELECT * FROM chamado_sync_outbox WHERE id = :id")
+    suspend fun buscarPorId(id: Long): ChamadoSyncOutboxEntity?
+
     @Query("SELECT * FROM chamado_sync_outbox WHERE chamadoLocalId = :chamadoLocalId ORDER BY id ASC")
     suspend fun listarPorChamado(chamadoLocalId: Long): List<ChamadoSyncOutboxEntity>
 

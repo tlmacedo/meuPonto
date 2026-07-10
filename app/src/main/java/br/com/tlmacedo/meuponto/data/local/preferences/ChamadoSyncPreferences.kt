@@ -26,7 +26,6 @@ class ChamadoSyncPreferences @Inject constructor(
         private const val KEY_INSTALLATION_ID = "installation_id"
         private const val KEY_SYNC_CURSOR = "sync_cursor"
         private const val KEY_BOOTSTRAP_CONCLUIDO = "bootstrap_concluido"
-        private const val KEY_RESYNC_COMPLETO_VERSION = "resync_completo_version"
 
         const val KEY_CHAMADO_ACCESS_TOKEN = "chamado_access_token"
         const val KEY_CHAMADO_REFRESH_TOKEN = "chamado_refresh_token"
@@ -51,10 +50,6 @@ class ChamadoSyncPreferences @Inject constructor(
     var bootstrapConcluido: Boolean
         get() = prefs.getBoolean(KEY_BOOTSTRAP_CONCLUIDO, false)
         set(value) = prefs.edit().putBoolean(KEY_BOOTSTRAP_CONCLUIDO, value).apply()
-
-    var resyncCompletoVersion: Int
-        get() = prefs.getInt(KEY_RESYNC_COMPLETO_VERSION, 0)
-        set(value) = prefs.edit().putInt(KEY_RESYNC_COMPLETO_VERSION, value).apply()
 
     var accessToken: String?
         get() = secureTokenStorage.getToken(KEY_CHAMADO_ACCESS_TOKEN)
@@ -86,7 +81,6 @@ class ChamadoSyncPreferences @Inject constructor(
     fun resetarEstadoSync() {
         syncCursor = 0L
         bootstrapConcluido = false
-        resyncCompletoVersion = 0
         limparTokens()
     }
 }

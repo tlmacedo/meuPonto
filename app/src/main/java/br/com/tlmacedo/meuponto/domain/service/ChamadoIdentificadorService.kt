@@ -2,5 +2,5 @@
 package br.com.tlmacedo.meuponto.domain.service
 
 interface ChamadoIdentificadorService {
-    fun gerar(): String
+    fun gerar(usuarioEmail: String, deviceModel: String, installationId: String): String
 }

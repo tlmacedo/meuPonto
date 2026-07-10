@@ -2,9 +2,10 @@
 package br.com.tlmacedo.meuponto.data.service
 
 import br.com.tlmacedo.meuponto.domain.service.ChamadoIdentificadorService
+import java.security.MessageDigest
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -13,11 +14,14 @@ class ChamadoIdentificadorServiceImpl @Inject constructor() : ChamadoIdentificad
 
     private val formatter = DateTimeFormatter.ofPattern("yyyyMMdd")
 
-    override fun gerar(): String {
+    override fun gerar(usuarioEmail: String, deviceModel: String, installationId: String): String {
         val data = LocalDateTime.now().format(formatter)
-        val sufixo = UUID.randomUUID().toString()
-            .replace("-", "")
-            .uppercase()
+        val agora = Instant.now()
+        val entrada =
+            "$installationId|$usuarioEmail|$deviceModel|${agora.toEpochMilli()}|${System.nanoTime()}"
+        val sufixo = MessageDigest.getInstance("SHA-256")
+            .digest(entrada.toByteArray())
+            .joinToString("") { "%02X".format(it) }
             .take(8)
         return "CHM-$data-$sufixo"
     }

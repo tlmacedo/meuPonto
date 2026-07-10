@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageParams
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageService
@@ -38,6 +39,7 @@ class ChamadoViewModel @Inject constructor(
     private val chamadoUsuarioResolver: ChamadoUsuarioResolver,
     private val chamadoPackageService: ChamadoPackageService,
     private val chamadoSyncRepository: ChamadoSyncRepository,
+    private val chamadoSyncPreferences: ChamadoSyncPreferences,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -110,7 +112,14 @@ class ChamadoViewModel @Inject constructor(
                 Device: ${Build.MANUFACTURER} ${Build.MODEL}
             """.trimIndent()
 
-            val identificador = chamadoIdentificadorService.gerar()
+            val deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+            val identificador = withContext(Dispatchers.IO) {
+                gerarIdentificadorUnico(
+                    usuarioEmail = usuario.email,
+                    deviceModel = deviceModel,
+                    installationId = chamadoSyncPreferences.installationId,
+                )
+            }
             val criadoEm = LocalDateTime.now()
 
             val chamado = Chamado(
@@ -196,6 +205,25 @@ class ChamadoViewModel @Inject constructor(
                     }
                 }
         }
+    }
+
+    private suspend fun gerarIdentificadorUnico(
+        usuarioEmail: String,
+        deviceModel: String,
+        installationId: String,
+    ): String {
+        repeat(5) {
+            val candidato = chamadoIdentificadorService.gerar(
+                usuarioEmail = usuarioEmail,
+                deviceModel = deviceModel,
+                installationId = installationId,
+            )
+            if (chamadoRepository.buscarPorIdentificador(candidato) == null) {
+                return candidato
+            }
+        }
+
+        error("Não foi possível gerar um identificador único para o chamado.")
     }
 
     /**

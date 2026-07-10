@@ -136,6 +136,9 @@ interface ChamadoDao {
     @Query("SELECT * FROM chamados WHERE remoteId IS NOT NULL AND syncStatus = 'SYNCED' ORDER BY atualizadoEm ASC")
     suspend fun listarSincronizadosComVinculoRemoto(): List<ChamadoEntity>
 
+    @Query("SELECT * FROM chamados WHERE remoteId IS NOT NULL ORDER BY atualizadoEm ASC")
+    suspend fun listarComVinculoRemoto(): List<ChamadoEntity>
+
     @Query(
         """
         UPDATE chamados
@@ -151,6 +154,16 @@ interface ChamadoDao {
         syncStatus: String,
         lastSyncedAt: String
     )
+
+    @Query(
+        """
+        UPDATE chamados
+        SET remoteId = NULL, codigoPublico = NULL,
+            syncStatus = :syncStatus, lastSyncedAt = NULL
+        WHERE id = :id
+    """
+    )
+    suspend fun resetarVinculoRemoto(id: Long, syncStatus: String)
 
     @Query("UPDATE chamados SET syncStatus = :syncStatus WHERE id = :id")
     suspend fun atualizarSyncStatus(id: Long, syncStatus: String)

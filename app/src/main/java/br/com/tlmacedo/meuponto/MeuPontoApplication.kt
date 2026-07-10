@@ -233,6 +233,7 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
         applicationScope.launch {
             TrashCleanupWorker.schedule(this@MeuPontoApplication)
             agendarLembretesUseCase()
+            chamadoSyncScheduler.agendarSyncImediato()
             // Polling de chamados só fica agendado enquanto houver chamado
             // ativo ou outbox pendente (ChamadoSyncScheduler decide).
             chamadoSyncScheduler.ajustarAgendamentoPeriodico()

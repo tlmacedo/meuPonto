@@ -58,7 +58,6 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         private const val SYNC_STATUS_ERROR = "ERROR"
         private const val TAMANHO_LOTE_BOOTSTRAP = 50
         private const val MAX_PAGINAS_POR_CICLO = 20
-        private const val RESYNC_COMPLETO_VERSION = 1
     }
 
     override val habilitado: Boolean
@@ -104,6 +103,8 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         var confirmadas = 0
 
         for (item in outboxDao.listarPendentes()) {
+            if (outboxDao.buscarPorId(item.id) == null) continue
+
             val chamado = chamadoDao.buscarPorId(item.chamadoLocalId)
 
             if (chamado == null) {
@@ -181,7 +182,9 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity,
     ): Boolean {
-        val remoteId = chamado.remoteId ?: return false
+        val remoteId = chamado.remoteId ?: return false.also {
+            garantirCriacaoAntesDasDemaisOperacoes(chamado)
+        }
         val payload = item.payload
             ?.let {
                 runCatching {
@@ -221,11 +224,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     ): Boolean {
         val remoteId = chamado.remoteId
             ?: return false.also {
-                // CREATE ainda pendente na frente da fila: tenta no próximo ciclo.
-                Timber.d(
-                    "Reabertura aguardando vínculo remoto do chamado %s",
-                    chamado.identificador
-                )
+                garantirCriacaoAntesDasDemaisOperacoes(chamado)
             }
 
         val motivo = item.payload
@@ -259,7 +258,9 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         chamado: ChamadoEntity
     ): Boolean {
         // CREATE ainda pendente: mantém na fila até o vínculo remoto existir.
-        val remoteId = chamado.remoteId ?: return false
+        val remoteId = chamado.remoteId ?: return false.also {
+            garantirCriacaoAntesDasDemaisOperacoes(chamado)
+        }
 
         val request = item.payload
             ?.let {
@@ -295,7 +296,9 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity
     ): Boolean {
-        val remoteId = chamado.remoteId ?: return false
+        val remoteId = chamado.remoteId ?: return false.also {
+            garantirCriacaoAntesDasDemaisOperacoes(chamado)
+        }
 
         val request = item.payload
             ?.let {
@@ -334,6 +337,16 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
         if (response.code() in 500..599) {
             throw IOException(erro)
+        }
+
+        if (response.code() == 404 && item.operation != ChamadoSyncOutboxEntity.OP_CREATE) {
+            Timber.w(
+                "Operação %s do chamado %s recebeu 404; reconstruindo fila para recriar e repetir ações pendentes",
+                item.operation,
+                chamado.identificador,
+            )
+            reconstruirFilaParaRecriacao(chamado)
+            return false
         }
 
         Timber.w(
@@ -555,29 +568,55 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     }
 
     override suspend fun executarResyncCompletoSeNecessario(): Result<Int> {
-        if (syncPreferences.resyncCompletoVersion >= RESYNC_COMPLETO_VERSION) {
-            return Result.success(0)
-        }
-
         return try {
-            val chamados = chamadoDao.listarSincronizadosComVinculoRemoto()
-            var reenfileirados = 0
+            var ajustes = 0
 
-            chamados.forEach { chamado ->
-                enfileirarCriacaoSeAusente(chamado.id)
-                reenfileirados++
+            chamadoDao.listarComVinculoRemoto().forEach { chamado ->
+                val remoteId = chamado.remoteId ?: return@forEach
+                val response = runCatching { apiService.buscarChamado(remoteId) }
+                    .getOrElse {
+                        Timber.w(it, "Falha ao reconferir chamado remoto %s", chamado.identificador)
+                        return@forEach
+                    }
 
-                chamado.anexosLocais().forEach { caminho ->
-                    if (enfileirarAnexoSeAusente(chamado.id, caminho)) {
-                        reenfileirados++
+                when {
+                    response.code() == 404 -> {
+                        reconstruirFilaParaRecriacao(chamado)
+                        ajustes++
+                    }
+
+                    !response.isSuccessful -> {
+                        Timber.w(
+                            "Reconferência ignorada para %s: HTTP %d",
+                            chamado.identificador,
+                            response.code(),
+                        )
+                    }
+
+                    response.body() == null -> {
+                        Timber.w("Reconferência sem corpo para %s", chamado.identificador)
+                    }
+
+                    else -> {
+                        reconciliarChamadoComRemoto(chamado, response.body()!!)
+                        ajustes++
                     }
                 }
             }
 
-            syncPreferences.resyncCompletoVersion = RESYNC_COMPLETO_VERSION
-            Result.success(reenfileirados)
+            chamadoDao.listarSemVinculoRemoto().forEach { chamado ->
+                val pendentes = outboxDao.listarPorChamado(chamado.id)
+                val possuiCreate =
+                    pendentes.any { it.operation == ChamadoSyncOutboxEntity.OP_CREATE }
+                if (!possuiCreate) {
+                    garantirCriacaoAntesDasDemaisOperacoes(chamado, pendentes)
+                    ajustes++
+                }
+            }
+
+            Result.success(ajustes)
         } catch (e: Exception) {
-            Timber.w(e, "Erro ao preparar resync completo one-time dos chamados")
+            Timber.w(e, "Erro ao executar reconferência recorrente dos chamados")
             Result.failure(e)
         }
     }
@@ -675,7 +714,109 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             ChamadoSyncOutboxEntity(
                 chamadoLocalId = chamadoLocalId,
                 operation = ChamadoSyncOutboxEntity.OP_CREATE,
-                idempotencyKey = "CREATE:${UUID.randomUUID()}",
+                idempotencyKey = novaIdempotencyKey(ChamadoSyncOutboxEntity.OP_CREATE),
+            )
+        )
+    }
+
+    private suspend fun garantirCriacaoAntesDasDemaisOperacoes(
+        chamado: ChamadoEntity,
+    ) {
+        garantirCriacaoAntesDasDemaisOperacoes(
+            chamado = chamado,
+            pendentesExistentes = outboxDao.listarPorChamado(chamado.id),
+        )
+    }
+
+    private suspend fun garantirCriacaoAntesDasDemaisOperacoes(
+        chamado: ChamadoEntity,
+        pendentesExistentes: List<ChamadoSyncOutboxEntity>,
+    ) {
+        val possuiCreate =
+            pendentesExistentes.any { it.operation == ChamadoSyncOutboxEntity.OP_CREATE }
+        val possuiOperacaoQueDependeDeVinculo = pendentesExistentes.any {
+            it.operation != ChamadoSyncOutboxEntity.OP_CREATE
+        }
+
+        if (possuiCreate && !possuiOperacaoQueDependeDeVinculo) return
+        if (possuiCreate && pendentesExistentes.firstOrNull()?.operation == ChamadoSyncOutboxEntity.OP_CREATE) {
+            return
+        }
+
+        reconstruirFilaParaRecriacao(
+            chamado = chamado,
+            resetarVinculo = false,
+            pendentesExistentes = pendentesExistentes,
+        )
+    }
+
+    private suspend fun reconstruirFilaParaRecriacao(
+        chamado: ChamadoEntity,
+        resetarVinculo: Boolean = true,
+    ) {
+        reconstruirFilaParaRecriacao(
+            chamado = chamado,
+            resetarVinculo = resetarVinculo,
+            pendentesExistentes = outboxDao.listarPorChamado(chamado.id),
+        )
+    }
+
+    private suspend fun reconstruirFilaParaRecriacao(
+        chamado: ChamadoEntity,
+        resetarVinculo: Boolean,
+        pendentesExistentes: List<ChamadoSyncOutboxEntity>,
+    ) {
+        if (resetarVinculo) {
+            chamadoDao.resetarVinculoRemoto(chamado.id, SYNC_STATUS_PENDING)
+        } else {
+            chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_PENDING)
+        }
+
+        pendentesExistentes.forEach { outboxDao.excluir(it) }
+        enfileirarCriacaoSeAusente(chamado.id)
+
+        chamado.anexosLocais().forEach { caminho ->
+            enfileirarAnexoSeAusente(chamado.id, caminho)
+        }
+
+        pendentesExistentes
+            .asSequence()
+            .filter { it.operation == ChamadoSyncOutboxEntity.OP_ANEXO }
+            .sortedBy { it.id }
+            .forEach { reinserirAnexoNaCaudaSeAusente(it) }
+
+        pendentesExistentes
+            .asSequence()
+            .filter { it.operation != ChamadoSyncOutboxEntity.OP_CREATE }
+            .filter { it.operation != ChamadoSyncOutboxEntity.OP_ANEXO }
+            .sortedBy { it.id }
+            .forEach { reinserirOperacaoNaCauda(it) }
+    }
+
+    private suspend fun reinserirOperacaoNaCauda(item: ChamadoSyncOutboxEntity) {
+        outboxDao.inserir(
+            ChamadoSyncOutboxEntity(
+                chamadoLocalId = item.chamadoLocalId,
+                operation = item.operation,
+                payload = item.payload,
+                idempotencyKey = novaIdempotencyKey(item.operation),
+            )
+        )
+    }
+
+    private suspend fun reinserirAnexoNaCaudaSeAusente(item: ChamadoSyncOutboxEntity) {
+        val payload = item.payload ?: return
+        val jaExiste = outboxDao.listarPorChamado(item.chamadoLocalId).any {
+            it.operation == ChamadoSyncOutboxEntity.OP_ANEXO && it.payload == payload
+        }
+        if (jaExiste) return
+
+        outboxDao.inserir(
+            ChamadoSyncOutboxEntity(
+                chamadoLocalId = item.chamadoLocalId,
+                operation = item.operation,
+                payload = payload,
+                idempotencyKey = novaIdempotencyKey(item.operation),
             )
         )
     }
@@ -705,7 +846,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 chamadoLocalId = chamadoLocalId,
                 operation = ChamadoSyncOutboxEntity.OP_ANEXO,
                 payload = payloadJson,
-                idempotencyKey = "ANEXO:${UUID.randomUUID()}",
+                idempotencyKey = novaIdempotencyKey(ChamadoSyncOutboxEntity.OP_ANEXO),
             )
         )
         return true
@@ -728,6 +869,40 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     private fun detectarMimeType(arquivo: File): String =
         java.net.URLConnection.guessContentTypeFromName(arquivo.name) ?: "application/octet-stream"
 
+    private suspend fun reconciliarChamadoComRemoto(
+        chamado: ChamadoEntity,
+        detalheRemoto: br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto,
+    ) {
+        val agora = LocalDateTime.now().toString()
+        val statusNovo = ChamadoStatusSyncMapper.remotoParaLocal(detalheRemoto.status)
+        val statusAnterior = runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
+
+        chamadoDao.atualizar(
+            chamado.copy(
+                status = statusNovo?.name ?: chamado.status,
+                codigoPublico = detalheRemoto.codigoPublico ?: chamado.codigoPublico,
+                syncStatus = SYNC_STATUS_SYNCED,
+                lastSyncedAt = agora,
+                atualizadoEm = agora,
+            )
+        )
+
+        if (statusNovo != null && statusAnterior != null && statusNovo != statusAnterior) {
+            chamadoDao.inserirHistorico(
+                HistoricoChamadoEntity(
+                    id = 0,
+                    chamadoId = chamado.id,
+                    chamadoIdentificador = chamado.identificador,
+                    statusAnterior = statusAnterior.name,
+                    statusNovo = statusNovo.name,
+                    mensagem = "Status reconciliado com o backend durante a reconferência automática.",
+                    autor = "Sistema",
+                    criadoEm = agora,
+                )
+            )
+        }
+    }
+
     private fun calcularSha256(arquivo: File): String? = runCatching {
         val digest = MessageDigest.getInstance("SHA-256")
         arquivo.inputStream().use { input ->
@@ -747,7 +922,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 chamadoLocalId = chamadoLocalId,
                 operation = ChamadoSyncOutboxEntity.OP_REABRIR,
                 payload = gson.toJson(ReabrirChamadoSyncRequest(motivo)),
-                idempotencyKey = "REABRIR:${UUID.randomUUID()}",
+                idempotencyKey = novaIdempotencyKey(ChamadoSyncOutboxEntity.OP_REABRIR),
             )
         )
     }
@@ -762,7 +937,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 chamadoLocalId = chamadoLocalId,
                 operation = ChamadoSyncOutboxEntity.OP_VALIDACAO,
                 payload = gson.toJson(CriarValidacaoSyncRequest(resolvido, comentario)),
-                idempotencyKey = "VALIDACAO:${UUID.randomUUID()}",
+                idempotencyKey = novaIdempotencyKey(ChamadoSyncOutboxEntity.OP_VALIDACAO),
             )
         )
     }
@@ -773,10 +948,12 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 chamadoLocalId = chamadoLocalId,
                 operation = ChamadoSyncOutboxEntity.OP_MENSAGEM,
                 payload = gson.toJson(MensagemUsuarioSyncRequest(texto)),
-                idempotencyKey = "MENSAGEM:${UUID.randomUUID()}",
+                idempotencyKey = novaIdempotencyKey(ChamadoSyncOutboxEntity.OP_MENSAGEM),
             )
         )
     }
+
+    private fun novaIdempotencyKey(operation: String): String = "$operation:${UUID.randomUUID()}"
 
     override suspend fun existePendencia(): Boolean = outboxDao.contarPendentes() > 0
 
