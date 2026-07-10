@@ -77,4 +77,16 @@ class ChamadoSyncPreferences @Inject constructor(
         refreshToken = null
         dispositivoId = null
     }
+
+    /**
+     * Volta o estado de sincronização à estaca zero (cursor, bootstrap, tokens),
+     * preservando o installationId. Usado pelo receiver de debug para re-testar
+     * o sync completo contra um backend recém-zerado.
+     */
+    fun resetarEstadoSync() {
+        syncCursor = 0L
+        bootstrapConcluido = false
+        resyncCompletoVersion = 0
+        limparTokens()
+    }
 }

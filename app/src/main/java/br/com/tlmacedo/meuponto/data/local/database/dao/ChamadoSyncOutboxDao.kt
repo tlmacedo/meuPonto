@@ -36,4 +36,7 @@ interface ChamadoSyncOutboxDao {
 
     @Query("DELETE FROM chamado_sync_outbox WHERE chamadoLocalId = :chamadoLocalId")
     suspend fun excluirPorChamado(chamadoLocalId: Long)
+
+    @Query("DELETE FROM chamado_sync_outbox")
+    suspend fun limparTodos()
 }

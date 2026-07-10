@@ -158,6 +158,16 @@ interface ChamadoDao {
     @Query("SELECT COUNT(*) FROM chamados WHERE status NOT IN ('FECHADO', 'CANCELADO')")
     suspend fun contarAtivos(): Int
 
+    /** Uso em debug/testes: desfaz o vínculo remoto de todos os chamados para forçar novo bootstrap. */
+    @Query(
+        """
+        UPDATE chamados
+        SET remoteId = NULL, codigoPublico = NULL,
+            syncStatus = 'LOCAL_ONLY', lastSyncedAt = NULL
+    """
+    )
+    suspend fun resetarVinculosRemotos()
+
     // ── Histórico ─────────────────────────────────────────────────────────────
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

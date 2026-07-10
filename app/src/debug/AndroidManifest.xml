@@ -12,5 +12,15 @@
                 <action android:name="br.com.tlmacedo.meuponto.DEBUG_ASSINATURA" />
             </intent-filter>
         </receiver>
+
+        <!-- Reset do estado de sync de chamados (ferramenta de teste, só em debug) -->
+        <receiver
+            android:name=".receiver.ChamadoSyncResetReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="br.com.tlmacedo.meuponto.DEBUG_RESET_SYNC_CHAMADOS" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
