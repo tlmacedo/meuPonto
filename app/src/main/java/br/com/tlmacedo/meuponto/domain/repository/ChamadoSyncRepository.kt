@@ -34,7 +34,12 @@ interface ChamadoSyncRepository {
     /** Envia chamados legados sem vínculo remoto (roda uma única vez). */
     suspend fun executarBootstrapSeNecessario(): Result<Int>
 
+    /** Reenvia payload completo e anexos pendentes de chamados já vinculados. */
+    suspend fun executarResyncCompletoSeNecessario(): Result<Int>
+
     suspend fun enfileirarCriacao(chamadoLocalId: Long)
+
+    suspend fun enfileirarAnexo(chamadoLocalId: Long, caminhoLocal: String)
 
     suspend fun enfileirarReabertura(chamadoLocalId: Long, motivo: String?)
 

@@ -34,6 +34,14 @@ class ChamadoSyncWorker @AssistedInject constructor(
         }
 
         return try {
+            chamadoSyncRepository.executarResyncCompletoSeNecessario()
+                .onFailure {
+                    Timber.w(
+                        it,
+                        "Resync completo one-time falhou; seguirá tentando nos próximos ciclos"
+                    )
+                }
+
             chamadoSyncRepository.executarBootstrapSeNecessario()
                 .onFailure {
                     Timber.w(

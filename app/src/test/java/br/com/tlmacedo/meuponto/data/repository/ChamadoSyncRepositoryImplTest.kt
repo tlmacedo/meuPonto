@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.ChamadoSyncOutboxEnti
 import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntity
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncEventoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncResponseDto
@@ -26,6 +27,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import retrofit2.Response
+import kotlin.io.path.createTempFile
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChamadoSyncRepositoryImplTest {
@@ -53,6 +55,8 @@ class ChamadoSyncRepositoryImplTest {
         every { syncPreferences.possuiTokens } returns true
         every { syncPreferences.syncCursor } returns 0L
         every { syncPreferences.syncCursor = any() } just Runs
+        every { syncPreferences.resyncCompletoVersion } returns 0
+        every { syncPreferences.resyncCompletoVersion = any() } just Runs
     }
 
     @Test
@@ -146,6 +150,95 @@ class ChamadoSyncRepositoryImplTest {
             coVerify { outboxDao.excluir(outbox) }
         }
 
+    @Test
+    fun `executarResyncCompletoSeNecessario reenfileira apenas chamados sincronizados com vinculo remoto`() =
+        runTest {
+            val chamadoSincronizado = chamadoEntity(
+                id = 10L,
+                remoteId = "remote-10",
+                syncStatus = "SYNCED",
+            )
+            val anexo = createTempFile("sync-anexo", ".txt").toFile().apply {
+                writeText("evidencia")
+                deleteOnExit()
+            }
+            val chamadoComAnexo = chamadoSincronizado.copy(anexos = "[\"${anexo.absolutePath}\"]")
+
+            coEvery { chamadoDao.listarSincronizadosComVinculoRemoto() } returns listOf(
+                chamadoComAnexo
+            )
+            coEvery { outboxDao.listarPorChamado(chamadoComAnexo.id) } returnsMany listOf(
+                emptyList(),
+                emptyList()
+            )
+
+            val resultado = repository.executarResyncCompletoSeNecessario()
+
+            assertThat(resultado.isSuccess).isTrue()
+            assertThat(resultado.getOrNull()).isEqualTo(2)
+            coVerify(exactly = 2) { outboxDao.inserir(any()) }
+            every { syncPreferences.resyncCompletoVersion = 1 } just Runs
+        }
+
+    @Test
+    fun `processarOutbox envia anexo multipart quando chamado ja possui vinculo remoto`() =
+        runTest {
+            val arquivo = createTempFile("anexo", ".txt").toFile().apply {
+                writeText("conteudo do anexo")
+                deleteOnExit()
+            }
+            val payload = Gson().toJson(
+                mapOf(
+                    "caminhoLocal" to arquivo.absolutePath,
+                    "nomeArquivo" to arquivo.name,
+                    "mimeType" to "text/plain",
+                    "tamanhoBytes" to arquivo.length(),
+                    "sha256" to "dummy"
+                )
+            )
+            val chamado = chamadoEntity(
+                id = 11L,
+                remoteId = "remote-11",
+                codigoPublico = "CHM-PUBLICO-11",
+                syncStatus = "PENDING",
+            )
+            val outbox = ChamadoSyncOutboxEntity(
+                id = 2L,
+                chamadoLocalId = chamado.id,
+                operation = ChamadoSyncOutboxEntity.OP_ANEXO,
+                payload = payload,
+                idempotencyKey = "ANEXO:1",
+            )
+
+            coEvery { outboxDao.listarPendentes() } returns listOf(outbox)
+            coEvery { chamadoDao.buscarPorId(chamado.id) } returns chamado
+            coEvery {
+                apiService.enviarAnexoMultipart(
+                    any(),
+                    any(),
+                    any()
+                )
+            } returns Response.success(
+                CriarAnexoSyncResponse(
+                    id = "anexo-1",
+                    chamadoId = "remote-11",
+                    codigoPublico = "CHM-PUBLICO-11",
+                    nomeOriginal = arquivo.name,
+                    contentType = "text/plain",
+                    tamanhoBytes = arquivo.length(),
+                    mensagem = "Anexo recebido com sucesso.",
+                )
+            )
+
+            val resultado = repository.processarOutbox()
+
+            assertThat(resultado.isSuccess).isTrue()
+            assertThat(resultado.getOrNull()).isEqualTo(1)
+            coVerify { apiService.enviarAnexoMultipart("remote-11", "ANEXO:1", any()) }
+            coVerify { chamadoDao.atualizarSyncStatus(chamado.id, "SYNCED") }
+            coVerify { outboxDao.excluir(outbox) }
+        }
+
     private fun chamadoEntity(
         id: Long = 1L,
         identificador: String = "CHM-LOCAL-1",
@@ -153,6 +246,7 @@ class ChamadoSyncRepositoryImplTest {
         codigoPublico: String? = null,
         status: String = "ABERTO",
         syncStatus: String = "LOCAL_ONLY",
+        anexos: String? = null,
     ) = ChamadoEntity(
         id = id,
         identificador = identificador,
@@ -165,6 +259,7 @@ class ChamadoSyncRepositoryImplTest {
         usuarioEmail = "usuario@test.com",
         criadoEm = "2026-07-09T10:00:00",
         atualizadoEm = "2026-07-09T10:00:00",
+        anexos = anexos,
         remoteId = remoteId,
         codigoPublico = codigoPublico,
         syncStatus = syncStatus,

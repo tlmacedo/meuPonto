@@ -171,6 +171,11 @@ android {
         create("releaseDebug") {
             initWith(getByName("release"))
             isDebuggable = true
+            buildConfigField(
+                "String",
+                "CHAMADO_API_BASE_URL",
+                "\"${secrets("CHAMADO_API_BASE_URL_RELEASE") ?: ""}\""
+            )
             buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "true")
             signingConfig = signingConfigs.getByName("release")
             matchingFallbacks += listOf("release")

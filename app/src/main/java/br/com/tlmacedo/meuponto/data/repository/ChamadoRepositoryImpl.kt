@@ -247,6 +247,9 @@ class ChamadoRepositoryImpl @Inject constructor(
             // rede (offline-first — o usuário não precisa fazer nada).
             if (chamadoSyncRepository.habilitado) {
                 chamadoSyncRepository.enfileirarCriacao(localId)
+                chamadoFinal.anexos.orEmpty().forEach { caminho ->
+                    chamadoSyncRepository.enfileirarAnexo(localId, caminho)
+                }
                 chamadoSyncScheduler.agendarSyncImediato()
             }
 

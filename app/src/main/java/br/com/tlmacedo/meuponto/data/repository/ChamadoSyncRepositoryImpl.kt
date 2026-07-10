@@ -14,6 +14,7 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.AppInfoSyncDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapItemDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapResultadoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoAnexoOutboxPayload
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
@@ -22,14 +23,21 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.MensagemUsuarioSyncReque
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ReabrirChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RegistrarDispositivoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncEventoDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.construirDiagnosticoChamado
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.toJsonObject
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncEventoAplicado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
 import br.com.tlmacedo.meuponto.util.ChamadoStatusSyncMapper
 import com.google.gson.Gson
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
 import retrofit2.Response
 import timber.log.Timber
+import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.time.LocalDateTime
 import java.util.UUID
 import javax.inject.Inject
@@ -50,6 +58,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         private const val SYNC_STATUS_ERROR = "ERROR"
         private const val TAMANHO_LOTE_BOOTSTRAP = 50
         private const val MAX_PAGINAS_POR_CICLO = 20
+        private const val RESYNC_COMPLETO_VERSION = 1
     }
 
     override val habilitado: Boolean
@@ -106,6 +115,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             try {
                 val sucesso = when (item.operation) {
                     ChamadoSyncOutboxEntity.OP_CREATE -> enviarCriacao(item, chamado)
+                    ChamadoSyncOutboxEntity.OP_ANEXO -> enviarAnexo(item, chamado)
                     ChamadoSyncOutboxEntity.OP_REABRIR -> enviarReabertura(item, chamado)
                     ChamadoSyncOutboxEntity.OP_VALIDACAO -> enviarValidacao(item, chamado)
                     ChamadoSyncOutboxEntity.OP_MENSAGEM -> enviarMensagem(item, chamado)
@@ -136,11 +146,6 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity
     ): Boolean {
-        if (chamado.remoteId != null) {
-            outboxDao.excluir(item)
-            return false
-        }
-
         val response = apiService.criarChamado(
             CriarChamadoSyncRequest(
                 codigoLocal = chamado.identificador,
@@ -157,6 +162,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                     modelo = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
                     android = Build.VERSION.RELEASE,
                 ),
+                diagnostico = montarDiagnostico(chamado),
             )
         )
 
@@ -167,6 +173,44 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         }
 
         vincularChamadoRemoto(chamado, body.id, body.codigoPublico, body.status)
+        outboxDao.excluir(item)
+        return true
+    }
+
+    private suspend fun enviarAnexo(
+        item: ChamadoSyncOutboxEntity,
+        chamado: ChamadoEntity,
+    ): Boolean {
+        val remoteId = chamado.remoteId ?: return false
+        val payload = item.payload
+            ?.let {
+                runCatching {
+                    gson.fromJson(
+                        it,
+                        ChamadoAnexoOutboxPayload::class.java
+                    )
+                }.getOrNull()
+            }
+            ?: return false.also { outboxDao.excluir(item) }
+
+        val arquivo = File(payload.caminhoLocal)
+        if (!arquivo.isFile) {
+            outboxDao.excluir(item)
+            return false
+        }
+
+        val mimeType = payload.mimeType.ifBlank { "application/octet-stream" }
+        val body = arquivo.asRequestBody(mimeType.toMediaTypeOrNull())
+        val part = MultipartBody.Part.createFormData("arquivo", payload.nomeArquivo, body)
+
+        val response = apiService.enviarAnexoMultipart(remoteId, item.idempotencyKey, part)
+        val bodyResponse = response.body()
+
+        if (!response.isSuccessful || bodyResponse == null) {
+            return tratarFalhaHttp(item, chamado, response)
+        }
+
+        chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_SYNCED)
         outboxDao.excluir(item)
         return true
     }
@@ -464,6 +508,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                                     versao = BuildConfig.VERSION_NAME,
                                     build = BuildConfig.VERSION_CODE
                                 ),
+                                diagnostico = montarDiagnostico(chamado),
                             )
                         }
                     )
@@ -505,6 +550,34 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             Result.success(vinculados)
         } catch (e: Exception) {
             Timber.w(e, "Erro no bootstrap de chamados legados")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun executarResyncCompletoSeNecessario(): Result<Int> {
+        if (syncPreferences.resyncCompletoVersion >= RESYNC_COMPLETO_VERSION) {
+            return Result.success(0)
+        }
+
+        return try {
+            val chamados = chamadoDao.listarSincronizadosComVinculoRemoto()
+            var reenfileirados = 0
+
+            chamados.forEach { chamado ->
+                enfileirarCriacaoSeAusente(chamado.id)
+                reenfileirados++
+
+                chamado.anexosLocais().forEach { caminho ->
+                    if (enfileirarAnexoSeAusente(chamado.id, caminho)) {
+                        reenfileirados++
+                    }
+                }
+            }
+
+            syncPreferences.resyncCompletoVersion = RESYNC_COMPLETO_VERSION
+            Result.success(reenfileirados)
+        } catch (e: Exception) {
+            Timber.w(e, "Erro ao preparar resync completo one-time dos chamados")
             Result.failure(e)
         }
     }
@@ -585,6 +658,19 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
     override suspend fun enfileirarCriacao(chamadoLocalId: Long) {
         chamadoDao.atualizarSyncStatus(chamadoLocalId, SYNC_STATUS_PENDING)
+        enfileirarCriacaoSeAusente(chamadoLocalId)
+    }
+
+    override suspend fun enfileirarAnexo(chamadoLocalId: Long, caminhoLocal: String) {
+        chamadoDao.atualizarSyncStatus(chamadoLocalId, SYNC_STATUS_PENDING)
+        enfileirarAnexoSeAusente(chamadoLocalId, caminhoLocal)
+    }
+
+    private suspend fun enfileirarCriacaoSeAusente(chamadoLocalId: Long) {
+        val possuiCreate = outboxDao.listarPorChamado(chamadoLocalId)
+            .any { it.operation == ChamadoSyncOutboxEntity.OP_CREATE }
+        if (possuiCreate) return
+
         outboxDao.inserir(
             ChamadoSyncOutboxEntity(
                 chamadoLocalId = chamadoLocalId,
@@ -593,6 +679,67 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             )
         )
     }
+
+    private suspend fun enfileirarAnexoSeAusente(
+        chamadoLocalId: Long,
+        caminhoLocal: String
+    ): Boolean {
+        val arquivo = File(caminhoLocal)
+        if (!arquivo.isFile) return false
+
+        val payload = ChamadoAnexoOutboxPayload(
+            caminhoLocal = arquivo.absolutePath,
+            nomeArquivo = arquivo.name,
+            mimeType = detectarMimeType(arquivo),
+            tamanhoBytes = arquivo.length(),
+            sha256 = calcularSha256(arquivo) ?: return false,
+        )
+        val payloadJson = gson.toJson(payload)
+        val jaExiste = outboxDao.listarPorChamado(chamadoLocalId).any {
+            it.operation == ChamadoSyncOutboxEntity.OP_ANEXO && it.payload == payloadJson
+        }
+        if (jaExiste) return false
+
+        outboxDao.inserir(
+            ChamadoSyncOutboxEntity(
+                chamadoLocalId = chamadoLocalId,
+                operation = ChamadoSyncOutboxEntity.OP_ANEXO,
+                payload = payloadJson,
+                idempotencyKey = "ANEXO:${UUID.randomUUID()}",
+            )
+        )
+        return true
+    }
+
+    private suspend fun montarDiagnostico(chamado: ChamadoEntity) =
+        construirDiagnosticoChamado(
+            chamado = chamado,
+            historico = chamadoDao.buscarHistorico(chamado.id),
+            anexosLocais = chamado.anexosLocais(),
+        ) { arquivo -> calcularSha256(arquivo) }
+            .toJsonObject(gson)
+
+    private fun ChamadoEntity.anexosLocais(): List<String> =
+        anexos?.let { json ->
+            runCatching { gson.fromJson(json, Array<String>::class.java)?.toList().orEmpty() }
+                .getOrDefault(emptyList())
+        }.orEmpty()
+
+    private fun detectarMimeType(arquivo: File): String =
+        java.net.URLConnection.guessContentTypeFromName(arquivo.name) ?: "application/octet-stream"
+
+    private fun calcularSha256(arquivo: File): String? = runCatching {
+        val digest = MessageDigest.getInstance("SHA-256")
+        arquivo.inputStream().use { input ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            var bytesRead = input.read(buffer)
+            while (bytesRead >= 0) {
+                if (bytesRead > 0) digest.update(buffer, 0, bytesRead)
+                bytesRead = input.read(buffer)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }
+    }.getOrNull()
 
     override suspend fun enfileirarReabertura(chamadoLocalId: Long, motivo: String?) {
         outboxDao.inserir(

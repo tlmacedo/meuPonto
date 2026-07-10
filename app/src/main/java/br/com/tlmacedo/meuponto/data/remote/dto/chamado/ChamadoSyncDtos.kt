@@ -97,6 +97,7 @@ data class BootstrapItemDto(
     val statusLocal: String? = null,
     val criadoEmLocal: String? = null,
     val app: AppInfoSyncDto? = null,
+    val diagnostico: JsonObject? = null,
 )
 
 data class BootstrapSyncRequest(

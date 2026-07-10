@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRespostaRemotaDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncRequest
@@ -17,11 +18,14 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RefreshTokenSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RegistrarDispositivoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RegistrarDispositivoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncResponseDto
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -76,6 +80,14 @@ interface ChamadoApiService {
         @Header("Idempotency-Key") idempotencyKey: String,
         @Body request: ReabrirChamadoSyncRequest
     ): Response<ReabrirChamadoSyncResponse>
+
+    @Multipart
+    @POST("api/v1/mobile/chamados/{id}/anexos/multipart")
+    suspend fun enviarAnexoMultipart(
+        @Path("id") remoteId: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Part arquivo: MultipartBody.Part
+    ): Response<CriarAnexoSyncResponse>
 
     @GET("api/v1/mobile/sync")
     suspend fun sync(
