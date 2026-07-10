@@ -93,6 +93,25 @@ class ChamadoViewModel @Inject constructor(
                 )
             }
 
+            // Segurança: no máximo 2 chamados resolvidos pela equipe podem ficar
+            // aguardando o usuário testar/fechar ao mesmo tempo — evita acúmulo
+            // indefinido de retornos sem confirmação. O backend também aplica esse
+            // limite (defesa em profundidade), mas o bloqueio local evita a viagem
+            // de rede e dá feedback imediato.
+            val pendentesFechamento = withContext(Dispatchers.IO) {
+                chamadoRepository.contarAguardandoFechamento()
+            }
+            if (pendentesFechamento >= LIMITE_CHAMADOS_AGUARDANDO_FECHAMENTO) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        erro = "Você tem $pendentesFechamento chamados aguardando seu fechamento. " +
+                                "Feche-os (teste a solução e confirme) antes de abrir um novo chamado."
+                    )
+                }
+                return@launch
+            }
+
             val usuario = withContext(Dispatchers.IO) {
                 chamadoUsuarioResolver.resolver()
             }
@@ -287,6 +306,11 @@ class ChamadoViewModel @Inject constructor(
 
     fun limparMensagens() {
         _uiState.update { it.copy(sucesso = null, erro = null) }
+    }
+
+    companion object {
+        /** Máximo de chamados resolvidos pela equipe aguardando fechamento simultaneamente. */
+        const val LIMITE_CHAMADOS_AGUARDANDO_FECHAMENTO = 2
     }
 }
 

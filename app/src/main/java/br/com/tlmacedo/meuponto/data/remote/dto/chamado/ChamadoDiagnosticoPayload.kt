@@ -2,6 +2,10 @@ package br.com.tlmacedo.meuponto.data.remote.dto.chamado
 
 import br.com.tlmacedo.meuponto.data.local.database.entity.ChamadoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntity
+import br.com.tlmacedo.meuponto.domain.model.chamado.AndroidRelato
+import br.com.tlmacedo.meuponto.domain.model.chamado.AppRelato
+import br.com.tlmacedo.meuponto.domain.model.chamado.DispositivoRelato
+import br.com.tlmacedo.meuponto.domain.model.chamado.SistemaRelato
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -25,12 +29,33 @@ data class ChamadoDiagnosticoAnexoDto(
     val sha256: String? = null,
 )
 
+/**
+ * Espelha o bloco de segurança do antigo manifest.json do protocolo ZIP
+ * (tokenSync HMAC + hash do e-mail + sequência anti-replay). Viaja para
+ * auditoria/rastreabilidade e compatibilidade com o fallback ZIP — o canal
+ * online já é protegido por JWT de device + TLS, então isso não é um novo
+ * gate de segurança no backend, só paridade de informação com o formato antigo.
+ */
+data class ChamadoDiagnosticoSegurancaDto(
+    val tokenSync: String,
+    val sequenciaSync: Int,
+    val usuarioEmailHash: String,
+)
+
 data class ChamadoDiagnosticoPayload(
     val descricaoOriginal: String,
     val passosParaReproduzir: String? = null,
     val deviceInfo: String? = null,
     val historico: List<ChamadoDiagnosticoHistoricoDto> = emptyList(),
     val anexos: List<ChamadoDiagnosticoAnexoDto> = emptyList(),
+    /** Mesmo conteúdo estruturado do bloco "dispositivo" do relato.json do ZIP. */
+    val dispositivo: DispositivoRelato? = null,
+    val android: AndroidRelato? = null,
+    val app: AppRelato? = null,
+    val sistema: SistemaRelato? = null,
+    /** Log do app, até ~50k chars — mesmo conteúdo do logs.txt do ZIP. */
+    val logs: String? = null,
+    val seguranca: ChamadoDiagnosticoSegurancaDto? = null,
 )
 
 data class ChamadoAnexoOutboxPayload(
@@ -49,6 +74,12 @@ fun construirDiagnosticoChamado(
     historico: List<HistoricoChamadoEntity>,
     anexosLocais: List<String>,
     hashProvider: (File) -> String?,
+    dispositivo: DispositivoRelato? = null,
+    android: AndroidRelato? = null,
+    app: AppRelato? = null,
+    sistema: SistemaRelato? = null,
+    logs: String? = null,
+    seguranca: ChamadoDiagnosticoSegurancaDto? = null,
 ): ChamadoDiagnosticoPayload {
     val anexos = anexosLocais.mapNotNull { path ->
         val file = File(path)
@@ -67,6 +98,12 @@ fun construirDiagnosticoChamado(
         descricaoOriginal = chamado.descricao,
         passosParaReproduzir = chamado.passosParaReproduzir,
         deviceInfo = chamado.deviceInfo,
+        dispositivo = dispositivo,
+        android = android,
+        app = app,
+        sistema = sistema,
+        logs = logs,
+        seguranca = seguranca,
         historico = historico.map {
             ChamadoDiagnosticoHistoricoDto(
                 statusAnterior = it.statusAnterior,

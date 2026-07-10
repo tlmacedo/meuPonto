@@ -171,6 +171,19 @@ interface ChamadoDao {
     @Query("SELECT COUNT(*) FROM chamados WHERE status NOT IN ('FECHADO', 'CANCELADO')")
     suspend fun contarAtivos(): Int
 
+    /**
+     * Chamados que a equipe já resolveu e aguardam o usuário testar/fechar.
+     * Usado para limitar a 2 chamados simultâneos nesse estado (segurança:
+     * evita acúmulo indefinido de retornos sem o usuário validar).
+     */
+    @Query(
+        """
+        SELECT COUNT(*) FROM chamados
+        WHERE status IN ('RESOLVIDO_AGUARDANDO_VERSAO', 'SOLUCAO_INSTALADA_AGUARDANDO_TESTE')
+    """
+    )
+    suspend fun contarAguardandoFechamento(): Int
+
     /** Uso em debug/testes: desfaz o vínculo remoto de todos os chamados para forçar novo bootstrap. */
     @Query(
         """

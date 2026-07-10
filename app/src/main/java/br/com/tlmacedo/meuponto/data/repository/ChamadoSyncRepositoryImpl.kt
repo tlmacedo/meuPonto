@@ -15,6 +15,7 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapItemDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapResultadoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoAnexoOutboxPayload
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoDiagnosticoSegurancaDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
@@ -25,10 +26,13 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RegistrarDispositivoSync
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncEventoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.construirDiagnosticoChamado
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.toJsonObject
+import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoDeviceInfoCollector
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncEventoAplicado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
 import br.com.tlmacedo.meuponto.util.ChamadoStatusSyncMapper
+import br.com.tlmacedo.meuponto.util.logging.AppLogCollector
+import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
 import com.google.gson.Gson
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -50,6 +54,9 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     private val apiService: ChamadoApiService,
     private val syncPreferences: ChamadoSyncPreferences,
     private val gson: Gson,
+    private val deviceInfoCollector: ChamadoDeviceInfoCollector,
+    private val appLogCollector: AppLogCollector,
+    private val syncHasher: ChamadoSyncHasher,
 ) : ChamadoSyncRepository {
 
     companion object {
@@ -857,8 +864,21 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             chamado = chamado,
             historico = chamadoDao.buscarHistorico(chamado.id),
             anexosLocais = chamado.anexosLocais(),
-        ) { arquivo -> calcularSha256(arquivo) }
-            .toJsonObject(gson)
+            hashProvider = { arquivo -> calcularSha256(arquivo) },
+            // Mesmo conteúdo estruturado do relato.json/manifest.json/logs.txt do
+            // protocolo ZIP — paridade de informação com o fluxo antigo, agora
+            // enviado automaticamente junto da criação/reenvio do chamado.
+            dispositivo = runCatching { deviceInfoCollector.dispositivo() }.getOrNull(),
+            android = runCatching { deviceInfoCollector.android() }.getOrNull(),
+            app = runCatching { deviceInfoCollector.app() }.getOrNull(),
+            sistema = runCatching { deviceInfoCollector.sistema() }.getOrNull(),
+            logs = runCatching { appLogCollector.collect() }.getOrNull(),
+            seguranca = ChamadoDiagnosticoSegurancaDto(
+                tokenSync = chamado.tokenSync,
+                sequenciaSync = chamado.sequenciaSync,
+                usuarioEmailHash = syncHasher.hashEmail(chamado.usuarioEmail),
+            ),
+        ).toJsonObject(gson)
 
     private fun ChamadoEntity.anexosLocais(): List<String> =
         anexos?.let { json ->

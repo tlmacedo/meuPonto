@@ -30,6 +30,9 @@ interface ChamadoRepository {
     suspend fun buscarHistorico(chamadoId: Long): List<HistoricoChamado>
     suspend fun sincronizarStatus(id: String): Result<Chamado>
     suspend fun buscarPorIdentificador(identificador: String): Chamado?
+
+    /** Chamados resolvidos pela equipe e ainda aguardando teste/fechamento pelo usuário. */
+    suspend fun contarAguardandoFechamento(): Int
     suspend fun buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode: Int): List<Chamado>
     suspend fun marcarUpdateAlertado(chamadoIds: List<Long>)
 

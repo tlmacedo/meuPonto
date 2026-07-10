@@ -13,7 +13,10 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncRespon
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.MensagemUsuarioSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncEventoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncResponseDto
+import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoDeviceInfoCollector
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
+import br.com.tlmacedo.meuponto.util.logging.AppLogCollector
+import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
 import com.google.common.truth.Truth.assertThat
 import com.google.gson.Gson
 import com.google.gson.JsonParser
@@ -44,6 +47,9 @@ class ChamadoSyncRepositoryImplTest {
     private val outboxDao = mockk<ChamadoSyncOutboxDao>(relaxed = true)
     private val apiService = mockk<ChamadoApiService>(relaxed = true)
     private val syncPreferences = mockk<ChamadoSyncPreferences>(relaxed = true)
+    private val deviceInfoCollector = mockk<ChamadoDeviceInfoCollector>(relaxed = true)
+    private val appLogCollector = mockk<AppLogCollector>(relaxed = true)
+    private val syncHasher = mockk<ChamadoSyncHasher>(relaxed = true)
 
     private lateinit var repository: ChamadoSyncRepositoryImpl
 
@@ -55,6 +61,9 @@ class ChamadoSyncRepositoryImplTest {
             apiService = apiService,
             syncPreferences = syncPreferences,
             gson = Gson(),
+            deviceInfoCollector = deviceInfoCollector,
+            appLogCollector = appLogCollector,
+            syncHasher = syncHasher,
         )
 
         every { syncPreferences.possuiTokens } returns true
