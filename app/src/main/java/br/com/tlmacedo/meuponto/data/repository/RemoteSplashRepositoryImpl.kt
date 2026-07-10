@@ -52,16 +52,41 @@ class RemoteSplashRepositoryImpl @Inject constructor(
                 return@withContext
             }
 
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "sync_started manifestUrl=%s appVersion=%d cacheDir=%s",
+                manifestUrl,
+                BuildConfig.VERSION_CODE,
+                cacheDir.absolutePath
+            )
+
             runCatching {
                 val manifest = baixarManifest(manifestUrl)
+
+                Timber.tag(REMOTE_SPLASH_TAG).d(
+                    "manifest_received schemaVersion=%d updatedAt=%s items=%d",
+                    manifest.schemaVersion,
+                    manifest.updatedAt,
+                    manifest.items.orEmpty().size
+                )
+
                 val baseHost = URI(manifestUrl).host.orEmpty()
+
                 atualizarCache(manifest, baseHost)
+
+                Timber.tag(REMOTE_SPLASH_TAG).d(
+                    "sync_finished cacheRecords=%d",
+                    lerCache().size
+                )
             }.onFailure { erro ->
                 /*
                  * Falhas de rede/manifest nunca devem afetar a abertura do app.
                  * A splash local continua sendo o fallback seguro.
                  */
-                Timber.w(erro, "Falha ao sincronizar splash remota.")
+                Timber.tag(REMOTE_SPLASH_TAG).w(
+                    erro,
+                    "sync_failed error=%s",
+                    erro.message
+                )
             }
         }
     }
@@ -70,75 +95,238 @@ class RemoteSplashRepositoryImpl @Inject constructor(
         exibirSplashNormal: Boolean
     ): RemoteSplashPlayback? = withContext(Dispatchers.IO) {
         val agora = Instant.now()
-        val records = lerCache()
-            .filter { it.active }
-            .filter { File(cacheDir, it.fileName).exists() }
-            .filter { versaoCompatível(it) }
-            .filter { janelaAtiva(it, agora) }
+        val allRecords = lerCache()
+
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "selection_started now=%s normalPreference=%s totalCacheRecords=%d",
+            agora,
+            exibirSplashNormal,
+            allRecords.size
+        )
+
+        allRecords.forEach { record ->
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "cache_record id=%s version=%d type=%s active=%s priority=%d " +
+                        "fileName=%s fileExists=%s appCompatible=%s startsAt=%s " +
+                        "endsAt=%s views=%d maxViews=%s cooldownHours=%s lastShown=%s",
+                record.id,
+                record.version,
+                record.type,
+                record.active,
+                record.priority,
+                record.fileName,
+                File(cacheDir, record.fileName).exists(),
+                versaoCompatível(record),
+                record.startsAt,
+                record.endsAt,
+                record.views,
+                record.maxViews,
+                record.cooldownHours,
+                record.lastShownAtEpochMillis
+            )
+        }
+
+        val activeRecords = allRecords.filter { record ->
+            if (!record.active) {
+                Timber.tag(REMOTE_SPLASH_TAG).d(
+                    "item_rejected id=%s reason=INACTIVE",
+                    record.id
+                )
+                false
+            } else {
+                true
+            }
+        }
+
+        val fileAvailableRecords = activeRecords.filter { record ->
+            val file = File(cacheDir, record.fileName)
+            val exists = file.exists()
+
+            if (!exists) {
+                Timber.tag(REMOTE_SPLASH_TAG).w(
+                    "item_rejected id=%s reason=FILE_NOT_FOUND file=%s",
+                    record.id,
+                    file.absolutePath
+                )
+            }
+
+            exists
+        }
+
+        val compatibleRecords = fileAvailableRecords.filter { record ->
+            val compatible = versaoCompatível(record)
+
+            if (!compatible) {
+                Timber.tag(REMOTE_SPLASH_TAG).d(
+                    "item_rejected id=%s reason=APP_VERSION_NOT_COMPATIBLE " +
+                            "appVersion=%d min=%s max=%s",
+                    record.id,
+                    BuildConfig.VERSION_CODE,
+                    record.minAppVersionCode,
+                    record.maxAppVersionCode
+                )
+            }
+
+            compatible
+        }
+
+        val records = compatibleRecords.filter { record ->
+            janelaAtiva(record, agora)
+        }
+
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "selection_filter_summary total=%d active=%d fileAvailable=%d " +
+                    "compatible=%d windowEligible=%d",
+            allRecords.size,
+            activeRecords.size,
+            fileAvailableRecords.size,
+            compatibleRecords.size,
+            records.size
+        )
+
+        val mandatoryCandidates = records
+            .filter { it.type == RemoteSplashType.MANDATORY }
+            .filter { campanhaPodeExibir(it, agora) }
+
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "mandatory_candidates count=%d ids=%s",
+            mandatoryCandidates.size,
+            mandatoryCandidates.joinToString(",") { it.id }
+        )
 
         val mandatory = selecionarSemRepetir(
-            candidates = records
-                .filter { it.type == RemoteSplashType.MANDATORY }
-                .filter { campanhaPodeExibir(it, agora) }
+            candidates = mandatoryCandidates
         )
 
         if (mandatory != null) {
-            Timber.d(
-                "Splash remota MANDATORY selecionada: id=%s version=%s views=%s",
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "mandatory_selected id=%s version=%d views=%d maxViews=%s file=%s",
                 mandatory.id,
                 mandatory.version,
-                mandatory.views
+                mandatory.views,
+                mandatory.maxViews,
+                File(cacheDir, mandatory.fileName).absolutePath
             )
+
             return@withContext mandatory.toPlayback()
         }
 
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "mandatory_not_selected"
+        )
+
         if (!exibirSplashNormal) {
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "selection_finished result=NONE reason=NORMAL_DISABLED_BY_USER"
+            )
+
             return@withContext null
         }
 
+        val normalCandidates = records.filter {
+            it.type == RemoteSplashType.NORMAL
+        }
+
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "normal_candidates count=%d",
+            normalCandidates.size
+        )
+
         selecionarSemRepetir(
-            candidates = records.filter { it.type == RemoteSplashType.NORMAL }
+            candidates = normalCandidates
         )?.also { selecionada ->
-            Timber.d(
-                "Splash remota NORMAL selecionada: id=%s version=%s views=%s",
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "normal_selected id=%s version=%d views=%d file=%s",
                 selecionada.id,
                 selecionada.version,
-                selecionada.views
+                selecionada.views,
+                File(cacheDir, selecionada.fileName).absolutePath
             )
-        }?.toPlayback()
+        }?.toPlayback().also { playback ->
+            if (playback == null) {
+                Timber.tag(REMOTE_SPLASH_TAG).d(
+                    "selection_finished result=NONE reason=NO_ELIGIBLE_SPLASH"
+                )
+            }
+        }
     }
 
     override suspend fun registrarExibicao(splashId: String) {
         withContext(Dispatchers.IO) {
             val agora = Instant.now().toEpochMilli()
+            var encontrado = false
+
             val atualizados = lerCache().map { record ->
                 if (record.id == splashId) {
-                    record.copy(
+                    encontrado = true
+
+                    val updated = record.copy(
                         views = record.views + 1,
                         lastShownAtEpochMillis = agora
                     )
+
+                    Timber.tag(REMOTE_SPLASH_TAG).d(
+                        "view_registered id=%s version=%d previousViews=%d " +
+                                "newViews=%d maxViews=%s shownAt=%d",
+                        record.id,
+                        record.version,
+                        record.views,
+                        updated.views,
+                        record.maxViews,
+                        agora
+                    )
+
+                    updated
                 } else {
                     record
                 }
             }
+
             salvarCache(atualizados)
+
+            if (!encontrado) {
+                Timber.tag(REMOTE_SPLASH_TAG).w(
+                    "view_registration_failed id=%s reason=ID_NOT_FOUND",
+                    splashId
+                )
+            }
         }
     }
 
     private fun baixarManifest(manifestUrl: String): RemoteSplashManifest {
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "manifest_download_started url=%s",
+            manifestUrl
+        )
+
         val request = Request.Builder()
             .url(manifestUrl)
             .get()
             .build()
 
         okHttpClient.newCall(request).execute().use { response ->
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "manifest_http_response code=%d successful=%s contentLength=%s",
+                response.code,
+                response.isSuccessful,
+                response.body?.contentLength()
+            )
+
             if (!response.isSuccessful) {
                 error("Manifest retornou HTTP ${response.code}.")
             }
+
             val body = response.body?.string().orEmpty()
+
             if (body.isBlank()) {
                 error("Manifest de splash vazio.")
             }
+
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "manifest_download_success bodyLength=%d",
+                body.length
+            )
+
             return gson.fromJson(body, RemoteSplashManifest::class.java)
                 ?: error("Manifest de splash inválido.")
         }
@@ -155,6 +343,13 @@ class RemoteSplashRepositoryImpl @Inject constructor(
             .filter { itemValidoBasico(it, baseHost) }
             .filter { itemVersaoCompatível(it) }
 
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "cache_update_started manifestItems=%d acceptedItems=%d existingRecords=%d",
+            manifest.items.orEmpty().size,
+            itensAtivos.size,
+            existentes.size
+        )
+
         for (item in itensAtivos) {
             val id = item.id!!.trim()
             val key = "$id:${item.version}"
@@ -162,8 +357,41 @@ class RemoteSplashRepositoryImpl @Inject constructor(
             val destino = File(cacheDir, fileName)
             val existente = existentes[key]
 
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "item_processing id=%s version=%d type=%s active=%s priority=%d " +
+                        "startsAt=%s endsAt=%s minAppVersion=%s maxAppVersion=%s " +
+                        "maxViews=%s cooldownHours=%s fileExists=%s",
+                id,
+                item.version,
+                item.type,
+                item.active,
+                item.priority,
+                item.startsAt,
+                item.endsAt,
+                item.minAppVersionCode,
+                item.maxAppVersionCode,
+                item.maxViews,
+                item.cooldownHours,
+                destino.exists()
+            )
+
             if (!destino.exists()) {
+                Timber.tag(REMOTE_SPLASH_TAG).d(
+                    "video_download_required id=%s version=%d destination=%s",
+                    id,
+                    item.version,
+                    destino.absolutePath
+                )
+
                 baixarEValidarVideo(item, destino)
+            } else {
+                Timber.tag(REMOTE_SPLASH_TAG).d(
+                    "video_cache_hit id=%s version=%d file=%s size=%d",
+                    id,
+                    item.version,
+                    destino.absolutePath,
+                    destino.length()
+                )
             }
 
             if (destino.exists()) {
@@ -190,7 +418,19 @@ class RemoteSplashRepositoryImpl @Inject constructor(
         }
 
         salvarCache(novosRegistros)
+
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "cache_metadata_saved records=%d file=%s",
+            novosRegistros.size,
+            metadataFile.absolutePath
+        )
+
         removerArquivosAntigos(novosRegistros.map { it.fileName }.toSet())
+
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "cache_update_finished records=%d",
+            novosRegistros.size
+        )
     }
 
     private fun itemValidoBasico(
@@ -234,6 +474,17 @@ class RemoteSplashRepositoryImpl @Inject constructor(
         item: RemoteSplashManifestItem,
         destino: File
     ) {
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "video_download_started id=%s version=%d url=%s expectedSize=%d " +
+                    "expectedSha256=%s destination=%s",
+            item.id,
+            item.version,
+            item.videoUrl,
+            item.sizeBytes,
+            item.sha256,
+            destino.absolutePath
+        )
+
         val tmp = File(cacheDir, "${destino.name}.download")
         tmp.delete()
 
@@ -256,12 +507,28 @@ class RemoteSplashRepositoryImpl @Inject constructor(
         }
 
         val tamanho = tmp.length()
+
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "video_download_completed id=%s downloadedSize=%d expectedSize=%d",
+            item.id,
+            tamanho,
+            item.sizeBytes
+        )
+
         if (tamanho != item.sizeBytes) {
             tmp.delete()
             error("Tamanho inválido para ${item.id}. esperado=${item.sizeBytes} atual=$tamanho")
         }
 
         val hash = sha256(tmp)
+
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "video_hash_calculated id=%s actualSha256=%s expectedSha256=%s",
+            item.id,
+            hash,
+            item.sha256
+        )
+
         if (!hash.equals(item.sha256, ignoreCase = true)) {
             tmp.delete()
             error("SHA-256 inválido para ${item.id}.")
@@ -275,6 +542,14 @@ class RemoteSplashRepositoryImpl @Inject constructor(
             tmp.delete()
             error("Não foi possível mover vídeo validado para cache: ${destino.name}")
         }
+
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "video_download_success id=%s version=%d file=%s size=%d",
+            item.id,
+            item.version,
+            destino.absolutePath,
+            destino.length()
+        )
     }
 
     private fun lerCache(): List<CachedRemoteSplashRecord> {
@@ -327,8 +602,51 @@ class RemoteSplashRepositoryImpl @Inject constructor(
         val start = parseInstant(record.startsAt)
         val end = parseInstant(record.endsAt)
 
-        if (start != null && agora.isBefore(start)) return false
-        if (end != null && agora.isAfter(end)) return false
+        if (!record.startsAt.isNullOrBlank() && start == null) {
+            Timber.tag(REMOTE_SPLASH_TAG).w(
+                "item_rejected id=%s reason=INVALID_START_DATE value=%s",
+                record.id,
+                record.startsAt
+            )
+            return false
+        }
+
+        if (!record.endsAt.isNullOrBlank() && end == null) {
+            Timber.tag(REMOTE_SPLASH_TAG).w(
+                "item_rejected id=%s reason=INVALID_END_DATE value=%s",
+                record.id,
+                record.endsAt
+            )
+            return false
+        }
+
+        if (start != null && agora.isBefore(start)) {
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "item_rejected id=%s reason=START_DATE_NOT_REACHED now=%s startsAt=%s",
+                record.id,
+                agora,
+                start
+            )
+            return false
+        }
+
+        if (end != null && agora.isAfter(end)) {
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "item_rejected id=%s reason=END_DATE_EXPIRED now=%s endsAt=%s",
+                record.id,
+                agora,
+                end
+            )
+            return false
+        }
+
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "window_eligible id=%s now=%s startsAt=%s endsAt=%s",
+            record.id,
+            agora,
+            start,
+            end
+        )
 
         return true
     }
@@ -361,14 +679,62 @@ class RemoteSplashRepositoryImpl @Inject constructor(
         agora: Instant
     ): Boolean {
         val maxViews = record.maxViews ?: DEFAULT_MANDATORY_MAX_VIEWS
-        if (record.views >= maxViews) return false
 
-        val cooldownHours = record.cooldownHours ?: DEFAULT_MANDATORY_COOLDOWN_HOURS
-        val lastShown = record.lastShownAtEpochMillis ?: return true
-        val nextAllowed = Instant.ofEpochMilli(lastShown)
+        if (record.views >= maxViews) {
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "item_rejected id=%s reason=MAX_VIEWS_REACHED views=%d maxViews=%d",
+                record.id,
+                record.views,
+                maxViews
+            )
+            return false
+        }
+
+        val cooldownHours =
+            record.cooldownHours ?: DEFAULT_MANDATORY_COOLDOWN_HOURS
+
+        val lastShown = record.lastShownAtEpochMillis
+
+        if (lastShown == null) {
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "mandatory_campaign_eligible id=%s reason=NEVER_SHOWN " +
+                        "views=%d maxViews=%d cooldownHours=%d",
+                record.id,
+                record.views,
+                maxViews,
+                cooldownHours
+            )
+            return true
+        }
+
+        val lastShownInstant = Instant.ofEpochMilli(lastShown)
+        val nextAllowed = lastShownInstant
             .plusSeconds(cooldownHours * 60L * 60L)
 
-        return !agora.isBefore(nextAllowed)
+        if (agora.isBefore(nextAllowed)) {
+            Timber.tag(REMOTE_SPLASH_TAG).d(
+                "item_rejected id=%s reason=COOLDOWN_ACTIVE now=%s " +
+                        "lastShown=%s nextAllowed=%s cooldownHours=%d",
+                record.id,
+                agora,
+                lastShownInstant,
+                nextAllowed,
+                cooldownHours
+            )
+            return false
+        }
+
+        Timber.tag(REMOTE_SPLASH_TAG).d(
+            "mandatory_campaign_eligible id=%s reason=LIMITS_OK " +
+                    "views=%d maxViews=%d lastShown=%s cooldownHours=%d",
+            record.id,
+            record.views,
+            maxViews,
+            lastShownInstant,
+            cooldownHours
+        )
+
+        return true
     }
 
     private fun CachedRemoteSplashRecord.toPlayback(): RemoteSplashPlayback =
@@ -406,6 +772,8 @@ class RemoteSplashRepositoryImpl @Inject constructor(
     }
 
     companion object {
+        private const val REMOTE_SPLASH_TAG = "REMOTE_SPLASH_FLOW"
+
         private const val CACHE_DIR_NAME = "remote_splashes"
         private const val METADATA_FILE_NAME = "metadata.json"
 
