@@ -142,9 +142,33 @@ fun ChamadoListItem(
                         fontSize = 11.sp
                     )
                 }
+
+                SyncStatusLabel(syncStatus = chamado.syncStatus)
             }
         }
     }
+}
+
+/**
+ * Estado de sincronização com o backend, distinto do status do chamado:
+ * o usuário precisa saber que o envio é automático e não requer ação.
+ */
+@Composable
+fun SyncStatusLabel(syncStatus: String) {
+    val (texto, cor) = when (syncStatus) {
+        "PENDING" -> "Aguardando envio automático" to MaterialTheme.colorScheme.tertiary
+        "SYNCED" -> "Recebido pela equipe" to MaterialTheme.colorScheme.primary
+        "ERROR" -> "Falha no envio — nova tentativa automática" to MaterialTheme.colorScheme.error
+        else -> return // LOCAL_ONLY: sem rótulo (fluxo ZIP/offline puro)
+    }
+
+    Text(
+        text = texto,
+        style = MaterialTheme.typography.labelSmall,
+        color = cor,
+        fontSize = 10.sp,
+        maxLines = 1
+    )
 }
 
 @Composable

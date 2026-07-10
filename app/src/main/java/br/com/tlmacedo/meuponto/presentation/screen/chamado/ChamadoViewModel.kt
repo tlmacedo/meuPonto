@@ -17,6 +17,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
 import br.com.tlmacedo.meuponto.domain.service.ChamadoIdentificadorService
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -36,6 +37,7 @@ class ChamadoViewModel @Inject constructor(
     private val chamadoIdentificadorService: ChamadoIdentificadorService,
     private val chamadoUsuarioResolver: ChamadoUsuarioResolver,
     private val chamadoPackageService: ChamadoPackageService,
+    private val chamadoSyncRepository: ChamadoSyncRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -43,6 +45,8 @@ class ChamadoViewModel @Inject constructor(
     val uiState: StateFlow<ChamadoUiState> = _uiState.asStateFlow()
 
     init {
+        _uiState.update { it.copy(envioAutomatico = chamadoSyncRepository.habilitado) }
+
         val chamadoOrigemId = savedStateHandle.get<Long>(MeuPontoDestinations.ARG_CHAMADO_ORIGEM_ID)
             ?.takeIf { it > 0L }
         if (chamadoOrigemId != null) carregarChamadoOrigem(chamadoOrigemId)
@@ -134,6 +138,21 @@ class ChamadoViewModel @Inject constructor(
 
             chamadoRepository.criar(chamado, anexos)
                 .onSuccess { chamadoCriado ->
+                    // Fluxo online: o chamado já entrou na outbox dentro de criar()
+                    // e será enviado automaticamente — nada de gerar/compartilhar ZIP.
+                    if (chamadoSyncRepository.habilitado) {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                sucesso = "Chamado ${chamadoCriado.identificador} criado. " +
+                                        "Ele será enviado automaticamente à equipe de suporte.",
+                                pacote = null,
+                                chamadoCriadoId = chamadoCriado.id
+                            )
+                        }
+                        return@onSuccess
+                    }
+
                     val historico = withContext(Dispatchers.IO) {
                         chamadoRepository.buscarHistorico(chamadoCriado.id)
                     }
@@ -245,6 +264,8 @@ class ChamadoViewModel @Inject constructor(
 
 data class ChamadoUiState(
     val isLoading: Boolean = false,
+    /** true quando o backend de chamados está configurado: criar = envio automático, sem ZIP. */
+    val envioAutomatico: Boolean = false,
     val sucesso: String? = null,
     val erro: String? = null,
     val pacote: ChamadoPackageResult? = null,

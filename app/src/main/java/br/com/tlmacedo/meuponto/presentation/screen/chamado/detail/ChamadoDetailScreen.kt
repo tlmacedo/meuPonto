@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
@@ -85,6 +86,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.StatusChip
+import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.SyncStatusLabel
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.getStatusColor
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
@@ -269,6 +271,7 @@ fun ChamadoDetailScreen(
             anexosResposta = emptyList()
         },
         onGerarPacoteAtual = { viewModel.onGerarPacoteAtual() },
+        onSincronizarAgora = viewModel::onSincronizarAgora,
         onCompartilharPacoteAtual = viewModel::onCompartilharPacoteAtual,
         onCompartilharUltimaResposta = viewModel::onCompartilharUltimaRespostaUsuario,
         onMarcarComoEnviadoParaEquipe = viewModel::onMarcarComoEnviadoParaEquipe,
@@ -294,6 +297,7 @@ fun ChamadoDetailContent(
     onRemoverAnexoResposta: (Uri) -> Unit = {},
     onExportarResposta: (String) -> Unit = {},
     onGerarPacoteAtual: () -> Unit = {},
+    onSincronizarAgora: () -> Unit = {},
     onCompartilharPacoteAtual: () -> Unit = {},
     onCompartilharUltimaResposta: () -> Unit = {},
     onMarcarComoEnviadoParaEquipe: () -> Unit = {},
@@ -369,6 +373,7 @@ fun ChamadoDetailContent(
                         onImportarResposta = onImportarResposta,
                         onExportarResposta = { mostrarDialogExportacao = true },
                         onGerarPacoteAtual = onGerarPacoteAtual,
+                        onSincronizarAgora = onSincronizarAgora,
                         onCompartilharPacoteAtual = onCompartilharPacoteAtual,
                         onCompartilharUltimaResposta = onCompartilharUltimaResposta,
                         onMarcarComoEnviadoParaEquipe = onMarcarComoEnviadoParaEquipe,
@@ -393,6 +398,7 @@ fun ChamadoDetailSuccessContent(
     onImportarResposta: () -> Unit = {},
     onExportarResposta: () -> Unit = {},
     onGerarPacoteAtual: () -> Unit = {},
+    onSincronizarAgora: () -> Unit = {},
     onCompartilharPacoteAtual: () -> Unit = {},
     onCompartilharUltimaResposta: () -> Unit = {},
     onMarcarComoEnviadoParaEquipe: () -> Unit = {},
@@ -464,25 +470,60 @@ fun ChamadoDetailSuccessContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                SyncStatusLabel(syncStatus = chamado.syncStatus)
             }
         }
 
-        // ── Ações de Sincronização ZIP ─────────────────────────────────────────
+        // ── Sincronização ──────────────────────────────────────────────────────
+        // Chamado no fluxo online (outbox/backend): envio é automático e o ZIP
+        // vira opção avançada. LOCAL_ONLY mantém o fluxo ZIP como principal.
+        val fluxoOnline = chamado.syncStatus != "LOCAL_ONLY"
+
+        if (!statusFinal && fluxoOnline) {
+            item {
+                EnvioAutomaticoCard(
+                    chamado = chamado,
+                    onSincronizarAgora = onSincronizarAgora
+                )
+            }
+        }
+
         if (!statusFinal) {
             item {
-                SincronizacaoZipCard(
-                    chamado = chamado,
-                    importState = importState,
-                    exportState = exportState,
-                    onImportarResposta = onImportarResposta,
-                    onExportarResposta = onExportarResposta,
-                    onGerarPacoteAtual = onGerarPacoteAtual,
-                    onCompartilharPacoteAtual = onCompartilharPacoteAtual,
-                    onCompartilharUltimaResposta = onCompartilharUltimaResposta,
-                    onMarcarComoEnviadoParaEquipe = onMarcarComoEnviadoParaEquipe,
-                    onImportacaoMensagemLida = onImportacaoMensagemLida,
-                    onExportacaoMensagemLida = onExportacaoMensagemLida
-                )
+                if (fluxoOnline) {
+                    OpcoesAvancadasZip {
+                        SincronizacaoZipCard(
+                            chamado = chamado,
+                            importState = importState,
+                            exportState = exportState,
+                            onImportarResposta = onImportarResposta,
+                            onExportarResposta = onExportarResposta,
+                            onGerarPacoteAtual = onGerarPacoteAtual,
+                            onCompartilharPacoteAtual = onCompartilharPacoteAtual,
+                            onCompartilharUltimaResposta = onCompartilharUltimaResposta,
+                            onMarcarComoEnviadoParaEquipe = onMarcarComoEnviadoParaEquipe,
+                            onImportacaoMensagemLida = onImportacaoMensagemLida,
+                            onExportacaoMensagemLida = onExportacaoMensagemLida
+                        )
+                    }
+                } else {
+                    SincronizacaoZipCard(
+                        chamado = chamado,
+                        importState = importState,
+                        exportState = exportState,
+                        onImportarResposta = onImportarResposta,
+                        onExportarResposta = onExportarResposta,
+                        onGerarPacoteAtual = onGerarPacoteAtual,
+                        onCompartilharPacoteAtual = onCompartilharPacoteAtual,
+                        onCompartilharUltimaResposta = onCompartilharUltimaResposta,
+                        onMarcarComoEnviadoParaEquipe = onMarcarComoEnviadoParaEquipe,
+                        onImportacaoMensagemLida = onImportacaoMensagemLida,
+                        onExportacaoMensagemLida = onExportacaoMensagemLida
+                    )
+                }
             }
         }
 
@@ -840,6 +881,95 @@ fun ChamadoDetailSuccessContent(
                     )
                 )
             )
+        }
+    }
+}
+
+/**
+ * Card principal quando o chamado está no fluxo online: o envio ao suporte é
+ * automático (outbox + WorkManager). O usuário só acompanha o estado e pode
+ * forçar um ciclo de sync manualmente.
+ */
+@Composable
+fun EnvioAutomaticoCard(
+    chamado: Chamado,
+    onSincronizarAgora: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Envio automático",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            SyncStatusLabel(syncStatus = chamado.syncStatus)
+
+            Text(
+                text = when (chamado.syncStatus) {
+                    "PENDING" -> "Seu chamado foi salvo neste aparelho e será enviado à equipe assim que houver conexão com o servidor. Você não precisa fazer nada."
+                    "ERROR" -> "O último envio falhou, mas o aplicativo continuará tentando automaticamente. Você também pode tentar agora."
+                    else -> "Este chamado é acompanhado automaticamente: mudanças de status e respostas da equipe aparecem aqui sem necessidade de trocar arquivos."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            chamado.codigoPublico?.takeIf { it != chamado.identificador }?.let { codigo ->
+                Text(
+                    text = "Código no suporte: $codigo",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            OutlinedButton(
+                onClick = onSincronizarAgora,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Sincronizar agora")
+            }
+        }
+    }
+}
+
+/** Expansor discreto que esconde o fluxo manual de ZIP quando o envio é automático. */
+@Composable
+fun OpcoesAvancadasZip(content: @Composable () -> Unit) {
+    var expandido by rememberSaveable { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        TextButton(
+            onClick = { expandido = !expandido },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = if (expandido) "Ocultar opções avançadas (pacote ZIP)" else "Opções avançadas (pacote ZIP)",
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
+
+        if (expandido) {
+            content()
         }
     }
 }

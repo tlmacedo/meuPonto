@@ -59,7 +59,6 @@ android {
         buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${secrets("ONEDRIVE_CLIENT_ID")}\"")
         buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
         buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "false")
-        buildConfigField("String", "CHAMADO_API_BASE_URL", "\"${secrets("CHAMADO_API_BASE_URL") ?: ""}\"")
         /*
          * URL pública do manifest de splashes remotas.
          * Exemplo em secrets.properties:
@@ -122,12 +121,23 @@ android {
             isDebuggable = true
             buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
             buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "true")
+            buildConfigField(
+                "String",
+                "CHAMADO_API_BASE_URL",
+                "\"${secrets("CHAMADO_API_BASE_URL_DEBUG") ?: ""}\""
+            )
+
         }
 
         release {
             manifestPlaceholders["appIcon"] = "@drawable/icone_meu_ponto"
             manifestPlaceholders["appRoundIcon"] = "@drawable/icone_meu_ponto"
             manifestPlaceholders["ADMOB_APP_ID"] = "\"${secrets("ADMOB_APP_ID")}\""
+            buildConfigField(
+                "String",
+                "CHAMADO_API_BASE_URL",
+                "\"${secrets("CHAMADO_API_BASE_URL_RELEASE") ?: ""}\""
+            )
             buildConfigField(
                 "String", "ADMOB_BANNER_ID", "\"${secrets("ADMOB_BANNER_ID")}\""
             )

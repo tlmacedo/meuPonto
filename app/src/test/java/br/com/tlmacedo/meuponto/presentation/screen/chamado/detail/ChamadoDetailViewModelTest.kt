@@ -39,6 +39,10 @@ class ChamadoDetailViewModelTest {
     private val importarRespostaChamadoUseCase = mockk<ImportarRespostaChamadoUseCase>()
     private val exportarRespostaChamadoUseCase = mockk<ExportarRespostaChamadoUseCase>()
     private val exportarPacoteChamadoUseCase = mockk<ExportarPacoteChamadoUseCase>()
+    private val chamadoSyncRepository =
+        mockk<br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository>(relaxed = true)
+    private val chamadoSyncScheduler =
+        mockk<br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler>(relaxed = true)
 
     private val chamado = Chamado(
         id = 21L,
@@ -200,6 +204,8 @@ class ChamadoDetailViewModelTest {
         importarRespostaChamadoUseCase = importarRespostaChamadoUseCase,
         exportarRespostaChamadoUseCase = exportarRespostaChamadoUseCase,
         exportarPacoteChamadoUseCase = exportarPacoteChamadoUseCase,
+        chamadoSyncRepository = chamadoSyncRepository,
+        chamadoSyncScheduler = chamadoSyncScheduler,
         savedStateHandle = SavedStateHandle(
             mapOf(MeuPontoDestinations.ARG_CHAMADO_ID to chamado.id)
         )

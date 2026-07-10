@@ -198,7 +198,22 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
         }
 
         val proximoNumero = (versaoJornadaDao.buscarMaiorNumeroVersao(empregoId) ?: 0) + 1
-        val anterior = versaoAnterior?.toDomain()
+
+        /*
+         * Quando o usuário cria uma versão histórica anterior à primeira versão cadastrada,
+         * não existe "versão anterior". Mesmo assim, se ele marcou para copiar os horários,
+         * a intenção é usar a configuração real mais próxima como base, normalmente a versão
+         * vigente ou a próxima versão temporal.
+         *
+         * Sem esta escolha de versão-base, a versão antiga nascia com horários/regras padrão,
+         * parecendo "em branco" ou incorreta após a criação.
+         */
+        val versaoBaseParaCopia = if (copiarDaVersaoAnterior) {
+            versaoAnterior ?: versaoJornadaDao.buscarVigente(empregoId) ?: proximaVersao
+        } else {
+            versaoAnterior
+        }
+        val base = versaoBaseParaCopia?.toDomain()
 
         val novaVersao = VersaoJornada(
             empregoId = empregoId,
@@ -208,30 +223,34 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
             numeroVersao = proximoNumero,
             vigente = isVigente,
 
-            jornadaMaximaDiariaMinutos = anterior?.jornadaMaximaDiariaMinutos ?: 600,
-            intervaloMinimoInterjornadaMinutos = anterior?.intervaloMinimoInterjornadaMinutos
-                ?: 660,
-            turnoMaximoMinutos = anterior?.turnoMaximoMinutos ?: 360,
+            jornadaMaximaDiariaMinutos = base?.jornadaMaximaDiariaMinutos ?: 600,
+            intervaloMinimoInterjornadaMinutos = base?.intervaloMinimoInterjornadaMinutos ?: 660,
+            turnoMaximoMinutos = base?.turnoMaximoMinutos ?: 360,
+            intervaloMinimoAlmocoMinutos = base?.intervaloMinimoAlmocoMinutos ?: 60,
+            intervaloMinimoDescansoMinutos = base?.intervaloMinimoDescansoMinutos ?: 15,
+            toleranciaRetornoIntervaloMinutos = base?.toleranciaRetornoIntervaloMinutos ?: 5,
 
-            cargaHorariaDiariaMinutos = anterior?.cargaHorariaDiariaMinutos ?: 480,
-            acrescimoMinutosDiasPontes = anterior?.acrescimoMinutosDiasPontes ?: 12,
-            cargaHorariaSemanalMinutos = anterior?.cargaHorariaSemanalMinutos ?: 2460,
+            cargaHorariaDiariaMinutos = base?.cargaHorariaDiariaMinutos ?: 480,
+            acrescimoMinutosDiasPontes = base?.acrescimoMinutosDiasPontes ?: 12,
+            cargaHorariaSemanalMinutos = base?.cargaHorariaSemanalMinutos ?: 2460,
 
-            primeiroDiaSemana = anterior?.primeiroDiaSemana ?: DiaSemana.SEGUNDA,
-            diaInicioFechamentoRH = anterior?.diaInicioFechamentoRH ?: 1,
-            zerarSaldoSemanal = anterior?.zerarSaldoSemanal ?: false,
-            zerarSaldoPeriodoRH = anterior?.zerarSaldoPeriodoRH ?: false,
-            ocultarSaldoTotal = anterior?.ocultarSaldoTotal ?: false,
+            primeiroDiaSemana = base?.primeiroDiaSemana ?: DiaSemana.SEGUNDA,
+            diaInicioFechamentoRH = base?.diaInicioFechamentoRH ?: 1,
+            zerarSaldoSemanal = base?.zerarSaldoSemanal ?: false,
+            zerarSaldoPeriodoRH = base?.zerarSaldoPeriodoRH ?: false,
+            ocultarSaldoTotal = base?.ocultarSaldoTotal ?: false,
 
-            bancoHorasHabilitado = anterior?.bancoHorasHabilitado ?: false,
-            periodoBancoSemanas = anterior?.periodoBancoSemanas ?: 0,
-            periodoBancoMeses = anterior?.periodoBancoMeses ?: 0,
-            dataInicioCicloBancoAtual = anterior?.dataInicioCicloBancoAtual,
-            diasUteisLembreteFechamento = anterior?.diasUteisLembreteFechamento ?: 3,
-            habilitarSugestaoAjuste = anterior?.habilitarSugestaoAjuste ?: false,
-            zerarBancoAntesPeriodo = anterior?.zerarBancoAntesPeriodo ?: false,
+            bancoHorasHabilitado = base?.bancoHorasHabilitado ?: false,
+            periodoBancoDias = base?.periodoBancoDias ?: 0,
+            periodoBancoSemanas = base?.periodoBancoSemanas ?: 0,
+            periodoBancoMeses = base?.periodoBancoMeses ?: 0,
+            periodoBancoAnos = base?.periodoBancoAnos ?: 0,
+            dataInicioCicloBancoAtual = base?.dataInicioCicloBancoAtual,
+            diasUteisLembreteFechamento = base?.diasUteisLembreteFechamento ?: 3,
+            habilitarSugestaoAjuste = base?.habilitarSugestaoAjuste ?: false,
+            zerarBancoAntesPeriodo = base?.zerarBancoAntesPeriodo ?: false,
 
-            exigeJustificativaInconsistencia = anterior?.exigeJustificativaInconsistencia ?: false,
+            exigeJustificativaInconsistencia = base?.exigeJustificativaInconsistencia ?: false,
 
             criadoEm = agora,
             atualizadoEm = agora
@@ -239,8 +258,8 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
 
         val novaVersaoId = versaoJornadaDao.inserir(novaVersao.toEntity())
 
-        val copiadaDe = if (copiarDaVersaoAnterior && versaoAnterior != null)
-            " - Copiada da v${versaoAnterior.numeroVersao}" else ""
+        val copiadaDe = if (copiarDaVersaoAnterior && versaoBaseParaCopia != null)
+            " - Copiada da v${versaoBaseParaCopia.numeroVersao}" else ""
 
         auditService.logCreate(
             entidade = ENTIDADE,
@@ -254,8 +273,9 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
             serializer = { auditService.toJson(it.toAuditMap()) }
         )
 
-        if (copiarDaVersaoAnterior && versaoAnterior != null) {
-            horarioDiaSemanaDao.buscarPorVersaoJornada(versaoAnterior.id).forEach { horarioEntity ->
+        if (copiarDaVersaoAnterior && versaoBaseParaCopia != null) {
+            horarioDiaSemanaDao.buscarPorVersaoJornada(versaoBaseParaCopia.id)
+                .forEach { horarioEntity ->
                 horarioDiaSemanaDao.inserir(
                     horarioEntity.copy(
                         id = 0,

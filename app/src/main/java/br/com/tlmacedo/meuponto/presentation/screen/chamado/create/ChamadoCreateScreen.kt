@@ -278,6 +278,32 @@ fun ChamadoCreateContent(
                 )
             }
 
+            if (uiState.sucesso != null && uiState.pacote == null && uiState.chamadoCriadoId != null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = uiState.sucesso,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        OutlinedButton(
+                            onClick = { onNavigateToDetail(uiState.chamadoCriadoId) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Ver chamado")
+                        }
+                    }
+                }
+            }
+
             if (uiState.sucesso != null && uiState.pacote != null) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -367,7 +393,8 @@ fun ChamadoCreateContent(
                 enabled = titulo.isNotBlank() &&
                         descricao.isNotBlank() &&
                         !uiState.isLoading &&
-                        uiState.pacote == null
+                        uiState.pacote == null &&
+                        uiState.chamadoCriadoId == null
             ) {
                 if (uiState.isLoading) {
                     CircularProgressIndicator(
@@ -375,12 +402,16 @@ fun ChamadoCreateContent(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
-                    Text("Gerar pacote do chamado")
+                    Text(if (uiState.envioAutomatico) "Criar chamado" else "Gerar pacote do chamado")
                 }
             }
 
             Text(
-                text = "Ao enviar, coletaremos automaticamente informações do dispositivo e logs do sistema para ajudar na análise técnica.",
+                text = if (uiState.envioAutomatico) {
+                    "Seu chamado será enviado automaticamente à equipe de suporte. Coletaremos informações do dispositivo para ajudar na análise técnica."
+                } else {
+                    "Ao enviar, coletaremos automaticamente informações do dispositivo e logs do sistema para ajudar na análise técnica."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

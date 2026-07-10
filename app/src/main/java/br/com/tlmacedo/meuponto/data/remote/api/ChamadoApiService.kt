@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRespostaRemotaDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.DispositivoTokensDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ItensEnvelopeDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ReabrirChamadoSyncRequest
@@ -60,7 +61,14 @@ interface ChamadoApiService {
     suspend fun criarValidacao(
         @Path("id") remoteId: String,
         @Body request: CriarValidacaoSyncRequest
-    ): Response<Unit>
+    ): Response<CriarValidacaoSyncResponse>
+
+    @POST("api/v1/mobile/chamados/{id}/mensagens")
+    suspend fun enviarMensagem(
+        @Path("id") remoteId: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body request: br.com.tlmacedo.meuponto.data.remote.dto.chamado.MensagemUsuarioSyncRequest
+    ): Response<br.com.tlmacedo.meuponto.data.remote.dto.chamado.MensagemUsuarioSyncResponse>
 
     @POST("api/v1/mobile/chamados/{id}/reabrir")
     suspend fun reabrirChamado(

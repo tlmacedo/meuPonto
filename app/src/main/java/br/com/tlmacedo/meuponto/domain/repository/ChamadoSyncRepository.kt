@@ -19,7 +19,7 @@ data class ChamadoSyncEventoAplicado(
  */
 interface ChamadoSyncRepository {
 
-    /** false quando o build não tem CHAMADO_API_BASE_URL configurada. */
+    /** false quando o build não tem backend configurado nem sessão de sync já registrada. */
     val habilitado: Boolean
 
     /** Registra o dispositivo no backend se ainda não há tokens válidos. Idempotente. */
@@ -39,6 +39,9 @@ interface ChamadoSyncRepository {
     suspend fun enfileirarReabertura(chamadoLocalId: Long, motivo: String?)
 
     suspend fun enfileirarValidacao(chamadoLocalId: Long, resolvido: Boolean, comentario: String?)
+
+    /** Complemento do usuário: sobe como mensagem (a descrição original é imutável). */
+    suspend fun enfileirarMensagem(chamadoLocalId: Long, texto: String)
 
     /** true se há itens na outbox aguardando envio. */
     suspend fun existePendencia(): Boolean

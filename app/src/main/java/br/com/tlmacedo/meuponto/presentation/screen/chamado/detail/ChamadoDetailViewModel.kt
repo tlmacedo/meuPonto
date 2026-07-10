@@ -11,10 +11,12 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ExportarPacoteChamadoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ExportarRespostaChamadoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ImportarRespostaChamadoUseCase
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
+import br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +36,8 @@ class ChamadoDetailViewModel @Inject constructor(
     private val importarRespostaChamadoUseCase: ImportarRespostaChamadoUseCase,
     private val exportarRespostaChamadoUseCase: ExportarRespostaChamadoUseCase,
     private val exportarPacoteChamadoUseCase: ExportarPacoteChamadoUseCase,
+    private val chamadoSyncRepository: ChamadoSyncRepository,
+    private val chamadoSyncScheduler: ChamadoSyncScheduler,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -49,6 +53,10 @@ class ChamadoDetailViewModel @Inject constructor(
 
     private val _exportState = MutableStateFlow(ChamadoExportState())
     val exportState: StateFlow<ChamadoExportState> = _exportState.asStateFlow()
+
+    private val chamadoVinculadoOnline: Boolean
+        get() = chamadoSyncRepository.habilitado &&
+                (uiState.value as? ChamadoDetailUiState.Success)?.chamado?.remoteId != null
 
     init {
         loadChamadoDetails()
@@ -171,6 +179,28 @@ class ChamadoDetailViewModel @Inject constructor(
      */
     fun onExportarResposta(descricao: String, novosAnexos: List<Uri> = emptyList()) {
         viewModelScope.launch {
+            // Chamado vinculado ao backend: o complemento sobe automaticamente
+            // como mensagem (outbox), sem exportar/compartilhar ZIP.
+            if (chamadoVinculadoOnline && novosAnexos.isEmpty()) {
+                _exportState.update { it.copy(processando = true, erro = null, mensagem = null) }
+                withContext(Dispatchers.IO) {
+                    chamadoSyncRepository.enfileirarMensagem(chamadoId, descricao)
+                    chamadoRepository.atualizarStatus(
+                        chamadoId = chamadoId,
+                        novoStatus = StatusChamado.RESPONDIDO_PELO_USUARIO,
+                        mensagem = "RESPOSTA_USUARIO: $descricao"
+                    )
+                }
+                chamadoSyncScheduler.agendarSyncImediato()
+                _exportState.update {
+                    it.copy(
+                        processando = false,
+                        mensagem = "Resposta registrada. Envio automático à equipe em andamento."
+                    )
+                }
+                return@launch
+            }
+
             _exportState.update {
                 it.copy(
                     processando = true,
@@ -359,6 +389,16 @@ class ChamadoDetailViewModel @Inject constructor(
             }
             resultado
                 .onSuccess {
+                    if (chamadoVinculadoOnline) {
+                        withContext(Dispatchers.IO) {
+                            chamadoSyncRepository.enfileirarValidacao(
+                                chamadoLocalId = chamadoId,
+                                resolvido = true,
+                                comentario = "Usuário confirmou a resolução após instalar a versão corrigida."
+                            )
+                        }
+                        chamadoSyncScheduler.agendarSyncImediato()
+                    }
                     _importState.update { it.copy(processando = false, sucesso = true) }
                 }
                 .onFailure { e ->
@@ -391,6 +431,16 @@ class ChamadoDetailViewModel @Inject constructor(
             }
             resultado
                 .onSuccess {
+                    if (chamadoVinculadoOnline) {
+                        withContext(Dispatchers.IO) {
+                            chamadoSyncRepository.enfileirarValidacao(
+                                chamadoLocalId = chamadoId,
+                                resolvido = false,
+                                comentario = "Usuário testou a versão corrigida e o problema persiste."
+                            )
+                        }
+                        chamadoSyncScheduler.agendarSyncImediato()
+                    }
                     _importState.update { it.copy(processando = false) }
                 }
                 .onFailure { e ->
@@ -403,6 +453,11 @@ class ChamadoDetailViewModel @Inject constructor(
                     }
                 }
         }
+    }
+
+    /** Dispara um ciclo imediato de sync (upload da outbox + download de eventos). */
+    fun onSincronizarAgora() {
+        chamadoSyncScheduler.agendarSyncImediato()
     }
 
     /** Limpa estado após compartilhar o pacote exportado. */

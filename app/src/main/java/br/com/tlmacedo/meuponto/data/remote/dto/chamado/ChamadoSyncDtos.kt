@@ -69,6 +69,7 @@ data class SyncEventoDto(
     val id: Long,
     val chamadoId: String,
     val codigoPublico: String,
+    val codigoLocal: String? = null,
     val tipo: String,
     val payload: JsonObject?,
     val criadoEm: String,
@@ -126,6 +127,18 @@ data class ReabrirChamadoSyncRequest(
     val motivo: String? = null,
 )
 
+data class MensagemUsuarioSyncRequest(
+    val texto: String,
+)
+
+data class MensagemUsuarioSyncResponse(
+    val id: String,
+    val chamadoId: String,
+    val codigoPublico: String,
+    val status: String,
+    val mensagem: String?,
+)
+
 data class ReabrirChamadoSyncResponse(
     val id: String,
     val codigoPublico: String,
@@ -161,4 +174,13 @@ data class ItensEnvelopeDto<T>(
 data class CriarValidacaoSyncRequest(
     val resolvido: Boolean,
     val comentario: String? = null,
+)
+
+data class CriarValidacaoSyncResponse(
+    val id: String,
+    val chamadoId: String,
+    val codigoPublico: String,
+    val resolvido: Boolean,
+    val statusChamado: String,
+    val mensagem: String?,
 )

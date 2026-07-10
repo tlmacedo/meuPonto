@@ -16,7 +16,9 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapResultadoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.DispositivoInfoSyncDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.MensagemUsuarioSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ReabrirChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RegistrarDispositivoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncEventoDto
@@ -51,7 +53,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     }
 
     override val habilitado: Boolean
-        get() = BuildConfig.CHAMADO_API_BASE_URL.isNotBlank()
+        get() = BuildConfig.CHAMADO_API_BASE_URL.isNotBlank() || syncPreferences.possuiTokens
 
     override suspend fun garantirDispositivoRegistrado(): Result<Unit> {
         if (!habilitado) return Result.failure(IllegalStateException("Sync de chamados desabilitado."))
@@ -106,6 +108,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                     ChamadoSyncOutboxEntity.OP_CREATE -> enviarCriacao(item, chamado)
                     ChamadoSyncOutboxEntity.OP_REABRIR -> enviarReabertura(item, chamado)
                     ChamadoSyncOutboxEntity.OP_VALIDACAO -> enviarValidacao(item, chamado)
+                    ChamadoSyncOutboxEntity.OP_MENSAGEM -> enviarMensagem(item, chamado)
                     else -> {
                         Timber.w("Operação de outbox desconhecida: %s", item.operation)
                         outboxDao.excluir(item)
@@ -207,6 +210,43 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         return true
     }
 
+    private suspend fun enviarMensagem(
+        item: ChamadoSyncOutboxEntity,
+        chamado: ChamadoEntity
+    ): Boolean {
+        // CREATE ainda pendente: mantém na fila até o vínculo remoto existir.
+        val remoteId = chamado.remoteId ?: return false
+
+        val request = item.payload
+            ?.let {
+                runCatching {
+                    gson.fromJson(
+                        it,
+                        MensagemUsuarioSyncRequest::class.java
+                    )
+                }.getOrNull()
+            }
+            ?: return false.also { outboxDao.excluir(item) }
+
+        val response = apiService.enviarMensagem(remoteId, item.idempotencyKey, request)
+        val body = response.body()
+
+        if (!response.isSuccessful || body == null) {
+            return tratarFalhaHttp(item, chamado, response)
+        }
+
+        val agora = LocalDateTime.now().toString()
+        val statusNovo = ChamadoStatusSyncMapper.remotoParaLocal(body.status)
+
+        if (statusNovo != null && statusNovo.name != chamado.status) {
+            chamadoDao.atualizarStatus(chamado.id, statusNovo.name, agora)
+        }
+
+        chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_SYNCED)
+        outboxDao.excluir(item)
+        return true
+    }
+
     private suspend fun enviarValidacao(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity
@@ -225,11 +265,13 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             ?: return false.also { outboxDao.excluir(item) }
 
         val response = apiService.criarValidacao(remoteId, request)
+        val body = response.body()
 
-        if (!response.isSuccessful) {
+        if (!response.isSuccessful || body == null) {
             return tratarFalhaHttp(item, chamado, response)
         }
 
+        aplicarValidacaoConfirmada(chamado, body)
         outboxDao.excluir(item)
         return true
     }
@@ -298,12 +340,13 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
     private suspend fun aplicarEvento(evento: SyncEventoDto): ChamadoSyncEventoAplicado? {
         val chamado = chamadoDao.buscarPorRemoteId(evento.chamadoId)
-            ?: chamadoDao.buscarPorIdentificador(evento.codigoPublico)
+            ?: evento.codigoLocal?.let { chamadoDao.buscarPorIdentificador(it) }
             ?: return null.also {
                 Timber.d(
-                    "Evento %d ignorado: chamado remoto %s sem par local",
+                    "Evento %d ignorado: chamado remoto %s sem par local (codigoLocal=%s)",
                     evento.id,
-                    evento.chamadoId
+                    evento.chamadoId,
+                    evento.codigoLocal
                 )
             }
 
@@ -506,6 +549,40 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         }
     }
 
+    private suspend fun aplicarValidacaoConfirmada(
+        chamado: ChamadoEntity,
+        response: CriarValidacaoSyncResponse,
+    ) {
+        val agora = LocalDateTime.now().toString()
+        val statusAnterior = runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
+        val statusNovo = ChamadoStatusSyncMapper.remotoParaLocal(response.statusChamado)
+
+        chamadoDao.atualizar(
+            chamado.copy(
+                status = statusNovo?.name ?: chamado.status,
+                codigoPublico = response.codigoPublico,
+                syncStatus = SYNC_STATUS_SYNCED,
+                lastSyncedAt = agora,
+                atualizadoEm = agora,
+                resolvidoEm = if (response.resolvido) agora else chamado.resolvidoEm,
+            )
+        )
+
+        if (statusNovo != null && statusAnterior != statusNovo) {
+            chamadoDao.inserirHistorico(
+                HistoricoChamadoEntity(
+                    chamadoId = chamado.id,
+                    chamadoIdentificador = chamado.identificador,
+                    statusAnterior = statusAnterior?.name,
+                    statusNovo = statusNovo.name,
+                    mensagem = response.mensagem ?: "Validação enviada ao suporte.",
+                    autor = "Você",
+                    criadoEm = agora,
+                )
+            )
+        }
+    }
+
     override suspend fun enfileirarCriacao(chamadoLocalId: Long) {
         chamadoDao.atualizarSyncStatus(chamadoLocalId, SYNC_STATUS_PENDING)
         outboxDao.inserir(
@@ -539,6 +616,17 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 operation = ChamadoSyncOutboxEntity.OP_VALIDACAO,
                 payload = gson.toJson(CriarValidacaoSyncRequest(resolvido, comentario)),
                 idempotencyKey = "VALIDACAO:${UUID.randomUUID()}",
+            )
+        )
+    }
+
+    override suspend fun enfileirarMensagem(chamadoLocalId: Long, texto: String) {
+        outboxDao.inserir(
+            ChamadoSyncOutboxEntity(
+                chamadoLocalId = chamadoLocalId,
+                operation = ChamadoSyncOutboxEntity.OP_MENSAGEM,
+                payload = gson.toJson(MensagemUsuarioSyncRequest(texto)),
+                idempotencyKey = "MENSAGEM:${UUID.randomUUID()}",
             )
         )
     }

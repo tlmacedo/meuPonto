@@ -57,7 +57,10 @@ class Converters {
     fun fromLocalDate(date: LocalDate?): String? = date?.format(dateFormatter)
 
     @TypeConverter
-    fun toLocalDate(value: String?): LocalDate? = value?.let { LocalDate.parse(it, dateFormatter) }
+    fun toLocalDate(value: String?): LocalDate? =
+        value
+            ?.takeIf { it.isNotBlank() }
+            ?.let { LocalDate.parse(it, dateFormatter) }
 
     // LocalTime Converters
     @TypeConverter
