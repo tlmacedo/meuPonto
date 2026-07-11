@@ -168,6 +168,14 @@ interface ChamadoDao {
     @Query("UPDATE chamados SET syncStatus = :syncStatus WHERE id = :id")
     suspend fun atualizarSyncStatus(id: Long, syncStatus: String)
 
+    /**
+     * Confirma que o chamado foi reconferido com o backend SEM alterar `atualizadoEm`.
+     * Usado quando a reconciliação não encontra nenhuma mudança real — evita que a
+     * lista (ordenada por atualizadoEm) reordene "sem motivo" a cada resync automático.
+     */
+    @Query("UPDATE chamados SET syncStatus = :syncStatus, lastSyncedAt = :lastSyncedAt WHERE id = :id")
+    suspend fun confirmarReconferencia(id: Long, syncStatus: String, lastSyncedAt: String)
+
     @Query("SELECT COUNT(*) FROM chamados WHERE status NOT IN ('FECHADO', 'CANCELADO')")
     suspend fun contarAtivos(): Int
 

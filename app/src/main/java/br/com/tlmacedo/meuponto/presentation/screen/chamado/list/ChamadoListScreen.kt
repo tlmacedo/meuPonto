@@ -88,6 +88,7 @@ fun ChamadoListScreen(
         onPrioridadeFiltroChange = viewModel::alterarPrioridadeFiltro,
         onDataInicialChange = viewModel::alterarDataInicial,
         onDataFinalChange = viewModel::alterarDataFinal,
+        onOrdenacaoChange = viewModel::alterarOrdenacao,
         onLimparFiltros = viewModel::limparFiltros
     )
 }
@@ -108,6 +109,7 @@ fun ChamadoListContent(
     onPrioridadeFiltroChange: (PrioridadeChamado?) -> Unit = {},
     onDataInicialChange: (LocalDate?) -> Unit = {},
     onDataFinalChange: (LocalDate?) -> Unit = {},
+    onOrdenacaoChange: (OrdenacaoChamado) -> Unit = {},
     onLimparFiltros: () -> Unit = {}
 ) {
     val topBarState = rememberEmpregoTopBarState()
@@ -129,6 +131,7 @@ fun ChamadoListContent(
                 onPrioridadeFiltroChange(filtrosAplicados.prioridade)
                 onDataInicialChange(filtrosAplicados.dataInicial)
                 onDataFinalChange(filtrosAplicados.dataFinal)
+                onOrdenacaoChange(filtrosAplicados.ordenacao)
                 showFilters = false
             },
             onClear = {
@@ -496,6 +499,18 @@ private fun ChamadoFilterBottomSheet(
                         selected = draft.prioridade == prioridade,
                         label = prioridade.label,
                         onClick = { draft = draft.copy(prioridade = prioridade) }
+                    )
+                }
+            }
+        }
+
+        AppFilterSection(title = "Ordenar por") {
+            AppFilterChipFlow {
+                OrdenacaoChamado.entries.forEach { ordenacao ->
+                    AppFilterChip(
+                        selected = draft.ordenacao == ordenacao,
+                        label = ordenacao.label,
+                        onClick = { draft = draft.copy(ordenacao = ordenacao) }
                     )
                 }
             }

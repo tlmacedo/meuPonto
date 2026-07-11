@@ -207,6 +207,48 @@ class ChamadoSyncRepositoryImplTest {
         }
 
     @Test
+    fun `executarResyncCompletoSeNecessario nao altera atualizadoEm quando nada mudou`() =
+        runTest {
+            // Regressão: reconferir um chamado sem nenhuma mudança real (status e
+            // codigoPublico já batem com o backend) não pode reescrever atualizadoEm,
+            // senão a lista (ordenada por atualizadoEm) reordena "sem motivo" a cada
+            // resync automático.
+            val chamado = chamadoEntity(
+                id = 20L,
+                remoteId = "remote-20",
+                codigoPublico = "CHM-PUBLICO-20",
+                status = "ENVIADO_PARA_EQUIPE",
+                syncStatus = "SYNCED",
+            )
+
+            coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
+            coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
+            coEvery { apiService.buscarChamado("remote-20") } returns Response.success(
+                ChamadoRemotoDetalheDto(
+                    id = "remote-20",
+                    codigoPublico = "CHM-PUBLICO-20",
+                    codigoLocal = chamado.identificador,
+                    titulo = chamado.titulo,
+                    status = "RECEBIDO", // mapeia para ENVIADO_PARA_EQUIPE — já é o status atual
+                    criadoEm = "2026-07-09T10:00:00",
+                    atualizadoEm = "2026-07-09T10:00:00",
+                )
+            )
+
+            val resultado = repository.executarResyncCompletoSeNecessario()
+
+            assertThat(resultado.isSuccess).isTrue()
+            coVerify(exactly = 0) { chamadoDao.atualizar(any()) }
+            coVerify {
+                chamadoDao.confirmarReconferencia(
+                    id = 20L,
+                    syncStatus = "SYNCED",
+                    lastSyncedAt = any(),
+                )
+            }
+        }
+
+    @Test
     fun `processarOutbox envia anexo multipart quando chamado ja possui vinculo remoto`() =
         runTest {
             val arquivo = createTempFile("anexo", ".txt").toFile().apply {

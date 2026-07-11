@@ -896,11 +896,22 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         val agora = LocalDateTime.now().toString()
         val statusNovo = ChamadoStatusSyncMapper.remotoParaLocal(detalheRemoto.status)
         val statusAnterior = runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
+        val codigoPublicoNovo = detalheRemoto.codigoPublico ?: chamado.codigoPublico
+
+        val mudouDeFato = (statusNovo != null && statusNovo != statusAnterior) ||
+                codigoPublicoNovo != chamado.codigoPublico
+
+        if (!mudouDeFato) {
+            // Nada mudou: confirma a reconferência sem tocar em atualizadoEm, para não
+            // reordenar a lista (ordenada por atualizadoEm) a cada resync automático.
+            chamadoDao.confirmarReconferencia(chamado.id, SYNC_STATUS_SYNCED, agora)
+            return
+        }
 
         chamadoDao.atualizar(
             chamado.copy(
                 status = statusNovo?.name ?: chamado.status,
-                codigoPublico = detalheRemoto.codigoPublico ?: chamado.codigoPublico,
+                codigoPublico = codigoPublicoNovo,
                 syncStatus = SYNC_STATUS_SYNCED,
                 lastSyncedAt = agora,
                 atualizadoEm = agora,

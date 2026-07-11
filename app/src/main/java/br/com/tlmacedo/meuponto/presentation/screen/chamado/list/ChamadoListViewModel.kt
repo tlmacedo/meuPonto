@@ -60,10 +60,7 @@ class ChamadoListViewModel @Inject constructor(
     fun loadChamados() {
         loadJob?.cancel()
         loadJob = combine(chamadoRepository.observarTodos(), filtros) { chamados, filtrosAtuais ->
-            val chamadosOrdenados = chamados.sortedWith(
-                compareByDescending<Chamado> { it.atualizadoEm }
-                    .thenByDescending { it.criadoEm }
-            )
+            val chamadosOrdenados = ordenarChamados(chamados, filtrosAtuais.ordenacao)
             val filtrados = filtrarChamados(chamadosOrdenados, filtrosAtuais)
 
             if (chamados.isEmpty()) {
@@ -109,6 +106,10 @@ class ChamadoListViewModel @Inject constructor(
         filtros.update { it.copy(prioridade = value) }
     }
 
+    fun alterarOrdenacao(value: OrdenacaoChamado) {
+        filtros.update { it.copy(ordenacao = value) }
+    }
+
     fun alterarDataInicial(value: LocalDate?) {
         filtros.update {
             it.copy(
@@ -147,7 +148,9 @@ data class ChamadoListFiltros(
     val categoria: CategoriaChamado? = null,
     val prioridade: PrioridadeChamado? = null,
     val dataInicial: LocalDate? = null,
-    val dataFinal: LocalDate? = null
+    val dataFinal: LocalDate? = null,
+    /** Preferência de visualização, não conta como filtro ativo (ver [possuiFiltrosAtivos]). */
+    val ordenacao: OrdenacaoChamado = OrdenacaoChamado.ATUALIZACAO_DESC
 ) {
     val possuiFiltrosAtivos: Boolean
         get() = busca.isNotBlank() ||
@@ -159,6 +162,28 @@ data class ChamadoListFiltros(
                 dataFinal != null
 
 }
+
+/** Critério de ordenação da lista de chamados (mesmo padrão de `OrdenacaoLixeira`). */
+enum class OrdenacaoChamado(val label: String) {
+    ATUALIZACAO_DESC("Última atualização (mais recente)"),
+    ATUALIZACAO_ASC("Última atualização (mais antiga)"),
+    CRIACAO_DESC("Criação (mais recente)"),
+    CRIACAO_ASC("Criação (mais antiga)"),
+}
+
+fun ordenarChamados(chamados: List<Chamado>, ordenacao: OrdenacaoChamado): List<Chamado> =
+    when (ordenacao) {
+        OrdenacaoChamado.ATUALIZACAO_DESC -> chamados.sortedWith(
+            compareByDescending<Chamado> { it.atualizadoEm }.thenByDescending { it.criadoEm }
+        )
+
+        OrdenacaoChamado.ATUALIZACAO_ASC -> chamados.sortedWith(
+            compareBy<Chamado> { it.atualizadoEm }.thenBy { it.criadoEm }
+        )
+
+        OrdenacaoChamado.CRIACAO_DESC -> chamados.sortedByDescending { it.criadoEm }
+        OrdenacaoChamado.CRIACAO_ASC -> chamados.sortedBy { it.criadoEm }
+    }
 
 enum class ChamadoStatusFiltro(val label: String) {
     TODOS("Todos"),

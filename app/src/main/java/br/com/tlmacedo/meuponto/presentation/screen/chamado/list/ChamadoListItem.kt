@@ -134,14 +134,18 @@ fun ChamadoListItem(
                         prioridade = chamado.prioridade,
                         color = priorityColor
                     )
-
-                    Text(
-                        text = "Criado em ${chamado.criadoEm.format(formatter)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.76f),
-                        fontSize = 11.sp
-                    )
                 }
+
+                // Datas de criação e última atualização — sempre as duas, para deixar
+                // claro (inclusive quando a ordenação é por atualização) por que um
+                // chamado pode ter mudado de posição na lista.
+                Text(
+                    text = "Criado em ${chamado.criadoEm.format(formatter)} · " +
+                            "Atualizado em ${chamado.atualizadoEm.format(formatter)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.76f),
+                    fontSize = 11.sp
+                )
 
                 SyncStatusLabel(syncStatus = chamado.syncStatus)
             }
