@@ -53,7 +53,8 @@ fun ChamadoEntity.toDomain(): Chamado = Chamado(
     remoteId = remoteId,
     codigoPublico = codigoPublico,
     syncStatus = syncStatus,
-    lastSyncedAt = lastSyncedAt
+    lastSyncedAt = lastSyncedAt,
+    verificadoCompletoEm = verificadoCompletoEm
 )
 
 fun Chamado.toEntity(): ChamadoEntity = ChamadoEntity(
@@ -85,7 +86,8 @@ fun Chamado.toEntity(): ChamadoEntity = ChamadoEntity(
     remoteId = remoteId,
     codigoPublico = codigoPublico,
     syncStatus = syncStatus,
-    lastSyncedAt = lastSyncedAt
+    lastSyncedAt = lastSyncedAt,
+    verificadoCompletoEm = verificadoCompletoEm
 )
 
 fun List<ChamadoEntity>.toDomain(): List<Chamado> = map { it.toDomain() }

@@ -211,6 +211,8 @@ fun ChamadoDetailScreen(
     val uiState by viewModel.uiState.collectAsState()
     val importState by viewModel.importState.collectAsState()
     val exportState by viewModel.exportState.collectAsState()
+    val sincronizando by viewModel.sincronizando.collectAsState()
+    val sincronizarErro by viewModel.sincronizarErro.collectAsState()
     val context = LocalContext.current
     var anexosResposta by remember { mutableStateOf<List<Uri>>(emptyList()) }
 
@@ -233,6 +235,15 @@ fun ChamadoDetailScreen(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         anexosResposta = (anexosResposta + uris).distinct().take(10)
+    }
+
+    // Feedback de erro ao forçar sincronização manual ("Sincronizar agora").
+    LaunchedEffect(sincronizarErro) {
+        sincronizarErro?.let { mensagem ->
+            android.widget.Toast.makeText(context, mensagem, android.widget.Toast.LENGTH_LONG)
+                .show()
+            viewModel.onSincronizarErroLido()
+        }
     }
 
     // Compartilhar ZIP de resposta do usuário quando gerado
@@ -271,6 +282,7 @@ fun ChamadoDetailScreen(
             anexosResposta = emptyList()
         },
         onGerarPacoteAtual = { viewModel.onGerarPacoteAtual() },
+        sincronizando = sincronizando,
         onSincronizarAgora = viewModel::onSincronizarAgora,
         onCompartilharPacoteAtual = viewModel::onCompartilharPacoteAtual,
         onCompartilharUltimaResposta = viewModel::onCompartilharUltimaRespostaUsuario,
@@ -287,6 +299,7 @@ fun ChamadoDetailContent(
     uiState: ChamadoDetailUiState,
     importState: ChamadoImportState = ChamadoImportState(),
     exportState: ChamadoExportState = ChamadoExportState(),
+    sincronizando: Boolean = false,
     onBackClick: () -> Unit,
     onImportarResposta: () -> Unit = {},
     onConfirmarImportacao: () -> Unit = {},
@@ -373,6 +386,7 @@ fun ChamadoDetailContent(
                         onImportarResposta = onImportarResposta,
                         onExportarResposta = { mostrarDialogExportacao = true },
                         onGerarPacoteAtual = onGerarPacoteAtual,
+                        sincronizando = sincronizando,
                         onSincronizarAgora = onSincronizarAgora,
                         onCompartilharPacoteAtual = onCompartilharPacoteAtual,
                         onCompartilharUltimaResposta = onCompartilharUltimaResposta,
@@ -398,6 +412,7 @@ fun ChamadoDetailSuccessContent(
     onImportarResposta: () -> Unit = {},
     onExportarResposta: () -> Unit = {},
     onGerarPacoteAtual: () -> Unit = {},
+    sincronizando: Boolean = false,
     onSincronizarAgora: () -> Unit = {},
     onCompartilharPacoteAtual: () -> Unit = {},
     onCompartilharUltimaResposta: () -> Unit = {},
@@ -473,7 +488,10 @@ fun ChamadoDetailSuccessContent(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                SyncStatusLabel(syncStatus = chamado.syncStatus)
+                SyncStatusLabel(
+                    syncStatus = chamado.syncStatus,
+                    verificadoCompletoEm = chamado.verificadoCompletoEm
+                )
             }
         }
 
@@ -486,6 +504,7 @@ fun ChamadoDetailSuccessContent(
             item {
                 EnvioAutomaticoCard(
                     chamado = chamado,
+                    sincronizando = sincronizando,
                     onSincronizarAgora = onSincronizarAgora
                 )
             }
@@ -893,6 +912,7 @@ fun ChamadoDetailSuccessContent(
 @Composable
 fun EnvioAutomaticoCard(
     chamado: Chamado,
+    sincronizando: Boolean = false,
     onSincronizarAgora: () -> Unit
 ) {
     Card(
@@ -916,7 +936,10 @@ fun EnvioAutomaticoCard(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            SyncStatusLabel(syncStatus = chamado.syncStatus)
+            SyncStatusLabel(
+                syncStatus = chamado.syncStatus,
+                verificadoCompletoEm = chamado.verificadoCompletoEm
+            )
 
             Text(
                 text = when (chamado.syncStatus) {
@@ -938,15 +961,23 @@ fun EnvioAutomaticoCard(
 
             OutlinedButton(
                 onClick = onSincronizarAgora,
+                enabled = !sincronizando,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
+                if (sincronizando) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Sincronizar agora")
+                Text(if (sincronizando) "Sincronizando..." else "Sincronizar agora")
             }
         }
     }

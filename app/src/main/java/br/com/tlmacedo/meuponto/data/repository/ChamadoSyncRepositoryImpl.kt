@@ -182,6 +182,10 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
         vincularChamadoRemoto(chamado, body.id, body.codigoPublico, body.status)
         outboxDao.excluir(item)
+        Timber.i(
+            "evento=chamado_enviado_backend acao=criacao chamado=%s remoteId=%s codigoPublico=%s",
+            chamado.identificador, body.id, body.codigoPublico
+        )
         return true
     }
 
@@ -222,6 +226,10 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
         chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_SYNCED)
         outboxDao.excluir(item)
+        Timber.i(
+            "evento=chamado_enviado_backend acao=anexo chamado=%s remoteId=%s arquivo=%s",
+            chamado.identificador, remoteId, payload.nomeArquivo
+        )
         return true
     }
 
@@ -257,6 +265,10 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
         chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_SYNCED)
         outboxDao.excluir(item)
+        Timber.i(
+            "evento=chamado_enviado_backend acao=reabertura chamado=%s remoteId=%s",
+            chamado.identificador, remoteId
+        )
         return true
     }
 
@@ -296,6 +308,10 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
         chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_SYNCED)
         outboxDao.excluir(item)
+        Timber.i(
+            "evento=chamado_enviado_backend acao=mensagem chamado=%s remoteId=%s",
+            chamado.identificador, remoteId
+        )
         return true
     }
 
@@ -327,6 +343,10 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
         aplicarValidacaoConfirmada(chamado, body)
         outboxDao.excluir(item)
+        Timber.i(
+            "evento=chamado_enviado_backend acao=validacao chamado=%s remoteId=%s",
+            chamado.identificador, remoteId
+        )
         return true
     }
 
@@ -900,6 +920,23 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
         val mudouDeFato = (statusNovo != null && statusNovo != statusAnterior) ||
                 codigoPublicoNovo != chamado.codigoPublico
+
+        // Verificação real de completude: só marca `verificadoCompletoEm` quando o
+        // backend, no próprio round-trip que acabamos de fazer, confirma ter tanto o
+        // diagnóstico (device info/logs/segurança) quanto todos os anexos enviados —
+        // nunca com base só em `syncStatus`, que só prova "a última chamada teve sucesso".
+        val diagnosticoPresente =
+            detalheRemoto.diagnostico != null && detalheRemoto.diagnostico.size() > 0
+        val anexosLocalCount = chamado.anexosLocais().size
+        val anexosOk = detalheRemoto.totalAnexos >= anexosLocalCount
+        val completo = diagnosticoPresente && anexosOk
+        if (completo) {
+            chamadoDao.marcarVerificadoCompleto(chamado.id, agora)
+            Timber.i(
+                "evento=chamado_verificado_completo chamado=%s remoteId=%s totalAnexos=%d",
+                chamado.identificador, chamado.remoteId, detalheRemoto.totalAnexos
+            )
+        }
 
         if (!mudouDeFato) {
             // Nada mudou: confirma a reconferência sem tocar em atualizadoEm, para não

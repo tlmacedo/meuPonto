@@ -155,6 +155,10 @@ data class ChamadoRemotoDetalheDto(
     val status: String,
     val criadoEm: String?,
     val atualizadoEm: String?,
+    /** Eco do payload de diagnóstico salvo no backend — não-nulo prova que o envio foi persistido completo. */
+    val diagnostico: JsonObject? = null,
+    /** Contagem real de anexos que o backend confirma ter para este chamado. */
+    val totalAnexos: Int = 0,
 )
 
 data class ChamadoRespostaRemotaDto(

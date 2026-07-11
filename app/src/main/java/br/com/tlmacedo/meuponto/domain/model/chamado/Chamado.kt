@@ -37,7 +37,9 @@ data class Chamado(
     val codigoPublico: String? = null,
     /** Estado de sincronização: LOCAL_ONLY, PENDING, SYNCED ou ERROR. */
     val syncStatus: String = "LOCAL_ONLY",
-    val lastSyncedAt: String? = null
+    val lastSyncedAt: String? = null,
+    /** Preenchido só quando o backend confirmou, via round-trip, diagnóstico + anexos completos. */
+    val verificadoCompletoEm: String? = null
 )
 
 data class AvaliacaoChamado(

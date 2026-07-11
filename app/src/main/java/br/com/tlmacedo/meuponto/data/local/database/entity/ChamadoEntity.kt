@@ -44,5 +44,11 @@ data class ChamadoEntity(
     /** Estado de sincronização com o backend: LOCAL_ONLY, PENDING, SYNCED ou ERROR. */
     val syncStatus: String = "LOCAL_ONLY",
     /** Última sincronização bem-sucedida (upload ou evento aplicado). */
-    val lastSyncedAt: String? = null
+    val lastSyncedAt: String? = null,
+    /**
+     * Preenchido só quando uma reconciliação confirmou, via round-trip real ao
+     * backend, que o diagnóstico e a contagem de anexos estão completos lá —
+     * distinto de [lastSyncedAt], que só significa "a última chamada teve sucesso".
+     */
+    val verificadoCompletoEm: String? = null
 )

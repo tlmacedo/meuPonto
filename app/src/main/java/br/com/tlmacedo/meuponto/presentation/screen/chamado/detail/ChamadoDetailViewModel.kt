@@ -54,6 +54,12 @@ class ChamadoDetailViewModel @Inject constructor(
     private val _exportState = MutableStateFlow(ChamadoExportState())
     val exportState: StateFlow<ChamadoExportState> = _exportState.asStateFlow()
 
+    private val _sincronizando = MutableStateFlow(false)
+    val sincronizando: StateFlow<Boolean> = _sincronizando.asStateFlow()
+
+    private val _sincronizarErro = MutableStateFlow<String?>(null)
+    val sincronizarErro: StateFlow<String?> = _sincronizarErro.asStateFlow()
+
     private val chamadoVinculadoOnline: Boolean
         get() = chamadoSyncRepository.habilitado &&
                 (uiState.value as? ChamadoDetailUiState.Success)?.chamado?.remoteId != null
@@ -455,9 +461,43 @@ class ChamadoDetailViewModel @Inject constructor(
         }
     }
 
-    /** Dispara um ciclo imediato de sync (upload da outbox + download de eventos). */
+    /**
+     * Força o envio imediato deste chamado, chamando o repositório de sync
+     * diretamente (em vez de só enfileirar um WorkManager job) — assim o clique
+     * tem efeito visível na hora: progressbar enquanto roda, e a lista/detalhe
+     * atualizam via Flow assim que a operação terminar. Enfileirar via
+     * [ChamadoSyncScheduler.agendarSyncImediato] sozinho não bastava: com
+     * `ExistingWorkPolicy.KEEP`, um job já pendente (ex.: do polling periódico)
+     * fazia o clique não ter efeito nenhum, sem nenhum feedback ao usuário.
+     */
     fun onSincronizarAgora() {
+        if (_sincronizando.value) return
+        _sincronizando.value = true
+        _sincronizarErro.value = null
+        viewModelScope.launch {
+            try {
+                val resultadoEnvio = chamadoSyncRepository.processarOutbox()
+                val resultadoVerificacao =
+                    chamadoSyncRepository.executarResyncCompletoSeNecessario()
+
+                val erro =
+                    resultadoEnvio.exceptionOrNull() ?: resultadoVerificacao.exceptionOrNull()
+                if (erro != null) {
+                    Timber.w(erro, "Falha ao forçar sincronização do chamado %d", chamadoId)
+                    _sincronizarErro.value =
+                        "Não foi possível sincronizar agora. Tentaremos novamente automaticamente."
+                }
+            } finally {
+                _sincronizando.value = false
+            }
+        }
+        // Mantém o agendamento periódico coerente (ex.: reagenda o polling se
+        // ainda houver pendência após esta tentativa manual).
         chamadoSyncScheduler.agendarSyncImediato()
+    }
+
+    fun onSincronizarErroLido() {
+        _sincronizarErro.value = null
     }
 
     /** Limpa estado após compartilhar o pacote exportado. */

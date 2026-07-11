@@ -176,6 +176,14 @@ interface ChamadoDao {
     @Query("UPDATE chamados SET syncStatus = :syncStatus, lastSyncedAt = :lastSyncedAt WHERE id = :id")
     suspend fun confirmarReconferencia(id: Long, syncStatus: String, lastSyncedAt: String)
 
+    /**
+     * Grava a marca de verificação real de completude no backend (diagnóstico +
+     * anexos confirmados via round-trip) — distinta de [confirmarReconferencia],
+     * que só confirma que a chamada HTTP teve sucesso.
+     */
+    @Query("UPDATE chamados SET verificadoCompletoEm = :timestamp WHERE id = :id")
+    suspend fun marcarVerificadoCompleto(id: Long, timestamp: String)
+
     @Query("SELECT COUNT(*) FROM chamados WHERE status NOT IN ('FECHADO', 'CANCELADO')")
     suspend fun contarAtivos(): Int
 

@@ -147,7 +147,10 @@ fun ChamadoListItem(
                     fontSize = 11.sp
                 )
 
-                SyncStatusLabel(syncStatus = chamado.syncStatus)
+                SyncStatusLabel(
+                    syncStatus = chamado.syncStatus,
+                    verificadoCompletoEm = chamado.verificadoCompletoEm
+                )
             }
         }
     }
@@ -156,13 +159,23 @@ fun ChamadoListItem(
 /**
  * Estado de sincronização com o backend, distinto do status do chamado:
  * o usuário precisa saber que o envio é automático e não requer ação.
+ *
+ * Importante: o rótulo "Com a equipe técnica" só aparece quando
+ * [verificadoCompletoEm] está preenchido — ou seja, quando uma reconciliação
+ * já confirmou via round-trip real ao backend que o diagnóstico e os anexos
+ * estão completos lá. `syncStatus == SYNCED` sozinho só prova que a última
+ * chamada HTTP teve sucesso, não que o chamado está de fato completo no
+ * servidor — por isso não basta pra afirmar isso ao usuário.
  */
 @Composable
-fun SyncStatusLabel(syncStatus: String) {
-    val (texto, cor) = when (syncStatus) {
-        "PENDING" -> "Aguardando envio automático" to MaterialTheme.colorScheme.tertiary
-        "SYNCED" -> "Recebido pela equipe" to MaterialTheme.colorScheme.primary
-        "ERROR" -> "Falha no envio — nova tentativa automática" to MaterialTheme.colorScheme.error
+fun SyncStatusLabel(syncStatus: String, verificadoCompletoEm: String? = null) {
+    val (texto, cor) = when {
+        syncStatus == "PENDING" -> "Aguardando envio automático" to MaterialTheme.colorScheme.tertiary
+        syncStatus == "SYNCED" && verificadoCompletoEm != null ->
+            "✓ Com a equipe técnica — enviado automaticamente" to MaterialTheme.colorScheme.primary
+
+        syncStatus == "SYNCED" -> "Enviado — confirmando recebimento..." to MaterialTheme.colorScheme.tertiary
+        syncStatus == "ERROR" -> "Falha no envio — nova tentativa automática" to MaterialTheme.colorScheme.error
         else -> return // LOCAL_ONLY: sem rótulo (fluxo ZIP/offline puro)
     }
 

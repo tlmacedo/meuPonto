@@ -249,6 +249,80 @@ class ChamadoSyncRepositoryImplTest {
         }
 
     @Test
+    fun `reconciliacao marca verificadoCompletoEm quando backend confirma diagnostico e anexos completos`() =
+        runTest {
+            val anexo = createTempFile("sync-anexo-completo", ".txt").toFile().apply {
+                writeText("evidencia")
+                deleteOnExit()
+            }
+            val chamado = chamadoEntity(
+                id = 30L,
+                remoteId = "remote-30",
+                codigoPublico = "CHM-PUBLICO-30",
+                status = "ENVIADO_PARA_EQUIPE",
+                syncStatus = "SYNCED",
+            ).copy(anexos = "[\"${anexo.absolutePath}\"]")
+
+            coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
+            coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
+            coEvery { apiService.buscarChamado("remote-30") } returns Response.success(
+                ChamadoRemotoDetalheDto(
+                    id = "remote-30",
+                    codigoPublico = "CHM-PUBLICO-30",
+                    codigoLocal = chamado.identificador,
+                    titulo = chamado.titulo,
+                    status = "RECEBIDO",
+                    criadoEm = "2026-07-09T10:00:00",
+                    atualizadoEm = "2026-07-09T10:00:00",
+                    diagnostico = JsonParser.parseString("""{"dispositivo":{"modelo":"SM-S948B"}}""").asJsonObject,
+                    totalAnexos = 1,
+                )
+            )
+
+            val resultado = repository.executarResyncCompletoSeNecessario()
+
+            assertThat(resultado.isSuccess).isTrue()
+            coVerify { chamadoDao.marcarVerificadoCompleto(id = 30L, timestamp = any()) }
+        }
+
+    @Test
+    fun `reconciliacao nao marca verificadoCompletoEm quando backend nao confirma anexos completos`() =
+        runTest {
+            val anexo = createTempFile("sync-anexo-incompleto", ".txt").toFile().apply {
+                writeText("evidencia")
+                deleteOnExit()
+            }
+            val chamado = chamadoEntity(
+                id = 31L,
+                remoteId = "remote-31",
+                codigoPublico = "CHM-PUBLICO-31",
+                status = "ENVIADO_PARA_EQUIPE",
+                syncStatus = "SYNCED",
+            ).copy(anexos = "[\"${anexo.absolutePath}\"]")
+
+            coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
+            coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
+            coEvery { apiService.buscarChamado("remote-31") } returns Response.success(
+                ChamadoRemotoDetalheDto(
+                    id = "remote-31",
+                    codigoPublico = "CHM-PUBLICO-31",
+                    codigoLocal = chamado.identificador,
+                    titulo = chamado.titulo,
+                    status = "RECEBIDO",
+                    criadoEm = "2026-07-09T10:00:00",
+                    atualizadoEm = "2026-07-09T10:00:00",
+                    diagnostico = JsonParser.parseString("""{"dispositivo":{"modelo":"SM-S948B"}}""").asJsonObject,
+                    totalAnexos = 0, // backend ainda não confirma o anexo que o chamado tem localmente
+                )
+            )
+
+            val resultado = repository.executarResyncCompletoSeNecessario()
+
+            assertThat(resultado.isSuccess).isTrue()
+            coVerify(exactly = 0) { chamadoDao.marcarVerificadoCompleto(any(), any()) }
+        }
+
+    @Test
     fun `processarOutbox envia anexo multipart quando chamado ja possui vinculo remoto`() =
         runTest {
             val arquivo = createTempFile("anexo", ".txt").toFile().apply {
