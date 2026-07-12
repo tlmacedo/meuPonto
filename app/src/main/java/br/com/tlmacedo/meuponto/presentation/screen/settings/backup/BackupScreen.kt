@@ -98,7 +98,6 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionHeader
-import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveMetricGrid
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
 import br.com.tlmacedo.meuponto.util.DateFormatters
@@ -572,7 +571,6 @@ fun BackupScreen(
             // ── ESTATÍSTICAS ────────────────────────────────────────────────
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionHeader("Estatísticas", Icons.Outlined.Storage)
                     EstatisticasCard(
                         totalEmpregos = uiState.totalEmpregos,
                         totalPontos = uiState.totalPontos,
@@ -587,52 +585,7 @@ fun BackupScreen(
 
             // ── RESUMO GLOBAL DO ÚLTIMO BACKUP ──────────────────────────────
             if (uiState.ultimoBackupQualquerNuvem != null) {
-                item {
-                    val data = LocalDateTime.ofInstant(
-                        Instant.ofEpochMilli(uiState.ultimoBackupQualquerNuvem!!),
-                        ZoneId.systemDefault()
-                    ).format(DateFormatters.DATA_HORA)
-                    val isLocal = uiState.ultimoBackupProvedor == "local"
-                    val provedorNome = when (uiState.ultimoBackupProvedor) {
-                        "dropbox" -> "Dropbox"
-                        "onedrive" -> "OneDrive"
-                        "local" -> "Neste aparelho"
-                        else -> "Google Drive"
-                    }
-                    ThemedOutlinedSurface(
-                        accentColor = MaterialTheme.colorScheme.primary,
-                        selected = true,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(adaptive.cardPadding),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ThemedIconTile(
-                                icon = if (isLocal) Icons.Outlined.Storage else Icons.Outlined.Cloud,
-                                tint = MaterialTheme.colorScheme.primary,
-                                size = 44.dp,
-                                iconSize = 22.dp
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    if (isLocal) "Último backup" else "Último backup em nuvem",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    "$data • $provedorNome",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = if (adaptive.isLargeFont) 2 else 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
+
             }
 
             // ── BACKUP EM NUVEM (colapsável) ──────────────────────────────────
@@ -690,7 +643,6 @@ fun BackupScreen(
             // acesso — senão o usuário não tem como descobrir por que a lista sumiu.
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionHeader("Backups Internos", Icons.Outlined.History)
 
                     if (uiState.backupsLocais.isNotEmpty()) {
                         BackupsLocaisResumoSection(
@@ -1185,6 +1137,7 @@ private fun BackupChevronIndicator(
     }
 }
 
+
 @Composable
 private fun CollapsibleBackupSectionCard(
     title: String,
@@ -1198,7 +1151,7 @@ private fun CollapsibleBackupSectionCard(
 ) {
     ThemedOutlinedSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(28.dp),
         accentColor = accentColor
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -1212,24 +1165,24 @@ private fun CollapsibleBackupSectionCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = accentColor.copy(alpha = 0.12f)
+                    color = accentColor.copy(alpha = 0.11f)
                 ) {
                     Box(
-                        modifier = Modifier.padding(13.dp),
+                        modifier = Modifier.size(52.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
                             tint = accentColor,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(23.dp)
                         )
                     }
                 }
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = title,
@@ -1243,24 +1196,23 @@ private fun CollapsibleBackupSectionCard(
                         text = summary,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = if (expanded) 3 else 2,
+                        maxLines = if (expanded) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(38.dp),
+                        modifier = Modifier.size(36.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         BackupChevronIndicator(
                             expanded = expanded,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -1269,7 +1221,7 @@ private fun CollapsibleBackupSectionCard(
             if (expanded) {
                 HorizontalDivider(
                     thickness = 0.8.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
                 )
 
                 Column(
@@ -1287,6 +1239,7 @@ private fun CollapsibleBackupSectionCard(
 
 // ── ArquivoLocalSection ──────────────────────────────────────────────────────
 
+
 @Composable
 private fun ArquivoLocalSection(
     isProcessando: Boolean,
@@ -1296,14 +1249,14 @@ private fun ArquivoLocalSection(
 ) {
     ThemedOutlinedSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         accentColor = MaterialTheme.colorScheme.primary
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1312,24 +1265,24 @@ private fun ArquivoLocalSection(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
                 ) {
                     Box(
-                        modifier = Modifier.padding(10.dp),
+                        modifier = Modifier.size(44.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Info,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
                         text = "Pacote restaurável completo",
@@ -1339,7 +1292,7 @@ private fun ArquivoLocalSection(
                     )
 
                     Text(
-                        text = "Exporte um ZIP com banco, imagens, logos e preferências. O pacote também pode ser validado e restaurado pelos backups internos desta tela.",
+                        text = "Exporte um ZIP com banco, imagens, logos e preferências. Depois você poderá validar e restaurar esse pacote pela própria tela.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1380,6 +1333,7 @@ private fun ArquivoLocalSection(
     }
 }
 
+
 @Composable
 private fun BackupsLocaisResumoSection(
     backups: List<LocalBackupFile>,
@@ -1407,78 +1361,16 @@ private fun BackupsLocaisResumoSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                ThemedIconTile(
-                    icon = Icons.Outlined.Storage,
-                    tint = MaterialTheme.colorScheme.primary,
-                    size = 50.dp,
-                    iconSize = 25.dp
-                )
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "Backups salvos neste aparelho",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${backups.size} backup(s) • ${tamanhoTotal.formatarTamanho()} no total",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Restaure, valide ou remova os pacotes internos disponíveis.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    TextButton(onClick = onAbrirLista) {
-                        Text("Ver todos")
-                    }
-                    IconButton(
-                        onClick = onAbrirAjuda,
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Icon(
-                            Icons.Outlined.Info,
-                            contentDescription = "Ajuda sobre validação do backup",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider(
-                thickness = 0.8.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
                 ) {
                     Box(
-                        modifier = Modifier.padding(11.dp),
+                        modifier = Modifier.size(52.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -1492,41 +1384,132 @@ private fun BackupsLocaisResumoSection(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        text = "Último backup",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = dataFormatada,
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = "Backups Internos",
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = ultimoBackup.tamanho.formatarTamanho(),
+                        text = "${backups.size} backup(s) • ${tamanhoTotal.formatarTamanho()} no total",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Text(
+                        text = "Último backup em $dataFormatada • ${ultimoBackup.tamanho.formatarTamanho()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
-                BackupLocalActionsRow(
-                    backup = ultimoBackup,
-                    onInfo = onInfoUltimo,
-                    onRestaurar = onRestaurarUltimo,
-                    onExcluir = onExcluirUltimo
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onAbrirLista) {
+                        Text("Ver todos")
+                    }
+                    IconButton(
+                        onClick = onAbrirAjuda,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Info,
+                            contentDescription = "Ajuda sobre validação do backup",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(
+                thickness = 0.8.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
+            )
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f)
                 )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(11.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Storage,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Pacote mais recente",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = dataFormatada,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = ultimoBackup.tamanho.formatarTamanho(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    BackupLocalActionsRow(
+                        backup = ultimoBackup,
+                        onInfo = onInfoUltimo,
+                        onRestaurar = onRestaurarUltimo,
+                        onExcluir = onExcluirUltimo
+                    )
+                }
             }
         }
     }
 }
+
+
+
+
 
 @Composable
 private fun BackupsLocaisModal(
@@ -2734,134 +2717,142 @@ private fun EscolherPastaBackupsCard(
     }
 }
 
+
 @Composable
 private fun EstatisticasCard(
     totalEmpregos: Int, totalPontos: Int, totalFeriados: Int,
     tamanhoEstimado: String, tamanhoBanco: String, tamanhoImagens: String,
     isLoading: Boolean, modifier: Modifier = Modifier
 ) {
-    val adaptive = LocalAdaptiveInfo.current
     ThemedOutlinedSurface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         accentColor = MaterialTheme.colorScheme.primary
     ) {
-        if (isLoading) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(32.dp)
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(32.dp))
-            }
-        } else {
-            Column(
-                modifier = Modifier.padding(adaptive.cardPadding),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                AdaptiveMetricGrid(
-                    modifier = Modifier.fillMaxWidth(),
-                    preferRowInCompact = true,
-                    // 360dp mínimos (≥120dp por cartão): abaixo disso os textos
-                    // truncavam ("104,5 MB" virava "104,…"); melhor empilhar.
-                    minRowWidth = 360.dp,
-                    itemSpacing = 10.dp,
-                    content = {
-                        EstatisticaItem(
-                            totalEmpregos.toString(),
-                            "Empregos",
-                            Icons.Outlined.FilePresent,
-                            Modifier.weight(1f)
-                        )
-                        EstatisticaItem(
-                            totalPontos.toString(),
-                            "Registros",
-                            Icons.Outlined.History,
-                            Modifier.weight(1f)
-                        )
-                        EstatisticaItem(
-                            totalFeriados.toString(),
-                            "Feriados",
-                            Icons.Outlined.TaskAlt,
-                            Modifier.weight(1f)
-                        )
-                    },
-                    stackedContent = {
-                        EstatisticaItem(
-                            totalEmpregos.toString(),
-                            "Empregos",
-                            Icons.Outlined.FilePresent,
-                            Modifier.fillMaxWidth()
-                        )
-                        EstatisticaItem(
-                            totalPontos.toString(),
-                            "Registros",
-                            Icons.Outlined.History,
-                            Modifier.fillMaxWidth()
-                        )
-                        EstatisticaItem(
-                            totalFeriados.toString(),
-                            "Feriados",
-                            Icons.Outlined.TaskAlt,
-                            Modifier.fillMaxWidth()
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
+                ) {
+                    Box(
+                        modifier = Modifier.size(52.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Storage,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
-                )
+                }
 
-                AdaptiveMetricGrid(
-                    modifier = Modifier.fillMaxWidth(),
-                    preferRowInCompact = true,
-                    // 360dp mínimos (≥120dp por cartão): abaixo disso os textos
-                    // truncavam ("104,5 MB" virava "104,…"); melhor empilhar.
-                    minRowWidth = 360.dp,
-                    itemSpacing = 10.dp,
-                    content = {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "Estatísticas",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Resumo do banco local e dos dados armazenados no app.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            HorizontalDivider(
+                thickness = 0.8.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
+            )
+
+            if (isLoading) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(32.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                }
+            } else {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         EstatisticaItem(
-                            tamanhoBanco,
-                            "Banco DB",
-                            Icons.Outlined.Storage,
+                            totalEmpregos.toString(),
+                            "Empregos",
+                            Icons.Outlined.FilePresent,
                             Modifier.weight(1f)
                         )
                         EstatisticaItem(
-                            tamanhoImagens,
-                            "Imagens",
-                            Icons.Outlined.FileOpen,
+                            totalPontos.toString(),
+                            "Registros",
+                            Icons.Outlined.History,
                             Modifier.weight(1f)
                         )
                         EstatisticaItem(
-                            tamanhoEstimado,
-                            "Total",
-                            Icons.Outlined.CheckCircle,
+                            totalFeriados.toString(),
+                            "Feriados",
+                            Icons.Outlined.TaskAlt,
                             Modifier.weight(1f)
-                        )
-                    },
-                    stackedContent = {
-                        EstatisticaItem(
-                            tamanhoBanco,
-                            "Banco DB",
-                            Icons.Outlined.Storage,
-                            Modifier.fillMaxWidth()
-                        )
-                        EstatisticaItem(
-                            tamanhoImagens,
-                            "Imagens",
-                            Icons.Outlined.FileOpen,
-                            Modifier.fillMaxWidth()
-                        )
-                        EstatisticaItem(
-                            tamanhoEstimado,
-                            "Total",
-                            Icons.Outlined.CheckCircle,
-                            Modifier.fillMaxWidth()
                         )
                     }
-                )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        EstatisticaItem(
+                            tamanhoBanco,
+                            "Banco DB",
+                            Icons.Outlined.Storage,
+                            Modifier.weight(1f)
+                        )
+                        EstatisticaItem(
+                            tamanhoImagens,
+                            "Imagens",
+                            Icons.Outlined.FileOpen,
+                            Modifier.weight(1f)
+                        )
+                        EstatisticaItem(
+                            tamanhoEstimado,
+                            "Total",
+                            Icons.Outlined.CheckCircle,
+                            Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
     }
 }
+
+
+
+
+
 
 @Composable
 private fun EstatisticaItem(
@@ -2872,17 +2863,19 @@ private fun EstatisticaItem(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
         )
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Surface(
                 shape = CircleShape,
@@ -2896,35 +2889,30 @@ private fun EstatisticaItem(
                         imageVector = icon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
-                // titleMedium (em vez de titleLarge) para valores como "104,5 MB"
-                // caberem sem truncar; label pode quebrar em 2 linhas em vez de
-                // cortar com reticências ("Registros" ficava "Regist…").
-                Text(
-                    valor,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = valor,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
+
+
 
