@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,6 +36,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -134,6 +139,8 @@ fun ChamadoListItem(
                         prioridade = chamado.prioridade,
                         color = priorityColor
                     )
+
+                    ChamadoAttachmentSummaryChip(chamado = chamado)
                 }
 
                 // Datas de criação e última atualização — sempre as duas, para deixar
@@ -155,6 +162,73 @@ fun ChamadoListItem(
         }
     }
 }
+
+@Composable
+private fun ChamadoAttachmentSummaryChip(chamado: Chamado) {
+    val anexos = chamado.anexos.orEmpty()
+    if (anexos.isEmpty()) return
+
+    val totalBytes = anexos.sumOf { path ->
+        File(path).takeIf { it.exists() }?.length() ?: 0L
+    }
+
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.56f),
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f)
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.AttachFile,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+
+            Text(
+                text = "${anexos.size} ${pluralAnexoChamadoList(anexos.size)} • ${
+                    formatarTamanhoAnexosChamadoList(
+                        totalBytes
+                    )
+                }",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 10.sp,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+private fun pluralAnexoChamadoList(quantidade: Int): String =
+    if (quantidade == 1) "anexo" else "anexos"
+
+private fun formatarTamanhoAnexosChamadoList(bytes: Long): String {
+    if (bytes <= 0L) return "0 B"
+
+    val kb = bytes / 1024.0
+    val mb = kb / 1024.0
+    val gb = mb / 1024.0
+
+    return when {
+        bytes < 1024L -> "$bytes B"
+        kb < 1024.0 -> "${formatarUmaCasaAnexosChamadoList(kb)} KB"
+        mb < 1024.0 -> "${formatarUmaCasaAnexosChamadoList(mb)} MB"
+        else -> "${formatarUmaCasaAnexosChamadoList(gb)} GB"
+    }
+}
+
+private fun formatarUmaCasaAnexosChamadoList(valor: Double): String =
+    java.lang.String.format(java.util.Locale("pt", "BR"), "%.1f", valor)
+
 
 /**
  * Estado de sincronização com o backend, distinto do status do chamado:

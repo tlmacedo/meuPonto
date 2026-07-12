@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -37,6 +36,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Warning
@@ -67,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -92,7 +93,9 @@ import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
 import java.io.File
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val TIPOS_ZIP_RETORNO_CHAMADO = arrayOf(
@@ -674,7 +677,7 @@ fun ChamadoDetailSuccessContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.InsertDriveFile,
+                        imageVector = Icons.Outlined.InsertDriveFile,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -789,85 +792,37 @@ fun ChamadoDetailSuccessContent(
         // ── Anexos ────────────────────────────────────────────────────────────
         if (!chamado.anexos.isNullOrEmpty()) {
             item {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "Anexos",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        chamado.anexos.forEach { path ->
-                            val file = File(path)
-                            val isImage = FotoFormato.fromExtensao(file.extension) != null
-
-                            if (isImage && file.exists()) {
-                                Card(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(200.dp)
-                                        .clickable {
-                                            runCatching {
-                                                val uri = FileProvider.getUriForFile(
-                                                    context,
-                                                    "${context.packageName}.fileprovider",
-                                                    file
-                                                )
-                                                val intent = Intent(Intent.ACTION_VIEW).apply {
-                                                    setDataAndType(uri, "image/*")
-                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                }
-                                                context.startActivity(
-                                                    Intent.createChooser(
-                                                        intent,
-                                                        "Ver imagem"
-                                                    )
-                                                )
-                                            }
-                                        },
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.outlineVariant
-                                    )
-                                ) {
-                                    LocalImage(
-                                        imagePath = path,
-                                        contentDescription = "Anexo: ${file.name}",
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop
-                                    )
-                                }
-                            } else {
-                                AttachmentItem(
-                                    fileName = file.name.ifEmpty { path },
-                                    onClick = {
-                                        if (file.exists()) {
-                                            runCatching {
-                                                val uri = FileProvider.getUriForFile(
-                                                    context,
-                                                    "${context.packageName}.fileprovider",
-                                                    file
-                                                )
-                                                val intent = Intent(Intent.ACTION_VIEW).apply {
-                                                    setDataAndType(
-                                                        uri,
-                                                        context.contentResolver.getType(uri)
-                                                            ?: "*/*"
-                                                    )
-                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                }
-                                                context.startActivity(
-                                                    Intent.createChooser(intent, "Abrir com")
-                                                )
-                                            }
-                                        }
+                ChamadoAttachmentsSection(
+                    anexos = chamado.anexos,
+                    onAbrirAnexo = { file ->
+                        if (file.exists()) {
+                            runCatching {
+                                val uri = FileProvider.getUriForFile(
+                                    context,
+                                    "${context.packageName}.fileprovider",
+                                    file
+                                )
+                                val mimeType =
+                                    if (FotoFormato.fromExtensao(file.extension) != null) {
+                                        "image/*"
+                                    } else {
+                                        context.contentResolver.getType(uri) ?: "*/*"
                                     }
+
+                                val intent = Intent(Intent.ACTION_VIEW).apply {
+                                    setDataAndType(uri, mimeType)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(
+                                    Intent.createChooser(
+                                        intent,
+                                        if (mimeType.startsWith("image/")) "Ver imagem" else "Abrir com"
+                                    )
                                 )
                             }
                         }
                     }
-                }
+                )
             }
         }
 
@@ -1488,7 +1443,7 @@ fun ExportacaoRespostaDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
-                                            Icons.AutoMirrored.Outlined.InsertDriveFile,
+                                            Icons.Outlined.InsertDriveFile,
                                             null,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -1548,45 +1503,235 @@ fun DetailItem(label: String, value: String, modifier: Modifier = Modifier) {
     }
 }
 
+
 @Composable
 fun AttachmentItem(fileName: String, onClick: () -> Unit = {}) {
-    Surface(
+    val file = File(fileName)
+    ChamadoAttachmentCard(
+        info = buildChamadoAttachmentInfo(fileName),
+        onClick = {
+            if (file.exists()) {
+                onClick()
+            }
+        }
+    )
+}
+
+@Composable
+private fun ChamadoAttachmentsSection(
+    anexos: List<String>,
+    onAbrirAnexo: (File) -> Unit
+) {
+    val infos = anexos.map { buildChamadoAttachmentInfo(it) }
+    val tamanhoTotal = infos.sumOf { it.tamanhoBytes.coerceAtLeast(0L) }
+
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.InsertDriveFile,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = fileName,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-                maxLines = 1
-            )
-            Text(
-                text = "ABRIR",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 8.dp)
-            )
+        Text(
+            text = "Anexos",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = "${infos.size} ${pluralAnexo(infos.size)} • ${
+                formatarTamanhoArquivoChamado(
+                    tamanhoTotal
+                )
+            } no total",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            infos.forEach { info ->
+                ChamadoAttachmentCard(
+                    info = info,
+                    onClick = {
+                        if (info.exists) {
+                            onAbrirAnexo(info.file)
+                        }
+                    }
+                )
+            }
         }
     }
 }
+
+@Composable
+private fun ChamadoAttachmentCard(
+    info: ChamadoAttachmentInfo,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = info.exists, onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.74f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (info.isImage && info.exists) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(170.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+                ) {
+                    LocalImage(
+                        imagePath = info.path,
+                        contentDescription = "Preview do anexo ${info.nome}",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (info.isImage) Icons.Outlined.AttachFile else Icons.Outlined.InsertDriveFile,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = info.nome,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Text(
+                        text = info.resumo,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Text(
+                        text = info.statusLocal,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (info.exists) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Text(
+                    text = "ABRIR",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (info.exists) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+private data class ChamadoAttachmentInfo(
+    val path: String,
+    val file: File,
+    val nome: String,
+    val extensao: String,
+    val isImage: Boolean,
+    val exists: Boolean,
+    val tamanhoBytes: Long,
+    val criadoOuModificadoEm: String?,
+    val resumo: String,
+    val statusLocal: String
+)
+
+private fun buildChamadoAttachmentInfo(path: String): ChamadoAttachmentInfo {
+    val file = File(path)
+    val exists = file.exists()
+    val nome = file.name.ifBlank { path.substringAfterLast('/').ifBlank { "arquivo" } }
+    val extensao = file.extension.ifBlank { "arquivo" }.uppercase()
+    val isImage = FotoFormato.fromExtensao(file.extension) != null
+    val tamanho = if (exists) file.length() else 0L
+    val data = if (exists && file.lastModified() > 0L) {
+        Instant.ofEpochMilli(file.lastModified())
+            .atZone(ZoneId.systemDefault())
+            .toLocalDateTime()
+            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+    } else {
+        null
+    }
+
+    val tipo = if (isImage) "Imagem $extensao" else "Arquivo $extensao"
+    val tamanhoTexto = formatarTamanhoArquivoChamado(tamanho)
+    val dataTexto = data?.let { "Criado/alterado em $it" } ?: "Data indisponível"
+
+    return ChamadoAttachmentInfo(
+        path = path,
+        file = file,
+        nome = nome,
+        extensao = extensao,
+        isImage = isImage,
+        exists = exists,
+        tamanhoBytes = tamanho,
+        criadoOuModificadoEm = data,
+        resumo = "$tipo • $tamanhoTexto • $dataTexto",
+        statusLocal = if (exists) "Disponível neste aparelho" else "Arquivo não encontrado neste aparelho"
+    )
+}
+
+private fun formatarTamanhoArquivoChamado(bytes: Long): String {
+    if (bytes <= 0L) return "0 B"
+
+    val kb = bytes / 1024.0
+    val mb = kb / 1024.0
+    val gb = mb / 1024.0
+
+    return when {
+        bytes < 1024L -> "$bytes B"
+        kb < 1024.0 -> "${formatarUmaCasaChamado(kb)} KB"
+        mb < 1024.0 -> "${formatarUmaCasaChamado(mb)} MB"
+        else -> "${formatarUmaCasaChamado(gb)} GB"
+    }
+}
+
+private fun formatarUmaCasaChamado(valor: Double): String =
+    java.lang.String.format(java.util.Locale("pt", "BR"), "%.1f", valor)
+
+private fun pluralAnexo(quantidade: Int): String =
+    if (quantidade == 1) "anexo" else "anexos"
+
+
 
 @Composable
 fun TimelineItem(
