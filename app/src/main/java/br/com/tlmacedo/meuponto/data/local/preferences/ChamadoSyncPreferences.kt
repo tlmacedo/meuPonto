@@ -26,6 +26,7 @@ class ChamadoSyncPreferences @Inject constructor(
         private const val KEY_INSTALLATION_ID = "installation_id"
         private const val KEY_SYNC_CURSOR = "sync_cursor"
         private const val KEY_BOOTSTRAP_CONCLUIDO = "bootstrap_concluido"
+        private const val KEY_ULTIMA_BASE_URL_OK = "ultima_base_url_ok"
 
         const val KEY_CHAMADO_ACCESS_TOKEN = "chamado_access_token"
         const val KEY_CHAMADO_REFRESH_TOKEN = "chamado_refresh_token"
@@ -50,6 +51,14 @@ class ChamadoSyncPreferences @Inject constructor(
     var bootstrapConcluido: Boolean
         get() = prefs.getBoolean(KEY_BOOTSTRAP_CONCLUIDO, false)
         set(value) = prefs.edit().putBoolean(KEY_BOOTSTRAP_CONCLUIDO, value).apply()
+
+    /**
+     * Última base URL do backend que respondeu com sucesso (descoberta em runtime
+     * quando o build tem múltiplos candidatos — ver ChamadoBaseUrlResolver).
+     */
+    var ultimaBaseUrlOk: String?
+        get() = prefs.getString(KEY_ULTIMA_BASE_URL_OK, null)
+        set(value) = prefs.edit().putString(KEY_ULTIMA_BASE_URL_OK, value).apply()
 
     var accessToken: String?
         get() = secureTokenStorage.getToken(KEY_CHAMADO_ACCESS_TOKEN)

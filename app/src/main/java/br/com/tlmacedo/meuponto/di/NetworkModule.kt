@@ -4,6 +4,8 @@ package br.com.tlmacedo.meuponto.di
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.remote.api.BrasilApiService
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoAuthInterceptor
+import br.com.tlmacedo.meuponto.data.remote.api.ChamadoBaseUrlInterceptor
+import br.com.tlmacedo.meuponto.data.remote.api.ChamadoBaseUrlResolver
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoTokenAuthenticator
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -69,11 +71,14 @@ object NetworkModule {
     @Named("chamado")
     fun provideChamadoOkHttpClient(
         okHttpClient: OkHttpClient,
+        baseUrlInterceptor: ChamadoBaseUrlInterceptor,
         authInterceptor: ChamadoAuthInterceptor,
         tokenAuthenticator: ChamadoTokenAuthenticator,
     ): OkHttpClient {
-        // Client dedicado: JWT do device em toda chamada + refresh automático em 401.
+        // Client dedicado: base URL resolvida em runtime (debug pode ter vários
+        // candidatos na rede local) + JWT do device em toda chamada + refresh em 401.
         return okHttpClient.newBuilder()
+            .addInterceptor(baseUrlInterceptor)
             .addInterceptor(authInterceptor)
             .authenticator(tokenAuthenticator)
             .build()
@@ -84,13 +89,14 @@ object NetworkModule {
     @Named("chamado")
     fun provideChamadoRetrofit(
         @Named("chamado") okHttpClient: OkHttpClient,
+        baseUrlResolver: ChamadoBaseUrlResolver,
         gson: Gson,
     ): Retrofit {
-        // URL configurada via BuildConfig (secrets.properties: CHAMADO_API_BASE_URL).
-        // Se vazia (build sem backend), as chamadas falharão graciosamente — o
-        // ChamadoRepositoryImpl já persiste tudo localmente antes de tentar a API.
-        val baseUrl = BuildConfig.CHAMADO_API_BASE_URL.takeIf { it.isNotBlank() }
-            ?.let { if (it.endsWith("/")) it else "$it/" }
+        // A base aqui é só um placeholder de construção: o ChamadoBaseUrlInterceptor
+        // reescreve host/porta de cada requisição para a base resolvida em runtime.
+        // Se a config estiver vazia (build sem backend), as chamadas falharão
+        // graciosamente — o ChamadoRepositoryImpl persiste tudo localmente antes.
+        val baseUrl = baseUrlResolver.baseUrlInicial?.toString()
             ?: BrasilApiService.BASE_URL   // fallback não-nulo para satisfazer o Retrofit
 
         return Retrofit.Builder()
