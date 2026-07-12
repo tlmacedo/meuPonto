@@ -3,7 +3,9 @@ package br.com.tlmacedo.meuponto.data.repository
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
 import android.os.Environment
+import androidx.documentfile.provider.DocumentFile
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
@@ -176,28 +178,52 @@ class BackupRepositoryImpl @Inject constructor(
 
     override suspend fun realizarBackupLocal(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val folderBackups = getBackupFolder()
-            if (!folderBackups.exists()) folderBackups.mkdirs()
-
             val timestamp =
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
             val fileName = "${BACKUP_PREFIX}${timestamp}${BACKUP_EXT}"
-            val backupFile = File(folderBackups, fileName)
 
-            Timber.tag(LOG_TAG).i(
-                "backup_local_inicio arquivo=%s pasta=%s",
-                fileName,
-                folderBackups.absolutePath
-            )
+            // Preferência: pasta pública escolhida pelo usuário (ex.: Download/MeuPonto),
+            // que sobrevive à desinstalação do app. Sem ela, cai na pasta privada.
+            val pastaPublica = getPastaPublicaBackups()
+            if (pastaPublica != null) {
+                Timber.tag(LOG_TAG).i(
+                    "backup_local_inicio arquivo=%s pasta=%s destino=publica",
+                    fileName,
+                    pastaPublica.uri
+                )
 
-            backupFile.outputStream().use { exportarBackupCompleto(it) }
+                val documento = pastaPublica.createFile("application/zip", fileName)
+                    ?: return@withContext Result.failure(Exception("Não foi possível criar o arquivo na pasta pública de backups"))
+                val output = context.contentResolver.openOutputStream(documento.uri)
+                    ?: return@withContext Result.failure(Exception("Não foi possível abrir o arquivo na pasta pública de backups"))
+                output.use { exportarBackupCompleto(it) }
 
-            Timber.tag(LOG_TAG).i(
-                "backup_local_concluido arquivo=%s tamanho=%d caminho=%s",
-                backupFile.name,
-                backupFile.length(),
-                backupFile.absolutePath
-            )
+                Timber.tag(LOG_TAG).i(
+                    "backup_local_concluido arquivo=%s tamanho=%d caminho=%s",
+                    fileName,
+                    documento.length(),
+                    documento.uri
+                )
+            } else {
+                val folderBackups = getBackupFolder()
+                if (!folderBackups.exists()) folderBackups.mkdirs()
+                val backupFile = File(folderBackups, fileName)
+
+                Timber.tag(LOG_TAG).i(
+                    "backup_local_inicio arquivo=%s pasta=%s destino=privada",
+                    fileName,
+                    folderBackups.absolutePath
+                )
+
+                backupFile.outputStream().use { exportarBackupCompleto(it) }
+
+                Timber.tag(LOG_TAG).i(
+                    "backup_local_concluido arquivo=%s tamanho=%d caminho=%s",
+                    backupFile.name,
+                    backupFile.length(),
+                    backupFile.absolutePath
+                )
+            }
 
             preferencesDataStore.registrarBackupRealizado(isNuvem = false)
             Result.success(Unit)
@@ -209,12 +235,7 @@ class BackupRepositoryImpl @Inject constructor(
 
     override suspend fun obterDataUltimoBackupLocal(): Long? = withContext(Dispatchers.IO) {
         try {
-            val folder = getBackupFolder()
-            if (!folder.exists()) return@withContext null
-
-            folder.listFiles { file -> isBackupFile(file) }
-                ?.maxByOrNull { it.lastModified() }
-                ?.lastModified()
+            obterBackupsLocais().firstOrNull()?.dataCriacao
         } catch (_: Exception) {
             null
         }
@@ -230,33 +251,47 @@ class BackupRepositoryImpl @Inject constructor(
                 folder.exists()
             )
 
-            if (!folder.exists()) {
-                Timber.tag(LOG_TAG).i(
-                    "scan_backups_locais_resultado pasta=%s quantidade=0 motivo=pasta_inexistente",
-                    folder.absolutePath
-                )
-                return@withContext emptyList()
+            val backupsPrivados = if (folder.exists()) {
+                folder.listFiles { file -> isBackupFile(file) }
+                    ?.map {
+                        LocalBackupFile(
+                            nome = it.name,
+                            caminho = it.absolutePath,
+                            tamanho = it.length(),
+                            dataCriacao = it.lastModified()
+                        )
+                    }
+                    .orEmpty()
+            } else {
+                emptyList()
             }
 
-            val backups = folder.listFiles { file -> isBackupFile(file) }
-                ?.map {
-                    Timber.tag(LOG_TAG).i(
-                        "scan_backup_local_item nome=%s tamanho=%d modificado=%d caminho=%s",
-                        it.name,
-                        it.length(),
-                        it.lastModified(),
-                        it.absolutePath
-                    )
+            val pastaPublica = getPastaPublicaBackups()
+            val backupsPublicos = pastaPublica?.listFiles()
+                ?.mapNotNull { it.toLocalBackupFile() }
+                .orEmpty()
 
-                    LocalBackupFile(
-                        nome = it.name,
-                        caminho = it.absolutePath,
-                        tamanho = it.length(),
-                        dataCriacao = it.lastModified()
-                    )
-                }
-                ?.sortedByDescending { it.dataCriacao }
-                ?: emptyList()
+            Timber.tag(LOG_TAG).i(
+                "scan_backups_publicos pasta=%s quantidade=%d",
+                pastaPublica?.uri?.toString() ?: "nao_configurada",
+                backupsPublicos.size
+            )
+
+            // Mescla pública + privada; em nome duplicado, vence o mais recente.
+            val backups = (backupsPublicos + backupsPrivados)
+                .groupBy { it.nome }
+                .map { (_, iguais) -> iguais.maxBy { it.dataCriacao } }
+                .sortedByDescending { it.dataCriacao }
+
+            backups.forEach {
+                Timber.tag(LOG_TAG).i(
+                    "scan_backup_local_item nome=%s tamanho=%d modificado=%d caminho=%s",
+                    it.nome,
+                    it.tamanho,
+                    it.dataCriacao,
+                    it.caminho
+                )
+            }
 
             Timber.tag(LOG_TAG).i(
                 "scan_backups_locais_resultado pasta=%s quantidade=%d tamanhoTotal=%d",
@@ -275,18 +310,25 @@ class BackupRepositoryImpl @Inject constructor(
     override suspend fun excluirBackupLocal(nomeArquivo: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             try {
+                // Procura primeiro na pasta pública (SAF), depois na privada.
+                val documentoPublico = getPastaPublicaBackups()?.findFile(nomeArquivo)
                 val folder = getBackupFolder()
                 val file = File(folder, nomeArquivo)
 
                 Timber.tag(LOG_TAG).i(
-                    "backup_local_exclusao_inicio nome=%s caminho=%s existe=%s tamanho=%d",
+                    "backup_local_exclusao_inicio nome=%s publica=%s privada=%s",
                     nomeArquivo,
-                    file.absolutePath,
-                    file.exists(),
-                    if (file.exists()) file.length() else -1L
+                    documentoPublico?.uri?.toString() ?: "nao_encontrado",
+                    file.exists()
                 )
 
-                if (file.exists() && file.delete()) {
+                val excluiu = when {
+                    documentoPublico != null && documentoPublico.exists() -> documentoPublico.delete()
+                    file.exists() -> file.delete()
+                    else -> false
+                }
+
+                if (excluiu) {
                     Timber.tag(LOG_TAG).i("backup_local_exclusao_concluida nome=%s", nomeArquivo)
                     verificarELimparDataStoreSeVazio()
                     Result.success(Unit)
@@ -306,6 +348,10 @@ class BackupRepositoryImpl @Inject constructor(
 
     override suspend fun excluirTodosBackupsLocais(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
+            getPastaPublicaBackups()?.listFiles()
+                ?.filter { it.isFile && isBackupFileName(it.name.orEmpty()) }
+                ?.forEach { it.delete() }
+
             val folder = getBackupFolder()
             if (!folder.exists()) {
                 val prefs = preferencesDataStore.preferenciasGlobais.first()
@@ -333,28 +379,36 @@ class BackupRepositoryImpl @Inject constructor(
     override suspend fun restaurarBackupLocal(nomeArquivo: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             try {
+                // Procura primeiro na pasta pública (SAF), depois na privada.
+                val documentoPublico = getPastaPublicaBackups()?.findFile(nomeArquivo)
+                    ?.takeIf { it.exists() && it.isFile }
                 val folder = getBackupFolder()
                 val backupFile = File(folder, nomeArquivo)
 
                 Timber.tag(LOG_TAG).i(
-                    "backup_local_restore_inicio nome=%s caminho=%s existe=%s tamanho=%d",
+                    "backup_local_restore_inicio nome=%s publica=%s privada=%s",
                     nomeArquivo,
-                    backupFile.absolutePath,
-                    backupFile.exists(),
-                    if (backupFile.exists()) backupFile.length() else -1L
+                    documentoPublico?.uri?.toString() ?: "nao_encontrado",
+                    backupFile.exists()
                 )
 
-                if (!backupFile.exists()) {
-                    Timber.tag(LOG_TAG).w(
-                        "backup_local_restore_falha nome=%s motivo=arquivo_nao_encontrado",
-                        nomeArquivo
-                    )
-                    return@withContext Result.failure(Exception("Arquivo de backup não encontrado"))
+                val input: InputStream = when {
+                    documentoPublico != null ->
+                        context.contentResolver.openInputStream(documentoPublico.uri)
+                            ?: return@withContext Result.failure(Exception("Não foi possível abrir o arquivo de backup"))
+
+                    backupFile.exists() -> backupFile.inputStream()
+
+                    else -> {
+                        Timber.tag(LOG_TAG).w(
+                            "backup_local_restore_falha nome=%s motivo=arquivo_nao_encontrado",
+                            nomeArquivo
+                        )
+                        return@withContext Result.failure(Exception("Arquivo de backup não encontrado"))
+                    }
                 }
 
-                backupFile.inputStream().use { input ->
-                    importarBackupCompleto(input)
-                }
+                input.use { importarBackupCompleto(it) }
 
                 Timber.tag(LOG_TAG).i("backup_local_restore_concluido nome=%s", nomeArquivo)
                 Result.success(Unit)
@@ -895,12 +949,45 @@ class BackupRepositoryImpl @Inject constructor(
             }
     }
 
-    private fun isBackupFile(file: File): Boolean {
-        val name = file.name
-        return file.isFile && (
-                (name.startsWith(BACKUP_PREFIX) && name.endsWith(BACKUP_EXT)) ||
-                        (name.startsWith(LEGACY_BACKUP_PREFIX) && name.endsWith(".db"))
-                )
+    private fun isBackupFile(file: File): Boolean =
+        file.isFile && isBackupFileName(file.name)
+
+    private fun isBackupFileName(name: String): Boolean =
+        (name.startsWith(BACKUP_PREFIX) && name.endsWith(BACKUP_EXT)) ||
+                (name.startsWith(LEGACY_BACKUP_PREFIX) && name.endsWith(".db"))
+
+    /**
+     * Pasta pública escolhida pelo usuário para os backups internos (ex.:
+     * Download/MeuPonto), acessada via SAF com permissão persistida. Retorna
+     * null se o usuário ainda não escolheu a pasta ou se a permissão foi
+     * revogada (ex.: pasta apagada, "limpar acesso" nas configurações do Android).
+     */
+    private suspend fun getPastaPublicaBackups(): DocumentFile? {
+        val uriString = preferencesDataStore.preferenciasGlobais.first().backupPastaPublicaUri
+            ?: return null
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return null
+
+        val permissaoValida = context.contentResolver.persistedUriPermissions.any {
+            it.uri == uri && it.isReadPermission && it.isWritePermission
+        }
+        if (!permissaoValida) {
+            Timber.tag(LOG_TAG).w("pasta_publica_permissao_invalida uri=%s", uriString)
+            return null
+        }
+
+        val pasta = DocumentFile.fromTreeUri(context, uri)
+        return if (pasta != null && pasta.isDirectory && pasta.canRead()) pasta else null
+    }
+
+    private fun DocumentFile.toLocalBackupFile(): LocalBackupFile? {
+        val nome = name ?: return null
+        if (!isFile || !isBackupFileName(nome)) return null
+        return LocalBackupFile(
+            nome = nome,
+            caminho = uri.toString(),
+            tamanho = length(),
+            dataCriacao = lastModified()
+        )
     }
 
     private suspend fun getBackupFolder(): File {

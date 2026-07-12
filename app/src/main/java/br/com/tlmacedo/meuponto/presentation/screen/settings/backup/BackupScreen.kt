@@ -156,6 +156,15 @@ fun BackupScreen(
         }
     }
 
+    // Seletor da pasta pública de backups internos (ex.: Download/MeuPonto).
+    // A permissão é persistida no ViewModel; depois disso a lista passa a exibir
+    // os arquivos dessa pasta, que sobrevivem à desinstalação do app.
+    val pastaBackupsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        uri?.let { viewModel.onAction(BackupAction.DefinirPastaPublica(it)) }
+    }
+
     val googleAuthLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
@@ -583,9 +592,11 @@ fun BackupScreen(
                         Instant.ofEpochMilli(uiState.ultimoBackupQualquerNuvem!!),
                         ZoneId.systemDefault()
                     ).format(DateFormatters.DATA_HORA)
+                    val isLocal = uiState.ultimoBackupProvedor == "local"
                     val provedorNome = when (uiState.ultimoBackupProvedor) {
                         "dropbox" -> "Dropbox"
                         "onedrive" -> "OneDrive"
+                        "local" -> "Neste aparelho"
                         else -> "Google Drive"
                     }
                     ThemedOutlinedSurface(
@@ -598,7 +609,7 @@ fun BackupScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ThemedIconTile(
-                                icon = Icons.Outlined.Cloud,
+                                icon = if (isLocal) Icons.Outlined.Storage else Icons.Outlined.Cloud,
                                 tint = MaterialTheme.colorScheme.primary,
                                 size = 44.dp,
                                 iconSize = 22.dp
@@ -606,7 +617,7 @@ fun BackupScreen(
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "Último backup em nuvem",
+                                    if (isLocal) "Último backup" else "Último backup em nuvem",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -674,11 +685,14 @@ fun BackupScreen(
             }
 
             // ── BACKUPS INTERNOS ─────────────────────────────────────────────
-            if (uiState.backupsLocais.isNotEmpty()) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionHeader("Backups Internos", Icons.Outlined.History)
+            // A seção aparece sempre: com a lista quando há backups; com um convite
+            // para escolher a pasta pública (Download/MeuPonto) quando ainda não há
+            // acesso — senão o usuário não tem como descobrir por que a lista sumiu.
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHeader("Backups Internos", Icons.Outlined.History)
 
+                    if (uiState.backupsLocais.isNotEmpty()) {
                         BackupsLocaisResumoSection(
                             backups = uiState.backupsLocais,
                             onAbrirLista = { showBackupsLocaisModal = true },
@@ -693,6 +707,20 @@ fun BackupScreen(
                                 backupLocalParaExcluir = backup
                             }
                         )
+                    } else {
+                        EscolherPastaBackupsCard(
+                            pastaConfigurada = uiState.pastaPublicaConfigurada,
+                            onEscolherPasta = { pastaBackupsLauncher.launch(null) }
+                        )
+                    }
+
+                    if (uiState.backupsLocais.isNotEmpty() && !uiState.pastaPublicaConfigurada) {
+                        TextButton(onClick = { pastaBackupsLauncher.launch(null) }) {
+                            Text(
+                                "Usar a pasta Download/MeuPonto para os backups",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
                     }
                 }
             }
@@ -2659,6 +2687,53 @@ private fun SectionHeader(title: String, icon: ImageVector, modifier: Modifier =
     ThemedSectionHeader(title = title, icon = icon, modifier = modifier)
 }
 
+/**
+ * Estado vazio da seção "Backups Internos": convida o usuário a escolher a
+ * pasta pública onde os backups ficam (ex.: Download/MeuPonto). Sem essa
+ * concessão, o Android não permite ao app listar arquivos que ele não criou.
+ */
+@Composable
+private fun EscolherPastaBackupsCard(
+    pastaConfigurada: Boolean,
+    onEscolherPasta: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ThemedOutlinedSurface(
+        accentColor = MaterialTheme.colorScheme.primary,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                if (pastaConfigurada) {
+                    "Nenhum backup encontrado na pasta configurada."
+                } else {
+                    "Seus backups podem estar na pasta Download/MeuPonto deste aparelho. " +
+                            "Conceda acesso à pasta para vê-los aqui e para que os próximos " +
+                            "backups internos sejam salvos nela (eles sobrevivem à " +
+                            "reinstalação do aplicativo)."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedButton(onClick = onEscolherPasta) {
+                Icon(
+                    imageVector = Icons.Outlined.FileOpen,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (pastaConfigurada) "Alterar pasta de backups"
+                    else "Escolher pasta de backups (Download/MeuPonto)"
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun EstatisticasCard(
     totalEmpregos: Int, totalPontos: Int, totalFeriados: Int,
@@ -2689,7 +2764,9 @@ private fun EstatisticasCard(
                 AdaptiveMetricGrid(
                     modifier = Modifier.fillMaxWidth(),
                     preferRowInCompact = true,
-                    minRowWidth = 300.dp,
+                    // 360dp mínimos (≥120dp por cartão): abaixo disso os textos
+                    // truncavam ("104,5 MB" virava "104,…"); melhor empilhar.
+                    minRowWidth = 360.dp,
                     itemSpacing = 10.dp,
                     content = {
                         EstatisticaItem(
@@ -2736,7 +2813,9 @@ private fun EstatisticasCard(
                 AdaptiveMetricGrid(
                     modifier = Modifier.fillMaxWidth(),
                     preferRowInCompact = true,
-                    minRowWidth = 300.dp,
+                    // 360dp mínimos (≥120dp por cartão): abaixo disso os textos
+                    // truncavam ("104,5 MB" virava "104,…"); melhor empilhar.
+                    minRowWidth = 360.dp,
                     itemSpacing = 10.dp,
                     content = {
                         EstatisticaItem(
@@ -2826,9 +2905,12 @@ private fun EstatisticaItem(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
+                // titleMedium (em vez de titleLarge) para valores como "104,5 MB"
+                // caberem sem truncar; label pode quebrar em 2 linhas em vez de
+                // cortar com reticências ("Registros" ficava "Regist…").
                 Text(
                     valor,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -2838,7 +2920,7 @@ private fun EstatisticaItem(
                     label,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

@@ -46,6 +46,8 @@ data class PreferenciasGlobais(
     val backupNuvemAtivo: Boolean = false,
     val ultimoBackupLocal: Long = 0L,
     val ultimoBackupNuvem: Long = 0L,
+    /** Tree URI (SAF) da pasta pública dos backups internos (ex.: Download/MeuPonto). */
+    val backupPastaPublicaUri: String? = null,
     val contaGoogleConectada: String? = null,
 
     // Backup — Dropbox

@@ -77,6 +77,8 @@ data class BackupUiState(
     val contaGoogle: String? = null,
     val isGoogleAutenticado: Boolean = false,
     val backupsLocais: List<LocalBackupFile> = emptyList(),
+    /** True quando o usuário já concedeu acesso à pasta pública de backups (ex.: Download/MeuPonto). */
+    val pastaPublicaConfigurada: Boolean = false,
     val backupsNuvem: List<CloudFile> = emptyList(),
     // Dropbox
     val isDropboxAutenticado: Boolean = false,
@@ -113,6 +115,7 @@ sealed interface BackupAction {
     data object DeslogarGoogle : BackupAction
     data class RestaurarBackupNuvem(val fileId: String) : BackupAction
     data class RestaurarBackupLocal(val nomeArquivo: String) : BackupAction
+    data class DefinirPastaPublica(val uri: android.net.Uri) : BackupAction
     data class TestarIntegridadeLocal(val nomeArquivo: String) : BackupAction
     data class ExcluirBackupLocal(val nomeArquivo: String) : BackupAction
     data object ExcluirTodosBackupsLocais : BackupAction
@@ -255,7 +258,8 @@ class BackupViewModel @Inject constructor(
                         contaGoogle = contaGoogle ?: prefs.contaGoogleConectada,
                         backupNuvemAtivo = if (isGoogleReal) prefs.backupNuvemAtivo else false,
                         ultimoBackupLocal = if (ultimoLocalReal > 0) ultimoLocalReal else null,
-                        backupsLocais = backupsLocaisReais
+                        backupsLocais = backupsLocaisReais,
+                        pastaPublicaConfigurada = !prefs.backupPastaPublicaUri.isNullOrBlank()
                     )
                 }
 
@@ -299,7 +303,10 @@ class BackupViewModel @Inject constructor(
         val candidates = listOfNotNull(
             state.ultimoBackupNuvem?.let { it to "google_drive" },
             state.ultimoBackupDropbox?.let { it to "dropbox" },
-            state.ultimoBackupOneDrive?.let { it to "onedrive" }
+            state.ultimoBackupOneDrive?.let { it to "onedrive" },
+            // Backup local/interno também conta: sem nuvem conectada, o resumo
+            // global mostra o backup local mais recente em vez de sumir da tela.
+            state.ultimoBackupLocal?.let { it to "local" }
         )
         val melhor = candidates.maxByOrNull { it.first }
         _uiState.update {
@@ -363,6 +370,7 @@ class BackupViewModel @Inject constructor(
             BackupAction.DeslogarGoogle -> deslogarGoogle()
             is BackupAction.RestaurarBackupNuvem -> restaurarBackupNuvem(action.fileId)
             is BackupAction.RestaurarBackupLocal -> restaurarBackupLocal(action.nomeArquivo)
+            is BackupAction.DefinirPastaPublica -> definirPastaPublica(action.uri)
             is BackupAction.TestarIntegridadeLocal -> testarIntegridadeLocal(action.nomeArquivo)
             is BackupAction.ExcluirBackupLocal -> excluirBackupLocal(action.nomeArquivo)
             BackupAction.ExcluirTodosBackupsLocais -> excluirTodosBackupsLocais()
@@ -887,6 +895,29 @@ class BackupViewModel @Inject constructor(
                     _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração: ${res.mensagem}"))
             }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+        }
+    }
+
+    /**
+     * Persiste o acesso à pasta pública de backups escolhida no seletor do
+     * Android (ex.: Download/MeuPonto). A permissão sobrevive a reboots e o
+     * DataStore reemite as preferências, o que recarrega a lista de backups.
+     */
+    private fun definirPastaPublica(uri: android.net.Uri) {
+        viewModelScope.launch {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+                preferencesDataStore.salvarBackupPastaPublicaUri(uri.toString())
+                Timber.tag("MeuPontoBackup").i("pasta_publica_definida uri=%s", uri)
+                _eventos.emit(BackupEvent.MostrarMensagem("Pasta de backups configurada."))
+            } catch (e: Exception) {
+                Timber.tag("MeuPontoBackup").e(e, "pasta_publica_falha uri=%s", uri)
+                _eventos.emit(BackupEvent.MostrarMensagem("Não foi possível acessar a pasta escolhida."))
+            }
         }
     }
 

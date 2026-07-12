@@ -1,7 +1,10 @@
 package br.com.tlmacedo.meuponto.domain.usecase.backup
 
+import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -15,16 +18,50 @@ import javax.inject.Inject
  *
  * O backup atual do Meu Ponto é um ZIP completo, contendo manifesto e banco em /database.
  * Mantemos também a validação de banco SQLite direto para compatibilidade com backups legados.
+ * Aceita tanto caminho de arquivo quanto `content://` URI (backups na pasta pública
+ * via SAF) — neste caso o conteúdo é copiado para um temp em cache durante a validação.
  */
-class TestarIntegridadeBackupUseCase @Inject constructor() {
+class TestarIntegridadeBackupUseCase @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
 
     suspend operator fun invoke(backupFilePath: String): Result<Unit> =
         withContext(Dispatchers.IO) {
-        val file = File(backupFilePath)
+            val isContentUri = backupFilePath.startsWith("content://")
+            var tempCopy: File? = null
+
+            val file = if (isContentUri) {
+                // Preserva a extensão original (zip atual ou .db legado) para a
+                // validação escolher o caminho certo.
+                val extensao = backupFilePath.substringAfterLast('.', "zip")
+                    .takeWhile { it.isLetterOrDigit() }
+                    .ifBlank { "zip" }
+                val temp = File(
+                    context.cacheDir,
+                    "meuponto_backup_check_${System.currentTimeMillis()}.$extensao"
+                )
+                val copiado = runCatching {
+                    context.contentResolver.openInputStream(Uri.parse(backupFilePath))
+                        ?.use { input ->
+                            temp.outputStream().buffered().use { output -> input.copyTo(output) }
+                        } != null
+                }.getOrDefault(false)
+
+                if (!copiado) {
+                    runCatching { temp.delete() }
+                    return@withContext Result.failure(
+                        IllegalArgumentException("Não foi possível ler o arquivo de backup da pasta pública")
+                    )
+                }
+                tempCopy = temp
+                temp
+            } else {
+                File(backupFilePath)
+            }
 
             Timber.tag(LOG_TAG).i(
                 "validacao_iniciada caminho=%s existe=%s arquivo=%s tamanho=%d",
-                file.absolutePath,
+                backupFilePath,
                 file.exists(),
                 file.isFile,
                 if (file.exists()) file.length() else -1L
@@ -52,6 +89,8 @@ class TestarIntegridadeBackupUseCase @Inject constructor() {
                     if (file.exists()) file.length() else -1L,
                     error.message ?: error::class.java.simpleName
                 )
+            }.also {
+                tempCopy?.let { temp -> runCatching { temp.delete() } }
             }
         }
 

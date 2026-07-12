@@ -63,6 +63,10 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         val BACKUP_NUVEM_ATIVO = booleanPreferencesKey("backup_nuvem_ativo")
         val ULTIMO_BACKUP_LOCAL = longPreferencesKey("ultimo_backup_local")
         val ULTIMO_BACKUP_NUVEM = longPreferencesKey("ultimo_backup_nuvem")
+
+        // Tree URI (SAF) da pasta pública escolhida pelo usuário para os backups
+        // internos (ex.: Download/MeuPonto) — sobrevive a reinstalações do app.
+        val BACKUP_PASTA_PUBLICA_URI = stringPreferencesKey("backup_pasta_publica_uri")
         val CONTA_GOOGLE_CONECTADA = stringPreferencesKey("conta_google_conectada")
         // Dropbox (tokens migrados para SecureTokenStorage — apenas metadados aqui)
         val DROPBOX_CONTA = stringPreferencesKey("dropbox_conta")
@@ -117,6 +121,7 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             backupNuvemAtivo = prefs[Keys.BACKUP_NUVEM_ATIVO] ?: false,
             ultimoBackupLocal = prefs[Keys.ULTIMO_BACKUP_LOCAL] ?: 0L,
             ultimoBackupNuvem = prefs[Keys.ULTIMO_BACKUP_NUVEM] ?: 0L,
+            backupPastaPublicaUri = prefs[Keys.BACKUP_PASTA_PUBLICA_URI],
             contaGoogleConectada = prefs[Keys.CONTA_GOOGLE_CONECTADA],
             dropboxAccessToken = secureTokenStorage.getToken(SecureTokenStorage.KEY_DROPBOX_ACCESS),
             dropboxRefreshToken = secureTokenStorage.getToken(SecureTokenStorage.KEY_DROPBOX_REFRESH),
@@ -252,6 +257,14 @@ class PreferenciasGlobaisDataStore @Inject constructor(
                 if (it.isEmpty()) prefs.remove(Keys.CONTA_GOOGLE_CONECTADA)
                 else prefs[Keys.CONTA_GOOGLE_CONECTADA] = it
             }
+        }
+    }
+
+    /** Guarda (ou limpa, com null) o tree URI da pasta pública de backups internos. */
+    suspend fun salvarBackupPastaPublicaUri(uri: String?) {
+        context.prefsGlobaisDataStore.edit { prefs ->
+            if (uri.isNullOrBlank()) prefs.remove(Keys.BACKUP_PASTA_PUBLICA_URI)
+            else prefs[Keys.BACKUP_PASTA_PUBLICA_URI] = uri
         }
     }
 
