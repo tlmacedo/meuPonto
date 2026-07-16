@@ -227,7 +227,7 @@ private fun formatarTamanhoAnexosChamadoList(bytes: Long): String {
 }
 
 private fun formatarUmaCasaAnexosChamadoList(valor: Double): String =
-    java.lang.String.format(java.util.Locale("pt", "BR"), "%.1f", valor)
+    java.lang.String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f", valor)
 
 
 /**

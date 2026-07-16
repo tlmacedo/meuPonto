@@ -16,6 +16,7 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapResultadoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoAnexoOutboxPayload
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoDiagnosticoSegurancaDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoDiagnosticoUsuarioDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
@@ -27,6 +28,8 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncEventoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.construirDiagnosticoChamado
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.toJsonObject
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoDeviceInfoCollector
+import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoIntegridadeV2
+import br.com.tlmacedo.meuponto.data.service.chamado.EstadoIntegridadeLocal
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncEventoAplicado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
@@ -55,6 +58,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     private val syncPreferences: ChamadoSyncPreferences,
     private val gson: Gson,
     private val deviceInfoCollector: ChamadoDeviceInfoCollector,
+    private val chamadoIntegridadeV2: ChamadoIntegridadeV2,
     private val appLogCollector: AppLogCollector,
     private val syncHasher: ChamadoSyncHasher,
 ) : ChamadoSyncRepository {
@@ -65,6 +69,14 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         private const val SYNC_STATUS_ERROR = "ERROR"
         private const val TAMANHO_LOTE_BOOTSTRAP = 50
         private const val MAX_PAGINAS_POR_CICLO = 20
+
+        /**
+         * Mensagem gravada por versões anteriores da reconferência, que
+         * sobrescreviam o progresso local com o status atrasado do backend —
+         * usada para detectar e reparar esses regressos. Não usar em novas entradas.
+         */
+        private const val MSG_RECONCILIACAO_LEGADA =
+            "Status reconciliado com o backend durante a reconferência automática."
     }
 
     override val habilitado: Boolean
@@ -154,8 +166,16 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity
     ): Boolean {
-        val response = apiService.criarChamado(
-            CriarChamadoSyncRequest(
+        val request = chamado.payloadCriacaoSyncJson
+            ?.let {
+                runCatching {
+                    gson.fromJson(
+                        it,
+                        CriarChamadoSyncRequest::class.java
+                    )
+                }.getOrNull()
+            }
+            ?: CriarChamadoSyncRequest(
                 codigoLocal = chamado.identificador,
                 titulo = chamado.titulo,
                 descricao = chamado.descricao,
@@ -171,8 +191,13 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                     android = Build.VERSION.RELEASE,
                 ),
                 diagnostico = montarDiagnostico(chamado),
-            )
-        )
+            ).also { criado ->
+                chamadoDao.atualizar(
+                    chamado.copy(payloadCriacaoSyncJson = gson.toJson(criado))
+                )
+            }
+
+        val response = apiService.criarChamado(request)
 
         val body = response.body()
 
@@ -441,43 +466,75 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 val statusRemoto = evento.payload?.get("status")?.asString ?: return null
                 val statusLocal =
                     ChamadoStatusSyncMapper.remotoParaLocal(statusRemoto) ?: return null
+                val statusAtual =
+                    runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
 
                 if (statusLocal.name == chamado.status) return null
 
-                chamadoDao.atualizarStatus(chamado.id, statusLocal.name, agora)
-                chamadoDao.inserirHistorico(
-                    HistoricoChamadoEntity(
-                        id = 0,
-                        chamadoId = chamado.id,
-                        chamadoIdentificador = chamado.identificador,
-                        statusAnterior = chamado.status,
-                        statusNovo = statusLocal.name,
-                        mensagem = "Status atualizado pela equipe de suporte.",
-                        autor = "Equipe de suporte",
-                        criadoEm = agora,
-                    )
-                )
+                val podeAplicar = statusAtual != null &&
+                        ChamadoStatusSyncMapper.podeAplicarTransicaoRemota(
+                            statusAtual = statusAtual,
+                            statusRemoto = statusLocal,
+                        )
 
-                ChamadoSyncEventoAplicado(
-                    chamadoLocalId = chamado.id,
-                    identificador = chamado.identificador,
-                    tipo = evento.tipo,
-                    statusAnterior = runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull(),
-                    statusNovo = statusLocal,
-                )
+                if (podeAplicar) {
+                    chamadoDao.atualizarStatus(chamado.id, statusLocal.name, agora)
+                    chamadoDao.inserirHistorico(
+                        HistoricoChamadoEntity(
+                            id = 0,
+                            chamadoId = chamado.id,
+                            chamadoIdentificador = chamado.identificador,
+                            statusAnterior = chamado.status,
+                            statusNovo = statusLocal.name,
+                            mensagem = mensagemHistoricoStatusRemoto(statusLocal),
+                            autor = "Sistema",
+                            criadoEm = agora,
+                        )
+                    )
+
+                    ChamadoSyncEventoAplicado(
+                        chamadoLocalId = chamado.id,
+                        identificador = chamado.identificador,
+                        tipo = evento.tipo,
+                        statusAnterior = statusAtual,
+                        statusNovo = statusLocal,
+                    )
+                } else {
+                    Timber.i(
+                        "evento=chamado_status_remoto_ignorado chamado=%s local=%s remoto=%s",
+                        chamado.identificador,
+                        chamado.status,
+                        statusLocal.name,
+                    )
+                    null
+                }
             }
 
             SyncEventoDto.TIPO_RESPOSTA_CRIADA -> {
                 val respostaId = evento.payload?.get("respostaId")?.asString
                 val resposta = buscarRespostaRemota(chamado, respostaId) ?: return null
 
+                val statusAtual =
+                    runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
+                val statusResposta = resposta.statusResultante
+                    ?.let(ChamadoStatusSyncMapper::remotoParaLocal)
+                val statusNovo = when {
+                    statusAtual == null || statusResposta == null -> statusAtual
+                    ChamadoStatusSyncMapper.podeAplicarTransicaoRemota(
+                        statusAtual = statusAtual,
+                        statusRemoto = statusResposta,
+                    ) -> statusResposta
+
+                    else -> statusAtual
+                }
+
                 chamadoDao.inserirHistorico(
                     HistoricoChamadoEntity(
                         id = 0,
                         chamadoId = chamado.id,
                         chamadoIdentificador = chamado.identificador,
-                        statusAnterior = null,
-                        statusNovo = chamado.status,
+                        statusAnterior = statusAtual?.name,
+                        statusNovo = statusNovo?.name ?: chamado.status,
                         mensagem = "RESPOSTA_SUPORTE: ${
                             resposta.titulo.orEmpty().ifBlank { "Resposta técnica" }
                         }\n${resposta.mensagem}",
@@ -488,8 +545,15 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
                 chamadoDao.atualizar(
                     chamado.copy(
+                        status = statusNovo?.name ?: chamado.status,
                         resposta = resposta.mensagem,
+                        solucaoDisponivelVersionName =
+                            resposta.fixedInVersionName ?: chamado.solucaoDisponivelVersionName,
+                        solucaoDisponivelVersionCode =
+                            resposta.fixedInVersionCode ?: chamado.solucaoDisponivelVersionCode,
+                        syncStatus = SYNC_STATUS_SYNCED,
                         lastSyncedAt = agora,
+                        atualizadoEm = agora,
                     )
                 )
 
@@ -497,6 +561,8 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                     chamadoLocalId = chamado.id,
                     identificador = chamado.identificador,
                     tipo = evento.tipo,
+                    statusAnterior = statusAtual,
+                    statusNovo = statusNovo,
                 )
             }
 
@@ -670,7 +736,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         val statusAtual = runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
 
         if (statusLocal != null && statusAtual != null &&
-            ChamadoStatusSyncMapper.isPuramenteLocal(statusAtual) && statusLocal != statusAtual
+            statusAtual == StatusChamado.ABERTO && statusLocal != statusAtual
         ) {
             chamadoDao.atualizarStatus(chamado.id, statusLocal.name, agora)
             chamadoDao.inserirHistorico(
@@ -680,7 +746,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                     chamadoIdentificador = chamado.identificador,
                     statusAnterior = chamado.status,
                     statusNovo = statusLocal.name,
-                    mensagem = "Chamado recebido pela equipe de suporte.",
+                    mensagem = mensagemHistoricoStatusRemoto(statusLocal),
                     autor = "Sistema",
                     criadoEm = agora,
                 )
@@ -898,6 +964,10 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 sequenciaSync = chamado.sequenciaSync,
                 usuarioEmailHash = syncHasher.hashEmail(chamado.usuarioEmail),
             ),
+            usuario = ChamadoDiagnosticoUsuarioDto(
+                nome = chamado.usuarioNome,
+                email = chamado.usuarioEmail,
+            ),
         ).toJsonObject(gson)
 
     private fun ChamadoEntity.anexosLocais(): List<String> =
@@ -914,29 +984,108 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         detalheRemoto: br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto,
     ) {
         val agora = LocalDateTime.now().toString()
-        val statusNovo = ChamadoStatusSyncMapper.remotoParaLocal(detalheRemoto.status)
-        val statusAnterior = runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
-        val codigoPublicoNovo = detalheRemoto.codigoPublico ?: chamado.codigoPublico
 
-        val mudouDeFato = (statusNovo != null && statusNovo != statusAnterior) ||
-                codigoPublicoNovo != chamado.codigoPublico
-
-        // Verificação real de completude: só marca `verificadoCompletoEm` quando o
-        // backend, no próprio round-trip que acabamos de fazer, confirma ter tanto o
-        // diagnóstico (device info/logs/segurança) quanto todos os anexos enviados —
-        // nunca com base só em `syncStatus`, que só prova "a última chamada teve sucesso".
-        val diagnosticoPresente =
-            detalheRemoto.diagnostico != null && detalheRemoto.diagnostico.size() > 0
-        val anexosLocalCount = chamado.anexosLocais().size
-        val anexosOk = detalheRemoto.totalAnexos >= anexosLocalCount
-        val completo = diagnosticoPresente && anexosOk
-        if (completo) {
-            chamadoDao.marcarVerificadoCompleto(chamado.id, agora)
+        // Reparo pontual: versões anteriores da reconferência sobrescreviam o
+        // progresso local com o status (atrasado) do backend. Se a última entrada
+        // do histórico for exatamente essa sobrescrita, restaura o status anterior.
+        // Não entra em loop: após restaurar, a última entrada passa a ser a corretiva.
+        var chamadoAtual = chamado
+        val ultimoHistorico = chamadoDao.buscarHistorico(chamado.id).maxByOrNull { it.criadoEm }
+        if (ultimoHistorico != null &&
+            ultimoHistorico.autor == "Sistema" &&
+            ultimoHistorico.mensagem == MSG_RECONCILIACAO_LEGADA &&
+            ultimoHistorico.statusAnterior != null &&
+            chamadoAtual.status == ultimoHistorico.statusNovo
+        ) {
+            chamadoDao.atualizarStatus(chamado.id, ultimoHistorico.statusAnterior, agora)
+            chamadoDao.inserirHistorico(
+                HistoricoChamadoEntity(
+                    id = 0,
+                    chamadoId = chamado.id,
+                    chamadoIdentificador = chamado.identificador,
+                    statusAnterior = ultimoHistorico.statusNovo,
+                    statusNovo = ultimoHistorico.statusAnterior,
+                    mensagem = "Status restaurado: a sincronização havia sobrescrito o progresso local indevidamente.",
+                    autor = "Sistema",
+                    criadoEm = agora,
+                )
+            )
+            chamadoAtual = chamadoAtual.copy(status = ultimoHistorico.statusAnterior)
             Timber.i(
-                "evento=chamado_verificado_completo chamado=%s remoteId=%s totalAnexos=%d",
-                chamado.identificador, chamado.remoteId, detalheRemoto.totalAnexos
+                "evento=chamado_status_reparado chamado=%s de=%s para=%s",
+                chamado.identificador, ultimoHistorico.statusNovo, ultimoHistorico.statusAnterior
             )
         }
+
+        val statusRemotoLocal = ChamadoStatusSyncMapper.remotoParaLocal(detalheRemoto.status)
+        val statusLocal = runCatching { StatusChamado.valueOf(chamadoAtual.status) }.getOrNull()
+        val codigoPublicoNovo = detalheRemoto.codigoPublico ?: chamadoAtual.codigoPublico
+
+        // A reconciliação aceita apenas transições válidas da máquina de estados.
+        // Eventos ou detalhes remotos atrasados não podem regredir o progresso local.
+        val statusNovo = when {
+            statusRemotoLocal == null || statusLocal == null -> null
+
+            ChamadoStatusSyncMapper.podeAplicarTransicaoRemota(
+                statusAtual = statusLocal,
+                statusRemoto = statusRemotoLocal,
+            ) -> statusRemotoLocal
+
+            else -> null
+        }
+
+        val requestOriginal = chamadoAtual.payloadCriacaoSyncJson
+            ?.let {
+                runCatching {
+                    gson.fromJson(
+                        it,
+                        CriarChamadoSyncRequest::class.java
+                    )
+                }.getOrNull()
+            }
+        val resultadoIntegridade = chamadoIntegridadeV2.validar(
+            requestOriginal = requestOriginal,
+            anexosLocais = chamadoAtual.anexosLocais().map(::File),
+            versaoIntegridade = detalheRemoto.versaoIntegridade,
+            estadoIntegridade = detalheRemoto.estadoIntegridade,
+            hashPacoteRemoto = detalheRemoto.hashPacoteMobile,
+            hashDiagnosticoRemoto = detalheRemoto.hashDiagnostico,
+            manifestoRemoto = detalheRemoto.manifestoAnexosUsuario,
+            totalAnexosUsuario = detalheRemoto.totalAnexosUsuario,
+        )
+        val sequenciaRecebida = detalheRemoto.sequenciaRemota ?: 0L
+        val sequenciaAceita = maxOf(chamadoAtual.sequenciaRemota, sequenciaRecebida)
+        val verificadoEm = if (resultadoIntegridade.estado == EstadoIntegridadeLocal.VERIFICADO) {
+            agora
+        } else {
+            chamadoAtual.verificadoCompletoEm
+        }
+
+        chamadoDao.atualizarIntegridade(
+            id = chamado.id,
+            payloadCriacaoSyncJson = chamadoAtual.payloadCriacaoSyncJson,
+            versaoIntegridade = detalheRemoto.versaoIntegridade,
+            estadoIntegridade = detalheRemoto.estadoIntegridade,
+            hashPacoteMobile = detalheRemoto.hashPacoteMobile,
+            hashDiagnostico = detalheRemoto.hashDiagnostico,
+            hashEstadoRemoto = detalheRemoto.hashEstadoRemoto,
+            sequenciaRemota = sequenciaAceita,
+            estadoVerificacaoIntegridade = resultadoIntegridade.estado.name,
+            detalheVerificacaoIntegridade = resultadoIntegridade.detalhe,
+            verificadoCompletoEm = verificadoEm,
+        )
+
+        if (resultadoIntegridade.estado == EstadoIntegridadeLocal.VERIFICADO) {
+            registrarConfirmacaoEquipeTecnicaSeNecessario(chamadoAtual, agora)
+        } else if (resultadoIntegridade.estado == EstadoIntegridadeLocal.DIVERGENTE) {
+            Timber.w(
+                "evento=chamado_integridade_v2_divergente chamado=%s detalhe=%s",
+                chamado.identificador,
+                resultadoIntegridade.detalhe,
+            )
+        }
+
+        val mudouDeFato = statusNovo != null || codigoPublicoNovo != chamadoAtual.codigoPublico
 
         if (!mudouDeFato) {
             // Nada mudou: confirma a reconferência sem tocar em atualizadoEm, para não
@@ -946,8 +1095,8 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         }
 
         chamadoDao.atualizar(
-            chamado.copy(
-                status = statusNovo?.name ?: chamado.status,
+            chamadoAtual.copy(
+                status = statusNovo?.name ?: chamadoAtual.status,
                 codigoPublico = codigoPublicoNovo,
                 syncStatus = SYNC_STATUS_SYNCED,
                 lastSyncedAt = agora,
@@ -955,20 +1104,90 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             )
         )
 
-        if (statusNovo != null && statusAnterior != null && statusNovo != statusAnterior) {
+        if (statusNovo != null && statusLocal != null) {
             chamadoDao.inserirHistorico(
                 HistoricoChamadoEntity(
                     id = 0,
                     chamadoId = chamado.id,
                     chamadoIdentificador = chamado.identificador,
-                    statusAnterior = statusAnterior.name,
+                    statusAnterior = statusLocal.name,
                     statusNovo = statusNovo.name,
-                    mensagem = "Status reconciliado com o backend durante a reconferência automática.",
+                    mensagem = "Chamado enviado e confirmado com a equipe técnica.",
                     autor = "Sistema",
                     criadoEm = agora,
                 )
             )
         }
+    }
+
+    private fun mensagemHistoricoStatusRemoto(status: StatusChamado): String =
+        when (status) {
+            StatusChamado.ENVIADO_PARA_EQUIPE ->
+                "Chamado enviado e confirmado com a equipe técnica."
+
+            StatusChamado.AGUARDANDO_USUARIO ->
+                "A equipe técnica solicitou informações adicionais."
+
+            StatusChamado.RESPONDIDO_PELO_USUARIO ->
+                "A resposta do usuário foi registrada pela equipe técnica."
+
+            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ->
+                "A equipe técnica informou que a solução foi preparada e aguarda versão."
+
+            StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ->
+                "A versão com a solução está disponível para teste."
+
+            StatusChamado.REABERTO ->
+                "O chamado foi reaberto para nova análise."
+
+            StatusChamado.FECHADO ->
+                "O chamado foi concluído."
+
+            StatusChamado.CANCELADO ->
+                "O chamado foi cancelado."
+
+            StatusChamado.ABERTO,
+            StatusChamado.PACOTE_EXPORTADO ->
+                "Status do chamado atualizado."
+        }
+
+    private suspend fun registrarConfirmacaoEquipeTecnicaSeNecessario(
+        chamado: ChamadoEntity,
+        agora: String,
+    ) {
+        val mensagem =
+            "SYNC_CONFIRMACAO_EQUIPE_TECNICA: chamado sincronizado, validado por hash e confirmado com a equipe técnica."
+
+        val jaRegistrado = chamadoDao.buscarHistorico(chamado.id).any { historico ->
+            historico.mensagem == mensagem && historico.statusNovo == chamado.status
+        }
+        if (jaRegistrado) return
+
+        chamadoDao.inserirHistorico(
+            HistoricoChamadoEntity(
+                id = 0,
+                chamadoId = chamado.id,
+                chamadoIdentificador = chamado.identificador,
+                statusAnterior = chamado.status,
+                statusNovo = chamado.status,
+                mensagem = mensagem,
+                autor = "Sistema",
+                criadoEm = agora,
+            )
+        )
+    }
+
+
+    /** Converte tanto Instant ISO (backend) quanto LocalDateTime sem zona (local) para epoch millis. */
+    private fun parseInstanteEpoch(valor: String?): Long? {
+        if (valor.isNullOrBlank()) return null
+        runCatching { return java.time.Instant.parse(valor).toEpochMilli() }
+        return runCatching {
+            LocalDateTime.parse(valor)
+                .atZone(java.time.ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        }.getOrNull()
     }
 
     private fun calcularSha256(arquivo: File): String? = runCatching {

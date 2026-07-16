@@ -7,13 +7,18 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.ChamadoSyncOutboxEnti
 import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntity
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.AppInfoSyncDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoManifestoAnexoRemotoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.DispositivoInfoSyncDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.MensagemUsuarioSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncEventoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncResponseDto
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoDeviceInfoCollector
+import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoIntegridadeV2
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
 import br.com.tlmacedo.meuponto.util.logging.AppLogCollector
 import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
@@ -35,6 +40,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import retrofit2.Response
+import java.security.MessageDigest
 import kotlin.io.path.createTempFile
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,6 +54,7 @@ class ChamadoSyncRepositoryImplTest {
     private val apiService = mockk<ChamadoApiService>(relaxed = true)
     private val syncPreferences = mockk<ChamadoSyncPreferences>(relaxed = true)
     private val deviceInfoCollector = mockk<ChamadoDeviceInfoCollector>(relaxed = true)
+    private val chamadoIntegridadeV2 = ChamadoIntegridadeV2(Gson())
     private val appLogCollector = mockk<AppLogCollector>(relaxed = true)
     private val syncHasher = mockk<ChamadoSyncHasher>(relaxed = true)
 
@@ -62,6 +69,7 @@ class ChamadoSyncRepositoryImplTest {
             syncPreferences = syncPreferences,
             gson = Gson(),
             deviceInfoCollector = deviceInfoCollector,
+            chamadoIntegridadeV2 = chamadoIntegridadeV2,
             appLogCollector = appLogCollector,
             syncHasher = syncHasher,
         )
@@ -249,19 +257,192 @@ class ChamadoSyncRepositoryImplTest {
         }
 
     @Test
-    fun `reconciliacao marca verificadoCompletoEm quando backend confirma diagnostico e anexos completos`() =
+    fun `reconciliacao nao regride status quando progresso local e mais atual que o backend`() =
         runTest {
+            // Regressão dos prints: chamado avançado localmente ("Resolvido, aguardando
+            // versão" via ZIP) não pode voltar para "Enviado para equipe" só porque o
+            // backend (que recebeu o chamado depois) ainda está em RECEBIDO.
+            val chamado = chamadoEntity(
+                id = 40L,
+                remoteId = "remote-40",
+                codigoPublico = "CHM-PUBLICO-40",
+                status = "RESOLVIDO_AGUARDANDO_VERSAO",
+                syncStatus = "SYNCED",
+                atualizadoEm = "2026-07-10T10:00:00", // local mais novo que o backend
+            )
+
+            coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
+            coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
+            coEvery { apiService.buscarChamado("remote-40") } returns Response.success(
+                ChamadoRemotoDetalheDto(
+                    id = "remote-40",
+                    codigoPublico = "CHM-PUBLICO-40",
+                    codigoLocal = chamado.identificador,
+                    titulo = chamado.titulo,
+                    status = "RECEBIDO", // atrasado em relação ao progresso local
+                    criadoEm = "2026-07-09T10:00:00Z",
+                    atualizadoEm = "2026-07-09T10:00:00Z",
+                )
+            )
+
+            val resultado = repository.executarResyncCompletoSeNecessario()
+
+            assertThat(resultado.isSuccess).isTrue()
+            coVerify(exactly = 0) { chamadoDao.atualizar(any()) }
+            coVerify {
+                chamadoDao.confirmarReconferencia(
+                    id = 40L,
+                    syncStatus = "SYNCED",
+                    lastSyncedAt = any()
+                )
+            }
+        }
+
+    @Test
+    fun `reconciliacao adota status do backend quando mais atual e chamado nao fechado`() =
+        runTest {
+            val chamado = chamadoEntity(
+                id = 41L,
+                remoteId = "remote-41",
+                codigoPublico = "CHM-PUBLICO-41",
+                status = "ENVIADO_PARA_EQUIPE",
+                syncStatus = "SYNCED",
+                atualizadoEm = "2026-07-09T10:00:00",
+            )
+
+            coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
+            coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
+            coEvery { apiService.buscarChamado("remote-41") } returns Response.success(
+                ChamadoRemotoDetalheDto(
+                    id = "remote-41",
+                    codigoPublico = "CHM-PUBLICO-41",
+                    codigoLocal = chamado.identificador,
+                    titulo = chamado.titulo,
+                    status = "RETORNO_DISPONIVEL", // mudança legítima da equipe
+                    criadoEm = "2026-07-09T10:00:00Z",
+                    atualizadoEm = "2026-07-11T10:00:00Z", // backend mais atual
+                )
+            )
+
+            val resultado = repository.executarResyncCompletoSeNecessario()
+
+            assertThat(resultado.isSuccess).isTrue()
+            coVerify {
+                chamadoDao.atualizar(match { it.id == 41L && it.status == "RESOLVIDO_AGUARDANDO_VERSAO" })
+            }
+        }
+
+    @Test
+    fun `reconciliacao repara regressao de status causada pela versao anterior`() =
+        runTest {
+            val chamado = chamadoEntity(
+                id = 42L,
+                remoteId = "remote-42",
+                codigoPublico = "CHM-PUBLICO-42",
+                status = "ENVIADO_PARA_EQUIPE", // status regredido pela versão antiga
+                syncStatus = "SYNCED",
+                atualizadoEm = "2026-07-12T00:00:00",
+            )
+
+            coEvery { chamadoDao.buscarHistorico(42L) } returns listOf(
+                HistoricoChamadoEntity(
+                    id = 1,
+                    chamadoId = 42L,
+                    chamadoIdentificador = chamado.identificador,
+                    statusAnterior = "RESOLVIDO_AGUARDANDO_VERSAO",
+                    statusNovo = "ENVIADO_PARA_EQUIPE",
+                    mensagem = "Status reconciliado com o backend durante a reconferência automática.",
+                    autor = "Sistema",
+                    criadoEm = "2026-07-12T00:00:00",
+                )
+            )
+            coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
+            coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
+            coEvery { apiService.buscarChamado("remote-42") } returns Response.success(
+                ChamadoRemotoDetalheDto(
+                    id = "remote-42",
+                    codigoPublico = "CHM-PUBLICO-42",
+                    codigoLocal = chamado.identificador,
+                    titulo = chamado.titulo,
+                    status = "RECEBIDO",
+                    criadoEm = "2026-07-09T10:00:00Z",
+                    atualizadoEm = "2026-07-09T10:00:00Z",
+                )
+            )
+
+            val resultado = repository.executarResyncCompletoSeNecessario()
+
+            assertThat(resultado.isSuccess).isTrue()
+            coVerify {
+                chamadoDao.atualizarStatus(42L, "RESOLVIDO_AGUARDANDO_VERSAO", any())
+            }
+            coVerify {
+                chamadoDao.inserirHistorico(match {
+                    it.chamadoId == 42L && it.statusNovo == "RESOLVIDO_AGUARDANDO_VERSAO" &&
+                            it.mensagem.contains("restaurado")
+                })
+            }
+        }
+
+    @Test
+    fun `reconciliacao confirma integridade v2 quando pacote diagnostico e manifesto conferem`() =
+        runTest {
+            val gson = Gson()
             val anexo = createTempFile("sync-anexo-completo", ".txt").toFile().apply {
                 writeText("evidencia")
                 deleteOnExit()
             }
+            val diagnostico = JsonParser.parseString(
+                """{"dispositivo":{"modelo":"SM-S948B"},"usuario":{"nome":"Usuario","email":"usuario@test.com"}}"""
+            ).asJsonObject
+            val request = CriarChamadoSyncRequest(
+                codigoLocal = "CHM-LOCAL-1",
+                titulo = "Teste",
+                descricao = "Descricao",
+                categoria = "OUTROS",
+                prioridade = "MEDIA",
+                app = AppInfoSyncDto(versao = "2.0.0", build = 200),
+                dispositivo = DispositivoInfoSyncDto(
+                    idLocal = "device-test",
+                    modelo = "SM-S948B",
+                    android = "16",
+                ),
+                diagnostico = diagnostico,
+            )
             val chamado = chamadoEntity(
                 id = 30L,
                 remoteId = "remote-30",
                 codigoPublico = "CHM-PUBLICO-30",
                 status = "ENVIADO_PARA_EQUIPE",
                 syncStatus = "SYNCED",
-            ).copy(anexos = "[\"${anexo.absolutePath}\"]")
+            ).copy(
+                anexos = "[\"${anexo.absolutePath}\"]",
+                payloadCriacaoSyncJson = gson.toJson(request),
+            )
+            val checksum = MessageDigest.getInstance("SHA-256")
+                .digest(anexo.readBytes())
+                .joinToString("") { "%02x".format(it) }
+            val manifestoLocal = ChamadoIntegridadeV2.Manifesto(
+                nomeNormalizado = anexo.name,
+                mimeTypeNormalizado = "text/plain",
+                tamanhoBytes = anexo.length(),
+                checksumSha256 = checksum,
+            )
+            val jsonPacote = chamadoIntegridadeV2.serializarPacote(
+                request = request,
+                manifesto = listOf(manifestoLocal),
+            )
+            val hashPacote = MessageDigest.getInstance("SHA-256")
+                .digest(jsonPacote.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+            val hashDiagnostico = MessageDigest.getInstance("SHA-256")
+                .digest(
+                    chamadoIntegridadeV2.canonicalizarElemento(diagnostico)
+                        .toString()
+                        .toByteArray(Charsets.UTF_8)
+                )
+                .joinToString("") { "%02x".format(it) }
+            val hashEstadoRemoto = "b".repeat(64)
 
             coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
             coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
@@ -274,15 +455,47 @@ class ChamadoSyncRepositoryImplTest {
                     status = "RECEBIDO",
                     criadoEm = "2026-07-09T10:00:00",
                     atualizadoEm = "2026-07-09T10:00:00",
-                    diagnostico = JsonParser.parseString("""{"dispositivo":{"modelo":"SM-S948B"}}""").asJsonObject,
+                    diagnostico = diagnostico,
                     totalAnexos = 1,
+                    versaoIntegridade = 2,
+                    estadoIntegridade = "VERIFICAVEL_V2",
+                    hashPacoteMobile = hashPacote,
+                    hashDiagnostico = hashDiagnostico,
+                    hashEstadoRemoto = hashEstadoRemoto,
+                    sequenciaRemota = 7L,
+                    totalAnexosUsuario = 1,
+                    manifestoAnexosUsuario = listOf(
+                        ChamadoManifestoAnexoRemotoDto(
+                            id = "anexo-remote-1",
+                            nomeNormalizado = anexo.name,
+                            mimeTypeNormalizado = "text/plain",
+                            tamanhoBytes = anexo.length(),
+                            checksumSha256 = checksum,
+                            origem = "MOBILE",
+                        )
+                    ),
                 )
             )
 
             val resultado = repository.executarResyncCompletoSeNecessario()
 
             assertThat(resultado.isSuccess).isTrue()
-            coVerify { chamadoDao.marcarVerificadoCompleto(id = 30L, timestamp = any()) }
+            coVerify(exactly = 1) {
+                chamadoDao.atualizarIntegridade(
+                    id = 30L,
+                    payloadCriacaoSyncJson = chamado.payloadCriacaoSyncJson,
+                    versaoIntegridade = 2,
+                    estadoIntegridade = "VERIFICAVEL_V2",
+                    hashPacoteMobile = hashPacote,
+                    hashDiagnostico = hashDiagnostico,
+                    hashEstadoRemoto = hashEstadoRemoto,
+                    sequenciaRemota = 7L,
+                    estadoVerificacaoIntegridade = "VERIFICADO",
+                    detalheVerificacaoIntegridade = "Integridade v2 confirmada.",
+                    verificadoCompletoEm = any(),
+                )
+            }
+            coVerify(exactly = 0) { chamadoDao.marcarVerificadoCompleto(any(), any()) }
         }
 
     @Test
@@ -463,6 +676,7 @@ class ChamadoSyncRepositoryImplTest {
         status: String = "ABERTO",
         syncStatus: String = "LOCAL_ONLY",
         anexos: String? = null,
+        atualizadoEm: String = "2026-07-09T10:00:00",
     ) = ChamadoEntity(
         id = id,
         identificador = identificador,
@@ -474,7 +688,7 @@ class ChamadoSyncRepositoryImplTest {
         usuarioNome = "Usuario",
         usuarioEmail = "usuario@test.com",
         criadoEm = "2026-07-09T10:00:00",
-        atualizadoEm = "2026-07-09T10:00:00",
+        atualizadoEm = atualizadoEm,
         anexos = anexos,
         remoteId = remoteId,
         codigoPublico = codigoPublico,

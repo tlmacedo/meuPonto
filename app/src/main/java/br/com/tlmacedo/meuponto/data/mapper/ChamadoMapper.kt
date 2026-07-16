@@ -54,7 +54,15 @@ fun ChamadoEntity.toDomain(): Chamado = Chamado(
     codigoPublico = codigoPublico,
     syncStatus = syncStatus,
     lastSyncedAt = lastSyncedAt,
-    verificadoCompletoEm = verificadoCompletoEm
+    verificadoCompletoEm = verificadoCompletoEm,
+    versaoIntegridade = versaoIntegridade,
+    estadoIntegridade = estadoIntegridade,
+    hashPacoteMobile = hashPacoteMobile,
+    hashDiagnostico = hashDiagnostico,
+    hashEstadoRemoto = hashEstadoRemoto,
+    sequenciaRemota = sequenciaRemota,
+    estadoVerificacaoIntegridade = estadoVerificacaoIntegridade,
+    detalheVerificacaoIntegridade = detalheVerificacaoIntegridade
 )
 
 fun Chamado.toEntity(): ChamadoEntity = ChamadoEntity(
@@ -87,7 +95,15 @@ fun Chamado.toEntity(): ChamadoEntity = ChamadoEntity(
     codigoPublico = codigoPublico,
     syncStatus = syncStatus,
     lastSyncedAt = lastSyncedAt,
-    verificadoCompletoEm = verificadoCompletoEm
+    verificadoCompletoEm = verificadoCompletoEm,
+    versaoIntegridade = versaoIntegridade,
+    estadoIntegridade = estadoIntegridade,
+    hashPacoteMobile = hashPacoteMobile,
+    hashDiagnostico = hashDiagnostico,
+    hashEstadoRemoto = hashEstadoRemoto,
+    sequenciaRemota = sequenciaRemota,
+    estadoVerificacaoIntegridade = estadoVerificacaoIntegridade,
+    detalheVerificacaoIntegridade = detalheVerificacaoIntegridade
 )
 
 fun List<ChamadoEntity>.toDomain(): List<Chamado> = map { it.toDomain() }

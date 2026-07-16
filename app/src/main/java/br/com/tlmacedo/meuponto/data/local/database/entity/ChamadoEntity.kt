@@ -50,5 +50,14 @@ data class ChamadoEntity(
      * backend, que o diagnóstico e a contagem de anexos estão completos lá —
      * distinto de [lastSyncedAt], que só significa "a última chamada teve sucesso".
      */
-    val verificadoCompletoEm: String? = null
+    val verificadoCompletoEm: String? = null,
+    val payloadCriacaoSyncJson: String? = null,
+    val versaoIntegridade: Int? = null,
+    val estadoIntegridade: String? = null,
+    val hashPacoteMobile: String? = null,
+    val hashDiagnostico: String? = null,
+    val hashEstadoRemoto: String? = null,
+    val sequenciaRemota: Long = 0L,
+    val estadoVerificacaoIntegridade: String = "PENDENTE",
+    val detalheVerificacaoIntegridade: String? = null
 )

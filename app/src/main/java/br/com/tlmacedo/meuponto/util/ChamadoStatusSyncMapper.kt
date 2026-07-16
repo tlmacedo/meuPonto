@@ -31,9 +31,91 @@ object ChamadoStatusSyncMapper {
     fun isRemotoTerminal(statusRemoto: String): Boolean =
         statusRemoto.uppercase() in REMOTOS_TERMINAIS
 
-    /** Estados que nunca devem ser sobrescritos por status remoto. */
+    /** Estados que existem somente antes da confirmação remota do chamado. */
     fun isPuramenteLocal(status: StatusChamado): Boolean =
         status == StatusChamado.ABERTO || status == StatusChamado.PACOTE_EXPORTADO
+
+    /**
+     * Decide se uma atualização recebida do Backend representa uma transição
+     * válida para o estado atual do chamado no aparelho.
+     *
+     * A regra é propositalmente explícita. Ela permite o avanço normal do fluxo
+     * remoto e bloqueia regressões causadas por eventos atrasados ou por uma
+     * reconciliação com estado remoto mais antigo.
+     */
+    fun podeAplicarTransicaoRemota(
+        statusAtual: StatusChamado,
+        statusRemoto: StatusChamado,
+    ): Boolean {
+        if (statusAtual == statusRemoto) return false
+
+        return statusRemoto in transicoesRemotasPermitidas(statusAtual)
+    }
+
+    private fun transicoesRemotasPermitidas(
+        statusAtual: StatusChamado,
+    ): Set<StatusChamado> = when (statusAtual) {
+        StatusChamado.ABERTO,
+        StatusChamado.PACOTE_EXPORTADO -> setOf(
+            StatusChamado.ENVIADO_PARA_EQUIPE,
+            StatusChamado.AGUARDANDO_USUARIO,
+            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+            StatusChamado.CANCELADO,
+        )
+
+        StatusChamado.ENVIADO_PARA_EQUIPE -> setOf(
+            StatusChamado.AGUARDANDO_USUARIO,
+            StatusChamado.RESPONDIDO_PELO_USUARIO,
+            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+            StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE,
+            StatusChamado.FECHADO,
+            StatusChamado.CANCELADO,
+        )
+
+        StatusChamado.AGUARDANDO_USUARIO -> setOf(
+            StatusChamado.RESPONDIDO_PELO_USUARIO,
+            StatusChamado.ENVIADO_PARA_EQUIPE,
+            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+            StatusChamado.FECHADO,
+            StatusChamado.CANCELADO,
+        )
+
+        StatusChamado.RESPONDIDO_PELO_USUARIO -> setOf(
+            StatusChamado.ENVIADO_PARA_EQUIPE,
+            StatusChamado.AGUARDANDO_USUARIO,
+            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+            StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE,
+            StatusChamado.FECHADO,
+            StatusChamado.CANCELADO,
+        )
+
+        StatusChamado.REABERTO -> setOf(
+            StatusChamado.ENVIADO_PARA_EQUIPE,
+            StatusChamado.AGUARDANDO_USUARIO,
+            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+            StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE,
+            StatusChamado.FECHADO,
+            StatusChamado.CANCELADO,
+        )
+
+        StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO -> setOf(
+            StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE,
+            StatusChamado.REABERTO,
+            StatusChamado.FECHADO,
+            StatusChamado.CANCELADO,
+        )
+
+        StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE -> setOf(
+            StatusChamado.REABERTO,
+            StatusChamado.FECHADO,
+            StatusChamado.CANCELADO,
+        )
+
+        StatusChamado.FECHADO,
+        StatusChamado.CANCELADO -> setOf(
+            StatusChamado.REABERTO,
+        )
+    }
 
     /** Chamados que justificam manter o polling periódico ligado. */
     fun isLocalAtivo(status: StatusChamado): Boolean = when (status) {

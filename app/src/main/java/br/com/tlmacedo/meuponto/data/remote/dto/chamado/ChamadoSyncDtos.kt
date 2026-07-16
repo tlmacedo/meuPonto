@@ -147,6 +147,15 @@ data class ReabrirChamadoSyncResponse(
     val mensagem: String?,
 )
 
+data class ChamadoManifestoAnexoRemotoDto(
+    val id: String? = null,
+    val nomeNormalizado: String,
+    val mimeTypeNormalizado: String,
+    val tamanhoBytes: Long,
+    val checksumSha256: String,
+    val origem: String? = null,
+)
+
 data class ChamadoRemotoDetalheDto(
     val id: String,
     val codigoPublico: String,
@@ -155,10 +164,17 @@ data class ChamadoRemotoDetalheDto(
     val status: String,
     val criadoEm: String?,
     val atualizadoEm: String?,
-    /** Eco do payload de diagnóstico salvo no backend — não-nulo prova que o envio foi persistido completo. */
     val diagnostico: JsonObject? = null,
-    /** Contagem real de anexos que o backend confirma ter para este chamado. */
     val totalAnexos: Int = 0,
+    val hashConteudo: String? = null,
+    val versaoIntegridade: Int? = null,
+    val estadoIntegridade: String? = null,
+    val hashPacoteMobile: String? = null,
+    val hashDiagnostico: String? = null,
+    val hashEstadoRemoto: String? = null,
+    val sequenciaRemota: Long? = null,
+    val totalAnexosUsuario: Int? = null,
+    val manifestoAnexosUsuario: List<ChamadoManifestoAnexoRemotoDto> = emptyList(),
 )
 
 data class ChamadoRespostaRemotaDto(
@@ -170,6 +186,8 @@ data class ChamadoRespostaRemotaDto(
     val visivelMobile: Boolean,
     val criadoPorTipo: String?,
     val criadoEm: String?,
+    val fixedInVersionName: String? = null,
+    val fixedInVersionCode: Int? = null,
 )
 
 data class ItensEnvelopeDto<T>(

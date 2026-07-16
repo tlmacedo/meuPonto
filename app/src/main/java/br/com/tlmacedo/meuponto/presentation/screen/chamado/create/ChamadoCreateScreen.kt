@@ -265,7 +265,7 @@ fun ChamadoCreateContent(
                 }
             }
             Text(
-                text = "${anexos.size}/5 anexos selecionados. Imagens e vídeos são aceitos.",
+                text = "${anexos.size}/5 anexos selecionados. Imagens e vídeos são aceitos, até 25 MB por arquivo.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

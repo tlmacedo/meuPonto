@@ -20,8 +20,9 @@ import javax.inject.Singleton
 /**
  * Agendamento do ciclo de sync de chamados (padrão do CloudImageSyncScheduler):
  * - OneTime imediato ao criar chamado ou abrir a tela de chamados.
- * - Periódico de 15 min somente enquanto houver chamado ativo ou outbox pendente.
- * - Cancela o periódico quando tudo está resolvido — sem polling à toa.
+ * - Periódico de 8h (~3x/dia, em segundo plano mesmo com o app fechado)
+ *   somente enquanto houver chamado não fechado ou outbox pendente.
+ * - Cancela o periódico quando tudo está fechado — sem polling à toa.
  */
 @Singleton
 class ChamadoSyncScheduler @Inject constructor(
@@ -30,7 +31,7 @@ class ChamadoSyncScheduler @Inject constructor(
 ) {
     companion object {
         private const val PERIODIC_WORK_NAME = "ChamadoSyncPeriodico"
-        private const val INTERVALO_PERIODICO_MINUTOS = 15L
+        private const val INTERVALO_PERIODICO_HORAS = 8L
     }
 
     private val constraints = Constraints.Builder()
@@ -61,15 +62,17 @@ class ChamadoSyncScheduler @Inject constructor(
 
         if (precisaPolling) {
             val request = PeriodicWorkRequestBuilder<ChamadoStatusPollingWorker>(
-                INTERVALO_PERIODICO_MINUTOS, TimeUnit.MINUTES
+                INTERVALO_PERIODICO_HORAS, TimeUnit.HOURS
             )
                 .setConstraints(constraints)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
 
+            // UPDATE (não KEEP): garante que instalações antigas com o intervalo
+            // de 15 min migrem para o novo intervalo de 8h.
             workManager.enqueueUniquePeriodicWork(
                 PERIODIC_WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                ExistingPeriodicWorkPolicy.UPDATE,
                 request
             )
         } else {

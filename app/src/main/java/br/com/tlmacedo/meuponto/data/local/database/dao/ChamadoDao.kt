@@ -184,6 +184,36 @@ interface ChamadoDao {
     @Query("UPDATE chamados SET verificadoCompletoEm = :timestamp WHERE id = :id")
     suspend fun marcarVerificadoCompleto(id: Long, timestamp: String)
 
+    @Query(
+        """
+        UPDATE chamados
+        SET payloadCriacaoSyncJson = COALESCE(:payloadCriacaoSyncJson, payloadCriacaoSyncJson),
+            versaoIntegridade = :versaoIntegridade,
+            estadoIntegridade = :estadoIntegridade,
+            hashPacoteMobile = :hashPacoteMobile,
+            hashDiagnostico = :hashDiagnostico,
+            hashEstadoRemoto = :hashEstadoRemoto,
+            sequenciaRemota = :sequenciaRemota,
+            estadoVerificacaoIntegridade = :estadoVerificacaoIntegridade,
+            detalheVerificacaoIntegridade = :detalheVerificacaoIntegridade,
+            verificadoCompletoEm = :verificadoCompletoEm
+        WHERE id = :id
+        """
+    )
+    suspend fun atualizarIntegridade(
+        id: Long,
+        payloadCriacaoSyncJson: String?,
+        versaoIntegridade: Int?,
+        estadoIntegridade: String?,
+        hashPacoteMobile: String?,
+        hashDiagnostico: String?,
+        hashEstadoRemoto: String?,
+        sequenciaRemota: Long,
+        estadoVerificacaoIntegridade: String,
+        detalheVerificacaoIntegridade: String?,
+        verificadoCompletoEm: String?,
+    )
+
     @Query("SELECT COUNT(*) FROM chamados WHERE status NOT IN ('FECHADO', 'CANCELADO')")
     suspend fun contarAtivos(): Int
 

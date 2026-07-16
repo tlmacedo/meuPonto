@@ -43,6 +43,10 @@ class ChamadoRepositoryImpl @Inject constructor(
     private val chamadoSyncRepository: ChamadoSyncRepository,
     private val chamadoSyncScheduler: ChamadoSyncScheduler
 ) : ChamadoRepository {
+    companion object {
+        private const val MAX_TAMANHO_ANEXO_BYTES = 25L * 1024L * 1024L
+    }
+
 
     override fun observarTodos(): Flow<List<Chamado>> = flow {
         promoverCorrecoesDisponiveisParaAguardandoTeste()
@@ -66,11 +70,16 @@ class ChamadoRepositoryImpl @Inject constructor(
         chamadoDao.observarHistorico(chamadoId).map { list -> list.map { it.toDomain() } }
 
     override suspend fun criar(chamado: Chamado, anexos: List<Uri>): Result<Chamado> {
-        val paths = copiarAnexosParaStorage(chamado.identificador, anexos)
-        val chamadoComAnexos = chamado.copy(
-            anexos = if (paths.isNotEmpty()) ArrayList(paths) else null
-        )
-        return criarChamado(chamadoComAnexos)
+        return try {
+            val paths = copiarAnexosParaStorage(chamado.identificador, anexos)
+            val chamadoComAnexos = chamado.copy(
+                anexos = if (paths.isNotEmpty()) ArrayList(paths) else null
+            )
+            criarChamado(chamadoComAnexos)
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao preparar anexos do chamado")
+            Result.failure(e)
+        }
     }
 
     private fun copiarAnexosParaStorage(identificador: String, uris: List<Uri>): List<String> {
@@ -78,13 +87,33 @@ class ChamadoRepositoryImpl @Inject constructor(
         return uris.mapIndexedNotNull { index, uri ->
             runCatching {
                 val nome = resolverNomeArquivo(uri) ?: "anexo_${index + 1}"
+                val tamanho = resolverTamanhoArquivo(uri)
+
+                if (tamanho != null && tamanho > MAX_TAMANHO_ANEXO_BYTES) {
+                    error(
+                        "O anexo \"$nome\" tem ${formatarTamanhoAnexoChamado(tamanho)}. " +
+                                "O limite por arquivo é 25 MB."
+                    )
+                }
+
                 val destino = File(dir, nome)
                 context.contentResolver.openInputStream(uri)?.use { entrada ->
-                    destino.outputStream().use { saida -> entrada.copyTo(saida) }
+                    destino.outputStream().use { saida ->
+                        entrada.copyTo(saida)
+                    }
                 }
+
+                if (destino.length() > MAX_TAMANHO_ANEXO_BYTES) {
+                    destino.delete()
+                    error(
+                        "O anexo \"$nome\" ultrapassa o limite de 25 MB."
+                    )
+                }
+
                 destino.absolutePath
             }.onFailure { e ->
                 Timber.e(e, "Erro ao copiar anexo $uri para storage interno")
+                throw e
             }.getOrNull()
         }
     }
@@ -92,6 +121,22 @@ class ChamadoRepositoryImpl @Inject constructor(
     private fun resolverNomeArquivo(uri: Uri): String? =
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+
+    private fun resolverTamanhoArquivo(uri: Uri): Long? =
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+            ?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val index = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (index >= 0 && !cursor.isNull(index)) cursor.getLong(index) else null
+                } else {
+                    null
+                }
+            }
+
+    private fun formatarTamanhoAnexoChamado(bytes: Long): String {
+        val mb = bytes / (1024.0 * 1024.0)
+        return java.lang.String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f MB", mb)
+    }
 
     override suspend fun atualizarStatus(
         chamadoId: Long,

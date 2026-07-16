@@ -12,9 +12,11 @@ import dagger.assisted.AssistedInject
 import timber.log.Timber
 
 /**
- * Polling periódico (15 min via ChamadoSyncScheduler) enquanto houver chamados
- * ativos ou outbox pendente. Executa o mesmo ciclo do ChamadoSyncWorker; o
- * cursor incremental garante que rodadas repetidas sejam baratas e idempotentes.
+ * Polling periódico em segundo plano (8h via ChamadoSyncScheduler — ~3x/dia,
+ * roda mesmo com o app fechado) enquanto houver chamados ativos ou outbox
+ * pendente. Executa o mesmo ciclo do ChamadoSyncWorker, incluindo a
+ * reconferência completa dos chamados não fechados; o cursor incremental
+ * garante que rodadas repetidas sejam baratas e idempotentes.
  */
 @HiltWorker
 class ChamadoStatusPollingWorker @AssistedInject constructor(
@@ -29,6 +31,11 @@ class ChamadoStatusPollingWorker @AssistedInject constructor(
         if (!chamadoSyncRepository.habilitado) return Result.success()
 
         return try {
+            // Reconferência completa: busca mudanças de cada chamado não fechado no
+            // backend (status mais atual da equipe, completude, anexos pendentes).
+            chamadoSyncRepository.executarResyncCompletoSeNecessario()
+                .onFailure { Timber.w(it, "Reconferência falhou durante polling") }
+
             chamadoSyncRepository.executarBootstrapSeNecessario()
                 .onFailure { Timber.w(it, "Bootstrap falhou durante polling") }
 

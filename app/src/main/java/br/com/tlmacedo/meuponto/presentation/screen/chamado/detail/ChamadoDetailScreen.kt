@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
 import android.content.Intent
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -93,6 +94,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
 import java.io.File
+import java.net.URLConnection
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -1669,8 +1671,10 @@ private data class ChamadoAttachmentInfo(
     val nome: String,
     val extensao: String,
     val isImage: Boolean,
+    val isVideo: Boolean,
     val exists: Boolean,
     val tamanhoBytes: Long,
+    val duracaoVideo: String?,
     val criadoOuModificadoEm: String?,
     val resumo: String,
     val statusLocal: String
@@ -1681,8 +1685,13 @@ private fun buildChamadoAttachmentInfo(path: String): ChamadoAttachmentInfo {
     val exists = file.exists()
     val nome = file.name.ifBlank { path.substringAfterLast('/').ifBlank { "arquivo" } }
     val extensao = file.extension.ifBlank { "arquivo" }.uppercase()
+    val mimeType = URLConnection.guessContentTypeFromName(file.name)
     val isImage = FotoFormato.fromExtensao(file.extension) != null
+    val isVideo = mimeType?.startsWith("video/") == true ||
+            file.extension.lowercase() in setOf("mp4", "mov", "mkv", "webm", "3gp")
     val tamanho = if (exists) file.length() else 0L
+    val duracaoVideo = if (exists && isVideo) obterDuracaoVideoChamado(file) else null
+
     val data = if (exists && file.lastModified() > 0L) {
         Instant.ofEpochMilli(file.lastModified())
             .atZone(ZoneId.systemDefault())
@@ -1692,8 +1701,13 @@ private fun buildChamadoAttachmentInfo(path: String): ChamadoAttachmentInfo {
         null
     }
 
-    val tipo = if (isImage) "Imagem $extensao" else "Arquivo $extensao"
+    val tipo = when {
+        isImage -> "Imagem $extensao"
+        isVideo -> "Vídeo $extensao"
+        else -> "Arquivo $extensao"
+    }
     val tamanhoTexto = formatarTamanhoArquivoChamado(tamanho)
+    val duracaoTexto = duracaoVideo?.let { " • $it" }.orEmpty()
     val dataTexto = data?.let { "Criado/alterado em $it" } ?: "Data indisponível"
 
     return ChamadoAttachmentInfo(
@@ -1702,12 +1716,43 @@ private fun buildChamadoAttachmentInfo(path: String): ChamadoAttachmentInfo {
         nome = nome,
         extensao = extensao,
         isImage = isImage,
+        isVideo = isVideo,
         exists = exists,
         tamanhoBytes = tamanho,
+        duracaoVideo = duracaoVideo,
         criadoOuModificadoEm = data,
-        resumo = "$tipo • $tamanhoTexto • $dataTexto",
+        resumo = "$tipo • $tamanhoTexto$duracaoTexto • $dataTexto",
         statusLocal = if (exists) "Disponível neste aparelho" else "Arquivo não encontrado neste aparelho"
     )
+}
+
+private fun obterDuracaoVideoChamado(file: File): String? =
+    runCatching {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(file.absolutePath)
+            val duracaoMs = retriever
+                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull()
+                ?: return@runCatching null
+
+            formatarDuracaoVideoChamado(duracaoMs)
+        } finally {
+            retriever.release()
+        }
+    }.getOrNull()
+
+private fun formatarDuracaoVideoChamado(duracaoMs: Long): String {
+    val totalSegundos = (duracaoMs / 1000L).coerceAtLeast(0L)
+    val horas = totalSegundos / 3600L
+    val minutos = (totalSegundos % 3600L) / 60L
+    val segundos = totalSegundos % 60L
+
+    return if (horas > 0L) {
+        "%d:%02d:%02d".format(horas, minutos, segundos)
+    } else {
+        "%02d:%02d".format(minutos, segundos)
+    }
 }
 
 private fun formatarTamanhoArquivoChamado(bytes: Long): String {
@@ -1726,7 +1771,7 @@ private fun formatarTamanhoArquivoChamado(bytes: Long): String {
 }
 
 private fun formatarUmaCasaChamado(valor: Double): String =
-    java.lang.String.format(java.util.Locale("pt", "BR"), "%.1f", valor)
+    java.lang.String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f", valor)
 
 private fun pluralAnexo(quantidade: Int): String =
     if (quantidade == 1) "anexo" else "anexos"

@@ -42,6 +42,18 @@ data class ChamadoDiagnosticoSegurancaDto(
     val usuarioEmailHash: String,
 )
 
+/**
+ * Identificação do solicitante, exibida no desktop de suporte ("Usuário"/"E-mail").
+ * No protocolo ZIP o e-mail viajava só como hash porque o arquivo passava por
+ * canais não confiáveis (ex.: WhatsApp); no canal online o payload vai por HTTPS
+ * autenticado com JWT do device direto ao backend do suporte, que precisa do
+ * contato do solicitante para atendê-lo.
+ */
+data class ChamadoDiagnosticoUsuarioDto(
+    val nome: String,
+    val email: String,
+)
+
 data class ChamadoDiagnosticoPayload(
     val descricaoOriginal: String,
     val passosParaReproduzir: String? = null,
@@ -56,6 +68,10 @@ data class ChamadoDiagnosticoPayload(
     /** Log do app, até ~50k chars — mesmo conteúdo do logs.txt do ZIP. */
     val logs: String? = null,
     val seguranca: ChamadoDiagnosticoSegurancaDto? = null,
+    /** Solicitante (nome/e-mail), para exibição no desktop de suporte. */
+    val usuario: ChamadoDiagnosticoUsuarioDto? = null,
+    /** Data/hora de criação do chamado no aparelho (pode diferir do recebimento no backend). */
+    val criadoEmDispositivo: String? = null,
 )
 
 data class ChamadoAnexoOutboxPayload(
@@ -80,6 +96,7 @@ fun construirDiagnosticoChamado(
     sistema: SistemaRelato? = null,
     logs: String? = null,
     seguranca: ChamadoDiagnosticoSegurancaDto? = null,
+    usuario: ChamadoDiagnosticoUsuarioDto? = null,
 ): ChamadoDiagnosticoPayload {
     val anexos = anexosLocais.mapNotNull { path ->
         val file = File(path)
@@ -104,6 +121,8 @@ fun construirDiagnosticoChamado(
         sistema = sistema,
         logs = logs,
         seguranca = seguranca,
+        usuario = usuario,
+        criadoEmDispositivo = chamado.criadoEm,
         historico = historico.map {
             ChamadoDiagnosticoHistoricoDto(
                 statusAnterior = it.statusAnterior,

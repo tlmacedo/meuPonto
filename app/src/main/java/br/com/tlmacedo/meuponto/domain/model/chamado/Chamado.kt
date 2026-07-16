@@ -39,7 +39,15 @@ data class Chamado(
     val syncStatus: String = "LOCAL_ONLY",
     val lastSyncedAt: String? = null,
     /** Preenchido só quando o backend confirmou, via round-trip, diagnóstico + anexos completos. */
-    val verificadoCompletoEm: String? = null
+    val verificadoCompletoEm: String? = null,
+    val versaoIntegridade: Int? = null,
+    val estadoIntegridade: String? = null,
+    val hashPacoteMobile: String? = null,
+    val hashDiagnostico: String? = null,
+    val hashEstadoRemoto: String? = null,
+    val sequenciaRemota: Long = 0L,
+    val estadoVerificacaoIntegridade: String = "PENDENTE",
+    val detalheVerificacaoIntegridade: String? = null
 )
 
 data class AvaliacaoChamado(
