@@ -165,6 +165,30 @@ class ChamadoDetailViewModel @Inject constructor(
         }
     }
 
+    fun onCancelarChamado(
+        motivo: String? = null,
+    ) {
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    chamadoSyncRepository
+                        .enfileirarCancelamento(
+                            chamadoLocalId = chamadoId,
+                            motivo = motivo,
+                        )
+                }
+
+                chamadoSyncScheduler
+                    .agendarSyncImediato()
+            }.onFailure { error ->
+                Timber.e(
+                    error,
+                    "Falha ao solicitar cancelamento do chamado"
+                )
+            }
+        }
+    }
+
     /** Usuário cancelou o dialog de confirmação. */
     fun onCancelarImportacao() {
         _importState.update { ChamadoImportState() }
@@ -355,7 +379,7 @@ class ChamadoDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val chamadoAtual = (uiState.value as? ChamadoDetailUiState.Success)?.chamado
 
-            if (chamadoAtual?.status != StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE) {
+            if (chamadoAtual?.status != StatusChamado.AGUARDANDO_VALIDACAO_USUARIO) {
                 _importState.update {
                     it.copy(
                         processando = false,
@@ -389,7 +413,7 @@ class ChamadoDetailViewModel @Inject constructor(
             val resultado = withContext(Dispatchers.IO) {
                 chamadoRepository.atualizarStatus(
                     chamadoId = chamadoId,
-                    novoStatus = StatusChamado.FECHADO,
+                    novoStatus = StatusChamado.RESOLVIDO,
                     mensagem = "USUARIO_CONFIRMOU_RESOLUCAO: usuário testou a versão corrigida e confirmou que o chamado foi resolvido."
                 )
             }
@@ -423,7 +447,7 @@ class ChamadoDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val chamadoAtual = (uiState.value as? ChamadoDetailUiState.Success)?.chamado
 
-            if (chamadoAtual?.status != StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE) {
+            if (chamadoAtual?.status != StatusChamado.AGUARDANDO_VALIDACAO_USUARIO) {
                 return@launch
             }
 

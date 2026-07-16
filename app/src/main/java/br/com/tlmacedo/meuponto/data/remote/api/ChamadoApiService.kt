@@ -2,6 +2,10 @@
 package br.com.tlmacedo.meuponto.data.remote.api
 
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.VersaoInstaladaChamadoResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.VersaoInstaladaChamadoRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRespostaRemotaDto
@@ -80,6 +84,19 @@ interface ChamadoApiService {
         @Header("Idempotency-Key") idempotencyKey: String,
         @Body request: ReabrirChamadoSyncRequest
     ): Response<ReabrirChamadoSyncResponse>
+
+    @POST("api/v1/mobile/chamados/{id}/versao-instalada")
+    suspend fun informarVersaoInstalada(
+        @Path("id") remoteId: String,
+        @Body request: VersaoInstaladaChamadoRequest,
+    ): Response<VersaoInstaladaChamadoResponse>
+
+    @POST("api/v1/mobile/chamados/{id}/cancelar")
+    suspend fun cancelarChamado(
+        @Path("id") remoteId: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body request: CancelarChamadoRequest,
+    ): Response<CancelarChamadoResponse>
 
     @Multipart
     @POST("api/v1/mobile/chamados/{id}/anexos/multipart")

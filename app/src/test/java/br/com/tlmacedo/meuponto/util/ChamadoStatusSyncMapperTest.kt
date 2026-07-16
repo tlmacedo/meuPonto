@@ -29,8 +29,8 @@ class ChamadoStatusSyncMapperTest {
     @Test
     fun `permite conclusao depois do teste da solucao`() {
         val resultado = ChamadoStatusSyncMapper.podeAplicarTransicaoRemota(
-            statusAtual = StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE,
-            statusRemoto = StatusChamado.FECHADO,
+            statusAtual = StatusChamado.AGUARDANDO_VALIDACAO_USUARIO,
+            statusRemoto = StatusChamado.RESOLVIDO,
         )
 
         assertThat(resultado).isTrue()

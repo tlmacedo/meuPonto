@@ -43,6 +43,15 @@ interface ChamadoSyncRepository {
 
     suspend fun enfileirarReabertura(chamadoLocalId: Long, motivo: String?)
 
+    suspend fun enfileirarCancelamento(
+        chamadoLocalId: Long,
+        motivo: String?,
+    )
+
+    suspend fun sincronizarVersaoInstalada(
+        chamadoLocalId: Long,
+    ): Result<StatusChamado>
+
     suspend fun enfileirarValidacao(chamadoLocalId: Long, resolvido: Boolean, comentario: String?)
 
     /** Complemento do usuário: sobe como mensagem (a descrição original é imutável). */

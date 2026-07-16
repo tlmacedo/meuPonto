@@ -49,7 +49,7 @@ class ChamadoRepositoryImpl @Inject constructor(
 
 
     override fun observarTodos(): Flow<List<Chamado>> = flow {
-        promoverCorrecoesDisponiveisParaAguardandoTeste()
+        sincronizarCorrecoesComVersaoInstalada()
         emitAll(
             chamadoDao.observarTodos()
                 .map { list -> list.map { it.toDomain() } }
@@ -57,7 +57,7 @@ class ChamadoRepositoryImpl @Inject constructor(
     }
 
     override fun observarTodosPorUsuario(usuarioEmail: String): Flow<List<Chamado>> = flow {
-        promoverCorrecoesDisponiveisParaAguardandoTeste()
+        sincronizarCorrecoesComVersaoInstalada()
         emitAll(
             chamadoDao.observarTodosPorUsuario(usuarioEmail)
                 .map { list -> list.map { it.toDomain() } })
@@ -228,38 +228,29 @@ class ChamadoRepositoryImpl @Inject constructor(
      * - avisar o usuário para testar
      * - só fechar quando o próprio usuário confirmar manualmente
      */
-    private suspend fun promoverCorrecoesDisponiveisParaAguardandoTeste() {
-        val agora = LocalDateTime.now().toString()
-        val disponiveis =
-            chamadoDao.buscarCorrecoesAguardandoReleaseDisponiveis(BuildConfig.VERSION_CODE)
-        if (disponiveis.isEmpty()) return
-
-        disponiveis.forEach { chamado ->
-            if (chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE.name) return@forEach
-
-            chamadoDao.atualizarStatus(
-                id = chamado.id,
-                status = StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE.name,
-                atualizadoEm = agora
+    private suspend fun sincronizarCorrecoesComVersaoInstalada() {
+        chamadoDao
+            .buscarCorrecoesAguardandoReleaseDisponiveis(
+                BuildConfig.VERSION_CODE
             )
-
-            chamadoDao.inserirHistorico(
-                HistoricoChamadoEntity(
-                    id = 0,
-                    chamadoId = chamado.id,
-                    chamadoIdentificador = chamado.identificador,
-                    statusAnterior = chamado.status,
-                    statusNovo = StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE.name,
-                    mensagem = "SOLUCAO_INSTALADA_DETECTADA: a versão instalada (${BuildConfig.VERSION_NAME}) já contém a correção informada pela equipe. Teste o comportamento e feche o chamado apenas se estiver realmente resolvido.",
-                    autor = "Sistema",
-                    criadoEm = agora
-                )
-            )
-        }
+            .forEach { chamado ->
+                chamadoSyncRepository
+                    .sincronizarVersaoInstalada(
+                        chamado.id
+                    )
+                    .onFailure { error ->
+                        Timber.w(
+                            error,
+                            "Falha ao confirmar versão instalada "
+                                + "para %s",
+                            chamado.identificador,
+                        )
+                    }
+            }
     }
 
     override suspend fun listarChamadosComSolucaoDisponivelNaoAlertados(versionCode: Int): List<Chamado> {
-        promoverCorrecoesDisponiveisParaAguardandoTeste()
+        sincronizarCorrecoesComVersaoInstalada()
         return chamadoDao.buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode)
             .map { it.toDomain() }
     }
@@ -391,15 +382,15 @@ class ChamadoRepositoryImpl @Inject constructor(
     }
 
     override fun listarChamadosAbertos(): Flow<List<Chamado>> = flow {
-        promoverCorrecoesDisponiveisParaAguardandoTeste()
+        sincronizarCorrecoesComVersaoInstalada()
         emitAll(chamadoDao.observarAbertos().map { list -> list.map { it.toDomain() } })
     }
 
     private fun calcularStatusPersistidoAposResposta(resposta: RespostaChamado): StatusChamado {
         val statusIndicaCorrecaoTecnica =
             resposta.novoStatus == StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ||
-                    resposta.novoStatus == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
-                    resposta.novoStatus == StatusChamado.FECHADO
+                    resposta.novoStatus == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO ||
+                    resposta.novoStatus == StatusChamado.RESOLVIDO
 
         val versaoAlvo = resposta.solucaoDisponivelVersionCode
         val solucaoEstaEmVersaoFutura = versaoAlvo != null && versaoAlvo > BuildConfig.VERSION_CODE
@@ -410,14 +401,14 @@ class ChamadoRepositoryImpl @Inject constructor(
                 StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
 
             statusIndicaCorrecaoTecnica && solucaoJaEstaInstalada ->
-                StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE
+                StatusChamado.AGUARDANDO_VALIDACAO_USUARIO
 
             else -> resposta.novoStatus
         }
     }
 
     private fun devePreencherResolvidoEm(status: StatusChamado): Boolean {
-        return status == StatusChamado.FECHADO ||
+        return status == StatusChamado.RESOLVIDO ||
                 status == StatusChamado.CANCELADO
     }
 
@@ -470,7 +461,7 @@ class ChamadoRepositoryImpl @Inject constructor(
                 resolvidoEm = resolvidoEm,
                 solucaoDisponivelVersionName = if (
                     statusPersistido == StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ||
-                    statusPersistido == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
+                    statusPersistido == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO ||
                     devePreencherResolvidoEm(statusPersistido)
                 ) {
                     resposta.solucaoDisponivelVersionName
@@ -479,7 +470,7 @@ class ChamadoRepositoryImpl @Inject constructor(
                 },
                 solucaoDisponivelVersionCode = if (
                     statusPersistido == StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ||
-                    statusPersistido == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
+                    statusPersistido == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO ||
                     devePreencherResolvidoEm(statusPersistido)
                 ) {
                     resposta.solucaoDisponivelVersionCode
@@ -506,7 +497,7 @@ class ChamadoRepositoryImpl @Inject constructor(
                         StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ->
                             "RESOLUCAO_EQUIPE_RECEBIDA: ${resposta.mensagem}"
 
-                        StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ->
+                        StatusChamado.AGUARDANDO_VALIDACAO_USUARIO ->
                             "SOLUCAO_INSTALADA_DETECTADA: ${resposta.mensagem}"
 
                         StatusChamado.CANCELADO ->

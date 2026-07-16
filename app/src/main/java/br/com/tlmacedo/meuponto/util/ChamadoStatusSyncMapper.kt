@@ -1,125 +1,216 @@
-// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/ChamadoStatusSyncMapper.kt
 package br.com.tlmacedo.meuponto.util
 
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import java.util.Locale
 
 /**
- * Mapeamento canônico entre o status remoto do MeuPontoChamados-Backend
- * e o StatusChamado local do app (tabela do plano de integração, D3).
+ * Contrato oficial V17 entre o Mobile e o Backend.
  *
- * ABERTO e PACOTE_EXPORTADO são estados puramente locais: nunca resultam
- * de evento remoto e nunca são sobrescritos por sync enquanto o chamado
- * não tiver remoteId.
+ * A matriz de transições evita regressões causadas por eventos atrasados
+ * ou por respostas remotas mais antigas que o estado local.
  */
 object ChamadoStatusSyncMapper {
 
-    /** Status remotos que encerram o acompanhamento ativo. */
-    private val REMOTOS_TERMINAIS = setOf("RESOLVIDO", "CANCELADO")
+    private val statusRemotosTerminais = setOf(
+        "RESOLVIDO",
+        "CANCELADO",
+    )
 
-    fun remotoParaLocal(statusRemoto: String): StatusChamado? = when (statusRemoto.uppercase()) {
-        "RECEBIDO", "EM_TRIAGEM", "EM_ANALISE" -> StatusChamado.ENVIADO_PARA_EQUIPE
-        "AGUARDANDO_USUARIO" -> StatusChamado.AGUARDANDO_USUARIO
-        "RESPONDIDO_PELO_USUARIO" -> StatusChamado.RESPONDIDO_PELO_USUARIO
-        "RETORNO_DISPONIVEL" -> StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
-        "AGUARDANDO_VALIDACAO" -> StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE
-        "RESOLVIDO" -> StatusChamado.FECHADO
-        "REABERTO" -> StatusChamado.REABERTO
-        "CANCELADO" -> StatusChamado.CANCELADO
-        else -> null // evento de status desconhecido: ignorar com segurança
-    }
+    fun remotoParaLocal(
+        statusRemoto: String,
+    ): StatusChamado? =
+        when (
+            statusRemoto
+                .trim()
+                .uppercase(Locale.ROOT)
+        ) {
+            "RECEBIDO",
+            "EM_TRIAGEM",
+            -> StatusChamado.ENVIADO_PARA_EQUIPE
 
-    fun isRemotoTerminal(statusRemoto: String): Boolean =
-        statusRemoto.uppercase() in REMOTOS_TERMINAIS
+            "EM_ANALISE" ->
+                StatusChamado.EM_ANALISE
 
-    /** Estados que existem somente antes da confirmação remota do chamado. */
-    fun isPuramenteLocal(status: StatusChamado): Boolean =
-        status == StatusChamado.ABERTO || status == StatusChamado.PACOTE_EXPORTADO
+            "AGUARDANDO_USUARIO" ->
+                StatusChamado.AGUARDANDO_USUARIO
 
-    /**
-     * Decide se uma atualização recebida do Backend representa uma transição
-     * válida para o estado atual do chamado no aparelho.
-     *
-     * A regra é propositalmente explícita. Ela permite o avanço normal do fluxo
-     * remoto e bloqueia regressões causadas por eventos atrasados ou por uma
-     * reconciliação com estado remoto mais antigo.
-     */
+            "RESPONDIDO_PELO_USUARIO" ->
+                StatusChamado.RESPONDIDO_PELO_USUARIO
+
+            "RESOLVIDO_AGUARDANDO_PUBLICACAO_VERSAO",
+            "RETORNO_DISPONIVEL",
+            -> StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
+
+            "AGUARDANDO_VALIDACAO_USUARIO",
+            "AGUARDANDO_VALIDACAO",
+            -> StatusChamado.AGUARDANDO_VALIDACAO_USUARIO
+
+            "RESOLVIDO" ->
+                StatusChamado.RESOLVIDO
+
+            "REABERTO" ->
+                StatusChamado.REABERTO
+
+            "CANCELADO" ->
+                StatusChamado.CANCELADO
+
+            else -> null
+        }
+
+    fun localParaRemoto(
+        status: StatusChamado,
+    ): String? =
+        when (status) {
+            StatusChamado.ABERTO,
+            StatusChamado.PACOTE_EXPORTADO,
+            -> null
+
+            StatusChamado.ENVIADO_PARA_EQUIPE ->
+                "RECEBIDO"
+
+            StatusChamado.EM_ANALISE ->
+                "EM_ANALISE"
+
+            StatusChamado.AGUARDANDO_USUARIO ->
+                "AGUARDANDO_USUARIO"
+
+            StatusChamado.RESPONDIDO_PELO_USUARIO ->
+                "RESPONDIDO_PELO_USUARIO"
+
+            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ->
+                "RESOLVIDO_AGUARDANDO_PUBLICACAO_VERSAO"
+
+            StatusChamado.AGUARDANDO_VALIDACAO_USUARIO ->
+                "AGUARDANDO_VALIDACAO_USUARIO"
+
+            StatusChamado.REABERTO ->
+                "REABERTO"
+
+            StatusChamado.RESOLVIDO ->
+                "RESOLVIDO"
+
+            StatusChamado.CANCELADO ->
+                "CANCELADO"
+        }
+
+    fun isRemotoTerminal(
+        statusRemoto: String,
+    ): Boolean =
+        statusRemoto
+            .trim()
+            .uppercase(Locale.ROOT) in statusRemotosTerminais
+
+    fun isPuramenteLocal(
+        status: StatusChamado,
+    ): Boolean =
+        status == StatusChamado.ABERTO ||
+            status == StatusChamado.PACOTE_EXPORTADO
+
     fun podeAplicarTransicaoRemota(
         statusAtual: StatusChamado,
         statusRemoto: StatusChamado,
     ): Boolean {
-        if (statusAtual == statusRemoto) return false
+        if (statusAtual == statusRemoto) {
+            return false
+        }
 
-        return statusRemoto in transicoesRemotasPermitidas(statusAtual)
+        return statusRemoto in
+            transicoesRemotasPermitidas(statusAtual)
     }
 
     private fun transicoesRemotasPermitidas(
         statusAtual: StatusChamado,
-    ): Set<StatusChamado> = when (statusAtual) {
-        StatusChamado.ABERTO,
-        StatusChamado.PACOTE_EXPORTADO -> setOf(
-            StatusChamado.ENVIADO_PARA_EQUIPE,
-            StatusChamado.AGUARDANDO_USUARIO,
-            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+    ): Set<StatusChamado> =
+        when (statusAtual) {
+            StatusChamado.ABERTO,
+            StatusChamado.PACOTE_EXPORTADO,
+            -> setOf(
+                StatusChamado.ENVIADO_PARA_EQUIPE,
+                StatusChamado.EM_ANALISE,
+                StatusChamado.AGUARDANDO_USUARIO,
+                StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+                StatusChamado.CANCELADO,
+            )
+
+            StatusChamado.ENVIADO_PARA_EQUIPE ->
+                setOf(
+                    StatusChamado.EM_ANALISE,
+                    StatusChamado.AGUARDANDO_USUARIO,
+                    StatusChamado.RESPONDIDO_PELO_USUARIO,
+                    StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+                    StatusChamado.AGUARDANDO_VALIDACAO_USUARIO,
+                    StatusChamado.RESOLVIDO,
+                    StatusChamado.CANCELADO,
+                )
+
+            StatusChamado.EM_ANALISE ->
+                setOf(
+                    StatusChamado.AGUARDANDO_USUARIO,
+                    StatusChamado.RESPONDIDO_PELO_USUARIO,
+                    StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+                    StatusChamado.AGUARDANDO_VALIDACAO_USUARIO,
+                    StatusChamado.RESOLVIDO,
+                    StatusChamado.CANCELADO,
+                )
+
+            StatusChamado.AGUARDANDO_USUARIO ->
+                setOf(
+                    StatusChamado.RESPONDIDO_PELO_USUARIO,
+                    StatusChamado.ENVIADO_PARA_EQUIPE,
+                    StatusChamado.EM_ANALISE,
+                    StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+                    StatusChamado.RESOLVIDO,
+                    StatusChamado.CANCELADO,
+                )
+
+            StatusChamado.RESPONDIDO_PELO_USUARIO ->
+                setOf(
+                    StatusChamado.ENVIADO_PARA_EQUIPE,
+                    StatusChamado.EM_ANALISE,
+                    StatusChamado.AGUARDANDO_USUARIO,
+                    StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+                    StatusChamado.AGUARDANDO_VALIDACAO_USUARIO,
+                    StatusChamado.RESOLVIDO,
+                    StatusChamado.CANCELADO,
+                )
+
+            StatusChamado.REABERTO ->
+                setOf(
+                    StatusChamado.ENVIADO_PARA_EQUIPE,
+                    StatusChamado.EM_ANALISE,
+                    StatusChamado.AGUARDANDO_USUARIO,
+                    StatusChamado.RESPONDIDO_PELO_USUARIO,
+                    StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
+                    StatusChamado.AGUARDANDO_VALIDACAO_USUARIO,
+                    StatusChamado.RESOLVIDO,
+                    StatusChamado.CANCELADO,
+                )
+
+            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ->
+                setOf(
+                    StatusChamado.AGUARDANDO_VALIDACAO_USUARIO,
+                    StatusChamado.REABERTO,
+                    StatusChamado.RESOLVIDO,
+                    StatusChamado.CANCELADO,
+                )
+
+            StatusChamado.AGUARDANDO_VALIDACAO_USUARIO ->
+                setOf(
+                    StatusChamado.REABERTO,
+                    StatusChamado.RESOLVIDO,
+                    StatusChamado.CANCELADO,
+                )
+
+            StatusChamado.RESOLVIDO,
             StatusChamado.CANCELADO,
-        )
+            -> setOf(
+                StatusChamado.REABERTO,
+            )
+        }
 
-        StatusChamado.ENVIADO_PARA_EQUIPE -> setOf(
-            StatusChamado.AGUARDANDO_USUARIO,
-            StatusChamado.RESPONDIDO_PELO_USUARIO,
-            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
-            StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE,
-            StatusChamado.FECHADO,
-            StatusChamado.CANCELADO,
-        )
-
-        StatusChamado.AGUARDANDO_USUARIO -> setOf(
-            StatusChamado.RESPONDIDO_PELO_USUARIO,
-            StatusChamado.ENVIADO_PARA_EQUIPE,
-            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
-            StatusChamado.FECHADO,
-            StatusChamado.CANCELADO,
-        )
-
-        StatusChamado.RESPONDIDO_PELO_USUARIO -> setOf(
-            StatusChamado.ENVIADO_PARA_EQUIPE,
-            StatusChamado.AGUARDANDO_USUARIO,
-            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
-            StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE,
-            StatusChamado.FECHADO,
-            StatusChamado.CANCELADO,
-        )
-
-        StatusChamado.REABERTO -> setOf(
-            StatusChamado.ENVIADO_PARA_EQUIPE,
-            StatusChamado.AGUARDANDO_USUARIO,
-            StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO,
-            StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE,
-            StatusChamado.FECHADO,
-            StatusChamado.CANCELADO,
-        )
-
-        StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO -> setOf(
-            StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE,
-            StatusChamado.REABERTO,
-            StatusChamado.FECHADO,
-            StatusChamado.CANCELADO,
-        )
-
-        StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE -> setOf(
-            StatusChamado.REABERTO,
-            StatusChamado.FECHADO,
-            StatusChamado.CANCELADO,
-        )
-
-        StatusChamado.FECHADO,
-        StatusChamado.CANCELADO -> setOf(
-            StatusChamado.REABERTO,
-        )
-    }
-
-    /** Chamados que justificam manter o polling periódico ligado. */
-    fun isLocalAtivo(status: StatusChamado): Boolean = when (status) {
-        StatusChamado.FECHADO, StatusChamado.CANCELADO -> false
-        else -> true
-    }
+    fun isLocalAtivo(
+        status: StatusChamado,
+    ): Boolean =
+        status != StatusChamado.RESOLVIDO &&
+            status != StatusChamado.CANCELADO
 }

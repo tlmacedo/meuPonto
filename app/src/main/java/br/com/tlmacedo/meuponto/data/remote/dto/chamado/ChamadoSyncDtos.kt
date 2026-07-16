@@ -128,6 +128,32 @@ data class ReabrirChamadoSyncRequest(
     val motivo: String? = null,
 )
 
+data class VersaoInstaladaChamadoRequest(
+    val appVersionName: String,
+    val appBuild: Int,
+)
+
+data class VersaoInstaladaChamadoResponse(
+    val id: String,
+    val codigoPublico: String,
+    val status: String,
+    val appBuild: Int,
+    val fixedInVersionCode: Int,
+    val transicaoRealizada: Boolean,
+    val mensagem: String,
+)
+
+data class CancelarChamadoRequest(
+    val motivo: String? = null,
+)
+
+data class CancelarChamadoResponse(
+    val id: String,
+    val codigoPublico: String,
+    val status: String,
+    val mensagem: String,
+)
+
 data class MensagemUsuarioSyncRequest(
     val texto: String,
 )

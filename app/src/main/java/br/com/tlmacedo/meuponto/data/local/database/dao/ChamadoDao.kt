@@ -27,7 +27,7 @@ interface ChamadoDao {
     @Query("SELECT * FROM chamados WHERE usuarioEmail = :usuarioEmail ORDER BY criadoEm DESC")
     fun observarTodosPorUsuario(usuarioEmail: String): Flow<List<ChamadoEntity>>
 
-    @Query("SELECT * FROM chamados WHERE status IN ('ABERTO', 'PACOTE_EXPORTADO', 'ENVIADO_PARA_EQUIPE', 'AGUARDANDO_USUARIO', 'RESPONDIDO_PELO_USUARIO', 'REABERTO', 'RESOLVIDO_AGUARDANDO_VERSAO', 'SOLUCAO_INSTALADA_AGUARDANDO_TESTE') ORDER BY criadoEm DESC")
+    @Query("SELECT * FROM chamados WHERE status IN ('ABERTO', 'PACOTE_EXPORTADO', 'ENVIADO_PARA_EQUIPE', 'AGUARDANDO_USUARIO', 'RESPONDIDO_PELO_USUARIO', 'REABERTO', 'RESOLVIDO_AGUARDANDO_VERSAO', 'AGUARDANDO_VALIDACAO_USUARIO') ORDER BY criadoEm DESC")
     fun observarAbertos(): Flow<List<ChamadoEntity>>
 
     @Query("SELECT * FROM chamados WHERE id = :id")
@@ -82,7 +82,7 @@ interface ChamadoDao {
     @Query(
         """
         SELECT * FROM chamados
-        WHERE status = 'SOLUCAO_INSTALADA_AGUARDANDO_TESTE'
+        WHERE status = 'AGUARDANDO_VALIDACAO_USUARIO'
           AND solucaoDisponivelVersionCode IS NOT NULL
           AND solucaoDisponivelVersionCode <= :versionCode
           AND updateAlertadoEm IS NULL
@@ -214,7 +214,7 @@ interface ChamadoDao {
         verificadoCompletoEm: String?,
     )
 
-    @Query("SELECT COUNT(*) FROM chamados WHERE status NOT IN ('FECHADO', 'CANCELADO')")
+    @Query("SELECT COUNT(*) FROM chamados WHERE status NOT IN ('RESOLVIDO', 'CANCELADO')")
     suspend fun contarAtivos(): Int
 
     /**
@@ -225,7 +225,7 @@ interface ChamadoDao {
     @Query(
         """
         SELECT COUNT(*) FROM chamados
-        WHERE status IN ('RESOLVIDO_AGUARDANDO_VERSAO', 'SOLUCAO_INSTALADA_AGUARDANDO_TESTE')
+        WHERE status IN ('RESOLVIDO_AGUARDANDO_VERSAO', 'AGUARDANDO_VALIDACAO_USUARIO')
     """
     )
     suspend fun contarAguardandoFechamento(): Int

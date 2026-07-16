@@ -278,7 +278,7 @@ class ImportarRespostaChamadoUseCaseTest {
     @Test
     fun `aplicar deve falhar para chamado fechado`() = runTest {
         val resposta = respostaChamadoValida()
-        coEvery { chamadoRepository.buscarPorId(1L) } returns chamadoBase.copy(status = StatusChamado.FECHADO)
+        coEvery { chamadoRepository.buscarPorId(1L) } returns chamadoBase.copy(status = StatusChamado.RESOLVIDO)
 
         val resultado = useCase.aplicar(1L, resposta)
 

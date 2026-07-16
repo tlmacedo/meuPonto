@@ -10,10 +10,10 @@ import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.AppInfoSyncDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoManifestoAnexoRemotoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.DispositivoInfoSyncDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.MensagemUsuarioSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncEventoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncResponseDto
@@ -111,7 +111,7 @@ class ChamadoSyncRepositoryImplTest {
             assertThat(resultado.getOrNull()).hasSize(1)
             coVerify(exactly = 1) { chamadoDao.buscarPorIdentificador(chamado.identificador) }
             coVerify(exactly = 0) { chamadoDao.buscarPorIdentificador("CHM-PUBLICO-123") }
-            coVerify { chamadoDao.atualizarStatus(chamado.id, "ENVIADO_PARA_EQUIPE", any()) }
+            coVerify { chamadoDao.atualizarStatus(chamado.id, "EM_ANALISE", any()) }
         }
 
     @Test
@@ -121,7 +121,7 @@ class ChamadoSyncRepositoryImplTest {
                 id = 7L,
                 remoteId = "remote-7",
                 codigoPublico = "CHM-PUBLICO-7",
-                status = "SOLUCAO_INSTALADA_AGUARDANDO_TESTE",
+                status = "AGUARDANDO_VALIDACAO_USUARIO",
                 syncStatus = "PENDING",
             )
             val outbox = ChamadoSyncOutboxEntity(
@@ -153,7 +153,7 @@ class ChamadoSyncRepositoryImplTest {
             coVerify {
                 chamadoDao.atualizar(match {
                     it.id == chamado.id &&
-                            it.status == "FECHADO" &&
+                            it.status == "RESOLVIDO" &&
                             it.syncStatus == "SYNCED" &&
                             it.codigoPublico == "CHM-PUBLICO-7" &&
                             it.lastSyncedAt != null &&
@@ -163,8 +163,8 @@ class ChamadoSyncRepositoryImplTest {
             coVerify {
                 chamadoDao.inserirHistorico(match<HistoricoChamadoEntity> {
                     it.chamadoId == chamado.id &&
-                            it.statusAnterior == "SOLUCAO_INSTALADA_AGUARDANDO_TESTE" &&
-                            it.statusNovo == "FECHADO"
+                            it.statusAnterior == "AGUARDANDO_VALIDACAO_USUARIO" &&
+                            it.statusNovo == "RESOLVIDO"
                 })
             }
             coVerify { outboxDao.excluir(outbox) }
@@ -290,11 +290,7 @@ class ChamadoSyncRepositoryImplTest {
             assertThat(resultado.isSuccess).isTrue()
             coVerify(exactly = 0) { chamadoDao.atualizar(any()) }
             coVerify {
-                chamadoDao.confirmarReconferencia(
-                    id = 40L,
-                    syncStatus = "SYNCED",
-                    lastSyncedAt = any()
-                )
+                chamadoDao.confirmarReconferencia(id = 40L, syncStatus = "SYNCED", lastSyncedAt = any())
             }
         }
 

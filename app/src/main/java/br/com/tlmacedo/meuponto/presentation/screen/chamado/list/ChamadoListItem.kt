@@ -317,14 +317,15 @@ fun getStatusColor(status: StatusChamado): Color {
         StatusChamado.PACOTE_EXPORTADO,
         StatusChamado.ENVIADO_PARA_EQUIPE -> MaterialTheme.colorScheme.primary
 
+        StatusChamado.EM_ANALISE -> MaterialTheme.colorScheme.secondary
         StatusChamado.AGUARDANDO_USUARIO -> MaterialTheme.colorScheme.tertiary
         StatusChamado.RESPONDIDO_PELO_USUARIO -> MaterialTheme.colorScheme.secondary
         StatusChamado.REABERTO -> MaterialTheme.colorScheme.error
 
         StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO -> MaterialTheme.colorScheme.tertiary
-        StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE -> MaterialTheme.colorScheme.secondary
+        StatusChamado.AGUARDANDO_VALIDACAO_USUARIO -> MaterialTheme.colorScheme.secondary
 
-        StatusChamado.FECHADO -> MaterialTheme.colorScheme.outline
+        StatusChamado.RESOLVIDO -> MaterialTheme.colorScheme.outline
         StatusChamado.CANCELADO -> MaterialTheme.colorScheme.error
     }
 }

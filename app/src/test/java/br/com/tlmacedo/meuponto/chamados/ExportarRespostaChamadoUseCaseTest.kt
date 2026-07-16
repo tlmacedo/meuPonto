@@ -114,7 +114,7 @@ class ExportarRespostaChamadoUseCaseTest {
     @Test
     fun `deve registrar nao resolvido quando solucao instalada aguarda teste`() = runTest {
         val chamado = chamado(
-            status = StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE,
+            status = StatusChamado.AGUARDANDO_VALIDACAO_USUARIO,
             sequenciaSync = 4
         )
         val paramsSlot = slot<ChamadoPackageParams>()

@@ -58,7 +58,7 @@ class ChamadoListViewModelTest {
                 identificador = "CHM-003",
                 titulo = "Dúvida concluída",
                 descricao = "Chamado fechado",
-                status = StatusChamado.FECHADO,
+                status = StatusChamado.RESOLVIDO,
                 categoria = CategoriaChamado.DUVIDA,
                 prioridade = PrioridadeChamado.BAIXA,
                 criadoEm = agora.minusDays(40)

@@ -1,7 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
 import android.content.Intent
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -71,6 +70,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.net.URLConnection
+import android.media.MediaMetadataRetriever
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.BuildConfig
@@ -94,7 +95,6 @@ import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
 import java.io.File
-import java.net.URLConnection
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -192,7 +192,7 @@ private fun sincronizacaoContexto(status: StatusChamado): ContextoSincronizacaoU
         acaoSecundaria = AcaoSincronizacao.IMPORTAR_RETORNO
     )
 
-    StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE -> ContextoSincronizacaoUi(
+    StatusChamado.AGUARDANDO_VALIDACAO_USUARIO -> ContextoSincronizacaoUi(
         situacaoAtual = "A versão instalada já contém a correção indicada pela equipe.",
         proximoPasso = "Teste o fluxo corrigido. Se o problema continuar, use a ação “Não resolveu”.",
         acaoPrimaria = AcaoSincronizacao.INFORMAR_NAO_RESOLVEU,
@@ -435,7 +435,7 @@ fun ChamadoDetailSuccessContent(
     val versaoAtualInstalada = BuildConfig.VERSION_CODE
     val versaoMinimaSolucao = chamado.solucaoDisponivelVersionCode
     val fechamentoBloqueadoPorVersao =
-        chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE &&
+        chamado.status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO &&
                 versaoMinimaSolucao != null &&
                 versaoAtualInstalada < versaoMinimaSolucao
 
@@ -449,7 +449,7 @@ fun ChamadoDetailSuccessContent(
         null
     }
 
-    val statusFinal = chamado.status == StatusChamado.FECHADO ||
+    val statusFinal = chamado.status == StatusChamado.RESOLVIDO ||
             chamado.status == StatusChamado.CANCELADO
 
     LazyColumn(
@@ -551,7 +551,7 @@ fun ChamadoDetailSuccessContent(
             }
         }
 
-        if (chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE) {
+        if (chamado.status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -672,7 +672,7 @@ fun ChamadoDetailSuccessContent(
             }
         }
 
-        if (chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE || chamado.status == StatusChamado.FECHADO) {
+        if (chamado.status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO || chamado.status == StatusChamado.RESOLVIDO) {
             item {
                 OutlinedButton(
                     onClick = { onAbrirChamadoRelacionado(chamado.id) },

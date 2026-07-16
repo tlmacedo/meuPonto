@@ -43,7 +43,7 @@ class ExportarRespostaChamadoUseCase @Inject constructor(
             ?: return Result.failure(Exception("Chamado não encontrado."))
 
         val podeResponder = chamado.status == StatusChamado.AGUARDANDO_USUARIO ||
-                chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
+                chamado.status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO ||
                 chamado.status == StatusChamado.REABERTO
 
         if (!podeResponder) {
@@ -73,7 +73,7 @@ class ExportarRespostaChamadoUseCase @Inject constructor(
         return runCatching {
             val historico = chamadoRepository.buscarHistorico(chamadoId)
             val descricaoPadrao = if (
-                chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
+                chamado.status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO ||
                 chamado.status == StatusChamado.REABERTO
             ) {
                 "Usuário informou que a solução instalada não resolveu o problema."
@@ -101,7 +101,7 @@ class ExportarRespostaChamadoUseCase @Inject constructor(
             )
 
             val usuarioInformouNaoResolvido =
-                chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ||
+                chamado.status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO ||
                         chamado.status == StatusChamado.REABERTO
 
             val mensagemHistorico = if (usuarioInformouNaoResolvido) {

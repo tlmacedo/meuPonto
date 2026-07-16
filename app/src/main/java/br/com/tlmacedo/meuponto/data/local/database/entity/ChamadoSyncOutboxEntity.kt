@@ -32,6 +32,7 @@ data class ChamadoSyncOutboxEntity(
         const val OP_CREATE = "CREATE"
         const val OP_ANEXO = "ANEXO"
         const val OP_REABRIR = "REABRIR"
+        const val OP_CANCELAR = "CANCELAR"
         const val OP_MENSAGEM = "MENSAGEM"
         const val OP_VALIDACAO = "VALIDACAO"
     }

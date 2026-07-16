@@ -14,6 +14,8 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.AppInfoSyncDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapItemDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapResultadoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.VersaoInstaladaChamadoRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoAnexoOutboxPayload
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoDiagnosticoSegurancaDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoDiagnosticoUsuarioDto
@@ -137,6 +139,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                     ChamadoSyncOutboxEntity.OP_CREATE -> enviarCriacao(item, chamado)
                     ChamadoSyncOutboxEntity.OP_ANEXO -> enviarAnexo(item, chamado)
                     ChamadoSyncOutboxEntity.OP_REABRIR -> enviarReabertura(item, chamado)
+                    ChamadoSyncOutboxEntity.OP_CANCELAR -> enviarCancelamento(item, chamado)
                     ChamadoSyncOutboxEntity.OP_VALIDACAO -> enviarValidacao(item, chamado)
                     ChamadoSyncOutboxEntity.OP_MENSAGEM -> enviarMensagem(item, chamado)
                     else -> {
@@ -167,14 +170,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         chamado: ChamadoEntity
     ): Boolean {
         val request = chamado.payloadCriacaoSyncJson
-            ?.let {
-                runCatching {
-                    gson.fromJson(
-                        it,
-                        CriarChamadoSyncRequest::class.java
-                    )
-                }.getOrNull()
-            }
+            ?.let { runCatching { gson.fromJson(it, CriarChamadoSyncRequest::class.java) }.getOrNull() }
             ?: CriarChamadoSyncRequest(
                 codigoLocal = chamado.identificador,
                 titulo = chamado.titulo,
@@ -294,6 +290,87 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             "evento=chamado_enviado_backend acao=reabertura chamado=%s remoteId=%s",
             chamado.identificador, remoteId
         )
+        return true
+    }
+
+    private suspend fun enviarCancelamento(
+        item: ChamadoSyncOutboxEntity,
+        chamado: ChamadoEntity,
+    ): Boolean {
+        val remoteId = chamado.remoteId
+            ?: return false.also {
+                garantirCriacaoAntesDasDemaisOperacoes(chamado)
+            }
+
+        val request = item.payload
+            ?.let { payload ->
+                runCatching {
+                    gson.fromJson(
+                        payload,
+                        CancelarChamadoRequest::class.java,
+                    )
+                }.getOrNull()
+            }
+            ?: CancelarChamadoRequest()
+
+        val response = apiService.cancelarChamado(
+            remoteId = remoteId,
+            idempotencyKey = item.idempotencyKey,
+            request = request,
+        )
+
+        val body = response.body()
+
+        if (!response.isSuccessful || body == null) {
+            return tratarFalhaHttp(
+                item,
+                chamado,
+                response,
+            )
+        }
+
+        val statusLocal =
+            ChamadoStatusSyncMapper.remotoParaLocal(
+                body.status
+            ) ?: StatusChamado.CANCELADO
+
+        val agora = LocalDateTime.now().toString()
+
+        if (chamado.status != statusLocal.name) {
+            chamadoDao.atualizarStatus(
+                chamado.id,
+                statusLocal.name,
+                agora,
+            )
+
+            chamadoDao.inserirHistorico(
+                HistoricoChamadoEntity(
+                    id = 0,
+                    chamadoId = chamado.id,
+                    chamadoIdentificador =
+                        chamado.identificador,
+                    statusAnterior = chamado.status,
+                    statusNovo = statusLocal.name,
+                    mensagem = request.motivo
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { motivo ->
+                            "CANCELAMENTO_USUARIO: $motivo"
+                        }
+                        ?: "CANCELAMENTO_USUARIO",
+                    autor = "Usuário",
+                    criadoEm = agora,
+                )
+            )
+        }
+
+        chamadoDao.atualizarSyncStatus(
+            chamado.id,
+            SYNC_STATUS_SYNCED,
+        )
+
+        outboxDao.excluir(item)
+
         return true
     }
 
@@ -524,7 +601,6 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                         statusAtual = statusAtual,
                         statusRemoto = statusResposta,
                     ) -> statusResposta
-
                     else -> statusAtual
                 }
 
@@ -1035,14 +1111,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         }
 
         val requestOriginal = chamadoAtual.payloadCriacaoSyncJson
-            ?.let {
-                runCatching {
-                    gson.fromJson(
-                        it,
-                        CriarChamadoSyncRequest::class.java
-                    )
-                }.getOrNull()
-            }
+            ?.let { runCatching { gson.fromJson(it, CriarChamadoSyncRequest::class.java) }.getOrNull() }
         val resultadoIntegridade = chamadoIntegridadeV2.validar(
             requestOriginal = requestOriginal,
             anexosLocais = chamadoAtual.anexosLocais().map(::File),
@@ -1125,6 +1194,9 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             StatusChamado.ENVIADO_PARA_EQUIPE ->
                 "Chamado enviado e confirmado com a equipe técnica."
 
+            StatusChamado.EM_ANALISE ->
+                "O chamado está em análise pela equipe técnica."
+
             StatusChamado.AGUARDANDO_USUARIO ->
                 "A equipe técnica solicitou informações adicionais."
 
@@ -1134,13 +1206,13 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO ->
                 "A equipe técnica informou que a solução foi preparada e aguarda versão."
 
-            StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE ->
+            StatusChamado.AGUARDANDO_VALIDACAO_USUARIO ->
                 "A versão com a solução está disponível para teste."
 
             StatusChamado.REABERTO ->
                 "O chamado foi reaberto para nova análise."
 
-            StatusChamado.FECHADO ->
+            StatusChamado.RESOLVIDO ->
                 "O chamado foi concluído."
 
             StatusChamado.CANCELADO ->
@@ -1212,6 +1284,141 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 idempotencyKey = novaIdempotencyKey(ChamadoSyncOutboxEntity.OP_REABRIR),
             )
         )
+    }
+
+    override suspend fun enfileirarCancelamento(
+        chamadoLocalId: Long,
+        motivo: String?,
+    ) {
+        outboxDao.inserir(
+            ChamadoSyncOutboxEntity(
+                chamadoLocalId = chamadoLocalId,
+                operation =
+                    ChamadoSyncOutboxEntity.OP_CANCELAR,
+                payload = gson.toJson(
+                    CancelarChamadoRequest(
+                        motivo = motivo
+                            ?.trim()
+                            ?.ifBlank { null },
+                    )
+                ),
+                idempotencyKey = novaIdempotencyKey(
+                    ChamadoSyncOutboxEntity.OP_CANCELAR
+                ),
+            )
+        )
+    }
+
+    override suspend fun sincronizarVersaoInstalada(
+        chamadoLocalId: Long,
+    ): Result<StatusChamado> {
+        val chamado = chamadoDao.buscarPorId(chamadoLocalId)
+            ?: return Result.failure(
+                IllegalArgumentException(
+                    "Chamado não encontrado."
+                )
+            )
+
+        val remoteId = chamado.remoteId
+            ?: return Result.failure(
+                IllegalStateException(
+                    "Chamado ainda não vinculado ao Backend."
+                )
+            )
+
+        val fixedInVersionCode =
+            chamado.solucaoDisponivelVersionCode
+                ?: return Result.failure(
+                    IllegalStateException(
+                        "Build da correção não informado."
+                    )
+                )
+
+        if (
+            BuildConfig.VERSION_CODE <
+            fixedInVersionCode
+        ) {
+            return Result.success(
+                StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
+            )
+        }
+
+        return try {
+            val response =
+                apiService.informarVersaoInstalada(
+                    remoteId = remoteId,
+                    request =
+                        VersaoInstaladaChamadoRequest(
+                            appVersionName =
+                                BuildConfig.VERSION_NAME,
+                            appBuild =
+                                BuildConfig.VERSION_CODE,
+                        ),
+                )
+
+            if (response.code() == 400) {
+                return Result.success(
+                    StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
+                )
+            }
+
+            val body = response.body()
+
+            if (!response.isSuccessful || body == null) {
+                return Result.failure(
+                    IOException(
+                        "Falha ao informar versão instalada: "
+                            + "HTTP ${response.code()}"
+                    )
+                )
+            }
+
+            val statusLocal =
+                ChamadoStatusSyncMapper
+                    .remotoParaLocal(body.status)
+                    ?: return Result.failure(
+                        IllegalStateException(
+                            "Status remoto desconhecido: "
+                                + body.status
+                        )
+                    )
+
+            val agora =
+                LocalDateTime.now().toString()
+
+            if (chamado.status != statusLocal.name) {
+                chamadoDao.atualizarStatus(
+                    chamado.id,
+                    statusLocal.name,
+                    agora,
+                )
+
+                if (body.transicaoRealizada) {
+                    chamadoDao.inserirHistorico(
+                        HistoricoChamadoEntity(
+                            id = 0,
+                            chamadoId = chamado.id,
+                            chamadoIdentificador =
+                                chamado.identificador,
+                            statusAnterior =
+                                chamado.status,
+                            statusNovo =
+                                statusLocal.name,
+                            mensagem =
+                                "VERSAO_INSTALADA_CONFIRMADA: "
+                                    + "build "
+                                    + BuildConfig.VERSION_CODE,
+                            autor = "Sistema",
+                            criadoEm = agora,
+                        )
+                    )
+                }
+            }
+
+            Result.success(statusLocal)
+        } catch (error: Exception) {
+            Result.failure(error)
+        }
     }
 
     override suspend fun enfileirarValidacao(

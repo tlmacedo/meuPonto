@@ -277,7 +277,7 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
             )
         }
 
-        if (chamado.status == StatusChamado.FECHADO || chamado.status == StatusChamado.CANCELADO) {
+        if (chamado.status == StatusChamado.RESOLVIDO || chamado.status == StatusChamado.CANCELADO) {
             return Result.failure(
                 Exception("Chamados fechados ou cancelados não aceitam novos retornos importados.")
             )
@@ -298,7 +298,7 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
 
     private fun mapearStatus(status: String): StatusChamado? = when (status) {
         StatusChamado.CORRIGIDO_AGUARDANDO_RELEASE -> StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
-        StatusChamado.RESOLVIDO -> StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
+        "RESOLVIDO" -> StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
         StatusChamado.NAO_REPRODUZIDO -> StatusChamado.AGUARDANDO_USUARIO
         StatusChamado.DUPLICADO -> StatusChamado.CANCELADO
         else -> runCatching { StatusChamado.valueOf(status) }.getOrNull()

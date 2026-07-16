@@ -242,13 +242,13 @@ fun filtrarChamados(
                 chamado.status == StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
 
             ChamadoStatusFiltro.AGUARDANDO_TESTE ->
-                chamado.status == StatusChamado.SOLUCAO_INSTALADA_AGUARDANDO_TESTE
+                chamado.status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO
 
             ChamadoStatusFiltro.REABERTOS ->
                 chamado.status == StatusChamado.REABERTO
 
             ChamadoStatusFiltro.FECHADOS ->
-                chamado.status == StatusChamado.FECHADO
+                chamado.status == StatusChamado.RESOLVIDO
 
             ChamadoStatusFiltro.CANCELADOS ->
                 chamado.status == StatusChamado.CANCELADO
