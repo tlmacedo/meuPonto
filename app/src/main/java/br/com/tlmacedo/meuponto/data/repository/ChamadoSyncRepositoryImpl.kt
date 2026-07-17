@@ -169,7 +169,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity
     ): Boolean {
-        val request = chamado.payloadCriacaoSyncJson
+        val requestBase = chamado.payloadCriacaoSyncJson
             ?.let { runCatching { gson.fromJson(it, CriarChamadoSyncRequest::class.java) }.getOrNull() }
             ?: CriarChamadoSyncRequest(
                 codigoLocal = chamado.identificador,
@@ -192,6 +192,15 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                     chamado.copy(payloadCriacaoSyncJson = gson.toJson(criado))
                 )
             }
+
+        // Status e criação reais do aparelho vão sempre frescos (não do cache): na
+        // criação viram o estado inicial do backend; no reenvio idempotente o
+        // backend promove o status quando o mobile está mais avançado e corrige o
+        // criado_em para a data real de abertura do chamado.
+        val request = requestBase.copy(
+            statusLocal = chamado.status,
+            criadoEmLocal = paraInstantIso(chamado.criadoEm),
+        )
 
         val response = apiService.criarChamado(request)
 
@@ -1110,6 +1119,24 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             else -> null
         }
 
+        // Divergência em que o LOCAL é a verdade (a transição remota não se aplica,
+        // ex.: backend preso em RECEBIDO enquanto o aparelho já avançou): empurra o
+        // estado local para o backend via criação idempotente — lá o status é
+        // promovido (nunca regredido, mesmo gate do bootstrap) e o criado_em é
+        // corrigido para a data real de abertura no aparelho.
+        if (statusNovo == null && statusLocal != null && statusRemotoLocal != null &&
+            statusRemotoLocal != statusLocal
+        ) {
+            val pendentesPush = outboxDao.listarPorChamado(chamado.id)
+            if (pendentesPush.none { it.operation == ChamadoSyncOutboxEntity.OP_CREATE }) {
+                enfileirarCriacao(chamado.id)
+                Timber.i(
+                    "evento=chamado_push_status chamado=%s statusLocal=%s statusBackend=%s",
+                    chamado.identificador, statusLocal.name, detalheRemoto.status
+                )
+            }
+        }
+
         val requestOriginal = chamadoAtual.payloadCriacaoSyncJson
             ?.let { runCatching { gson.fromJson(it, CriarChamadoSyncRequest::class.java) }.getOrNull() }
         val resultadoIntegridade = chamadoIntegridadeV2.validar(
@@ -1249,6 +1276,17 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         )
     }
 
+
+    /** Converte o LocalDateTime local (sem zona) para instante ISO exato no fuso do aparelho. */
+    private fun paraInstantIso(valor: String?): String? {
+        if (valor.isNullOrBlank()) return null
+        return runCatching {
+            LocalDateTime.parse(valor)
+                .atZone(java.time.ZoneId.systemDefault())
+                .toInstant()
+                .toString()
+        }.getOrElse { valor }
+    }
 
     /** Converte tanto Instant ISO (backend) quanto LocalDateTime sem zona (local) para epoch millis. */
     private fun parseInstanteEpoch(valor: String?): Long? {

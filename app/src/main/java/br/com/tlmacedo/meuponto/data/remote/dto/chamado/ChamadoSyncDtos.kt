@@ -55,6 +55,10 @@ data class CriarChamadoSyncRequest(
     val app: AppInfoSyncDto? = null,
     val dispositivo: DispositivoInfoSyncDto,
     val diagnostico: JsonObject? = null,
+    /** Status atual no aparelho — o backend usa na criação e promove no reenvio idempotente. */
+    val statusLocal: String? = null,
+    /** Criação real no aparelho (ISO instant) — vira o criado_em oficial no backend. */
+    val criadoEmLocal: String? = null,
 )
 
 data class CriarChamadoSyncResponse(
