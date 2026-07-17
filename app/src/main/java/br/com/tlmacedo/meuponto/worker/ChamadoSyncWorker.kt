@@ -51,6 +51,11 @@ class ChamadoSyncWorker @AssistedInject constructor(
                     )
                 }
 
+            // Correções já instaladas viram OP_VERSAO antes do upload — o status
+            // avança para "aguardando validação" sem o usuário abrir o app.
+            runCatching { chamadoSyncRepository.enfileirarConfirmacoesDeVersaoInstalada() }
+                .onFailure { Timber.w(it, "Falha ao detectar versão instalada") }
+
             val uploadInicial = chamadoSyncRepository.processarOutbox()
 
             // A confirmação precisa acontecer depois de criação e anexos. O
@@ -77,6 +82,16 @@ class ChamadoSyncWorker @AssistedInject constructor(
                 confirmacaoPosUpload
             }
             val download = chamadoSyncRepository.sincronizarEventos()
+
+            // Eventos aplicados podem ter trazido a versão de correção (análise
+            // ou resposta): confirma no MESMO ciclo, sem esperar o próximo.
+            if (download.getOrNull().orEmpty().isNotEmpty()) {
+                runCatching {
+                    if (chamadoSyncRepository.enfileirarConfirmacoesDeVersaoInstalada() > 0) {
+                        chamadoSyncRepository.processarOutbox()
+                    }
+                }.onFailure { Timber.w(it, "Falha ao confirmar versão pós-download") }
+            }
 
             download.getOrNull()?.forEach { evento ->
                 if (evento.statusAnterior != null && evento.statusNovo != null &&

@@ -722,7 +722,10 @@ data class HomeUiState(
             if (resumoDia.cargaHorariaEfetivaMinutos <= 0) return null
             if (saldoDiaVisualMinutos >= 0) return null
             val ultimaSaida = pontos.last().dataHora
-            val minutosEmIntervalo = Duration.between(ultimaSaida, LocalDateTime.now()).toMinutes()
+            // Usa o relógio do próprio estado (atualizado pelo ViewModel) em vez
+            // de LocalDateTime.now(): mesmo comportamento, determinístico em teste.
+            val minutosEmIntervalo =
+                Duration.between(ultimaSaida, dataSelecionada.atTime(horaAtual)).toMinutes()
             if (minutosEmIntervalo >= 240) return null  // > 4h: usuário foi embora
             return ultimaSaida
         }

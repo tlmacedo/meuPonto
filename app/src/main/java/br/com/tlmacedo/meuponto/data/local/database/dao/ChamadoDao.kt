@@ -218,14 +218,14 @@ interface ChamadoDao {
     suspend fun contarAtivos(): Int
 
     /**
-     * Chamados que a equipe já resolveu e aguardam o usuário testar/fechar.
-     * Usado para limitar a 2 chamados simultâneos nesse estado (segurança:
-     * evita acúmulo indefinido de retornos sem o usuário validar).
+     * Chamados que o usuário JÁ PODE testar e fechar (a correção está na build
+     * instalada). Usado para limitar a 2 chamados simultâneos nesse estado;
+     * aguardar publicação de versão não conta — o usuário não tem como agir.
      */
     @Query(
         """
         SELECT COUNT(*) FROM chamados
-        WHERE status IN ('RESOLVIDO_AGUARDANDO_VERSAO', 'AGUARDANDO_VALIDACAO_USUARIO')
+        WHERE status = 'AGUARDANDO_VALIDACAO_USUARIO'
     """
     )
     suspend fun contarAguardandoFechamento(): Int

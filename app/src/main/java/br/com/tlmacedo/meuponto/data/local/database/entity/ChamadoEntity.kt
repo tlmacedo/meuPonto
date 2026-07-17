@@ -50,6 +50,12 @@ data class ChamadoEntity(
     /** Última alteração relevante registrada no Backend (atualizado_em remoto, ISO). */
     val atualizadoEmRemoto: String? = null,
     /**
+     * Análise/resolução técnica completa produzida pela equipe (JSON opaco do
+     * backend). Armazenada para o chamado ficar íntegro no aparelho; sem UI.
+     */
+    val analiseTecnicaJson: String? = null,
+    val analiseAtualizadaEmRemoto: String? = null,
+    /**
      * Preenchido só quando uma reconciliação confirmou, via round-trip real ao
      * backend, que o diagnóstico e a contagem de anexos estão completos lá —
      * distinto de [lastSyncedAt], que só significa "a última chamada teve sucesso".

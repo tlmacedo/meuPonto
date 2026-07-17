@@ -39,6 +39,11 @@ class ChamadoStatusPollingWorker @AssistedInject constructor(
             chamadoSyncRepository.executarBootstrapSeNecessario()
                 .onFailure { Timber.w(it, "Bootstrap falhou durante polling") }
 
+            // Correções já instaladas viram OP_VERSAO antes do upload — o status
+            // avança para "aguardando validação" sem o usuário abrir o app.
+            runCatching { chamadoSyncRepository.enfileirarConfirmacoesDeVersaoInstalada() }
+                .onFailure { Timber.w(it, "Falha ao detectar versão instalada no polling") }
+
             chamadoSyncRepository.processarOutbox()
                 .onFailure { Timber.w(it, "Upload da outbox falhou durante polling") }
 

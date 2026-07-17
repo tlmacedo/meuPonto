@@ -106,7 +106,13 @@ class HomeUiStateIntervaloCardTest {
             ponto(LocalTime.of(8, 36)),
             ponto(LocalTime.of(12, 28))
         )
-        val resultado = state(pontos, cargaMinutos = 480).dataHoraInicioIntervaloParaCard
+        // horaAtual fixa: o card só vale dentro da janela após a saída — com
+        // LocalTime.now() o teste passava de manhã e falhava à tarde.
+        val resultado = state(
+            pontos,
+            cargaMinutos = 480,
+            horaAtual = LocalTime.of(13, 0)
+        ).dataHoraInicioIntervaloParaCard
 
         assertNotNull("Deve retornar a hora da saída quando saldo é negativo", resultado)
         // O valor retornado deve ser a hora da última saída
@@ -126,7 +132,8 @@ class HomeUiStateIntervaloCardTest {
         val resultado = state(
             pontos = pontos,
             cargaMinutos = 480,
-            resumoDiaCompleto = null   // força o fallback para pontosHoje
+            resumoDiaCompleto = null,  // força o fallback para pontosHoje
+            horaAtual = LocalTime.of(13, 0)
         ).dataHoraInicioIntervaloParaCard
 
         assertNotNull(

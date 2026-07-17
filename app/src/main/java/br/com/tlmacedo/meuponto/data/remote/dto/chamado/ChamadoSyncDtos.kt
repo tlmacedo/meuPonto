@@ -81,6 +81,7 @@ data class SyncEventoDto(
     companion object {
         const val TIPO_STATUS_ALTERADO = "STATUS_ALTERADO"
         const val TIPO_RESPOSTA_CRIADA = "RESPOSTA_CRIADA"
+        const val TIPO_ANALISE_ATUALIZADA = "ANALISE_ATUALIZADA"
     }
 }
 
@@ -196,6 +197,9 @@ data class ChamadoRemotoDetalheDto(
     val recebidoEm: String? = null,
     val atualizadoEm: String?,
     val diagnostico: JsonObject? = null,
+    /** Análise técnica completa da equipe (JSON opaco; armazenar sem exibir). */
+    val analiseTecnica: JsonObject? = null,
+    val analiseAtualizadaEm: String? = null,
     val totalAnexos: Int = 0,
     val hashConteudo: String? = null,
     val versaoIntegridade: Int? = null,

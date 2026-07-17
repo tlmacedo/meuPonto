@@ -105,8 +105,8 @@ class ChamadoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = "Você tem $pendentesFechamento chamados aguardando seu fechamento. " +
-                                "Feche-os (teste a solução e confirme) antes de abrir um novo chamado."
+                        erro = "Você tem $pendentesFechamento chamados aguardando sua validação. " +
+                                "Teste a solução e feche-os antes de abrir um novo chamado."
                     )
                 }
                 return@launch

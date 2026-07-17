@@ -42,6 +42,9 @@ data class Chamado(
     val recebidoEmRemoto: String? = null,
     /** Última alteração relevante registrada no Backend (atualizado_em remoto, ISO). */
     val atualizadoEmRemoto: String? = null,
+    /** Análise/resolução técnica completa da equipe (JSON opaco; sem exibição). */
+    val analiseTecnicaJson: String? = null,
+    val analiseAtualizadaEmRemoto: String? = null,
     /** Preenchido só quando o backend confirmou, via round-trip, diagnóstico + anexos completos. */
     val verificadoCompletoEm: String? = null,
     val versaoIntegridade: Int? = null,

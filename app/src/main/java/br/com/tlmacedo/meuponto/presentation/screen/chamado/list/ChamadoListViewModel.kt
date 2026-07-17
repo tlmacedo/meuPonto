@@ -63,12 +63,37 @@ class ChamadoListViewModel @Inject constructor(
         syncDiagnostics.value.baseUrl
             ?: BuildConfig.CHAMADO_API_BASE_URL.split(',').firstOrNull()?.trim().orEmpty()
 
+    /**
+     * Pull-to-refresh: executa o ciclo de sync de fato e mantém o indicador
+     * visível só enquanto ele roda. (Agendar via WorkManager e desligar o flag
+     * no mesmo frame deixava o indicador preso no meio da animação.)
+     */
     fun refresh() {
+        if (_isRefreshing.value) return
         viewModelScope.launch {
             _isRefreshing.value = true
-            chamadoSyncScheduler.agendarSyncImediato()
-            loadChamados()
-            _isRefreshing.value = false
+            try {
+                chamadoSyncRepository.executarBootstrapSeNecessario()
+                // Reconciliação completa: espelha análise/versão de correção dos
+                // chamados abertos antes de decidir o que confirmar/enviar.
+                chamadoSyncRepository.executarResyncCompletoSeNecessario()
+                chamadoSyncRepository.enfileirarConfirmacoesDeVersaoInstalada()
+                chamadoSyncRepository.processarOutbox()
+                val eventos = chamadoSyncRepository.sincronizarEventos()
+                    .onFailure { Timber.w(it, "Falha ao sincronizar eventos no pull-to-refresh") }
+
+                // Eventos podem ter trazido a versão de correção: confirma já.
+                if (eventos.getOrNull().orEmpty().isNotEmpty() &&
+                    chamadoSyncRepository.enfileirarConfirmacoesDeVersaoInstalada() > 0
+                ) {
+                    chamadoSyncRepository.processarOutbox()
+                }
+            } catch (e: Exception) {
+                Timber.w(e, "Falha no pull-to-refresh de chamados")
+            } finally {
+                // A lista atualiza sozinha via observarTodos (Flow do Room).
+                _isRefreshing.value = false
+            }
         }
     }
 

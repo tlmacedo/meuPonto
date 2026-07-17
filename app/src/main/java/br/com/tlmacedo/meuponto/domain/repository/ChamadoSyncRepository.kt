@@ -61,6 +61,13 @@ interface ChamadoSyncRepository {
         chamadoLocalId: Long,
     ): Result<StatusChamado>
 
+    /**
+     * Detecta chamados cuja correção já está na build instalada e enfileira a
+     * confirmação (OP_VERSAO) — usado pelos workers para o status avançar sem
+     * o usuário precisar abrir o app. Retorna quantos foram enfileirados.
+     */
+    suspend fun enfileirarConfirmacoesDeVersaoInstalada(): Int
+
     suspend fun enfileirarValidacao(chamadoLocalId: Long, resolvido: Boolean, comentario: String?)
 
     /** Complemento do usuário: sobe como mensagem (a descrição original é imutável). */

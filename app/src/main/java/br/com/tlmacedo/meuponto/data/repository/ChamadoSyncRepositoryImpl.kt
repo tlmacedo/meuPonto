@@ -519,6 +519,38 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         }
 
         if (response.code() == 409) {
+            // Limite de chamados aguardando validação: erro de negócio com
+            // mensagem própria — registra no histórico para a UI exibir.
+            if (erro.contains("LIMITE_CHAMADOS_PENDENTES")) {
+                val mensagemBackend = runCatching {
+                    gson.fromJson(
+                        erro.substringAfter(": "),
+                        com.google.gson.JsonObject::class.java
+                    )?.get("mensagem")?.asString
+                }.getOrNull()
+                    ?: "Limite de chamados aguardando validação atingido. Teste e feche os chamados pendentes antes de abrir um novo."
+
+                Timber.w(
+                    "Criação do chamado %s bloqueada pelo limite de pendentes",
+                    chamado.identificador,
+                )
+                chamadoDao.inserirHistorico(
+                    HistoricoChamadoEntity(
+                        id = 0,
+                        chamadoId = chamado.id,
+                        chamadoIdentificador = chamado.identificador,
+                        statusAnterior = chamado.status,
+                        statusNovo = chamado.status,
+                        mensagem = "ENVIO_BLOQUEADO: $mensagemBackend",
+                        autor = "Sistema",
+                        criadoEm = LocalDateTime.now().toString(),
+                    )
+                )
+                chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_ERROR)
+                outboxDao.excluir(item)
+                return false
+            }
+
             Timber.w(
                 "Operação %s do chamado %s entrou em conflito de sincronização: %s",
                 item.operation,
@@ -691,6 +723,41 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                     tipo = evento.tipo,
                     statusAnterior = statusAtual,
                     statusNovo = statusNovo,
+                )
+            }
+
+            SyncEventoDto.TIPO_ANALISE_ATUALIZADA -> {
+                // Análise técnica completa da equipe: busca o detalhe e armazena
+                // o JSON opaco (sem exibir na UI e sem logar o conteúdo).
+                val detalhe = chamado.remoteId?.let { remoteId ->
+                    runCatching { apiService.buscarChamado(remoteId).body() }.getOrNull()
+                }
+                val analise = detalhe?.analiseTecnica?.toString() ?: return null
+
+                // A análise pode carregar a versão de correção (fluxo do ZIP da
+                // IA não cria resposta técnica) — alimenta o ciclo de versão.
+                val (versaoNome, versaoCodigo) = extrairVersaoCorrecao(analise)
+
+                chamadoDao.atualizar(
+                    chamado.copy(
+                        analiseTecnicaJson = analise,
+                        analiseAtualizadaEmRemoto = detalhe.analiseAtualizadaEm,
+                        solucaoDisponivelVersionName =
+                            versaoNome ?: chamado.solucaoDisponivelVersionName,
+                        solucaoDisponivelVersionCode =
+                            versaoCodigo ?: chamado.solucaoDisponivelVersionCode,
+                        lastSyncedAt = agora,
+                    )
+                )
+                Timber.i(
+                    "evento=chamado_analise_sincronizada chamado=%s",
+                    chamado.identificador,
+                )
+
+                ChamadoSyncEventoAplicado(
+                    chamadoLocalId = chamado.id,
+                    identificador = chamado.identificador,
+                    tipo = evento.tipo,
                 )
             }
 
@@ -1242,10 +1309,27 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         val recebidoEmNovo = detalheRemoto.recebidoEm ?: chamadoAtual.recebidoEmRemoto
         val atualizadoEmNovo = detalheRemoto.atualizadoEm ?: chamadoAtual.atualizadoEmRemoto
 
+        // Análise técnica: a reconciliação é a rede de segurança caso o evento
+        // ANALISE_ATUALIZADA se perca — espelha sempre que o detalhe trouxer.
+        val analiseNova =
+            detalheRemoto.analiseTecnica?.toString() ?: chamadoAtual.analiseTecnicaJson
+        val analiseAtualizadaEmNova =
+            detalheRemoto.analiseAtualizadaEm ?: chamadoAtual.analiseAtualizadaEmRemoto
+
+        // Versão de correção declarada na análise (fluxo sem resposta técnica):
+        // preenche solucaoDisponivel* para o ciclo de versão andar.
+        val (versaoAnaliseNome, versaoAnaliseCodigo) = extrairVersaoCorrecao(analiseNova)
+        val solucaoNomeNova = chamadoAtual.solucaoDisponivelVersionName ?: versaoAnaliseNome
+        val solucaoCodigoNovo = chamadoAtual.solucaoDisponivelVersionCode ?: versaoAnaliseCodigo
+
         val mudouDeFato = statusNovo != null ||
                 codigoPublicoNovo != chamadoAtual.codigoPublico ||
                 recebidoEmNovo != chamadoAtual.recebidoEmRemoto ||
-                atualizadoEmNovo != chamadoAtual.atualizadoEmRemoto
+                atualizadoEmNovo != chamadoAtual.atualizadoEmRemoto ||
+                analiseNova != chamadoAtual.analiseTecnicaJson ||
+                analiseAtualizadaEmNova != chamadoAtual.analiseAtualizadaEmRemoto ||
+                solucaoNomeNova != chamadoAtual.solucaoDisponivelVersionName ||
+                solucaoCodigoNovo != chamadoAtual.solucaoDisponivelVersionCode
 
         if (!mudouDeFato) {
             // Nada mudou: confirma a reconferência sem tocar em atualizadoEm, para não
@@ -1263,6 +1347,10 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 atualizadoEm = agora,
                 recebidoEmRemoto = recebidoEmNovo,
                 atualizadoEmRemoto = atualizadoEmNovo,
+                analiseTecnicaJson = analiseNova,
+                analiseAtualizadaEmRemoto = analiseAtualizadaEmNova,
+                solucaoDisponivelVersionName = solucaoNomeNova,
+                solucaoDisponivelVersionCode = solucaoCodigoNovo,
             )
         )
 
@@ -1342,6 +1430,30 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         )
     }
 
+
+    /**
+     * Versão de correção declarada na análise técnica
+     * (`resolution.fixedInVersionName/Code`) — par (nome, código).
+     */
+    private fun extrairVersaoCorrecao(analiseJson: String?): Pair<String?, Int?> {
+        if (analiseJson.isNullOrBlank()) return null to null
+        return runCatching {
+            val resolution = gson.fromJson(analiseJson, com.google.gson.JsonObject::class.java)
+                ?.getAsJsonObject("resolution")
+                ?: return null to null
+
+            val nome = resolution.get("fixedInVersionName")
+                ?.takeIf { it.isJsonPrimitive }
+                ?.asString
+                ?.takeIf { it.isNotBlank() }
+            val codigo = resolution.get("fixedInVersionCode")
+                ?.takeIf { it.isJsonPrimitive }
+                ?.asInt
+                ?.takeIf { it > 0 }
+
+            nome to codigo
+        }.getOrDefault(null to null)
+    }
 
     /** Converte o LocalDateTime local (sem zona) para instante ISO exato no fuso do aparelho. */
     private fun paraInstantIso(valor: String?): String? {
@@ -1445,6 +1557,28 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         } catch (error: Exception) {
             Result.failure(error)
         }
+    }
+
+    override suspend fun enfileirarConfirmacoesDeVersaoInstalada(): Int {
+        val corrigidos = chamadoDao
+            .buscarCorrecoesAguardandoReleaseDisponiveis(BuildConfig.VERSION_CODE)
+
+        var enfileirados = 0
+        corrigidos.forEach { chamado ->
+            // enviarVersaoInstalada revalida o build antes de enviar; aqui só
+            // garante que a confirmação está na fila.
+            if (enfileirarVersaoSeAusente(chamado.id) != null) enfileirados++
+        }
+
+        if (enfileirados > 0) {
+            Timber.i(
+                "evento=chamado_versao_instalada_detectada build=%d chamados=%d",
+                BuildConfig.VERSION_CODE,
+                enfileirados,
+            )
+        }
+
+        return enfileirados
     }
 
     private suspend fun statusAtualComoResultado(
