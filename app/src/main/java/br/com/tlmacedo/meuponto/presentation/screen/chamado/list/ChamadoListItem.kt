@@ -156,7 +156,9 @@ fun ChamadoListItem(
 
                 SyncStatusLabel(
                     syncStatus = chamado.syncStatus,
-                    verificadoCompletoEm = chamado.verificadoCompletoEm
+                    verificadoCompletoEm = chamado.verificadoCompletoEm,
+                    estadoVerificacaoIntegridade = chamado.estadoVerificacaoIntegridade,
+                    detalheVerificacaoIntegridade = chamado.detalheVerificacaoIntegridade,
                 )
             }
         }
@@ -234,22 +236,26 @@ private fun formatarUmaCasaAnexosChamadoList(valor: Double): String =
  * Estado de sincronização com o backend, distinto do status do chamado:
  * o usuário precisa saber que o envio é automático e não requer ação.
  *
- * Importante: o rótulo "Com a equipe técnica" só aparece quando
- * [verificadoCompletoEm] está preenchido — ou seja, quando uma reconciliação
- * já confirmou via round-trip real ao backend que o diagnóstico e os anexos
- * estão completos lá. `syncStatus == SYNCED` sozinho só prova que a última
- * chamada HTTP teve sucesso, não que o chamado está de fato completo no
- * servidor — por isso não basta pra afirmar isso ao usuário.
+ * `SYNCED` significa que o backend confirmou a existência e o vínculo do
+ * chamado por round-trip. A validação criptográfica de diagnóstico/anexos é
+ * uma camada técnica adicional e não deve fazer o usuário acreditar que o
+ * chamado deixou de estar com a equipe de suporte.
  */
 @Composable
-fun SyncStatusLabel(syncStatus: String, verificadoCompletoEm: String? = null) {
+fun SyncStatusLabel(
+    syncStatus: String,
+    verificadoCompletoEm: String? = null,
+    estadoVerificacaoIntegridade: String = "PENDENTE",
+    detalheVerificacaoIntegridade: String? = null,
+) {
     val (texto, cor) = when {
+        syncStatus == "PENDING" && estadoVerificacaoIntegridade == "DIVERGENTE" ->
+            "Reconfirmando conteúdo e anexos automaticamente" to MaterialTheme.colorScheme.tertiary
         syncStatus == "PENDING" -> "Aguardando envio automático" to MaterialTheme.colorScheme.tertiary
-        syncStatus == "SYNCED" && verificadoCompletoEm != null ->
-            "✓ Com a equipe técnica — enviado automaticamente" to MaterialTheme.colorScheme.primary
-
-        syncStatus == "SYNCED" -> "Enviado — confirmando recebimento..." to MaterialTheme.colorScheme.tertiary
+        syncStatus == "SYNCED" ->
+            "✓ Enviado — com a equipe de suporte" to MaterialTheme.colorScheme.primary
         syncStatus == "ERROR" -> "Falha no envio — nova tentativa automática" to MaterialTheme.colorScheme.error
+        syncStatus == "CONFLICT" -> "Conflito de sincronização — revisão necessária" to MaterialTheme.colorScheme.error
         else -> return // LOCAL_ONLY: sem rótulo (fluxo ZIP/offline puro)
     }
 

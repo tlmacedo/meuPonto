@@ -20,10 +20,12 @@ import br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -59,6 +61,10 @@ class ChamadoDetailViewModel @Inject constructor(
 
     private val _sincronizarErro = MutableStateFlow<String?>(null)
     val sincronizarErro: StateFlow<String?> = _sincronizarErro.asStateFlow()
+
+    /** Operações da outbox aguardando envio — alimenta o contador do card de sync. */
+    val pendenciasSync: StateFlow<Int> = chamadoSyncRepository.observarPendentes()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private val chamadoVinculadoOnline: Boolean
         get() = chamadoSyncRepository.habilitado &&
@@ -500,6 +506,12 @@ class ChamadoDetailViewModel @Inject constructor(
         _sincronizarErro.value = null
         viewModelScope.launch {
             try {
+                val chamadoAtual = (uiState.value as? ChamadoDetailUiState.Success)?.chamado
+                if (chamadoAtual?.estadoVerificacaoIntegridade == "DIVERGENTE") {
+                    // Ação explícita permite uma nova tentativa mesmo depois
+                    // de o retry automático já ter sido esgotado.
+                    chamadoSyncRepository.enfileirarCriacao(chamadoId)
+                }
                 val resultadoEnvio = chamadoSyncRepository.processarOutbox()
                 val resultadoVerificacao =
                     chamadoSyncRepository.executarResyncCompletoSeNecessario()

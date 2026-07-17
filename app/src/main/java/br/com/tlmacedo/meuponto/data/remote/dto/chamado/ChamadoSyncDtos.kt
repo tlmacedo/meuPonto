@@ -193,6 +193,7 @@ data class ChamadoRemotoDetalheDto(
     val titulo: String?,
     val status: String,
     val criadoEm: String?,
+    val recebidoEm: String? = null,
     val atualizadoEm: String?,
     val diagnostico: JsonObject? = null,
     val totalAnexos: Int = 0,

@@ -38,6 +38,10 @@ data class Chamado(
     /** Estado de sincronização: LOCAL_ONLY, PENDING, SYNCED ou ERROR. */
     val syncStatus: String = "LOCAL_ONLY",
     val lastSyncedAt: String? = null,
+    /** Data em que o Backend recebeu o chamado (recebido_em remoto, ISO). */
+    val recebidoEmRemoto: String? = null,
+    /** Última alteração relevante registrada no Backend (atualizado_em remoto, ISO). */
+    val atualizadoEmRemoto: String? = null,
     /** Preenchido só quando o backend confirmou, via round-trip, diagnóstico + anexos completos. */
     val verificadoCompletoEm: String? = null,
     val versaoIntegridade: Int? = null,

@@ -2,11 +2,9 @@
 package br.com.tlmacedo.meuponto.data.remote.api
 
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.VersaoInstaladaChamadoResponse
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.VersaoInstaladaChamadoRequest
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoResponse
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRespostaRemotaDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
@@ -22,6 +20,8 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RefreshTokenSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RegistrarDispositivoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.RegistrarDispositivoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncResponseDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.VersaoInstaladaChamadoRequest
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.VersaoInstaladaChamadoResponse
 import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -50,6 +50,8 @@ interface ChamadoApiService {
         @Body request: RefreshTokenSyncRequest
     ): Response<DispositivoTokensDto>
 
+    // Sem Idempotency-Key: a idempotência da criação é o codigoLocal — o
+    // backend deduplica pelo índice único e devolve o registro existente.
     @POST("api/v1/mobile/chamados")
     suspend fun criarChamado(
         @Body request: CriarChamadoSyncRequest
@@ -68,6 +70,7 @@ interface ChamadoApiService {
     @POST("api/v1/mobile/chamados/{id}/validacao")
     suspend fun criarValidacao(
         @Path("id") remoteId: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
         @Body request: CriarValidacaoSyncRequest
     ): Response<CriarValidacaoSyncResponse>
 
@@ -88,6 +91,7 @@ interface ChamadoApiService {
     @POST("api/v1/mobile/chamados/{id}/versao-instalada")
     suspend fun informarVersaoInstalada(
         @Path("id") remoteId: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
         @Body request: VersaoInstaladaChamadoRequest,
     ): Response<VersaoInstaladaChamadoResponse>
 

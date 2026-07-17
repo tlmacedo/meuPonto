@@ -51,6 +51,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncDiagnostico
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
@@ -73,10 +74,15 @@ fun ChamadoListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val syncDiagnostics by viewModel.syncDiagnostics.collectAsState()
+    val pendentes by viewModel.pendentes.collectAsState()
 
     ChamadoListContent(
         uiState = uiState,
         isRefreshing = isRefreshing,
+        syncDiagnostics = syncDiagnostics,
+        pendentes = pendentes,
+        endpointConfigurado = viewModel.endpointConfigurado(),
         onRefresh = viewModel::refresh,
         onBackClick = onNavigateBack,
         onItemClick = onNavigateToDetail,
@@ -98,6 +104,9 @@ fun ChamadoListScreen(
 fun ChamadoListContent(
     uiState: ChamadoListUiState,
     isRefreshing: Boolean,
+    syncDiagnostics: ChamadoSyncDiagnostico = ChamadoSyncDiagnostico(null, "NUNCA", null, null),
+    pendentes: Int = 0,
+    endpointConfigurado: String = "",
     onRefresh: () -> Unit,
     onBackClick: () -> Unit,
     onItemClick: (Long) -> Unit,
@@ -190,6 +199,13 @@ fun ChamadoListContent(
                         contentPadding = PaddingValues(bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        item {
+                            SyncDiagnosticsPanel(
+                                diagnostics = syncDiagnostics,
+                                pending = pendentes,
+                                endpoint = endpointConfigurado,
+                            )
+                        }
                         item {
                             SupportSearchAndFilterHeader(
                                 filtros = uiState.filtros,
@@ -350,6 +366,56 @@ private fun SupportSearchAndFilterHeader(
             total = total,
             totalFiltrado = totalFiltrado
         )
+    }
+}
+
+@Composable
+private fun SyncDiagnosticsPanel(
+    diagnostics: ChamadoSyncDiagnostico,
+    pending: Int,
+    endpoint: String,
+) {
+    val (label, color) = when (diagnostics.resultado) {
+        "ONLINE" -> "Sincronizado" to MaterialTheme.colorScheme.primary
+        "OFFLINE" -> "Offline" to MaterialTheme.colorScheme.tertiary
+        else -> "Pendente" to MaterialTheme.colorScheme.tertiary
+    }
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = color.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.35f)),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Sync: $label", fontWeight = FontWeight.Bold, color = color)
+                Text("$pending pendente(s)", style = MaterialTheme.typography.labelMedium)
+            }
+            Text(
+                "Backend: ${endpoint.ifBlank { "não configurado" }}",
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            diagnostics.ultimaTentativa?.let {
+                Text("Última tentativa: $it", style = MaterialTheme.typography.labelSmall)
+            }
+            diagnostics.ultimoErro?.let {
+                Text(
+                    "Erro: $it",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 

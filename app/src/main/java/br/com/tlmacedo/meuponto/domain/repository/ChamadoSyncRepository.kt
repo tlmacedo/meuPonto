@@ -2,6 +2,15 @@
 package br.com.tlmacedo.meuponto.domain.repository
 
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+data class ChamadoSyncDiagnostico(
+    val baseUrl: String?,
+    val resultado: String,
+    val ultimaTentativa: String?,
+    val ultimoErro: String?,
+)
 
 /** Evento remoto aplicado localmente durante um ciclo de sync. */
 data class ChamadoSyncEventoAplicado(
@@ -59,6 +68,11 @@ interface ChamadoSyncRepository {
 
     /** true se há itens na outbox aguardando envio. */
     suspend fun existePendencia(): Boolean
+
+    /** Quantidade de operações na outbox, observável para a UI. */
+    fun observarPendentes(): Flow<Int>
+
+    fun observarDiagnostico(): StateFlow<ChamadoSyncDiagnostico>
 
     /** Quantidade de chamados em status não terminal (justificam polling). */
     suspend fun contarChamadosAtivos(): Int

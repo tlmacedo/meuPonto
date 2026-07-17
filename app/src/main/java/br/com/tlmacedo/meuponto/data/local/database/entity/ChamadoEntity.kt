@@ -45,6 +45,10 @@ data class ChamadoEntity(
     val syncStatus: String = "LOCAL_ONLY",
     /** Última sincronização bem-sucedida (upload ou evento aplicado). */
     val lastSyncedAt: String? = null,
+    /** Data em que o Backend recebeu o chamado (recebido_em remoto, ISO). */
+    val recebidoEmRemoto: String? = null,
+    /** Última alteração relevante registrada no Backend (atualizado_em remoto, ISO). */
+    val atualizadoEmRemoto: String? = null,
     /**
      * Preenchido só quando uma reconciliação confirmou, via round-trip real ao
      * backend, que o diagnóstico e a contagem de anexos estão completos lá —

@@ -2,11 +2,14 @@ package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncDiagnostico
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
 import br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -28,7 +31,8 @@ import javax.inject.Inject
 @HiltViewModel
 class ChamadoListViewModel @Inject constructor(
     private val chamadoRepository: ChamadoRepository,
-    private val chamadoSyncScheduler: ChamadoSyncScheduler
+    private val chamadoSyncRepository: ChamadoSyncRepository,
+    private val chamadoSyncScheduler: ChamadoSyncScheduler,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ChamadoListUiState>(ChamadoListUiState.Loading)
@@ -39,14 +43,25 @@ class ChamadoListViewModel @Inject constructor(
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+    val syncDiagnostics: StateFlow<ChamadoSyncDiagnostico> =
+        chamadoSyncRepository.observarDiagnostico()
+    private val _pendentes = MutableStateFlow(0)
+    val pendentes: StateFlow<Int> = _pendentes.asStateFlow()
     private var loadJob: Job? = null
 
     init {
         loadChamados()
+        chamadoSyncRepository.observarPendentes()
+            .onEach { _pendentes.value = it }
+            .launchIn(viewModelScope)
         // Sync imediato ao abrir a tela: novidades do suporte descem sem o
         // usuário precisar esperar o polling periódico.
         chamadoSyncScheduler.agendarSyncImediato()
     }
+
+    fun endpointConfigurado(): String =
+        syncDiagnostics.value.baseUrl
+            ?: BuildConfig.CHAMADO_API_BASE_URL.split(',').firstOrNull()?.trim().orEmpty()
 
     fun refresh() {
         viewModelScope.launch {

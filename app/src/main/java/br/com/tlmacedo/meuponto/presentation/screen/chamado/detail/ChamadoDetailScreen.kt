@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
 import android.content.Intent
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,8 +71,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.net.URLConnection
-import android.media.MediaMetadataRetriever
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.BuildConfig
@@ -95,6 +94,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
 import java.io.File
+import java.net.URLConnection
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -218,6 +218,7 @@ fun ChamadoDetailScreen(
     val exportState by viewModel.exportState.collectAsState()
     val sincronizando by viewModel.sincronizando.collectAsState()
     val sincronizarErro by viewModel.sincronizarErro.collectAsState()
+    val pendenciasSync by viewModel.pendenciasSync.collectAsState()
     val context = LocalContext.current
     var anexosResposta by remember { mutableStateOf<List<Uri>>(emptyList()) }
 
@@ -288,6 +289,7 @@ fun ChamadoDetailScreen(
         },
         onGerarPacoteAtual = { viewModel.onGerarPacoteAtual() },
         sincronizando = sincronizando,
+        pendenciasSync = pendenciasSync,
         onSincronizarAgora = viewModel::onSincronizarAgora,
         onCompartilharPacoteAtual = viewModel::onCompartilharPacoteAtual,
         onCompartilharUltimaResposta = viewModel::onCompartilharUltimaRespostaUsuario,
@@ -305,6 +307,7 @@ fun ChamadoDetailContent(
     importState: ChamadoImportState = ChamadoImportState(),
     exportState: ChamadoExportState = ChamadoExportState(),
     sincronizando: Boolean = false,
+    pendenciasSync: Int = 0,
     onBackClick: () -> Unit,
     onImportarResposta: () -> Unit = {},
     onConfirmarImportacao: () -> Unit = {},
@@ -392,6 +395,7 @@ fun ChamadoDetailContent(
                         onExportarResposta = { mostrarDialogExportacao = true },
                         onGerarPacoteAtual = onGerarPacoteAtual,
                         sincronizando = sincronizando,
+                        pendenciasSync = pendenciasSync,
                         onSincronizarAgora = onSincronizarAgora,
                         onCompartilharPacoteAtual = onCompartilharPacoteAtual,
                         onCompartilharUltimaResposta = onCompartilharUltimaResposta,
@@ -418,6 +422,7 @@ fun ChamadoDetailSuccessContent(
     onExportarResposta: () -> Unit = {},
     onGerarPacoteAtual: () -> Unit = {},
     sincronizando: Boolean = false,
+    pendenciasSync: Int = 0,
     onSincronizarAgora: () -> Unit = {},
     onCompartilharPacoteAtual: () -> Unit = {},
     onCompartilharUltimaResposta: () -> Unit = {},
@@ -495,7 +500,9 @@ fun ChamadoDetailSuccessContent(
 
                 SyncStatusLabel(
                     syncStatus = chamado.syncStatus,
-                    verificadoCompletoEm = chamado.verificadoCompletoEm
+                    verificadoCompletoEm = chamado.verificadoCompletoEm,
+                    estadoVerificacaoIntegridade = chamado.estadoVerificacaoIntegridade,
+                    detalheVerificacaoIntegridade = chamado.detalheVerificacaoIntegridade,
                 )
             }
         }
@@ -510,6 +517,7 @@ fun ChamadoDetailSuccessContent(
                 EnvioAutomaticoCard(
                     chamado = chamado,
                     sincronizando = sincronizando,
+                    pendenciasSync = pendenciasSync,
                     onSincronizarAgora = onSincronizarAgora
                 )
             }
@@ -870,6 +878,7 @@ fun ChamadoDetailSuccessContent(
 fun EnvioAutomaticoCard(
     chamado: Chamado,
     sincronizando: Boolean = false,
+    pendenciasSync: Int = 0,
     onSincronizarAgora: () -> Unit
 ) {
     Card(
@@ -895,7 +904,9 @@ fun EnvioAutomaticoCard(
 
             SyncStatusLabel(
                 syncStatus = chamado.syncStatus,
-                verificadoCompletoEm = chamado.verificadoCompletoEm
+                verificadoCompletoEm = chamado.verificadoCompletoEm,
+                estadoVerificacaoIntegridade = chamado.estadoVerificacaoIntegridade,
+                detalheVerificacaoIntegridade = chamado.detalheVerificacaoIntegridade,
             )
 
             Text(
@@ -908,11 +919,50 @@ fun EnvioAutomaticoCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            if (
+                chamado.syncStatus == "SYNCED" &&
+                chamado.estadoVerificacaoIntegridade == "DIVERGENTE"
+            ) {
+                Text(
+                    text = "O suporte já recebeu o chamado. O aplicativo está reconferindo diagnóstico e anexos automaticamente.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
+
+            if (pendenciasSync > 0) {
+                Text(
+                    text = if (pendenciasSync == 1) {
+                        "1 operação aguardando envio"
+                    } else {
+                        "$pendenciasSync operações aguardando envio"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
+
             chamado.codigoPublico?.takeIf { it != chamado.identificador }?.let { codigo ->
                 Text(
                     text = "Código no suporte: $codigo",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            chamado.recebidoEmRemoto?.let { recebidoEm ->
+                Text(
+                    text = "Recebido pelo suporte em ${formatarDataRemota(recebidoEm)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            chamado.atualizadoEmRemoto?.let { atualizadoEm ->
+                Text(
+                    text = "Última atualização no suporte em ${formatarDataRemota(atualizadoEm)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -938,6 +988,18 @@ fun EnvioAutomaticoCard(
             }
         }
     }
+}
+
+/** Formata datas do backend (Instant ISO com zona ou LocalDateTime cru) no fuso do aparelho. */
+private fun formatarDataRemota(valor: String): String {
+    val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+    return runCatching {
+        java.time.Instant.parse(valor)
+            .atZone(ZoneId.systemDefault())
+            .format(formatter)
+    }.recoverCatching {
+        java.time.LocalDateTime.parse(valor).format(formatter)
+    }.getOrDefault(valor)
 }
 
 /** Expansor discreto que esconde o fluxo manual de ZIP quando o envio é automático. */

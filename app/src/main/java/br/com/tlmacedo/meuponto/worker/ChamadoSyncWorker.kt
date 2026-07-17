@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import timber.log.Timber
+import java.io.IOException
 
 /**
  * Ciclo completo de sincronização de chamados (orquestrador):
@@ -50,7 +51,31 @@ class ChamadoSyncWorker @AssistedInject constructor(
                     )
                 }
 
-            val upload = chamadoSyncRepository.processarOutbox()
+            val uploadInicial = chamadoSyncRepository.processarOutbox()
+
+            // A confirmação precisa acontecer depois de criação e anexos. O
+            // ciclo anterior reconferia antes do upload e deixava o usuário
+            // preso em "confirmando recebimento" até o polling de 8 horas.
+            val confirmacaoPosUpload: kotlin.Result<Int> = if (uploadInicial.isSuccess) {
+                chamadoSyncRepository.executarResyncCompletoSeNecessario()
+            } else {
+                kotlin.Result.failure(
+                    uploadInicial.exceptionOrNull() ?: IOException("Upload falhou")
+                )
+            }
+
+            // Se a reconferência detectou divergência e recolocou operações na
+            // outbox, tenta corrigi-las no mesmo ciclo e confirma novamente.
+            val reparo: kotlin.Result<Int> = if (confirmacaoPosUpload.isSuccess) {
+                chamadoSyncRepository.processarOutbox()
+            } else {
+                kotlin.Result.success(0)
+            }
+            val confirmacaoFinal = if (reparo.getOrNull() != null && reparo.getOrNull()!! > 0) {
+                chamadoSyncRepository.executarResyncCompletoSeNecessario()
+            } else {
+                confirmacaoPosUpload
+            }
             val download = chamadoSyncRepository.sincronizarEventos()
 
             download.getOrNull()?.forEach { evento ->
@@ -68,13 +93,16 @@ class ChamadoSyncWorker @AssistedInject constructor(
             chamadoSyncScheduler.ajustarAgendamentoPeriodico()
 
             when {
-                upload.isSuccess && download.isSuccess -> Result.success()
-                runAttemptCount < 3 -> Result.retry()
-                else -> Result.failure()
+                uploadInicial.isSuccess && reparo.isSuccess &&
+                        confirmacaoFinal.isSuccess && download.isSuccess -> Result.success()
+                // Falhas de rede não podem transformar uma pendência offline em
+                // estado terminal. O backoff do WorkManager continua tentando
+                // até que o telefone volte a alcançar o Backend.
+                else -> Result.retry()
             }
         } catch (e: Exception) {
             Timber.e(e, "Erro crítico no ChamadoSyncWorker")
-            if (runAttemptCount < 3) Result.retry() else Result.failure()
+            Result.retry()
         }
     }
 

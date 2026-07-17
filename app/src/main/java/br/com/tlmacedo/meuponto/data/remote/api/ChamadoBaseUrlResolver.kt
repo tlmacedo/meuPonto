@@ -76,6 +76,7 @@ class ChamadoBaseUrlResolver @Inject constructor(
                     Timber.i("ChamadoBaseUrlResolver: backend encontrado em %s", candidato)
                     baseUrlResolvida = candidato
                     syncPreferences.ultimaBaseUrlOk = candidato.toString()
+                    syncPreferences.registrarTentativa("ONLINE")
                     return candidato
                 }
             }
@@ -84,6 +85,7 @@ class ChamadoBaseUrlResolver @Inject constructor(
                 "ChamadoBaseUrlResolver: nenhum candidato respondeu (%s)",
                 candidatos.joinToString()
             )
+            syncPreferences.registrarTentativa("OFFLINE", "Nenhum endpoint respondeu ao /health")
             // Sem backend alcançável: devolve o primeiro para a requisição falhar
             // com erro de conexão normal (o outbox/WorkManager tratam o retry).
             return ordem.first()
@@ -100,6 +102,9 @@ class ChamadoBaseUrlResolver @Inject constructor(
             baseUrlResolvida = null
         }
     }
+
+    fun urlConfigurada(): String? =
+        syncPreferences.ultimaBaseUrlOk ?: candidatos.firstOrNull()?.toString()
 
     private fun respondeHealth(base: HttpUrl): Boolean = runCatching {
         val request = Request.Builder()

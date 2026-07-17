@@ -5,11 +5,14 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncDiagnostico
+import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -25,6 +28,7 @@ class ChamadoListViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val chamadoRepository = mockk<ChamadoRepository>(relaxed = true)
+    private val chamadoSyncRepository = mockk<ChamadoSyncRepository>(relaxed = true)
     private val chamadoSyncScheduler =
         mockk<br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler>(relaxed = true)
     private val agora = LocalDateTime.of(2026, 5, 23, 12, 0)
@@ -112,7 +116,12 @@ class ChamadoListViewModelTest {
     fun `viewModel aplica e limpa filtros`() = runTest {
         every { chamadoRepository.observarTodos() } returns flowOf(chamados)
 
-        val viewModel = ChamadoListViewModel(chamadoRepository, chamadoSyncScheduler)
+        every { chamadoSyncRepository.observarPendentes() } returns flowOf(0)
+        every { chamadoSyncRepository.observarDiagnostico() } returns MutableStateFlow(
+            ChamadoSyncDiagnostico(null, "NUNCA", null, null)
+        )
+        val viewModel =
+            ChamadoListViewModel(chamadoRepository, chamadoSyncRepository, chamadoSyncScheduler)
 
         viewModel.alterarStatusFiltro(ChamadoStatusFiltro.FECHADOS)
         val filtrado = viewModel.uiState.value as ChamadoListUiState.Success

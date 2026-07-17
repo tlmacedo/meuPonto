@@ -10,10 +10,10 @@ import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.AppInfoSyncDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoManifestoAnexoRemotoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.DispositivoInfoSyncDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.DispositivoInfoSyncDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.MensagemUsuarioSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncEventoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncResponseDto
@@ -134,7 +134,7 @@ class ChamadoSyncRepositoryImplTest {
 
             coEvery { outboxDao.listarPendentes() } returns listOf(outbox)
             coEvery { chamadoDao.buscarPorId(chamado.id) } returns chamado
-            coEvery { apiService.criarValidacao(any(), any()) } returns Response.success(
+            coEvery { apiService.criarValidacao(any(), any(), any()) } returns Response.success(
                 CriarValidacaoSyncResponse(
                     id = "val-1",
                     chamadoId = "remote-7",
@@ -227,6 +227,8 @@ class ChamadoSyncRepositoryImplTest {
                 codigoPublico = "CHM-PUBLICO-20",
                 status = "ENVIADO_PARA_EQUIPE",
                 syncStatus = "SYNCED",
+                recebidoEmRemoto = "2026-07-09T10:00:00Z",
+                atualizadoEmRemoto = "2026-07-09T10:00:00Z",
             )
 
             coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
@@ -239,7 +241,8 @@ class ChamadoSyncRepositoryImplTest {
                     titulo = chamado.titulo,
                     status = "RECEBIDO", // mapeia para ENVIADO_PARA_EQUIPE — já é o status atual
                     criadoEm = "2026-07-09T10:00:00",
-                    atualizadoEm = "2026-07-09T10:00:00",
+                    recebidoEm = "2026-07-09T10:00:00Z",
+                    atualizadoEm = "2026-07-09T10:00:00Z",
                 )
             )
 
@@ -269,6 +272,8 @@ class ChamadoSyncRepositoryImplTest {
                 status = "RESOLVIDO_AGUARDANDO_VERSAO",
                 syncStatus = "SYNCED",
                 atualizadoEm = "2026-07-10T10:00:00", // local mais novo que o backend
+                recebidoEmRemoto = "2026-07-09T10:00:00Z",
+                atualizadoEmRemoto = "2026-07-09T10:00:00Z",
             )
 
             coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
@@ -673,6 +678,8 @@ class ChamadoSyncRepositoryImplTest {
         syncStatus: String = "LOCAL_ONLY",
         anexos: String? = null,
         atualizadoEm: String = "2026-07-09T10:00:00",
+        recebidoEmRemoto: String? = null,
+        atualizadoEmRemoto: String? = null,
     ) = ChamadoEntity(
         id = id,
         identificador = identificador,
@@ -689,5 +696,7 @@ class ChamadoSyncRepositoryImplTest {
         remoteId = remoteId,
         codigoPublico = codigoPublico,
         syncStatus = syncStatus,
+        recebidoEmRemoto = recebidoEmRemoto,
+        atualizadoEmRemoto = atualizadoEmRemoto,
     )
 }
