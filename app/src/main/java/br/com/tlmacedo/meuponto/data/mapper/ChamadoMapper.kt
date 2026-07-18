@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.util.ChamadoStatusParser
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.time.LocalDateTime
@@ -22,8 +23,7 @@ fun ChamadoEntity.toDomain(): Chamado = Chamado(
     deviceInfo = deviceInfo,
     categoria = runCatching { CategoriaChamado.valueOf(categoria) }
         .getOrDefault(CategoriaChamado.OUTRO),
-    status = runCatching { StatusChamado.valueOf(status) }
-        .getOrDefault(StatusChamado.ABERTO),
+    status = ChamadoStatusParser.parse(status) ?: StatusChamado.ABERTO,
     prioridade = runCatching { PrioridadeChamado.valueOf(prioridade) }
         .getOrDefault(PrioridadeChamado.MEDIA),
     empregoId = empregoId,
@@ -117,15 +117,19 @@ fun Chamado.toEntity(): ChamadoEntity = ChamadoEntity(
 fun List<ChamadoEntity>.toDomain(): List<Chamado> = map { it.toDomain() }
 fun List<Chamado>.toEntity(): List<ChamadoEntity> = map { it.toEntity() }
 
-fun HistoricoChamadoEntity.toDomain(): HistoricoChamado = HistoricoChamado(
-    id = id,
-    chamadoId = chamadoId,
-    statusAnterior = statusAnterior?.let { StatusChamado.valueOf(it) },
-    statusNovo = StatusChamado.valueOf(statusNovo),
-    mensagem = mensagem,
-    autor = autor,
-    criadoEm = LocalDateTime.parse(criadoEm)
-)
+fun HistoricoChamadoEntity.toDomainOrNull(): HistoricoChamado? {
+    val parsedStatusNovo = ChamadoStatusParser.parse(statusNovo) ?: return null
+    val parsedCriadoEm = runCatching { LocalDateTime.parse(criadoEm) }.getOrNull() ?: return null
+    return HistoricoChamado(
+        id = id,
+        chamadoId = chamadoId,
+        statusAnterior = ChamadoStatusParser.parse(statusAnterior),
+        statusNovo = parsedStatusNovo,
+        mensagem = mensagem,
+        autor = autor,
+        criadoEm = parsedCriadoEm,
+    )
+}
 
 fun HistoricoChamado.toEntity(): HistoricoChamadoEntity = HistoricoChamadoEntity(
     id = id,

@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntity
 import br.com.tlmacedo.meuponto.data.mapper.toDomain
+import br.com.tlmacedo.meuponto.data.mapper.toDomainOrNull
 import br.com.tlmacedo.meuponto.data.mapper.toEntity
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
 import br.com.tlmacedo.meuponto.domain.model.chamado.AvaliacaoChamado
@@ -67,7 +68,10 @@ class ChamadoRepositoryImpl @Inject constructor(
         chamadoDao.observarPorId(id).map { it?.toDomain() }
 
     override fun observarHistorico(chamadoId: Long): Flow<List<HistoricoChamado>> =
-        chamadoDao.observarHistorico(chamadoId).map { list -> list.map { it.toDomain() } }
+        chamadoDao.observarHistorico(chamadoId).map(::mapearHistoricoTolerante)
+
+    override fun observarTodoHistorico(): Flow<List<HistoricoChamado>> =
+        chamadoDao.observarTodoHistorico().map(::mapearHistoricoTolerante)
 
     override suspend fun criar(chamado: Chamado, anexos: List<Uri>): Result<Chamado> {
         return try {
@@ -202,7 +206,24 @@ class ChamadoRepositoryImpl @Inject constructor(
         chamadoDao.buscarPorId(id)?.toDomain()
 
     override suspend fun buscarHistorico(chamadoId: Long): List<HistoricoChamado> =
-        chamadoDao.buscarHistorico(chamadoId).map { it.toDomain() }
+        mapearHistoricoTolerante(chamadoDao.buscarHistorico(chamadoId))
+
+    private fun mapearHistoricoTolerante(
+        entities: List<HistoricoChamadoEntity>,
+    ): List<HistoricoChamado> = entities.mapNotNull { entity ->
+        entity.toDomainOrNull().also { mapped ->
+            if (mapped == null) {
+                Timber.w(
+                    "Histórico de chamado ignorado na projeção: id=%s chamadoId=%s statusAnterior=%s statusNovo=%s criadoEm=%s",
+                    entity.id,
+                    entity.chamadoId,
+                    entity.statusAnterior,
+                    entity.statusNovo,
+                    entity.criadoEm,
+                )
+            }
+        }
+    }
 
     override suspend fun buscarPorIdentificador(identificador: String): Chamado? =
         chamadoDao.buscarPorIdentificador(identificador)?.toDomain()

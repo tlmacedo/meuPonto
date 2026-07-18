@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
+import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
@@ -14,6 +15,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -82,11 +84,10 @@ class ChamadoListViewModelTest {
     }
 
     @Test
-    fun `filtrarChamados filtra por periodo categoria prioridade e busca`() {
+    fun `filtrarChamados filtra por periodo categoria e prioridade`() {
         val resultado = filtrarChamados(
             chamados,
             ChamadoListFiltros(
-                busca = "backup",
                 periodo = ChamadoPeriodoFiltro.ULTIMOS_7_DIAS,
                 categoria = CategoriaChamado.BUG,
                 prioridade = PrioridadeChamado.ALTA
@@ -115,13 +116,19 @@ class ChamadoListViewModelTest {
     @Test
     fun `viewModel aplica e limpa filtros`() = runTest {
         every { chamadoRepository.observarTodos() } returns flowOf(chamados)
+        every { chamadoRepository.observarTodoHistorico() } returns flowOf(emptyList())
 
         every { chamadoSyncRepository.observarPendentes() } returns flowOf(0)
         every { chamadoSyncRepository.observarDiagnostico() } returns MutableStateFlow(
             ChamadoSyncDiagnostico(null, "NUNCA", null, null)
         )
         val viewModel =
-            ChamadoListViewModel(chamadoRepository, chamadoSyncRepository, chamadoSyncScheduler)
+            ChamadoListViewModel(
+                SavedStateHandle(),
+                chamadoRepository,
+                chamadoSyncRepository,
+                chamadoSyncScheduler,
+            )
 
         viewModel.alterarStatusFiltro(ChamadoStatusFiltro.FECHADOS)
         val filtrado = viewModel.uiState.value as ChamadoListUiState.Success
@@ -132,6 +139,39 @@ class ChamadoListViewModelTest {
         val limpo = viewModel.uiState.value as ChamadoListUiState.Success
         assertThat(limpo.chamados).hasSize(3)
         assertThat(limpo.filtros.possuiFiltrosAtivos).isFalse()
+    }
+
+    @Test
+    fun `viewModel preserva modo consulta e posicao no SavedStateHandle`() = runTest {
+        every { chamadoRepository.observarTodos() } returns flowOf(chamados)
+        every { chamadoRepository.observarTodoHistorico() } returns flowOf(emptyList())
+        every { chamadoSyncRepository.observarPendentes() } returns flowOf(0)
+        every { chamadoSyncRepository.observarDiagnostico() } returns MutableStateFlow(
+            ChamadoSyncDiagnostico(null, "NUNCA", null, null)
+        )
+        val state = SavedStateHandle()
+        val viewModel = ChamadoListViewModel(
+            state,
+            chamadoRepository,
+            chamadoSyncRepository,
+            chamadoSyncScheduler,
+        )
+
+        viewModel.abrirBusca()
+        viewModel.alterarBusca("backup zip")
+        viewModel.salvarPosicaoBusca(4, 72)
+        advanceUntilIdle()
+
+        assertThat(viewModel.searchActive.value).isTrue()
+        assertThat(viewModel.searchQuery.value).isEqualTo("backup zip")
+        assertThat(viewModel.posicaoInicialBusca()).isEqualTo(4 to 72)
+        val resultado = viewModel.uiState.value as ChamadoListUiState.Success
+        assertThat(resultado.resultadosBusca.map { it.chamado.id }).containsExactly(1L)
+
+        viewModel.fecharBusca()
+        assertThat(viewModel.searchActive.value).isFalse()
+        assertThat(viewModel.searchQuery.value).isEmpty()
+        assertThat(viewModel.posicaoInicialBusca()).isEqualTo(0 to 0)
     }
 
     private fun chamado(

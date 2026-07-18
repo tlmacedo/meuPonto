@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.data.local.database.migration
 
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -495,6 +496,119 @@ class MigrationTest {
         assert(cursor.getString(3) == "CREATE:preservada")
         cursor.close()
         db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate66To67CanonizaStatusLegadosSemPerderHistorico() {
+        var db = helper.createDatabase(TEST_DB, 66)
+        db.execSQL(
+            """INSERT INTO chamados
+                (id, identificador, titulo, descricao, categoria, status, prioridade,
+                 usuarioNome, usuarioEmail, criadoEm, atualizadoEm, tokenSync,
+                 sequenciaSync, syncStatus, sequenciaRemota, estadoVerificacaoIntegridade)
+                VALUES (1, 'CHM-LEGADO', 'Título preservado', 'Descrição preservada',
+                 'SUPORTE', ' fechado ', 'MEDIA', 'Usuário', 'user@example.com',
+                 '2026-05-20T10:00:00', '2026-05-25T14:35:47', 'token-preservado',
+                 2, 'SYNCED', 7, 'VERIFICADO')"""
+        )
+        db.execSQL(
+            """INSERT INTO historico_chamados
+                (id, chamadoId, chamadoIdentificador, statusAnterior, statusNovo,
+                 mensagem, autor, criadoEm)
+                VALUES (10, 1, 'CHM-LEGADO', 'RESOLVIDO', 'FECHADO',
+                 'Mensagem preservada', 'Sistema', '2026-05-25T14:35:47')"""
+        )
+        db.execSQL(
+            """INSERT INTO historico_chamados
+                (id, chamadoId, chamadoIdentificador, statusAnterior, statusNovo,
+                 mensagem, autor, criadoEm)
+                VALUES (11, 1, 'CHM-LEGADO', 'RECEBIDO', 'AGUARDANDO_VALIDACAO',
+                 'Segunda mensagem', 'Suporte', '2026-05-24T11:00:00')"""
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 67, true, MIGRATION_66_67)
+
+        db.query(
+            "SELECT status, titulo, descricao, tokenSync, sequenciaSync, sequenciaRemota FROM chamados WHERE id = 1"
+        ).use { cursor ->
+            assert(cursor.moveToFirst())
+            assert(cursor.getString(0) == "RESOLVIDO")
+            assert(cursor.getString(1) == "Título preservado")
+            assert(cursor.getString(2) == "Descrição preservada")
+            assert(cursor.getString(3) == "token-preservado")
+            assert(cursor.getInt(4) == 2)
+            assert(cursor.getLong(5) == 7L)
+        }
+
+        db.query(
+            "SELECT id, statusAnterior, statusNovo, mensagem, autor, criadoEm FROM historico_chamados ORDER BY id"
+        ).use { cursor ->
+            assert(cursor.count == 2)
+            assert(cursor.moveToFirst())
+            assert(cursor.getLong(0) == 10L)
+            assert(cursor.getString(1) == "RESOLVIDO")
+            assert(cursor.getString(2) == "RESOLVIDO")
+            assert(cursor.getString(3) == "Mensagem preservada")
+            assert(cursor.getString(4) == "Sistema")
+            assert(cursor.getString(5) == "2026-05-25T14:35:47")
+
+            assert(cursor.moveToNext())
+            assert(cursor.getLong(0) == 11L)
+            assert(cursor.getString(1) == "ENVIADO_PARA_EQUIPE")
+            assert(cursor.getString(2) == "AGUARDANDO_VALIDACAO_USUARIO")
+            assert(cursor.getString(3) == "Segunda mensagem")
+        }
+        db.close()
+    }
+
+    @Test
+    fun normalizadorDeStagingCorrigeBackupVersao66AntesDaInstalacao() {
+        var db = helper.createDatabase(TEST_DB, 66)
+        db.execSQL(
+            """INSERT INTO chamados
+                (id, identificador, titulo, descricao, categoria, status, prioridade,
+                 usuarioNome, usuarioEmail, criadoEm, atualizadoEm, tokenSync,
+                 sequenciaSync, syncStatus, sequenciaRemota, estadoVerificacaoIntegridade)
+                VALUES (2, 'CHM-BACKUP', 'Backup legado', 'Preservar', 'SUPORTE',
+                 'FECHADO', 'MEDIA', 'Usuário', 'user@example.com',
+                 '2026-05-20T10:00:00', '2026-05-25T14:35:47', '', 0,
+                 'SYNCED', 0, 'PENDENTE')"""
+        )
+        db.execSQL(
+            """INSERT INTO historico_chamados
+                (id, chamadoId, chamadoIdentificador, statusAnterior, statusNovo,
+                 mensagem, autor, criadoEm)
+                VALUES (20, 2, 'CHM-BACKUP', 'RESOLVIDO', 'FECHADO',
+                 'Fechado no backup', 'Sistema', '2026-05-25T14:35:47')"""
+        )
+        db.close()
+
+        val databaseFile = InstrumentationRegistry.getInstrumentation()
+            .targetContext.getDatabasePath(TEST_DB)
+        val sqliteDatabase = SQLiteDatabase.openDatabase(
+            databaseFile.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READWRITE,
+        )
+        try {
+            ChamadoStatusLegacyNormalizer.normalize(sqliteDatabase)
+            sqliteDatabase.rawQuery(
+                "SELECT c.status, h.statusAnterior, h.statusNovo, h.mensagem " +
+                        "FROM chamados c JOIN historico_chamados h ON h.chamadoId = c.id " +
+                        "WHERE c.id = 2",
+                null,
+            ).use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getString(0) == "RESOLVIDO")
+                assert(cursor.getString(1) == "RESOLVIDO")
+                assert(cursor.getString(2) == "RESOLVIDO")
+                assert(cursor.getString(3) == "Fechado no backup")
+            }
+        } finally {
+            sqliteDatabase.close()
+        }
     }
 
     private fun androidx.sqlite.db.SupportSQLiteDatabase.tableColumns(table: String): Set<String> {

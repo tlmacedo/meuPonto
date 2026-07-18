@@ -15,6 +15,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_RETORNO_CHAMADO
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_RESPOSTA_SUPORTE
 import br.com.tlmacedo.meuponto.domain.model.chamado.VERSAO_MAX_SUPORTADA
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.util.ChamadoStatusParser
 import timber.log.Timber
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -301,6 +302,6 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         "RESOLVIDO" -> StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
         StatusChamado.NAO_REPRODUZIDO -> StatusChamado.AGUARDANDO_USUARIO
         StatusChamado.DUPLICADO -> StatusChamado.CANCELADO
-        else -> runCatching { StatusChamado.valueOf(status) }.getOrNull()
+        else -> ChamadoStatusParser.parse(status)
     }
 }

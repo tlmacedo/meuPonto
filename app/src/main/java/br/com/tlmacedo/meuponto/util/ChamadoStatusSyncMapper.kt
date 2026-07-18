@@ -54,7 +54,7 @@ object ChamadoStatusSyncMapper {
             "CANCELADO" ->
                 StatusChamado.CANCELADO
 
-            else -> null
+            else -> ChamadoStatusParser.parse(statusRemoto)
         }
 
     fun localParaRemoto(

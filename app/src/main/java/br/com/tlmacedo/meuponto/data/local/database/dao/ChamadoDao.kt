@@ -248,6 +248,9 @@ interface ChamadoDao {
     @Query("SELECT * FROM historico_chamados WHERE chamadoId = :chamadoId ORDER BY criadoEm DESC")
     fun observarHistorico(chamadoId: Long): Flow<List<HistoricoChamadoEntity>>
 
+    @Query("SELECT * FROM historico_chamados ORDER BY criadoEm DESC")
+    fun observarTodoHistorico(): Flow<List<HistoricoChamadoEntity>>
+
     @Query("SELECT * FROM historico_chamados WHERE chamadoId = :chamadoId ORDER BY criadoEm DESC")
     suspend fun buscarHistorico(chamadoId: Long): List<HistoricoChamadoEntity>
 

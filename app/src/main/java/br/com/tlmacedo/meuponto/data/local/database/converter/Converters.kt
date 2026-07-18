@@ -18,6 +18,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.model.feriado.AbrangenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
+import br.com.tlmacedo.meuponto.util.ChamadoStatusParser
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.time.DayOfWeek
@@ -278,13 +279,7 @@ class Converters {
     fun fromStatusChamado(status: StatusChamado?): String? = status?.name
 
     @TypeConverter
-    fun toStatusChamado(value: String?): StatusChamado? = value?.let {
-        try {
-            StatusChamado.valueOf(it)
-        } catch (e: Exception) {
-            null
-        }
-    }
+    fun toStatusChamado(value: String?): StatusChamado? = ChamadoStatusParser.parse(value)
 
     @TypeConverter
     fun fromAvaliacaoChamado(avaliacao: AvaliacaoChamado?): String? =

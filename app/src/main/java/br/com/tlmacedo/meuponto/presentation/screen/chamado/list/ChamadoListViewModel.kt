@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
@@ -30,6 +31,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ChamadoListViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val chamadoRepository: ChamadoRepository,
     private val chamadoSyncRepository: ChamadoSyncRepository,
     private val chamadoSyncScheduler: ChamadoSyncScheduler,
@@ -40,6 +42,8 @@ class ChamadoListViewModel @Inject constructor(
 
 
     private val filtros = MutableStateFlow(ChamadoListFiltros())
+    val searchActive: StateFlow<Boolean> = savedStateHandle.getStateFlow(SEARCH_ACTIVE_KEY, false)
+    val searchQuery: StateFlow<String> = savedStateHandle.getStateFlow(SEARCH_QUERY_KEY, "")
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
@@ -99,18 +103,26 @@ class ChamadoListViewModel @Inject constructor(
 
     fun loadChamados() {
         loadJob?.cancel()
-        loadJob = combine(chamadoRepository.observarTodos(), filtros) { chamados, filtrosAtuais ->
+        loadJob = combine(
+            chamadoRepository.observarTodos(),
+            chamadoRepository.observarTodoHistorico(),
+            filtros,
+            searchQuery,
+        ) { chamados, historico, filtrosAtuais, query ->
             val chamadosOrdenados = ordenarChamados(chamados, filtrosAtuais.ordenacao)
             val filtrados = filtrarChamados(chamadosOrdenados, filtrosAtuais)
+            val historicosPorChamado = historico.groupBy { it.chamadoId }
+            val resultadosBusca = pesquisarChamados(filtrados, historicosPorChamado, query)
 
             if (chamados.isEmpty()) {
                 ChamadoListUiState.Empty
             } else {
                 ChamadoListUiState.Success(
                     chamados = filtrados,
+                    resultadosBusca = resultadosBusca,
                     filtros = filtrosAtuais,
                     total = chamados.size,
-                    totalFiltrado = filtrados.size
+                    totalFiltrado = filtrados.size,
                 )
             }
         }
@@ -127,7 +139,27 @@ class ChamadoListViewModel @Inject constructor(
     }
 
     fun alterarBusca(value: String) {
-        filtros.update { it.copy(busca = value) }
+        savedStateHandle[SEARCH_QUERY_KEY] = value
+    }
+
+    fun abrirBusca() {
+        savedStateHandle[SEARCH_ACTIVE_KEY] = true
+    }
+
+    fun fecharBusca() {
+        savedStateHandle[SEARCH_ACTIVE_KEY] = false
+        savedStateHandle[SEARCH_QUERY_KEY] = ""
+        savedStateHandle[SEARCH_SCROLL_INDEX_KEY] = 0
+        savedStateHandle[SEARCH_SCROLL_OFFSET_KEY] = 0
+    }
+
+    fun posicaoInicialBusca(): Pair<Int, Int> =
+        (savedStateHandle[SEARCH_SCROLL_INDEX_KEY] ?: 0) to
+                (savedStateHandle[SEARCH_SCROLL_OFFSET_KEY] ?: 0)
+
+    fun salvarPosicaoBusca(index: Int, offset: Int) {
+        savedStateHandle[SEARCH_SCROLL_INDEX_KEY] = index
+        savedStateHandle[SEARCH_SCROLL_OFFSET_KEY] = offset
     }
 
     fun alterarStatusFiltro(value: ChamadoStatusFiltro) {
@@ -166,6 +198,13 @@ class ChamadoListViewModel @Inject constructor(
     fun limparFiltros() {
         filtros.value = ChamadoListFiltros()
     }
+
+    private companion object {
+        const val SEARCH_ACTIVE_KEY = "chamado_search_active"
+        const val SEARCH_QUERY_KEY = "chamado_search_query"
+        const val SEARCH_SCROLL_INDEX_KEY = "chamado_search_scroll_index"
+        const val SEARCH_SCROLL_OFFSET_KEY = "chamado_search_scroll_offset"
+    }
 }
 
 sealed class ChamadoListUiState {
@@ -173,6 +212,7 @@ sealed class ChamadoListUiState {
     object Empty : ChamadoListUiState()
     data class Success(
         val chamados: List<Chamado>,
+        val resultadosBusca: List<ChamadoSearchResult> = emptyList(),
         val filtros: ChamadoListFiltros,
         val total: Int,
         val totalFiltrado: Int
@@ -182,7 +222,6 @@ sealed class ChamadoListUiState {
 }
 
 data class ChamadoListFiltros(
-    val busca: String = "",
     val status: ChamadoStatusFiltro = ChamadoStatusFiltro.TODOS,
     val periodo: ChamadoPeriodoFiltro = ChamadoPeriodoFiltro.TODOS,
     val categoria: CategoriaChamado? = null,
@@ -193,8 +232,7 @@ data class ChamadoListFiltros(
     val ordenacao: OrdenacaoChamado = OrdenacaoChamado.ATUALIZACAO_DESC
 ) {
     val possuiFiltrosAtivos: Boolean
-        get() = busca.isNotBlank() ||
-                status != ChamadoStatusFiltro.TODOS ||
+        get() = status != ChamadoStatusFiltro.TODOS ||
                 periodo != ChamadoPeriodoFiltro.TODOS ||
                 categoria != null ||
                 prioridade != null ||
@@ -249,7 +287,6 @@ fun filtrarChamados(
     filtros: ChamadoListFiltros,
     agora: LocalDateTime = LocalDateTime.now()
 ): List<Chamado> {
-    val buscaNormalizada = filtros.busca.trim().lowercase()
     val hoje = agora.toLocalDate()
     val periodoInicial = when (filtros.periodo) {
         ChamadoPeriodoFiltro.TODOS -> null
@@ -293,15 +330,10 @@ fun filtrarChamados(
             ChamadoStatusFiltro.CANCELADOS ->
                 chamado.status == StatusChamado.CANCELADO
         }
-        val matchesBusca = buscaNormalizada.isBlank() ||
-                chamado.identificador.lowercase().contains(buscaNormalizada) ||
-                chamado.titulo.lowercase().contains(buscaNormalizada) ||
-                chamado.descricao.lowercase().contains(buscaNormalizada)
         val matchesPeriodoInicial = periodoInicial == null || !data.isBefore(periodoInicial)
         val matchesPeriodoFinal = periodoFinal == null || !data.isAfter(periodoFinal)
 
         matchesStatus &&
-                matchesBusca &&
                 matchesPeriodoInicial &&
                 matchesPeriodoFinal &&
                 (filtros.categoria == null || chamado.categoria == filtros.categoria) &&

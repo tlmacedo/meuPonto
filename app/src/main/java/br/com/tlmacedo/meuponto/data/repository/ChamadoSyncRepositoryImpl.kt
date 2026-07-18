@@ -35,6 +35,7 @@ import br.com.tlmacedo.meuponto.data.service.chamado.EstadoIntegridadeLocal
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncEventoAplicado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
+import br.com.tlmacedo.meuponto.util.ChamadoStatusParser
 import br.com.tlmacedo.meuponto.util.ChamadoStatusSyncMapper
 import br.com.tlmacedo.meuponto.util.logging.AppLogCollector
 import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
@@ -686,8 +687,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 val statusRemoto = evento.payload?.get("status")?.asString ?: return null
                 val statusLocal =
                     ChamadoStatusSyncMapper.remotoParaLocal(statusRemoto) ?: return null
-                val statusAtual =
-                    runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
+                val statusAtual = ChamadoStatusParser.parse(chamado.status)
 
                 if (statusLocal.name == chamado.status) return null
 
@@ -732,8 +732,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 val respostaId = evento.payload?.get("respostaId")?.asString
                 val resposta = buscarRespostaRemota(chamado, respostaId) ?: return null
 
-                val statusAtual =
-                    runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
+                val statusAtual = ChamadoStatusParser.parse(chamado.status)
                 val statusResposta = resposta.statusResultante
                     ?.let(ChamadoStatusSyncMapper::remotoParaLocal)
                 val statusNovo = statusResposta ?: statusAtual
@@ -982,7 +981,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         // Chamado aceito pelo backend: estados puramente locais avançam para
         // o status mapeado do remoto (ex.: ABERTO -> ENVIADO_PARA_EQUIPE).
         val statusLocal = statusRemoto?.let { ChamadoStatusSyncMapper.remotoParaLocal(it) }
-        val statusAtual = runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
+        val statusAtual = ChamadoStatusParser.parse(chamado.status)
 
         if (statusLocal != null && statusAtual != null &&
             statusAtual == StatusChamado.ABERTO && statusLocal != statusAtual
@@ -1008,7 +1007,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         response: CriarValidacaoSyncResponse,
     ) {
         val agora = LocalDateTime.now().toString()
-        val statusAnterior = runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
+        val statusAnterior = ChamadoStatusParser.parse(chamado.status)
         val statusNovo = ChamadoStatusSyncMapper.remotoParaLocal(response.statusChamado)
 
         chamadoDao.atualizar(
@@ -1267,7 +1266,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         }
 
         val statusRemotoLocal = ChamadoStatusSyncMapper.remotoParaLocal(detalheRemoto.status)
-        val statusLocal = runCatching { StatusChamado.valueOf(chamadoAtual.status) }.getOrNull()
+        val statusLocal = ChamadoStatusParser.parse(chamadoAtual.status)
         val codigoPublicoNovo = detalheRemoto.codigoPublico ?: chamadoAtual.codigoPublico
 
         // A reconciliação aceita apenas transições válidas da máquina de estados.
@@ -1599,7 +1598,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         chamado: ChamadoEntity,
     ): Result<StatusChamado> {
         val atual = chamadoDao.buscarPorId(chamado.id) ?: chamado
-        val status = runCatching { StatusChamado.valueOf(atual.status) }.getOrNull()
+        val status = ChamadoStatusParser.parse(atual.status)
             ?: StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
         return Result.success(status)
     }

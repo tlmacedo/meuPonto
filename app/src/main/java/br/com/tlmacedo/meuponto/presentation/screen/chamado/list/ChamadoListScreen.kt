@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,16 +16,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
@@ -34,15 +42,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +76,8 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -77,18 +94,28 @@ fun ChamadoListScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val syncDiagnostics by viewModel.syncDiagnostics.collectAsState()
     val pendentes by viewModel.pendentes.collectAsState()
+    val searchActive by viewModel.searchActive.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
+    val (searchScrollIndex, searchScrollOffset) = viewModel.posicaoInicialBusca()
 
     ChamadoListContent(
         uiState = uiState,
         isRefreshing = isRefreshing,
         syncDiagnostics = syncDiagnostics,
         pendentes = pendentes,
+        searchActive = searchActive,
+        searchQuery = searchQuery,
+        searchScrollIndex = searchScrollIndex,
+        searchScrollOffset = searchScrollOffset,
         endpointConfigurado = viewModel.endpointConfigurado(),
         onRefresh = viewModel::refresh,
         onBackClick = onNavigateBack,
         onItemClick = onNavigateToDetail,
         onAddClick = onNavigateToCreate,
-        onBuscaChange = viewModel::alterarBusca,
+        onOpenSearch = viewModel::abrirBusca,
+        onSearchQueryChange = viewModel::alterarBusca,
+        onCloseSearch = viewModel::fecharBusca,
+        onSearchScrollPositionChange = viewModel::salvarPosicaoBusca,
         onStatusFiltroChange = viewModel::alterarStatusFiltro,
         onPeriodoFiltroChange = viewModel::alterarPeriodoFiltro,
         onCategoriaFiltroChange = viewModel::alterarCategoriaFiltro,
@@ -107,12 +134,19 @@ fun ChamadoListContent(
     isRefreshing: Boolean,
     syncDiagnostics: ChamadoSyncDiagnostico = ChamadoSyncDiagnostico(null, "NUNCA", null, null),
     pendentes: Int = 0,
+    searchActive: Boolean = false,
+    searchQuery: String = "",
+    searchScrollIndex: Int = 0,
+    searchScrollOffset: Int = 0,
     endpointConfigurado: String = "",
     onRefresh: () -> Unit,
     onBackClick: () -> Unit,
     onItemClick: (Long) -> Unit,
     onAddClick: () -> Unit,
-    onBuscaChange: (String) -> Unit = {},
+    onOpenSearch: () -> Unit = {},
+    onSearchQueryChange: (String) -> Unit = {},
+    onCloseSearch: () -> Unit = {},
+    onSearchScrollPositionChange: (Int, Int) -> Unit = { _, _ -> },
     onStatusFiltroChange: (ChamadoStatusFiltro) -> Unit = {},
     onPeriodoFiltroChange: (ChamadoPeriodoFiltro) -> Unit = {},
     onCategoriaFiltroChange: (CategoriaChamado?) -> Unit = {},
@@ -128,6 +162,10 @@ fun ChamadoListContent(
     val filtrosAtuais = when (uiState) {
         is ChamadoListUiState.Success -> uiState.filtros
         else -> ChamadoListFiltros()
+    }
+
+    BackHandler(enabled = searchActive) {
+        onCloseSearch()
     }
 
     if (showFilters) {
@@ -153,49 +191,107 @@ fun ChamadoListContent(
 
     ThemedScaffold(
         topBar = {
-            MeuPontoTopBar(
-                title = "Suporte",
-                subtitle = topBarState.subtitle,
-                logo = topBarState.logo,
-                showBackButton = true,
-                onBackClick = onBackClick
-            )
+            if (searchActive) {
+                ChamadoSearchTopBar(
+                    query = searchQuery,
+                    onQueryChange = onSearchQueryChange,
+                    onClose = onCloseSearch,
+                )
+            } else {
+                MeuPontoTopBar(
+                    title = "Suporte",
+                    subtitle = topBarState.subtitle,
+                    logo = topBarState.logo,
+                    showBackButton = true,
+                    onBackClick = onBackClick
+                )
+            }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddClick,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Novo chamado")
+            if (!searchActive) {
+                FloatingActionButton(
+                    onClick = onAddClick,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(imageVector = Icons.Default.Add, contentDescription = "Novo chamado")
+                }
             }
         }
     ) { paddingValues ->
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
+        if (searchActive) {
             when (uiState) {
-                ChamadoListUiState.Loading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                is ChamadoListUiState.Success -> ChamadoSearchContent(
+                    state = uiState,
+                    query = searchQuery,
+                    initialScrollIndex = searchScrollIndex,
+                    initialScrollOffset = searchScrollOffset,
+                    onQueryChange = onSearchQueryChange,
+                    onItemClick = onItemClick,
+                    onClearFilters = onLimparFiltros,
+                    onScrollPositionChange = onSearchScrollPositionChange,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                )
+
+                ChamadoListUiState.Empty -> if (searchQuery.isBlank()) {
+                    ChamadoSearchStartState(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues),
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ChamadoSearchEmptyState(
+                            hasFilters = false,
+                            onClearQuery = { onSearchQueryChange("") },
+                            onClearFilters = onLimparFiltros,
+                        )
                     }
                 }
 
-                ChamadoListUiState.Empty -> {
-                    EmptySupportState(
+                ChamadoListUiState.Loading -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                    contentAlignment = Alignment.Center,
+                ) { CircularProgressIndicator() }
+
+                is ChamadoListUiState.Error -> SupportErrorState(
+                    message = uiState.message,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                )
+            }
+        } else {
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            ) {
+                when (uiState) {
+                    ChamadoListUiState.Loading -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) { CircularProgressIndicator() }
+
+                    ChamadoListUiState.Empty -> EmptySupportState(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(horizontal = 32.dp),
-                        onAddClick = onAddClick
+                        onAddClick = onAddClick,
                     )
-                }
 
-                is ChamadoListUiState.Success -> {
-                    LazyColumn(
+                    is ChamadoListUiState.Success -> LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -212,7 +308,7 @@ fun ChamadoListContent(
                                 filtros = uiState.filtros,
                                 total = uiState.total,
                                 totalFiltrado = uiState.totalFiltrado,
-                                onBuscaChange = onBuscaChange,
+                                onOpenSearch = onOpenSearch,
                                 onOpenFilters = { showFilters = true }
                             )
                         }
@@ -227,41 +323,325 @@ fun ChamadoListContent(
                                 )
                             }
                         } else {
-                            items(
-                                items = uiState.chamados,
-                                key = { it.id }
-                            ) { chamado ->
+                            items(items = uiState.chamados, key = { it.id }) { chamado ->
                                 ChamadoListItem(chamado = chamado, onItemClick = onItemClick)
                             }
                         }
                     }
-                }
 
-                is ChamadoListUiState.Error -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "Ops! Algo deu errado",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = uiState.message,
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    is ChamadoListUiState.Error -> SupportErrorState(
+                        message = uiState.message,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ChamadoSearchTopBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(Unit) {
+        delay(120)
+        focusRequester.requestFocus()
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        shape = RoundedCornerShape(32.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = {
+                focusManager.clearFocus()
+                onClose()
+            }) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = "Fechar busca",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier
+                    .weight(1f)
+                    .focusRequester(focusRequester),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.titleMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                decorationBox = { innerTextField ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (query.isBlank()) {
+                                Text(
+                                    text = "Buscar em seus chamados",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                },
+            )
+
+            if (query.isNotBlank()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = "Limpar busca",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChamadoSearchContent(
+    state: ChamadoListUiState.Success,
+    query: String,
+    initialScrollIndex: Int,
+    initialScrollOffset: Int,
+    onQueryChange: (String) -> Unit,
+    onItemClick: (Long) -> Unit,
+    onClearFilters: () -> Unit,
+    onScrollPositionChange: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (query.isBlank()) {
+        ChamadoSearchStartState(modifier)
+        return
+    }
+
+    val listState = rememberLazyListState(initialScrollIndex, initialScrollOffset)
+    var previousQuery by remember { mutableStateOf(query) }
+    LaunchedEffect(query) {
+        if (previousQuery != query) {
+            previousQuery = query
+            listState.scrollToItem(0)
+        }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .distinctUntilChanged()
+            .collect { (index, offset) -> onScrollPositionChange(index, offset) }
+    }
+
+    val grupos = state.resultadosBusca.groupBy { it.chamado.status }
+        .toSortedMap(compareBy { it.ordinal })
+
+    LazyColumn(
+        state = listState,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item(key = "search-summary") {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = if (state.resultadosBusca.size == 1) {
+                        "1 chamado encontrado"
+                    } else {
+                        "${state.resultadosBusca.size} chamados encontrados"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "Pesquisa em ${state.totalFiltrado} ${pluralChamado(state.totalFiltrado)} disponíveis após os filtros.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        if (state.resultadosBusca.isEmpty()) {
+            item(key = "search-empty") {
+                ChamadoSearchEmptyState(
+                    hasFilters = state.filtros.possuiFiltrosAtivos,
+                    onClearQuery = { onQueryChange("") },
+                    onClearFilters = onClearFilters,
+                )
+            }
+        } else {
+            grupos.forEach { (status, resultados) ->
+                item(key = "status-${status.name}") {
+                    Text(
+                        text = "${status.label} · ${resultados.size}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                    )
+                }
+                items(resultados, key = { "search-${it.chamado.id}" }) { resultado ->
+                    ChamadoSearchResultCard(resultado, onItemClick)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChamadoSearchStartState(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(horizontal = 24.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(38.dp),
+        )
+        Text(
+            text = "Digite para buscar em seus chamados",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = "Pesquise por código, título, descrição, resposta, histórico, anexo, versão ou status.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ChamadoSearchResultCard(
+    resultado: ChamadoSearchResult,
+    onItemClick: (Long) -> Unit,
+) {
+    val chamado = resultado.chamado
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onItemClick(chamado.id) },
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = chamado.titulo,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = chamado.codigoPublico ?: chamado.identificador,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${chamado.categoria.label} · ${chamado.prioridade.label} · Atualizado em ${
+                    UserDateTimeFormatter.formatDateTime(
+                        chamado.atualizadoEm
+                    )
+                }",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "Encontrado em: ${resultado.camposEncontrados.joinToString(", ")}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChamadoSearchEmptyState(
+    hasFilters: Boolean,
+    onClearQuery: () -> Unit,
+    onClearFilters: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("Nenhum chamado encontrado", fontWeight = FontWeight.Bold)
+        Text(
+            text = if (hasFilters) "Não houve resultado nos filtros atuais." else "Tente usar outros termos.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        TextButton(onClick = onClearQuery) { Text("Limpar busca") }
+        if (hasFilters) TextButton(onClick = onClearFilters) { Text("Limpar filtros") }
+    }
+}
+
+@Composable
+private fun SupportErrorState(message: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = "Ops! Algo deu errado",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = message,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -270,7 +650,7 @@ private fun SupportSearchAndFilterHeader(
     filtros: ChamadoListFiltros,
     total: Int,
     totalFiltrado: Int,
-    onBuscaChange: (String) -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenFilters: () -> Unit
 ) {
     Column(
@@ -279,27 +659,31 @@ private fun SupportSearchAndFilterHeader(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        OutlinedTextField(
-            value = filtros.busca,
-            onValueChange = onBuscaChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            leadingIcon = {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpenSearch),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.56f)),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 17.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Search,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            },
-            placeholder = {
                 Text(
                     text = "Buscar chamado",
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            },
-            shape = RoundedCornerShape(18.dp)
-        )
+            }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),

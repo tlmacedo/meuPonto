@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Environment
 import androidx.documentfile.provider.DocumentFile
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.data.local.database.migration.ChamadoStatusLegacyNormalizer
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
@@ -521,6 +522,7 @@ class BackupRepositoryImpl @Inject constructor(
                 legacyDb
             }
 
+            normalizarStatusLegadosChamados(stagedDb)
             validarBancoSQLite(stagedDb)
 
             /*
@@ -761,6 +763,20 @@ class BackupRepositoryImpl @Inject constructor(
                     "Banco de dados corrompido: $status"
                 }
             }
+        } finally {
+            sqliteDatabase?.close()
+        }
+    }
+
+    private fun normalizarStatusLegadosChamados(databaseFile: File) {
+        var sqliteDatabase: SQLiteDatabase? = null
+        try {
+            sqliteDatabase = SQLiteDatabase.openDatabase(
+                databaseFile.absolutePath,
+                null,
+                SQLiteDatabase.OPEN_READWRITE,
+            )
+            ChamadoStatusLegacyNormalizer.normalize(sqliteDatabase)
         } finally {
             sqliteDatabase?.close()
         }

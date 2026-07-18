@@ -14,6 +14,7 @@ interface ChamadoRepository {
     fun observarTodosPorUsuario(usuarioEmail: String): Flow<List<Chamado>>
     fun observarPorId(id: Long): Flow<Chamado?>
     fun observarHistorico(chamadoId: Long): Flow<List<HistoricoChamado>>
+    fun observarTodoHistorico(): Flow<List<HistoricoChamado>>
     suspend fun criar(chamado: Chamado, anexos: List<Uri>): Result<Chamado>
     suspend fun atualizarStatus(
         chamadoId: Long,
