@@ -60,6 +60,7 @@ import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSection
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -404,7 +405,10 @@ private fun SyncDiagnosticsPanel(
                 overflow = TextOverflow.Ellipsis,
             )
             diagnostics.ultimaTentativa?.let {
-                Text("Última tentativa: $it", style = MaterialTheme.typography.labelSmall)
+                Text(
+                    "Última tentativa: ${UserDateTimeFormatter.formatRemote(it)}",
+                    style = MaterialTheme.typography.labelSmall,
+                )
             }
             diagnostics.ultimoErro?.let {
                 Text(

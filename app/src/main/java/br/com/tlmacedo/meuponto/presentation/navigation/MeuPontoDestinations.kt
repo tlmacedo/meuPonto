@@ -46,6 +46,7 @@ object MeuPontoDestinations {
     const val ARG_CHAMADO_ORIGEM_ID = "chamadoOrigemId"
     const val ARG_RESPOSTA_URI = "respostaUri"
     const val ARG_FILTRO = "filtro"
+    const val ARG_SEARCH_TARGET = "searchTarget"
 
     // Chamados
     const val CHAMADOS_LIST = "chamados_list"
@@ -60,13 +61,16 @@ object MeuPontoDestinations {
     const val GERENCIAR_EMPREGOS = "gerenciar_empregos"
     const val EDITAR_EMPREGO = "editar_emprego/{$ARG_EMPREGO_ID}"
     const val NOVO_EMPREGO = "editar_emprego/-1"
-    const val EMPREGO_SETTINGS = "emprego/{$ARG_EMPREGO_ID}/settings"
+    const val EMPREGO_SETTINGS =
+        "emprego/{$ARG_EMPREGO_ID}/settings?searchTarget={$ARG_SEARCH_TARGET}"
     const val CONFIGURACOES_GERAIS = "emprego/{$ARG_EMPREGO_ID}/configuracoes_gerais"
     const val OPCOES_REGISTRO = "emprego/{$ARG_EMPREGO_ID}/opcoes_registro"
     const val LOCALIZACAO_TRABALHO = "emprego/{$ARG_EMPREGO_ID}/localizacao_trabalho"
 
     // Jornada (legacy - sem emprego específico)
     const val CONFIGURACAO_JORNADA = "configuracao_jornada"
+    const val CONFIGURACAO_JORNADA_ROUTE =
+        "$CONFIGURACAO_JORNADA?searchTarget={$ARG_SEARCH_TARGET}"
     const val HORARIOS_TRABALHO = "horarios_trabalho"
     const val VERSOES_JORNADA = "versoes_jornada"
     const val EDITAR_VERSAO = "editar_versao/{$ARG_VERSAO_ID}"
@@ -110,11 +114,15 @@ object MeuPontoDestinations {
     // Personalização e Configurações
     const val MARCADORES = "marcadores"
     const val APARENCIA = "aparencia"
+    const val APARENCIA_ROUTE = "$APARENCIA?searchTarget={$ARG_SEARCH_TARGET}"
     const val NOTIFICACOES = "notificacoes"
+    const val NOTIFICACOES_ROUTE = "$NOTIFICACOES?searchTarget={$ARG_SEARCH_TARGET}"
     const val CONFIGURACAO_NOTIFICACOES = "configuracao_notificacoes"
     const val NOTIFICACOES_DIA = "notificacoes_dia"
     const val PRIVACIDADE = "privacidade"
+    const val PRIVACIDADE_ROUTE = "$PRIVACIDADE?searchTarget={$ARG_SEARCH_TARGET}"
     const val BACKUP = "backup"
+    const val BACKUP_ROUTE = "$BACKUP?searchTarget={$ARG_SEARCH_TARGET}"
 
     // Lixeira (Soft Delete)
     const val LIXEIRA = "lixeira"
@@ -160,6 +168,21 @@ object MeuPontoDestinations {
 
     // Novas rotas por emprego
     fun empregoSettings(empregoId: Long) = "emprego/$empregoId/settings"
+    fun empregoSettings(empregoId: Long, searchTarget: String?) =
+        routeWithSearchTarget("emprego/$empregoId/settings", searchTarget)
+
+    fun aparencia(searchTarget: String? = null) = routeWithSearchTarget(APARENCIA, searchTarget)
+    fun notificacoes(searchTarget: String? = null) =
+        routeWithSearchTarget(NOTIFICACOES, searchTarget)
+
+    fun privacidade(searchTarget: String? = null) = routeWithSearchTarget(PRIVACIDADE, searchTarget)
+    fun backup(searchTarget: String? = null) = routeWithSearchTarget(BACKUP, searchTarget)
+    fun jornada(searchTarget: String? = null) =
+        routeWithSearchTarget(CONFIGURACAO_JORNADA, searchTarget)
+
+    private fun routeWithSearchTarget(base: String, searchTarget: String?): String =
+        if (searchTarget.isNullOrBlank()) base
+        else "$base?searchTarget=${Uri.encode(searchTarget)}"
     fun versoesJornada(empregoId: Long) = "emprego/$empregoId/versoes"
     fun editarVersaoEmprego(empregoId: Long, versaoId: Long) =
         "emprego/$empregoId/versoes/$versaoId"

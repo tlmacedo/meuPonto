@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/helper/DateTimeExtensions.kt
 package br.com.tlmacedo.meuponto.util.helper
 
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -8,7 +9,6 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import br.com.tlmacedo.meuponto.util.DateFormatters
 
 /**
  * Extensões centralizadas para manipulação e formatação de data e hora.
@@ -144,14 +144,14 @@ fun LocalTime.formatarHoraCompleta(): String = this.format(formatadorHoraComplet
 // ============================================================================
 
 /**
- * Formata a data e hora no padrão "dd/MM/yyyy HH:mm".
+ * Formata a data e hora no padrão "dd/MM/yyyy HH:mm:ss".
  *
- * Exemplo: `LocalDateTime.of(2026, 2, 12, 8, 30).formatarDataHora()` → "12/02/2026 08:30"
+ * Exemplo: `LocalDateTime.of(2026, 2, 12, 8, 30).formatarDataHora()` → "12/02/2026 08:30:00"
  *
  * @return String formatada com data e hora
  */
 fun LocalDateTime.formatarDataHora(): String {
-    return "${this.toLocalDate().formatarCurto()} ${this.toLocalTime().formatarHora()}"
+    return this.format(DateFormatters.DATA_HORA)
 }
 
 /**

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -63,6 +64,9 @@ import br.com.tlmacedo.meuponto.presentation.components.PremiumBadge
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.AppTheme
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import kotlinx.coroutines.flow.collectLatest
@@ -72,11 +76,29 @@ import kotlinx.coroutines.flow.collectLatest
 fun AparenciaScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAssinatura: () -> Unit = {},
+    initialSearchTarget: String? = null,
     modifier: Modifier = Modifier,
     viewModel: AparenciaViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
+    val highlightedTarget = rememberSearchTargetHighlight(initialSearchTarget)
+
+    LaunchedEffect(initialSearchTarget, uiState.temaExpandido) {
+        val index = when (initialSearchTarget) {
+            SettingsSearchTargets.APARENCIA_PERSONALIZACAO -> 0
+            SettingsSearchTargets.APARENCIA_SPLASH -> 1
+            SettingsSearchTargets.APARENCIA_TEMA -> 2
+            SettingsSearchTargets.APARENCIA_MATERIAL_YOU -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 3 else 0
+            SettingsSearchTargets.APARENCIA_ACESSIBILIDADE -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 4 else 3
+            else -> null
+        }
+        if (initialSearchTarget == SettingsSearchTargets.APARENCIA_TEMA && !uiState.temaExpandido) {
+            viewModel.onAction(AparenciaAction.ToggleTemaExpandido)
+        }
+        index?.let { listState.animateScrollToItem(it) }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
@@ -106,12 +128,19 @@ fun AparenciaScreen(
                 .padding(padding)
         ) {
             LazyColumn(
+                state = listState,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.searchTargetHighlight(
+                            highlightedTarget == SettingsSearchTargets.APARENCIA_PERSONALIZACAO,
+                            MaterialTheme.colorScheme.primary,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         SectionHeader(title = "Personalização", icon = Icons.Default.Person)
                         ThemedSectionSurface(
                             modifier = Modifier.fillMaxWidth()
@@ -174,7 +203,13 @@ fun AparenciaScreen(
                 }
 
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.searchTargetHighlight(
+                            highlightedTarget == SettingsSearchTargets.APARENCIA_SPLASH,
+                            MaterialTheme.colorScheme.primary,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         SectionHeader(title = "Telas splash", icon = Icons.Outlined.AutoAwesome)
                         ThemedSectionSurface(
                             modifier = Modifier.fillMaxWidth()
@@ -212,7 +247,13 @@ fun AparenciaScreen(
                 }
 
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.searchTargetHighlight(
+                            highlightedTarget == SettingsSearchTargets.APARENCIA_TEMA,
+                            MaterialTheme.colorScheme.primary,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         SectionHeader(title = "Tema do aplicativo", icon = Icons.Outlined.Palette)
 
                         ThemedSectionSurface(
@@ -371,7 +412,13 @@ fun AparenciaScreen(
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(
+                            modifier = Modifier.searchTargetHighlight(
+                                highlightedTarget == SettingsSearchTargets.APARENCIA_MATERIAL_YOU,
+                                MaterialTheme.colorScheme.primary,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             SectionHeader(
                                 title = "Material You",
                                 icon = Icons.Outlined.AutoAwesome
@@ -411,7 +458,13 @@ fun AparenciaScreen(
                 }
 
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.searchTargetHighlight(
+                            highlightedTarget == SettingsSearchTargets.APARENCIA_ACESSIBILIDADE,
+                            MaterialTheme.colorScheme.primary,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         SectionHeader(title = "Acessibilidade", icon = Icons.Outlined.Contrast)
                         ThemedSectionSurface(
                             modifier = Modifier.fillMaxWidth()

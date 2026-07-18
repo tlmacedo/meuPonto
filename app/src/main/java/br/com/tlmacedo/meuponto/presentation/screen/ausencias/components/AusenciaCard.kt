@@ -174,10 +174,10 @@ fun AusenciaCard(
                             // Mostrar período aquisitivo se houver
                             if (ausencia.dataInicioPeriodoAquisitivo != null && ausencia.dataFimPeriodoAquisitivo != null) {
                                 val inicioStr = ausencia.dataInicioPeriodoAquisitivo.format(
-                                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy")
+                                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
                                 )
                                 val fimStr = ausencia.dataFimPeriodoAquisitivo.format(
-                                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy")
+                                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
                                 )
                                 Text(
                                     text = "${stringResource(R.string.ausencia_periodo_aquisitivo)}: $inicioStr - $fimStr",

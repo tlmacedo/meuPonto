@@ -176,13 +176,13 @@ fun ComprovantesScreen(
                             text = "Período: ${
                                 uiState.dataInicio.format(
                                     java.time.format.DateTimeFormatter.ofPattern(
-                                        "dd/MM/yy"
+                                        "dd/MM/yyyy"
                                     )
                                 )
                             } a ${
                                 uiState.dataFim.format(
                                     java.time.format.DateTimeFormatter.ofPattern(
-                                        "dd/MM/yy"
+                                        "dd/MM/yyyy"
                                     )
                                 )
                             }",

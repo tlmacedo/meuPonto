@@ -16,11 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
@@ -59,6 +59,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -78,6 +81,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun EmpregoSettingsDetailScreen(
     onNavigateBack: () -> Unit,
+    initialSearchTarget: String? = null,
     onNavigateToVersoes: (Long) -> Unit,
     onNavigateToEditarEmprego: ((Long) -> Unit)? = null,
     onNavigateToCargos: ((Long) -> Unit)? = null,
@@ -174,6 +178,7 @@ fun EmpregoSettingsDetailScreen(
             else -> {
                 EmpregoSettingsDetailContent(
                     uiState = uiState,
+                    initialSearchTarget = initialSearchTarget,
                     onNavigateToEditar = {
                         viewModel.onAction(EmpregoSettingsDetailAction.NavegarParaEditar)
                     },
@@ -203,6 +208,7 @@ fun EmpregoSettingsDetailScreen(
 @Composable
 private fun EmpregoSettingsDetailContent(
     uiState: EmpregoSettingsDetailUiState,
+    initialSearchTarget: String?,
     onNavigateToEditar: () -> Unit,
     onNavigateToCargos: () -> Unit,
     onNavigateToVersoes: () -> Unit,
@@ -218,8 +224,26 @@ private fun EmpregoSettingsDetailContent(
             "Jornadas" to true
         )
     }
+    val listState = rememberLazyListState()
+    val highlightedTarget = rememberSearchTargetHighlight(initialSearchTarget)
+
+    LaunchedEffect(initialSearchTarget) {
+        val index = when (initialSearchTarget) {
+            SettingsSearchTargets.EMPREGO_EMPRESA -> 1
+            SettingsSearchTargets.EMPREGO_GERAL -> 2
+            SettingsSearchTargets.EMPREGO_JORNADAS -> 3
+            else -> null
+        }
+        when (initialSearchTarget) {
+            SettingsSearchTargets.EMPREGO_EMPRESA -> expandedStates["Empresa"] = true
+            SettingsSearchTargets.EMPREGO_GERAL -> expandedStates["ConfiguracaoGeral"] = true
+            SettingsSearchTargets.EMPREGO_JORNADAS -> expandedStates["Jornadas"] = true
+        }
+        index?.let { listState.animateScrollToItem(it) }
+    }
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(
             horizontal = 16.dp,
             vertical = 24.dp
@@ -246,7 +270,6 @@ private fun EmpregoSettingsDetailContent(
         // SEÇÕES DE CONFIGURAÇÃO
         // ══════════════════════════════════════════════════════════════
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // SEÇÃO: EMPRESA E CARGOS
                 ExpandableSettingsSection(
                     title = "Empresa e Cargos",
@@ -254,7 +277,11 @@ private fun EmpregoSettingsDetailContent(
                     isExpanded = expandedStates["Empresa"] == true,
                     onToggle = {
                         expandedStates["Empresa"] = expandedStates["Empresa"]?.not() ?: true
-                    }
+                    },
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.EMPREGO_EMPRESA,
+                        MaterialTheme.colorScheme.primary,
+                    ),
                 ) {
                     SettingsNavigationItem(
                         icon = Icons.Default.Edit,
@@ -282,7 +309,9 @@ private fun EmpregoSettingsDetailContent(
                         onClick = onNavigateToCargos
                     )
                 }
+        }
 
+        item {
                 // SEÇÃO: CONFIGURAÇÃO GERAL
                 ExpandableSettingsSection(
                     title = "Configuração Geral",
@@ -291,7 +320,11 @@ private fun EmpregoSettingsDetailContent(
                     onToggle = {
                         expandedStates["ConfiguracaoGeral"] =
                             expandedStates["ConfiguracaoGeral"]?.not() ?: true
-                    }
+                    },
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.EMPREGO_GERAL,
+                        MaterialTheme.colorScheme.primary,
+                    ),
                 ) {
                     SettingsNavigationItem(
                         icon = Icons.Default.LocationOn,
@@ -309,7 +342,9 @@ private fun EmpregoSettingsDetailContent(
                         onClick = onNavigateToOpcoesRegistro
                     )
                 }
+        }
 
+        item {
                 // SEÇÃO: JORNADAS E REGISTROS
                 ExpandableSettingsSection(
                     title = "Jornadas e Registros",
@@ -317,7 +352,11 @@ private fun EmpregoSettingsDetailContent(
                     isExpanded = expandedStates["Jornadas"] == true,
                     onToggle = {
                         expandedStates["Jornadas"] = expandedStates["Jornadas"]?.not() ?: true
-                    }
+                    },
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.EMPREGO_JORNADAS,
+                        MaterialTheme.colorScheme.primary,
+                    ),
                 ) {
                     SettingsNavigationItem(
                         icon = Icons.Default.History,
@@ -344,7 +383,6 @@ private fun EmpregoSettingsDetailContent(
                         onClick = onNavigateToAjustesSaldo
                     )
                 }
-            }
         }
 
 
@@ -360,9 +398,13 @@ private fun ExpandableSettingsSection(
     icon: ImageVector,
     isExpanded: Boolean,
     onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         SettingsSectionHeader(
             title = title,
             icon = icon,

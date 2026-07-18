@@ -79,6 +79,9 @@ interface ChamadoSyncRepository {
     /** Quantidade de operações na outbox, observável para a UI. */
     fun observarPendentes(): Flow<Int>
 
+    /** Pendências e bloqueios pertencentes exclusivamente ao chamado aberto. */
+    fun observarPendentes(chamadoLocalId: Long): Flow<Int>
+
     fun observarDiagnostico(): StateFlow<ChamadoSyncDiagnostico>
 
     /** Quantidade de chamados em status não terminal (justificam polling). */

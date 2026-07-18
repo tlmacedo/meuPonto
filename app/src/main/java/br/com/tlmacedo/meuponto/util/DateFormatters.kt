@@ -22,8 +22,8 @@ object DateFormatters {
     /** HH:mm — ex: 08:30 */
     val HORA: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-    /** dd/MM/yyyy HH:mm — ex: 12/02/2026 08:30 */
-    val DATA_HORA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+    /** dd/MM/yyyy HH:mm:ss — ex: 12/02/2026 08:30:45 */
+    val DATA_HORA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
 
     /** MMMM 'de' yyyy em pt-BR — ex: Fevereiro de 2026 */
     val MES_ANO: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", localeBR)
@@ -54,7 +54,7 @@ object DateFormatters {
         val DATA_CURTA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yy")
         val DATA_DIA_MES: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
 
-        val DATA_HORA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+        val DATA_HORA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
         val DATA_HORA_SEGUNDOS: DateTimeFormatter =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
         val DATA_HORA_ARQUIVO: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmm")

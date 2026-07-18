@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteForever
@@ -51,15 +52,31 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 
 @Composable
 fun PrivacidadeScreen(
     onNavigateBack: () -> Unit,
     onContaExcluida: () -> Unit = {},
+    initialSearchTarget: String? = null,
     modifier: Modifier = Modifier,
     viewModel: PrivacidadeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val highlightedTarget = rememberSearchTargetHighlight(initialSearchTarget)
+
+    androidx.compose.runtime.LaunchedEffect(initialSearchTarget) {
+        val index = when (initialSearchTarget) {
+            SettingsSearchTargets.PRIVACIDADE_PROTECAO -> 0
+            SettingsSearchTargets.PRIVACIDADE_CONTEUDO -> 1
+            SettingsSearchTargets.PRIVACIDADE_DADOS -> 2
+            else -> null
+        }
+        index?.let { listState.animateScrollToItem(it) }
+    }
 
     val exportarLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -78,6 +95,7 @@ fun PrivacidadeScreen(
         modifier = modifier
     ) { padding ->
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
@@ -88,7 +106,13 @@ fun PrivacidadeScreen(
             // PROTEÇÃO DO APP
             // ══════════════════════════════════════════════════════════════
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.PRIVACIDADE_PROTECAO,
+                        MaterialTheme.colorScheme.primary,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     SectionHeader(
                         title = "Proteção do App",
                         icon = Icons.Outlined.Security
@@ -116,7 +140,13 @@ fun PrivacidadeScreen(
             // VISIBILIDADE
             // ══════════════════════════════════════════════════════════════
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.PRIVACIDADE_CONTEUDO,
+                        MaterialTheme.colorScheme.primary,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     SectionHeader(
                         title = "Visibilidade",
                         icon = Icons.Outlined.Visibility
@@ -135,7 +165,13 @@ fun PrivacidadeScreen(
             // MEUS DADOS (LGPD)
             // ══════════════════════════════════════════════════════════════
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.PRIVACIDADE_DADOS,
+                        MaterialTheme.colorScheme.primary,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     SectionHeader(
                         title = "Meus Dados",
                         icon = Icons.Outlined.FolderOpen

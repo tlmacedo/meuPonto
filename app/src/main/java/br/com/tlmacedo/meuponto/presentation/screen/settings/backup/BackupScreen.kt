@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -98,6 +99,9 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionHeader
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
 import br.com.tlmacedo.meuponto.util.DateFormatters
@@ -119,6 +123,7 @@ import java.util.zip.ZipFile
 fun BackupScreen(
     onNavigateBack: () -> Unit,
     onNavigateToImportarPontoFacil: () -> Unit = {},
+    initialSearchTarget: String? = null,
     modifier: Modifier = Modifier,
     viewModel: BackupViewModel = hiltViewModel()
 ) {
@@ -214,6 +219,26 @@ fun BackupScreen(
     var showExportarPacoteExpandido by remember { mutableStateOf(false) }
     var showMigracaoExpandida by remember { mutableStateOf(false) }
     var showManutencaoExpandida by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val highlightedTarget = rememberSearchTargetHighlight(initialSearchTarget)
+
+    LaunchedEffect(initialSearchTarget) {
+        val index = when (initialSearchTarget) {
+            SettingsSearchTargets.BACKUP_NUVEM -> 1
+            SettingsSearchTargets.BACKUP_LOCAL -> 2
+            SettingsSearchTargets.BACKUP_EXPORTAR -> 3
+            SettingsSearchTargets.BACKUP_MIGRACAO -> 4
+            SettingsSearchTargets.BACKUP_MANUTENCAO -> 5
+            else -> null
+        }
+        when (initialSearchTarget) {
+            SettingsSearchTargets.BACKUP_NUVEM -> showBackupNuvemExpandido = true
+            SettingsSearchTargets.BACKUP_EXPORTAR -> showExportarPacoteExpandido = true
+            SettingsSearchTargets.BACKUP_MIGRACAO -> showMigracaoExpandida = true
+            SettingsSearchTargets.BACKUP_MANUTENCAO -> showManutencaoExpandida = true
+        }
+        index?.let { listState.animateScrollToItem(it) }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
@@ -559,6 +584,7 @@ fun BackupScreen(
         modifier = modifier
     ) { padding ->
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(
                 horizontal = adaptive.screenHorizontalPadding,
                 vertical = adaptive.screenVerticalPadding
@@ -605,7 +631,11 @@ fun BackupScreen(
                     },
                     icon = Icons.Outlined.Cloud,
                     expanded = showBackupNuvemExpandido,
-                    onToggle = { showBackupNuvemExpandido = !showBackupNuvemExpandido }
+                    onToggle = { showBackupNuvemExpandido = !showBackupNuvemExpandido },
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.BACKUP_NUVEM,
+                        MaterialTheme.colorScheme.primary,
+                    )
                 ) {
                     NuvemTabSection(
                         uiState = uiState,
@@ -642,7 +672,13 @@ fun BackupScreen(
             // para escolher a pasta pública (Download/MeuPonto) quando ainda não há
             // acesso — senão o usuário não tem como descobrir por que a lista sumiu.
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.BACKUP_LOCAL,
+                        MaterialTheme.colorScheme.primary,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
 
                     if (uiState.backupsLocais.isNotEmpty()) {
                         BackupsLocaisResumoSection(
@@ -684,7 +720,11 @@ fun BackupScreen(
                     summary = "ZIP completo com banco, comprovantes, logos e preferências",
                     icon = Icons.Outlined.FilePresent,
                     expanded = showExportarPacoteExpandido,
-                    onToggle = { showExportarPacoteExpandido = !showExportarPacoteExpandido }
+                    onToggle = { showExportarPacoteExpandido = !showExportarPacoteExpandido },
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.BACKUP_EXPORTAR,
+                        MaterialTheme.colorScheme.primary,
+                    )
                 ) {
                     ArquivoLocalSection(
                         isProcessando = uiState.isProcessando,
@@ -701,7 +741,11 @@ fun BackupScreen(
                     summary = "Importar pontos e ausências do Ponto Fácil",
                     icon = Icons.Outlined.SwapHoriz,
                     expanded = showMigracaoExpandida,
-                    onToggle = { showMigracaoExpandida = !showMigracaoExpandida }
+                    onToggle = { showMigracaoExpandida = !showMigracaoExpandida },
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.BACKUP_MIGRACAO,
+                        MaterialTheme.colorScheme.primary,
+                    )
                 ) {
                     ThemedOutlinedSurface(
                         modifier = Modifier.fillMaxWidth(),
@@ -744,6 +788,10 @@ fun BackupScreen(
                     icon = Icons.Outlined.DeleteSweep,
                     expanded = showManutencaoExpandida,
                     onToggle = { showManutencaoExpandida = !showManutencaoExpandida },
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.BACKUP_MANUTENCAO,
+                        MaterialTheme.colorScheme.primary,
+                    ),
                     accentColor = MaterialTheme.colorScheme.error
                 ) {
                     ThemedOutlinedSurface(
@@ -1346,7 +1394,7 @@ private fun BackupsLocaisResumoSection(
 ) {
     val ultimoBackup = backups.firstOrNull() ?: return
     val tamanhoTotal = backups.sumOf { it.tamanho }
-    val dataFormatada = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").format(
+    val dataFormatada = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").format(
         Instant.ofEpochMilli(ultimoBackup.dataCriacao)
             .atZone(ZoneId.systemDefault())
             .toLocalDateTime()
@@ -1594,7 +1642,7 @@ private fun BackupLocalModalRow(
     onRestaurar: (LocalBackupFile) -> Unit,
     onExcluir: (LocalBackupFile) -> Unit
 ) {
-    val dataFormatada = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").format(
+    val dataFormatada = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").format(
         Instant.ofEpochMilli(backup.dataCriacao)
             .atZone(ZoneId.systemDefault())
             .toLocalDateTime()
@@ -1901,7 +1949,7 @@ private fun BackupLocalDetalhesDialog(
         detalhes = carregarDetalhesReaisDoBackup(backup.caminho)
     }
 
-    val dataFormatada = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").format(
+    val dataFormatada = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").format(
         Instant.ofEpochMilli(backup.dataCriacao)
             .atZone(ZoneId.systemDefault())
             .toLocalDateTime()
@@ -2913,6 +2961,3 @@ private fun EstatisticaItem(
         }
     }
 }
-
-
-

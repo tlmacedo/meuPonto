@@ -794,7 +794,7 @@ private fun DateFilterButton(
         initialSelectedDateMillis = date?.atStartOfDay(ZoneId.systemDefault())
             ?.toInstant()?.toEpochMilli()
     )
-    val formatter = remember { DateFormatters.DATA_CURTA_ANO_2D }
+    val formatter = remember { DateFormatters.DATA }
 
     FilterChip(
         selected = date != null,

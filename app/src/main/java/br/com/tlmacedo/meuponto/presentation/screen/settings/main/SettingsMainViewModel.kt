@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.main
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -82,6 +83,7 @@ sealed interface SettingsMainEvent {
  */
 @HiltViewModel
 class SettingsMainViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val listarEmpregosUseCase: ListarEmpregosUseCase,
     private val trocarEmpregoAtivoUseCase: TrocarEmpregoAtivoUseCase,
@@ -92,6 +94,15 @@ class SettingsMainViewModel @Inject constructor(
     private val backupRepository: br.com.tlmacedo.meuponto.domain.repository.BackupRepository,
     private val cloudBackupRepository: br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 ) : ViewModel() {
+
+    val buscaAtiva: StateFlow<Boolean> = savedStateHandle.getStateFlow(
+        SEARCH_ACTIVE_KEY,
+        false,
+    )
+    val textoBusca: StateFlow<String> = savedStateHandle.getStateFlow(
+        SEARCH_QUERY_KEY,
+        "",
+    )
 
     private val _uiState = MutableStateFlow(
         SettingsMainUiState(
@@ -118,6 +129,19 @@ class SettingsMainViewModel @Inject constructor(
         }
     }
 
+    fun abrirBusca() {
+        savedStateHandle[SEARCH_ACTIVE_KEY] = true
+    }
+
+    fun atualizarTextoBusca(query: String) {
+        savedStateHandle[SEARCH_QUERY_KEY] = query
+    }
+
+    fun fecharBusca() {
+        savedStateHandle[SEARCH_ACTIVE_KEY] = false
+        savedStateHandle[SEARCH_QUERY_KEY] = ""
+    }
+
     private fun alternarExpansaoSecao(secao: String) {
         _uiState.update { state ->
             val novasSecoes = if (state.secoesExpandidas.contains(secao)) {
@@ -127,6 +151,11 @@ class SettingsMainViewModel @Inject constructor(
             }
             state.copy(secoesExpandidas = novasSecoes)
         }
+    }
+
+    private companion object {
+        const val SEARCH_ACTIVE_KEY = "settings_search_active"
+        const val SEARCH_QUERY_KEY = "settings_search_query"
     }
 
     /**

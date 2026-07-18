@@ -173,7 +173,39 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity
     ): Boolean {
-        val requestBase = chamado.payloadCriacaoSyncJson
+        val requestBase = obterOuCriarPayloadCriacao(chamado)
+
+        // Status e criação reais do aparelho vão sempre frescos. Para chamado
+        // existente o Backend ignora status de CREATE e mantém sua autoridade.
+        val request = requestBase.copy(
+            statusLocal = chamado.status,
+            criadoEmLocal = paraInstantIso(chamado.criadoEm),
+        )
+
+        val response = apiService.criarChamado(request)
+
+        val body = response.body()
+
+        if (!response.isSuccessful || body == null) {
+            return tratarFalhaHttp(item, chamado, response)
+        }
+
+        vincularChamadoRemoto(chamado, body.id, body.codigoPublico, body.status)
+        outboxDao.excluir(item)
+        outboxDao.desbloquearPorChamado(chamado.id)
+        if (outboxDao.listarPorChamado(chamado.id).isNotEmpty()) {
+            chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_PENDING)
+        }
+        Timber.i(
+            "evento=chamado_enviado_backend acao=criacao chamado=%s remoteId=%s codigoPublico=%s",
+            chamado.identificador, body.id, body.codigoPublico
+        )
+        return true
+    }
+
+    /** Payload imutável compartilhado por bootstrap e outbox. */
+    private suspend fun obterOuCriarPayloadCriacao(chamado: ChamadoEntity): CriarChamadoSyncRequest =
+        chamado.payloadCriacaoSyncJson
             ?.let { runCatching { gson.fromJson(it, CriarChamadoSyncRequest::class.java) }.getOrNull() }
             ?: CriarChamadoSyncRequest(
                 codigoLocal = chamado.identificador,
@@ -196,32 +228,6 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                     chamado.copy(payloadCriacaoSyncJson = gson.toJson(criado))
                 )
             }
-
-        // Status e criação reais do aparelho vão sempre frescos (não do cache): na
-        // criação viram o estado inicial do backend; no reenvio idempotente o
-        // backend promove o status quando o mobile está mais avançado e corrige o
-        // criado_em para a data real de abertura do chamado.
-        val request = requestBase.copy(
-            statusLocal = chamado.status,
-            criadoEmLocal = paraInstantIso(chamado.criadoEm),
-        )
-
-        val response = apiService.criarChamado(request)
-
-        val body = response.body()
-
-        if (!response.isSuccessful || body == null) {
-            return tratarFalhaHttp(item, chamado, response)
-        }
-
-        vincularChamadoRemoto(chamado, body.id, body.codigoPublico, body.status)
-        outboxDao.excluir(item)
-        Timber.i(
-            "evento=chamado_enviado_backend acao=criacao chamado=%s remoteId=%s codigoPublico=%s",
-            chamado.identificador, body.id, body.codigoPublico
-        )
-        return true
-    }
 
     private suspend fun enviarAnexo(
         item: ChamadoSyncOutboxEntity,
@@ -502,7 +508,8 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         chamado: ChamadoEntity,
         response: Response<*>,
     ): Boolean {
-        val erro = "HTTP ${response.code()}: ${response.errorBody()?.string()?.take(300)}"
+        val erroCorpo = response.errorBody()?.string().orEmpty()
+        val erro = "HTTP ${response.code()}: ${erroCorpo.take(300)}"
 
         if (response.code() in 500..599) {
             throw IOException(erro)
@@ -510,11 +517,18 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
         if (response.code() == 404 && item.operation != ChamadoSyncOutboxEntity.OP_CREATE) {
             Timber.w(
-                "Operação %s do chamado %s recebeu 404; reconstruindo fila para recriar e repetir ações pendentes",
+                "Operação %s do chamado %s recebeu 404; bloqueando ações e reconferindo vínculo por CREATE",
                 item.operation,
                 chamado.identificador,
             )
-            reconstruirFilaParaRecriacao(chamado)
+            outboxDao.bloquearPorChamado(
+                chamadoLocalId = chamado.id,
+                conflitoId = null,
+                codigo = "VINCULO_REMOTO_NAO_ENCONTRADO",
+                erro = erro,
+            )
+            chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_PENDING)
+            enfileirarCriacaoSeAusente(chamado.id)
             return false
         }
 
@@ -548,6 +562,27 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 )
                 chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_ERROR)
                 outboxDao.excluir(item)
+                return false
+            }
+
+            if (erroCorpo.contains("CHAMADO_OWNERSHIP_CONFLITO")) {
+                val conflitoId = runCatching {
+                    gson.fromJson(erroCorpo, com.google.gson.JsonObject::class.java)
+                        ?.get("conflitoId")?.asString
+                }.getOrNull()
+                Timber.w(
+                    "Operação %s do chamado %s bloqueada para correção pelo suporte (conflito=%s)",
+                    item.operation,
+                    chamado.identificador,
+                    conflitoId,
+                )
+                outboxDao.bloquearPorChamado(
+                    chamadoLocalId = chamado.id,
+                    conflitoId = conflitoId,
+                    codigo = "CHAMADO_OWNERSHIP_CONFLITO",
+                    erro = erro,
+                )
+                chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_CONFLICT)
                 return false
             }
 
@@ -623,6 +658,30 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         val agora = LocalDateTime.now().toString()
 
         return when (evento.tipo) {
+            SyncEventoDto.TIPO_OWNERSHIP_TRANSFERRED -> {
+                val remoteId = evento.payload?.get("remoteId")?.asString ?: evento.chamadoId
+                val codigoPublico = evento.payload?.get("codigoPublico")?.asString
+                    ?: evento.codigoPublico
+                val status = evento.payload?.get("status")?.asString
+                vincularChamadoRemoto(chamado, remoteId, codigoPublico, status)
+                outboxDao.excluirOperacao(chamado.id, ChamadoSyncOutboxEntity.OP_CREATE)
+                outboxDao.desbloquearPorChamado(chamado.id)
+
+                val detalhe = runCatching { apiService.buscarChamado(remoteId).body() }.getOrNull()
+                if (detalhe != null) reconciliarChamadoComRemoto(
+                    chamadoDao.buscarPorId(chamado.id) ?: chamado, detalhe
+                )
+
+                if (outboxDao.listarPorChamado(chamado.id).isNotEmpty()) {
+                    chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_PENDING)
+                }
+                ChamadoSyncEventoAplicado(
+                    chamadoLocalId = chamado.id,
+                    identificador = chamado.identificador,
+                    tipo = evento.tipo,
+                )
+            }
+
             SyncEventoDto.TIPO_STATUS_ALTERADO -> {
                 val statusRemoto = evento.payload?.get("status")?.asString ?: return null
                 val statusLocal =
@@ -632,11 +691,9 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
                 if (statusLocal.name == chamado.status) return null
 
-                val podeAplicar = statusAtual != null &&
-                        ChamadoStatusSyncMapper.podeAplicarTransicaoRemota(
-                            statusAtual = statusAtual,
-                            statusRemoto = statusLocal,
-                        )
+                // O Backend já valida a matriz e audita transições forçadas;
+                // eventos remotos são autoritativos para o Mobile.
+                val podeAplicar = statusAtual != null
 
                 if (podeAplicar) {
                     chamadoDao.atualizarStatus(chamado.id, statusLocal.name, agora)
@@ -679,14 +736,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                     runCatching { StatusChamado.valueOf(chamado.status) }.getOrNull()
                 val statusResposta = resposta.statusResultante
                     ?.let(ChamadoStatusSyncMapper::remotoParaLocal)
-                val statusNovo = when {
-                    statusAtual == null || statusResposta == null -> statusAtual
-                    ChamadoStatusSyncMapper.podeAplicarTransicaoRemota(
-                        statusAtual = statusAtual,
-                        statusRemoto = statusResposta,
-                    ) -> statusResposta
-                    else -> statusAtual
-                }
+                val statusNovo = statusResposta ?: statusAtual
 
                 chamadoDao.inserirHistorico(
                     HistoricoChamadoEntity(
@@ -797,6 +847,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 val response = apiService.bootstrap(
                     BootstrapSyncRequest(
                         itens = lote.map { chamado ->
+                            val payload = obterOuCriarPayloadCriacao(chamado)
                             BootstrapItemDto(
                                 codigoLocal = chamado.identificador,
                                 titulo = chamado.titulo,
@@ -807,11 +858,8 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                                 // Mesmo formato do OP_CREATE (Instant ISO com fuso):
                                 // bootstrap e outbox enviam contrato idêntico.
                                 criadoEmLocal = paraInstantIso(chamado.criadoEm),
-                                app = AppInfoSyncDto(
-                                    versao = BuildConfig.VERSION_NAME,
-                                    build = BuildConfig.VERSION_CODE
-                                ),
-                                diagnostico = montarDiagnostico(chamado),
+                                app = payload.app,
+                                diagnostico = payload.diagnostico,
                             )
                         }
                     )
@@ -871,7 +919,11 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
                 when {
                     response.code() == 404 -> {
-                        reconstruirFilaParaRecriacao(chamado)
+                        // 404 também representa isolamento por ownership. Faz apenas
+                        // uma prova de vínculo via CREATE; não apaga remoteId, anexos
+                        // nem operações já enfileiradas.
+                        chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_PENDING)
+                        enfileirarCriacaoSeAusente(chamado.id)
                         ajustes++
                     }
 
@@ -1220,34 +1272,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
         // A reconciliação aceita apenas transições válidas da máquina de estados.
         // Eventos ou detalhes remotos atrasados não podem regredir o progresso local.
-        val statusNovo = when {
-            statusRemotoLocal == null || statusLocal == null -> null
-
-            ChamadoStatusSyncMapper.podeAplicarTransicaoRemota(
-                statusAtual = statusLocal,
-                statusRemoto = statusRemotoLocal,
-            ) -> statusRemotoLocal
-
-            else -> null
-        }
-
-        // Divergência em que o LOCAL é a verdade (a transição remota não se aplica,
-        // ex.: backend preso em RECEBIDO enquanto o aparelho já avançou): empurra o
-        // estado local para o backend via criação idempotente — lá o status é
-        // promovido (nunca regredido, mesmo gate do bootstrap) e o criado_em é
-        // corrigido para a data real de abertura no aparelho.
-        if (statusNovo == null && statusLocal != null && statusRemotoLocal != null &&
-            statusRemotoLocal != statusLocal
-        ) {
-            val pendentesPush = outboxDao.listarPorChamado(chamado.id)
-            if (pendentesPush.none { it.operation == ChamadoSyncOutboxEntity.OP_CREATE }) {
-                enfileirarCriacao(chamado.id)
-                Timber.i(
-                    "evento=chamado_push_status chamado=%s statusLocal=%s statusBackend=%s",
-                    chamado.identificador, statusLocal.name, detalheRemoto.status
-                )
-            }
-        }
+        val statusNovo = statusRemotoLocal?.takeIf { it != statusLocal }
 
         val requestOriginal = chamadoAtual.payloadCriacaoSyncJson
             ?.let { runCatching { gson.fromJson(it, CriarChamadoSyncRequest::class.java) }.getOrNull() }
@@ -1289,20 +1314,9 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 resultadoIntegridade.detalhe,
             )
 
-            // Para chamados criados no contrato v2, divergência significa que
-            // o Backend recebeu algo incompleto/diferente. Reconstroi a fila
-            // com o mesmo codigoLocal e reenvia pacote + anexos; a criação é
-            // idempotente no Backend e não duplica o chamado.
-            val mesmaDivergenciaJaReenviada =
-                chamadoAtual.estadoVerificacaoIntegridade == EstadoIntegridadeLocal.DIVERGENTE.name &&
-                        chamadoAtual.detalheVerificacaoIntegridade == resultadoIntegridade.detalhe
-
-            if (detalheRemoto.versaoIntegridade == 2 && requestOriginal != null &&
-                !mesmaDivergenciaJaReenviada
-            ) {
-                reconstruirFilaParaRecriacao(chamadoAtual)
-                return
-            }
+            // Integridade é evidência técnica, não autoridade de status. Uma
+            // divergência histórica nunca recria o chamado nem bloqueia análise,
+            // respostas e transições vindas do suporte.
         }
 
         // Datas do backend (recebido_em / atualizado_em) espelhadas localmente.
@@ -1712,6 +1726,9 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
     override fun observarPendentes(): kotlinx.coroutines.flow.Flow<Int> =
         outboxDao.observarPendentes()
+
+    override fun observarPendentes(chamadoLocalId: Long): kotlinx.coroutines.flow.Flow<Int> =
+        outboxDao.observarPendentesPorChamado(chamadoLocalId)
 
     override suspend fun contarChamadosAtivos(): Int = chamadoDao.contarAtivos()
 }

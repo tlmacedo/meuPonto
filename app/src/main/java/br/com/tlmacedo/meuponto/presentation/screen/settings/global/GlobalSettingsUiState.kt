@@ -33,7 +33,7 @@ data class GlobalSettingsUiState(
             return maisRecente.takeIf { it > 0 }?.let { timestamp ->
                 val instant = Instant.ofEpochMilli(timestamp)
                 val dateTime = instant.atZone(ZoneId.systemDefault()).toLocalDateTime()
-                val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
                 dateTime.format(formatter)
             } ?: "Nunca realizado"
         }

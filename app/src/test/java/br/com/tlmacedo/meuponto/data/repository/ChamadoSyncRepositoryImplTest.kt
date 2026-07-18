@@ -28,7 +28,6 @@ import com.google.gson.JsonParser
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -260,11 +259,10 @@ class ChamadoSyncRepositoryImplTest {
         }
 
     @Test
-    fun `reconciliacao nao regride status quando progresso local e mais atual que o backend`() =
+    fun `reconciliacao adota status canonico do backend mesmo quando local diverge`() =
         runTest {
-            // Regressão dos prints: chamado avançado localmente ("Resolvido, aguardando
-            // versão" via ZIP) não pode voltar para "Enviado para equipe" só porque o
-            // backend (que recebeu o chamado depois) ainda está em RECEBIDO.
+            // O Backend valida a matriz e audita transições forçadas. O Mobile não
+            // mantém um estado paralelo nem promove status por CREATE/bootstrap.
             val chamado = chamadoEntity(
                 id = 40L,
                 remoteId = "remote-40",
@@ -284,7 +282,7 @@ class ChamadoSyncRepositoryImplTest {
                     codigoPublico = "CHM-PUBLICO-40",
                     codigoLocal = chamado.identificador,
                     titulo = chamado.titulo,
-                    status = "RECEBIDO", // atrasado em relação ao progresso local
+                    status = "RECEBIDO",
                     criadoEm = "2026-07-09T10:00:00Z",
                     atualizadoEm = "2026-07-09T10:00:00Z",
                 )
@@ -293,9 +291,8 @@ class ChamadoSyncRepositoryImplTest {
             val resultado = repository.executarResyncCompletoSeNecessario()
 
             assertThat(resultado.isSuccess).isTrue()
-            coVerify(exactly = 0) { chamadoDao.atualizar(any()) }
             coVerify {
-                chamadoDao.confirmarReconferencia(id = 40L, syncStatus = "SYNCED", lastSyncedAt = any())
+                chamadoDao.atualizar(match { it.id == 40L && it.status == "ENVIADO_PARA_EQUIPE" })
             }
         }
 
@@ -596,7 +593,7 @@ class ChamadoSyncRepositoryImplTest {
         }
 
     @Test
-    fun `processarOutbox recria fila quando mensagem recebe 404 sem perder a acao do usuario`() =
+    fun `processarOutbox bloqueia acao e reconfere vinculo quando mensagem recebe 404`() =
         runTest {
             val chamado = chamadoEntity(
                 id = 12L,
@@ -643,31 +640,58 @@ class ChamadoSyncRepositoryImplTest {
                 """{"erro":"CHAMADO_NAO_ENCONTRADO"}"""
                     .toResponseBody("application/json".toMediaType())
             )
-            coEvery { outboxDao.listarPorChamado(chamado.id) } returnsMany listOf(
-                listOf(mensagem, anexo),
-                emptyList(),
-                emptyList(),
-            )
-            coEvery { outboxDao.inserir(any()) } returnsMany listOf(100L, 101L, 102L)
+            coEvery { outboxDao.listarPorChamado(chamado.id) } returns listOf(mensagem, anexo)
+            coEvery { outboxDao.inserir(any()) } returns 100L
 
             val resultado = repository.processarOutbox()
 
             assertThat(resultado.isSuccess).isTrue()
             assertThat(resultado.getOrNull()).isEqualTo(0)
-            coVerify { chamadoDao.resetarVinculoRemoto(chamado.id, "PENDING") }
-            coVerify { outboxDao.excluir(mensagem) }
-            coVerify { outboxDao.excluir(anexo) }
-            coVerifyOrder {
-                outboxDao.inserir(match { it.operation == ChamadoSyncOutboxEntity.OP_CREATE })
-                outboxDao.inserir(match { it.operation == ChamadoSyncOutboxEntity.OP_ANEXO })
-                outboxDao.inserir(
-                    match {
-                        it.operation == ChamadoSyncOutboxEntity.OP_MENSAGEM &&
-                                it.payload == mensagem.payload
-                    }
+            coVerify {
+                outboxDao.bloquearPorChamado(
+                    chamado.id,
+                    null,
+                    "VINCULO_REMOTO_NAO_ENCONTRADO",
+                    any()
                 )
             }
+            coVerify(exactly = 0) { outboxDao.excluir(mensagem) }
+            coVerify(exactly = 0) { outboxDao.excluir(anexo) }
+            coVerify { outboxDao.inserir(match { it.operation == ChamadoSyncOutboxEntity.OP_CREATE }) }
         }
+
+    @Test
+    fun `ownership 409 bloqueia fila do chamado sem apagar operacao ou idempotencia`() = runTest {
+        val chamado = chamadoEntity(id = 13L, syncStatus = "PENDING")
+        val create = ChamadoSyncOutboxEntity(
+            id = 30L,
+            chamadoLocalId = chamado.id,
+            operation = ChamadoSyncOutboxEntity.OP_CREATE,
+            idempotencyKey = "CREATE:imutavel",
+        )
+        coEvery { outboxDao.listarPendentes() } returns listOf(create)
+        coEvery { outboxDao.buscarPorId(create.id) } returns create
+        coEvery { chamadoDao.buscarPorId(chamado.id) } returns chamado
+        coEvery { apiService.criarChamado(any()) } returns Response.error(
+            409,
+            """{"erro":"CHAMADO_OWNERSHIP_CONFLITO","conflitoId":"conf-1"}"""
+                .toResponseBody("application/json".toMediaType()),
+        )
+
+        val resultado = repository.processarOutbox()
+
+        assertThat(resultado.isSuccess).isTrue()
+        coVerify {
+            outboxDao.bloquearPorChamado(
+                chamado.id,
+                "conf-1",
+                "CHAMADO_OWNERSHIP_CONFLITO",
+                any(),
+            )
+        }
+        coVerify { chamadoDao.atualizarSyncStatus(chamado.id, "CONFLICT") }
+        coVerify(exactly = 0) { outboxDao.excluir(create) }
+    }
 
     private fun chamadoEntity(
         id: Long = 1L,

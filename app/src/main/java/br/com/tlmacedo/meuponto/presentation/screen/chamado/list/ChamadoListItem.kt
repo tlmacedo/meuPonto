@@ -48,7 +48,7 @@ fun ChamadoListItem(
 ) {
     val statusColor = getStatusColor(chamado.status)
     val priorityColor = getPriorityColor(chamado.prioridade)
-    val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+    val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
     val shape = RoundedCornerShape(20.dp)
 
     Card(
@@ -255,7 +255,7 @@ fun SyncStatusLabel(
         syncStatus == "SYNCED" ->
             "✓ Enviado — com a equipe de suporte" to MaterialTheme.colorScheme.primary
         syncStatus == "ERROR" -> "Falha no envio — nova tentativa automática" to MaterialTheme.colorScheme.error
-        syncStatus == "CONFLICT" -> "Conflito de sincronização — revisão necessária" to MaterialTheme.colorScheme.error
+        syncStatus == "CONFLICT" -> "Aguardando correção pela equipe de suporte" to MaterialTheme.colorScheme.tertiary
         else -> return // LOCAL_ONLY: sem rótulo (fluxo ZIP/offline puro)
     }
 

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -79,6 +80,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.AntecedenciaNotificacao
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import kotlinx.coroutines.flow.collectLatest
 
 private val reminderOffsets = listOf(0, 5, 10, 15, 20, 25, 30)
@@ -88,6 +92,7 @@ private val alertAntecedencias = AntecedenciaNotificacao.entries.filter { it.min
 fun NotificacoesScreen(
     onNavigateBack: () -> Unit,
     onNavigateToDia: () -> Unit = {},
+    initialSearchTarget: String? = null,
     modifier: Modifier = Modifier,
     viewModel: NotificacoesViewModel = hiltViewModel()
 ) {
@@ -97,6 +102,26 @@ fun NotificacoesScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val notificacoesSistemaHabilitadas =
         NotificationManagerCompat.from(context).areNotificationsEnabled()
+    val listState = rememberLazyListState()
+    val highlightedTarget = rememberSearchTargetHighlight(initialSearchTarget)
+
+    LaunchedEffect(
+        initialSearchTarget,
+        uiState.notificacoesHabilitadas,
+        notificacoesSistemaHabilitadas
+    ) {
+        val warningOffset = if (!notificacoesSistemaHabilitadas) 1 else 0
+        val permissionsIndex = 1 + warningOffset
+        val index = when {
+            initialSearchTarget == SettingsSearchTargets.NOTIFICACOES_GERAL -> 0
+            !uiState.notificacoesHabilitadas -> 0
+            initialSearchTarget == SettingsSearchTargets.NOTIFICACOES_PERMISSOES -> permissionsIndex
+            initialSearchTarget == SettingsSearchTargets.NOTIFICACOES_PONTO -> permissionsIndex + 1
+            initialSearchTarget == SettingsSearchTargets.NOTIFICACOES_BANCO -> permissionsIndex + 2
+            else -> null
+        }
+        index?.let { listState.animateScrollToItem(it) }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
@@ -132,6 +157,7 @@ fun NotificacoesScreen(
         modifier = modifier
     ) { padding ->
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
@@ -141,7 +167,12 @@ fun NotificacoesScreen(
             item {
                 MasterNotificationCard(
                     enabled = uiState.notificacoesHabilitadas,
-                    onToggle = viewModel::alternarNotificacoes
+                    onToggle = viewModel::alternarNotificacoes,
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget != null &&
+                                (highlightedTarget == SettingsSearchTargets.NOTIFICACOES_GERAL || !uiState.notificacoesHabilitadas),
+                        MaterialTheme.colorScheme.primary,
+                    ),
                 )
             }
 
@@ -165,7 +196,11 @@ fun NotificacoesScreen(
                 item {
                     SectionCard(
                         title = "Permissões e comportamento",
-                        icon = Icons.Default.Notifications
+                        icon = Icons.Default.Notifications,
+                        modifier = Modifier.searchTargetHighlight(
+                            highlightedTarget == SettingsSearchTargets.NOTIFICACOES_PERMISSOES,
+                            MaterialTheme.colorScheme.primary,
+                        ),
                     ) {
                         PermissionRow(
                             icon = Icons.Default.Shield,
@@ -278,7 +313,11 @@ fun NotificacoesScreen(
                 item {
                     SectionCard(
                         title = "Lembretes",
-                        icon = Icons.Default.AccessTime
+                        icon = Icons.Default.AccessTime,
+                        modifier = Modifier.searchTargetHighlight(
+                            highlightedTarget == SettingsSearchTargets.NOTIFICACOES_PONTO,
+                            MaterialTheme.colorScheme.primary,
+                        ),
                     ) {
                         ReminderSettingRow(
                             icon = Icons.Default.AccessTime,
@@ -339,7 +378,11 @@ fun NotificacoesScreen(
                 item {
                     SectionCard(
                         title = "Alertas",
-                        icon = Icons.Outlined.Warning
+                        icon = Icons.Outlined.Warning,
+                        modifier = Modifier.searchTargetHighlight(
+                            highlightedTarget == SettingsSearchTargets.NOTIFICACOES_BANCO,
+                            MaterialTheme.colorScheme.primary,
+                        ),
                     ) {
                         AlertSettingRow(
                             icon = Icons.Default.Timer,
@@ -387,14 +430,15 @@ fun NotificacoesScreen(
 @Composable
 private fun MasterNotificationCard(
     enabled: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = 2.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(18.dp),
@@ -426,6 +470,7 @@ private fun MasterNotificationCard(
 private fun SectionCard(
     title: String,
     icon: ImageVector,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     Surface(
@@ -433,7 +478,7 @@ private fun SectionCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = 1.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

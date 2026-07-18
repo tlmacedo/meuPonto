@@ -287,7 +287,11 @@ class HomeUiStateIntervaloCardTest {
             ponto(LocalTime.of(16, 0))    // saída final do dia (mas vai tomar outro café?)
         )
         // Trabalhado: 4h + 3h = 7h (420 min) — carga: 8h (480) → saldo = -60 min
-        val resultado = state(pontos, cargaMinutos = 480).dataHoraInicioIntervaloParaCard
+        val resultado = state(
+            pontos,
+            cargaMinutos = 480,
+            horaAtual = LocalTime.of(16, 30),
+        ).dataHoraInicioIntervaloParaCard
 
         assertNotNull("4 pontos, saldo negativo: deve exibir contador", resultado)
         assert(resultado!!.toLocalTime() == LocalTime.of(16, 0)) {

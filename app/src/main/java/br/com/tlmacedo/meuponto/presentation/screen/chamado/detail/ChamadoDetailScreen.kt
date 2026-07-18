@@ -93,6 +93,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.getStatusColor
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
+import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
 import java.io.File
 import java.net.URLConnection
 import java.time.Instant
@@ -433,7 +434,7 @@ fun ChamadoDetailSuccessContent(
     onImportacaoMensagemLida: () -> Unit = {},
     onExportacaoMensagemLida: () -> Unit = {}
 ) {
-    val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+    val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
     val statusColor = getStatusColor(chamado.status)
     val context = LocalContext.current
 
@@ -913,6 +914,7 @@ fun EnvioAutomaticoCard(
                 text = when (chamado.syncStatus) {
                     "PENDING" -> "Seu chamado foi salvo neste aparelho e será enviado à equipe assim que houver conexão com o servidor. Você não precisa fazer nada."
                     "ERROR" -> "O último envio falhou, mas o aplicativo continuará tentando automaticamente. Você também pode tentar agora."
+                    "CONFLICT" -> "A equipe de suporte recebeu a divergência e fará a correção pelo Backend/Desktop. Nenhuma ação é necessária neste aparelho."
                     else -> "Este chamado é acompanhado automaticamente: mudanças de status e respostas da equipe aparecem aqui sem necessidade de trocar arquivos."
                 },
                 style = MaterialTheme.typography.bodySmall,
@@ -991,16 +993,8 @@ fun EnvioAutomaticoCard(
 }
 
 /** Formata datas do backend (Instant ISO com zona ou LocalDateTime cru) no fuso do aparelho. */
-private fun formatarDataRemota(valor: String): String {
-    val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
-    return runCatching {
-        java.time.Instant.parse(valor)
-            .atZone(ZoneId.systemDefault())
-            .format(formatter)
-    }.recoverCatching {
-        java.time.LocalDateTime.parse(valor).format(formatter)
-    }.getOrDefault(valor)
-}
+private fun formatarDataRemota(valor: String): String =
+    UserDateTimeFormatter.formatRemote(valor)
 
 /** Expansor discreto que esconde o fluxo manual de ZIP quando o envio é automático. */
 @Composable
@@ -1758,7 +1752,7 @@ private fun buildChamadoAttachmentInfo(path: String): ChamadoAttachmentInfo {
         Instant.ofEpochMilli(file.lastModified())
             .atZone(ZoneId.systemDefault())
             .toLocalDateTime()
-            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"))
     } else {
         null
     }

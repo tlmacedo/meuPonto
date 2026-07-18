@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.data.local.database.entity
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.LocalDateTime
 
@@ -10,7 +11,7 @@ import java.time.LocalDateTime
  * Mesmo padrão da cloud_sync_queue: o worker drena em ordem FIFO e remove
  * cada item somente após o backend confirmar a operação.
  */
-@Entity(tableName = "chamado_sync_outbox")
+@Entity(tableName = "chamado_sync_outbox", indices = [Index("estado")])
 data class ChamadoSyncOutboxEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
@@ -24,6 +25,10 @@ data class ChamadoSyncOutboxEntity(
     val idempotencyKey: String,
     val tentativas: Int = 0,
     val ultimoErro: String? = null,
+    /** PENDING é processável; BLOCKED_SUPPORT aguarda resolução no Backend/Desktop. */
+    val estado: String = ESTADO_PENDING,
+    val conflitoRemotoId: String? = null,
+    val bloqueioCodigo: String? = null,
     val criadoEm: LocalDateTime = LocalDateTime.now()
 ) {
     companion object {
@@ -36,5 +41,8 @@ data class ChamadoSyncOutboxEntity(
         const val OP_MENSAGEM = "MENSAGEM"
         const val OP_VALIDACAO = "VALIDACAO"
         const val OP_VERSAO = "VERSAO"
+
+        const val ESTADO_PENDING = "PENDING"
+        const val ESTADO_BLOCKED_SUPPORT = "BLOCKED_SUPPORT"
     }
 }

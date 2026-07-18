@@ -474,6 +474,29 @@ class MigrationTest {
         )
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate65To66PreservaOutboxEAdicionaBloqueioSuporte() {
+        var db = helper.createDatabase(TEST_DB, 65)
+        db.execSQL(
+            """INSERT INTO chamado_sync_outbox
+                (id, entityType, chamadoLocalId, operation, payload, idempotencyKey, tentativas, ultimoErro, criadoEm)
+                VALUES (1, 'CHAMADO', 99, 'CREATE', NULL, 'CREATE:preservada', 2, 'erro anterior', '2026-07-17T20:00:00')"""
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 66, true, MIGRATION_65_66)
+        val cursor =
+            db.query("SELECT estado, conflitoRemotoId, bloqueioCodigo, idempotencyKey FROM chamado_sync_outbox WHERE id = 1")
+        assert(cursor.moveToFirst())
+        assert(cursor.getString(0) == "PENDING")
+        assert(cursor.isNull(1))
+        assert(cursor.isNull(2))
+        assert(cursor.getString(3) == "CREATE:preservada")
+        cursor.close()
+        db.close()
+    }
+
     private fun androidx.sqlite.db.SupportSQLiteDatabase.tableColumns(table: String): Set<String> {
         val cursor = query("PRAGMA table_info(`$table`)")
         val cols = mutableSetOf<String>()

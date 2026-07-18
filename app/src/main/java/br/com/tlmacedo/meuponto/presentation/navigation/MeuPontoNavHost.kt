@@ -41,6 +41,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.global.GlobalSettin
 import br.com.tlmacedo.meuponto.presentation.screen.settings.horarios.HorariosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.jornada.JornadaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.SettingsMainScreen
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchDestination
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.AjudaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.SobreScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.update.AtualizacaoSoftwareScreen
@@ -323,6 +324,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToEmpregoSettings = { empregoId ->
                 navController.navigate(MeuPontoDestinations.empregoSettings(empregoId))
             },
+            onNavigateToEmpregoSearchTarget = { empregoId, target ->
+                navController.navigate(MeuPontoDestinations.empregoSettings(empregoId, target))
+            },
             onNavigateToAusencias = { empregoId ->
                 navController.navigate(MeuPontoDestinations.ausenciasEmprego(empregoId))
             },
@@ -384,7 +388,22 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToChamados = {
                 navController.navigate(MeuPontoDestinations.CHAMADOS_LIST)
-            })
+            },
+            onNavigateToSettingsSearchTarget = { destination, target ->
+                val route = when (destination) {
+                    SettingsSearchDestination.APARENCIA -> MeuPontoDestinations.aparencia(target)
+                    SettingsSearchDestination.NOTIFICACOES -> MeuPontoDestinations.notificacoes(
+                        target
+                    )
+
+                    SettingsSearchDestination.PRIVACIDADE -> MeuPontoDestinations.privacidade(target)
+                    SettingsSearchDestination.JORNADA -> MeuPontoDestinations.jornada(target)
+                    SettingsSearchDestination.BACKUP -> MeuPontoDestinations.backup(target)
+                    SettingsSearchDestination.EMPREGO -> null
+                }
+                route?.let(navController::navigate)
+            },
+        )
     }
 
     composable(
@@ -392,10 +411,17 @@ fun NavGraphBuilder.meuPontoNavGraph(
         arguments = listOf(
             navArgument(MeuPontoDestinations.ARG_EMPREGO_ID) {
                 type = NavType.LongType
+            },
+            navArgument(MeuPontoDestinations.ARG_SEARCH_TARGET) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
             }
         )
-    ) {
+    ) { backStackEntry ->
         EmpregoSettingsDetailScreen(
+            initialSearchTarget = backStackEntry.arguments
+                ?.getString(MeuPontoDestinations.ARG_SEARCH_TARGET),
             onNavigateBack = { navController.popBackStack() },
             onNavigateToVersoes = { id ->
                 navController.navigate(MeuPontoDestinations.versoesJornada(id))
@@ -619,15 +645,31 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     // ===== APARÊNCIA, NOTIFICAÇÕES, PRIVACIDADE E BACKUP =====
 
-    composable(MeuPontoDestinations.APARENCIA) {
+    composable(
+        route = MeuPontoDestinations.APARENCIA_ROUTE,
+        arguments = listOf(navArgument(MeuPontoDestinations.ARG_SEARCH_TARGET) {
+            type = NavType.StringType
+            nullable = true
+            defaultValue = null
+        }),
+    ) { backStackEntry ->
         br.com.tlmacedo.meuponto.presentation.screen.settings.design.AparenciaScreen(
+            initialSearchTarget = backStackEntry.arguments?.getString(MeuPontoDestinations.ARG_SEARCH_TARGET),
             onNavigateBack = { navController.popBackStack() },
             onNavigateToAssinatura = { navController.navigate(MeuPontoDestinations.assinatura()) }
         )
     }
 
-    composable(MeuPontoDestinations.NOTIFICACOES) {
+    composable(
+        route = MeuPontoDestinations.NOTIFICACOES_ROUTE,
+        arguments = listOf(navArgument(MeuPontoDestinations.ARG_SEARCH_TARGET) {
+            type = NavType.StringType
+            nullable = true
+            defaultValue = null
+        }),
+    ) { backStackEntry ->
         br.com.tlmacedo.meuponto.presentation.screen.settings.design.NotificacoesScreen(
+            initialSearchTarget = backStackEntry.arguments?.getString(MeuPontoDestinations.ARG_SEARCH_TARGET),
             onNavigateBack = { navController.popBackStack() },
             onNavigateToDia = { navController.navigate(MeuPontoDestinations.NOTIFICACOES_DIA) })
     }
@@ -642,8 +684,16 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateBack = { navController.popBackStack() })
     }
 
-    composable(MeuPontoDestinations.PRIVACIDADE) {
+    composable(
+        route = MeuPontoDestinations.PRIVACIDADE_ROUTE,
+        arguments = listOf(navArgument(MeuPontoDestinations.ARG_SEARCH_TARGET) {
+            type = NavType.StringType
+            nullable = true
+            defaultValue = null
+        }),
+    ) { backStackEntry ->
         br.com.tlmacedo.meuponto.presentation.screen.settings.design.PrivacidadeScreen(
+            initialSearchTarget = backStackEntry.arguments?.getString(MeuPontoDestinations.ARG_SEARCH_TARGET),
             onNavigateBack = { navController.popBackStack() },
             onContaExcluida = {
                 navController.navigate(AuthDestinations.ROUTE) {
@@ -653,8 +703,16 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     }
 
-    composable(MeuPontoDestinations.BACKUP) {
+    composable(
+        route = MeuPontoDestinations.BACKUP_ROUTE,
+        arguments = listOf(navArgument(MeuPontoDestinations.ARG_SEARCH_TARGET) {
+            type = NavType.StringType
+            nullable = true
+            defaultValue = null
+        }),
+    ) { backStackEntry ->
         br.com.tlmacedo.meuponto.presentation.screen.settings.backup.BackupScreen(
+            initialSearchTarget = backStackEntry.arguments?.getString(MeuPontoDestinations.ARG_SEARCH_TARGET),
             onNavigateBack = { navController.popBackStack() },
             onNavigateToImportarPontoFacil = { navController.navigate(MeuPontoDestinations.IMPORTAR_PONTO_FACIL) },
         )
@@ -837,8 +895,16 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     // ===== OUTRAS CONFIGURAÇÕES (Legacy/Placeholder) =====
 
-    composable(MeuPontoDestinations.CONFIGURACAO_JORNADA) {
+    composable(
+        route = MeuPontoDestinations.CONFIGURACAO_JORNADA_ROUTE,
+        arguments = listOf(navArgument(MeuPontoDestinations.ARG_SEARCH_TARGET) {
+            type = NavType.StringType
+            nullable = true
+            defaultValue = null
+        }),
+    ) { backStackEntry ->
         JornadaScreen(
+            initialSearchTarget = backStackEntry.arguments?.getString(MeuPontoDestinations.ARG_SEARCH_TARGET),
             onNavigateBack = { navController.popBackStack() })
     }
 

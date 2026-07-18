@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.jornada
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,8 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.History
@@ -39,6 +40,9 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -47,10 +51,23 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun JornadaScreen(
     onNavigateBack: () -> Unit,
+    initialSearchTarget: String? = null,
     viewModel: JornadaViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
+    val highlightedTarget = rememberSearchTargetHighlight(initialSearchTarget)
+
+    LaunchedEffect(initialSearchTarget) {
+        val index = when (initialSearchTarget) {
+            SettingsSearchTargets.JORNADA_CARGA -> 1
+            SettingsSearchTargets.JORNADA_INTERVALO -> 2
+            SettingsSearchTargets.JORNADA_TOLERANCIA -> 3
+            else -> null
+        }
+        index?.let { listState.animateScrollToItem(it) }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
@@ -76,59 +93,78 @@ fun JornadaScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        Column(
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(padding),
         ) {
-            Text(
-                text = "Defina os valores padrão que serão sugeridos ao criar novos empregos ou versões de jornada.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            JornadaSettingItem(
-                title = "Carga Horária Diária",
-                value = uiState.cargaHorariaMinutos,
-                icon = Icons.Outlined.AccessTime,
-                valueFormatter = { minutos ->
-                    val horas = minutos / 60
-                    val mins = minutos % 60
-                    String.format(java.util.Locale.getDefault(), "%02dh %02dm", horas, mins)
-                },
-                range = 0f..1440f, // 0 a 24h
-                onValueChange = { viewModel.onAction(JornadaAction.AlterarCargaHoraria(it)) }
-            )
-
-            JornadaSettingItem(
-                title = "Intervalo Mínimo",
-                value = uiState.intervaloMinimoMinutos,
-                icon = Icons.Outlined.Timer,
-                valueFormatter = { "$it minutos" },
-                range = 0f..240f, // 0 a 4h
-                onValueChange = { viewModel.onAction(JornadaAction.AlterarIntervaloMinimo(it)) }
-            )
-
-            JornadaSettingItem(
-                title = "Tolerância Geral",
-                value = uiState.toleranciaGeralMinutos,
-                icon = Icons.Outlined.History,
-                valueFormatter = { "$it minutos" },
-                range = 0f..60f, // 0 a 60 min
-                onValueChange = { viewModel.onAction(JornadaAction.AlterarToleranciaGeral(it)) }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            item {
+                Text(
+                    text = "Defina os valores padrão que serão sugeridos ao criar novos empregos ou versões de jornada.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+            }
+
+            item {
+                JornadaSettingItem(
+                    title = "Carga Horária Diária",
+                    value = uiState.cargaHorariaMinutos,
+                    icon = Icons.Outlined.AccessTime,
+                    valueFormatter = { minutos ->
+                        val horas = minutos / 60
+                        val mins = minutos % 60
+                        String.format(java.util.Locale.getDefault(), "%02dh %02dm", horas, mins)
+                    },
+                    range = 0f..1440f,
+                    onValueChange = { viewModel.onAction(JornadaAction.AlterarCargaHoraria(it)) },
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.JORNADA_CARGA,
+                        MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            }
+
+            item {
+                JornadaSettingItem(
+                    title = "Intervalo Mínimo",
+                    value = uiState.intervaloMinimoMinutos,
+                    icon = Icons.Outlined.Timer,
+                    valueFormatter = { "$it minutos" },
+                    range = 0f..240f,
+                    onValueChange = { viewModel.onAction(JornadaAction.AlterarIntervaloMinimo(it)) },
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.JORNADA_INTERVALO,
+                        MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            }
+
+            item {
+                JornadaSettingItem(
+                    title = "Tolerância Geral",
+                    value = uiState.toleranciaGeralMinutos,
+                    icon = Icons.Outlined.History,
+                    valueFormatter = { "$it minutos" },
+                    range = 0f..60f,
+                    onValueChange = { viewModel.onAction(JornadaAction.AlterarToleranciaGeral(it)) },
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.JORNADA_TOLERANCIA,
+                        MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            }
+
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = "Dica",
                         style = MaterialTheme.typography.labelLarge,
@@ -140,6 +176,7 @@ fun JornadaScreen(
                         text = "Estas configurações são salvas automaticamente no seu perfil e sincronizadas com a nuvem.",
                         style = MaterialTheme.typography.bodySmall
                     )
+                    }
                 }
             }
         }
@@ -153,10 +190,11 @@ private fun JornadaSettingItem(
     icon: ImageVector,
     valueFormatter: (Int) -> String,
     range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Int) -> Unit
+    onValueChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )

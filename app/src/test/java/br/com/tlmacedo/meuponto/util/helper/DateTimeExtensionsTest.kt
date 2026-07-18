@@ -28,7 +28,7 @@ class DateTimeExtensionsTest {
         assertEquals("08:05", LocalTime.of(8, 5).formatarHora())
         assertEquals("08:05:30", LocalTime.of(8, 5, 30).formatarHoraCompleta())
         assertEquals(
-            "12/02/2026 08:05",
+            "12/02/2026 08:05:00",
             LocalDateTime.of(2026, 2, 12, 8, 5).formatarDataHora()
         )
     }

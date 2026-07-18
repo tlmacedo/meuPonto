@@ -82,6 +82,7 @@ data class SyncEventoDto(
         const val TIPO_STATUS_ALTERADO = "STATUS_ALTERADO"
         const val TIPO_RESPOSTA_CRIADA = "RESPOSTA_CRIADA"
         const val TIPO_ANALISE_ATUALIZADA = "ANALISE_ATUALIZADA"
+        const val TIPO_OWNERSHIP_TRANSFERRED = "OWNERSHIP_TRANSFERRED"
     }
 }
 

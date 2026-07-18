@@ -63,7 +63,7 @@ class ChamadoDetailViewModel @Inject constructor(
     val sincronizarErro: StateFlow<String?> = _sincronizarErro.asStateFlow()
 
     /** Operações da outbox aguardando envio — alimenta o contador do card de sync. */
-    val pendenciasSync: StateFlow<Int> = chamadoSyncRepository.observarPendentes()
+    val pendenciasSync: StateFlow<Int> = chamadoSyncRepository.observarPendentes(chamadoId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private val chamadoVinculadoOnline: Boolean

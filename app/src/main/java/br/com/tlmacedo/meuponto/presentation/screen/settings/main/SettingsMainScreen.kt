@@ -98,6 +98,8 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.components.TrocarEmpregoBottomSheet
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchDestination
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -110,6 +112,7 @@ fun SettingsMainScreen(
     onNavigateToEmpregoEdit: (Long) -> Unit,
     onNavigateToGerenciarEmpregos: () -> Unit,
     onNavigateToEmpregoSettings: (Long) -> Unit,
+    onNavigateToEmpregoSearchTarget: (Long, String) -> Unit,
     onNavigateToAusencias: (Long) -> Unit,
     onNavigateToIniciosCiclo: (Long) -> Unit,
     onNavigateToCalendario: () -> Unit,
@@ -130,10 +133,13 @@ fun SettingsMainScreen(
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToJornada: () -> Unit,
     onNavigateToChamados: () -> Unit,
+    onNavigateToSettingsSearchTarget: (SettingsSearchDestination, String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsMainViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val buscaAtiva by viewModel.buscaAtiva.collectAsStateWithLifecycle()
+    val textoBuscaConfiguracoes by viewModel.textoBusca.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val adaptive = LocalAdaptiveInfo.current
 
@@ -157,6 +163,7 @@ fun SettingsMainScreen(
         onNavigateToEmpregoEdit = onNavigateToEmpregoEdit,
         onNavigateToGerenciarEmpregos = onNavigateToGerenciarEmpregos,
         onNavigateToEmpregoSettings = onNavigateToEmpregoSettings,
+        onNavigateToEmpregoSearchTarget = onNavigateToEmpregoSearchTarget,
         onNavigateToAusencias = onNavigateToAusencias,
         onNavigateToIniciosCiclo = onNavigateToIniciosCiclo,
         onNavigateToCalendario = onNavigateToCalendario,
@@ -177,6 +184,12 @@ fun SettingsMainScreen(
         onNavigateToOpcoesRegistro = onNavigateToOpcoesRegistro,
         onNavigateToJornada = onNavigateToJornada,
         onNavigateToChamados = onNavigateToChamados,
+        onNavigateToSettingsSearchTarget = onNavigateToSettingsSearchTarget,
+        buscaAtiva = buscaAtiva,
+        textoBuscaConfiguracoes = textoBuscaConfiguracoes,
+        onAbrirBusca = viewModel::abrirBusca,
+        onAtualizarTextoBusca = viewModel::atualizarTextoBusca,
+        onFecharBusca = viewModel::fecharBusca,
         onTrocarEmprego = { viewModel.onAction(SettingsMainAction.TrocarEmprego(it)) },
         onAlternarSecao = { viewModel.onAction(SettingsMainAction.AlternarExpansaoSecao(it)) },
         snackbarHostState = snackbarHostState,
@@ -192,6 +205,7 @@ fun SettingsMainContent(
     onNavigateToEmpregoEdit: (Long) -> Unit,
     onNavigateToGerenciarEmpregos: () -> Unit,
     onNavigateToEmpregoSettings: (Long) -> Unit,
+    onNavigateToEmpregoSearchTarget: (Long, String) -> Unit,
     onNavigateToAusencias: (Long) -> Unit,
     onNavigateToIniciosCiclo: (Long) -> Unit,
     onNavigateToCalendario: () -> Unit,
@@ -212,6 +226,12 @@ fun SettingsMainContent(
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToJornada: () -> Unit,
     onNavigateToChamados: () -> Unit,
+    onNavigateToSettingsSearchTarget: (SettingsSearchDestination, String) -> Unit,
+    buscaAtiva: Boolean,
+    textoBuscaConfiguracoes: String,
+    onAbrirBusca: () -> Unit,
+    onAtualizarTextoBusca: (String) -> Unit,
+    onFecharBusca: () -> Unit,
     onTrocarEmprego: (Emprego) -> Unit,
     onAlternarSecao: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -223,9 +243,6 @@ fun SettingsMainContent(
     var showTrocarEmpregoSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var buscaAtiva by remember { mutableStateOf(false) }
-    var textoBuscaConfiguracoes by remember { mutableStateOf("") }
-
     val resultadosBuscaConfiguracoes = buildSettingsSearchResults(
         empregoAtualId = uiState.empregoAtualId,
         possuiMaisDeUmEmprego = uiState.empregosDisponiveis.size > 1,
@@ -233,6 +250,9 @@ fun SettingsMainContent(
         onNavigateToTrocarEmprego = { showTrocarEmpregoSheet = true },
         onNavigateToEmpregoSettings = {
             uiState.empregoAtualId?.let { onNavigateToEmpregoSettings(it) }
+        },
+        onNavigateToEmpregoSearchTarget = { target ->
+            uiState.empregoAtualId?.let { onNavigateToEmpregoSearchTarget(it, target) }
         },
         onNavigateToOpcoesRegistro = onNavigateToOpcoesRegistro,
         onNavigateToHistoryCalendar = onNavigateToHistoryCalendar,
@@ -253,7 +273,8 @@ fun SettingsMainContent(
         onNavigateToChamados = onNavigateToChamados,
         onNavigateToAtualizacaoSoftware = onNavigateToAtualizacaoSoftware,
         onNavigateToAjuda = onNavigateToAjuda,
-        onNavigateToSobre = onNavigateToSobre
+        onNavigateToSobre = onNavigateToSobre,
+        onNavigateToSearchTarget = onNavigateToSettingsSearchTarget,
     )
 
     if (showTrocarEmpregoSheet) {
@@ -282,11 +303,8 @@ fun SettingsMainContent(
                 if (searchEnabled) {
                     SettingsSearchTopBar(
                         query = textoBuscaConfiguracoes,
-                        onQueryChange = { textoBuscaConfiguracoes = it },
-                        onClose = {
-                            buscaAtiva = false
-                            textoBuscaConfiguracoes = ""
-                        }
+                        onQueryChange = onAtualizarTextoBusca,
+                        onClose = onFecharBusca,
                     )
                 } else {
                     MeuPontoTopBar(
@@ -297,7 +315,7 @@ fun SettingsMainContent(
                         onBackClick = onNavigateBack,
                         actions = {
                             IconButton(
-                                onClick = { buscaAtiva = true }
+                                onClick = onAbrirBusca
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Search,
@@ -323,7 +341,7 @@ fun SettingsMainContent(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            uiState.empregoAtual?.let { emprego ->
+            if (!buscaAtiva) uiState.empregoAtual?.let { emprego ->
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         ActiveEmploymentCard(
@@ -346,13 +364,12 @@ fun SettingsMainContent(
             if (buscaAtiva) {
                 item {
                     if (textoBuscaConfiguracoes.isBlank()) {
-                        SettingsSearchSuggestionsSection(
-                            results = resultadosBuscaConfiguracoes
-                        )
+                        SettingsSearchStartState()
                     } else {
                         SettingsSearchResultsSection(
                             query = textoBuscaConfiguracoes,
-                            results = resultadosBuscaConfiguracoes
+                            results = resultadosBuscaConfiguracoes,
+                            onClear = { onAtualizarTextoBusca("") },
                         )
                     }
                 }
@@ -918,27 +935,21 @@ private fun SettingsNavigationItem(
 }
 
 
-private data class SettingsSearchResult(
+internal data class SettingsSearchResult(
     val title: String,
     val subtitle: String,
     val group: String,
     val icon: ImageVector,
+    val id: String = "$group/$title",
+    val screen: String = title,
+    val section: String? = null,
     val keywords: List<String> = emptyList(),
     val onClick: () -> Unit
 ) {
-    fun matches(query: String): Boolean {
-        val normalizedQuery = query.normalizarBuscaConfiguracoes()
-        if (normalizedQuery.isBlank()) return false
-
-        val searchableText = buildString {
-            append(title).append(' ')
-            append(subtitle).append(' ')
-            append(group).append(' ')
-            append(keywords.joinToString(" "))
-        }.normalizarBuscaConfiguracoes()
-
-        return searchableText.contains(normalizedQuery)
-    }
+    val breadcrumb: String
+        get() = listOfNotNull(group, screen, section)
+            .distinct()
+            .joinToString(" › ")
 }
 
 /**
@@ -953,6 +964,7 @@ private fun buildSettingsSearchResults(
     onNavigateToGerenciarEmpregos: () -> Unit,
     onNavigateToTrocarEmprego: () -> Unit,
     onNavigateToEmpregoSettings: () -> Unit,
+    onNavigateToEmpregoSearchTarget: (String) -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToHistoryCalendar: () -> Unit,
     onNavigateToCalendario: () -> Unit,
@@ -972,7 +984,8 @@ private fun buildSettingsSearchResults(
     onNavigateToChamados: () -> Unit,
     onNavigateToAtualizacaoSoftware: () -> Unit,
     onNavigateToAjuda: () -> Unit,
-    onNavigateToSobre: () -> Unit
+    onNavigateToSobre: () -> Unit,
+    onNavigateToSearchTarget: (SettingsSearchDestination, String) -> Unit,
 ): List<SettingsSearchResult> = buildList {
     empregoAtualId?.let { id ->
         add(
@@ -985,6 +998,47 @@ private fun buildSettingsSearchResults(
                 onClick = onNavigateToEmpregoSettings
             )
         )
+        listOf(
+            SettingsSearchResult(
+                id = SettingsSearchTargets.EMPREGO_EMPRESA,
+                title = "Empresa e Cargos",
+                subtitle = "Dados da empresa, cargos, salários e histórico profissional",
+                group = "Gestão de Empregos",
+                screen = "Emprego ativo",
+                section = "Empresa e Cargos",
+                icon = Icons.Outlined.Business,
+                keywords = listOf("empresa", "cargo", "salário", "salario", "endereço", "endereco"),
+                onClick = {
+                    onNavigateToEmpregoSearchTarget(SettingsSearchTargets.EMPREGO_EMPRESA)
+                },
+            ),
+            SettingsSearchResult(
+                id = SettingsSearchTargets.EMPREGO_GERAL,
+                title = "Configuração Geral",
+                subtitle = "Opções de registro, NSR, localização e foto",
+                group = "Gestão de Empregos",
+                screen = "Emprego ativo",
+                section = "Configuração Geral",
+                icon = Icons.Outlined.AccessTime,
+                keywords = listOf("registro", "nsr", "localização", "localizacao", "foto"),
+                onClick = {
+                    onNavigateToEmpregoSearchTarget(SettingsSearchTargets.EMPREGO_GERAL)
+                },
+            ),
+            SettingsSearchResult(
+                id = SettingsSearchTargets.EMPREGO_JORNADAS,
+                title = "Jornadas e Registros",
+                subtitle = "Versões de jornada, ausências e ajustes de saldo",
+                group = "Gestão de Empregos",
+                screen = "Emprego ativo",
+                section = "Jornadas e Registros",
+                icon = Icons.Outlined.History,
+                keywords = listOf("jornada", "versão", "versao", "ausência", "ausencia", "saldo"),
+                onClick = {
+                    onNavigateToEmpregoSearchTarget(SettingsSearchTargets.EMPREGO_JORNADAS)
+                },
+            ),
+        ).forEach(::add)
         add(
             SettingsSearchResult(
                 title = "Opções de registro",
@@ -1103,6 +1157,47 @@ private fun buildSettingsSearchResults(
             onClick = onNavigateToAparencia
         )
     )
+    listOf(
+        Triple(
+            SettingsSearchTargets.APARENCIA_PERSONALIZACAO,
+            "Personalização",
+            listOf("apelido", "perfil")
+        ),
+        Triple(
+            SettingsSearchTargets.APARENCIA_SPLASH,
+            "Telas splash",
+            listOf("abertura", "animação", "animacao")
+        ),
+        Triple(
+            SettingsSearchTargets.APARENCIA_TEMA,
+            "Tema do aplicativo",
+            listOf("tema", "claro", "escuro", "amoled")
+        ),
+        Triple(
+            SettingsSearchTargets.APARENCIA_MATERIAL_YOU,
+            "Material You",
+            listOf("cores dinâmicas", "cores dinamicas")
+        ),
+        Triple(
+            SettingsSearchTargets.APARENCIA_ACESSIBILIDADE,
+            "Acessibilidade",
+            listOf("contraste", "fonte", "tamanho")
+        ),
+    ).forEach { (target, title, keywords) ->
+        add(
+            SettingsSearchResult(
+                id = target,
+                title = title,
+                subtitle = "Abrir diretamente esta seção de aparência",
+                group = "Configurações Gerais",
+                screen = "Aparência",
+                section = title,
+                icon = Icons.Outlined.DarkMode,
+                keywords = keywords,
+                onClick = { onNavigateToSearchTarget(SettingsSearchDestination.APARENCIA, target) },
+            )
+        )
+    }
     add(
         SettingsSearchResult(
             title = "Notificações",
@@ -1113,6 +1208,47 @@ private fun buildSettingsSearchResults(
             onClick = onNavigateToNotificacoes
         )
     )
+    listOf(
+        Triple(
+            SettingsSearchTargets.NOTIFICACOES_GERAL,
+            "Ativação geral",
+            listOf("habilitar", "desativar")
+        ),
+        Triple(
+            SettingsSearchTargets.NOTIFICACOES_PERMISSOES,
+            "Permissões e comportamento",
+            listOf("vibração", "vibracao", "alarme", "agendada")
+        ),
+        Triple(
+            SettingsSearchTargets.NOTIFICACOES_PONTO,
+            "Lembretes de ponto",
+            listOf("entrada", "saída", "saida", "intervalo")
+        ),
+        Triple(
+            SettingsSearchTargets.NOTIFICACOES_BANCO,
+            "Alertas de jornada e banco",
+            listOf("saldo", "banco", "jornada")
+        ),
+    ).forEach { (target, title, keywords) ->
+        add(
+            SettingsSearchResult(
+                id = target,
+                title = title,
+                subtitle = "Abrir diretamente esta seção de notificações",
+                group = "Configurações Gerais",
+                screen = "Notificações",
+                section = title,
+                icon = Icons.Outlined.Notifications,
+                keywords = keywords,
+                onClick = {
+                    onNavigateToSearchTarget(
+                        SettingsSearchDestination.NOTIFICACOES,
+                        target
+                    )
+                },
+            )
+        )
+    }
     add(
         SettingsSearchResult(
             title = "Privacidade",
@@ -1123,6 +1259,42 @@ private fun buildSettingsSearchResults(
             onClick = onNavigateToPrivacidade
         )
     )
+    listOf(
+        Triple(
+            SettingsSearchTargets.PRIVACIDADE_PROTECAO,
+            "Proteção do aplicativo",
+            listOf("biometria", "senha", "bloqueio")
+        ),
+        Triple(
+            SettingsSearchTargets.PRIVACIDADE_CONTEUDO,
+            "Conteúdo sensível",
+            listOf("prévia", "preview", "ocultar")
+        ),
+        Triple(
+            SettingsSearchTargets.PRIVACIDADE_DADOS,
+            "Meus Dados",
+            listOf("lgpd", "exportar", "excluir dados")
+        ),
+    ).forEach { (target, title, keywords) ->
+        add(
+            SettingsSearchResult(
+                id = target,
+                title = title,
+                subtitle = "Abrir diretamente esta seção de privacidade",
+                group = "Configurações Gerais",
+                screen = "Privacidade",
+                section = title,
+                icon = Icons.Outlined.Security,
+                keywords = keywords,
+                onClick = {
+                    onNavigateToSearchTarget(
+                        SettingsSearchDestination.PRIVACIDADE,
+                        target
+                    )
+                },
+            )
+        )
+    }
     add(
         SettingsSearchResult(
             title = "Configuração de Jornada",
@@ -1141,6 +1313,37 @@ private fun buildSettingsSearchResults(
             onClick = onNavigateToJornada
         )
     )
+    listOf(
+        Triple(
+            SettingsSearchTargets.JORNADA_CARGA,
+            "Carga Horária Diária",
+            listOf("horas", "carga")
+        ),
+        Triple(
+            SettingsSearchTargets.JORNADA_INTERVALO,
+            "Intervalo Mínimo",
+            listOf("almoço", "almoco", "pausa")
+        ),
+        Triple(
+            SettingsSearchTargets.JORNADA_TOLERANCIA,
+            "Tolerância Geral",
+            listOf("atraso", "minutos")
+        ),
+    ).forEach { (target, title, keywords) ->
+        add(
+            SettingsSearchResult(
+                id = target,
+                title = title,
+                subtitle = "Abrir diretamente este ajuste de jornada",
+                group = "Configurações Gerais",
+                screen = "Configuração de Jornada",
+                section = title,
+                icon = Icons.Outlined.AccessTime,
+                keywords = keywords,
+                onClick = { onNavigateToSearchTarget(SettingsSearchDestination.JORNADA, target) },
+            )
+        )
+    }
 
     add(
         SettingsSearchResult(
@@ -1152,6 +1355,47 @@ private fun buildSettingsSearchResults(
             onClick = onNavigateToBackup
         )
     )
+    listOf(
+        Triple(
+            SettingsSearchTargets.BACKUP_NUVEM,
+            "Backup em Nuvem",
+            listOf("google", "dropbox", "onedrive", "backup")
+        ),
+        Triple(
+            SettingsSearchTargets.BACKUP_LOCAL,
+            "Backups internos",
+            listOf("local", "pasta", "download", "backup")
+        ),
+        Triple(
+            SettingsSearchTargets.BACKUP_EXPORTAR,
+            "Exportar Pacote Completo",
+            listOf("zip", "exportar", "backup")
+        ),
+        Triple(
+            SettingsSearchTargets.BACKUP_MIGRACAO,
+            "Migração de Dados",
+            listOf("importar", "ponto fácil", "ponto facil")
+        ),
+        Triple(
+            SettingsSearchTargets.BACKUP_MANUTENCAO,
+            "Manutenção",
+            listOf("limpar", "registros antigos")
+        ),
+    ).forEach { (target, title, keywords) ->
+        add(
+            SettingsSearchResult(
+                id = target,
+                title = title,
+                subtitle = "Abrir diretamente esta seção de dados",
+                group = "Backups e Dados",
+                screen = "Gerenciar Dados",
+                section = title,
+                icon = Icons.Outlined.Storage,
+                keywords = keywords,
+                onClick = { onNavigateToSearchTarget(SettingsSearchDestination.BACKUP, target) },
+            )
+        )
+    }
     add(
         SettingsSearchResult(
             title = "Lixeira",
@@ -1331,6 +1575,37 @@ private fun SettingsSearchTopBar(
 }
 
 @Composable
+private fun SettingsSearchStartState(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(36.dp),
+        )
+        Text(
+            text = "Digite para buscar uma configuração",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = "Você pode procurar por uma tela, seção ou opção específica.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
 private fun SettingsSearchSuggestionsSection(
     results: List<SettingsSearchResult>,
     modifier: Modifier = Modifier
@@ -1361,7 +1636,6 @@ private fun SettingsSearchSuggestionsSection(
             sugestoes.forEach { result ->
                 SettingsSearchResultRow(
                     result = result,
-                    query = "",
                     isSuggestion = true
                 )
             }
@@ -1373,19 +1647,11 @@ private fun SettingsSearchSuggestionsSection(
 private fun SettingsSearchResultsSection(
     query: String,
     results: List<SettingsSearchResult>,
+    onClear: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val rankedResults = results
-        .mapNotNull { result ->
-            val score = result.relevanceScore(query)
-            if (score > 0) result to score else null
-        }
-        .sortedWith(
-            compareByDescending<Pair<SettingsSearchResult, Int>> { it.second }
-                .thenBy { it.first.group }
-                .thenBy { it.first.title }
-        )
-        .map { it.first }
+    val rankedResults = rankSettingsSearchResults(results, query)
+    val groupedResults = rankedResults.groupBy { it.group }
 
     Column(
         modifier = modifier
@@ -1403,15 +1669,25 @@ private fun SettingsSearchResultsSection(
         )
 
         if (rankedResults.isEmpty()) {
-            SettingsSearchEmptyState(query = query)
+            SettingsSearchEmptyState(query = query, onClear = onClear)
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                rankedResults.forEach { result ->
-                    SettingsSearchResultRow(
-                        result = result,
-                        query = query,
-                        isSuggestion = false
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                groupedResults.forEach { (group, groupResults) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = group,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        groupResults.forEach { result ->
+                            SettingsSearchResultRow(
+                                result = result,
+                                isSuggestion = false
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1445,7 +1721,6 @@ private fun SettingsSearchHeader(
 @Composable
 private fun SettingsSearchResultRow(
     result: SettingsSearchResult,
-    query: String,
     isSuggestion: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -1497,14 +1772,15 @@ private fun SettingsSearchResultRow(
                         modifier = Modifier.weight(1f, fill = false)
                     )
 
-                    Text(
-                        text = result.group,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
+
+                Text(
+                    text = result.breadcrumb,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
 
                 Text(
                     text = result.subtitle,
@@ -1514,15 +1790,6 @@ private fun SettingsSearchResultRow(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                if (!isSuggestion && query.isNotBlank()) {
-                    Text(
-                        text = "Encontrado por: “${query.trim()}”",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
 
             Icon(
@@ -1538,6 +1805,7 @@ private fun SettingsSearchResultRow(
 @Composable
 private fun SettingsSearchEmptyState(
     query: String,
+    onClear: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     ThemedOutlinedSurface(
@@ -1580,37 +1848,64 @@ private fun SettingsSearchEmptyState(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
+            Text(
+                text = "Limpar busca",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onClear)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            )
         }
     }
 }
 
-private fun SettingsSearchResult.relevanceScore(query: String): Int {
+internal fun rankSettingsSearchResults(
+    results: List<SettingsSearchResult>,
+    query: String,
+): List<SettingsSearchResult> = results
+    .mapNotNull { result ->
+        val score = result.relevanceScore(query)
+        if (score > 0) result to score else null
+    }
+    .sortedWith(
+        compareByDescending<Pair<SettingsSearchResult, Int>> { it.second }
+            .thenBy { it.first.group }
+            .thenBy { it.first.title }
+    )
+    .distinctBy { it.first.id }
+    .map { it.first }
+
+internal fun SettingsSearchResult.relevanceScore(query: String): Int {
     val normalizedQuery = query.normalizarBuscaConfiguracoes()
     if (normalizedQuery.isBlank()) return 0
 
     val normalizedTitle = title.normalizarBuscaConfiguracoes()
-    val normalizedGroup = group.normalizarBuscaConfiguracoes()
+    val normalizedScreen = screen.normalizarBuscaConfiguracoes()
+    val normalizedSection = section.orEmpty().normalizarBuscaConfiguracoes()
     val normalizedSubtitle = subtitle.normalizarBuscaConfiguracoes()
     val normalizedKeywords = keywords
         .joinToString(" ")
         .normalizarBuscaConfiguracoes()
 
     return when {
-        normalizedTitle == normalizedQuery -> 100
-        normalizedTitle.startsWith(normalizedQuery) -> 90
-        normalizedTitle.contains(normalizedQuery) -> 80
-        normalizedGroup.contains(normalizedQuery) -> 65
-        normalizedKeywords.contains(normalizedQuery) -> 55
-        normalizedSubtitle.contains(normalizedQuery) -> 45
+        normalizedTitle == normalizedQuery -> 1_000
+        normalizedTitle.startsWith(normalizedQuery) -> 900
+        normalizedTitle.contains(normalizedQuery) -> 800
+        normalizedSection.contains(normalizedQuery) -> 700
+        normalizedScreen.contains(normalizedQuery) -> 600
+        normalizedKeywords.contains(normalizedQuery) -> 500
+        normalizedSubtitle.contains(normalizedQuery) -> 400
         else -> 0
     }
 }
 
 
-private fun String.normalizarBuscaConfiguracoes(): String {
+internal fun String.normalizarBuscaConfiguracoes(): String {
     val normalized = Normalizer.normalize(this, Normalizer.Form.NFD)
         .replace("\\p{Mn}+".toRegex(), "")
 
     return normalized.lowercase().trim()
 }
-
