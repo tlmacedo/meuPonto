@@ -76,7 +76,7 @@ class ChamadoListViewModelTest {
     fun `filtrarChamados filtra por status aguardando usuario`() {
         val resultado = filtrarChamados(
             chamados,
-            ChamadoListFiltros(status = ChamadoStatusFiltro.AGUARDANDO_USUARIO),
+            ChamadoListFiltros(status = setOf(ChamadoStatusFiltro.AGUARDANDO_USUARIO)),
             agora
         )
 
@@ -89,8 +89,8 @@ class ChamadoListViewModelTest {
             chamados,
             ChamadoListFiltros(
                 periodo = ChamadoPeriodoFiltro.ULTIMOS_7_DIAS,
-                categoria = CategoriaChamado.BUG,
-                prioridade = PrioridadeChamado.ALTA
+                categorias = setOf(CategoriaChamado.BUG),
+                prioridades = setOf(PrioridadeChamado.ALTA)
             ),
             agora
         )
@@ -130,7 +130,7 @@ class ChamadoListViewModelTest {
                 chamadoSyncScheduler,
             )
 
-        viewModel.alterarStatusFiltro(ChamadoStatusFiltro.FECHADOS)
+        viewModel.alterarStatusFiltro(setOf(ChamadoStatusFiltro.FECHADOS))
         val filtrado = viewModel.uiState.value as ChamadoListUiState.Success
         assertThat(filtrado.chamados.map { it.id }).containsExactly(3L)
         assertThat(filtrado.filtros.possuiFiltrosAtivos).isTrue()

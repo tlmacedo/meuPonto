@@ -56,7 +56,13 @@ class ChamadoBaseUrlResolver @Inject constructor(
         baseUrlResolvida?.let { return it }
         if (candidatos.isEmpty()) return null
         if (candidatos.size == 1) {
-            baseUrlResolvida = candidatos.first()
+            val candidata = candidatos.first()
+            baseUrlResolvida = candidata
+            // Uma URL saudável de outra compilação (por exemplo, um IP local
+            // de debug) não pode continuar aparecendo no diagnóstico atual.
+            if (syncPreferences.ultimaBaseUrlOk != candidata.toString()) {
+                syncPreferences.ultimaBaseUrlOk = candidata.toString()
+            }
             return baseUrlResolvida
         }
 
@@ -103,8 +109,13 @@ class ChamadoBaseUrlResolver @Inject constructor(
         }
     }
 
-    fun urlConfigurada(): String? =
-        syncPreferences.ultimaBaseUrlOk ?: candidatos.firstOrNull()?.toString()
+    fun urlConfigurada(): String? {
+        val ultimaOk = syncPreferences.ultimaBaseUrlOk?.toHttpUrlOrNull()
+        return ultimaOk
+            ?.takeIf { candidatos.contains(it) }
+            ?.toString()
+            ?: candidatos.firstOrNull()?.toString()
+    }
 
     private fun respondeHealth(base: HttpUrl): Boolean = runCatching {
         val request = Request.Builder()

@@ -208,6 +208,7 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
                     assinaturaSyncManager.sincronizarAgora(
                         motivo = "app_foreground"
                     )
+                    chamadoSyncScheduler.agendarSyncImediato()
                 }
 
                 activitiesStarted++
@@ -234,8 +235,7 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
             TrashCleanupWorker.schedule(this@MeuPontoApplication)
             agendarLembretesUseCase()
             chamadoSyncScheduler.agendarSyncImediato()
-            // Polling de chamados só fica agendado enquanto houver chamado
-            // ativo ou outbox pendente (ChamadoSyncScheduler decide).
+            // Retry periódico só permanece quando há operação local na outbox.
             chamadoSyncScheduler.ajustarAgendamentoPeriodico()
         }
         val workManager = WorkManager.getInstance(this)

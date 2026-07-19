@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.AppInfoSyncDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoManifestoAnexoRemotoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoVinculoResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
@@ -31,6 +32,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
@@ -112,6 +114,29 @@ class ChamadoSyncRepositoryImplTest {
             coVerify(exactly = 0) { chamadoDao.buscarPorIdentificador("CHM-PUBLICO-123") }
             coVerify { chamadoDao.atualizarStatus(chamado.id, "EM_ANALISE", any()) }
         }
+
+    @Test
+    fun `sincronizarEventos reconcilia snapshot antes de persistir cursor reiniciado`() = runTest {
+        every { syncPreferences.syncCursor } returns 63L
+        coEvery { chamadoDao.listarComVinculoRemoto() } returns emptyList()
+        coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
+        coEvery { apiService.sync(cursor = 63L, limit = any()) } returns Response.success(
+            SyncResponseDto(
+                eventos = emptyList(),
+                proximoCursor = 0L,
+                temMais = false,
+                serverTime = "2026-07-19T04:00:00Z",
+                resyncNecessario = true,
+            )
+        )
+
+        val resultado = repository.sincronizarEventos()
+
+        assertThat(resultado.isSuccess).isTrue()
+        coVerify(exactly = 1) { chamadoDao.listarComVinculoRemoto() }
+        coVerify(exactly = 1) { chamadoDao.listarSemVinculoRemoto() }
+        verify(exactly = 1) { syncPreferences.syncCursor = 0L }
+    }
 
     @Test
     fun `processarOutbox aplica resposta real da validacao e atualiza estado local imediatamente`() =
@@ -593,7 +618,7 @@ class ChamadoSyncRepositoryImplTest {
         }
 
     @Test
-    fun `processarOutbox bloqueia acao e reconfere vinculo quando mensagem recebe 404`() =
+    fun `processarOutbox bloqueia acao sem recriar chamado remoto quando mensagem recebe 404`() =
         runTest {
             val chamado = chamadoEntity(
                 id = 12L,
@@ -640,9 +665,6 @@ class ChamadoSyncRepositoryImplTest {
                 """{"erro":"CHAMADO_NAO_ENCONTRADO"}"""
                     .toResponseBody("application/json".toMediaType())
             )
-            coEvery { outboxDao.listarPorChamado(chamado.id) } returns listOf(mensagem, anexo)
-            coEvery { outboxDao.inserir(any()) } returns 100L
-
             val resultado = repository.processarOutbox()
 
             assertThat(resultado.isSuccess).isTrue()
@@ -657,7 +679,8 @@ class ChamadoSyncRepositoryImplTest {
             }
             coVerify(exactly = 0) { outboxDao.excluir(mensagem) }
             coVerify(exactly = 0) { outboxDao.excluir(anexo) }
-            coVerify { outboxDao.inserir(match { it.operation == ChamadoSyncOutboxEntity.OP_CREATE }) }
+            coVerify { chamadoDao.atualizarSyncStatus(chamado.id, "CONFLICT") }
+            coVerify(exactly = 0) { outboxDao.inserir(match { it.operation == ChamadoSyncOutboxEntity.OP_CREATE }) }
         }
 
     @Test
@@ -691,6 +714,42 @@ class ChamadoSyncRepositoryImplTest {
         }
         coVerify { chamadoDao.atualizarSyncStatus(chamado.id, "CONFLICT") }
         coVerify(exactly = 0) { outboxDao.excluir(create) }
+    }
+
+    @Test
+    fun `resync vincula dispositivo pela posse do remoteId e nao cria chamado`() = runTest {
+        val chamado = chamadoEntity(
+            id = 88L,
+            remoteId = "8b441f96-8f22-4c48-a094-a82f8e3fd0c4",
+            codigoPublico = "CHM-20260718-A531D5B0",
+            status = "ENVIADO_PARA_EQUIPE",
+            syncStatus = "CONFLICT",
+        )
+        val snapshot = ChamadoRemotoDetalheDto(
+            id = chamado.remoteId!!,
+            codigoPublico = chamado.codigoPublico!!,
+            codigoLocal = chamado.identificador,
+            titulo = chamado.titulo,
+            status = "RESOLVIDO_AGUARDANDO_VERSAO",
+            criadoEm = "2026-07-18T21:19:04Z",
+            atualizadoEm = "2026-07-18T23:50:00Z",
+        )
+        coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
+        coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
+        coEvery { apiService.buscarChamado(chamado.remoteId!!) } returns Response.error(
+            404,
+            """{"erro":"CHAMADO_NAO_ENCONTRADO"}""".toResponseBody("application/json".toMediaType()),
+        )
+        coEvery { apiService.vincularDispositivo(chamado.remoteId!!) } returns Response.success(
+            ChamadoVinculoResponse(vinculado = true, chamado = snapshot)
+        )
+
+        val resultado = repository.executarResyncCompletoSeNecessario()
+
+        assertThat(resultado.isSuccess).isTrue()
+        coVerify { apiService.vincularDispositivo(chamado.remoteId!!) }
+        coVerify { outboxDao.excluirOperacao(chamado.id, ChamadoSyncOutboxEntity.OP_CREATE) }
+        coVerify(exactly = 0) { outboxDao.inserir(match { it.operation == ChamadoSyncOutboxEntity.OP_CREATE }) }
     }
 
     private fun chamadoEntity(

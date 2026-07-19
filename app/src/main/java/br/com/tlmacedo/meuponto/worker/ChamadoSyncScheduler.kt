@@ -19,10 +19,10 @@ import javax.inject.Singleton
 
 /**
  * Agendamento do ciclo de sync de chamados (padrão do CloudImageSyncScheduler):
- * - OneTime imediato ao criar chamado ou abrir a tela de chamados.
- * - Periódico de 8h (~3x/dia, em segundo plano mesmo com o app fechado)
- *   somente enquanto houver chamado não fechado ou outbox pendente.
- * - Cancela o periódico quando tudo está fechado — sem polling à toa.
+ * - OneTime imediato ao abrir/retornar ao app ou acessar chamados.
+ * - Periódico de 8h apenas enquanto houver operação local na outbox.
+ * - Mudanças feitas pelo suporte são consultadas na próxima abertura do app,
+ *   sem polling de status enquanto ele estiver fechado.
  */
 @Singleton
 class ChamadoSyncScheduler @Inject constructor(
@@ -51,16 +51,15 @@ class ChamadoSyncScheduler @Inject constructor(
             .enqueueUniqueWork(ChamadoSyncWorker.WORK_NAME, ExistingWorkPolicy.KEEP, request)
     }
 
-    /** Liga ou desliga o polling periódico conforme o estado atual. */
+    /** Mantém retry periódico apenas para operações locais ainda não enviadas. */
     suspend fun ajustarAgendamentoPeriodico() {
         if (!chamadoSyncRepository.habilitado) return
 
-        val precisaPolling = chamadoSyncRepository.existePendencia() ||
-                chamadoSyncRepository.contarChamadosAtivos() > 0
+        val precisaRetryOutbox = chamadoSyncRepository.existePendencia()
 
         val workManager = WorkManager.getInstance(context)
 
-        if (precisaPolling) {
+        if (precisaRetryOutbox) {
             val request = PeriodicWorkRequestBuilder<ChamadoStatusPollingWorker>(
                 INTERVALO_PERIODICO_HORAS, TimeUnit.HOURS
             )
@@ -68,15 +67,15 @@ class ChamadoSyncScheduler @Inject constructor(
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
 
-            // UPDATE (não KEEP): garante que instalações antigas com o intervalo
-            // de 15 min migrem para o novo intervalo de 8h.
+            // UPDATE também substitui instalações antigas que mantinham polling
+            // apenas por existirem chamados ativos.
             workManager.enqueueUniquePeriodicWork(
                 PERIODIC_WORK_NAME,
                 ExistingPeriodicWorkPolicy.UPDATE,
                 request
             )
         } else {
-            Timber.d("Sem chamados ativos nem outbox pendente: polling periódico cancelado")
+            Timber.d("Sem outbox pendente: sync periódico de chamados cancelado")
             workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
         }
     }

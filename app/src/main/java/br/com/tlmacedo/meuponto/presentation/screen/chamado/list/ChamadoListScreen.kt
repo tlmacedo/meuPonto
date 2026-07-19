@@ -33,6 +33,8 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -40,11 +42,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -83,8 +85,10 @@ import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
@@ -152,10 +156,10 @@ fun ChamadoListContent(
     onSearchQueryChange: (String) -> Unit = {},
     onCloseSearch: () -> Unit = {},
     onSearchScrollPositionChange: (Int, Int) -> Unit = { _, _ -> },
-    onStatusFiltroChange: (ChamadoStatusFiltro) -> Unit = {},
+    onStatusFiltroChange: (Set<ChamadoStatusFiltro>) -> Unit = {},
     onPeriodoFiltroChange: (ChamadoPeriodoFiltro) -> Unit = {},
-    onCategoriaFiltroChange: (CategoriaChamado?) -> Unit = {},
-    onPrioridadeFiltroChange: (PrioridadeChamado?) -> Unit = {},
+    onCategoriaFiltroChange: (Set<CategoriaChamado>) -> Unit = {},
+    onPrioridadeFiltroChange: (Set<PrioridadeChamado>) -> Unit = {},
     onDataInicialChange: (LocalDate?) -> Unit = {},
     onDataFinalChange: (LocalDate?) -> Unit = {},
     onOrdenacaoChange: (OrdenacaoChamado) -> Unit = {},
@@ -180,8 +184,8 @@ fun ChamadoListContent(
             onApply = { filtrosAplicados ->
                 onStatusFiltroChange(filtrosAplicados.status)
                 onPeriodoFiltroChange(filtrosAplicados.periodo)
-                onCategoriaFiltroChange(filtrosAplicados.categoria)
-                onPrioridadeFiltroChange(filtrosAplicados.prioridade)
+                onCategoriaFiltroChange(filtrosAplicados.categorias)
+                onPrioridadeFiltroChange(filtrosAplicados.prioridades)
                 onDataInicialChange(filtrosAplicados.dataInicial)
                 onDataFinalChange(filtrosAplicados.dataFinal)
                 onOrdenacaoChange(filtrosAplicados.ordenacao)
@@ -804,53 +808,9 @@ private fun ActiveSupportFiltersInfo(
     total: Int,
     totalFiltrado: Int
 ) {
-    if (!filtros.possuiFiltrosAtivos) return
-
-    val mensagem = formatarMensagemFiltrosAtivos(
-        total = total,
-        totalFiltrado = totalFiltrado
-    )
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.34f)
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Tune,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = "Filtros ativos",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = mensagem,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-        }
-    }
+    return
 }
+
 
 @Composable
 private fun ChamadoFilterBottomSheet(
@@ -864,18 +824,58 @@ private fun ChamadoFilterBottomSheet(
     AppFilterBottomSheet(
         title = "Filtros",
         subtitle = "Refine a lista de chamados sem sair da tela.",
-        clearEnabled = draft.possuiFiltrosAtivos,
+        clearEnabled = draft.podeLimpar,
         onDismissRequest = onDismiss,
         onClear = onClear,
         onApply = { onApply(draft) }
     ) {
-        AppFilterSection(title = "Status") {
+        AppFilterSection(
+            title = "Ordenar por",
+            subtitle = "Escolha sempre um campo e uma direção."
+        ) {
+            AppFilterChipFlow {
+                OrdenacaoCampoChamado.entries.forEach { campo ->
+                    AppFilterChip(
+                        selected = draft.ordenacao.campo == campo,
+                        label = campo.label,
+                        onClick = {
+                            draft = draft.copy(
+                                ordenacao = draft.ordenacao.comCampo(campo)
+                            )
+                        }
+                    )
+                }
+            }
+
+            AppFilterChipFlow {
+                OrdenacaoDirecaoChamado.entries.forEach { direcao ->
+                    AppFilterChip(
+                        selected = draft.ordenacao.direcao == direcao,
+                        label = direcao.label,
+                        onClick = {
+                            draft = draft.copy(
+                                ordenacao = draft.ordenacao.comDirecao(direcao)
+                            )
+                        }
+                    )
+                }
+            }
+        }
+
+        AppFilterSection(
+            title = "Status",
+            subtitle = "Selecione um ou mais status."
+        ) {
             AppFilterChipFlow {
                 ChamadoStatusFiltro.entries.forEach { filtro ->
                     AppFilterChip(
-                        selected = draft.status == filtro,
+                        selected = draft.status.contains(filtro),
                         label = filtro.label,
-                        onClick = { draft = draft.copy(status = filtro) }
+                        onClick = {
+                            draft = draft.copy(
+                                status = alternarStatusChamadoFiltro(draft.status, filtro)
+                            )
+                        }
                     )
                 }
             }
@@ -912,55 +912,64 @@ private fun ChamadoFilterBottomSheet(
             }
         }
 
-        AppFilterSection(title = "Categoria") {
+        AppFilterSection(
+            title = "Categoria",
+            subtitle = "Selecione uma ou mais categorias."
+        ) {
             AppFilterChipFlow {
                 AppFilterChip(
-                    selected = draft.categoria == null,
+                    selected = draft.categorias.isEmpty(),
                     label = "Todas categorias",
-                    onClick = { draft = draft.copy(categoria = null) }
+                    onClick = { draft = draft.copy(categorias = emptySet()) }
                 )
 
                 CategoriaChamado.entries.forEach { categoria ->
                     AppFilterChip(
-                        selected = draft.categoria == categoria,
+                        selected = draft.categorias.contains(categoria),
                         label = categoria.label,
-                        onClick = { draft = draft.copy(categoria = categoria) }
+                        onClick = {
+                            draft = draft.copy(
+                                categorias = alternarCategoriaChamadoFiltro(
+                                    draft.categorias,
+                                    categoria
+                                )
+                            )
+                        }
                     )
                 }
             }
         }
 
-        AppFilterSection(title = "Prioridade") {
+        AppFilterSection(
+            title = "Prioridade",
+            subtitle = "Selecione uma ou mais prioridades."
+        ) {
             AppFilterChipFlow {
                 AppFilterChip(
-                    selected = draft.prioridade == null,
+                    selected = draft.prioridades.isEmpty(),
                     label = "Todas prioridades",
-                    onClick = { draft = draft.copy(prioridade = null) }
+                    onClick = { draft = draft.copy(prioridades = emptySet()) }
                 )
 
                 PrioridadeChamado.entries.forEach { prioridade ->
                     AppFilterChip(
-                        selected = draft.prioridade == prioridade,
+                        selected = draft.prioridades.contains(prioridade),
                         label = prioridade.label,
-                        onClick = { draft = draft.copy(prioridade = prioridade) }
-                    )
-                }
-            }
-        }
-
-        AppFilterSection(title = "Ordenar por") {
-            AppFilterChipFlow {
-                OrdenacaoChamado.entries.forEach { ordenacao ->
-                    AppFilterChip(
-                        selected = draft.ordenacao == ordenacao,
-                        label = ordenacao.label,
-                        onClick = { draft = draft.copy(ordenacao = ordenacao) }
+                        onClick = {
+                            draft = draft.copy(
+                                prioridades = alternarPrioridadeChamadoFiltro(
+                                    draft.prioridades,
+                                    prioridade
+                                )
+                            )
+                        }
                     )
                 }
             }
         }
     }
 }
+
 
 @Composable
 private fun DateRangeFields(
@@ -969,40 +978,104 @@ private fun DateRangeFields(
     onDataInicialChange: (LocalDate?) -> Unit,
     onDataFinalChange: (LocalDate?) -> Unit
 ) {
-    var dataInicialTexto by remember(dataInicial) {
-        mutableStateOf(dataInicial?.format(INPUT_DATE_FORMATTER).orEmpty())
-    }
-    var dataFinalTexto by remember(dataFinal) {
-        mutableStateOf(dataFinal?.format(INPUT_DATE_FORMATTER).orEmpty())
-    }
-
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = dataInicialTexto,
-            onValueChange = { value ->
-                dataInicialTexto = value
-                onDataInicialChange(parseDateOrNull(value))
-            },
-            label = { Text("Inicial") },
-            placeholder = { Text("dd/MM/aaaa") },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
+        ChamadoDatePickerField(
+            label = "Inicial",
+            value = dataInicial,
+            onValueChange = onDataInicialChange,
             modifier = Modifier.weight(1f)
         )
-        OutlinedTextField(
-            value = dataFinalTexto,
-            onValueChange = { value ->
-                dataFinalTexto = value
-                onDataFinalChange(parseDateOrNull(value))
-            },
-            label = { Text("Final") },
-            placeholder = { Text("dd/MM/aaaa") },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
+
+        ChamadoDatePickerField(
+            label = "Final",
+            value = dataFinal,
+            onValueChange = onDataFinalChange,
             modifier = Modifier.weight(1f)
         )
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChamadoDatePickerField(
+    label: String,
+    value: LocalDate?,
+    onValueChange: (LocalDate?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showPicker by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = value?.toEpochMillisChamadoFilter()
+    )
+
+    if (showPicker) {
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onValueChange(datePickerState.selectedDateMillis?.toLocalDateChamadoFilter())
+                        showPicker = false
+                    }
+                ) {
+                    Text("Aplicar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) {
+                    Text("Cancelar")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    /*
+     * O campo inteiro abre o calendário, evitando depender de toque no texto
+     * ou em um ícone pequeno dentro do campo.
+     */
+    Surface(
+        modifier = modifier
+            .height(64.dp)
+            .clickable { showPicker = true },
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.74f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Text(
+                text = value?.format(INPUT_DATE_FORMATTER) ?: "Selecionar data",
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (value == null) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+private fun LocalDate.toEpochMillisChamadoFilter(): Long =
+    atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+private fun Long.toLocalDateChamadoFilter(): LocalDate =
+    Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
 
 
 @Composable
@@ -1117,34 +1190,55 @@ internal fun formatarResumoChamados(totalFiltrado: Int, total: Int): String {
  * funciona como leitura rápida do estado atual, evitando duplicidade entre
  * combo de status e modal completo.
  */
+
 internal fun formatarResumoFiltrosChamado(filtros: ChamadoListFiltros): String {
     val partes = mutableListOf<String>()
 
-    if (filtros.status != ChamadoStatusFiltro.TODOS) {
-        partes += filtros.status.label
+    val statusNormalizado = normalizarStatusChamadoFiltro(filtros.status)
+    if (!statusNormalizado.contains(ChamadoStatusFiltro.TODOS)) {
+        partes += if (statusNormalizado.size == 1) {
+            statusNormalizado.first().label
+        } else {
+            "Status: ${statusNormalizado.size}"
+        }
     }
 
     if (filtros.periodo != ChamadoPeriodoFiltro.TODOS) {
-        partes += filtros.periodo.label
-    }
+        partes += when (filtros.periodo) {
+            ChamadoPeriodoFiltro.PERSONALIZADO -> {
+                val inicial = filtros.dataInicial?.format(INPUT_DATE_FORMATTER)
+                val final = filtros.dataFinal?.format(INPUT_DATE_FORMATTER)
 
-    filtros.categoria?.let { categoria ->
-        partes += categoria.label
-    }
+                when {
+                    inicial != null && final != null -> "$inicial–$final"
+                    inicial != null -> "Desde $inicial"
+                    final != null -> "Até $final"
+                    else -> "Personalizado"
+                }
+            }
 
-    filtros.prioridade?.let { prioridade ->
-        partes += prioridade.label
-    }
-
-    if (filtros.periodo == ChamadoPeriodoFiltro.PERSONALIZADO) {
-        val dataInicial = filtros.dataInicial?.format(INPUT_DATE_FORMATTER)
-        val dataFinal = filtros.dataFinal?.format(INPUT_DATE_FORMATTER)
-
-        when {
-            dataInicial != null && dataFinal != null -> partes += "$dataInicial até $dataFinal"
-            dataInicial != null -> partes += "A partir de $dataInicial"
-            dataFinal != null -> partes += "Até $dataFinal"
+            else -> filtros.periodo.label
         }
+    }
+
+    if (filtros.categorias.isNotEmpty()) {
+        partes += if (filtros.categorias.size == 1) {
+            filtros.categorias.first().label
+        } else {
+            "Cat.: ${filtros.categorias.size}"
+        }
+    }
+
+    if (filtros.prioridades.isNotEmpty()) {
+        partes += if (filtros.prioridades.size == 1) {
+            filtros.prioridades.first().label
+        } else {
+            "Prio.: ${filtros.prioridades.size}"
+        }
+    }
+
+    if (filtros.ordenacao != OrdenacaoChamado.CRIACAO_DESC) {
+        partes += "Ordem: ${filtros.ordenacao.campo.label} • ${filtros.ordenacao.direcao.label}"
     }
 
     return if (partes.isEmpty()) {
@@ -1153,6 +1247,7 @@ internal fun formatarResumoFiltrosChamado(filtros: ChamadoListFiltros): String {
         partes.joinToString(separator = " • ")
     }
 }
+
 
 /**
  * Formata a mensagem do card de filtros ativos com singular/plural correto.

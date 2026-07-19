@@ -12,9 +12,9 @@ import dagger.assisted.AssistedInject
 import timber.log.Timber
 
 /**
- * Polling periódico em segundo plano (8h via ChamadoSyncScheduler — ~3x/dia,
- * roda mesmo com o app fechado) enquanto houver chamados ativos ou outbox
- * pendente. Executa o mesmo ciclo do ChamadoSyncWorker, incluindo a
+ * Retry periódico em segundo plano (8h via ChamadoSyncScheduler) somente
+ * enquanto houver operações locais na outbox. Executa o mesmo ciclo do
+ * ChamadoSyncWorker, incluindo a
  * reconferência completa dos chamados não fechados; o cursor incremental
  * garante que rodadas repetidas sejam baratas e idempotentes.
  */

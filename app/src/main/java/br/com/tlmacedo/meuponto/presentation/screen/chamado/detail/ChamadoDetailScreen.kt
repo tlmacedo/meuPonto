@@ -914,7 +914,7 @@ fun EnvioAutomaticoCard(
                 text = when (chamado.syncStatus) {
                     "PENDING" -> "Seu chamado foi salvo neste aparelho e será enviado à equipe assim que houver conexão com o servidor. Você não precisa fazer nada."
                     "ERROR" -> "O último envio falhou, mas o aplicativo continuará tentando automaticamente. Você também pode tentar agora."
-                    "CONFLICT" -> "A equipe de suporte recebeu a divergência e fará a correção pelo Backend/Desktop. Nenhuma ação é necessária neste aparelho."
+                    "CONFLICT" -> "O aplicativo está reconfirmando automaticamente o vínculo deste chamado com o backend."
                     else -> "Este chamado é acompanhado automaticamente: mudanças de status e respostas da equipe aparecem aqui sem necessidade de trocar arquivos."
                 },
                 style = MaterialTheme.typography.bodySmall,

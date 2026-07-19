@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRespostaRemotaDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoVinculoResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncResponse
@@ -61,6 +62,11 @@ interface ChamadoApiService {
     suspend fun buscarChamado(
         @Path("id") remoteId: String
     ): Response<ChamadoRemotoDetalheDto>
+
+    @POST("api/v1/mobile/chamados/{id}/vincular-dispositivo")
+    suspend fun vincularDispositivo(
+        @Path("id") remoteId: String,
+    ): Response<ChamadoVinculoResponse>
 
     @GET("api/v1/mobile/chamados/{id}/respostas")
     suspend fun listarRespostas(

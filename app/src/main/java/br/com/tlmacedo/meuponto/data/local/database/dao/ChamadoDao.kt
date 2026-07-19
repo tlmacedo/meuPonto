@@ -136,7 +136,7 @@ interface ChamadoDao {
     @Query("SELECT * FROM chamados WHERE remoteId IS NOT NULL AND syncStatus = 'SYNCED' ORDER BY atualizadoEm ASC")
     suspend fun listarSincronizadosComVinculoRemoto(): List<ChamadoEntity>
 
-    @Query("SELECT * FROM chamados WHERE remoteId IS NOT NULL ORDER BY atualizadoEm ASC")
+    @Query("SELECT * FROM chamados WHERE remoteId IS NOT NULL AND status NOT IN ('RESOLVIDO', 'CANCELADO') ORDER BY atualizadoEm ASC")
     suspend fun listarComVinculoRemoto(): List<ChamadoEntity>
 
     @Query(

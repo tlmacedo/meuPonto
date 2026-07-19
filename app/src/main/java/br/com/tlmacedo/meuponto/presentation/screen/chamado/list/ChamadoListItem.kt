@@ -231,13 +231,14 @@ fun SyncStatusLabel(
     detalheVerificacaoIntegridade: String? = null,
 ) {
     val (texto, cor) = when {
+        syncStatus == "CONFLICT" ->
+            "Reconfirmando vínculo do chamado automaticamente" to MaterialTheme.colorScheme.tertiary
         syncStatus == "PENDING" && estadoVerificacaoIntegridade == "DIVERGENTE" ->
             "Reconfirmando conteúdo e anexos automaticamente" to MaterialTheme.colorScheme.tertiary
         syncStatus == "PENDING" -> "Aguardando envio automático" to MaterialTheme.colorScheme.tertiary
         syncStatus == "SYNCED" ->
             "✓ Enviado — com a equipe de suporte" to MaterialTheme.colorScheme.primary
         syncStatus == "ERROR" -> "Falha no envio — nova tentativa automática" to MaterialTheme.colorScheme.error
-        syncStatus == "CONFLICT" -> "Aguardando correção pela equipe de suporte" to MaterialTheme.colorScheme.tertiary
         else -> return // LOCAL_ONLY: sem rótulo (fluxo ZIP/offline puro)
     }
 

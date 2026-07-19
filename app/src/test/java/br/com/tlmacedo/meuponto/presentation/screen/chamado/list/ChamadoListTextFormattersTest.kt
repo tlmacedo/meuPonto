@@ -72,7 +72,7 @@ class ChamadoListTextFormattersTest {
     @Test
     fun formatarResumoFiltrosChamado_deveExibirStatusComoResumo() {
         val resultado = formatarResumoFiltrosChamado(
-            ChamadoListFiltros(status = ChamadoStatusFiltro.FECHADOS)
+            ChamadoListFiltros(status = setOf(ChamadoStatusFiltro.FECHADOS))
         )
 
         assertThat(resultado).isEqualTo("Fechados")
@@ -82,10 +82,10 @@ class ChamadoListTextFormattersTest {
     fun formatarResumoFiltrosChamado_deveCombinarFiltrosAtivos() {
         val resultado = formatarResumoFiltrosChamado(
             ChamadoListFiltros(
-                status = ChamadoStatusFiltro.AGUARDANDO_VERSAO,
+                status = setOf(ChamadoStatusFiltro.AGUARDANDO_VERSAO),
                 periodo = ChamadoPeriodoFiltro.ULTIMOS_30_DIAS,
-                categoria = CategoriaChamado.BUG,
-                prioridade = PrioridadeChamado.ALTA
+                categorias = setOf(CategoriaChamado.BUG),
+                prioridades = setOf(PrioridadeChamado.ALTA)
             )
         )
 
@@ -112,6 +112,6 @@ class ChamadoListTextFormattersTest {
         )
 
         assertThat(resultado)
-            .isEqualTo("Personalizado • 01/05/2026 até 24/05/2026")
+            .isEqualTo("01/05/2026–24/05/2026")
     }
 }

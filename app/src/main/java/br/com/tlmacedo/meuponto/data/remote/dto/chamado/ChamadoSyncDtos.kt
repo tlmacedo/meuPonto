@@ -61,6 +61,11 @@ data class CriarChamadoSyncRequest(
     val criadoEmLocal: String? = null,
 )
 
+data class ChamadoVinculoResponse(
+    val vinculado: Boolean,
+    val chamado: ChamadoRemotoDetalheDto? = null,
+)
+
 data class CriarChamadoSyncResponse(
     val id: String,
     val codigoPublico: String,
@@ -91,6 +96,7 @@ data class SyncResponseDto(
     val proximoCursor: Long,
     val temMais: Boolean,
     val serverTime: String?,
+    val resyncNecessario: Boolean = false,
 )
 
 data class BootstrapItemDto(

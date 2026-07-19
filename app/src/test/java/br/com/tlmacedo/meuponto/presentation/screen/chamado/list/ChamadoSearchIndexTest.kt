@@ -109,7 +109,7 @@ class ChamadoSearchIndexTest {
         val suporte = chamado(id = 2, titulo = "Backup", categoria = CategoriaChamado.SUPORTE)
         val filtrados = filtrarChamados(
             listOf(bug, suporte),
-            ChamadoListFiltros(categoria = CategoriaChamado.BUG),
+            ChamadoListFiltros(categorias = setOf(CategoriaChamado.BUG)),
             agora,
         )
 

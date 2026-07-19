@@ -72,6 +72,10 @@ class ChamadoDetailViewModel @Inject constructor(
 
     init {
         loadChamadoDetails()
+        // A tela pode ser aberta diretamente por deep link ou notificação, sem
+        // passar pela lista. O trabalho único evita duplicidade caso outro ponto
+        // do app já tenha solicitado o mesmo ciclo.
+        chamadoSyncScheduler.agendarSyncImediato()
         respostaUriInicial
             ?.takeIf { it.isNotBlank() }
             ?.let { onArquivoRespostaSelecionado(Uri.parse(it)) }
@@ -506,12 +510,6 @@ class ChamadoDetailViewModel @Inject constructor(
         _sincronizarErro.value = null
         viewModelScope.launch {
             try {
-                val chamadoAtual = (uiState.value as? ChamadoDetailUiState.Success)?.chamado
-                if (chamadoAtual?.estadoVerificacaoIntegridade == "DIVERGENTE") {
-                    // Ação explícita permite uma nova tentativa mesmo depois
-                    // de o retry automático já ter sido esgotado.
-                    chamadoSyncRepository.enfileirarCriacao(chamadoId)
-                }
                 val resultadoEnvio = chamadoSyncRepository.processarOutbox()
                 val resultadoVerificacao =
                     chamadoSyncRepository.executarResyncCompletoSeNecessario()

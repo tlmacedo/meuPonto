@@ -162,20 +162,20 @@ class ChamadoListViewModel @Inject constructor(
         savedStateHandle[SEARCH_SCROLL_OFFSET_KEY] = offset
     }
 
-    fun alterarStatusFiltro(value: ChamadoStatusFiltro) {
-        filtros.update { it.copy(status = value) }
+    fun alterarStatusFiltro(value: Set<ChamadoStatusFiltro>) {
+        filtros.update { it.copy(status = normalizarStatusChamadoFiltro(value)) }
     }
 
     fun alterarPeriodoFiltro(value: ChamadoPeriodoFiltro) {
         filtros.update { it.copy(periodo = value) }
     }
 
-    fun alterarCategoriaFiltro(value: CategoriaChamado?) {
-        filtros.update { it.copy(categoria = value) }
+    fun alterarCategoriaFiltro(value: Set<CategoriaChamado>) {
+        filtros.update { it.copy(categorias = normalizarCategoriasChamadoFiltro(value)) }
     }
 
-    fun alterarPrioridadeFiltro(value: PrioridadeChamado?) {
-        filtros.update { it.copy(prioridade = value) }
+    fun alterarPrioridadeFiltro(value: Set<PrioridadeChamado>) {
+        filtros.update { it.copy(prioridades = normalizarPrioridadesChamadoFiltro(value)) }
     }
 
     fun alterarOrdenacao(value: OrdenacaoChamado) {
@@ -206,7 +206,6 @@ class ChamadoListViewModel @Inject constructor(
         const val SEARCH_SCROLL_OFFSET_KEY = "chamado_search_scroll_offset"
     }
 }
-
 sealed class ChamadoListUiState {
     object Loading : ChamadoListUiState()
     object Empty : ChamadoListUiState()
@@ -220,34 +219,81 @@ sealed class ChamadoListUiState {
 
     data class Error(val message: String) : ChamadoListUiState()
 }
-
 data class ChamadoListFiltros(
-    val status: ChamadoStatusFiltro = ChamadoStatusFiltro.TODOS,
+    val status: Set<ChamadoStatusFiltro> = setOf(ChamadoStatusFiltro.TODOS),
     val periodo: ChamadoPeriodoFiltro = ChamadoPeriodoFiltro.TODOS,
-    val categoria: CategoriaChamado? = null,
-    val prioridade: PrioridadeChamado? = null,
+    val categorias: Set<CategoriaChamado> = emptySet(),
+    val prioridades: Set<PrioridadeChamado> = emptySet(),
     val dataInicial: LocalDate? = null,
     val dataFinal: LocalDate? = null,
-    /** Preferência de visualização, não conta como filtro ativo (ver [possuiFiltrosAtivos]). */
-    val ordenacao: OrdenacaoChamado = OrdenacaoChamado.ATUALIZACAO_DESC
+    /*
+     * Ordenação é obrigatória. A lista sempre precisa ter um campo e uma direção,
+     * mesmo quando todos os outros filtros estão limpos.
+     */
+    val ordenacao: OrdenacaoChamado = OrdenacaoChamado.CRIACAO_DESC
 ) {
     val possuiFiltrosAtivos: Boolean
-        get() = status != ChamadoStatusFiltro.TODOS ||
+        get() = !status.contains(ChamadoStatusFiltro.TODOS) ||
                 periodo != ChamadoPeriodoFiltro.TODOS ||
-                categoria != null ||
-                prioridade != null ||
+                categorias.isNotEmpty() ||
+                prioridades.isNotEmpty() ||
                 dataInicial != null ||
                 dataFinal != null
 
+    val podeLimpar: Boolean
+        get() = possuiFiltrosAtivos || ordenacao != OrdenacaoChamado.CRIACAO_DESC
 }
 
-/** Critério de ordenação da lista de chamados (mesmo padrão de `OrdenacaoLixeira`). */
 enum class OrdenacaoChamado(val label: String) {
-    ATUALIZACAO_DESC("Última atualização (mais recente)"),
-    ATUALIZACAO_ASC("Última atualização (mais antiga)"),
-    CRIACAO_DESC("Criação (mais recente)"),
-    CRIACAO_ASC("Criação (mais antiga)"),
+    ATUALIZACAO_DESC("Atualização decrescente"),
+    ATUALIZACAO_ASC("Atualização crescente"),
+    CRIACAO_DESC("Criação decrescente"),
+    CRIACAO_ASC("Criação crescente"),
 }
+
+enum class OrdenacaoCampoChamado(val label: String) {
+    CRIACAO("Criação"),
+    ATUALIZACAO("Atualização")
+}
+
+enum class OrdenacaoDirecaoChamado(val label: String) {
+    CRESCENTE("Crescente"),
+    DECRESCENTE("Decrescente")
+}
+
+val OrdenacaoChamado.campo: OrdenacaoCampoChamado
+    get() = when (this) {
+        OrdenacaoChamado.CRIACAO_ASC,
+        OrdenacaoChamado.CRIACAO_DESC -> OrdenacaoCampoChamado.CRIACAO
+
+        OrdenacaoChamado.ATUALIZACAO_ASC,
+        OrdenacaoChamado.ATUALIZACAO_DESC -> OrdenacaoCampoChamado.ATUALIZACAO
+    }
+
+val OrdenacaoChamado.direcao: OrdenacaoDirecaoChamado
+    get() = when (this) {
+        OrdenacaoChamado.CRIACAO_ASC,
+        OrdenacaoChamado.ATUALIZACAO_ASC -> OrdenacaoDirecaoChamado.CRESCENTE
+
+        OrdenacaoChamado.CRIACAO_DESC,
+        OrdenacaoChamado.ATUALIZACAO_DESC -> OrdenacaoDirecaoChamado.DECRESCENTE
+    }
+
+fun OrdenacaoChamado.comCampo(campo: OrdenacaoCampoChamado): OrdenacaoChamado =
+    when (campo to direcao) {
+        OrdenacaoCampoChamado.CRIACAO to OrdenacaoDirecaoChamado.CRESCENTE -> OrdenacaoChamado.CRIACAO_ASC
+        OrdenacaoCampoChamado.CRIACAO to OrdenacaoDirecaoChamado.DECRESCENTE -> OrdenacaoChamado.CRIACAO_DESC
+        OrdenacaoCampoChamado.ATUALIZACAO to OrdenacaoDirecaoChamado.CRESCENTE -> OrdenacaoChamado.ATUALIZACAO_ASC
+        else -> OrdenacaoChamado.ATUALIZACAO_DESC
+    }
+
+fun OrdenacaoChamado.comDirecao(direcao: OrdenacaoDirecaoChamado): OrdenacaoChamado =
+    when (campo to direcao) {
+        OrdenacaoCampoChamado.CRIACAO to OrdenacaoDirecaoChamado.CRESCENTE -> OrdenacaoChamado.CRIACAO_ASC
+        OrdenacaoCampoChamado.CRIACAO to OrdenacaoDirecaoChamado.DECRESCENTE -> OrdenacaoChamado.CRIACAO_DESC
+        OrdenacaoCampoChamado.ATUALIZACAO to OrdenacaoDirecaoChamado.CRESCENTE -> OrdenacaoChamado.ATUALIZACAO_ASC
+        else -> OrdenacaoChamado.ATUALIZACAO_DESC
+    }
 
 fun ordenarChamados(chamados: List<Chamado>, ordenacao: OrdenacaoChamado): List<Chamado> =
     when (ordenacao) {
@@ -282,6 +328,86 @@ enum class ChamadoPeriodoFiltro(val label: String) {
     PERSONALIZADO("Personalizado")
 }
 
+internal fun alternarStatusChamadoFiltro(
+    atual: Set<ChamadoStatusFiltro>,
+    filtro: ChamadoStatusFiltro
+): Set<ChamadoStatusFiltro> {
+    if (filtro == ChamadoStatusFiltro.TODOS) return setOf(ChamadoStatusFiltro.TODOS)
+
+    val base = if (atual.contains(ChamadoStatusFiltro.TODOS)) emptySet() else atual
+    val novo = if (base.contains(filtro)) base - filtro else base + filtro
+    return normalizarStatusChamadoFiltro(novo)
+}
+
+internal fun normalizarStatusChamadoFiltro(value: Set<ChamadoStatusFiltro>): Set<ChamadoStatusFiltro> {
+    val especificos = ChamadoStatusFiltro.entries.filter { it != ChamadoStatusFiltro.TODOS }.toSet()
+    val selecionados = value.filter { it != ChamadoStatusFiltro.TODOS }.toSet()
+
+    return when {
+        value.contains(ChamadoStatusFiltro.TODOS) -> setOf(ChamadoStatusFiltro.TODOS)
+        selecionados.isEmpty() -> setOf(ChamadoStatusFiltro.TODOS)
+        selecionados.containsAll(especificos) -> setOf(ChamadoStatusFiltro.TODOS)
+        else -> selecionados
+    }
+}
+
+internal fun alternarCategoriaChamadoFiltro(
+    atual: Set<CategoriaChamado>,
+    categoria: CategoriaChamado
+): Set<CategoriaChamado> {
+    val novo = if (atual.contains(categoria)) atual - categoria else atual + categoria
+    return normalizarCategoriasChamadoFiltro(novo)
+}
+
+internal fun normalizarCategoriasChamadoFiltro(value: Set<CategoriaChamado>): Set<CategoriaChamado> {
+    val todas = CategoriaChamado.entries.toSet()
+    return if (value.containsAll(todas)) emptySet() else value
+}
+
+internal fun alternarPrioridadeChamadoFiltro(
+    atual: Set<PrioridadeChamado>,
+    prioridade: PrioridadeChamado
+): Set<PrioridadeChamado> {
+    val novo = if (atual.contains(prioridade)) atual - prioridade else atual + prioridade
+    return normalizarPrioridadesChamadoFiltro(novo)
+}
+
+internal fun normalizarPrioridadesChamadoFiltro(value: Set<PrioridadeChamado>): Set<PrioridadeChamado> {
+    val todas = PrioridadeChamado.entries.toSet()
+    return if (value.containsAll(todas)) emptySet() else value
+}
+
+private fun Chamado.matchesStatusFiltro(filtro: ChamadoStatusFiltro): Boolean =
+    when (filtro) {
+        ChamadoStatusFiltro.TODOS -> true
+        ChamadoStatusFiltro.ABERTOS -> status in setOf(
+            StatusChamado.ABERTO,
+            StatusChamado.PACOTE_EXPORTADO,
+            StatusChamado.ENVIADO_PARA_EQUIPE
+        )
+
+        ChamadoStatusFiltro.AGUARDANDO_USUARIO ->
+            status == StatusChamado.AGUARDANDO_USUARIO
+
+        ChamadoStatusFiltro.RESPONDIDOS ->
+            status == StatusChamado.RESPONDIDO_PELO_USUARIO
+
+        ChamadoStatusFiltro.AGUARDANDO_VERSAO ->
+            status == StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
+
+        ChamadoStatusFiltro.AGUARDANDO_TESTE ->
+            status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO
+
+        ChamadoStatusFiltro.REABERTOS ->
+            status == StatusChamado.REABERTO
+
+        ChamadoStatusFiltro.FECHADOS ->
+            status == StatusChamado.RESOLVIDO
+
+        ChamadoStatusFiltro.CANCELADOS ->
+            status == StatusChamado.CANCELADO
+    }
+
 fun filtrarChamados(
     chamados: List<Chamado>,
     filtros: ChamadoListFiltros,
@@ -299,44 +425,26 @@ fun filtrarChamados(
         else -> null
     }
 
+    val statusNormalizado = normalizarStatusChamadoFiltro(filtros.status)
+
     return chamados.filter { chamado ->
         val data = chamado.criadoEm.toLocalDate()
-        val matchesStatus = when (filtros.status) {
-            ChamadoStatusFiltro.TODOS -> true
-            ChamadoStatusFiltro.ABERTOS -> chamado.status in setOf(
-                StatusChamado.ABERTO,
-                StatusChamado.PACOTE_EXPORTADO,
-                StatusChamado.ENVIADO_PARA_EQUIPE
-            )
 
-            ChamadoStatusFiltro.AGUARDANDO_USUARIO ->
-                chamado.status == StatusChamado.AGUARDANDO_USUARIO
+        val matchesStatus =
+            statusNormalizado.contains(ChamadoStatusFiltro.TODOS) ||
+                    statusNormalizado.any { chamado.matchesStatusFiltro(it) }
 
-            ChamadoStatusFiltro.RESPONDIDOS ->
-                chamado.status == StatusChamado.RESPONDIDO_PELO_USUARIO
-
-            ChamadoStatusFiltro.AGUARDANDO_VERSAO ->
-                chamado.status == StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO
-
-            ChamadoStatusFiltro.AGUARDANDO_TESTE ->
-                chamado.status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO
-
-            ChamadoStatusFiltro.REABERTOS ->
-                chamado.status == StatusChamado.REABERTO
-
-            ChamadoStatusFiltro.FECHADOS ->
-                chamado.status == StatusChamado.RESOLVIDO
-
-            ChamadoStatusFiltro.CANCELADOS ->
-                chamado.status == StatusChamado.CANCELADO
-        }
         val matchesPeriodoInicial = periodoInicial == null || !data.isBefore(periodoInicial)
         val matchesPeriodoFinal = periodoFinal == null || !data.isAfter(periodoFinal)
+        val matchesCategoria =
+            filtros.categorias.isEmpty() || chamado.categoria in filtros.categorias
+        val matchesPrioridade =
+            filtros.prioridades.isEmpty() || chamado.prioridade in filtros.prioridades
 
         matchesStatus &&
                 matchesPeriodoInicial &&
                 matchesPeriodoFinal &&
-                (filtros.categoria == null || chamado.categoria == filtros.categoria) &&
-                (filtros.prioridade == null || chamado.prioridade == filtros.prioridade)
+                matchesCategoria &&
+                matchesPrioridade
     }
 }

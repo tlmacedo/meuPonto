@@ -518,7 +518,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
         if (response.code() == 404 && item.operation != ChamadoSyncOutboxEntity.OP_CREATE) {
             Timber.w(
-                "Operação %s do chamado %s recebeu 404; bloqueando ações e reconferindo vínculo por CREATE",
+                "Operação %s do chamado %s recebeu 404; bloqueando ações para reconciliação segura do grant",
                 item.operation,
                 chamado.identificador,
             )
@@ -528,8 +528,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 codigo = "VINCULO_REMOTO_NAO_ENCONTRADO",
                 erro = erro,
             )
-            chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_PENDING)
-            enfileirarCriacaoSeAusente(chamado.id)
+            chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_CONFLICT)
             return false
         }
 
@@ -628,6 +627,17 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
                 body.eventos.forEach { evento ->
                     aplicarEvento(evento)?.let { aplicados.add(it) }
+                }
+
+                // Não persiste o cursor recuperado antes de confirmar o snapshot.
+                // Se a rede falhar durante a reconciliação, a próxima execução
+                // repetirá a recuperação em vez de aceitar um estado parcial.
+                if (body.resyncNecessario) {
+                    executarResyncCompletoSeNecessario().getOrElse { erro ->
+                        return Result.failure(
+                            IOException("Reconciliação após reinício do cursor falhou", erro)
+                        )
+                    }
                 }
 
                 // Só avança o cursor depois de persistir os eventos da página.
@@ -918,11 +928,34 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
                 when {
                     response.code() == 404 -> {
-                        // 404 também representa isolamento por ownership. Faz apenas
-                        // uma prova de vínculo via CREATE; não apaga remoteId, anexos
-                        // nem operações já enfileiradas.
-                        chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_PENDING)
-                        enfileirarCriacaoSeAusente(chamado.id)
+                        // Um chamado que já possui remoteId jamais volta para CREATE.
+                        // A posse do registro local restaurado (com o UUID remoto)
+                        // permite conceder acesso à instalação autenticada atual.
+                        val vinculo = runCatching {
+                            apiService.vincularDispositivo(
+                                remoteId,
+                            )
+                        }.getOrNull()
+                        val snapshot = vinculo?.takeIf { it.isSuccessful }?.body()?.chamado
+                        if (snapshot != null) {
+                            outboxDao.excluirOperacao(
+                                chamado.id,
+                                ChamadoSyncOutboxEntity.OP_CREATE,
+                            )
+                            outboxDao.desbloquearPorChamado(chamado.id)
+                            reconciliarChamadoComRemoto(
+                                chamado,
+                                snapshot,
+                            )
+                        } else {
+                            chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_ERROR)
+                            outboxDao.bloquearPorChamado(
+                                chamado.id,
+                                remoteId,
+                                "CHAMADO_REMOTO_NAO_LOCALIZADO",
+                                "O chamado não foi localizado no backend configurado.",
+                            )
+                        }
                         ajustes++
                     }
 
@@ -1037,6 +1070,11 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     }
 
     override suspend fun enfileirarCriacao(chamadoLocalId: Long) {
+        val chamado = chamadoDao.buscarPorId(chamadoLocalId) ?: return
+        if (chamado.remoteId != null) {
+            chamadoDao.atualizarSyncStatus(chamadoLocalId, SYNC_STATUS_CONFLICT)
+            return
+        }
         chamadoDao.atualizarSyncStatus(chamadoLocalId, SYNC_STATUS_PENDING)
         enfileirarCriacaoSeAusente(chamadoLocalId)
     }
@@ -1107,6 +1145,16 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         resetarVinculo: Boolean,
         pendentesExistentes: List<ChamadoSyncOutboxEntity>,
     ) {
+        if (chamado.remoteId != null) {
+            chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_CONFLICT)
+            outboxDao.bloquearPorChamado(
+                chamado.id,
+                chamado.remoteId,
+                "CHAMADO_GRANT_AUSENTE",
+                "Chamado remoto requer vínculo seguro; recriação recusada.",
+            )
+            return
+        }
         if (resetarVinculo) {
             chamadoDao.resetarVinculoRemoto(chamado.id, SYNC_STATUS_PENDING)
         } else {
