@@ -1,0 +1,184 @@
+package br.com.tlmacedo.meuponto.presentation.screen.home.search
+
+import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
+import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
+import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+class DiaSearchIndexTest {
+
+    private val emprego = Emprego(
+        id = 7,
+        nome = "Empresa",
+        dataInicioTrabalho = LocalDate.of(2026, 7, 1)
+    )
+
+    @Test
+    fun `normaliza acentos datas e exige todos os termos no mesmo campo`() {
+        val documents = buildDiaSearchDocuments(
+            emprego = emprego,
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            feriados = emptyList(),
+            pendencias = emptyList(),
+            today = LocalDate.of(2026, 7, 9)
+        )
+
+        val byDay = searchDiaDocuments(documents, "quinta julho")
+        val byDate = searchDiaDocuments(documents, "09/07/2026")
+        val noCrossDocumentMatch = searchDiaDocuments(documents, "quinta sexta")
+
+        assertTrue(byDay.any { it.data == LocalDate.of(2026, 7, 9) })
+        assertEquals(LocalDate.of(2026, 7, 9), byDate.single().data)
+        assertTrue(noCrossDocumentMatch.isEmpty())
+    }
+
+    @Test
+    fun `indexa uma linha por campo nas seis categorias`() {
+        val date = LocalDate.of(2026, 7, 9)
+        val point = Ponto(
+            id = 11,
+            empregoId = emprego.id,
+            dataHora = LocalDateTime.of(date, LocalTime.of(8, 15)),
+            horaConsiderada = LocalTime.of(8, 0),
+            nsr = "987",
+            observacao = "Reunião externa"
+        )
+        val absence = Ausencia(
+            id = 12,
+            empregoId = emprego.id,
+            tipo = TipoAusencia.Atestado,
+            dataInicio = date,
+            observacao = "Consulta médica"
+        )
+        val holiday = Feriado.criarNacional("Festa Nacional", 9, 7).copy(id = 13)
+        val pending = PendenciaDia(
+            data = date,
+            inconsistencias = listOf(
+                InconsistenciaDetectada(
+                    Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE,
+                    "Intervalo de 10 minutos"
+                )
+            ),
+            quantidadePontos = 2
+        )
+
+        val documents = buildDiaSearchDocuments(
+            emprego = emprego,
+            pontos = listOf(
+                point,
+                point.copy(
+                    id = 14,
+                    dataHora = LocalDateTime.of(date, LocalTime.of(9, 15))
+                )
+            ),
+            ausencias = listOf(absence),
+            feriados = listOf(holiday),
+            pendencias = listOf(pending),
+            today = date
+        )
+
+        assertTrue(
+            searchDiaDocuments(documents, "09/07/2026")
+                .any { it.category == DiaSearchCategory.DIA }
+        )
+        val pointResults = searchDiaDocuments(documents, "nsr 987")
+        assertEquals(2, pointResults.size)
+        assertTrue(pointResults.all { it.category == DiaSearchCategory.PONTO })
+        assertEquals(
+            DiaSearchCategory.COMENTARIO,
+            searchDiaDocuments(documents, "reuniao externa").single().category
+        )
+        assertEquals(
+            DiaSearchCategory.INCONSISTENCIA,
+            searchDiaDocuments(documents, "intervalo insuficiente").single().category
+        )
+        assertEquals(
+            DiaSearchCategory.FERIADO,
+            searchDiaDocuments(documents, "festa nacional").single().category
+        )
+        assertEquals(
+            DiaSearchCategory.AUSENCIA,
+            searchDiaDocuments(documents, "consulta medica").single().category
+        )
+    }
+
+    @Test
+    fun `materializa feriado recorrente e ausencia em todos os dias do intervalo`() {
+        val annualHoliday = Feriado.criarNacional("Ano Novo", 1, 1).copy(id = 20)
+        val absence = Ausencia(
+            id = 21,
+            empregoId = emprego.id,
+            tipo = TipoAusencia.Ferias,
+            dataInicio = LocalDate.of(2027, 1, 2),
+            dataFim = LocalDate.of(2027, 1, 4)
+        )
+        val documents = buildDiaSearchDocuments(
+            emprego = emprego.copy(dataInicioTrabalho = LocalDate.of(2025, 12, 1)),
+            pontos = emptyList(),
+            ausencias = listOf(absence),
+            feriados = listOf(annualHoliday),
+            pendencias = emptyList(),
+            today = LocalDate.of(2026, 7, 9)
+        )
+
+        assertEquals(
+            listOf(LocalDate.of(2027, 1, 1), LocalDate.of(2026, 1, 1)),
+            searchDiaDocuments(documents, "ano novo").map { it.data }
+        )
+        assertEquals(
+            listOf(
+                LocalDate.of(2027, 1, 4),
+                LocalDate.of(2027, 1, 3),
+                LocalDate.of(2027, 1, 2)
+            ),
+            searchDiaDocuments(documents, "ferias").map { it.data }
+        )
+    }
+
+    @Test
+    fun `usa primeiro registro quando emprego nao tem data inicial e ordena mais recente primeiro`() {
+        val employmentWithoutStart = emprego.copy(dataInicioTrabalho = null)
+        val oldPoint = point(31, LocalDate.of(2025, 12, 30))
+        val recentPoint = point(32, LocalDate.of(2026, 1, 2))
+        val documents = buildDiaSearchDocuments(
+            emprego = employmentWithoutStart,
+            pontos = listOf(oldPoint, recentPoint),
+            ausencias = emptyList(),
+            feriados = emptyList(),
+            pendencias = emptyList(),
+            today = LocalDate.of(2026, 1, 1)
+        )
+
+        assertEquals(
+            LocalDate.of(2025, 12, 30), determineDiaSearchPeriod(
+                employmentWithoutStart,
+                listOf(oldPoint, recentPoint),
+                emptyList(),
+                emptyList(),
+                LocalDate.of(2026, 1, 1)
+            ).start
+        )
+        assertEquals(
+            listOf(LocalDate.of(2026, 1, 2), LocalDate.of(2025, 12, 30)),
+            searchDiaDocuments(documents, "entrada 08:00").map { it.data }
+        )
+    }
+
+    private fun point(id: Long, date: LocalDate) = Ponto(
+        id = id,
+        empregoId = emprego.id,
+        dataHora = LocalDateTime.of(date, LocalTime.of(8, 0)),
+        horaConsiderada = LocalTime.of(8, 0)
+    )
+}

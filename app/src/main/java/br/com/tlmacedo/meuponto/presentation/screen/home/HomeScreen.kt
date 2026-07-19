@@ -41,12 +41,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
@@ -56,6 +60,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.PunchClock
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Cloud
@@ -98,12 +103,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -148,6 +157,9 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurf
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
+import br.com.tlmacedo.meuponto.presentation.screen.home.search.DiaSearchResult
+import br.com.tlmacedo.meuponto.presentation.screen.home.search.HomeDaySearchContentState
+import br.com.tlmacedo.meuponto.presentation.screen.home.search.HomeDaySearchViewModel
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.DateFormatters
@@ -224,16 +236,24 @@ fun HomeScreen(
     onNavigateToBackup: () -> Unit = {},
     onBack: (() -> Unit)? = null
 ) {
+    val searchViewModel: HomeDaySearchViewModel = hiltViewModel()
     var fabMenuExpandido by rememberSaveable { mutableStateOf(false) }
     var exibirFabRegistroCompacto by rememberSaveable { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val searchActive by searchViewModel.searchActive.collectAsStateWithLifecycle()
+    val searchQuery by searchViewModel.query.collectAsStateWithLifecycle()
+    val searchContentState by searchViewModel.contentState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
     // ── Duplo toque no botão Voltar para sair ──────────────────────────────
     var backPressedOnce by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = onBack == null) {
+    BackHandler(enabled = searchActive) {
+        fabMenuExpandido = false
+        searchViewModel.closeSearch()
+    }
+    BackHandler(enabled = onBack == null && !searchActive) {
         if (backPressedOnce) {
             context.findActivity()?.finish()
         } else {
@@ -374,6 +394,7 @@ fun HomeScreen(
         ThemedScaffold(
             showAdBanner = true,
             floatingActionButton = {
+                if (!searchActive) {
                     val fabRotacao by animateFloatAsState(
                         targetValue = if (fabMenuExpandido) 45f else 0f,
                         animationSpec = tween(durationMillis = 300),
@@ -451,40 +472,48 @@ fun HomeScreen(
                             )
                         }
                     }
+                }
             },
             modifier = Modifier.fillMaxSize(),
             contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
-                // Resolver cores composable antes de montar a lista overflowActions
-                val syncPrimary = MaterialTheme.colorScheme.primary
-                val syncError = MaterialTheme.colorScheme.error
-                val syncVariant = MaterialTheme.colorScheme.onSurfaceVariant
-                val syncWarning = warningColor()
-                val (syncIcon, syncTint, syncDesc) = when (uiState.sincronizacaoStatus) {
-                    is SincronizacaoStatus.Sincronizado -> Triple(
-                        Icons.Outlined.CloudDone,
-                        syncPrimary,
-                        "Sincronizado"
+                if (searchActive) {
+                    HomeDaySearchTopBar(
+                        query = searchQuery,
+                        onQueryChange = searchViewModel::updateQuery,
+                        onClose = searchViewModel::closeSearch
                     )
+                } else {
+                    // Resolver cores composable antes de montar a lista overflowActions
+                    val syncPrimary = MaterialTheme.colorScheme.primary
+                    val syncError = MaterialTheme.colorScheme.error
+                    val syncVariant = MaterialTheme.colorScheme.onSurfaceVariant
+                    val syncWarning = warningColor()
+                    val (syncIcon, syncTint, syncDesc) = when (uiState.sincronizacaoStatus) {
+                        is SincronizacaoStatus.Sincronizado -> Triple(
+                            Icons.Outlined.CloudDone,
+                            syncPrimary,
+                            "Sincronizado"
+                        )
 
-                    is SincronizacaoStatus.Pendente -> Triple(
-                        Icons.Outlined.CloudSync,
-                        syncWarning,
-                        "Sincronização pendente"
-                    )
+                        is SincronizacaoStatus.Pendente -> Triple(
+                            Icons.Outlined.CloudSync,
+                            syncWarning,
+                            "Sincronização pendente"
+                        )
 
-                    is SincronizacaoStatus.Erro -> Triple(
-                        Icons.Outlined.CloudOff,
-                        syncError,
-                        "Erro de sincronização"
-                    )
+                        is SincronizacaoStatus.Erro -> Triple(
+                            Icons.Outlined.CloudOff,
+                            syncError,
+                            "Erro de sincronização"
+                        )
 
-                    is SincronizacaoStatus.Desconhecido -> Triple(
-                        Icons.Outlined.Cloud,
-                        syncVariant,
-                        "Status desconhecido"
-                    )
-                }
+                        is SincronizacaoStatus.Desconhecido -> Triple(
+                            Icons.Outlined.Cloud,
+                            syncVariant,
+                            "Status desconhecido"
+                        )
+                    }
                     MeuPontoTopBar(
                         title = "Meu Ponto",
                         subtitle = uiState.empregoAtivo?.apelido?.uppercase(),
@@ -493,6 +522,15 @@ fun HomeScreen(
                         onBackClick = { onBack?.invoke() },
                         // ── Fixos: "Ir para hoje" e "Histórico" sempre visíveis ──────────
                         actions = {
+                            IconButton(onClick = {
+                                fabMenuExpandido = false
+                                searchViewModel.openSearch()
+                            }) {
+                                Icon(
+                                    Icons.Default.Search,
+                                    contentDescription = "Pesquisar registros"
+                                )
+                            }
                             if (!uiState.isHoje) {
                                 IconButton(onClick = { viewModel.onAction(HomeAction.IrParaHoje) }) {
                                     Icon(Icons.Default.Today, contentDescription = "Ir para hoje")
@@ -517,11 +555,23 @@ fun HomeScreen(
                             ),
                         ),
                     )
+                }
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { paddingValues ->
             Box(modifier = Modifier.fillMaxSize()) {
-                if (uiState.isLoading && uiState.pontosHoje.isEmpty()) {
+                if (searchActive) {
+                    HomeDaySearchContent(
+                        query = searchQuery,
+                        state = searchContentState,
+                        onRetry = searchViewModel::retry,
+                        onResultClick = { result ->
+                            searchViewModel.closeSearch()
+                            viewModel.onAction(HomeAction.SelecionarData(result.data))
+                        },
+                        modifier = Modifier.padding(paddingValues)
+                    )
+                } else if (uiState.isLoading && uiState.pontosHoje.isEmpty()) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
@@ -548,7 +598,7 @@ fun HomeScreen(
                 }
 
                 // Scrim transparente: fecha o FAB menu ao tocar fora da área de ação
-                if (fabMenuExpandido) {
+                if (fabMenuExpandido && !searchActive) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -559,6 +609,259 @@ fun HomeScreen(
                 }
                 }
             }
+    }
+}
+
+@Composable
+private fun HomeDaySearchTopBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        delay(120)
+        focusRequester.requestFocus()
+    }
+
+    ThemedOutlinedSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        shape = RoundedCornerShape(32.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onClose) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
+                    contentDescription = "Fechar pesquisa",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier
+                    .weight(1f)
+                    .focusRequester(focusRequester),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.titleMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {}),
+                decorationBox = { innerTextField ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (query.isBlank()) {
+                                Text(
+                                    text = "Pesquisar pontos, comentários e dias",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                }
+            )
+
+            if (query.isNotBlank()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Limpar pesquisa",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeDaySearchContent(
+    query: String,
+    state: HomeDaySearchContentState,
+    onRetry: () -> Unit,
+    onResultClick: (DiaSearchResult) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val adaptive = LocalAdaptiveInfo.current
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            horizontal = adaptive.screenHorizontalPadding,
+            vertical = adaptive.screenVerticalPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing)
+    ) {
+        when {
+            state.isLoading -> item(key = "search-loading") {
+                HomeDaySearchMessage(
+                    title = "Preparando pesquisa",
+                    description = "Lendo o histórico do emprego e verificando inconsistências.",
+                    showProgress = true
+                )
+            }
+
+            state.error != null -> item(key = "search-error") {
+                HomeDaySearchMessage(
+                    title = "Não foi possível pesquisar",
+                    description = state.error,
+                    actionLabel = "Tentar novamente",
+                    onAction = onRetry
+                )
+            }
+
+            query.isBlank() -> item(key = "search-start") {
+                HomeDaySearchMessage(
+                    title = "Pesquise nos registros por dia",
+                    description = "Busque por data, horário, comentário, inconsistência, feriado ou ausência."
+                )
+            }
+
+            state.results.isEmpty() -> item(key = "search-empty") {
+                HomeDaySearchMessage(
+                    title = "Nenhum resultado",
+                    description = "Não encontrei registros para “${query.trim()}”. Tente uma palavra mais simples."
+                )
+            }
+
+            else -> {
+                item(key = "search-summary") {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Resultados",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "${state.results.size} resultado(s) para “${query.trim()}”",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                items(
+                    items = state.results,
+                    key = { it.id }
+                ) { result ->
+                    HomeDaySearchResultRow(result = result, onClick = { onResultClick(result) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeDaySearchMessage(
+    title: String,
+    description: String,
+    showProgress: Boolean = false,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {}
+) {
+    ThemedOutlinedSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (showProgress) {
+                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            actionLabel?.let { label ->
+                TextButton(onClick = onAction) { Text(label) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeDaySearchResultRow(
+    result: DiaSearchResult,
+    onClick: () -> Unit
+) {
+    ThemedOutlinedSurface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        accentColor = MaterialTheme.colorScheme.primary
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = result.data.format(DateFormatters.DATA),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = result.category.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Text(
+                text = result.value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -2000,4 +2303,3 @@ private fun EventoSaldoDiaLinha(
         }
     }
 }
-
