@@ -1,6 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +76,7 @@ import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterBottomSh
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSection
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -191,20 +196,35 @@ fun ChamadoListContent(
 
     ThemedScaffold(
         topBar = {
-            if (searchActive) {
-                ChamadoSearchTopBar(
-                    query = searchQuery,
-                    onQueryChange = onSearchQueryChange,
-                    onClose = onCloseSearch,
-                )
-            } else {
-                MeuPontoTopBar(
-                    title = "Suporte",
-                    subtitle = topBarState.subtitle,
-                    logo = topBarState.logo,
-                    showBackButton = true,
-                    onBackClick = onBackClick
-                )
+            AnimatedContent(
+                targetState = searchActive,
+                label = "chamado_search_topbar_transition",
+                transitionSpec = { fadeIn() togetherWith fadeOut() }
+            ) { searchEnabled ->
+                if (searchEnabled) {
+                    ChamadoSearchTopBar(
+                        query = searchQuery,
+                        onQueryChange = onSearchQueryChange,
+                        onClose = onCloseSearch,
+                    )
+                } else {
+                    MeuPontoTopBar(
+                        title = "Suporte",
+                        subtitle = topBarState.subtitle,
+                        logo = topBarState.logo,
+                        showBackButton = true,
+                        onBackClick = onBackClick,
+                        actions = {
+                            IconButton(onClick = onOpenSearch) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Search,
+                                    contentDescription = "Buscar chamados",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    )
+                }
             }
         },
         floatingActionButton = {
@@ -308,7 +328,6 @@ fun ChamadoListContent(
                                 filtros = uiState.filtros,
                                 total = uiState.total,
                                 totalFiltrado = uiState.totalFiltrado,
-                                onOpenSearch = onOpenSearch,
                                 onOpenFilters = { showFilters = true }
                             )
                         }
@@ -353,13 +372,11 @@ private fun ChamadoSearchTopBar(
         focusRequester.requestFocus()
     }
 
-    Surface(
+    ThemedOutlinedSurface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 16.dp),
         shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
     ) {
         Row(
             modifier = Modifier
@@ -650,7 +667,6 @@ private fun SupportSearchAndFilterHeader(
     filtros: ChamadoListFiltros,
     total: Int,
     totalFiltrado: Int,
-    onOpenSearch: () -> Unit,
     onOpenFilters: () -> Unit
 ) {
     Column(
@@ -659,32 +675,6 @@ private fun SupportSearchAndFilterHeader(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onOpenSearch),
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.56f)),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 17.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "Buscar chamado",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
