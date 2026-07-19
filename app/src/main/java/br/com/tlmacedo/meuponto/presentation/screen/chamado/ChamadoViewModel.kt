@@ -48,10 +48,29 @@ class ChamadoViewModel @Inject constructor(
 
     init {
         _uiState.update { it.copy(envioAutomatico = chamadoSyncRepository.habilitado) }
+        verificarLimiteAguardandoValidacao()
 
         val chamadoOrigemId = savedStateHandle.get<Long>(MeuPontoDestinations.ARG_CHAMADO_ORIGEM_ID)
             ?.takeIf { it > 0L }
         if (chamadoOrigemId != null) carregarChamadoOrigem(chamadoOrigemId)
+    }
+
+    private fun verificarLimiteAguardandoValidacao() {
+        viewModelScope.launch {
+            val total = withContext(Dispatchers.IO) {
+                chamadoRepository.contarAguardandoFechamento()
+            }
+            if (total >= LIMITE_CHAMADOS_AGUARDANDO_FECHAMENTO) {
+                _uiState.update {
+                    it.copy(
+                        erro = "Você tem $total chamados aguardando sua validação. " +
+                                "Teste a solução e feche-os antes de abrir um novo chamado.",
+                        aguardandoValidacao = total,
+                        limiteAguardandoValidacaoAtingido = true,
+                    )
+                }
+            }
+        }
     }
 
     private fun carregarChamadoOrigem(chamadoOrigemId: Long) {
@@ -89,7 +108,9 @@ class ChamadoViewModel @Inject constructor(
                     isLoading = true,
                     erro = null,
                     sucesso = null,
-                    pacote = null
+                    pacote = null,
+                    aguardandoValidacao = 0,
+                    limiteAguardandoValidacaoAtingido = false,
                 )
             }
 
@@ -106,7 +127,9 @@ class ChamadoViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         erro = "Você tem $pendentesFechamento chamados aguardando sua validação. " +
-                                "Teste a solução e feche-os antes de abrir um novo chamado."
+                                "Teste a solução e feche-os antes de abrir um novo chamado.",
+                        aguardandoValidacao = pendentesFechamento,
+                        limiteAguardandoValidacaoAtingido = true,
                     )
                 }
                 return@launch
@@ -326,5 +349,7 @@ data class ChamadoUiState(
     val tituloInicial: String = "",
     val descricaoInicial: String = "",
     val categoriaInicial: CategoriaChamado = CategoriaChamado.SUPORTE,
-    val prioridadeInicial: PrioridadeChamado = PrioridadeChamado.MEDIA
+    val prioridadeInicial: PrioridadeChamado = PrioridadeChamado.MEDIA,
+    val aguardandoValidacao: Int = 0,
+    val limiteAguardandoValidacaoAtingido: Boolean = false,
 )

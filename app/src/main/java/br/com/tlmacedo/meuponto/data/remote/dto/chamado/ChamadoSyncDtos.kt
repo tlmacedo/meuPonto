@@ -61,11 +61,6 @@ data class CriarChamadoSyncRequest(
     val criadoEmLocal: String? = null,
 )
 
-data class ChamadoVinculoResponse(
-    val vinculado: Boolean,
-    val chamado: ChamadoRemotoDetalheDto? = null,
-)
-
 data class CriarChamadoSyncResponse(
     val id: String,
     val codigoPublico: String,
@@ -87,7 +82,6 @@ data class SyncEventoDto(
         const val TIPO_STATUS_ALTERADO = "STATUS_ALTERADO"
         const val TIPO_RESPOSTA_CRIADA = "RESPOSTA_CRIADA"
         const val TIPO_ANALISE_ATUALIZADA = "ANALISE_ATUALIZADA"
-        const val TIPO_OWNERSHIP_TRANSFERRED = "OWNERSHIP_TRANSFERRED"
     }
 }
 
@@ -194,6 +188,26 @@ data class ChamadoManifestoAnexoRemotoDto(
     val origem: String? = null,
 )
 
+data class ChamadoEventoRemotoDto(
+    val id: String,
+    val tipo: String,
+    val atorTipo: String,
+    val descricao: String,
+    val criadoEm: String,
+)
+
+data class ChamadoAnexoRemotoDto(
+    val id: String,
+    val chamadoId: String,
+    val nomeOriginal: String,
+    val contentType: String,
+    val tamanhoBytes: Long,
+    val checksumSha256: String? = null,
+    val origem: String,
+    val criadoPorTipo: String,
+    val criadoEm: String,
+)
+
 data class ChamadoRemotoDetalheDto(
     val id: String,
     val codigoPublico: String,
@@ -217,6 +231,9 @@ data class ChamadoRemotoDetalheDto(
     val sequenciaRemota: Long? = null,
     val totalAnexosUsuario: Int? = null,
     val manifestoAnexosUsuario: List<ChamadoManifestoAnexoRemotoDto> = emptyList(),
+    val eventos: List<ChamadoEventoRemotoDto> = emptyList(),
+    val respostas: List<ChamadoRespostaRemotaDto> = emptyList(),
+    val anexos: List<ChamadoAnexoRemotoDto> = emptyList(),
 )
 
 data class ChamadoRespostaRemotaDto(

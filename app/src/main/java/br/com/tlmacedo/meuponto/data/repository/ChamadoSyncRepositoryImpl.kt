@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/ChamadoSyncRepositoryImpl.kt
 package br.com.tlmacedo.meuponto.data.repository
 
+import android.content.Context
 import android.os.Build
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
@@ -40,6 +41,7 @@ import br.com.tlmacedo.meuponto.util.ChamadoStatusSyncMapper
 import br.com.tlmacedo.meuponto.util.logging.AppLogCollector
 import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
 import com.google.gson.Gson
+import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
@@ -55,6 +57,7 @@ import javax.inject.Singleton
 
 @Singleton
 class ChamadoSyncRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val chamadoDao: ChamadoDao,
     private val outboxDao: ChamadoSyncOutboxDao,
     private val apiService: ChamadoApiService,
@@ -656,43 +659,17 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
     private suspend fun aplicarEvento(evento: SyncEventoDto): ChamadoSyncEventoAplicado? {
         val chamado = chamadoDao.buscarPorRemoteId(evento.chamadoId)
-            ?: evento.codigoLocal?.let { chamadoDao.buscarPorIdentificador(it) }
             ?: return null.also {
                 Timber.d(
-                    "Evento %d ignorado: chamado remoto %s sem par local (codigoLocal=%s)",
+                    "Evento %d ignorado: chamado remoto %s sem remoteId local correspondente",
                     evento.id,
                     evento.chamadoId,
-                    evento.codigoLocal
                 )
             }
 
         val agora = LocalDateTime.now().toString()
 
         return when (evento.tipo) {
-            SyncEventoDto.TIPO_OWNERSHIP_TRANSFERRED -> {
-                val remoteId = evento.payload?.get("remoteId")?.asString ?: evento.chamadoId
-                val codigoPublico = evento.payload?.get("codigoPublico")?.asString
-                    ?: evento.codigoPublico
-                val status = evento.payload?.get("status")?.asString
-                vincularChamadoRemoto(chamado, remoteId, codigoPublico, status)
-                outboxDao.excluirOperacao(chamado.id, ChamadoSyncOutboxEntity.OP_CREATE)
-                outboxDao.desbloquearPorChamado(chamado.id)
-
-                val detalhe = runCatching { apiService.buscarChamado(remoteId).body() }.getOrNull()
-                if (detalhe != null) reconciliarChamadoComRemoto(
-                    chamadoDao.buscarPorId(chamado.id) ?: chamado, detalhe
-                )
-
-                if (outboxDao.listarPorChamado(chamado.id).isNotEmpty()) {
-                    chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_PENDING)
-                }
-                ChamadoSyncEventoAplicado(
-                    chamadoLocalId = chamado.id,
-                    identificador = chamado.identificador,
-                    tipo = evento.tipo,
-                )
-            }
-
             SyncEventoDto.TIPO_STATUS_ALTERADO -> {
                 val statusRemoto = evento.payload?.get("status")?.asString ?: return null
                 val statusLocal =
@@ -920,7 +897,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
             chamadoDao.listarComVinculoRemoto().forEach { chamado ->
                 val remoteId = chamado.remoteId ?: return@forEach
-                val response = runCatching { apiService.buscarChamado(remoteId) }
+                val response = runCatching { apiService.sincronizarChamado(remoteId) }
                     .getOrElse {
                         Timber.w(it, "Falha ao reconferir chamado remoto %s", chamado.identificador)
                         return@forEach
@@ -928,34 +905,14 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
                 when {
                     response.code() == 404 -> {
-                        // Um chamado que já possui remoteId jamais volta para CREATE.
-                        // A posse do registro local restaurado (com o UUID remoto)
-                        // permite conceder acesso à instalação autenticada atual.
-                        val vinculo = runCatching {
-                            apiService.vincularDispositivo(
-                                remoteId,
-                            )
-                        }.getOrNull()
-                        val snapshot = vinculo?.takeIf { it.isSuccessful }?.body()?.chamado
-                        if (snapshot != null) {
-                            outboxDao.excluirOperacao(
-                                chamado.id,
-                                ChamadoSyncOutboxEntity.OP_CREATE,
-                            )
-                            outboxDao.desbloquearPorChamado(chamado.id)
-                            reconciliarChamadoComRemoto(
-                                chamado,
-                                snapshot,
-                            )
-                        } else {
-                            chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_ERROR)
-                            outboxDao.bloquearPorChamado(
-                                chamado.id,
-                                remoteId,
-                                "CHAMADO_REMOTO_NAO_LOCALIZADO",
-                                "O chamado não foi localizado no backend configurado.",
-                            )
-                        }
+                        // Nunca recria no backend um chamado que já possui remoteId.
+                        chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_ERROR)
+                        outboxDao.bloquearPorChamado(
+                            chamado.id,
+                            remoteId,
+                            "CHAMADO_REMOTO_NAO_LOCALIZADO",
+                            "O chamado não foi localizado no backend configurado.",
+                        )
                         ajustes++
                     }
 
@@ -972,6 +929,8 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                     }
 
                     else -> {
+                        outboxDao.excluirOperacao(chamado.id, ChamadoSyncOutboxEntity.OP_CREATE)
+                        outboxDao.desbloquearPorChamado(chamado.id)
                         reconciliarChamadoComRemoto(chamado, response.body()!!)
                         ajustes++
                     }
@@ -1380,8 +1339,20 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         // Versão de correção declarada na análise (fluxo sem resposta técnica):
         // preenche solucaoDisponivel* para o ciclo de versão andar.
         val (versaoAnaliseNome, versaoAnaliseCodigo) = extrairVersaoCorrecao(analiseNova)
-        val solucaoNomeNova = chamadoAtual.solucaoDisponivelVersionName ?: versaoAnaliseNome
-        val solucaoCodigoNovo = chamadoAtual.solucaoDisponivelVersionCode ?: versaoAnaliseCodigo
+        val respostaMaisRecente = detalheRemoto.respostas
+            .asSequence()
+            .filter { it.visivelMobile }
+            .maxByOrNull { it.criadoEm.orEmpty() }
+        val respostaNova = respostaMaisRecente?.mensagem ?: chamadoAtual.resposta
+        val solucaoNomeNova = respostaMaisRecente?.fixedInVersionName
+            ?: chamadoAtual.solucaoDisponivelVersionName
+            ?: versaoAnaliseNome
+        val solucaoCodigoNovo = respostaMaisRecente?.fixedInVersionCode
+            ?: chamadoAtual.solucaoDisponivelVersionCode
+            ?: versaoAnaliseCodigo
+        val anexosNovos = sincronizarAnexosRemotos(chamadoAtual, detalheRemoto)
+
+        sincronizarHistoricoRespostas(chamadoAtual, detalheRemoto, agora)
 
         val mudouDeFato = statusNovo != null ||
                 codigoPublicoNovo != chamadoAtual.codigoPublico ||
@@ -1389,6 +1360,8 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 atualizadoEmNovo != chamadoAtual.atualizadoEmRemoto ||
                 analiseNova != chamadoAtual.analiseTecnicaJson ||
                 analiseAtualizadaEmNova != chamadoAtual.analiseAtualizadaEmRemoto ||
+                respostaNova != chamadoAtual.resposta ||
+                anexosNovos != chamadoAtual.anexos ||
                 solucaoNomeNova != chamadoAtual.solucaoDisponivelVersionName ||
                 solucaoCodigoNovo != chamadoAtual.solucaoDisponivelVersionCode
 
@@ -1410,6 +1383,8 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 atualizadoEmRemoto = atualizadoEmNovo,
                 analiseTecnicaJson = analiseNova,
                 analiseAtualizadaEmRemoto = analiseAtualizadaEmNova,
+                resposta = respostaNova,
+                anexos = anexosNovos,
                 solucaoDisponivelVersionName = solucaoNomeNova,
                 solucaoDisponivelVersionCode = solucaoCodigoNovo,
             )
@@ -1429,6 +1404,100 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 )
             )
         }
+    }
+
+    private suspend fun sincronizarHistoricoRespostas(
+        chamado: ChamadoEntity,
+        detalheRemoto: br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto,
+        agora: String,
+    ) {
+        val historicoExistente = chamadoDao.buscarHistorico(chamado.id)
+        detalheRemoto.respostas
+            .filter { it.visivelMobile }
+            .sortedBy { it.criadoEm.orEmpty() }
+            .forEach { resposta ->
+                val mensagem = "RESPOSTA_SUPORTE: ${
+                    resposta.titulo.orEmpty().ifBlank { "Resposta técnica" }
+                }\n${resposta.mensagem}"
+                if (historicoExistente.any { it.autor == "Equipe de suporte" && it.mensagem == mensagem }) {
+                    return@forEach
+                }
+                val statusNovo = resposta.statusResultante
+                    ?.let(ChamadoStatusSyncMapper::remotoParaLocal)
+                    ?.name
+                    ?: chamado.status
+                chamadoDao.inserirHistorico(
+                    HistoricoChamadoEntity(
+                        id = 0,
+                        chamadoId = chamado.id,
+                        chamadoIdentificador = chamado.identificador,
+                        statusAnterior = chamado.status,
+                        statusNovo = statusNovo,
+                        mensagem = mensagem,
+                        autor = "Equipe de suporte",
+                        criadoEm = resposta.criadoEm ?: agora,
+                    )
+                )
+            }
+    }
+
+    private suspend fun sincronizarAnexosRemotos(
+        chamado: ChamadoEntity,
+        detalheRemoto: br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto,
+    ): String? {
+        val caminhos = chamado.anexosLocais().toMutableList()
+        val remoteId = chamado.remoteId ?: return chamado.anexos
+        val pasta = File(context.filesDir, "chamados/${chamado.identificador}/retorno_backend")
+
+        detalheRemoto.anexos
+            .filterNot { it.origem.equals("MOBILE", ignoreCase = true) }
+            .forEach { anexo ->
+                val nomeSeguro = anexo.nomeOriginal
+                    .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                    .take(120)
+                    .ifBlank { "anexo" }
+                val destino = File(pasta, "${anexo.id}_$nomeSeguro")
+                if (!destino.isFile) {
+                    runCatching {
+                        val response = apiService.baixarAnexo(remoteId, anexo.id)
+                        val body = response.body()
+                        if (!response.isSuccessful || body == null) {
+                            throw IOException("Download do anexo ${anexo.id} falhou: HTTP ${response.code()}")
+                        }
+                        pasta.mkdirs()
+                        val temporario = File(pasta, ".${anexo.id}.download")
+                        body.byteStream().use { entrada ->
+                            temporario.outputStream().use { saida -> entrada.copyTo(saida) }
+                        }
+                        val checksumEsperado = anexo.checksumSha256?.takeIf { it.isNotBlank() }
+                        if (checksumEsperado != null) {
+                            val checksumRecebido = MessageDigest.getInstance("SHA-256")
+                                .digest(temporario.readBytes())
+                                .joinToString("") { "%02x".format(it) }
+                            if (!checksumRecebido.equals(checksumEsperado, ignoreCase = true)) {
+                                temporario.delete()
+                                throw IOException("Checksum inválido no anexo remoto ${anexo.id}")
+                            }
+                        }
+                        if (!temporario.renameTo(destino)) {
+                            temporario.copyTo(destino, overwrite = true)
+                            temporario.delete()
+                        }
+                    }.onFailure {
+                        Timber.w(
+                            it,
+                            "Falha ao baixar anexo remoto %s do chamado %s",
+                            anexo.id,
+                            chamado.identificador
+                        )
+                    }
+                }
+                if (destino.isFile && destino.absolutePath !in caminhos) {
+                    caminhos += destino.absolutePath
+                }
+            }
+
+        return caminhos.takeIf { it.isNotEmpty() }?.let(gson::toJson)
     }
 
     private fun mensagemHistoricoStatusRemoto(status: StatusChamado): String =

@@ -47,9 +47,11 @@ object MeuPontoDestinations {
     const val ARG_RESPOSTA_URI = "respostaUri"
     const val ARG_FILTRO = "filtro"
     const val ARG_SEARCH_TARGET = "searchTarget"
+    const val ARG_AGUARDANDO_VALIDACAO = "aguardandoValidacao"
 
     // Chamados
     const val CHAMADOS_LIST = "chamados_list"
+    const val CHAMADOS_LIST_ROUTE = "$CHAMADOS_LIST?aguardandoValidacao={$ARG_AGUARDANDO_VALIDACAO}"
     const val CHAMADO_DETAIL = "chamado_detail/{$ARG_CHAMADO_ID}?respostaUri={$ARG_RESPOSTA_URI}"
     const val CHAMADO_CREATE_BASE = "chamado_create"
     const val CHAMADO_CREATE = "chamado_create?chamadoOrigemId={$ARG_CHAMADO_ORIGEM_ID}"
@@ -208,6 +210,8 @@ object MeuPontoDestinations {
         }
     fun chamadoCreate(chamadoOrigemId: Long? = null) =
         if (chamadoOrigemId == null) CHAMADO_CREATE_BASE else "$CHAMADO_CREATE_BASE?chamadoOrigemId=$chamadoOrigemId"
+    fun chamadosList(aguardandoValidacao: Boolean = false) =
+        "$CHAMADOS_LIST?aguardandoValidacao=$aguardandoValidacao"
 
     /**
      * Rota da tela MeuPonto Premium / assinatura.

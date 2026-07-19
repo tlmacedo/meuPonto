@@ -153,7 +153,15 @@ fun NavGraphBuilder.meuPontoNavGraph(
     }
 
     // ===== CHAMADOS =====
-    composable(MeuPontoDestinations.CHAMADOS_LIST) {
+    composable(
+        route = MeuPontoDestinations.CHAMADOS_LIST_ROUTE,
+        arguments = listOf(
+            navArgument(MeuPontoDestinations.ARG_AGUARDANDO_VALIDACAO) {
+                type = NavType.BoolType
+                defaultValue = false
+            }
+        )
+    ) {
         ChamadoListScreen(
             onNavigateBack = { navController.popBackStack() },
             onNavigateToDetail = { chamadoId ->
@@ -197,8 +205,8 @@ fun NavGraphBuilder.meuPontoNavGraph(
         ChamadoCreateScreen(
             onNavigateBack = { navController.popBackStack() },
             onNavigateToChamados = {
-                navController.navigate(MeuPontoDestinations.CHAMADOS_LIST) {
-                    popUpTo(MeuPontoDestinations.CHAMADO_CREATE) { inclusive = true }
+                navController.navigate(MeuPontoDestinations.chamadosList(aguardandoValidacao = true)) {
+                    popUpTo(MeuPontoDestinations.CHAMADOS_LIST_ROUTE) { inclusive = true }
                 }
             },
             onNavigateToDetail = { chamadoId ->

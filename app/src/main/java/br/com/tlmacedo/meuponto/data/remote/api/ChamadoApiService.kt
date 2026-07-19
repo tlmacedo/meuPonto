@@ -7,7 +7,6 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRespostaRemotaDto
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoVinculoResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncResponse
@@ -24,6 +23,7 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.SyncResponseDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.VersaoInstaladaChamadoRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.VersaoInstaladaChamadoResponse
 import okhttp3.MultipartBody
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -63,15 +63,21 @@ interface ChamadoApiService {
         @Path("id") remoteId: String
     ): Response<ChamadoRemotoDetalheDto>
 
-    @POST("api/v1/mobile/chamados/{id}/vincular-dispositivo")
-    suspend fun vincularDispositivo(
+    @POST("api/v1/mobile/chamados/{id}/sincronizar")
+    suspend fun sincronizarChamado(
         @Path("id") remoteId: String,
-    ): Response<ChamadoVinculoResponse>
+    ): Response<ChamadoRemotoDetalheDto>
 
     @GET("api/v1/mobile/chamados/{id}/respostas")
     suspend fun listarRespostas(
         @Path("id") remoteId: String
     ): Response<ItensEnvelopeDto<ChamadoRespostaRemotaDto>>
+
+    @GET("api/v1/mobile/chamados/{id}/anexos/{anexoId}")
+    suspend fun baixarAnexo(
+        @Path("id") remoteId: String,
+        @Path("anexoId") anexoId: String,
+    ): Response<ResponseBody>
 
     @POST("api/v1/mobile/chamados/{id}/validacao")
     suspend fun criarValidacao(

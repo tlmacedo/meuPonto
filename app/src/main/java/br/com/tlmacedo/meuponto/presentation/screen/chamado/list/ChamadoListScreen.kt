@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -106,6 +107,35 @@ fun ChamadoListScreen(
     val searchActive by viewModel.searchActive.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val (searchScrollIndex, searchScrollOffset) = viewModel.posicaoInicialBusca()
+    var mostrarLimite by rememberSaveable { mutableStateOf(false) }
+    val limiteAtingido = (uiState as? ChamadoListUiState.Success)
+        ?.aguardandoValidacao
+        ?.let { it >= 2 }
+        ?: false
+
+    if (mostrarLimite) {
+        AlertDialog(
+            onDismissRequest = { mostrarLimite = false },
+            title = { Text("Valide seus chamados pendentes") },
+            text = {
+                Text(
+                    "Você já tem 2 chamados aguardando sua validação. " +
+                            "Teste as soluções e feche esses chamados antes de abrir outro."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        mostrarLimite = false
+                        viewModel.mostrarAguardandoValidacao()
+                    }
+                ) { Text("Ver chamados aguardando validação") }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarLimite = false }) { Text("Agora não") }
+            }
+        )
+    }
 
     ChamadoListContent(
         uiState = uiState,
@@ -120,7 +150,9 @@ fun ChamadoListScreen(
         onRefresh = viewModel::refresh,
         onBackClick = onNavigateBack,
         onItemClick = onNavigateToDetail,
-        onAddClick = onNavigateToCreate,
+        onAddClick = {
+            if (limiteAtingido) mostrarLimite = true else onNavigateToCreate()
+        },
         onOpenSearch = viewModel::abrirBusca,
         onSearchQueryChange = viewModel::alterarBusca,
         onCloseSearch = viewModel::fecharBusca,
@@ -685,6 +717,7 @@ private fun SupportSearchAndFilterHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
+                onClick = onOpenFilters,
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,

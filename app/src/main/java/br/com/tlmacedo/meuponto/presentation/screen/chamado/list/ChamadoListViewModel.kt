@@ -41,7 +41,13 @@ class ChamadoListViewModel @Inject constructor(
     val uiState: StateFlow<ChamadoListUiState> = _uiState.asStateFlow()
 
 
-    private val filtros = MutableStateFlow(ChamadoListFiltros())
+    private val filtros = MutableStateFlow(
+        if (savedStateHandle.get<Boolean>("aguardandoValidacao") == true) {
+            ChamadoListFiltros(status = setOf(ChamadoStatusFiltro.AGUARDANDO_TESTE))
+        } else {
+            ChamadoListFiltros()
+        }
+    )
     val searchActive: StateFlow<Boolean> = savedStateHandle.getStateFlow(SEARCH_ACTIVE_KEY, false)
     val searchQuery: StateFlow<String> = savedStateHandle.getStateFlow(SEARCH_QUERY_KEY, "")
 
@@ -123,6 +129,9 @@ class ChamadoListViewModel @Inject constructor(
                     filtros = filtrosAtuais,
                     total = chamados.size,
                     totalFiltrado = filtrados.size,
+                    aguardandoValidacao = chamados.count {
+                        it.status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO
+                    },
                 )
             }
         }
@@ -199,6 +208,13 @@ class ChamadoListViewModel @Inject constructor(
         filtros.value = ChamadoListFiltros()
     }
 
+    fun mostrarAguardandoValidacao() {
+        fecharBusca()
+        filtros.value = ChamadoListFiltros(
+            status = setOf(ChamadoStatusFiltro.AGUARDANDO_TESTE)
+        )
+    }
+
     private companion object {
         const val SEARCH_ACTIVE_KEY = "chamado_search_active"
         const val SEARCH_QUERY_KEY = "chamado_search_query"
@@ -214,7 +230,8 @@ sealed class ChamadoListUiState {
         val resultadosBusca: List<ChamadoSearchResult> = emptyList(),
         val filtros: ChamadoListFiltros,
         val total: Int,
-        val totalFiltrado: Int
+        val totalFiltrado: Int,
+        val aguardandoValidacao: Int = 0,
     ) : ChamadoListUiState()
 
     data class Error(val message: String) : ChamadoListUiState()

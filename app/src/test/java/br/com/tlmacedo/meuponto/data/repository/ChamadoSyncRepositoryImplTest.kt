@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.data.repository
 
+import android.content.Context
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoSyncOutboxDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.ChamadoEntity
@@ -8,9 +9,10 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntit
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoApiService
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.AppInfoSyncDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoAnexoRemotoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoManifestoAnexoRemotoDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoVinculoResponse
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRespostaRemotaDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarAnexoSyncResponse
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
@@ -42,6 +44,7 @@ import org.junit.Rule
 import org.junit.Test
 import retrofit2.Response
 import java.security.MessageDigest
+import kotlin.io.path.createTempDirectory
 import kotlin.io.path.createTempFile
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,12 +61,15 @@ class ChamadoSyncRepositoryImplTest {
     private val chamadoIntegridadeV2 = ChamadoIntegridadeV2(Gson())
     private val appLogCollector = mockk<AppLogCollector>(relaxed = true)
     private val syncHasher = mockk<ChamadoSyncHasher>(relaxed = true)
+    private val context = mockk<Context>()
 
     private lateinit var repository: ChamadoSyncRepositoryImpl
 
     @Before
     fun setUp() {
+        every { context.filesDir } returns createTempDirectory("chamado-sync-test").toFile()
         repository = ChamadoSyncRepositoryImpl(
+            context = context,
             chamadoDao = chamadoDao,
             outboxDao = outboxDao,
             apiService = apiService,
@@ -81,7 +87,7 @@ class ChamadoSyncRepositoryImplTest {
     }
 
     @Test
-    fun `sincronizarEventos usa codigoLocal como fallback quando remoteId ainda nao foi vinculado`() =
+    fun `sincronizarEventos ignora evento sem remoteId local mesmo quando codigoLocal coincide`() =
         runTest {
             val chamado = chamadoEntity()
             val evento = SyncEventoDto(
@@ -103,16 +109,14 @@ class ChamadoSyncRepositoryImplTest {
                 )
             )
             coEvery { chamadoDao.buscarPorRemoteId("remote-123") } returns null
-            coEvery { chamadoDao.buscarPorIdentificador(chamado.identificador) } returns chamado
 
             val resultado = repository.sincronizarEventos()
 
             assertThat(resultado.exceptionOrNull()?.message).isNull()
             assertThat(resultado.isSuccess).isTrue()
-            assertThat(resultado.getOrNull()).hasSize(1)
-            coVerify(exactly = 1) { chamadoDao.buscarPorIdentificador(chamado.identificador) }
-            coVerify(exactly = 0) { chamadoDao.buscarPorIdentificador("CHM-PUBLICO-123") }
-            coVerify { chamadoDao.atualizarStatus(chamado.id, "EM_ANALISE", any()) }
+            assertThat(resultado.getOrNull()).isEmpty()
+            coVerify(exactly = 0) { chamadoDao.buscarPorIdentificador(any()) }
+            coVerify(exactly = 0) { chamadoDao.atualizarStatus(any(), any(), any()) }
         }
 
     @Test
@@ -212,7 +216,7 @@ class ChamadoSyncRepositoryImplTest {
                 chamadoComAnexo
             )
             coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
-            coEvery { apiService.buscarChamado("remote-10") } returns Response.success(
+            coEvery { apiService.sincronizarChamado("remote-10") } returns Response.success(
                 ChamadoRemotoDetalheDto(
                     id = "remote-10",
                     codigoPublico = "CHM-PUBLICO-10",
@@ -257,7 +261,7 @@ class ChamadoSyncRepositoryImplTest {
 
             coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
             coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
-            coEvery { apiService.buscarChamado("remote-20") } returns Response.success(
+            coEvery { apiService.sincronizarChamado("remote-20") } returns Response.success(
                 ChamadoRemotoDetalheDto(
                     id = "remote-20",
                     codigoPublico = "CHM-PUBLICO-20",
@@ -301,7 +305,7 @@ class ChamadoSyncRepositoryImplTest {
 
             coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
             coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
-            coEvery { apiService.buscarChamado("remote-40") } returns Response.success(
+            coEvery { apiService.sincronizarChamado("remote-40") } returns Response.success(
                 ChamadoRemotoDetalheDto(
                     id = "remote-40",
                     codigoPublico = "CHM-PUBLICO-40",
@@ -335,7 +339,7 @@ class ChamadoSyncRepositoryImplTest {
 
             coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
             coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
-            coEvery { apiService.buscarChamado("remote-41") } returns Response.success(
+            coEvery { apiService.sincronizarChamado("remote-41") } returns Response.success(
                 ChamadoRemotoDetalheDto(
                     id = "remote-41",
                     codigoPublico = "CHM-PUBLICO-41",
@@ -381,7 +385,7 @@ class ChamadoSyncRepositoryImplTest {
             )
             coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
             coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
-            coEvery { apiService.buscarChamado("remote-42") } returns Response.success(
+            coEvery { apiService.sincronizarChamado("remote-42") } returns Response.success(
                 ChamadoRemotoDetalheDto(
                     id = "remote-42",
                     codigoPublico = "CHM-PUBLICO-42",
@@ -469,7 +473,7 @@ class ChamadoSyncRepositoryImplTest {
 
             coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
             coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
-            coEvery { apiService.buscarChamado("remote-30") } returns Response.success(
+            coEvery { apiService.sincronizarChamado("remote-30") } returns Response.success(
                 ChamadoRemotoDetalheDto(
                     id = "remote-30",
                     codigoPublico = "CHM-PUBLICO-30",
@@ -522,6 +526,85 @@ class ChamadoSyncRepositoryImplTest {
         }
 
     @Test
+    fun `reconciliacao aplica resposta e baixa anexo de suporte do snapshot`() = runTest {
+        val chamado = chamadoEntity(
+            id = 43L,
+            remoteId = "remote-43",
+            codigoPublico = "CHM-PUBLICO-43",
+            status = "ENVIADO_PARA_EQUIPE",
+            syncStatus = "SYNCED",
+        )
+        val bytes = "arquivo da equipe".toByteArray()
+        val checksum = MessageDigest.getInstance("SHA-256")
+            .digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+        coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
+        coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
+        coEvery { chamadoDao.buscarHistorico(chamado.id) } returns emptyList()
+        coEvery { apiService.baixarAnexo("remote-43", "anexo-43") } returns Response.success(
+            bytes.toResponseBody("application/pdf".toMediaType())
+        )
+        coEvery { apiService.sincronizarChamado("remote-43") } returns Response.success(
+            ChamadoRemotoDetalheDto(
+                id = "remote-43",
+                codigoPublico = "CHM-PUBLICO-43",
+                codigoLocal = chamado.identificador,
+                titulo = chamado.titulo,
+                status = "AGUARDANDO_VALIDACAO_USUARIO",
+                criadoEm = "2026-07-09T10:00:00Z",
+                atualizadoEm = "2026-07-19T10:00:00Z",
+                respostas = listOf(
+                    ChamadoRespostaRemotaDto(
+                        id = "resposta-43",
+                        chamadoId = "remote-43",
+                        titulo = "Retorno do suporte",
+                        mensagem = "Correção pronta para validação.",
+                        statusResultante = "AGUARDANDO_VALIDACAO_USUARIO",
+                        visivelMobile = true,
+                        criadoPorTipo = "SUPORTE",
+                        criadoEm = "2026-07-19T09:59:00Z",
+                        fixedInVersionName = "1.2.25",
+                        fixedInVersionCode = 25,
+                    )
+                ),
+                anexos = listOf(
+                    ChamadoAnexoRemotoDto(
+                        id = "anexo-43",
+                        chamadoId = "remote-43",
+                        nomeOriginal = "retorno.pdf",
+                        contentType = "application/pdf",
+                        tamanhoBytes = bytes.size.toLong(),
+                        checksumSha256 = checksum,
+                        origem = "SUPORTE",
+                        criadoPorTipo = "SUPORTE",
+                        criadoEm = "2026-07-19T09:59:00Z",
+                    )
+                ),
+            )
+        )
+
+        val resultado = repository.executarResyncCompletoSeNecessario()
+
+        assertThat(resultado.isSuccess).isTrue()
+        coVerify {
+            chamadoDao.atualizar(match {
+                it.id == 43L &&
+                        it.status == "AGUARDANDO_VALIDACAO_USUARIO" &&
+                        it.resposta == "Correção pronta para validação." &&
+                        it.solucaoDisponivelVersionCode == 25 &&
+                        it.anexos.orEmpty().contains("anexo-43_retorno.pdf")
+            })
+        }
+        coVerify {
+            chamadoDao.inserirHistorico(match {
+                it.chamadoId == 43L &&
+                        it.autor == "Equipe de suporte" &&
+                        it.mensagem.contains("Correção pronta para validação.")
+            })
+        }
+    }
+
+    @Test
     fun `reconciliacao nao marca verificadoCompletoEm quando backend nao confirma anexos completos`() =
         runTest {
             val anexo = createTempFile("sync-anexo-incompleto", ".txt").toFile().apply {
@@ -538,7 +621,7 @@ class ChamadoSyncRepositoryImplTest {
 
             coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
             coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
-            coEvery { apiService.buscarChamado("remote-31") } returns Response.success(
+            coEvery { apiService.sincronizarChamado("remote-31") } returns Response.success(
                 ChamadoRemotoDetalheDto(
                     id = "remote-31",
                     codigoPublico = "CHM-PUBLICO-31",
@@ -736,18 +819,14 @@ class ChamadoSyncRepositoryImplTest {
         )
         coEvery { chamadoDao.listarComVinculoRemoto() } returns listOf(chamado)
         coEvery { chamadoDao.listarSemVinculoRemoto() } returns emptyList()
-        coEvery { apiService.buscarChamado(chamado.remoteId!!) } returns Response.error(
-            404,
-            """{"erro":"CHAMADO_NAO_ENCONTRADO"}""".toResponseBody("application/json".toMediaType()),
-        )
-        coEvery { apiService.vincularDispositivo(chamado.remoteId!!) } returns Response.success(
-            ChamadoVinculoResponse(vinculado = true, chamado = snapshot)
+        coEvery { apiService.sincronizarChamado(chamado.remoteId!!) } returns Response.success(
+            snapshot
         )
 
         val resultado = repository.executarResyncCompletoSeNecessario()
 
         assertThat(resultado.isSuccess).isTrue()
-        coVerify { apiService.vincularDispositivo(chamado.remoteId!!) }
+        coVerify { apiService.sincronizarChamado(chamado.remoteId!!) }
         coVerify { outboxDao.excluirOperacao(chamado.id, ChamadoSyncOutboxEntity.OP_CREATE) }
         coVerify(exactly = 0) { outboxDao.inserir(match { it.operation == ChamadoSyncOutboxEntity.OP_CREATE }) }
     }

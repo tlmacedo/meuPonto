@@ -174,6 +174,80 @@ class ChamadoListViewModelTest {
         assertThat(viewModel.posicaoInicialBusca()).isEqualTo(0 to 0)
     }
 
+    @Test
+    fun `mostrar aguardando validacao fecha busca e aplica somente aguardando teste`() = runTest {
+        val aguardando = chamado(
+            id = 4,
+            identificador = "CHM-004",
+            titulo = "Validar correção",
+            descricao = "Solução disponível para teste",
+            status = StatusChamado.AGUARDANDO_VALIDACAO_USUARIO,
+            categoria = CategoriaChamado.SUPORTE_TECNICO,
+            prioridade = PrioridadeChamado.MEDIA,
+            criadoEm = agora.minusHours(1),
+        )
+        every { chamadoRepository.observarTodos() } returns flowOf(chamados + aguardando)
+        every { chamadoRepository.observarTodoHistorico() } returns flowOf(emptyList())
+        every { chamadoSyncRepository.observarPendentes() } returns flowOf(0)
+        every { chamadoSyncRepository.observarDiagnostico() } returns MutableStateFlow(
+            ChamadoSyncDiagnostico(null, "NUNCA", null, null)
+        )
+        val viewModel = ChamadoListViewModel(
+            SavedStateHandle(),
+            chamadoRepository,
+            chamadoSyncRepository,
+            chamadoSyncScheduler,
+        )
+
+        viewModel.abrirBusca()
+        viewModel.alterarBusca("correção")
+        viewModel.alterarCategoriaFiltro(setOf(CategoriaChamado.BUG))
+        viewModel.mostrarAguardandoValidacao()
+        advanceUntilIdle()
+
+        val resultado = viewModel.uiState.value as ChamadoListUiState.Success
+        assertThat(viewModel.searchActive.value).isFalse()
+        assertThat(viewModel.searchQuery.value).isEmpty()
+        assertThat(resultado.filtros.status)
+            .containsExactly(ChamadoStatusFiltro.AGUARDANDO_TESTE)
+        assertThat(resultado.filtros.categorias).isEmpty()
+        assertThat(resultado.chamados.map { it.id }).containsExactly(4L)
+        assertThat(resultado.aguardandoValidacao).isEqualTo(1)
+    }
+
+    @Test
+    fun `argumento de navegacao abre lista filtrada em aguardando teste`() = runTest {
+        val aguardando = chamado(
+            id = 4,
+            identificador = "CHM-004",
+            titulo = "Validar correção",
+            descricao = "Solução disponível para teste",
+            status = StatusChamado.AGUARDANDO_VALIDACAO_USUARIO,
+            categoria = CategoriaChamado.SUPORTE_TECNICO,
+            prioridade = PrioridadeChamado.MEDIA,
+            criadoEm = agora.minusHours(1),
+        )
+        every { chamadoRepository.observarTodos() } returns flowOf(chamados + aguardando)
+        every { chamadoRepository.observarTodoHistorico() } returns flowOf(emptyList())
+        every { chamadoSyncRepository.observarPendentes() } returns flowOf(0)
+        every { chamadoSyncRepository.observarDiagnostico() } returns MutableStateFlow(
+            ChamadoSyncDiagnostico(null, "NUNCA", null, null)
+        )
+
+        val viewModel = ChamadoListViewModel(
+            SavedStateHandle(mapOf("aguardandoValidacao" to true)),
+            chamadoRepository,
+            chamadoSyncRepository,
+            chamadoSyncScheduler,
+        )
+        advanceUntilIdle()
+
+        val resultado = viewModel.uiState.value as ChamadoListUiState.Success
+        assertThat(resultado.filtros.status)
+            .containsExactly(ChamadoStatusFiltro.AGUARDANDO_TESTE)
+        assertThat(resultado.chamados.map { it.id }).containsExactly(4L)
+    }
+
     private fun chamado(
         id: Long,
         identificador: String,

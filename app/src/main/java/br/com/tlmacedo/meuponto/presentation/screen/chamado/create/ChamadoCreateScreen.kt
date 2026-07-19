@@ -83,6 +83,7 @@ fun ChamadoCreateScreen(
     ChamadoCreateContent(
         uiState = uiState,
         onBackClick = onNavigateBack,
+        onNavigateToChamados = onNavigateToChamados,
         onNavigateToDetail = onNavigateToDetail,
         onSubmit = { titulo, descricao, passos, categoria, prioridade, anexos ->
             viewModel.criarChamado(
@@ -105,6 +106,7 @@ fun ChamadoCreateScreen(
 fun ChamadoCreateContent(
     uiState: ChamadoUiState,
     onBackClick: () -> Unit,
+    onNavigateToChamados: () -> Unit = {},
     onNavigateToDetail: (Long) -> Unit = {},
     onSubmit: (
         String,
@@ -276,6 +278,14 @@ fun ChamadoCreateContent(
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
+                if (uiState.limiteAguardandoValidacaoAtingido) {
+                    OutlinedButton(
+                        onClick = onNavigateToChamados,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Ver chamados aguardando validação")
+                    }
+                }
             }
 
             if (uiState.sucesso != null && uiState.pacote == null && uiState.chamadoCriadoId != null) {
@@ -393,6 +403,7 @@ fun ChamadoCreateContent(
                 enabled = titulo.isNotBlank() &&
                         descricao.isNotBlank() &&
                         !uiState.isLoading &&
+                        !uiState.limiteAguardandoValidacaoAtingido &&
                         uiState.pacote == null &&
                         uiState.chamadoCriadoId == null
             ) {
