@@ -613,14 +613,8 @@ class BackupViewModel @Inject constructor(
 
             Timber.tag("MeuPontoBackup").i("ui_exportar_backup_inicio")
 
-            // A exportação cria uma cópia interna e também escreve o pacote no destino escolhido.
-            // Recarregar estatísticas no sucesso garante que a lista reflita o novo arquivo sem sair da tela.
-            backupRepository.realizarBackupLocal()
-                .onFailure { e ->
-                    Timber.tag("MeuPontoBackup")
-                        .w(e, "ui_exportar_backup_copia_interna_falha motivo=%s", e.message)
-                }
-
+            // A exportação manual grava somente o pacote no destino escolhido pelo usuário.
+            // Os backups internos continuam sendo gerados exclusivamente pelos fluxos locais/automáticos.
             backupRepository.exportarBanco(outputStream)
                 .onSuccess {
                     AnalyticsHelper.logBackupRealizado("local")
