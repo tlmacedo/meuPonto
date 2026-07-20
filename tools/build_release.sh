@@ -93,6 +93,52 @@ git_value_or_default() {
     fi
 }
 
+ler_valor_secrets() {
+    local chave="$1"
+
+    [[ -f "secrets.properties" ]] || return 0
+
+    grep -E "^[[:space:]]*$chave[[:space:]]*=" "secrets.properties" \
+        | head -n 1 \
+        | sed -E "s/^[[:space:]]*$chave[[:space:]]*=[[:space:]]*//"
+}
+
+# Publica a versão real (lida do próprio build.gradle.kts) no backend de
+# suporte, eliminando a digitação manual na tela de Configurações do Desktop.
+# Nunca falha o release: em caso de erro, apenas avisa e segue.
+publicar_versao_no_backend() {
+    local version_name="$1"
+    local version_code="$2"
+
+    local base_url
+    base_url="$(ler_valor_secrets "CHAMADO_API_BASE_URL_RELEASE")"
+    base_url="${base_url:-https://meuponto.tech}"
+
+    local release_api_key
+    release_api_key="$(ler_valor_secrets "RELEASE_API_KEY")"
+
+    if [[ -z "$release_api_key" ]]; then
+        echo "⚠️  RELEASE_API_KEY não configurada em secrets.properties."
+        echo "   Atualize manualmente em Desktop → Configurações → Versão do App Mobile."
+        return 0
+    fi
+
+    local http_status
+    http_status="$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
+        -X PATCH "$base_url/api/v1/release/app-versao" \
+        -H "Content-Type: application/json" \
+        -H "X-Release-Api-Key: $release_api_key" \
+        -d "{\"versionName\":\"$version_name\",\"versionCode\":$version_code}" \
+        2>/dev/null || echo "000")"
+
+    if [[ "$http_status" == "200" ]]; then
+        echo "✅ Versão publicada no backend: $version_name (build $version_code)."
+    else
+        echo "⚠️  Falha ao publicar a versão no backend (HTTP $http_status)."
+        echo "   Atualize manualmente em Desktop → Configurações → Versão do App Mobile."
+    fi
+}
+
 git_has_uncommitted_changes() {
     if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
         echo "não disponível"
@@ -528,6 +574,10 @@ fi
 
 echo "✅ Release Bundle gerado com sucesso!"
 ls -lh "$BUNDLE_PATH"
+
+echo ""
+echo "🌐 Publicando versão no backend de suporte (Desktop/Configurações)..."
+publicar_versao_no_backend "$NEW_VERSION_NAME" "$NEW_VERSION_CODE"
 fi
 
 echo ""
