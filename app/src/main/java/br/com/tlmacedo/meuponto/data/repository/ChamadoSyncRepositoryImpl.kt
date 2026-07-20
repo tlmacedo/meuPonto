@@ -18,6 +18,7 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoAnexoOutboxPayload
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoDiagnosticoSegurancaDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoDiagnosticoUsuarioDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncRequest
@@ -659,9 +660,10 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
     private suspend fun aplicarEvento(evento: SyncEventoDto): ChamadoSyncEventoAplicado? {
         val chamado = chamadoDao.buscarPorRemoteId(evento.chamadoId)
+            ?: revincularPeloEvento(evento)
             ?: return null.also {
                 Timber.d(
-                    "Evento %d ignorado: chamado remoto %s sem remoteId local correspondente",
+                    "Evento %d ignorado: chamado remoto %s sem correspondente local",
                     evento.id,
                     evento.chamadoId,
                 )
@@ -805,6 +807,37 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * O evento traz o codigoLocal do chamado — se ele existe no aparelho, o
+     * aparelho é o autor e o vínculo segue o código, não o UUID de um backend
+     * específico (ex.: troca entre backend local e produção). Atualiza o
+     * remoteId/codigoPublico para os do backend atual e aplica o evento.
+     */
+    private suspend fun revincularPeloEvento(evento: SyncEventoDto): ChamadoEntity? {
+        val codigoLocal = evento.codigoLocal?.takeIf { it.isNotBlank() } ?: return null
+        val chamado = chamadoDao.buscarPorIdentificador(codigoLocal) ?: return null
+
+        val agora = LocalDateTime.now().toString()
+        chamadoDao.atualizarVinculoRemoto(
+            id = chamado.id,
+            remoteId = evento.chamadoId,
+            codigoPublico = evento.codigoPublico,
+            syncStatus = SYNC_STATUS_SYNCED,
+            lastSyncedAt = agora,
+        )
+        Timber.i(
+            "evento=chamado_revinculado_por_evento chamado=%s remoteIdAntigo=%s remoteIdNovo=%s",
+            chamado.identificador,
+            chamado.remoteId,
+            evento.chamadoId,
+        )
+
+        return chamado.copy(
+            remoteId = evento.chamadoId,
+            codigoPublico = evento.codigoPublico,
+        )
+    }
+
     private suspend fun buscarRespostaRemota(chamado: ChamadoEntity, respostaId: String?) =
         chamado.remoteId?.let { remoteId ->
             runCatching {
@@ -895,45 +928,20 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         return try {
             var ajustes = 0
 
+            // Um chamado que falhar fica para a próxima rodada; a varredura
+            // nunca interrompe os chamados seguintes da lista.
             chamadoDao.listarComVinculoRemoto().forEach { chamado ->
                 val remoteId = chamado.remoteId ?: return@forEach
-                val response = runCatching { apiService.sincronizarChamado(remoteId) }
-                    .getOrElse {
-                        Timber.w(it, "Falha ao reconferir chamado remoto %s", chamado.identificador)
-                        return@forEach
-                    }
-
-                when {
-                    response.code() == 404 -> {
-                        // Nunca recria no backend um chamado que já possui remoteId.
-                        chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_ERROR)
-                        outboxDao.bloquearPorChamado(
-                            chamado.id,
-                            remoteId,
-                            "CHAMADO_REMOTO_NAO_LOCALIZADO",
-                            "O chamado não foi localizado no backend configurado.",
-                        )
-                        ajustes++
-                    }
-
-                    !response.isSuccessful -> {
-                        Timber.w(
-                            "Reconferência ignorada para %s: HTTP %d",
-                            chamado.identificador,
-                            response.code(),
-                        )
-                    }
-
-                    response.body() == null -> {
-                        Timber.w("Reconferência sem corpo para %s", chamado.identificador)
-                    }
-
-                    else -> {
-                        outboxDao.excluirOperacao(chamado.id, ChamadoSyncOutboxEntity.OP_CREATE)
-                        outboxDao.desbloquearPorChamado(chamado.id)
-                        reconciliarChamadoComRemoto(chamado, response.body()!!)
-                        ajustes++
-                    }
+                runCatching {
+                    val response = apiService.sincronizarChamado(remoteId)
+                    ajustes += reconferirChamadoRemoto(chamado, remoteId, response)
+                }.getOrElse { erro ->
+                    if (erro is kotlinx.coroutines.CancellationException) throw erro
+                    Timber.w(
+                        erro,
+                        "Falha ao reconferir chamado remoto %s; seguindo para o próximo",
+                        chamado.identificador,
+                    )
                 }
             }
 
@@ -952,6 +960,106 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             Timber.w(e, "Erro ao executar reconferência recorrente dos chamados")
             Result.failure(e)
         }
+    }
+
+    /** Trata a resposta da reconferência de um chamado. Retorna 1 quando houve ajuste. */
+    private suspend fun reconferirChamadoRemoto(
+        chamado: ChamadoEntity,
+        remoteId: String,
+        response: Response<ChamadoRemotoDetalheDto>,
+    ): Int = when {
+        response.code() == 404 -> {
+            // O vínculo verdadeiro é o código do chamado, não o UUID de um
+            // backend específico: revincula pelo codigoLocal no backend atual.
+            val revinculado = runCatching { revincularPorCodigoLocal(chamado) }
+                .getOrElse { erro ->
+                    if (erro is kotlinx.coroutines.CancellationException) throw erro
+                    Timber.w(
+                        erro,
+                        "Falha ao revincular chamado %s pelo codigoLocal",
+                        chamado.identificador,
+                    )
+                    false
+                }
+
+            if (revinculado) {
+                outboxDao.desbloquearPorChamado(chamado.id)
+                Timber.i(
+                    "evento=chamado_revinculado chamado=%s remoteIdAntigo=%s",
+                    chamado.identificador,
+                    remoteId,
+                )
+            } else {
+                chamadoDao.atualizarSyncStatus(chamado.id, SYNC_STATUS_ERROR)
+                outboxDao.bloquearPorChamado(
+                    chamado.id,
+                    remoteId,
+                    "CHAMADO_REMOTO_NAO_LOCALIZADO",
+                    "O chamado não foi localizado no backend configurado.",
+                )
+            }
+            1
+        }
+
+        !response.isSuccessful -> {
+            Timber.w(
+                "Reconferência ignorada para %s: HTTP %d",
+                chamado.identificador,
+                response.code(),
+            )
+            0
+        }
+
+        response.body() == null -> {
+            Timber.w("Reconferência sem corpo para %s", chamado.identificador)
+            0
+        }
+
+        else -> {
+            outboxDao.excluirOperacao(chamado.id, ChamadoSyncOutboxEntity.OP_CREATE)
+            outboxDao.desbloquearPorChamado(chamado.id)
+            reconciliarChamadoComRemoto(chamado, response.body()!!)
+            1
+        }
+    }
+
+    /**
+     * Revincula um chamado ao backend atual usando o codigoLocal como chave —
+     * possuir o chamado no aparelho é o que dá direito de acesso, nunca o UUID
+     * de um backend específico. O bootstrap é idempotente: vincula quando o
+     * código já existe e cria quando não existe.
+     */
+    private suspend fun revincularPorCodigoLocal(chamado: ChamadoEntity): Boolean {
+        val payload = obterOuCriarPayloadCriacao(chamado)
+        val response = apiService.bootstrap(
+            BootstrapSyncRequest(
+                itens = listOf(
+                    BootstrapItemDto(
+                        codigoLocal = chamado.identificador,
+                        titulo = chamado.titulo,
+                        descricao = chamado.descricao,
+                        categoria = chamado.categoria,
+                        prioridade = chamado.prioridade,
+                        statusLocal = chamado.status,
+                        criadoEmLocal = paraInstantIso(chamado.criadoEm),
+                        app = payload.app,
+                        diagnostico = payload.diagnostico,
+                    )
+                )
+            )
+        )
+
+        val resultado = response.body()?.resultados?.firstOrNull()
+            ?.takeIf { it.acao != BootstrapResultadoDto.ACAO_ERRO && it.id != null }
+            ?: return false
+
+        vincularChamadoRemoto(
+            chamado,
+            resultado.id!!,
+            resultado.codigoPublico,
+            resultado.status,
+        )
+        return true
     }
 
     private suspend fun vincularChamadoRemoto(

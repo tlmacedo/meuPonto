@@ -87,9 +87,12 @@ class ChamadoSyncRepositoryImplTest {
     }
 
     @Test
-    fun `sincronizarEventos ignora evento sem remoteId local mesmo quando codigoLocal coincide`() =
+    fun `sincronizarEventos revincula pelo codigoLocal quando remoteId nao corresponde`() =
         runTest {
-            val chamado = chamadoEntity()
+            // O vínculo é o código do chamado: quando o backend atual usa outro
+            // UUID (ex.: troca entre backend local e produção), o evento deve
+            // revincular e ser aplicado, não ignorado.
+            val chamado = chamadoEntity(remoteId = "remote-antigo")
             val evento = SyncEventoDto(
                 id = 10L,
                 chamadoId = "remote-123",
@@ -109,13 +112,54 @@ class ChamadoSyncRepositoryImplTest {
                 )
             )
             coEvery { chamadoDao.buscarPorRemoteId("remote-123") } returns null
+            coEvery { chamadoDao.buscarPorIdentificador(chamado.identificador) } returns chamado
 
             val resultado = repository.sincronizarEventos()
 
             assertThat(resultado.exceptionOrNull()?.message).isNull()
             assertThat(resultado.isSuccess).isTrue()
+            val aplicado = resultado.getOrNull()!!.single()
+            assertThat(aplicado.statusNovo?.name).isEqualTo("EM_ANALISE")
+            coVerify {
+                chamadoDao.atualizarVinculoRemoto(
+                    id = chamado.id,
+                    remoteId = "remote-123",
+                    codigoPublico = "CHM-PUBLICO-123",
+                    syncStatus = any(),
+                    lastSyncedAt = any(),
+                )
+            }
+            coVerify { chamadoDao.atualizarStatus(chamado.id, "EM_ANALISE", any()) }
+        }
+
+    @Test
+    fun `sincronizarEventos ignora evento quando nem remoteId nem codigoLocal correspondem`() =
+        runTest {
+            val evento = SyncEventoDto(
+                id = 11L,
+                chamadoId = "remote-999",
+                codigoPublico = "CHM-PUBLICO-999",
+                codigoLocal = "CHM-DESCONHECIDO",
+                tipo = SyncEventoDto.TIPO_STATUS_ALTERADO,
+                payload = JsonParser.parseString("""{"status":"EM_ANALISE"}""").asJsonObject,
+                criadoEm = "2026-07-09T16:00:00",
+            )
+
+            coEvery { apiService.sync(any(), any()) } returns Response.success(
+                SyncResponseDto(
+                    eventos = listOf(evento),
+                    proximoCursor = 11L,
+                    temMais = false,
+                    serverTime = "2026-07-09T16:00:00Z",
+                )
+            )
+            coEvery { chamadoDao.buscarPorRemoteId("remote-999") } returns null
+            coEvery { chamadoDao.buscarPorIdentificador("CHM-DESCONHECIDO") } returns null
+
+            val resultado = repository.sincronizarEventos()
+
+            assertThat(resultado.isSuccess).isTrue()
             assertThat(resultado.getOrNull()).isEmpty()
-            coVerify(exactly = 0) { chamadoDao.buscarPorIdentificador(any()) }
             coVerify(exactly = 0) { chamadoDao.atualizarStatus(any(), any(), any()) }
         }
 
