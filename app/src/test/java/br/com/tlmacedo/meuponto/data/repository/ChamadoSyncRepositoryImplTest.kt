@@ -120,6 +120,52 @@ class ChamadoSyncRepositoryImplTest {
         }
 
     @Test
+    fun `sincronizarEventos aplica regressao de status vinda do suporte`() = runTest {
+        val chamado = chamadoEntity(
+            id = 5L,
+            remoteId = "remote-5",
+            codigoPublico = "CHM-PUBLICO-5",
+            status = "AGUARDANDO_VALIDACAO_USUARIO",
+            syncStatus = "SYNCED",
+        )
+        val evento = SyncEventoDto(
+            id = 20L,
+            chamadoId = "remote-5",
+            codigoPublico = "CHM-PUBLICO-5",
+            codigoLocal = chamado.identificador,
+            tipo = SyncEventoDto.TIPO_STATUS_ALTERADO,
+            payload = JsonParser.parseString("""{"status":"RECEBIDO"}""").asJsonObject,
+            criadoEm = "2026-07-19T10:00:00",
+        )
+
+        coEvery { apiService.sync(any(), any()) } returns Response.success(
+            SyncResponseDto(
+                eventos = listOf(evento),
+                proximoCursor = 20L,
+                temMais = false,
+                serverTime = "2026-07-19T10:00:00Z",
+            )
+        )
+        coEvery { chamadoDao.buscarPorRemoteId("remote-5") } returns chamado
+
+        val resultado = repository.sincronizarEventos()
+
+        assertThat(resultado.isSuccess).isTrue()
+        val aplicado = resultado.getOrNull()!!.single()
+        assertThat(aplicado.statusNovo?.name).isEqualTo("ENVIADO_PARA_EQUIPE")
+        coVerify {
+            chamadoDao.atualizarStatus(chamado.id, "ENVIADO_PARA_EQUIPE", any())
+        }
+        coVerify {
+            chamadoDao.inserirHistorico(match<HistoricoChamadoEntity> {
+                it.chamadoId == chamado.id &&
+                        it.statusAnterior == "AGUARDANDO_VALIDACAO_USUARIO" &&
+                        it.statusNovo == "ENVIADO_PARA_EQUIPE"
+            })
+        }
+    }
+
+    @Test
     fun `sincronizarEventos reconcilia snapshot antes de persistir cursor reiniciado`() = runTest {
         every { syncPreferences.syncCursor } returns 63L
         coEvery { chamadoDao.listarComVinculoRemoto() } returns emptyList()

@@ -20,9 +20,9 @@ import javax.inject.Singleton
 /**
  * Agendamento do ciclo de sync de chamados (padrão do CloudImageSyncScheduler):
  * - OneTime imediato ao abrir/retornar ao app ou acessar chamados.
- * - Periódico de 8h apenas enquanto houver operação local na outbox.
- * - Mudanças feitas pelo suporte são consultadas na próxima abertura do app,
- *   sem polling de status enquanto ele estiver fechado.
+ * - Periódico de 8h enquanto houver operação local na outbox OU chamado não
+ *   fechado — mudanças de status feitas pelo suporte precisam chegar ao
+ *   aparelho mesmo com o app fechado.
  */
 @Singleton
 class ChamadoSyncScheduler @Inject constructor(
@@ -51,15 +51,19 @@ class ChamadoSyncScheduler @Inject constructor(
             .enqueueUniqueWork(ChamadoSyncWorker.WORK_NAME, ExistingWorkPolicy.KEEP, request)
     }
 
-    /** Mantém retry periódico apenas para operações locais ainda não enviadas. */
+    /**
+     * Mantém o ciclo periódico enquanto houver algo a enviar (outbox) ou a
+     * acompanhar (chamado não fechado, cujo status pode mudar no suporte).
+     */
     suspend fun ajustarAgendamentoPeriodico() {
         if (!chamadoSyncRepository.habilitado) return
 
-        val precisaRetryOutbox = chamadoSyncRepository.existePendencia()
+        val precisaPolling = chamadoSyncRepository.existePendencia() ||
+            chamadoSyncRepository.contarChamadosAtivos() > 0
 
         val workManager = WorkManager.getInstance(context)
 
-        if (precisaRetryOutbox) {
+        if (precisaPolling) {
             val request = PeriodicWorkRequestBuilder<ChamadoStatusPollingWorker>(
                 INTERVALO_PERIODICO_HORAS, TimeUnit.HOURS
             )
@@ -67,15 +71,13 @@ class ChamadoSyncScheduler @Inject constructor(
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
 
-            // UPDATE também substitui instalações antigas que mantinham polling
-            // apenas por existirem chamados ativos.
             workManager.enqueueUniquePeriodicWork(
                 PERIODIC_WORK_NAME,
                 ExistingPeriodicWorkPolicy.UPDATE,
                 request
             )
         } else {
-            Timber.d("Sem outbox pendente: sync periódico de chamados cancelado")
+            Timber.d("Sem outbox pendente nem chamado ativo: sync periódico cancelado")
             workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
         }
     }
