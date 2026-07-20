@@ -33,6 +33,7 @@ import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.FeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.MetadataFerias
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.PrevisaoPontos
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
@@ -242,6 +243,7 @@ data class HomeUiState(
     // Ausências
     val ausenciaDoDia: Ausencia? = null,
     val metadataFerias: MetadataFerias? = null,
+    val feriasCountdown: FeriasCountdown? = null,
     val resumoDiaCompleto: ResumoDiaCompleto? = null,
     val ausenciasDoDia: List<Ausencia> = emptyList(),
     val ausenciaParaVisualizarAnexo: Ausencia? = null,

@@ -508,4 +508,5 @@
     <string name="widget_label_registros">Últimos Registros</string>
     <string name="widget_label_detalhado">Detalhado</string>
 
+    <string name="widget_label_ferias_countdown">Contador de férias</string>
 </resources>

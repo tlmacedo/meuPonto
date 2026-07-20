@@ -134,6 +134,12 @@ class MainActivity : FragmentActivity() {
     private fun handleIntent(intent: Intent?) {
         when (intent?.action) {
             ACTION_REGISTRAR_PONTO -> viewModel.onWidgetRegistrarPonto()
+            ACTION_EDITAR_AUSENCIA -> {
+                val ausenciaId = intent.getLongExtra(EXTRA_AUSENCIA_ID, -1L)
+                if (ausenciaId > 0L) {
+                    viewModel.onWidgetEditarAusencia(ausenciaId)
+                }
+            }
             Intent.ACTION_SEND -> intent.respostaChamadoUri()
                 ?.let(viewModel::onRespostaChamadoRecebida)
 
@@ -158,5 +164,7 @@ class MainActivity : FragmentActivity() {
 
     companion object {
         const val ACTION_REGISTRAR_PONTO = "br.com.tlmacedo.meuponto.ACTION_REGISTRAR_PONTO"
+        const val ACTION_EDITAR_AUSENCIA = "br.com.tlmacedo.meuponto.ACTION_EDITAR_AUSENCIA"
+        const val EXTRA_AUSENCIA_ID = "br.com.tlmacedo.meuponto.EXTRA_AUSENCIA_ID"
     }
 }

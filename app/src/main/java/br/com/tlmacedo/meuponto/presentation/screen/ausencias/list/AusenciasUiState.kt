@@ -178,6 +178,7 @@ data class AusenciaFormUiState(
     val dataInicioPeriodoAquisitivo: LocalDate? = null,
     val dataFimPeriodoAquisitivo: LocalDate? = null,
     val periodoAquisitivo: String = "", // Comentário do período aquisitivo
+    val exibirContadorFerias: Boolean = false,
 
     // Anexo de imagem
     val imagemUri: String? = null,
@@ -238,6 +239,7 @@ data class AusenciaFormUiState(
                 dataInicioPeriodoAquisitivo = ausencia.dataInicioPeriodoAquisitivo,
                 dataFimPeriodoAquisitivo = ausencia.dataFimPeriodoAquisitivo,
                 periodoAquisitivo = ausencia.periodoAquisitivo ?: "",
+                exibirContadorFerias = ausencia.exibirContadorFerias,
                 imagemUri = ausencia.imagemUri
             )
         }
@@ -308,6 +310,16 @@ data class AusenciaFormUiState(
 
     val dataFimPeriodoAquisitivoFormatada: String
         get() = dataFimPeriodoAquisitivo?.format(dateFormatter) ?: ""
+
+    val contadorFeriasDisponivel: Boolean
+        get() = tipo == TipoAusencia.Ferias && dataInicio.isAfter(LocalDate.now())
+
+    val contadorFeriasDescricao: String
+        get() = if (contadorFeriasDisponivel) {
+            "Exibe um card na Home com os dias restantes até o início das férias."
+        } else {
+            "Disponível somente para férias com início futuro."
+        }
 
     val horaInicioFormatada: String
         get() = horaInicio.format(timeFormatter)
@@ -437,6 +449,7 @@ data class AusenciaFormUiState(
             dataInicioPeriodoAquisitivo = if (tipo == TipoAusencia.Ferias) dataInicioPeriodoAquisitivo else null,
             dataFimPeriodoAquisitivo = if (tipo == TipoAusencia.Ferias) dataFimPeriodoAquisitivo else null,
             periodoAquisitivo = if (tipo == TipoAusencia.Ferias) periodoAquisitivo.ifBlank { null } else null,
+            exibirContadorFerias = tipo == TipoAusencia.Ferias && dataInicio.isAfter(LocalDate.now()) && exibirContadorFerias,
             imagemUri = imagemUri
         )
     }

@@ -65,6 +65,7 @@ data class AusenciaEntity(
     val dataInicioPeriodoAquisitivo: LocalDate? = null,
     val dataFimPeriodoAquisitivo: LocalDate? = null,
     val periodoAquisitivo: String? = null,
+    val exibirContadorFerias: Boolean = false,
 
     // Para anexos (ATESTADO, DECLARACAO, FALTA_JUSTIFICADA)
     val imagemUri: String? = null,
@@ -95,6 +96,7 @@ data class AusenciaEntity(
             dataInicioPeriodoAquisitivo = dataInicioPeriodoAquisitivo,
             dataFimPeriodoAquisitivo = dataFimPeriodoAquisitivo,
             periodoAquisitivo = periodoAquisitivo,
+            exibirContadorFerias = exibirContadorFerias,
             imagemUri = imagemUri,
             ativo = ativo,
             criadoEm = criadoEm,

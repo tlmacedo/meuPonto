@@ -35,6 +35,12 @@ data class Ausencia(
     val dataFimPeriodoAquisitivo: LocalDate? = null,
     val periodoAquisitivo: String? = null,
 
+    /*
+     * Contador opcional para férias futuras.
+     * Por segurança, outros tipos de ausência devem persistir este campo como false.
+     */
+    val exibirContadorFerias: Boolean = false,
+
     // Anexo de imagem
     val imagemUri: String? = null,
 
@@ -58,7 +64,8 @@ data class Ausencia(
             dataFim: LocalDate,
             dataInicioPeriodoAquisitivo: LocalDate,
             dataFimPeriodoAquisitivo: LocalDate,
-            periodoAquisitivo: String? = null
+            periodoAquisitivo: String? = null,
+            exibirContadorFerias: Boolean = false
         ): Ausencia = Ausencia(
             empregoId = empregoId,
             tipo = TipoAusencia.Ferias,
@@ -67,7 +74,8 @@ data class Ausencia(
             descricao = TipoAusencia.Ferias.descricao,
             dataInicioPeriodoAquisitivo = dataInicioPeriodoAquisitivo,
             dataFimPeriodoAquisitivo = dataFimPeriodoAquisitivo,
-            periodoAquisitivo = periodoAquisitivo
+            periodoAquisitivo = periodoAquisitivo,
+            exibirContadorFerias = exibirContadorFerias
         )
 
         /**

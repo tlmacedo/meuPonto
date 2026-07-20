@@ -188,8 +188,15 @@ class MainViewModel @Inject constructor(
     private val _widgetRegistrarPonto = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val widgetRegistrarPonto: SharedFlow<Unit> = _widgetRegistrarPonto.asSharedFlow()
 
+    private val _widgetEditarAusencia = MutableSharedFlow<Long>(extraBufferCapacity = 1)
+    val widgetEditarAusencia: SharedFlow<Long> = _widgetEditarAusencia.asSharedFlow()
+
     fun onWidgetRegistrarPonto() {
         viewModelScope.launch { _widgetRegistrarPonto.emit(Unit) }
+    }
+
+    fun onWidgetEditarAusencia(ausenciaId: Long) {
+        viewModelScope.launch { _widgetEditarAusencia.emit(ausenciaId) }
     }
 
     fun onRespostaChamadoRecebida(uri: Uri) {

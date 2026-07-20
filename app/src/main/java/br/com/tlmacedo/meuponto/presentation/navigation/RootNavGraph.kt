@@ -71,6 +71,18 @@ fun RootNavGraph(
     }
 
     LaunchedEffect(Unit) {
+        viewModel.widgetEditarAusencia.collect { ausenciaId ->
+            /*
+             * O widget de contador de férias abre diretamente a edição da ausência
+             * elegível, mantendo o comportamento do card da Home.
+             */
+            navController.navigate(MeuPontoDestinations.editarAusencia(ausenciaId)) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
         viewModel.respostaChamadoExterna.collect { resposta ->
             if (resposta != null) {
                 navController.navigate(

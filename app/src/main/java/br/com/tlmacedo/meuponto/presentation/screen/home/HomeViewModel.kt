@@ -35,6 +35,7 @@ import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.consulta.BuscarAusenciaPorDataUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.selecionarProximaFeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.banco.FecharCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.GerenciarCicloBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.InicializarCiclosRetroativosUseCase
@@ -172,6 +173,7 @@ class HomeViewModel @Inject constructor(
         carregarBancoHoras()
         observarAjustesSaldoDoDia()
         observarMudancasAusenciasDoEmprego()
+        observarContadorFerias()
         observarFinalizacaoResumoDiaCalculado()
         observarGarantiaZeramentosAutomaticosBancoHoras()
         iniciarRelogioAtualizado()
@@ -245,6 +247,7 @@ class HomeViewModel @Inject constructor(
                                         ausencia.dataFim,
                                         ausencia.tipo.descricao,
                                         ausencia.ativo,
+                                        ausencia.exibirContadorFerias,
                                         ausencia.atualizadoEm
                                     ).joinToString("|")
                                 }
@@ -280,6 +283,41 @@ class HomeViewModel @Inject constructor(
                 }
         }
     }
+
+    private fun observarContadorFerias() {
+        viewModelScope.launch {
+            uiState
+                .map { state -> state.empregoAtivo?.id to state.dataSelecionada }
+                .distinctUntilChanged()
+                .collectLatest { (empregoId, dataAtiva) ->
+                    if (empregoId == null || empregoId <= 0L) {
+                        _uiState.update { it.copy(feriasCountdown = null) }
+                        return@collectLatest
+                    }
+
+                    ausenciaRepository.observarPorEmprego(empregoId)
+                        .collectLatest { ausencias ->
+                            _uiState.update { state ->
+                                /*
+                                 * O contador da Home deve ser calculado a partir do
+                                 * dia ativo na tela, não do relógio do dispositivo.
+                                 *
+                                 * Assim, ao navegar entre os dias, o card acompanha
+                                 * a data que o usuário está consultando.
+                                 */
+                                state.copy(
+                                    feriasCountdown = selecionarProximaFeriasCountdown(
+                                        ausencias = ausencias,
+                                        empregoId = empregoId,
+                                        hoje = dataAtiva
+                                    )
+                                )
+                            }
+                        }
+                }
+        }
+    }
+
 
     /**
      * Garante que o placeholder "--h --min" saia da tela assim que o resumo

@@ -11,9 +11,11 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.selecionarProximaFeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
@@ -25,6 +27,7 @@ import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.first
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -45,6 +48,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
     private val empregoRepository: EmpregoRepository,
     private val preferenciasRepository: PreferenciasRepository,
     private val pontoRepository: PontoRepository,
+    private val ausenciaRepository: AusenciaRepository,
     private val calcularSaldoDiaUseCase: CalcularSaldoDiaUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
     private val calcularSaldoSemanalUseCase: CalcularSaldoSemanalUseCase,
@@ -134,6 +138,17 @@ class WidgetUpdateWorker @AssistedInject constructor(
             val ultimaAtualizacao = LocalDateTime.now()
                 .format(DateFormatters.DATA_HORA)
 
+            val feriasCountdown = try {
+                selecionarProximaFeriasCountdown(
+                    ausencias = ausenciaRepository.observarPorEmprego(empregoAtivo.id).first(),
+                    empregoId = empregoAtivo.id,
+                    hoje = hoje
+                )
+            } catch (e: Exception) {
+                Timber.e(e, "WidgetUpdateWorker: erro ao calcular contador de férias")
+                null
+            }
+
             // Meta do dia (carga horária esperada)
             val metaMinutos = resumoDia?.esperadoMinutos?.takeIf { it > 0 } ?: 0L
             val metaDiaText = metaMinutos.takeIf { it > 0 }?.toInt()?.minutosParaHoraMinuto() ?: "08h 00min"
@@ -171,6 +186,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 MeuPontoWidgetSaldoTotal::class.java to MeuPontoWidgetSaldoTotal(),
                 MeuPontoWidgetSaldoDia::class.java to MeuPontoWidgetSaldoDia(),
                 MeuPontoWidgetTrabDia::class.java to MeuPontoWidgetTrabDia(),
+                MeuPontoWidgetFeriasCountdown::class.java to MeuPontoWidgetFeriasCountdown(),
                 MeuPontoWidgetRegistros::class.java to MeuPontoWidgetRegistros(),
                 MeuPontoWidgetRegistroPonto::class.java to MeuPontoWidgetRegistroPonto()
             )
@@ -199,6 +215,14 @@ class WidgetUpdateWorker @AssistedInject constructor(
                         state[KEY_PROGRESSO_DIA] = progressoDia.toString()
                         state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
                         state[KEY_WIDGET_THEME] = widgetTheme
+                        state[KEY_FERIAS_TITULO] =
+                            feriasCountdown?.titulo ?: "Sem férias no contador"
+                        state[KEY_FERIAS_DIAS] = feriasCountdown?.diasRestantes?.toString() ?: ""
+                        state[KEY_FERIAS_PERIODO] =
+                            feriasCountdown?.periodo ?: "Ative o contador em uma férias futura."
+                        state[KEY_FERIAS_DETALHE] = feriasCountdown?.detalhe ?: ""
+                        state[KEY_FERIAS_AUSENCIA_ID] =
+                            feriasCountdown?.ausencia?.id?.toString() ?: ""
                     }
                     widget.update(applicationContext, glanceId)
                 }
@@ -286,6 +310,11 @@ class WidgetUpdateWorker @AssistedInject constructor(
         val KEY_PROGRESSO_DIA = stringPreferencesKey("progresso_dia")
         val KEY_ULTIMA_ATUALIZACAO    = stringPreferencesKey("ultima_atualizacao")
         val KEY_WIDGET_THEME = stringPreferencesKey("widget_theme")
+        val KEY_FERIAS_TITULO = stringPreferencesKey("ferias_countdown_titulo")
+        val KEY_FERIAS_DIAS = stringPreferencesKey("ferias_countdown_dias")
+        val KEY_FERIAS_PERIODO = stringPreferencesKey("ferias_countdown_periodo")
+        val KEY_FERIAS_DETALHE = stringPreferencesKey("ferias_countdown_detalhe")
+        val KEY_FERIAS_AUSENCIA_ID = stringPreferencesKey("ferias_countdown_ausencia_id")
 
         fun scheduleNow(context: Context) {
             val request = OneTimeWorkRequestBuilder<WidgetUpdateWorker>().build()

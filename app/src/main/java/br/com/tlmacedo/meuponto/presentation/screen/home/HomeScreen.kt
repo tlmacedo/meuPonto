@@ -130,6 +130,7 @@ import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.FeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.AusenciaBanner
@@ -865,6 +866,71 @@ private fun HomeDaySearchResultRow(
     }
 }
 
+
+@Composable
+private fun FeriasCountdownHomeCard(
+    countdown: FeriasCountdown,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ThemedOutlinedSurface(
+        modifier = modifier
+            .clickable(onClick = onClick)
+            .animateContentSize(),
+        shape = RoundedCornerShape(28.dp),
+        accentColor = MaterialTheme.colorScheme.primary
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ThemedIconTile(
+                icon = Icons.Default.Event,
+                tint = MaterialTheme.colorScheme.primary,
+                size = 54.dp,
+                iconSize = 28.dp
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = countdown.titulo,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    text = countdown.periodo,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                countdown.detalhe?.let { detalhe ->
+                    Text(
+                        text = detalhe,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Text(
+                text = if (countdown.diasRestantes == 1L) "1 dia" else "${countdown.diasRestantes} dias",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1749,6 +1815,18 @@ internal fun HomeContent(
                             habilitado = uiState.podeRegistrarPonto
                         )
                     }
+                }
+            }
+
+            uiState.feriasCountdown?.let { countdown ->
+                item(key = "ferias_countdown") {
+                    FeriasCountdownHomeCard(
+                        countdown = countdown,
+                        onClick = {
+                            onAction(HomeAction.EditarAusencia(countdown.ausencia))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 

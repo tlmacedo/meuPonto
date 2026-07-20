@@ -196,6 +196,11 @@ class MeuPontoWidget : GlanceAppWidget() {
         val KEY_PROGRESSO_DIA  = stringPreferencesKey("progresso_dia")
         val KEY_ATUALIZACAO    = stringPreferencesKey("ultima_atualizacao")
         val KEY_WIDGET_THEME   = stringPreferencesKey("widget_theme")
+        val KEY_FERIAS_TITULO = stringPreferencesKey("ferias_countdown_titulo")
+        val KEY_FERIAS_DIAS = stringPreferencesKey("ferias_countdown_dias")
+        val KEY_FERIAS_PERIODO = stringPreferencesKey("ferias_countdown_periodo")
+        val KEY_FERIAS_DETALHE = stringPreferencesKey("ferias_countdown_detalhe")
+        val KEY_FERIAS_AUSENCIA_ID = stringPreferencesKey("ferias_countdown_ausencia_id")
     }
 }
 
@@ -767,6 +772,177 @@ class MeuPontoWidgetTrabDia : GlanceAppWidget() {
     }
 }
 
+
+// =============================================================================
+// WIDGET: Contador de férias (2x1)
+// =============================================================================
+
+class MeuPontoWidgetFeriasCountdown : GlanceAppWidget() {
+
+    override val stateDefinition: GlanceStateDefinition<*>
+        get() = PreferencesGlanceStateDefinition
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        provideContent {
+            val prefs = currentState<Preferences>()
+            val keys = MeuPontoWidget.Keys
+            val palette = WidgetThemePalettes.from(prefs[keys.KEY_WIDGET_THEME])
+
+            FeriasCountdownWidgetContent(
+                titulo = prefs[keys.KEY_FERIAS_TITULO] ?: "Sem férias no contador",
+                dias = prefs[keys.KEY_FERIAS_DIAS] ?: "",
+                periodo = prefs[keys.KEY_FERIAS_PERIODO]
+                    ?: "Ative o contador em uma férias futura.",
+                detalhe = prefs[keys.KEY_FERIAS_DETALHE] ?: "",
+                ausenciaId = prefs[keys.KEY_FERIAS_AUSENCIA_ID]?.toLongOrNull(),
+                atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--",
+                context = context,
+                palette = palette
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeriasCountdownWidgetContent(
+    titulo: String,
+    dias: String,
+    periodo: String,
+    detalhe: String,
+    ausenciaId: Long?,
+    atualizacao: String,
+    context: Context,
+    palette: WidgetThemePalette
+) {
+    val editarIntent = Intent(context, MainActivity::class.java).apply {
+        action = MainActivity.ACTION_EDITAR_AUSENCIA
+        putExtra(MainActivity.EXTRA_AUSENCIA_ID, ausenciaId ?: -1L)
+        addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    }
+
+    val openAction = if (ausenciaId != null && ausenciaId > 0L) {
+        actionStartActivity(editarIntent)
+    } else {
+        actionStartActivityClass<MainActivity>()
+    }
+
+    Box(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .background(palette.background)
+            .clickable(openAction)
+    ) {
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Contador de férias",
+                    style = TextStyle(
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.textSecondary
+                    ),
+                    modifier = GlanceModifier.defaultWeight(),
+                    maxLines = 1
+                )
+
+                RefreshButton(context, palette = palette)
+            }
+
+            Spacer(modifier = GlanceModifier.height(4.dp))
+
+            Row(
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = GlanceModifier
+                        .width(58.dp)
+                        .fillMaxHeight()
+                        .background(palette.primarySoft)
+                        .cornerRadius(18.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = dias.ifBlank { "—" },
+                            style = TextStyle(
+                                fontSize = if (dias.length <= 2) 24.sp else 19.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.primary
+                            ),
+                            maxLines = 1
+                        )
+                        Text(
+                            text = if (dias == "1") "dia" else "dias",
+                            style = TextStyle(
+                                fontSize = 8.sp,
+                                color = palette.textSecondary
+                            ),
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                Spacer(modifier = GlanceModifier.width(10.dp))
+
+                Column(
+                    modifier = GlanceModifier.defaultWeight(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = titulo,
+                        style = TextStyle(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.textPrimary
+                        ),
+                        maxLines = 1
+                    )
+
+                    Text(
+                        text = periodo,
+                        style = TextStyle(
+                            fontSize = 10.sp,
+                            color = palette.textSecondary
+                        ),
+                        maxLines = 1
+                    )
+
+                    if (detalhe.isNotBlank()) {
+                        Text(
+                            text = detalhe,
+                            style = TextStyle(
+                                fontSize = 9.sp,
+                                color = palette.primary
+                            ),
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = "Atualizado: $atualizacao",
+                style = TextStyle(
+                    fontSize = 9.sp,
+                    color = palette.textSecondary
+                ),
+                maxLines = 1
+            )
+        }
+    }
+}
+
 // =============================================================================
 // WIDGET: Últimos registros (4x1)
 // =============================================================================
@@ -1230,6 +1406,25 @@ class MeuPontoWidgetSaldoDiaReceiver : GlanceAppWidgetReceiver() {
 
 class MeuPontoWidgetTrabDiaReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MeuPontoWidgetTrabDia()
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        WidgetUpdateWorker.scheduleNow(context)
+    }
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        WidgetUpdateWorker.scheduleNow(context)
+    }
+}
+
+
+class MeuPontoWidgetFeriasCountdownReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = MeuPontoWidgetFeriasCountdown()
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)

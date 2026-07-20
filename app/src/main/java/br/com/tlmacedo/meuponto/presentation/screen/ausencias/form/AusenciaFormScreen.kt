@@ -590,6 +590,50 @@ fun AusenciaFormScreen(
                 }
 
                 // ============================================================
+                // CONTADOR DE DIAS PARA FÉRIAS
+                // ============================================================
+                AnimatedVisibility(
+                    visible = uiState.tipo == TipoAusencia.Ferias,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    FormSectionCard(
+                        title = "Contador de dias",
+                        icon = Icons.Default.HourglassEmpty
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "Mostrar contador de dias",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = uiState.contadorFeriasDescricao,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Switch(
+                                checked = uiState.exibirContadorFerias && uiState.contadorFeriasDisponivel,
+                                enabled = uiState.contadorFeriasDisponivel,
+                                onCheckedChange = {
+                                    viewModel.onAction(AusenciaFormAction.ToggleContadorFerias(it))
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // ============================================================
                 // OBSERVAÇÃO / MOTIVO
                 // ============================================================
                 Column {

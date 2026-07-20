@@ -385,6 +385,21 @@ class AusenciaFormViewModel @Inject constructor(
                 _uiState.update { it.copy(periodoAquisitivo = action.periodo) }
             }
 
+            is AusenciaFormAction.ToggleContadorFerias -> {
+                _uiState.update { state ->
+                    /*
+                     * O contador é opt-in e só faz sentido para férias futuras.
+                     * A validação também é repetida em toAusencia/use case para
+                     * evitar persistência inválida por caminhos alternativos.
+                     */
+                    state.copy(
+                        exibirContadorFerias = action.enabled &&
+                                state.tipo == TipoAusencia.Ferias &&
+                                state.dataInicio.isAfter(LocalDate.now())
+                    )
+                }
+            }
+
             is AusenciaFormAction.SelecionarImagem -> {
                 _uiState.update {
                     it.copy(
@@ -478,6 +493,9 @@ class AusenciaFormViewModel @Inject constructor(
                 tipoFolga = state.tipoFolga,
                 horaInicio = if (tipo.usaIntervaloHoras) LocalTime.of(8, 0) else state.horaInicio,
                 periodoAquisitivo = if (tipo == TipoAusencia.Ferias) state.periodoAquisitivo else "",
+                exibirContadorFerias = state.exibirContadorFerias &&
+                        tipo == TipoAusencia.Ferias &&
+                        state.dataInicio.isAfter(LocalDate.now()),
                 imagemUri = if (tipo.permiteAnexo) state.imagemUri else null,
                 abonoAutoCompletar = if (!tipo.usaIntervaloHoras) false else state.abonoAutoCompletar
             )
@@ -499,7 +517,10 @@ class AusenciaFormViewModel @Inject constructor(
                 state.copy(
                     dataInicio = data,
                     dataFim = novaDataFim,
-                    showDatePickerInicio = false
+                    showDatePickerInicio = false,
+                    exibirContadorFerias = state.exibirContadorFerias &&
+                            state.tipo == TipoAusencia.Ferias &&
+                            data.isAfter(LocalDate.now())
                 )
             }
             if (_uiState.value.tipo == TipoAusencia.Ferias) {

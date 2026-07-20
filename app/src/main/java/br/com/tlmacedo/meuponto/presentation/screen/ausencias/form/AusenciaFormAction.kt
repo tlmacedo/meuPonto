@@ -65,6 +65,7 @@ sealed interface AusenciaFormAction {
     data class AtualizarDescricao(val descricao: String) : AusenciaFormAction
     data class AtualizarObservacao(val observacao: String) : AusenciaFormAction
     data class AtualizarPeriodoAquisitivo(val periodo: String) : AusenciaFormAction
+    data class ToggleContadorFerias(val enabled: Boolean) : AusenciaFormAction
 
     // ========================================================================
     // ANEXO DE IMAGEM
