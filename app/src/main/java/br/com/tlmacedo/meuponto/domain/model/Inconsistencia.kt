@@ -109,7 +109,7 @@ enum class Inconsistencia(
         severidade = Severidade.INFO
     ),
     SALDO_NEGATIVO(
-        descricao = "Saldo do dia está negativo",
+        descricao = "Débito de horas",
         severidade = Severidade.INFO
     ),
     JORNADA_REDUZIDA(

@@ -1415,7 +1415,7 @@ private fun buildHistoryFilterOptions(
     ),
     HistoryFilterOption(
         filtro = FiltroHistorico.COM_PROBLEMAS,
-        label = "Problemas",
+        label = "Ajustes pendentes",
         emoji = "⚠️",
         count = resumoPeriodo.diasComProblemas,
         isSelected = FiltroHistorico.COM_PROBLEMAS in filtrosAtivos,

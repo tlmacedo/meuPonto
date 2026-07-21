@@ -15,6 +15,6 @@ enum class StatusDiaResumo(val descricao: String, val isConsistente: Boolean) {
     ABONADO("Abonado", true),
     FALTA("Falta", false),
     POSITIVO("Saldo positivo", true),
-    NEGATIVO("Saldo negativo", true),
+    NEGATIVO("Débito de horas", true),
     NEUTRO("Neutro", true)
 }

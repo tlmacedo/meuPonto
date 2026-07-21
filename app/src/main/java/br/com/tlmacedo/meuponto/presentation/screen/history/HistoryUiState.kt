@@ -31,7 +31,7 @@ enum class FiltroHistorico(
     UTEIS("Úteis"),
     COMPLETOS("Completos"),
     INCOMPLETOS("Incompletos"),
-    COM_PROBLEMAS("Problemas"),
+    COM_PROBLEMAS("Ajustes pendentes"),
 
     // Filtros secundários (acionados pelo resumo)
     FUTUROS("Futuros", "🔮", true),
