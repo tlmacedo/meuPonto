@@ -1731,7 +1731,7 @@ internal fun HomeContent(
                 )
                 ProximoPontoCard(
                     uiState.proximoTipo,
-                    uiState.horaAtual,
+                    rememberHoraAtualSegundoASegundo(),
                     {
                         when {
                             uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
@@ -1805,7 +1805,7 @@ internal fun HomeContent(
 
                         ProximoPontoCard(
                             uiState.proximoTipo,
-                            uiState.horaAtual,
+                            rememberHoraAtualSegundoASegundo(),
                             {
                                 when {
                                     uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
