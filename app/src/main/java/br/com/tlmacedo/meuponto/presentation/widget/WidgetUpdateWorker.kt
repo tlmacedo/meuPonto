@@ -1,6 +1,8 @@
 // path: app/src/main/java/br/com/tlmacedo/meuponto/presentation/widget/WidgetUpdateWorker.kt
 package br.com.tlmacedo.meuponto.presentation.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -180,8 +182,33 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 "dark_premium"
             }
 
+            val appWidgetManager = AppWidgetManager.getInstance(applicationContext)
+            val resumoDiaWidgetIds = appWidgetManager.getAppWidgetIds(
+                ComponentName(applicationContext, MeuPontoWidgetReceiver::class.java)
+            )
+
+            var possuiWidgetInstalado = false
+
+            if (resumoDiaWidgetIds.isNotEmpty()) {
+                possuiWidgetInstalado = true
+                ResumoDiaRemoteViewsRenderer.update(
+                    context = applicationContext,
+                    appWidgetManager = appWidgetManager,
+                    appWidgetIds = resumoDiaWidgetIds,
+                    dados = ResumoDiaRemoteViewsRenderer.Dados(
+                        emprego = empregoAtivo.apelido ?: empregoAtivo.nome,
+                        horasHoje = horasHojeText,
+                        saldoDia = saldoDiaText,
+                        saldoTotal = saldoTotalText,
+                        metaDia = metaDiaText,
+                        progresso = progressoDia,
+                        previsao = previsaoSaida,
+                        atualizacao = ultimaAtualizacao
+                    )
+                )
+            }
+
             val widgetClasses = listOf(
-                MeuPontoWidget::class.java to MeuPontoWidget(),
                 MeuPontoWidgetDetalhado::class.java to MeuPontoWidgetDetalhado(),
                 MeuPontoWidgetSaldoTotal::class.java to MeuPontoWidgetSaldoTotal(),
                 MeuPontoWidgetSaldoDia::class.java to MeuPontoWidgetSaldoDia(),
@@ -191,7 +218,6 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 MeuPontoWidgetRegistroPonto::class.java to MeuPontoWidgetRegistroPonto()
             )
             val glanceManager = GlanceAppWidgetManager(applicationContext)
-            var possuiWidgetInstalado = false
             widgetClasses.forEach { (clazz, widget) ->
                 glanceManager.getGlanceIds(clazz).forEach { glanceId ->
                     possuiWidgetInstalado = true
@@ -247,8 +273,23 @@ class WidgetUpdateWorker @AssistedInject constructor(
     private suspend fun salvarPlaceholderSemEmprego() {
         val ultimaAtualizacao = LocalDateTime.now()
             .format(DateFormatters.DATA_HORA)
+        val appWidgetManager = AppWidgetManager.getInstance(applicationContext)
+        val resumoDiaWidgetIds = appWidgetManager.getAppWidgetIds(
+            ComponentName(applicationContext, MeuPontoWidgetReceiver::class.java)
+        )
+
+        var possuiWidgetInstalado = false
+
+        if (resumoDiaWidgetIds.isNotEmpty()) {
+            possuiWidgetInstalado = true
+            ResumoDiaRemoteViewsRenderer.updatePlaceholder(
+                context = applicationContext,
+                appWidgetManager = appWidgetManager,
+                appWidgetIds = resumoDiaWidgetIds
+            )
+        }
+
         val widgetClasses = listOf(
-            MeuPontoWidget::class.java to MeuPontoWidget(),
             MeuPontoWidgetDetalhado::class.java to MeuPontoWidgetDetalhado(),
             MeuPontoWidgetSaldoTotal::class.java to MeuPontoWidgetSaldoTotal(),
             MeuPontoWidgetSaldoDia::class.java to MeuPontoWidgetSaldoDia(),
@@ -257,7 +298,6 @@ class WidgetUpdateWorker @AssistedInject constructor(
             MeuPontoWidgetRegistroPonto::class.java to MeuPontoWidgetRegistroPonto()
         )
         val glanceManager = GlanceAppWidgetManager(applicationContext)
-        var possuiWidgetInstalado = false
         widgetClasses.forEach { (clazz, widget) ->
             glanceManager.getGlanceIds(clazz).forEach { glanceId ->
                 possuiWidgetInstalado = true

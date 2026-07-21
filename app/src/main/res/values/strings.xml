@@ -500,7 +500,7 @@
     <!-- ====================================================================
          WIDGETS
          ==================================================================== -->
-    <string name="widget_label_geral">Geral</string>
+    <string name="widget_label_geral">Resumo do dia</string>
     <string name="widget_label_registro_ponto">Registro de Ponto</string>
     <string name="widget_label_saldo_dia">Saldo do Dia</string>
     <string name="widget_label_banco_horas">Banco de Horas</string>
@@ -509,4 +509,5 @@
     <string name="widget_label_detalhado">Detalhado</string>
 
     <string name="widget_label_ferias_countdown">Contador de férias</string>
+    <string name="widget_desc_resumo_dia">Resumo completo do dia com trabalhado, saldo, banco de horas e previsão.</string>
 </resources>

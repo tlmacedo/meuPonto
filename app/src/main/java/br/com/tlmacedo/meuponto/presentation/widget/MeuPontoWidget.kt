@@ -210,113 +210,372 @@ class MeuPontoWidget : GlanceAppWidget() {
     }
 }
 
+
+private data class ResumoDiaPremiumScale(
+    val outerPadding: Int,
+    val headerTitle: Int,
+    val headerSubtitle: Int,
+    val headerInfo: Int,
+    val logoSize: Int,
+    val refreshSize: Int,
+    val cardPadding: Int,
+    val cardIconBox: Int,
+    val cardTitle: Int,
+    val cardValue: Int,
+    val cardSub: Int,
+    val progressLabel: Int,
+    val footerTitle: Int,
+    val footerInfo: Int,
+    val gap: Int
+)
+
+@Composable
+private fun resumoDiaPremiumScale(): ResumoDiaPremiumScale {
+    val size = LocalSize.current
+    return when {
+        size.width >= 420.dp -> ResumoDiaPremiumScale(
+            outerPadding = 16,
+            headerTitle = 26,
+            headerSubtitle = 15,
+            headerInfo = 13,
+            logoSize = 52,
+            refreshSize = 44,
+            cardPadding = 13,
+            cardIconBox = 34,
+            cardTitle = 14,
+            cardValue = 28,
+            cardSub = 12,
+            progressLabel = 13,
+            footerTitle = 15,
+            footerInfo = 14,
+            gap = 10
+        )
+
+        size.width >= 360.dp -> ResumoDiaPremiumScale(
+            outerPadding = 13,
+            headerTitle = 22,
+            headerSubtitle = 13,
+            headerInfo = 11,
+            logoSize = 44,
+            refreshSize = 40,
+            cardPadding = 10,
+            cardIconBox = 30,
+            cardTitle = 12,
+            cardValue = 23,
+            cardSub = 10,
+            progressLabel = 11,
+            footerTitle = 13,
+            footerInfo = 12,
+            gap = 8
+        )
+
+        else -> ResumoDiaPremiumScale(
+            outerPadding = 10,
+            headerTitle = 18,
+            headerSubtitle = 11,
+            headerInfo = 10,
+            logoSize = 36,
+            refreshSize = 34,
+            cardPadding = 8,
+            cardIconBox = 26,
+            cardTitle = 10,
+            cardValue = 18,
+            cardSub = 9,
+            progressLabel = 10,
+            footerTitle = 11,
+            footerInfo = 10,
+            gap = 6
+        )
+    }
+}
+
+private fun tempoWidgetValorResumoDia(
+    valor: String,
+    exibirSinalPositivo: Boolean = true
+): TempoWidgetVisualV2 {
+    return tempoWidgetVisualV2(valor, exibirSinalPositivo = exibirSinalPositivo)
+}
+
+private fun textoAtualizadoResumoDia(atualizacao: String): String {
+    if (atualizacao.isBlank() || atualizacao.startsWith("--")) return "Atualizado agora"
+    return "Atualizado agora"
+}
+
+private fun textoHorarioResumoDia(previsao: String, atualizacao: String): String {
+    val prev = previsao.takeIf { it.isNotBlank() && !it.startsWith("--") }
+    if (prev != null) return prev
+
+    if (atualizacao.isBlank() || atualizacao.startsWith("--")) return "--:--"
+    return atualizacao
+}
+
+private fun textoFooterResumoDia(atualizacao: String): String {
+    if (atualizacao.isBlank() || atualizacao.startsWith("--")) return "--/--/---- --:--"
+    return atualizacao
+}
+
+
+
+
 @Composable
 private fun GeralContent(prefs: Preferences, context: Context) {
     val keys = MeuPontoWidget.Keys
-
-    val apelido = prefs[keys.KEY_APELIDO] ?: "MEU EMPREGO"
-    val horasHoje = prefs[keys.KEY_HORAS_HOJE] ?: "00h 00min"
-    val saldoDia = prefs[keys.KEY_SALDO_DIA] ?: "+00h 00min"
-    val saldoDiaNeg = prefs[keys.KEY_SALDO_DIA_NEG] == "true"
-    val saldoTotal = prefs[keys.KEY_SALDO_TOTAL] ?: "+00h 00min"
-    val saldoTotalNeg = prefs[keys.KEY_SALDO_TOTAL_NEG] == "true"
-    val previsao = prefs[keys.KEY_PREVISAO] ?: "--:--"
-    val metaDia = prefs[keys.KEY_META_DIA] ?: "08h 00min"
-    val progressoDia = prefs[keys.KEY_PROGRESSO_DIA]?.toIntOrNull() ?: 0
-    val atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
     val palette = WidgetThemePalettes.from(prefs[keys.KEY_WIDGET_THEME])
+    val scale = resumoDiaPremiumScale()
 
-    val horasHojeWidget = formatarTempoWidgetV2(horasHoje)
-    val metaDiaWidget = formatarTempoWidgetV2(metaDia)
-    val saldoDiaWidget = tempoWidgetVisualV2(saldoDia, exibirSinalPositivo = true)
-    val saldoTotalWidget = tempoWidgetVisualV2(saldoTotal, exibirSinalPositivo = true)
+    /*
+     * CHM-20260720-A2B39B56:
+     * Layout conservador para garantir que o launcher consiga adicionar o widget.
+     * Mantém os dados vindos do WidgetUpdateWorker, sem cálculo paralelo ao app.
+     */
+    val emprego = prefs[keys.KEY_APELIDO] ?: "Meu Ponto"
+    val horasHojeRaw = prefs[keys.KEY_HORAS_HOJE] ?: "00h 00min"
+    val saldoDiaRaw = prefs[keys.KEY_SALDO_DIA] ?: "00h 00min"
+    val saldoTotalRaw = prefs[keys.KEY_SALDO_TOTAL] ?: "00h 00min"
+    val metaDiaRaw = prefs[keys.KEY_META_DIA] ?: "08h 00min"
+    val previsao = prefs[keys.KEY_PREVISAO] ?: "--:--"
+    val atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
+
+    val trabalhadoVisual = tempoWidgetValorResumoDia(
+        valor = horasHojeRaw,
+        exibirSinalPositivo = false
+    )
+    val saldoDiaVisual = tempoWidgetValorResumoDia(
+        valor = saldoDiaRaw,
+        exibirSinalPositivo = true
+    )
+    val bancoVisual = tempoWidgetValorResumoDia(
+        valor = saldoTotalRaw,
+        exibirSinalPositivo = true
+    )
+    val metaDiaVisual = tempoWidgetValorResumoDia(
+        valor = metaDiaRaw,
+        exibirSinalPositivo = false
+    )
+
+    val minutosTrabalhados = kotlin.math.max(0, minutosTempoWidgetV2(horasHojeRaw))
+    val minutosMeta = kotlin.math.max(1, kotlin.math.abs(minutosTempoWidgetV2(metaDiaRaw)))
+    val progresso = ((minutosTrabalhados * 100) / minutosMeta).coerceIn(0, 100)
 
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(palette.background)
-            .cornerRadius(24.dp)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .background(ColorProvider(android.graphics.Color.argb(232, 3, 5, 12)))
+            .cornerRadius(26.dp)
             .clickable(actionStartActivityClass<MainActivity>())
     ) {
-        Column(modifier = GlanceModifier.fillMaxSize()) {
-            WidgetGeralHeader(
-                apelido = apelido,
-                atualizadoAgora = atualizacao != "--/--/---- --:--",
-                palette = palette,
-                context = context
-            )
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = GlanceModifier
+                        .size(34.dp)
+                        .background(ColorProvider(android.graphics.Color.argb(50, 122, 91, 255)))
+                        .cornerRadius(12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "◔",
+                        style = TextStyle(
+                            fontSize = widgetSp(15),
+                            fontWeight = FontWeight.Bold,
+                            color = palette.primary
+                        ),
+                        maxLines = 1
+                    )
+                }
 
-            Spacer(modifier = GlanceModifier.height(5.dp))
+                Spacer(modifier = GlanceModifier.width(9.dp))
+
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    Text(
+                        text = emprego.uppercase(),
+                        style = TextStyle(
+                            fontSize = widgetSp(18),
+                            fontWeight = FontWeight.Bold,
+                            color = palette.textPrimary
+                        ),
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "Resumo do dia",
+                        style = TextStyle(
+                            fontSize = widgetSp(11),
+                            color = palette.textSecondary
+                        ),
+                        maxLines = 1
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    RefreshButton(context, palette = palette)
+                    Text(
+                        text = "Atualizado agora",
+                        style = TextStyle(
+                            fontSize = widgetSp(9),
+                            color = palette.textSecondary
+                        ),
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Spacer(modifier = GlanceModifier.height(8.dp))
 
             Row(
                 modifier = GlanceModifier
                     .fillMaxWidth()
-                    .height(72.dp),
+                    .defaultWeight(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                WidgetMetricCard(
-                    icon = "▣",
+                ResumoDiaSafeCard(
                     titulo = "Trab hoje",
-                    valor = horasHojeWidget,
-                    sub = "Meta: $metaDiaWidget",
-                    valueColor = palette.textPrimary,
-                    cardBg = palette.accentPinkSoft,
-                    iconBg = palette.accentPinkSoft,
-                    iconColor = palette.accentPink,
-                    modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
-                    palette = palette
+                    valor = trabalhadoVisual.texto,
+                    detalhe = "Meta: ${metaDiaVisual.texto}",
+                    icon = "◴",
+                    valorColor = palette.textPrimary,
+                    fundo = ColorProvider(android.graphics.Color.argb(48, 255, 54, 169)),
+                    scale = scale,
+                    modifier = GlanceModifier.defaultWeight()
                 )
 
-                Spacer(modifier = GlanceModifier.width(8.dp))
+                Spacer(modifier = GlanceModifier.width(7.dp))
 
-                WidgetMetricCard(
-                    icon = "↗",
+                ResumoDiaSafeCard(
                     titulo = "Saldo dia",
-                    valor = saldoDiaWidget.texto,
-                    sub = "● ${saldoDiaWidget.label}",
-                    valueColor = corTempoWidgetV2(saldoDiaWidget, palette),
-                    cardBg = palette.accentGreenSoft,
-                    iconBg = palette.accentGreenSoft,
-                    iconColor = palette.accentGreen,
-                    modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
-                    palette = palette
+                    valor = saldoDiaVisual.texto,
+                    detalhe = saldoDiaVisual.label,
+                    icon = when {
+                        saldoDiaVisual.isNegativo -> "↘"
+                        saldoDiaVisual.isPositivo -> "↗"
+                        else -> "•"
+                    },
+                    valorColor = corTempoWidgetV2(saldoDiaVisual, palette),
+                    fundo = when {
+                        saldoDiaVisual.isNegativo -> ColorProvider(
+                            android.graphics.Color.argb(
+                                48,
+                                255,
+                                80,
+                                95
+                            )
+                        )
+
+                        saldoDiaVisual.isPositivo -> ColorProvider(
+                            android.graphics.Color.argb(
+                                48,
+                                42,
+                                220,
+                                132
+                            )
+                        )
+
+                        else -> ColorProvider(android.graphics.Color.argb(38, 255, 255, 255))
+                    },
+                    scale = scale,
+                    modifier = GlanceModifier.defaultWeight()
                 )
 
-                Spacer(modifier = GlanceModifier.width(8.dp))
+                Spacer(modifier = GlanceModifier.width(7.dp))
 
-                WidgetMetricCard(
-                    icon = "◷",
+                ResumoDiaSafeCard(
                     titulo = "Banco",
-                    valor = saldoTotalWidget.texto,
-                    sub = "",
-                    valueColor = corTempoWidgetV2(saldoTotalWidget, palette),
-                    cardBg = palette.accentBlueSoft,
-                    iconBg = palette.accentBlueSoft,
-                    iconColor = palette.accentBlue,
-                    modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
-                    palette = palette
+                    valor = bancoVisual.texto,
+                    detalhe = "",
+                    icon = "◷",
+                    valorColor = corTempoWidgetV2(bancoVisual, palette),
+                    fundo = ColorProvider(android.graphics.Color.argb(48, 47, 128, 255)),
+                    scale = scale,
+                    modifier = GlanceModifier.defaultWeight()
                 )
             }
 
-            Spacer(modifier = GlanceModifier.height(4.dp))
+            Spacer(modifier = GlanceModifier.height(6.dp))
 
-            WidgetDayProgressBar(
-                percent = progressoDia,
-                metaLabel = metaDia,
-                palette = palette
-            )
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "0h",
+                    style = TextStyle(
+                        fontSize = widgetSp(10),
+                        color = palette.textSecondary
+                    ),
+                    modifier = GlanceModifier.defaultWeight(),
+                    maxLines = 1
+                )
 
-            Spacer(modifier = GlanceModifier.height(4.dp))
+                Text(
+                    text = "$progresso% · ${metaDiaVisual.texto}",
+                    style = TextStyle(
+                        fontSize = widgetSp(11),
+                        fontWeight = FontWeight.Bold,
+                        color = palette.accentPink
+                    ),
+                    maxLines = 1
+                )
+            }
 
-            WidgetGeralFooter(
-                previsao = previsao,
-                atualizacao = atualizacao,
-                palette = palette
-            )
+            Spacer(modifier = GlanceModifier.height(5.dp))
+
+            Box(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .background(ColorProvider(android.graphics.Color.argb(70, 255, 255, 255)))
+                    .cornerRadius(8.dp)
+            ) {}
+
+            Spacer(modifier = GlanceModifier.height(7.dp))
+
+            Box(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .background(ColorProvider(android.graphics.Color.argb(42, 255, 255, 255)))
+                    .cornerRadius(15.dp)
+                    .padding(horizontal = 10.dp, vertical = 7.dp)
+            ) {
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Previsão para hoje",
+                        style = TextStyle(
+                            fontSize = widgetSp(12),
+                            fontWeight = FontWeight.Bold,
+                            color = palette.textSecondary
+                        ),
+                        modifier = GlanceModifier.defaultWeight(),
+                        maxLines = 1
+                    )
+
+                    Text(
+                        text = textoHorarioResumoDia(previsao, atualizacao),
+                        style = TextStyle(
+                            fontSize = widgetSp(11),
+                            color = palette.textPrimary
+                        ),
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
+
+
+
+
+
+
 
 
 @Composable
@@ -731,6 +990,329 @@ class MeuPontoWidgetSaldoTotal : GlanceAppWidget() {
                 atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--",
                 context = context,
                 palette = palette
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun ResumoDiaSafeCard(
+    titulo: String,
+    valor: String,
+    detalhe: String,
+    icon: String,
+    valorColor: ColorProvider,
+    fundo: ColorProvider,
+    scale: ResumoDiaPremiumScale,
+    modifier: GlanceModifier = GlanceModifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .background(fundo)
+            .cornerRadius(16.dp)
+            .padding(horizontal = 8.dp, vertical = 7.dp)
+    ) {
+        Column(modifier = GlanceModifier.fillMaxSize()) {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = icon,
+                    style = TextStyle(
+                        fontSize = widgetSp(10),
+                        fontWeight = FontWeight.Bold,
+                        color = WidgetThemePalettes.PremiumDark.textSecondary
+                    ),
+                    maxLines = 1
+                )
+
+                Spacer(modifier = GlanceModifier.width(4.dp))
+
+                Text(
+                    text = titulo,
+                    style = TextStyle(
+                        fontSize = widgetSp(10),
+                        fontWeight = FontWeight.Bold,
+                        color = WidgetThemePalettes.PremiumDark.textSecondary
+                    ),
+                    maxLines = 2,
+                    modifier = GlanceModifier.defaultWeight()
+                )
+            }
+
+            Spacer(modifier = GlanceModifier.height(5.dp))
+
+            Text(
+                text = valor,
+                style = TextStyle(
+                    fontSize = when {
+                        valor.length >= 11 -> widgetSp(17)
+                        valor.length >= 9 -> widgetSp(18)
+                        else -> widgetSp(19)
+                    },
+                    fontWeight = FontWeight.Bold,
+                    color = valorColor
+                ),
+                maxLines = 1
+            )
+
+            if (detalhe.isNotBlank()) {
+                Spacer(modifier = GlanceModifier.height(2.dp))
+
+                Text(
+                    text = detalhe,
+                    style = TextStyle(
+                        fontSize = widgetSp(8),
+                        color = WidgetThemePalettes.PremiumDark.textSecondary
+                    ),
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResumoDiaPremiumCard(
+    titulo: String,
+    valor: String,
+    detalhe: String,
+    icon: String,
+    valueColor: ColorProvider,
+    accentColor: ColorProvider,
+    backgroundColor: ColorProvider,
+    scale: ResumoDiaPremiumScale,
+    modifier: GlanceModifier = GlanceModifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .background(ColorProvider(android.graphics.Color.argb(64, 255, 255, 255)))
+            .cornerRadius(18.dp)
+            .padding(1.dp)
+    ) {
+        Box(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(backgroundColor)
+                .cornerRadius(17.dp)
+                .padding(scale.cardPadding.dp)
+        ) {
+            Column(modifier = GlanceModifier.fillMaxSize()) {
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = GlanceModifier
+                            .size(scale.cardIconBox.dp)
+                            .background(
+                                ColorProvider(
+                                    android.graphics.Color.argb(
+                                        42,
+                                        255,
+                                        255,
+                                        255
+                                    )
+                                )
+                            )
+                            .cornerRadius((scale.cardIconBox / 2).dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = icon,
+                            style = TextStyle(
+                                fontSize = widgetSp(13),
+                                fontWeight = FontWeight.Bold,
+                                color = accentColor
+                            ),
+                            maxLines = 1
+                        )
+                    }
+
+                    Spacer(modifier = GlanceModifier.width(7.dp))
+
+                    Text(
+                        text = titulo,
+                        style = TextStyle(
+                            fontSize = widgetSp(scale.cardTitle),
+                            fontWeight = FontWeight.Bold,
+                            color = WidgetThemePalettes.PremiumDark.textSecondary
+                        ),
+                        maxLines = 2,
+                        modifier = GlanceModifier.defaultWeight()
+                    )
+                }
+
+                Spacer(modifier = GlanceModifier.height(6.dp))
+
+                Text(
+                    text = valor,
+                    style = TextStyle(
+                        fontSize = when {
+                            valor.length >= 11 -> widgetSp(scale.cardValue - 4)
+                            valor.length >= 9 -> widgetSp(scale.cardValue - 2)
+                            else -> widgetSp(scale.cardValue)
+                        },
+                        fontWeight = FontWeight.Bold,
+                        color = valueColor
+                    ),
+                    maxLines = 1
+                )
+
+                Spacer(modifier = GlanceModifier.height(3.dp))
+
+                if (detalhe.isNotBlank()) {
+                    Text(
+                        text = detalhe,
+                        style = TextStyle(
+                            fontSize = widgetSp(scale.cardSub),
+                            color = WidgetThemePalettes.PremiumDark.textSecondary
+                        ),
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun WidgetDayProgressBarPremium(
+    progresso: Int,
+    metaLabel: String,
+    palette: WidgetThemePalette,
+    scale: ResumoDiaPremiumScale
+) {
+    val larguraPreenchida = when {
+        progresso >= 100 -> 100
+        progresso >= 90 -> 90
+        progresso >= 80 -> 80
+        progresso >= 70 -> 70
+        progresso >= 60 -> 60
+        progresso >= 50 -> 50
+        progresso >= 40 -> 40
+        progresso >= 30 -> 30
+        progresso >= 20 -> 20
+        progresso >= 10 -> 10
+        progresso > 0 -> 6
+        else -> 0
+    }
+
+    Column(modifier = GlanceModifier.fillMaxWidth()) {
+        Box(
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .height(9.dp)
+                .background(ColorProvider(android.graphics.Color.argb(72, 255, 255, 255)))
+                .cornerRadius(10.dp)
+        ) {
+            if (larguraPreenchida > 0) {
+                Box(
+                    modifier = GlanceModifier
+                        .fillMaxHeight()
+                        .width((larguraPreenchida * 3).dp)
+                        .background(palette.accentPink)
+                        .cornerRadius(10.dp)
+                ) {}
+            }
+        }
+
+        Spacer(modifier = GlanceModifier.height(4.dp))
+
+        Row(modifier = GlanceModifier.fillMaxWidth()) {
+            Text(
+                text = "0h",
+                style = TextStyle(
+                    fontSize = widgetSp(scale.progressLabel),
+                    color = palette.textSecondary
+                ),
+                modifier = GlanceModifier.defaultWeight(),
+                maxLines = 1
+            )
+            Text(
+                text = "$progresso% · $metaLabel",
+                style = TextStyle(
+                    fontSize = widgetSp(scale.progressLabel),
+                    color = palette.accentPink
+                ),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun ResumoDiaPremiumFooter(
+    previsao: String,
+    atualizacao: String,
+    palette: WidgetThemePalette,
+    scale: ResumoDiaPremiumScale
+) {
+    Box(
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .background(ColorProvider(android.graphics.Color.argb(50, 255, 255, 255)))
+            .cornerRadius(16.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = GlanceModifier
+                    .size(32.dp)
+                    .background(ColorProvider(android.graphics.Color.argb(58, 122, 91, 255)))
+                    .cornerRadius(10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "▣",
+                    style = TextStyle(
+                        fontSize = widgetSp(13),
+                        color = palette.primary
+                    ),
+                    maxLines = 1
+                )
+            }
+
+            Spacer(modifier = GlanceModifier.width(10.dp))
+
+            Text(
+                text = "Previsão para hoje",
+                style = TextStyle(
+                    fontSize = widgetSp(scale.footerTitle),
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textSecondary
+                ),
+                modifier = GlanceModifier.defaultWeight(),
+                maxLines = 1
+            )
+
+            Text(
+                text = previsao,
+                style = TextStyle(
+                    fontSize = widgetSp(scale.footerInfo),
+                    color = palette.textPrimary
+                ),
+                maxLines = 1
+            )
+
+            Spacer(modifier = GlanceModifier.width(10.dp))
+
+            Text(
+                text = atualizacao,
+                style = TextStyle(
+                    fontSize = widgetSp(scale.footerInfo),
+                    color = palette.textSecondary
+                ),
+                maxLines = 1
             )
         }
     }
@@ -1872,8 +2454,8 @@ private fun InfoColunaDetalhadaCompacta(
 // RECEIVERS
 // =============================================================================
 
-class MeuPontoWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = MeuPontoWidget()
+
+class MeuPontoWidgetReceiver : android.appwidget.AppWidgetProvider() {
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
@@ -1886,9 +2468,44 @@ class MeuPontoWidgetReceiver : GlanceAppWidgetReceiver() {
         appWidgetIds: IntArray
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
+        ResumoDiaRemoteViewsRenderer.updatePlaceholder(context, appWidgetManager, appWidgetIds)
         WidgetUpdateWorker.scheduleNow(context)
     }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        WidgetUpdateWorker.scheduleNow(context)
+    }
+
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        super.onReceive(context, intent)
+
+        if (intent.action == ResumoDiaRemoteViewsRenderer.ACTION_REFRESH_RESUMO_DIA) {
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            val requestedId = intent.getIntExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID
+            )
+
+            if (requestedId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                ResumoDiaRemoteViewsRenderer.updatePlaceholder(
+                    context,
+                    appWidgetManager,
+                    intArrayOf(requestedId)
+                )
+            }
+
+            WidgetUpdateWorker.scheduleNow(context)
+        }
+    }
 }
+
+
 
 class MeuPontoWidgetRegistroPontoReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MeuPontoWidgetRegistroPonto()
