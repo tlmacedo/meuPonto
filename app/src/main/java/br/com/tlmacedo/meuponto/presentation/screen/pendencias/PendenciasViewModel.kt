@@ -82,23 +82,29 @@ class PendenciasViewModel @Inject constructor(
 
     private fun carregarPendencias() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-
-            // Sincroniza status do backup na nuvem para garantir score de saúde correto
-            sincronizarBackupNuvemUseCase()
-
-            val emprego = obterEmpregoAtivoUseCase.observar().first()
-            if (emprego == null) {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        mensagemErro = "Nenhum emprego ativo selecionado"
-                    )
-                }
-                return@launch
-            }
+            _uiState.update { it.copy(isLoading = true, mensagemErro = null) }
 
             try {
+                /*
+                 * O Painel de pendências é aberto diretamente pelo menu de Relatórios.
+                 * Por isso, todas as dependências de carregamento inicial precisam ficar
+                 * protegidas aqui. Antes, a sincronização de backup e a leitura do emprego
+                 * ativo executavam fora do try/catch, permitindo que uma falha escapasse
+                 * do viewModelScope e derrubasse o app durante a abertura da tela.
+                 */
+                sincronizarBackupNuvemUseCase()
+
+                val emprego = obterEmpregoAtivoUseCase.observar().first()
+                if (emprego == null) {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            mensagemErro = "Nenhum emprego ativo selecionado"
+                        )
+                    }
+                    return@launch
+                }
+
                 val mes = _uiState.value.mesReferencia
                 val resultado = listarPendenciasPontoUseCase(
                     empregoId = emprego.id,
@@ -119,7 +125,7 @@ class PendenciasViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        mensagemErro = "Erro ao carregar pendências: ${e.message}"
+                        mensagemErro = "Erro ao carregar pendências. Tente novamente em instantes."
                     )
                 }
             }
