@@ -1,8 +1,6 @@
 // path: app/src/main/java/br/com/tlmacedo/meuponto/presentation/widget/WidgetUpdateWorker.kt
 package br.com.tlmacedo.meuponto.presentation.widget
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -13,6 +11,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import br.com.tlmacedo.meuponto.domain.extensions.prioridade
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
@@ -25,6 +24,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoMensalUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoSemanalUseCase
 import br.com.tlmacedo.meuponto.util.DateFormatters
+import br.com.tlmacedo.meuponto.util.LogoImageStorage
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import dagger.assisted.Assisted
@@ -56,7 +56,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
     private val calcularSaldoSemanalUseCase: CalcularSaldoSemanalUseCase,
     private val calcularSaldoMensalUseCase: CalcularSaldoMensalUseCase,
     private val obterContextoJornadaDiaUseCase: ObterContextoJornadaDiaUseCase,
-    private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase
+    private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase,
+    private val logoImageStorage: LogoImageStorage
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
@@ -140,6 +141,16 @@ class WidgetUpdateWorker @AssistedInject constructor(
             val ultimaAtualizacao = LocalDateTime.now()
                 .format(DateFormatters.DATA_HORA)
 
+            val diaEspecialLabel = try {
+                ausenciaRepository.buscarPorData(empregoAtivo.id, hoje)
+                    .maxByOrNull { it.tipo.prioridade }
+                    ?.tipoDescricaoCompleta
+                    ?: ""
+            } catch (e: Exception) {
+                Timber.e(e, "WidgetUpdateWorker: erro ao buscar ausência do dia")
+                ""
+            }
+
             val feriasCountdown = try {
                 selecionarProximaFeriasCountdown(
                     ausencias = ausenciaRepository.observarPorEmprego(empregoAtivo.id).first(),
@@ -153,7 +164,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
 
             // Meta do dia (carga horária esperada)
             val metaMinutos = resumoDia?.esperadoMinutos?.takeIf { it > 0 } ?: 0L
-            val metaDiaText = metaMinutos.takeIf { it > 0 }?.toInt()?.minutosParaHoraMinuto() ?: "08h 00min"
+            val metaDiaText =
+                metaMinutos.takeIf { it > 0 }?.toInt()?.minutosParaHoraMinuto() ?: "00h 00min"
             val progressoDia = if (metaMinutos > 0)
                 (minutosTrabalhadosHoje * 100L / metaMinutos).coerceIn(0L, 100L).toInt()
             else 0
@@ -182,33 +194,21 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 "dark_premium"
             }
 
-            val appWidgetManager = AppWidgetManager.getInstance(applicationContext)
-            val resumoDiaWidgetIds = appWidgetManager.getAppWidgetIds(
-                ComponentName(applicationContext, MeuPontoWidgetReceiver::class.java)
-            )
+            val logoPath = try {
+                empregoAtivo.logo
+                    ?.let { logoImageStorage.getAbsoluteFile(it) }
+                    ?.takeIf { it.exists() }
+                    ?.absolutePath
+                    ?: ""
+            } catch (e: Exception) {
+                Timber.e(e, "WidgetUpdateWorker: erro ao resolver logo do emprego")
+                ""
+            }
 
             var possuiWidgetInstalado = false
 
-            if (resumoDiaWidgetIds.isNotEmpty()) {
-                possuiWidgetInstalado = true
-                ResumoDiaRemoteViewsRenderer.update(
-                    context = applicationContext,
-                    appWidgetManager = appWidgetManager,
-                    appWidgetIds = resumoDiaWidgetIds,
-                    dados = ResumoDiaRemoteViewsRenderer.Dados(
-                        emprego = empregoAtivo.apelido ?: empregoAtivo.nome,
-                        horasHoje = horasHojeText,
-                        saldoDia = saldoDiaText,
-                        saldoTotal = saldoTotalText,
-                        metaDia = metaDiaText,
-                        progresso = progressoDia,
-                        previsao = previsaoSaida,
-                        atualizacao = ultimaAtualizacao
-                    )
-                )
-            }
-
             val widgetClasses = listOf(
+                MeuPontoWidget::class.java to MeuPontoWidget(),
                 MeuPontoWidgetDetalhado::class.java to MeuPontoWidgetDetalhado(),
                 MeuPontoWidgetSaldoTotal::class.java to MeuPontoWidgetSaldoTotal(),
                 MeuPontoWidgetSaldoDia::class.java to MeuPontoWidgetSaldoDia(),
@@ -223,6 +223,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
                     possuiWidgetInstalado = true
                     updateAppWidgetState(applicationContext, glanceId) { state ->
                         state[KEY_APELIDO_EMPREGO] = empregoAtivo.apelido ?: empregoAtivo.nome
+                        state[MeuPontoWidget.Keys.KEY_LOGO_PATH] = logoPath
+                        state[MeuPontoWidget.Keys.KEY_DIA_ESPECIAL] = diaEspecialLabel
                         state[KEY_HORAS_HOJE] = horasHojeText
                         state[KEY_SALDO_DIA] = saldoDiaText
                         state[KEY_SALDO_DIA_NEGATIVO] = saldoDiaNeg.toString()
@@ -273,23 +275,10 @@ class WidgetUpdateWorker @AssistedInject constructor(
     private suspend fun salvarPlaceholderSemEmprego() {
         val ultimaAtualizacao = LocalDateTime.now()
             .format(DateFormatters.DATA_HORA)
-        val appWidgetManager = AppWidgetManager.getInstance(applicationContext)
-        val resumoDiaWidgetIds = appWidgetManager.getAppWidgetIds(
-            ComponentName(applicationContext, MeuPontoWidgetReceiver::class.java)
-        )
-
         var possuiWidgetInstalado = false
 
-        if (resumoDiaWidgetIds.isNotEmpty()) {
-            possuiWidgetInstalado = true
-            ResumoDiaRemoteViewsRenderer.updatePlaceholder(
-                context = applicationContext,
-                appWidgetManager = appWidgetManager,
-                appWidgetIds = resumoDiaWidgetIds
-            )
-        }
-
         val widgetClasses = listOf(
+            MeuPontoWidget::class.java to MeuPontoWidget(),
             MeuPontoWidgetDetalhado::class.java to MeuPontoWidgetDetalhado(),
             MeuPontoWidgetSaldoTotal::class.java to MeuPontoWidgetSaldoTotal(),
             MeuPontoWidgetSaldoDia::class.java to MeuPontoWidgetSaldoDia(),
@@ -303,6 +292,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 possuiWidgetInstalado = true
                 updateAppWidgetState(applicationContext, glanceId) { state ->
                     state[KEY_APELIDO_EMPREGO] = "Sem emprego ativo"
+                    state[MeuPontoWidget.Keys.KEY_LOGO_PATH] = ""
+                    state[MeuPontoWidget.Keys.KEY_DIA_ESPECIAL] = ""
                     state[KEY_HORAS_HOJE] = "--h --min"
                     state[KEY_SALDO_DIA] = "+--h --min"
                     state[KEY_SALDO_DIA_NEGATIVO] = "false"

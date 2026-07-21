@@ -1,0 +1,418 @@
+// path: app/src/main/java/br/com/tlmacedo/meuponto/presentation/widget/WidgetConfigActivity.kt
+package br.com.tlmacedo.meuponto.presentation.widget
+
+import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.Preferences
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import kotlinx.coroutines.launch
+
+/**
+ * Tela de configuração por instância dos widgets "Resumo do dia", "Últimos
+ * registros" e "Resumo detalhado" — acionada pelo sistema ao adicionar o
+ * widget (ou por "Configurações" no toque longo), no mesmo padrão do widget
+ * de Clima do Android. Cada widget colado na tela pode ter seu próprio ajuste
+ * de fundo, já que o estado é lido/gravado por `GlanceId`.
+ */
+class WidgetConfigActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setResult(Activity.RESULT_CANCELED)
+
+        val appWidgetId = intent.extras
+            ?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+            ?: AppWidgetManager.INVALID_APPWIDGET_ID
+
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            finish()
+            return
+        }
+
+        val resolvido = resolverWidget(appWidgetId)
+        if (resolvido == null) {
+            finish()
+            return
+        }
+        val (widget, titulo) = resolvido
+
+        setContent {
+            MeuPontoTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    WidgetConfigScreen(
+                        titulo = titulo,
+                        appWidgetId = appWidgetId,
+                        widget = widget,
+                        onConcluido = {
+                            val resultValue = Intent()
+                                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                            setResult(Activity.RESULT_OK, resultValue)
+                            finish()
+                        },
+                        onCancelar = { finish() }
+                    )
+                }
+            }
+        }
+    }
+
+    private fun resolverWidget(appWidgetId: Int): Pair<GlanceAppWidget, String>? {
+        val provider = AppWidgetManager.getInstance(this)
+            .getAppWidgetInfo(appWidgetId)
+            ?.provider
+            ?: return null
+
+        return when (provider.className) {
+            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetReceiver" ->
+                MeuPontoWidget() to "Resumo do dia"
+
+            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetRegistrosReceiver" ->
+                MeuPontoWidgetRegistros() to "Últimos registros"
+
+            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetDetalhadoReceiver" ->
+                MeuPontoWidgetDetalhado() to "Resumo detalhado"
+
+            else -> null
+        }
+    }
+}
+
+@Composable
+private fun WidgetConfigScreen(
+    titulo: String,
+    appWidgetId: Int,
+    widget: GlanceAppWidget,
+    onConcluido: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    val context = LocalContext.current
+    val escopo = rememberCoroutineScope()
+
+    var carregado by remember { mutableStateOf(false) }
+    var fundoAtivado by remember { mutableStateOf(true) }
+    var modo by remember { mutableStateOf("solido") }
+    var corInicio by remember { mutableStateOf<Int?>(null) }
+    var corFim by remember { mutableStateOf<Int?>(null) }
+    var corPadraoTema by remember { mutableStateOf(WidgetBackgroundDefaults.corPadrao(null)) }
+
+    LaunchedEffect(appWidgetId) {
+        val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
+        val prefs: Preferences =
+            getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)
+        fundoAtivado = prefs[MeuPontoWidget.Keys.KEY_FUNDO_ATIVADO] != false
+        modo = prefs[MeuPontoWidget.Keys.KEY_FUNDO_MODO] ?: "solido"
+        corInicio = prefs[MeuPontoWidget.Keys.KEY_FUNDO_COR_INICIO]
+        corFim = prefs[MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM]
+        corPadraoTema =
+            WidgetBackgroundDefaults.corPadrao(prefs[MeuPontoWidget.Keys.KEY_WIDGET_THEME])
+        carregado = true
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp)
+    ) {
+        Text(text = "Configurar widget", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = "Fundo ativado", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = "Desligado, o widget fica transparente sobre o papel de parede.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Switch(
+                checked = fundoAtivado,
+                onCheckedChange = { fundoAtivado = it },
+                enabled = carregado
+            )
+        }
+
+        if (fundoAtivado) {
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                SeletorModo(
+                    texto = "Cor sólida",
+                    selecionado = modo == "solido",
+                    onClick = { modo = "solido" },
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                SeletorModo(
+                    texto = "Gradiente",
+                    selecionado = modo == "gradiente",
+                    onClick = { modo = "gradiente" },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            val corInicioEfetiva = corInicio ?: corPadraoTema
+            val corFimEfetiva = corFim ?: corInicioEfetiva
+
+            PreviaFundo(
+                modo = modo,
+                corInicio = corInicioEfetiva,
+                corFim = corFimEfetiva
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = if (modo == "gradiente") "Cor inicial" else "Cor de fundo",
+                style = MaterialTheme.typography.labelLarge
+            )
+            ColorPickerHsv(
+                corInicial = corInicioEfetiva,
+                onCorChange = { corInicio = it }
+            )
+
+            if (modo == "gradiente") {
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(text = "Cor final", style = MaterialTheme.typography.labelLarge)
+                ColorPickerHsv(
+                    corInicial = corFimEfetiva,
+                    onCorChange = { corFim = it }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            TextButton(onClick = {
+                corInicio = null
+                corFim = null
+            }) {
+                Text("Usar cor do tema do app")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            OutlinedButton(onClick = onCancelar) { Text("Cancelar") }
+            Spacer(modifier = Modifier.width(8.dp))
+            Button(
+                enabled = carregado,
+                onClick = {
+                    escopo.launch {
+                        val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
+                        updateAppWidgetState(context, glanceId) { estado ->
+                            estado[MeuPontoWidget.Keys.KEY_FUNDO_ATIVADO] = fundoAtivado
+                            estado[MeuPontoWidget.Keys.KEY_FUNDO_MODO] = modo
+                            val ci = corInicio
+                            val cf = corFim
+                            if (ci != null) {
+                                estado[MeuPontoWidget.Keys.KEY_FUNDO_COR_INICIO] = ci
+                            } else {
+                                estado.remove(MeuPontoWidget.Keys.KEY_FUNDO_COR_INICIO)
+                            }
+                            if (cf != null && modo == "gradiente") {
+                                estado[MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM] = cf
+                            } else {
+                                estado.remove(MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM)
+                            }
+                        }
+                        widget.update(context, glanceId)
+                        WidgetUpdateWorker.scheduleNow(context)
+                        onConcluido()
+                    }
+                }
+            ) { Text("Salvar") }
+        }
+    }
+}
+
+@Composable
+private fun SeletorModo(
+    texto: String,
+    selecionado: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (selecionado) {
+        Button(onClick = onClick, modifier = modifier) { Text(texto) }
+    } else {
+        OutlinedButton(onClick = onClick, modifier = modifier) { Text(texto) }
+    }
+}
+
+@Composable
+private fun PreviaFundo(modo: String, corInicio: Int, corFim: Int) {
+    val brush = if (modo == "gradiente") {
+        Brush.verticalGradient(listOf(Color(corInicio), Color(corFim)))
+    } else {
+        Brush.verticalGradient(listOf(Color(corInicio), Color(corInicio)))
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(RoundedCornerShape(16.dp))
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawRect(brush = brush)
+        }
+    }
+}
+
+/**
+ * Color picker HSV custom (sem dependência externa): quadrado de
+ * saturação/brilho + faixa de matiz, ambos com arraste direto. Roda na tela
+ * de configuração (Compose UI comum), não dentro do widget — não tem
+ * nenhuma das limitações do Glance.
+ */
+@Composable
+private fun ColorPickerHsv(
+    corInicial: Int,
+    onCorChange: (Int) -> Unit
+) {
+    var hue by remember { mutableStateOf(0f) }
+    var sat by remember { mutableStateOf(1f) }
+    var value by remember { mutableStateOf(1f) }
+    var inicializado by remember { mutableStateOf(false) }
+
+    LaunchedEffect(corInicial) {
+        if (!inicializado) {
+            val hsv = FloatArray(3)
+            android.graphics.Color.colorToHSV(corInicial, hsv)
+            hue = hsv[0]
+            sat = hsv[1]
+            value = hsv[2]
+            inicializado = true
+        }
+    }
+
+    fun emitirCor() {
+        val argb = android.graphics.Color.HSVToColor(255, floatArrayOf(hue, sat, value))
+        onCorChange(argb)
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        val quadradoTamanho = 180.dp
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(quadradoTamanho)
+                .clip(RoundedCornerShape(12.dp))
+                .pointerInput(hue) {
+                    detectDragGestures { change, _ ->
+                        change.consume()
+                        sat = (change.position.x / size.width).coerceIn(0f, 1f)
+                        value = (1f - change.position.y / size.height).coerceIn(0f, 1f)
+                        emitirCor()
+                    }
+                }
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val corMatiz = Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, 1f, 1f)))
+                drawRect(brush = Brush.horizontalGradient(listOf(Color.White, corMatiz)))
+                drawRect(brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+
+                val thumbCenter = Offset(sat * size.width, (1f - value) * size.height)
+                drawCircle(
+                    color = Color.White,
+                    radius = 10.dp.toPx(),
+                    center = thumbCenter,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .pointerInput(Unit) {
+                    detectDragGestures { change, _ ->
+                        change.consume()
+                        hue = (change.position.x / size.width * 360f).coerceIn(0f, 360f)
+                        emitirCor()
+                    }
+                }
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val cores = (0..360 step 30).map {
+                    Color(android.graphics.Color.HSVToColor(floatArrayOf(it.toFloat(), 1f, 1f)))
+                }
+                drawRect(brush = Brush.horizontalGradient(cores))
+
+                val x = (hue / 360f) * size.width
+                drawCircle(
+                    color = Color.White,
+                    radius = size.height / 2f,
+                    center = Offset(x, size.height / 2f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx())
+                )
+            }
+        }
+    }
+}

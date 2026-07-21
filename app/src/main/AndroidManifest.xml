@@ -116,6 +116,16 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Tela de configuração por instância dos widgets (Resumo do dia, Últimos registros, Resumo detalhado) -->
+        <activity
+            android:name=".presentation.widget.WidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.MeuPonto">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".data.receiver.GeofenceBroadcastReceiver"
             android:enabled="true"

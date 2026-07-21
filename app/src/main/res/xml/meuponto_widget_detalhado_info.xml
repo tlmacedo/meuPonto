@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/glance_default_loading_layout"
-    android:maxResizeHeight="118dp"
+    android:configure="br.com.tlmacedo.meuponto.presentation.widget.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable"
+    android:maxResizeHeight="180dp"
+    android:maxResizeWidth="500dp"
     android:targetCellHeight="2"
     android:targetCellWidth="4"
     android:previewLayout="@layout/widget_preview_4x1_detalhado"
