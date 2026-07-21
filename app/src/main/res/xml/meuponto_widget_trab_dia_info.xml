@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/glance_default_loading_layout"
-    android:minWidth="140dp"
-    android:minHeight="74dp"
-    android:resizeMode="horizontal|vertical"
+    android:maxResizeHeight="90dp"
+    android:maxResizeWidth="220dp"
+    android:targetCellHeight="1"
+    android:targetCellWidth="2"
+    android:previewLayout="@layout/widget_preview_2x1_trab_dia"
+    android:minWidth="145dp"
+    android:minHeight="52dp"
+    android:resizeMode="horizontal"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />
