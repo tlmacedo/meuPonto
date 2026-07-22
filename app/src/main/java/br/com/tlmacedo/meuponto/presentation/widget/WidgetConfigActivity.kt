@@ -8,14 +8,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,17 +54,28 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * Tela de configuração por instância dos widgets "Resumo do dia", "Últimos
  * registros" e "Resumo detalhado" — acionada pelo sistema ao adicionar o
  * widget (ou por "Configurações" no toque longo), no mesmo padrão do widget
  * de Clima do Android. Cada widget colado na tela pode ter seu próprio ajuste
- * de fundo, já que o estado é lido/gravado por `GlanceId`.
+ * de fundo/fonte, já que o estado é lido/gravado por `GlanceId`.
  */
+@AndroidEntryPoint
 class WidgetConfigActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var preferenciasRepository: PreferenciasRepository
+
+    @Inject
+    lateinit var authRepository: AuthRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -87,14 +96,18 @@ class WidgetConfigActivity : ComponentActivity() {
             return
         }
         val (widget, titulo) = resolvido
+        val tipo = widget::class.simpleName ?: titulo
 
         setContent {
             MeuPontoTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     WidgetConfigScreen(
                         titulo = titulo,
+                        tipo = tipo,
                         appWidgetId = appWidgetId,
                         widget = widget,
+                        preferenciasRepository = preferenciasRepository,
+                        authRepository = authRepository,
                         onConcluido = {
                             val resultValue = Intent()
                                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
@@ -132,8 +145,11 @@ class WidgetConfigActivity : ComponentActivity() {
 @Composable
 private fun WidgetConfigScreen(
     titulo: String,
+    tipo: String,
     appWidgetId: Int,
     widget: GlanceAppWidget,
+    preferenciasRepository: PreferenciasRepository,
+    authRepository: AuthRepository,
     onConcluido: () -> Unit,
     onCancelar: () -> Unit
 ) {
@@ -147,19 +163,96 @@ private fun WidgetConfigScreen(
     var corFim by remember { mutableStateOf<Int?>(null) }
     var corPadraoTema by remember { mutableStateOf(WidgetBackgroundDefaults.corPadrao(null)) }
     var ajusteFonte by remember { mutableStateOf(0) }
+    var mostrarPrompt by remember { mutableStateOf(false) }
+    var nomeUsuario by remember { mutableStateOf<String?>(null) }
+    var padraoOutroWidget by remember { mutableStateOf<WidgetConfigPadrao?>(null) }
+
+    suspend fun salvarConfiguracao() {
+        val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
+        updateAppWidgetState(context, glanceId) { estado ->
+            estado[MeuPontoWidget.Keys.KEY_FUNDO_ATIVADO] = fundoAtivado
+            estado[MeuPontoWidget.Keys.KEY_FUNDO_MODO] = modo
+            val ci = corInicio
+            val cf = corFim
+            if (ci != null) {
+                estado[MeuPontoWidget.Keys.KEY_FUNDO_COR_INICIO] = ci
+            } else {
+                estado.remove(MeuPontoWidget.Keys.KEY_FUNDO_COR_INICIO)
+            }
+            if (cf != null && modo == "gradiente") {
+                estado[MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM] = cf
+            } else {
+                estado.remove(MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM)
+            }
+            estado[MeuPontoWidget.Keys.KEY_FONTE_AJUSTE] = ajusteFonte
+            estado[MeuPontoWidget.Keys.KEY_CONFIGURADO_UMA_VEZ] = true
+        }
+        WidgetConfigDefaults.salvar(
+            context, tipo,
+            WidgetConfigPadrao(fundoAtivado, modo, corInicio, corFim, ajusteFonte)
+        )
+        widget.update(context, glanceId)
+        WidgetUpdateWorker.scheduleNow(context)
+    }
 
     LaunchedEffect(appWidgetId) {
         val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
         val prefs: Preferences =
             getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)
-        fundoAtivado = prefs[MeuPontoWidget.Keys.KEY_FUNDO_ATIVADO] != false
-        modo = prefs[MeuPontoWidget.Keys.KEY_FUNDO_MODO] ?: "solido"
-        corInicio = prefs[MeuPontoWidget.Keys.KEY_FUNDO_COR_INICIO]
-        corFim = prefs[MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM]
+        val configuradoUmaVez = prefs[MeuPontoWidget.Keys.KEY_CONFIGURADO_UMA_VEZ] == true
         corPadraoTema =
             WidgetBackgroundDefaults.corPadrao(prefs[MeuPontoWidget.Keys.KEY_WIDGET_THEME])
-        ajusteFonte = prefs[MeuPontoWidget.Keys.KEY_FONTE_AJUSTE] ?: 0
+
+        if (configuradoUmaVez) {
+            fundoAtivado = prefs[MeuPontoWidget.Keys.KEY_FUNDO_ATIVADO] != false
+            modo = prefs[MeuPontoWidget.Keys.KEY_FUNDO_MODO] ?: "solido"
+            corInicio = prefs[MeuPontoWidget.Keys.KEY_FUNDO_COR_INICIO]
+            corFim = prefs[MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM]
+            ajusteFonte = prefs[MeuPontoWidget.Keys.KEY_FONTE_AJUSTE] ?: 0
+            mostrarPrompt = false
+        } else {
+            WidgetConfigDefaults.carregarPorTipo(context, tipo)?.let { padrao ->
+                fundoAtivado = padrao.fundoAtivado
+                modo = padrao.modo
+                corInicio = padrao.corInicio
+                corFim = padrao.corFim
+                ajusteFonte = padrao.ajusteFonte
+            }
+            padraoOutroWidget = WidgetConfigDefaults.carregarUltimoUsado(context)
+            nomeUsuario = preferenciasRepository.obterApelidoUsuario()?.takeIf { it.isNotBlank() }
+                ?: authRepository.obterApelidoUltimoUsuario()?.takeIf { it.isNotBlank() }
+            mostrarPrompt = true
+        }
         carregado = true
+    }
+
+    if (mostrarPrompt) {
+        PromptPersonalizarWidget(
+            nomeUsuario = nomeUsuario,
+            carregado = carregado,
+            temOutraPersonalizacao = padraoOutroWidget != null,
+            onPersonalizar = { mostrarPrompt = false },
+            onUsarOutraPersonalizacao = {
+                padraoOutroWidget?.let { padrao ->
+                    fundoAtivado = padrao.fundoAtivado
+                    modo = padrao.modo
+                    corInicio = padrao.corInicio
+                    corFim = padrao.corFim
+                    ajusteFonte = padrao.ajusteFonte
+                }
+                escopo.launch {
+                    salvarConfiguracao()
+                    onConcluido()
+                }
+            },
+            onManterPadrao = {
+                escopo.launch {
+                    salvarConfiguracao()
+                    onConcluido()
+                }
+            }
+        )
+        return
     }
 
     Column(
@@ -175,6 +268,54 @@ private fun WidgetConfigScreen(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
         )
+
+        val corInicioEfetiva = corInicio ?: corPadraoTema
+        val corFimEfetiva = corFim ?: corInicioEfetiva
+
+        Text(text = "Tamanho da fonte", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = "Ajuste fino, só para este widget. A prévia abaixo mostra o tamanho e o fundo reais.",
+            style = MaterialTheme.typography.bodySmall
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        PreviaWidget(
+            fundoAtivado = fundoAtivado,
+            modo = modo,
+            corInicio = corInicioEfetiva,
+            corFim = corFimEfetiva,
+            ajusteFonte = ajusteFonte
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedButton(
+                onClick = { ajusteFonte = (ajusteFonte - 1).coerceAtLeast(-4) },
+                enabled = carregado && ajusteFonte > -4
+            ) { Text("−", style = MaterialTheme.typography.titleLarge) }
+
+            Spacer(modifier = Modifier.width(20.dp))
+
+            Text(
+                text = if (ajusteFonte > 0) "+$ajusteFonte" else "$ajusteFonte",
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            Spacer(modifier = Modifier.width(20.dp))
+
+            Button(
+                onClick = { ajusteFonte = (ajusteFonte + 1).coerceAtMost(8) },
+                enabled = carregado && ajusteFonte < 8
+            ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+        }
+
+        Spacer(modifier = Modifier.height(28.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -216,17 +357,6 @@ private fun WidgetConfigScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            val corInicioEfetiva = corInicio ?: corPadraoTema
-            val corFimEfetiva = corFim ?: corInicioEfetiva
-
-            PreviaFundo(
-                modo = modo,
-                corInicio = corInicioEfetiva,
-                corFim = corFimEfetiva
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             Text(
                 text = if (modo == "gradiente") "Cor inicial" else "Cor de fundo",
                 style = MaterialTheme.typography.labelLarge
@@ -257,45 +387,6 @@ private fun WidgetConfigScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text(text = "Tamanho da fonte", style = MaterialTheme.typography.bodyLarge)
-        Text(
-            text = "Ajuste fino, só para este widget. A prévia abaixo mostra o tamanho real.",
-            style = MaterialTheme.typography.bodySmall
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        PreviaFonte(ajusteFonte = ajusteFonte)
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedButton(
-                onClick = { ajusteFonte = (ajusteFonte - 1).coerceAtLeast(-4) },
-                enabled = carregado && ajusteFonte > -4
-            ) { Text("−", style = MaterialTheme.typography.titleLarge) }
-
-            Spacer(modifier = Modifier.width(20.dp))
-
-            Text(
-                text = if (ajusteFonte > 0) "+$ajusteFonte" else "$ajusteFonte",
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Spacer(modifier = Modifier.width(20.dp))
-
-            Button(
-                onClick = { ajusteFonte = (ajusteFonte + 1).coerceAtMost(6) },
-                enabled = carregado && ajusteFonte < 6
-            ) { Text("+", style = MaterialTheme.typography.titleLarge) }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
@@ -306,26 +397,7 @@ private fun WidgetConfigScreen(
                 enabled = carregado,
                 onClick = {
                     escopo.launch {
-                        val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
-                        updateAppWidgetState(context, glanceId) { estado ->
-                            estado[MeuPontoWidget.Keys.KEY_FUNDO_ATIVADO] = fundoAtivado
-                            estado[MeuPontoWidget.Keys.KEY_FUNDO_MODO] = modo
-                            val ci = corInicio
-                            val cf = corFim
-                            if (ci != null) {
-                                estado[MeuPontoWidget.Keys.KEY_FUNDO_COR_INICIO] = ci
-                            } else {
-                                estado.remove(MeuPontoWidget.Keys.KEY_FUNDO_COR_INICIO)
-                            }
-                            if (cf != null && modo == "gradiente") {
-                                estado[MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM] = cf
-                            } else {
-                                estado.remove(MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM)
-                            }
-                            estado[MeuPontoWidget.Keys.KEY_FONTE_AJUSTE] = ajusteFonte
-                        }
-                        widget.update(context, glanceId)
-                        WidgetUpdateWorker.scheduleNow(context)
+                        salvarConfiguracao()
                         onConcluido()
                     }
                 }
@@ -335,43 +407,54 @@ private fun WidgetConfigScreen(
 }
 
 @Composable
-private fun PreviaFonte(ajusteFonte: Int) {
-    val context = LocalContext.current
-    val fontScale = context.resources.configuration.fontScale
-    val fator = calcularFatorPreviewFonte(fontScale)
-    val tituloSp = (11 * fator + ajusteFonte).coerceAtLeast(6f)
-    val valorSp = when {
-        ajusteFonte <= -2 -> 14f
-        ajusteFonte >= 3 -> 22f
-        else -> 18f
-    }
-
-    Box(
+private fun PromptPersonalizarWidget(
+    nomeUsuario: String?,
+    carregado: Boolean,
+    temOutraPersonalizacao: Boolean,
+    onPersonalizar: () -> Unit,
+    onUsarOutraPersonalizacao: () -> Unit,
+    onManterPadrao: () -> Unit
+) {
+    Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .height(96.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color(0x22D81B60))
-            .padding(14.dp)
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.Center
     ) {
-        Column(
-            modifier = Modifier.fillMaxHeight(),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = "◴ Trab hoje",
-                fontSize = tituloSp.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF655D7C)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "00h 00m",
-                fontSize = valorSp.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF151223)
-            )
+        Text(
+            text = if (!nomeUsuario.isNullOrBlank()) {
+                "$nomeUsuario, deseja personalizar esse widget?"
+            } else {
+                "Deseja personalizar esse widget?"
+            },
+            style = MaterialTheme.typography.headlineSmall
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        Button(
+            onClick = onPersonalizar,
+            enabled = carregado,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Sim, personalizar") }
+
+        if (temOutraPersonalizacao) {
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = onUsarOutraPersonalizacao,
+                enabled = carregado,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Usar a personalização de outro widget") }
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        TextButton(
+            onClick = onManterPadrao,
+            enabled = carregado,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Não, manter padrão") }
     }
 }
 
@@ -389,21 +472,65 @@ private fun SeletorModo(
     }
 }
 
+/**
+ * Prévia única que reage tanto ao fundo (sólido/gradiente/transparente)
+ * quanto ao tamanho de fonte — antes eram duas prévias separadas
+ * (`PreviaFundo` + `PreviaFonte`); o usuário só precisa de uma, já que as
+ * duas customizações aparecem juntas no mesmo cartão do widget de verdade.
+ */
 @Composable
-private fun PreviaFundo(modo: String, corInicio: Int, corFim: Int) {
-    val brush = if (modo == "gradiente") {
-        Brush.verticalGradient(listOf(Color(corInicio), Color(corFim)))
-    } else {
-        Brush.verticalGradient(listOf(Color(corInicio), Color(corInicio)))
-    }
+private fun PreviaWidget(
+    fundoAtivado: Boolean,
+    modo: String,
+    corInicio: Int,
+    corFim: Int,
+    ajusteFonte: Int
+) {
+    val context = LocalContext.current
+    val fontScale = context.resources.configuration.fontScale
+    val fator = calcularFatorPreviewFonte(fontScale)
+    val tituloSp = (11 * fator + ajusteFonte).coerceAtLeast(6f)
+    val valorSp = faixaAutosizeValor(ajusteFonte).maxSp.toFloat()
+
+    val corTitulo =
+        if (fundoAtivado) Color(0xFF655D7C) else MaterialTheme.colorScheme.onSurfaceVariant
+    val corValor = if (fundoAtivado) Color(0xFF151223) else MaterialTheme.colorScheme.onSurface
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .height(96.dp)
+            .clip(RoundedCornerShape(20.dp))
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(brush = brush)
+        if (fundoAtivado) {
+            val brush = if (modo == "gradiente") {
+                Brush.verticalGradient(listOf(Color(corInicio), Color(corFim)))
+            } else {
+                Brush.verticalGradient(listOf(Color(corInicio), Color(corInicio)))
+            }
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRect(brush = brush)
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "◴ Trab hoje",
+                fontSize = tituloSp.sp,
+                fontWeight = FontWeight.Bold,
+                color = corTitulo
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "00h 00m",
+                fontSize = valorSp.sp,
+                fontWeight = FontWeight.Bold,
+                color = corValor
+            )
         }
     }
 }

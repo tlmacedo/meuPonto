@@ -35,6 +35,29 @@ private const val PREVIEW_HEIGHT_DP = 140f
  */
 val LocalWidgetFontAjuste = compositionLocalOf { 0 }
 
+/**
+ * Faixas de tamanho do `TextView` nativo com autosize (`android:autoSizeTextType`)
+ * usado para os valores dos cards do "Resumo do dia" — não dá pra ajustar o
+ * autosize fino em tempo real via `RemoteViews`, então o ajuste de fonte
+ * (-4 a +8) é mapeado nessas 5 faixas discretas, cada uma com seu próprio
+ * layout XML de min/max sp.
+ */
+enum class FaixaAutosizeValor(val minSp: Int, val maxSp: Int) {
+    MINUSCULA(6, 11),
+    PEQUENA(7, 14),
+    MEDIA(9, 18),
+    GRANDE(12, 22),
+    EXTRA_GRANDE(15, 26)
+}
+
+fun faixaAutosizeValor(ajusteFonte: Int): FaixaAutosizeValor = when {
+    ajusteFonte <= -3 -> FaixaAutosizeValor.MINUSCULA
+    ajusteFonte <= -1 -> FaixaAutosizeValor.PEQUENA
+    ajusteFonte <= 2 -> FaixaAutosizeValor.MEDIA
+    ajusteFonte <= 5 -> FaixaAutosizeValor.GRANDE
+    else -> FaixaAutosizeValor.EXTRA_GRANDE
+}
+
 private const val FONT_SCALE_GROW_LIMIT = 1.15f
 private const val FONT_SCALE_SHRINK_FLOOR = 0.80f
 

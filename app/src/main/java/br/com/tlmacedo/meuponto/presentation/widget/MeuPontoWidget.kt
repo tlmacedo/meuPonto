@@ -32,6 +32,8 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
@@ -224,6 +226,40 @@ private fun WidgetBackgroundLayer(
 }
 
 
+/**
+ * Se essa instância nunca passou pela tela de configuração (widget recém
+ * colado após restaurar um backup, cujo `appWidget-<id>.preferences_pb`
+ * original ficou órfão porque o Android não garante o mesmo `appWidgetId`
+ * entre instalações), reaplica a última personalização salva para esse tipo
+ * de widget em `WidgetConfigDefaults`, em vez de renderizar com o padrão
+ * "de fábrica". Não faz nada se a instância já foi configurada, ou se nunca
+ * houve nenhuma personalização salva para esse tipo ainda.
+ */
+private suspend fun aplicarPadraoSeNuncaConfigurado(context: Context, id: GlanceId, tipo: String) {
+    val prefsAtuais = getAppWidgetState(context, PreferencesGlanceStateDefinition, id)
+    if (prefsAtuais[MeuPontoWidget.Keys.KEY_CONFIGURADO_UMA_VEZ] == true) return
+
+    val padrao = WidgetConfigDefaults.carregarPorTipo(context, tipo) ?: return
+    updateAppWidgetState(context, id) { estado ->
+        estado[MeuPontoWidget.Keys.KEY_FUNDO_ATIVADO] = padrao.fundoAtivado
+        estado[MeuPontoWidget.Keys.KEY_FUNDO_MODO] = padrao.modo
+        val ci = padrao.corInicio
+        val cf = padrao.corFim
+        if (ci != null) {
+            estado[MeuPontoWidget.Keys.KEY_FUNDO_COR_INICIO] = ci
+        } else {
+            estado.remove(MeuPontoWidget.Keys.KEY_FUNDO_COR_INICIO)
+        }
+        if (cf != null) {
+            estado[MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM] = cf
+        } else {
+            estado.remove(MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM)
+        }
+        estado[MeuPontoWidget.Keys.KEY_FONTE_AJUSTE] = padrao.ajusteFonte
+        estado[MeuPontoWidget.Keys.KEY_CONFIGURADO_UMA_VEZ] = true
+    }
+}
+
 // =============================================================================
 // WIDGET: Geral (4x1) — três colunas
 // =============================================================================
@@ -238,6 +274,7 @@ class MeuPontoWidget : GlanceAppWidget() {
         get() = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        aplicarPadraoSeNuncaConfigurado(context, id, "MeuPontoWidget")
         provideContent {
             val prefs = currentState<Preferences>()
             CompositionLocalProvider(
@@ -259,6 +296,7 @@ class MeuPontoWidget : GlanceAppWidget() {
         val KEY_FUNDO_COR_INICIO = intPreferencesKey("fundo_cor_inicio")
         val KEY_FUNDO_COR_FIM = intPreferencesKey("fundo_cor_fim")
         val KEY_FONTE_AJUSTE = intPreferencesKey("fonte_ajuste")
+        val KEY_CONFIGURADO_UMA_VEZ = booleanPreferencesKey("configurado_uma_vez")
         val KEY_HORAS_HOJE = stringPreferencesKey("horas_hoje")
         val KEY_SALDO_DIA = stringPreferencesKey("saldo_dia")
         val KEY_SALDO_DIA_NEG = stringPreferencesKey("saldo_dia_negativo")
@@ -805,10 +843,12 @@ private fun ResumoDiaSafeCard(
             Spacer(modifier = GlanceModifier.height(widgetDp(6)))
 
             val ajusteFonte = LocalWidgetFontAjuste.current
-            val layoutValor = when {
-                ajusteFonte <= -2 -> R.layout.widget_valor_autosize_small
-                ajusteFonte >= 3 -> R.layout.widget_valor_autosize_large
-                else -> R.layout.widget_valor_autosize
+            val layoutValor = when (faixaAutosizeValor(ajusteFonte)) {
+                FaixaAutosizeValor.MINUSCULA -> R.layout.widget_valor_autosize_minuscula
+                FaixaAutosizeValor.PEQUENA -> R.layout.widget_valor_autosize_pequena
+                FaixaAutosizeValor.MEDIA -> R.layout.widget_valor_autosize
+                FaixaAutosizeValor.GRANDE -> R.layout.widget_valor_autosize_grande
+                FaixaAutosizeValor.EXTRA_GRANDE -> R.layout.widget_valor_autosize_extra_grande
             }
             val valorRemoteViews = remember(valor, valorColorArgb, layoutValor) {
                 RemoteViews(context.packageName, layoutValor).apply {
@@ -1121,6 +1161,7 @@ class MeuPontoWidgetRegistros : GlanceAppWidget() {
         get() = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        aplicarPadraoSeNuncaConfigurado(context, id, "MeuPontoWidgetRegistros")
         provideContent {
             val prefs = currentState<Preferences>()
             val keys = MeuPontoWidget.Keys
@@ -1253,6 +1294,7 @@ class MeuPontoWidgetDetalhado : GlanceAppWidget() {
         get() = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        aplicarPadraoSeNuncaConfigurado(context, id, "MeuPontoWidgetDetalhado")
         provideContent {
             val prefs = currentState<Preferences>()
             val keys = MeuPontoWidget.Keys
