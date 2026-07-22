@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.widget
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -16,6 +17,23 @@ private const val HEIGHT_DP_MIN = 50f
 private const val HEIGHT_DP_MAX = 260f
 private const val SIZE_FACTOR_MIN = 0.86f
 private const val SIZE_FACTOR_MAX = 1.30f
+
+/**
+ * Largura/altura de referência usadas só pela prévia da tela de
+ * configuração (`WidgetConfigActivity`), que não tem acesso ao `LocalSize`
+ * real do Glance — aproxima o tamanho padrão do widget "Resumo do dia".
+ */
+private const val PREVIEW_WIDTH_DP = 320f
+private const val PREVIEW_HEIGHT_DP = 140f
+
+/**
+ * Ajuste manual de fonte por instância de widget (botões +/- na tela de
+ * configuração), somado como offset simples em cima do cálculo automático de
+ * [widgetSpValue]. Cada widget configurável fornece o valor lido do
+ * DataStore via `CompositionLocalProvider` no topo do seu `provideContent`;
+ * o padrão 0 cobre widgets sem tela de configuração.
+ */
+val LocalWidgetFontAjuste = compositionLocalOf { 0 }
 
 private const val FONT_SCALE_GROW_LIMIT = 1.15f
 private const val FONT_SCALE_SHRINK_FLOOR = 0.80f
@@ -87,7 +105,21 @@ fun widgetSpValue(base: Int): Float {
     val fator = widgetSizeFactor() * widgetSystemFontFactor()
     val minSp = base * 0.72f
     val maxSp = base * 1.35f
-    return (base * fator).coerceIn(minSp, maxSp)
+    val ajuste = LocalWidgetFontAjuste.current
+    return ((base * fator).coerceIn(minSp, maxSp) + ajuste).coerceAtLeast(6f)
+}
+
+/**
+ * Fator combinado (tamanho do widget + fontScale do sistema) para uma
+ * largura/altura de referência fixas — usado só pela prévia da tela de
+ * configuração, que não roda dentro de um `GlanceAppWidget` e por isso não
+ * tem `LocalSize` real para medir.
+ */
+fun calcularFatorPreviewFonte(fontScale: Float): Float {
+    val fatorLargura = calcularFatorTamanho(PREVIEW_WIDTH_DP, WIDTH_DP_MIN, WIDTH_DP_MAX)
+    val fatorAltura = calcularFatorTamanho(PREVIEW_HEIGHT_DP, HEIGHT_DP_MIN, HEIGHT_DP_MAX)
+    val fatorTamanho = maxOf(fatorLargura, fatorAltura)
+    return fatorTamanho * calcularFatorFontScaleSistema(fontScale)
 }
 
 /**

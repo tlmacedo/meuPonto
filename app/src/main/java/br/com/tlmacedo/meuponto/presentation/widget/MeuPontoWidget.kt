@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -239,8 +240,12 @@ class MeuPontoWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             val prefs = currentState<Preferences>()
-            GlanceTheme {
-                GeralContent(prefs = prefs, context = context)
+            CompositionLocalProvider(
+                LocalWidgetFontAjuste provides (prefs[Keys.KEY_FONTE_AJUSTE] ?: 0)
+            ) {
+                GlanceTheme {
+                    GeralContent(prefs = prefs, context = context)
+                }
             }
         }
     }
@@ -253,6 +258,7 @@ class MeuPontoWidget : GlanceAppWidget() {
         val KEY_FUNDO_MODO = stringPreferencesKey("fundo_modo")
         val KEY_FUNDO_COR_INICIO = intPreferencesKey("fundo_cor_inicio")
         val KEY_FUNDO_COR_FIM = intPreferencesKey("fundo_cor_fim")
+        val KEY_FONTE_AJUSTE = intPreferencesKey("fonte_ajuste")
         val KEY_HORAS_HOJE = stringPreferencesKey("horas_hoje")
         val KEY_SALDO_DIA = stringPreferencesKey("saldo_dia")
         val KEY_SALDO_DIA_NEG = stringPreferencesKey("saldo_dia_negativo")
@@ -798,8 +804,14 @@ private fun ResumoDiaSafeCard(
 
             Spacer(modifier = GlanceModifier.height(widgetDp(6)))
 
-            val valorRemoteViews = remember(valor, valorColorArgb) {
-                RemoteViews(context.packageName, R.layout.widget_valor_autosize).apply {
+            val ajusteFonte = LocalWidgetFontAjuste.current
+            val layoutValor = when {
+                ajusteFonte <= -2 -> R.layout.widget_valor_autosize_small
+                ajusteFonte >= 3 -> R.layout.widget_valor_autosize_large
+                else -> R.layout.widget_valor_autosize
+            }
+            val valorRemoteViews = remember(valor, valorColorArgb, layoutValor) {
+                RemoteViews(context.packageName, layoutValor).apply {
                     setTextViewText(R.id.valorAutosize, valor)
                     setTextColor(R.id.valorAutosize, valorColorArgb)
                 }
@@ -1127,88 +1139,98 @@ class MeuPontoWidgetRegistros : GlanceAppWidget() {
                 prefs[keys.KEY_REG4] to "Saí."
             )
 
-            /*
-             * CHM-20260720-A2B39B56:
-             * Últimos registros precisa ser um cartão horizontal compacto.
-             * O layout anterior ficava alto demais em launchers Samsung, deixando
-             * muito espaço vazio ao redor dos horários.
-             */
-            Box(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .clickable(actionStartActivityClass<MainActivity>())
+            CompositionLocalProvider(
+                LocalWidgetFontAjuste provides (prefs[keys.KEY_FONTE_AJUSTE] ?: 0)
             ) {
-                WidgetBackgroundLayer(fundoAtivado, fundoModo, fundoCorInicio, fundoCorFim, palette)
-
-                Column(
+                /*
+                 * CHM-20260720-A2B39B56:
+                 * Últimos registros precisa ser um cartão horizontal compacto.
+                 * O layout anterior ficava alto demais em launchers Samsung, deixando
+                 * muito espaço vazio ao redor dos horários.
+                 */
+                Box(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .clickable(actionStartActivityClass<MainActivity>())
                 ) {
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Últimos registros",
-                            style = TextStyle(
-                                fontSize = widgetSp(12),
-                                fontWeight = FontWeight.Bold,
-                                color = palette.textSecondary
-                            ),
-                            modifier = GlanceModifier.defaultWeight(),
-                            maxLines = 1
-                        )
-                        RefreshButton(context, palette = palette)
-                    }
+                    WidgetBackgroundLayer(
+                        fundoAtivado,
+                        fundoModo,
+                        fundoCorInicio,
+                        fundoCorFim,
+                        palette
+                    )
 
-                    Spacer(modifier = GlanceModifier.height(5.dp))
-
-                    Row(
+                    Column(
                         modifier = GlanceModifier
-                            .fillMaxWidth()
-                            .defaultWeight(),
-                        verticalAlignment = Alignment.CenterVertically
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        registros.forEach { (hora, rotulo) ->
-                            Column(
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Últimos registros",
+                                style = TextStyle(
+                                    fontSize = widgetSp(12),
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.textSecondary
+                                ),
                                 modifier = GlanceModifier.defaultWeight(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = rotulo,
-                                    style = TextStyle(
-                                        fontSize = widgetSp(12),
-                                        fontWeight = FontWeight.Bold,
-                                        color = palette.textSecondary
-                                    ),
-                                    maxLines = 1
-                                )
-                                Spacer(modifier = GlanceModifier.height(2.dp))
-                                Text(
-                                    text = hora ?: "--:--",
-                                    style = TextStyle(
-                                        fontSize = widgetSp(24),
-                                        fontWeight = FontWeight.Bold,
-                                        color = palette.textPrimary
-                                    ),
-                                    maxLines = 1
-                                )
+                                maxLines = 1
+                            )
+                            RefreshButton(context, palette = palette)
+                        }
+
+                        Spacer(modifier = GlanceModifier.height(5.dp))
+
+                        Row(
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .defaultWeight(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            registros.forEach { (hora, rotulo) ->
+                                Column(
+                                    modifier = GlanceModifier.defaultWeight(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = rotulo,
+                                        style = TextStyle(
+                                            fontSize = widgetSp(12),
+                                            fontWeight = FontWeight.Bold,
+                                            color = palette.textSecondary
+                                        ),
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = GlanceModifier.height(2.dp))
+                                    Text(
+                                        text = hora ?: "--:--",
+                                        style = TextStyle(
+                                            fontSize = widgetSp(24),
+                                            fontWeight = FontWeight.Bold,
+                                            color = palette.textPrimary
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
+
+                        Spacer(modifier = GlanceModifier.height(3.dp))
+
+                        Text(
+                            text = "Prev. ${prefs[keys.KEY_PREVISAO] ?: "--:--"} · $atualizadoCurto",
+                            style = TextStyle(
+                                fontSize = widgetSp(12),
+                                color = palette.textSecondary
+                            ),
+                            maxLines = 1
+                        )
                     }
-
-                    Spacer(modifier = GlanceModifier.height(3.dp))
-
-                    Text(
-                        text = "Prev. ${prefs[keys.KEY_PREVISAO] ?: "--:--"} · $atualizadoCurto",
-                        style = TextStyle(
-                            fontSize = widgetSp(12),
-                            color = palette.textSecondary
-                        ),
-                        maxLines = 1
-                    )
                 }
             }
         }
@@ -1243,6 +1265,9 @@ class MeuPontoWidgetDetalhado : GlanceAppWidget() {
                 prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
             )
 
+            CompositionLocalProvider(
+                LocalWidgetFontAjuste provides (prefs[keys.KEY_FONTE_AJUSTE] ?: 0)
+            ) {
             /*
              * CHM-20260720-A2B39B56:
              * Resumo detalhado deve priorizar leitura rápida em 4x1. Mantém
@@ -1365,6 +1390,7 @@ class MeuPontoWidgetDetalhado : GlanceAppWidget() {
                         )
                     }
                 }
+            }
             }
         }
     }

@@ -8,12 +8,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,7 +47,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -142,6 +146,7 @@ private fun WidgetConfigScreen(
     var corInicio by remember { mutableStateOf<Int?>(null) }
     var corFim by remember { mutableStateOf<Int?>(null) }
     var corPadraoTema by remember { mutableStateOf(WidgetBackgroundDefaults.corPadrao(null)) }
+    var ajusteFonte by remember { mutableStateOf(0) }
 
     LaunchedEffect(appWidgetId) {
         val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
@@ -153,6 +158,7 @@ private fun WidgetConfigScreen(
         corFim = prefs[MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM]
         corPadraoTema =
             WidgetBackgroundDefaults.corPadrao(prefs[MeuPontoWidget.Keys.KEY_WIDGET_THEME])
+        ajusteFonte = prefs[MeuPontoWidget.Keys.KEY_FONTE_AJUSTE] ?: 0
         carregado = true
     }
 
@@ -251,6 +257,45 @@ private fun WidgetConfigScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        Text(text = "Tamanho da fonte", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = "Ajuste fino, só para este widget. A prévia abaixo mostra o tamanho real.",
+            style = MaterialTheme.typography.bodySmall
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        PreviaFonte(ajusteFonte = ajusteFonte)
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedButton(
+                onClick = { ajusteFonte = (ajusteFonte - 1).coerceAtLeast(-4) },
+                enabled = carregado && ajusteFonte > -4
+            ) { Text("−", style = MaterialTheme.typography.titleLarge) }
+
+            Spacer(modifier = Modifier.width(20.dp))
+
+            Text(
+                text = if (ajusteFonte > 0) "+$ajusteFonte" else "$ajusteFonte",
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            Spacer(modifier = Modifier.width(20.dp))
+
+            Button(
+                onClick = { ajusteFonte = (ajusteFonte + 1).coerceAtMost(6) },
+                enabled = carregado && ajusteFonte < 6
+            ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
@@ -277,6 +322,7 @@ private fun WidgetConfigScreen(
                             } else {
                                 estado.remove(MeuPontoWidget.Keys.KEY_FUNDO_COR_FIM)
                             }
+                            estado[MeuPontoWidget.Keys.KEY_FONTE_AJUSTE] = ajusteFonte
                         }
                         widget.update(context, glanceId)
                         WidgetUpdateWorker.scheduleNow(context)
@@ -284,6 +330,47 @@ private fun WidgetConfigScreen(
                     }
                 }
             ) { Text("Salvar") }
+        }
+    }
+}
+
+@Composable
+private fun PreviaFonte(ajusteFonte: Int) {
+    val context = LocalContext.current
+    val fontScale = context.resources.configuration.fontScale
+    val fator = calcularFatorPreviewFonte(fontScale)
+    val tituloSp = (11 * fator + ajusteFonte).coerceAtLeast(6f)
+    val valorSp = when {
+        ajusteFonte <= -2 -> 14f
+        ajusteFonte >= 3 -> 22f
+        else -> 18f
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(96.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0x22D81B60))
+            .padding(14.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxHeight(),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "◴ Trab hoje",
+                fontSize = tituloSp.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF655D7C)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "00h 00m",
+                fontSize = valorSp.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF151223)
+            )
         }
     }
 }
