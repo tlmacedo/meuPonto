@@ -16,6 +16,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularContagemRegressivaPreFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.selecionarProximaFeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
@@ -57,6 +58,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
     private val calcularSaldoMensalUseCase: CalcularSaldoMensalUseCase,
     private val obterContextoJornadaDiaUseCase: ObterContextoJornadaDiaUseCase,
     private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase,
+    private val calcularContagemRegressivaPreFeriasUseCase: CalcularContagemRegressivaPreFeriasUseCase,
     private val logoImageStorage: LogoImageStorage
 ) : CoroutineWorker(appContext, params) {
 
@@ -162,6 +164,24 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 null
             }
 
+            val feriasContagemTexto = try {
+                feriasCountdown?.let {
+                    calcularContagemRegressivaPreFeriasUseCase(
+                        empregoId = empregoAtivo.id,
+                        dataInicioFerias = it.ausencia.dataInicio
+                    )
+                }?.let { contagem ->
+                    val horas = contagem.segundosRestantesNoDia / 3600
+                    val minutos = (contagem.segundosRestantesNoDia % 3600) / 60
+                    val segundos = contagem.segundosRestantesNoDia % 60
+                    "faltam ${contagem.diasRestantes} dias ${"%02d".format(horas)}h " +
+                            "${"%02d".format(minutos)}m ${"%02d".format(segundos)}s para suas férias"
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "WidgetUpdateWorker: erro ao calcular contagem regressiva de férias")
+                null
+            }
+
             // Meta do dia (carga horária esperada)
             val metaMinutos = resumoDia?.esperadoMinutos?.takeIf { it > 0 } ?: 0L
             val metaDiaText =
@@ -251,6 +271,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
                         state[KEY_FERIAS_DETALHE] = feriasCountdown?.detalhe ?: ""
                         state[KEY_FERIAS_AUSENCIA_ID] =
                             feriasCountdown?.ausencia?.id?.toString() ?: ""
+                        state[MeuPontoWidget.Keys.KEY_FERIAS_CONTAGEM_TEXTO] =
+                            feriasContagemTexto ?: ""
                     }
                     widget.update(applicationContext, glanceId)
                 }

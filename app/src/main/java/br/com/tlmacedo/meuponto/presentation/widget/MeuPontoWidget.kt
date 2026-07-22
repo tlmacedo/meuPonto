@@ -258,6 +258,7 @@ class MeuPontoWidget : GlanceAppWidget() {
         val KEY_FERIAS_PERIODO = stringPreferencesKey("ferias_countdown_periodo")
         val KEY_FERIAS_DETALHE = stringPreferencesKey("ferias_countdown_detalhe")
         val KEY_FERIAS_AUSENCIA_ID = stringPreferencesKey("ferias_countdown_ausencia_id")
+        val KEY_FERIAS_CONTAGEM_TEXTO = stringPreferencesKey("ferias_contagem_texto")
     }
 }
 
@@ -307,6 +308,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
     val diaEspecial = prefs[keys.KEY_DIA_ESPECIAL]?.takeIf { it.isNotBlank() }
     val previsao = prefs[keys.KEY_PREVISAO] ?: "--:--"
     val atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
+    val feriasContagemTexto = prefs[keys.KEY_FERIAS_CONTAGEM_TEXTO]?.takeIf { it.isNotBlank() }
 
     val trabalhadoVisual = tempoWidgetValorResumoDia(
         valor = horasHojeRaw,
@@ -343,7 +345,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .padding(horizontal = widgetDp(12), vertical = widgetDp(10))
+                .padding(horizontal = widgetDp(12), vertical = widgetDp(6))
         ) {
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
@@ -411,7 +413,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                 }
             }
 
-            Spacer(modifier = GlanceModifier.height(widgetDp(8)))
+            Spacer(modifier = GlanceModifier.height(widgetDp(4)))
 
             Row(
                 modifier = GlanceModifier
@@ -469,74 +471,17 @@ private fun GeralContent(prefs: Preferences, context: Context) {
             }
 
             if (!compacto) {
-                Spacer(modifier = GlanceModifier.height(widgetDp(6)))
+                Column(modifier = GlanceModifier.fillMaxWidth()) {
+                    Spacer(modifier = GlanceModifier.height(widgetDp(3)))
 
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "0h",
-                        style = TextStyle(
-                            fontSize = widgetSp(10),
-                            color = palette.textSecondary
-                        ),
-                        modifier = GlanceModifier.defaultWeight(),
-                        maxLines = 1
-                    )
-
-                    Text(
-                        text = diaEspecial ?: "$progresso% · ${metaDiaVisual.texto}",
-                        style = TextStyle(
-                            fontSize = widgetSp(11),
-                            fontWeight = FontWeight.Bold,
-                            color = palette.accentPink
-                        ),
-                        maxLines = 1
-                    )
-                }
-
-                Spacer(modifier = GlanceModifier.height(widgetDp(5)))
-
-                val progressoFillColor =
-                    if (progresso >= 100) palette.accentGreen else palette.accentPink
-                val totalWidth = LocalSize.current.width
-                Box(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .height(widgetDp(6))
-                        .background(if (fundoAtivado) palette.primarySoft else COLOR_TRANSPARENTE)
-                        .cornerRadius(8.dp)
-                ) {
-                    if (progresso > 0) {
-                        Box(
-                            modifier = GlanceModifier
-                                .width(totalWidth * (progresso / 100f))
-                                .fillMaxHeight()
-                                .background(progressoFillColor)
-                                .cornerRadius(8.dp)
-                        ) {}
-                    }
-                }
-
-                Spacer(modifier = GlanceModifier.height(widgetDp(7)))
-
-                Box(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .background(if (fundoAtivado) palette.primarySoft else COLOR_TRANSPARENTE)
-                        .cornerRadius(16.dp)
-                        .padding(horizontal = widgetDp(10), vertical = widgetDp(7))
-                ) {
                     Row(
                         modifier = GlanceModifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Previsão de saída: ${textoHorarioResumoDia(previsao)}",
+                            text = "0h",
                             style = TextStyle(
-                                fontSize = widgetSp(12),
-                                fontWeight = FontWeight.Bold,
+                                fontSize = widgetSp(10),
                                 color = palette.textSecondary
                             ),
                             modifier = GlanceModifier.defaultWeight(),
@@ -544,13 +489,94 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                         )
 
                         Text(
-                            text = compactarAtualizacaoWidget(atualizacao),
+                            text = diaEspecial ?: "$progresso% · ${metaDiaVisual.texto}",
                             style = TextStyle(
-                                fontSize = widgetSp(10),
-                                color = palette.textPrimary
+                                fontSize = widgetSp(11),
+                                fontWeight = FontWeight.Bold,
+                                color = palette.accentPink
                             ),
                             maxLines = 1
                         )
+                    }
+
+                    Spacer(modifier = GlanceModifier.height(widgetDp(3)))
+
+                    val progressoFillColor =
+                        if (progresso >= 100) palette.accentGreen else palette.accentPink
+                    val totalWidth = LocalSize.current.width
+                    Box(
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .height(widgetDp(6))
+                            .background(if (fundoAtivado) palette.primarySoft else COLOR_TRANSPARENTE)
+                            .cornerRadius(8.dp)
+                    ) {
+                        if (progresso > 0) {
+                            Box(
+                                modifier = GlanceModifier
+                                    .width(totalWidth * (progresso / 100f))
+                                    .fillMaxHeight()
+                                    .background(progressoFillColor)
+                                    .cornerRadius(8.dp)
+                            ) {}
+                        }
+                    }
+
+                    Spacer(modifier = GlanceModifier.height(widgetDp(4)))
+
+                    Box(
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .background(if (fundoAtivado) palette.primarySoft else COLOR_TRANSPARENTE)
+                            .cornerRadius(16.dp)
+                            .padding(horizontal = widgetDp(10), vertical = widgetDp(5))
+                    ) {
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Previsão de saída: ${textoHorarioResumoDia(previsao)}",
+                                style = TextStyle(
+                                    fontSize = widgetSp(12),
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.textSecondary
+                                ),
+                                modifier = GlanceModifier.defaultWeight(),
+                                maxLines = 1
+                            )
+
+                            Text(
+                                text = compactarAtualizacaoWidget(atualizacao),
+                                style = TextStyle(
+                                    fontSize = widgetSp(10),
+                                    color = palette.textPrimary
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    if (feriasContagemTexto != null) {
+                        Spacer(modifier = GlanceModifier.height(widgetDp(4)))
+
+                        Box(
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .background(if (fundoAtivado) palette.primarySoft else COLOR_TRANSPARENTE)
+                                .cornerRadius(16.dp)
+                                .padding(horizontal = widgetDp(10), vertical = widgetDp(5))
+                        ) {
+                            Text(
+                                text = feriasContagemTexto,
+                                style = TextStyle(
+                                    fontSize = widgetSp(9),
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.textSecondary
+                                ),
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
