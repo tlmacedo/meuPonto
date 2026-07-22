@@ -43,7 +43,7 @@ data class EditarFeriadoUiState(
 ) {
     val isEditing: Boolean get() = feriadoId != null
 
-    val screenTitle: String get() = if (isEditing) "Editar Feriado" else "Novo Feriado"
+    val screenTitle: String get() = if (isEditing) "Editar Evento do Calendário" else "Novo Evento do Calendário"
 
     val tipoDescricao: String
         get() = when (tipo.name) {
@@ -63,6 +63,12 @@ data class EditarFeriadoUiState(
     val isFormValid: Boolean
         get() {
             if (nome.isBlank()) return false
+            /*
+             * Dia ponte é um evento móvel do calendário, normalmente definido ano a ano.
+             * Mantê-lo como recorrência anual fixa pode aplicar a folga em datas erradas
+             * nos próximos anos.
+             */
+            if (tipo == TipoFeriado.PONTE && recorrencia == RecorrenciaFeriado.ANUAL) return false
             if (recorrencia.name == "ANUAL" && diaMes == null) return false
             if (recorrencia.name == "UNICO" && dataEspecifica == null) return false
             if ((tipo.name == "ESTADUAL" || tipo.name == "MUNICIPAL") && uf.isNullOrBlank()) return false

@@ -346,6 +346,7 @@ fun EditarFeriadoForm(
         // Recorrência
         SectionTitle("Recorrência")
         RecorrenciaSelector(
+            tipoSelecionado = uiState.tipo,
             recorrenciaSelecionada = uiState.recorrencia,
             onRecorrenciaChange = onRecorrenciaChange
         )
@@ -463,7 +464,7 @@ fun EditarFeriadoForm(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
             }
-            Text(if (uiState.isEditing) "Salvar Alterações" else "Criar Feriado")
+            Text(if (uiState.isEditing) "Salvar Alterações" else "Criar Evento")
         }
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -522,6 +523,7 @@ private fun TipoFeriadoSelector(
 
 @Composable
 private fun RecorrenciaSelector(
+    tipoSelecionado: TipoFeriado,
     recorrenciaSelecionada: RecorrenciaFeriado,
     onRecorrenciaChange: (RecorrenciaFeriado) -> Unit
 ) {
@@ -530,13 +532,27 @@ private fun RecorrenciaSelector(
         modifier = Modifier.fillMaxWidth()
     ) {
         RecorrenciaFeriado.entries.forEach { recorrencia ->
+            val anualBloqueadoParaPonte =
+                tipoSelecionado == TipoFeriado.PONTE && recorrencia == RecorrenciaFeriado.ANUAL
+
             FilterChip(
                 selected = recorrenciaSelecionada == recorrencia,
-                onClick = { onRecorrenciaChange(recorrencia) },
+                onClick = {
+                    if (!anualBloqueadoParaPonte) {
+                        onRecorrenciaChange(recorrencia)
+                    }
+                },
+                enabled = !anualBloqueadoParaPonte,
                 label = {
                     Text(
                         when (recorrencia) {
-                            RecorrenciaFeriado.ANUAL -> "📅 Anual (todo ano)"
+                            RecorrenciaFeriado.ANUAL ->
+                                if (anualBloqueadoParaPonte) {
+                                    "📅 Anual indisponível para ponte"
+                                } else {
+                                    "📅 Anual (todo ano)"
+                                }
+
                             RecorrenciaFeriado.UNICO -> "📌 Data única"
                         }
                     )

@@ -139,22 +139,44 @@ class EditarFeriadoViewModel @Inject constructor(
 
     fun onTipoChange(tipo: TipoFeriado) {
         _uiState.update {
+            /*
+             * Dia ponte não deve ser salvo como recorrente anual. A data de ponte
+             * depende do calendário de cada ano, então ao selecionar esse tipo
+             * o formulário migra automaticamente para Data única.
+             */
+            val recorrenciaAjustada =
+                if (tipo == TipoFeriado.PONTE) RecorrenciaFeriado.UNICO else it.recorrencia
+
             it.copy(
                 tipo = tipo,
+                recorrencia = recorrenciaAjustada,
+                diaMes = if (recorrenciaAjustada == RecorrenciaFeriado.ANUAL) it.diaMes else null,
+                dataEspecifica = if (recorrenciaAjustada == RecorrenciaFeriado.UNICO) it.dataEspecifica else null,
                 uf = if (tipo == TipoFeriado.ESTADUAL || tipo == TipoFeriado.MUNICIPAL) it.uf else null,
                 municipio = if (tipo == TipoFeriado.MUNICIPAL) it.municipio else null,
-                ufError = null, municipioError = null, hasChanges = true
+                dataError = null,
+                ufError = null,
+                municipioError = null,
+                hasChanges = true
             )
         }
     }
 
     fun onRecorrenciaChange(recorrencia: RecorrenciaFeriado) {
         _uiState.update {
+            val recorrenciaAjustada =
+                if (it.tipo == TipoFeriado.PONTE && recorrencia == RecorrenciaFeriado.ANUAL) {
+                    RecorrenciaFeriado.UNICO
+                } else {
+                    recorrencia
+                }
+
             it.copy(
-                recorrencia = recorrencia,
-                diaMes = if (recorrencia == RecorrenciaFeriado.ANUAL) it.diaMes else null,
-                dataEspecifica = if (recorrencia == RecorrenciaFeriado.UNICO) it.dataEspecifica else null,
-                dataError = null, hasChanges = true
+                recorrencia = recorrenciaAjustada,
+                diaMes = if (recorrenciaAjustada == RecorrenciaFeriado.ANUAL) it.diaMes else null,
+                dataEspecifica = if (recorrenciaAjustada == RecorrenciaFeriado.UNICO) it.dataEspecifica else null,
+                dataError = null,
+                hasChanges = true
             )
         }
     }
@@ -259,7 +281,18 @@ class EditarFeriadoViewModel @Inject constructor(
 
     fun salvar() {
         val state = _uiState.value
-        if (!state.isFormValid) return
+
+        if (state.tipo == TipoFeriado.PONTE && state.recorrencia == RecorrenciaFeriado.ANUAL) {
+            _uiState.update {
+                it.copy(errorMessage = "Dia ponte deve ser cadastrado como data única.")
+            }
+            return
+        }
+
+        if (!state.isFormValid) {
+            _uiState.update { it.copy(errorMessage = "Preencha todos os campos obrigatórios") }
+            return
+        }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
