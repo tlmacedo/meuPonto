@@ -164,18 +164,12 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 null
             }
 
-            val feriasContagemTexto = try {
+            val feriasContagem = try {
                 feriasCountdown?.let {
                     calcularContagemRegressivaPreFeriasUseCase(
                         empregoId = empregoAtivo.id,
                         dataInicioFerias = it.ausencia.dataInicio
                     )
-                }?.let { contagem ->
-                    val horas = contagem.segundosRestantesNoDia / 3600
-                    val minutos = (contagem.segundosRestantesNoDia % 3600) / 60
-                    val segundos = contagem.segundosRestantesNoDia % 60
-                    "faltam ${contagem.diasRestantes} dias ${"%02d".format(horas)}h " +
-                            "${"%02d".format(minutos)}m ${"%02d".format(segundos)}s para suas férias"
                 }
             } catch (e: Exception) {
                 Timber.e(e, "WidgetUpdateWorker: erro ao calcular contagem regressiva de férias")
@@ -271,8 +265,15 @@ class WidgetUpdateWorker @AssistedInject constructor(
                         state[KEY_FERIAS_DETALHE] = feriasCountdown?.detalhe ?: ""
                         state[KEY_FERIAS_AUSENCIA_ID] =
                             feriasCountdown?.ausencia?.id?.toString() ?: ""
-                        state[MeuPontoWidget.Keys.KEY_FERIAS_CONTAGEM_TEXTO] =
-                            feriasContagemTexto ?: ""
+                        if (feriasContagem != null) {
+                            state[MeuPontoWidget.Keys.KEY_FERIAS_CONTAGEM_DIAS] =
+                                feriasContagem.diasRestantes
+                            state[MeuPontoWidget.Keys.KEY_FERIAS_CONTAGEM_SEGUNDOS] =
+                                feriasContagem.segundosRestantesNoDia
+                        } else {
+                            state.remove(MeuPontoWidget.Keys.KEY_FERIAS_CONTAGEM_DIAS)
+                            state.remove(MeuPontoWidget.Keys.KEY_FERIAS_CONTAGEM_SEGUNDOS)
+                        }
                     }
                     widget.update(applicationContext, glanceId)
                 }

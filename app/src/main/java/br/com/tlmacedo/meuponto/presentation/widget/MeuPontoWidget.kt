@@ -4,6 +4,9 @@ package br.com.tlmacedo.meuponto.presentation.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.util.TypedValue
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -12,6 +15,7 @@ import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -20,6 +24,7 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
@@ -56,6 +61,7 @@ import br.com.tlmacedo.meuponto.presentation.MainActivity
 import androidx.glance.action.actionStartActivity as actionStartActivityClass
 
 private val COLOR_POSITIVE = ColorProvider(Color(0xFF4CD964))
+private const val COLOR_POSITIVE_ARGB = 0xFF4CD964.toInt()
 
 /**
  * Cores padrão (ARGB) do fundo do widget por tema do app — expostas como
@@ -87,7 +93,10 @@ private data class WidgetThemePalette(
     val accentBlueSoft: ColorProvider,
     val textPrimary: ColorProvider,
     val textSecondary: ColorProvider,
-    val tagBg: ColorProvider
+    val tagBg: ColorProvider,
+    val textPrimaryArgb: Int,
+    val textSecondaryArgb: Int,
+    val accentPinkArgb: Int
 )
 
 private object WidgetThemePalettes {
@@ -107,7 +116,10 @@ private object WidgetThemePalettes {
         accentBlueSoft = ColorProvider(Color(0x55122645)),
         textPrimary = ColorProvider(Color(0xFFFFFFFF)),
         textSecondary = ColorProvider(Color(0xFFB2A7D8)),
-        tagBg = ColorProvider(Color(0x443B1F5E))
+        tagBg = ColorProvider(Color(0x443B1F5E)),
+        textPrimaryArgb = 0xFFFFFFFF.toInt(),
+        textSecondaryArgb = 0xFFB2A7D8.toInt(),
+        accentPinkArgb = 0xFFFF4FA3.toInt()
     )
 
     val Light = WidgetThemePalette(
@@ -126,7 +138,10 @@ private object WidgetThemePalettes {
         accentBlueSoft = ColorProvider(Color(0x221565C0)),
         textPrimary = ColorProvider(Color(0xFF151223)),
         textSecondary = ColorProvider(Color(0xFF655D7C)),
-        tagBg = ColorProvider(Color(0x226D35D4))
+        tagBg = ColorProvider(Color(0x226D35D4)),
+        textPrimaryArgb = 0xFF151223.toInt(),
+        textSecondaryArgb = 0xFF655D7C.toInt(),
+        accentPinkArgb = 0xFFD81B60.toInt()
     )
 
     val Amoled = WidgetThemePalette(
@@ -145,7 +160,10 @@ private object WidgetThemePalettes {
         accentBlueSoft = ColorProvider(Color(0x33102035)),
         textPrimary = ColorProvider(Color(0xFFFFFFFF)),
         textSecondary = ColorProvider(Color(0xFFA8A8A8)),
-        tagBg = ColorProvider(Color(0x338E5CFF))
+        tagBg = ColorProvider(Color(0x338E5CFF)),
+        textPrimaryArgb = 0xFFFFFFFF.toInt(),
+        textSecondaryArgb = 0xFFA8A8A8.toInt(),
+        accentPinkArgb = 0xFFFF4FA3.toInt()
     )
 
     fun from(id: String?): WidgetThemePalette {
@@ -258,7 +276,8 @@ class MeuPontoWidget : GlanceAppWidget() {
         val KEY_FERIAS_PERIODO = stringPreferencesKey("ferias_countdown_periodo")
         val KEY_FERIAS_DETALHE = stringPreferencesKey("ferias_countdown_detalhe")
         val KEY_FERIAS_AUSENCIA_ID = stringPreferencesKey("ferias_countdown_ausencia_id")
-        val KEY_FERIAS_CONTAGEM_TEXTO = stringPreferencesKey("ferias_contagem_texto")
+        val KEY_FERIAS_CONTAGEM_DIAS = longPreferencesKey("ferias_contagem_dias")
+        val KEY_FERIAS_CONTAGEM_SEGUNDOS = longPreferencesKey("ferias_contagem_segundos")
     }
 }
 
@@ -308,7 +327,8 @@ private fun GeralContent(prefs: Preferences, context: Context) {
     val diaEspecial = prefs[keys.KEY_DIA_ESPECIAL]?.takeIf { it.isNotBlank() }
     val previsao = prefs[keys.KEY_PREVISAO] ?: "--:--"
     val atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
-    val feriasContagemTexto = prefs[keys.KEY_FERIAS_CONTAGEM_TEXTO]?.takeIf { it.isNotBlank() }
+    val feriasContagemDias = prefs[keys.KEY_FERIAS_CONTAGEM_DIAS]
+    val feriasContagemSegundos = prefs[keys.KEY_FERIAS_CONTAGEM_SEGUNDOS]
 
     val trabalhadoVisual = tempoWidgetValorResumoDia(
         valor = horasHojeRaw,
@@ -422,11 +442,12 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ResumoDiaSafeCard(
+                    context = context,
                     titulo = "Trab hoje",
                     valor = trabalhadoVisual.texto,
-                    detalhe = diaEspecial ?: "Meta: ${metaDiaVisual.texto}",
                     icon = "◴",
                     valorColor = palette.textPrimary,
+                    valorColorArgb = palette.textPrimaryArgb,
                     fundo = palette.accentPinkSoft,
                     fundoAtivado = fundoAtivado,
                     palette = palette,
@@ -436,15 +457,16 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                 Spacer(modifier = GlanceModifier.width(7.dp))
 
                 ResumoDiaSafeCard(
+                    context = context,
                     titulo = "Saldo dia",
                     valor = saldoDiaVisual.texto,
-                    detalhe = saldoDiaVisual.label,
                     icon = when {
                         saldoDiaVisual.isNegativo -> "↘"
                         saldoDiaVisual.isPositivo -> "↗"
                         else -> "•"
                     },
                     valorColor = corTempoWidgetV2(saldoDiaVisual, palette),
+                    valorColorArgb = corTempoWidgetV2Argb(saldoDiaVisual, palette),
                     fundo = when {
                         saldoDiaVisual.isNegativo -> palette.accentPinkSoft
                         saldoDiaVisual.isPositivo -> palette.accentGreenSoft
@@ -458,11 +480,12 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                 Spacer(modifier = GlanceModifier.width(7.dp))
 
                 ResumoDiaSafeCard(
+                    context = context,
                     titulo = "Banco",
                     valor = bancoVisual.texto,
-                    detalhe = "",
                     icon = "◷",
                     valorColor = corTempoWidgetV2(bancoVisual, palette),
+                    valorColorArgb = corTempoWidgetV2Argb(bancoVisual, palette),
                     fundo = palette.accentBlueSoft,
                     fundoAtivado = fundoAtivado,
                     palette = palette,
@@ -557,7 +580,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                         }
                     }
 
-                    if (feriasContagemTexto != null) {
+                    if (feriasContagemDias != null && feriasContagemSegundos != null) {
                         Spacer(modifier = GlanceModifier.height(widgetDp(4)))
 
                         Box(
@@ -567,14 +590,59 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                                 .cornerRadius(16.dp)
                                 .padding(horizontal = widgetDp(10), vertical = widgetDp(5))
                         ) {
-                            Text(
-                                text = feriasContagemTexto,
-                                style = TextStyle(
-                                    fontSize = widgetSp(9),
-                                    fontWeight = FontWeight.Bold,
-                                    color = palette.textSecondary
-                                ),
-                                maxLines = 1
+                            val feriasFontSp = widgetSpValue(12)
+                            val feriasRemoteViews = remember(
+                                feriasContagemDias,
+                                feriasContagemSegundos,
+                                palette.textSecondaryArgb,
+                                feriasFontSp
+                            ) {
+                                RemoteViews(
+                                    context.packageName,
+                                    R.layout.widget_ferias_chronometer
+                                ).apply {
+                                    setTextViewText(R.id.feriasPrefixo, "faltam ")
+                                    setTextColor(R.id.feriasPrefixo, palette.textSecondaryArgb)
+                                    setTextViewTextSize(
+                                        R.id.feriasPrefixo,
+                                        TypedValue.COMPLEX_UNIT_SP,
+                                        feriasFontSp
+                                    )
+
+                                    setTextViewText(R.id.feriasDias, "$feriasContagemDias dias ")
+                                    setTextColor(R.id.feriasDias, palette.textSecondaryArgb)
+                                    setTextViewTextSize(
+                                        R.id.feriasDias,
+                                        TypedValue.COMPLEX_UNIT_SP,
+                                        feriasFontSp
+                                    )
+
+                                    setTextColor(R.id.feriasChronometer, palette.textSecondaryArgb)
+                                    setTextViewTextSize(
+                                        R.id.feriasChronometer,
+                                        TypedValue.COMPLEX_UNIT_SP,
+                                        feriasFontSp
+                                    )
+                                    setChronometerCountDown(R.id.feriasChronometer, true)
+                                    setChronometer(
+                                        R.id.feriasChronometer,
+                                        SystemClock.elapsedRealtime() + feriasContagemSegundos * 1000,
+                                        null,
+                                        true
+                                    )
+
+                                    setTextViewText(R.id.feriasSufixo, " para suas férias")
+                                    setTextColor(R.id.feriasSufixo, palette.textSecondaryArgb)
+                                    setTextViewTextSize(
+                                        R.id.feriasSufixo,
+                                        TypedValue.COMPLEX_UNIT_SP,
+                                        feriasFontSp
+                                    )
+                                }
+                            }
+                            AndroidRemoteViews(
+                                remoteViews = feriasRemoteViews,
+                                modifier = GlanceModifier.fillMaxWidth()
                             )
                         }
                     }
@@ -678,18 +746,17 @@ class MeuPontoWidgetSaldoTotal : GlanceAppWidget() {
 
 @Composable
 private fun ResumoDiaSafeCard(
+    context: Context,
     titulo: String,
     valor: String,
-    detalhe: String,
     icon: String,
     valorColor: ColorProvider,
+    valorColorArgb: Int,
     fundo: ColorProvider,
     palette: WidgetThemePalette,
     fundoAtivado: Boolean = true,
     modifier: GlanceModifier = GlanceModifier
 ) {
-    val valorFontSp = widgetSpValue(20)
-
     Box(
         modifier = modifier
             .fillMaxHeight()
@@ -731,30 +798,16 @@ private fun ResumoDiaSafeCard(
 
             Spacer(modifier = GlanceModifier.height(widgetDp(6)))
 
-            Text(
-                text = valor,
-                style = TextStyle(
-                    fontSize = valorFontSp.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = valorColor
-                ),
-                maxLines = 1
-            )
-
-            Spacer(modifier = GlanceModifier.height(widgetDp(4)))
-
-            Box(modifier = GlanceModifier.height(widgetDp(14))) {
-                if (detalhe.isNotBlank()) {
-                    Text(
-                        text = detalhe,
-                        style = TextStyle(
-                            fontSize = widgetSp(8),
-                            color = palette.textSecondary
-                        ),
-                        maxLines = 1
-                    )
+            val valorRemoteViews = remember(valor, valorColorArgb) {
+                RemoteViews(context.packageName, R.layout.widget_valor_autosize).apply {
+                    setTextViewText(R.id.valorAutosize, valor)
+                    setTextColor(R.id.valorAutosize, valorColorArgb)
                 }
             }
+            AndroidRemoteViews(
+                remoteViews = valorRemoteViews,
+                modifier = GlanceModifier.fillMaxWidth().height(widgetDp(26))
+            )
         }
     }
 }
@@ -1448,6 +1501,15 @@ private fun corTempoWidgetV2(
     visual.isNeutro -> palette.textPrimary
     visual.isNegativo -> palette.accentPink
     else -> COLOR_POSITIVE
+}
+
+private fun corTempoWidgetV2Argb(
+    visual: TempoWidgetVisualV2,
+    palette: WidgetThemePalette = WidgetThemePalettes.PremiumDark
+): Int = when {
+    visual.isNeutro -> palette.textPrimaryArgb
+    visual.isNegativo -> palette.accentPinkArgb
+    else -> COLOR_POSITIVE_ARGB
 }
 
 private fun minutosTempoWidgetV2(valor: String): Int {
