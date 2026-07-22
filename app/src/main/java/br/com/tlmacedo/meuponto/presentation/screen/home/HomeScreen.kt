@@ -871,8 +871,12 @@ private fun HomeDaySearchResultRow(
 private fun FeriasCountdownHomeCard(
     countdown: FeriasCountdown,
     onClick: () -> Unit,
+    onEditar: () -> Unit,
+    onExcluir: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
     ThemedOutlinedSurface(
         modifier = modifier
             .clickable(onClick = onClick)
@@ -928,9 +932,60 @@ private fun FeriasCountdownHomeCard(
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold
             )
+
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "Opções das férias",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Editar férias") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = null
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onEditar()
+                        }
+                    )
+
+                    DropdownMenuItem(
+                        text = { Text("Excluir férias") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onExcluir()
+                        }
+                    )
+                }
+            }
         }
     }
 }
+
+
+private fun rotuloAcaoAusenciaHome(tipo: TipoAusencia): String =
+    tipo.descricao.lowercase()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1538,15 +1593,17 @@ internal fun HomeContent(
     }
 
     uiState.ausenciaParaExcluir?.let { ausencia ->
+        val rotuloExclusao = rotuloAcaoAusenciaHome(ausencia.tipo)
+
         ThemedAlertDialog(
             onDismissRequest = {
                 onAction(HomeAction.CancelarExcluirAusencia)
             },
             title = {
-                Text("Excluir ausência")
+                Text("Excluir $rotuloExclusao")
             },
             text = {
-                Text("Esta ausência será excluída permanentemente e não poderá ser recuperada.")
+                Text("Este registro de $rotuloExclusao será excluído permanentemente e não poderá ser recuperado.")
             },
             confirmButton = {
                 TextButton(
@@ -1824,6 +1881,12 @@ internal fun HomeContent(
                         countdown = countdown,
                         onClick = {
                             onAction(HomeAction.EditarAusencia(countdown.ausencia))
+                        },
+                        onEditar = {
+                            onAction(HomeAction.EditarAusencia(countdown.ausencia))
+                        },
+                        onExcluir = {
+                            onAction(HomeAction.SolicitarExcluirAusencia(countdown.ausencia))
                         },
                         modifier = Modifier.fillMaxWidth()
                     )

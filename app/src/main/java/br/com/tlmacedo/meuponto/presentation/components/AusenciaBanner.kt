@@ -297,6 +297,7 @@ fun AusenciaBanner(
                 }
 
                 AusenciaBannerMenuActions(
+                    rotuloAcao = rotuloAcaoAusencia(ausencia.tipo),
                     possuiImagem = possuiImagem,
                     contentColor = contentColor,
                     onVerAnexo = onVerAnexo,
@@ -344,8 +345,13 @@ fun AusenciaBanner(
     }
 }
 
+
+private fun rotuloAcaoAusencia(tipo: TipoAusencia): String =
+    tipo.descricao.lowercase()
+
 @Composable
 private fun AusenciaBannerMenuActions(
+    rotuloAcao: String,
     possuiImagem: Boolean,
     contentColor: Color,
     onVerAnexo: (() -> Unit)?,
@@ -364,12 +370,12 @@ private fun AusenciaBannerMenuActions(
             onDismissRequest = { confirmarExclusao = false },
             title = {
                 Text(
-                    text = "Excluir ausência?",
+                    text = "Excluir $rotuloAcao?",
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
-                Text("A ausência será removida e os valores do dia serão recalculados.")
+                Text("Este registro de $rotuloAcao será removido e os valores do dia serão recalculados.")
             },
             confirmButton = {
                 TextButton(
@@ -399,7 +405,7 @@ private fun AusenciaBannerMenuActions(
     ) {
         Icon(
             imageVector = Icons.Default.MoreVert,
-            contentDescription = "Opções da ausência",
+            contentDescription = "Opções de $rotuloAcao",
             tint = contentColor.copy(alpha = 0.78f),
             modifier = Modifier.size(20.dp)
         )
@@ -469,7 +475,7 @@ private fun AusenciaBannerMenuActions(
 
         onEditar?.let { action ->
             DropdownMenuItem(
-                text = { Text("Editar ausência") },
+                text = { Text("Editar $rotuloAcao") },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Edit,
@@ -487,7 +493,7 @@ private fun AusenciaBannerMenuActions(
             DropdownMenuItem(
                 text = {
                     Text(
-                        text = "Excluir",
+                        text = "Excluir $rotuloAcao",
                         color = MaterialTheme.colorScheme.error
                     )
                 },
