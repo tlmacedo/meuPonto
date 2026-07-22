@@ -770,19 +770,28 @@ class MeuPontoWidgetSaldoTotal : GlanceAppWidget() {
         get() = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        aplicarPadraoSeNuncaConfigurado(context, id, "MeuPontoWidgetSaldoTotal")
         provideContent {
             val prefs = currentState<Preferences>()
             val keys = MeuPontoWidget.Keys
             val palette = WidgetThemePalettes.from(prefs[keys.KEY_WIDGET_THEME])
-            Widget2x1Content(
-                titulo = "Banco",
-                valor = prefs[keys.KEY_SALDO_TOTAL] ?: "+00h 00min",
-                isNegativo = prefs[keys.KEY_SALDO_TOTAL_NEG] == "true",
-                previsao = prefs[keys.KEY_PREVISAO] ?: "--:--",
-                atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--",
-                context = context,
-                palette = palette
-            )
+            CompositionLocalProvider(
+                LocalWidgetFontAjuste provides (prefs[keys.KEY_FONTE_AJUSTE] ?: 0)
+            ) {
+                Widget2x1Content(
+                    titulo = "Banco",
+                    valor = prefs[keys.KEY_SALDO_TOTAL] ?: "+00h 00min",
+                    isNegativo = prefs[keys.KEY_SALDO_TOTAL_NEG] == "true",
+                    previsao = prefs[keys.KEY_PREVISAO] ?: "--:--",
+                    atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--",
+                    context = context,
+                    palette = palette,
+                    fundoAtivado = prefs[keys.KEY_FUNDO_ATIVADO] != false,
+                    fundoModo = prefs[keys.KEY_FUNDO_MODO],
+                    fundoCorInicio = prefs[keys.KEY_FUNDO_COR_INICIO],
+                    fundoCorFim = prefs[keys.KEY_FUNDO_COR_FIM]
+                )
+            }
         }
     }
 }
@@ -879,6 +888,7 @@ class MeuPontoWidgetSaldoDia : GlanceAppWidget() {
         get() = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        aplicarPadraoSeNuncaConfigurado(context, id, "MeuPontoWidgetSaldoDia")
         provideContent {
             val prefs = currentState<Preferences>()
             val keys = MeuPontoWidget.Keys
@@ -890,17 +900,25 @@ class MeuPontoWidgetSaldoDia : GlanceAppWidget() {
 
             val visual = saldoDiaVisualWidget(valor, isNegativo)
 
-            WidgetCompactMetricContent(
-                titulo = "Saldo do dia",
-                valor = valor,
-                legenda = "${visual.indicador} ${visual.legenda}",
-                isNegativo = visual.isNegativo,
-                isNeutral = visual.isNeutral,
-                previsao = previsao,
-                atualizacao = atualizacao,
-                context = context,
-                palette = palette
-            )
+            CompositionLocalProvider(
+                LocalWidgetFontAjuste provides (prefs[keys.KEY_FONTE_AJUSTE] ?: 0)
+            ) {
+                WidgetCompactMetricContent(
+                    titulo = "Saldo do dia",
+                    valor = valor,
+                    legenda = "${visual.indicador} ${visual.legenda}",
+                    isNegativo = visual.isNegativo,
+                    isNeutral = visual.isNeutral,
+                    previsao = previsao,
+                    atualizacao = atualizacao,
+                    context = context,
+                    palette = palette,
+                    fundoAtivado = prefs[keys.KEY_FUNDO_ATIVADO] != false,
+                    fundoModo = prefs[keys.KEY_FUNDO_MODO],
+                    fundoCorInicio = prefs[keys.KEY_FUNDO_COR_INICIO],
+                    fundoCorFim = prefs[keys.KEY_FUNDO_COR_FIM]
+                )
+            }
         }
     }
 }
@@ -921,6 +939,7 @@ class MeuPontoWidgetTrabDia : GlanceAppWidget() {
         get() = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        aplicarPadraoSeNuncaConfigurado(context, id, "MeuPontoWidgetTrabDia")
         provideContent {
             val prefs = currentState<Preferences>()
             val keys = MeuPontoWidget.Keys
@@ -929,17 +948,25 @@ class MeuPontoWidgetTrabDia : GlanceAppWidget() {
             val atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--"
             val palette = WidgetThemePalettes.from(prefs[keys.KEY_WIDGET_THEME])
 
-            WidgetCompactMetricContent(
-                titulo = "Trab. no dia",
-                valor = valor,
-                legenda = "Trabalhado",
-                isNegativo = false,
-                isNeutral = true,
-                previsao = previsao,
-                atualizacao = atualizacao,
-                context = context,
-                palette = palette
-            )
+            CompositionLocalProvider(
+                LocalWidgetFontAjuste provides (prefs[keys.KEY_FONTE_AJUSTE] ?: 0)
+            ) {
+                WidgetCompactMetricContent(
+                    titulo = "Trab. no dia",
+                    valor = valor,
+                    legenda = "Trabalhado",
+                    isNegativo = false,
+                    isNeutral = true,
+                    previsao = previsao,
+                    atualizacao = atualizacao,
+                    context = context,
+                    palette = palette,
+                    fundoAtivado = prefs[keys.KEY_FUNDO_ATIVADO] != false,
+                    fundoModo = prefs[keys.KEY_FUNDO_MODO],
+                    fundoCorInicio = prefs[keys.KEY_FUNDO_COR_INICIO],
+                    fundoCorFim = prefs[keys.KEY_FUNDO_COR_FIM]
+                )
+            }
         }
     }
 }
@@ -959,22 +986,31 @@ class MeuPontoWidgetFeriasCountdown : GlanceAppWidget() {
         get() = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        aplicarPadraoSeNuncaConfigurado(context, id, "MeuPontoWidgetFeriasCountdown")
         provideContent {
             val prefs = currentState<Preferences>()
             val keys = MeuPontoWidget.Keys
             val palette = WidgetThemePalettes.from(prefs[keys.KEY_WIDGET_THEME])
 
-            FeriasCountdownWidgetContent(
-                titulo = prefs[keys.KEY_FERIAS_TITULO] ?: "Sem férias no contador",
-                dias = prefs[keys.KEY_FERIAS_DIAS] ?: "",
-                periodo = prefs[keys.KEY_FERIAS_PERIODO]
-                    ?: "Ative o contador em uma férias futura.",
-                detalhe = prefs[keys.KEY_FERIAS_DETALHE] ?: "",
-                ausenciaId = prefs[keys.KEY_FERIAS_AUSENCIA_ID]?.toLongOrNull(),
-                atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--",
-                context = context,
-                palette = palette
-            )
+            CompositionLocalProvider(
+                LocalWidgetFontAjuste provides (prefs[keys.KEY_FONTE_AJUSTE] ?: 0)
+            ) {
+                FeriasCountdownWidgetContent(
+                    titulo = prefs[keys.KEY_FERIAS_TITULO] ?: "Sem férias no contador",
+                    dias = prefs[keys.KEY_FERIAS_DIAS] ?: "",
+                    periodo = prefs[keys.KEY_FERIAS_PERIODO]
+                        ?: "Ative o contador em uma férias futura.",
+                    detalhe = prefs[keys.KEY_FERIAS_DETALHE] ?: "",
+                    ausenciaId = prefs[keys.KEY_FERIAS_AUSENCIA_ID]?.toLongOrNull(),
+                    atualizacao = prefs[keys.KEY_ATUALIZACAO] ?: "--/--/---- --:--",
+                    context = context,
+                    palette = palette,
+                    fundoAtivado = prefs[keys.KEY_FUNDO_ATIVADO] != false,
+                    fundoModo = prefs[keys.KEY_FUNDO_MODO],
+                    fundoCorInicio = prefs[keys.KEY_FUNDO_COR_INICIO],
+                    fundoCorFim = prefs[keys.KEY_FUNDO_COR_FIM]
+                )
+            }
         }
     }
 }
@@ -989,7 +1025,11 @@ private fun FeriasCountdownWidgetContent(
     ausenciaId: Long?,
     atualizacao: String,
     context: Context,
-    palette: WidgetThemePalette
+    palette: WidgetThemePalette,
+    fundoAtivado: Boolean = true,
+    fundoModo: String? = null,
+    fundoCorInicio: Int? = null,
+    fundoCorFim: Int? = null
 ) {
     val editarIntent = Intent(context, MainActivity::class.java).apply {
         action = MainActivity.ACTION_EDITAR_AUSENCIA
@@ -1016,9 +1056,10 @@ private fun FeriasCountdownWidgetContent(
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(palette.background)
             .clickable(openAction)
     ) {
+        WidgetBackgroundLayer(fundoAtivado, fundoModo, fundoCorInicio, fundoCorFim, palette)
+
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -1610,7 +1651,11 @@ private fun WidgetCompactMetricContent(
     previsao: String,
     atualizacao: String,
     context: Context,
-    palette: WidgetThemePalette = WidgetThemePalettes.PremiumDark
+    palette: WidgetThemePalette = WidgetThemePalettes.PremiumDark,
+    fundoAtivado: Boolean = true,
+    fundoModo: String? = null,
+    fundoCorInicio: Int? = null,
+    fundoCorFim: Int? = null
 ) {
     val isSaldo = titulo.contains("Saldo", ignoreCase = true)
     val visual = tempoWidgetVisualV2(
@@ -1630,9 +1675,10 @@ private fun WidgetCompactMetricContent(
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(palette.background)
             .clickable(actionStartActivityClass<MainActivity>())
     ) {
+        WidgetBackgroundLayer(fundoAtivado, fundoModo, fundoCorInicio, fundoCorFim, palette)
+
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -1707,7 +1753,11 @@ private fun Widget2x1Content(
     previsao: String,
     atualizacao: String,
     context: Context,
-    palette: WidgetThemePalette = WidgetThemePalettes.PremiumDark
+    palette: WidgetThemePalette = WidgetThemePalettes.PremiumDark,
+    fundoAtivado: Boolean = true,
+    fundoModo: String? = null,
+    fundoCorInicio: Int? = null,
+    fundoCorFim: Int? = null
 ) {
     val corValor = when {
         isNeutral -> palette.textPrimary
@@ -1728,9 +1778,10 @@ private fun Widget2x1Content(
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(palette.background)
             .clickable(actionStartActivityClass<MainActivity>())
     ) {
+        WidgetBackgroundLayer(fundoAtivado, fundoModo, fundoCorInicio, fundoCorFim, palette)
+
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()

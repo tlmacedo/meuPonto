@@ -137,6 +137,18 @@ class WidgetConfigActivity : ComponentActivity() {
             "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetDetalhadoReceiver" ->
                 MeuPontoWidgetDetalhado() to "Resumo detalhado"
 
+            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetSaldoTotalReceiver" ->
+                MeuPontoWidgetSaldoTotal() to "Banco de horas"
+
+            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetSaldoDiaReceiver" ->
+                MeuPontoWidgetSaldoDia() to "Saldo do dia"
+
+            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetTrabDiaReceiver" ->
+                MeuPontoWidgetTrabDia() to "Trabalhado no dia"
+
+            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetFeriasCountdownReceiver" ->
+                MeuPontoWidgetFeriasCountdown() to "Contador de férias"
+
             else -> null
         }
     }

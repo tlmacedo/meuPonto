@@ -107,21 +107,14 @@
 
             <TextView
                 android:layout_width="match_parent"
-                android:layout_height="32dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:gravity="center_vertical"
                 android:singleLine="true"
                 android:text="00h 00min"
                 android:textColor="#FFFFFF"
                 android:textSize="22sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="18dp"
-                android:singleLine="true"
-                android:text="Meta: 08h 00min"
-                android:textColor="#BFC0CC"
-                android:textSize="10sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -145,21 +138,14 @@
 
             <TextView
                 android:layout_width="match_parent"
-                android:layout_height="32dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:gravity="center_vertical"
                 android:singleLine="true"
                 android:text="+00h 30min"
                 android:textColor="#45E07A"
                 android:textSize="22sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="18dp"
-                android:singleLine="true"
-                android:text="● Positivo"
-                android:textColor="#45E07A"
-                android:textSize="10sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -182,7 +168,8 @@
 
             <TextView
                 android:layout_width="match_parent"
-                android:layout_height="32dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:gravity="center_vertical"
                 android:singleLine="true"
                 android:text="+02h 52min"
@@ -244,33 +231,22 @@
         android:paddingEnd="10dp">
 
         <TextView
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:background="@drawable/widget_preview_resumo_icon_purple"
-            android:gravity="center"
-            android:text="▣"
-            android:textColor="#9C6BFF"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <TextView
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:gravity="center_vertical"
             android:singleLine="true"
-            android:text="Previsão para hoje"
+            android:text="Previsão de saída: 17:42"
             android:textColor="#CFCBD8"
             android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
-            android:layout_width="128dp"
+            android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:gravity="center_vertical|end"
             android:singleLine="true"
-            android:text="20/07/2026 18:38"
+            android:text="21/07/26 18:38"
             android:textColor="#BFC0CC"
             android:textSize="11sp" />
     </LinearLayout>
