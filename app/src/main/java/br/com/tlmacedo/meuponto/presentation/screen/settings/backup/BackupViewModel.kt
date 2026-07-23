@@ -894,8 +894,11 @@ class BackupViewModel @Inject constructor(
 
     /**
      * Persiste o acesso à pasta pública de backups escolhida no seletor do
-     * Android (ex.: Download/MeuPonto). A permissão sobrevive a reboots e o
-     * DataStore reemite as preferências, o que recarrega a lista de backups.
+     * Android (ex.: Download/MeuPonto) e atualiza a lista imediatamente.
+     *
+     * O DataStore também reemite a preferência depois, mas depender apenas
+     * dessa reemissão deixa a tela atual com a lista antiga até sair e voltar.
+     * Por isso o scan é executado logo após salvar a URI escolhida.
      */
     private fun definirPastaPublica(uri: android.net.Uri) {
         viewModelScope.launch {
@@ -906,7 +909,27 @@ class BackupViewModel @Inject constructor(
                             android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 )
                 preferencesDataStore.salvarBackupPastaPublicaUri(uri.toString())
-                Timber.tag("MeuPontoBackup").i("pasta_publica_definida uri=%s", uri)
+
+                val backupsLocais = backupRepository.obterBackupsLocais()
+                val ultimoLocal = backupsLocais.firstOrNull()?.dataCriacao
+                    ?: backupRepository.obterDataUltimoBackupLocal()
+                    ?: 0L
+
+                _uiState.update {
+                    it.copy(
+                        backupsLocais = backupsLocais,
+                        ultimoBackupLocal = if (ultimoLocal > 0L) ultimoLocal else null,
+                        pastaPublicaConfigurada = true
+                    )
+                }
+                atualizarResumoGlobal()
+
+                Timber.tag("MeuPontoBackup").i(
+                    "pasta_publica_definida uri=%s backups=%d ultimo=%d",
+                    uri,
+                    backupsLocais.size,
+                    ultimoLocal
+                )
                 _eventos.emit(BackupEvent.MostrarMensagem("Pasta de backups configurada."))
             } catch (e: Exception) {
                 Timber.tag("MeuPontoBackup").e(e, "pasta_publica_falha uri=%s", uri)
