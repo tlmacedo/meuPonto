@@ -18,9 +18,14 @@
 
     <uses-permission android:name="android.permission.GET_ACCOUNTS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+        Instalação limpa deve iniciar sem banco/DataStore restaurado pelo Android.
+        Backups do Meu Ponto continuam disponíveis apenas pelos fluxos explícitos
+        de exportação, importação ou restauração dentro do próprio app.
+    -->
     <application
         android:name=".MeuPontoApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="${appIcon}"

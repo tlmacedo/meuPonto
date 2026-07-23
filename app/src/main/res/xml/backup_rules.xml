@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <include domain="sharedpref" path="." />
-    <include domain="database" path="." />
-    <exclude domain="sharedpref" path="device.xml" />
+    <!--
+        O Android Auto Backup não deve restaurar banco ou preferências em uma
+        instalação limpa. A restauração de dados do Meu Ponto deve ser sempre
+        uma ação explícita do usuário dentro da tela Backup e Dados.
+    -->
+    <exclude
+        domain="database"
+        path="." />
+    <exclude
+        domain="sharedpref"
+        path="." />
+    <exclude
+        domain="file"
+        path="." />
+    <exclude
+        domain="external"
+        path="." />
 </full-backup-content>
