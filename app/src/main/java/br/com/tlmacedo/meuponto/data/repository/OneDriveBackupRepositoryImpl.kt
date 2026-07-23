@@ -5,8 +5,10 @@ import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
+import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.repository.paraLogSeguro
 import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -71,16 +73,31 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                 .header("Authorization", "Bearer $token")
                 .build()
             val resp = okHttpClient.newCall(req).execute()
-            if (resp.isSuccessful) Result.success(Unit)
-            else Result.failure(Exception("OneDrive: ${resp.code}"))
+            if (resp.isSuccessful) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .i("evento=backup_nuvem_teste_conexao_sucesso provider=ONEDRIVE")
+                Result.success(Unit)
+            } else {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                    "evento=backup_nuvem_teste_conexao_falha provider=ONEDRIVE httpStatus=%d",
+                    resp.code
+                )
+                Result.failure(Exception("OneDrive: ${resp.code}"))
+            }
         } catch (e: Exception) {
-            Timber.e(e, "OneDrive testarConexao falhou")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_teste_conexao_falha provider=ONEDRIVE motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
 
     override suspend fun trocarCodigoPorToken(code: String, codeVerifier: String): Result<Unit> =
         withContext(Dispatchers.IO) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i("evento=backup_nuvem_login_inicio provider=ONEDRIVE")
             try {
                 val tokens = oAuthHelper.exchangeCodeForToken(code, codeVerifier)
 
@@ -100,9 +117,14 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     refreshToken = tokens.refreshToken,
                     conta = email
                 )
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                    "evento=backup_nuvem_login_sucesso provider=ONEDRIVE conta=%s",
+                    email.paraLogSeguro()
+                )
                 Result.success(Unit)
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao trocar código OneDrive por token")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .e(e, "evento=backup_nuvem_login_falha provider=ONEDRIVE motivo=%s", e.message)
                 Result.failure(e)
             }
         }
@@ -119,12 +141,18 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             )
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao renovar token OneDrive")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_refresh_token_falha provider=ONEDRIVE motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
 
     override suspend fun uploadBackup(): Result<Unit> = withContext(Dispatchers.IO) {
+        Timber.tag(LOG_TAG_BACKUP_NUVEM).i("evento=backup_nuvem_upload_inicio provider=ONEDRIVE")
         try {
             refreshTokenSeNecessario()
             val token = getAccessToken()
@@ -144,6 +172,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             val timestamp = System.currentTimeMillis()
             val zipName = "meuponto_db_$timestamp.zip"
             val tempZip = File(context.cacheDir, zipName)
+            var tamanhoZipBytes = 0L
 
             try {
                 ZipOutputStream(FileOutputStream(tempZip)).use { zos ->
@@ -156,6 +185,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                 val uploadUrl = "$GRAPH_URL/me/drive/root:/$oneDrivePath:/content"
 
                 val zipBytes = tempZip.readBytes()
+                tamanhoZipBytes = zipBytes.size.toLong()
                 if (tempZip.length() > UPLOAD_SESSION_THRESHOLD) {
                     uploadComSessao(token, oneDrivePath, zipBytes)
                 } else {
@@ -167,6 +197,10 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                         .build()
                     val resp = okHttpClient.newCall(req).execute()
                     if (!resp.isSuccessful) {
+                        Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                            "evento=backup_nuvem_upload_falha provider=ONEDRIVE httpStatus=%d",
+                            resp.code
+                        )
                         return@withContext Result.failure(Exception("OneDrive upload falhou: ${resp.code}"))
                     }
                 }
@@ -177,9 +211,14 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             limparBackupsAntigos(token, hash)
             sincronizarFotos()
             preferencesDataStore.registrarBackupRealizado(isOneDrive = true)
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_upload_sucesso provider=ONEDRIVE arquivo=%s tamanhoBytes=%d",
+                zipName, tamanhoZipBytes
+            )
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro no upload OneDrive")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(e, "evento=backup_nuvem_upload_falha provider=ONEDRIVE motivo=%s", e.message)
             Result.failure(e)
         }
     }
@@ -216,6 +255,8 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
     }
 
     override suspend fun sincronizarFotos(): Result<Unit> = withContext(Dispatchers.IO) {
+        var enviadas = 0
+        var falhas = 0
         try {
             refreshTokenSeNecessario()
             val token = getAccessToken()
@@ -231,10 +272,22 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             val fotosNaoSync = database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
             if (fotosNaoSync.isEmpty()) return@withContext Result.success(Unit)
 
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_sync_fotos_inicio provider=ONEDRIVE pendentes=%d",
+                fotosNaoSync.size
+            )
+
             fotosNaoSync.forEach { foto ->
                 try {
-                    val fotoFile = File(context.filesDir, foto.fotoPath)
-                    if (!fotoFile.exists()) return@forEach
+                    val fotoFile = File(context.filesDir, "comprovantes/${foto.fotoPath}")
+                    if (!fotoFile.exists()) {
+                        falhas++
+                        Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                            "evento=backup_nuvem_sync_foto_falha provider=ONEDRIVE motivo=arquivo_local_ausente caminho=%s",
+                            fotoFile.path
+                        )
+                        return@forEach
+                    }
 
                     val data = foto.data
                     val ano = data.year.toString()
@@ -259,14 +312,36 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                             cloudFileId = fileId,
                             atualizadoEm = java.time.Instant.now()
                         )
+                        enviadas++
+                    } else {
+                        falhas++
+                        Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                            "evento=backup_nuvem_sync_foto_falha provider=ONEDRIVE httpStatus=%d",
+                            resp.code
+                        )
                     }
                 } catch (e: Exception) {
-                    Timber.e(e, "Erro ao sincronizar foto OneDrive")
+                    falhas++
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .e(
+                            e,
+                            "evento=backup_nuvem_sync_foto_falha provider=ONEDRIVE motivo=%s",
+                            e.message
+                        )
                 }
             }
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_sync_fotos_concluido provider=ONEDRIVE enviadas=%d falhas=%d",
+                enviadas, falhas
+            )
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro crítico ao sincronizar fotos OneDrive")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_sync_fotos_erro_critico provider=ONEDRIVE motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
@@ -303,7 +378,12 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     Result.success(JSONObject(responseBody).optString("id", oneDrivePath))
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao enviar imagem OneDrive: $relativePath")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                    e,
+                    "evento=backup_nuvem_upload_imagem_falha provider=ONEDRIVE caminho=%s motivo=%s",
+                    relativePath,
+                    e.message
+                )
                 Result.failure(e)
             }
         }
@@ -324,13 +404,16 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     listarBackupsOneDrive(token, "$LEGACY_ROOT_FOLDER/$hash/backups")
             Result.success(files.distinctBy { it.id }.sortedByDescending { it.modifiedTime })
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao listar backups OneDrive")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(e, "evento=backup_nuvem_listar_falha provider=ONEDRIVE motivo=%s", e.message)
             Result.failure(e)
         }
     }
 
     override suspend fun downloadERestaurarBackup(fileId: String?): Result<Unit> =
         withContext(Dispatchers.IO) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .i("evento=backup_nuvem_download_inicio provider=ONEDRIVE")
             try {
                 refreshTokenSeNecessario()
                 val token = getAccessToken()
@@ -376,6 +459,8 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     tempZip.delete()
                     if (backupSeg.exists()) backupSeg.delete()
                     restaurarFotos(token)
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .i("evento=backup_nuvem_download_sucesso provider=ONEDRIVE")
                     Result.success(Unit)
                 } catch (e: Exception) {
                     if (backupSeg.exists()) backupSeg.copyTo(dbFile, overwrite = true)
@@ -383,7 +468,12 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     throw e
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao restaurar backup OneDrive")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .e(
+                        e,
+                        "evento=backup_nuvem_download_falha provider=ONEDRIVE motivo=%s",
+                        e.message
+                    )
                 Result.failure(e)
             }
         }
@@ -397,7 +487,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             val todasFotos = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
             todasFotos.forEach { foto ->
                 try {
-                    val localFile = File(context.filesDir, foto.fotoPath)
+                    val localFile = File(context.filesDir, "comprovantes/${foto.fotoPath}")
                     if (localFile.exists()) return@forEach
 
                     val data = foto.data
@@ -418,11 +508,21 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                         FileOutputStream(localFile).use { out -> resp.body!!.byteStream().copyTo(out) }
                     }
                 } catch (e: Exception) {
-                    Timber.e(e, "Erro ao restaurar foto OneDrive: ${foto.fotoPath}")
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                        e,
+                        "evento=backup_nuvem_restaurar_foto_falha provider=ONEDRIVE caminho=%s motivo=%s",
+                        foto.fotoPath,
+                        e.message
+                    )
                 }
             }
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao restaurar fotos OneDrive")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_restaurar_fotos_falha provider=ONEDRIVE motivo=%s",
+                    e.message
+                )
         }
     }
 
@@ -440,9 +540,27 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     .build()
 
                 val resp = okHttpClient.newCall(req).execute()
-                if (resp.isSuccessful || resp.code == 404) Result.success(Unit)
-                else Result.failure(Exception("OneDrive delete falhou: ${resp.code}"))
+                if (resp.isSuccessful || resp.code == 404) {
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .i(
+                            "evento=backup_nuvem_excluir_sucesso provider=ONEDRIVE fileId=%s",
+                            fileId
+                        )
+                    Result.success(Unit)
+                } else {
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                        "evento=backup_nuvem_excluir_falha provider=ONEDRIVE httpStatus=%d",
+                        resp.code
+                    )
+                    Result.failure(Exception("OneDrive delete falhou: ${resp.code}"))
+                }
             } catch (e: Exception) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .e(
+                        e,
+                        "evento=backup_nuvem_excluir_falha provider=ONEDRIVE motivo=%s",
+                        e.message
+                    )
                 Result.failure(e)
             }
         }
@@ -452,8 +570,18 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             val backups = listarBackupsNuvem().getOrNull() ?: emptyList()
             backups.forEach { excluirBackupNuvem(it.id) }
             preferencesDataStore.salvarOneDrive(ultimoBackup = 0L)
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_excluir_todos_sucesso provider=ONEDRIVE quantidade=%d",
+                backups.size
+            )
             Result.success(Unit)
         } catch (e: Exception) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_excluir_todos_falha provider=ONEDRIVE motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
@@ -467,8 +595,16 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                 backupAtivo = false,
                 ultimoBackup = 0L
             )
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .i("evento=backup_nuvem_desconectar_sucesso provider=ONEDRIVE")
             Result.success(Unit)
         } catch (e: Exception) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_desconectar_falha provider=ONEDRIVE motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
@@ -477,10 +613,20 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
         try {
             val backups = listarBackupsNuvem().getOrNull() ?: return
             if (backups.size > MAX_BACKUPS) {
-                backups.drop(MAX_BACKUPS).forEach { excluirBackupNuvem(it.id) }
+                val antigos = backups.drop(MAX_BACKUPS)
+                antigos.forEach { excluirBackupNuvem(it.id) }
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                    "evento=backup_nuvem_limpeza_antigos provider=ONEDRIVE removidos=%d",
+                    antigos.size
+                )
             }
         } catch (e: Exception) {
-            Timber.w(e, "Erro ao limpar backups antigos OneDrive")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .w(
+                    e,
+                    "evento=backup_nuvem_limpeza_antigos_falha provider=ONEDRIVE motivo=%s",
+                    e.message
+                )
         }
     }
 
@@ -514,7 +660,10 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                 .build()
             val resp = okHttpClient.newCall(req).execute()
             if (!resp.isSuccessful && resp.code != 409) {
-                Timber.w("OneDrive create folder falhou em ${if (parentPath.isBlank()) nome else "$parentPath/$nome"}: ${resp.code}")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                    "evento=backup_nuvem_criar_pasta_falha provider=ONEDRIVE path=%s httpStatus=%d",
+                    if (parentPath.isBlank()) nome else "$parentPath/$nome", resp.code
+                )
             }
             resp.close()
             parentPath = if (parentPath.isBlank()) nome else "$parentPath/$nome"

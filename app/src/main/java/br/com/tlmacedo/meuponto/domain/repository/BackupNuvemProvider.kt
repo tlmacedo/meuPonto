@@ -1,5 +1,27 @@
 package br.com.tlmacedo.meuponto.domain.repository
 
+/**
+ * Tag única de log para todo o fluxo de backup em nuvem (login, upload, download,
+ * sincronização de fotos, listagem, exclusão, desconexão), nos 3 provedores.
+ * Permite filtrar com `adb logcat -s MeuPontoBackupNuvem:*`, no mesmo padrão já usado
+ * por "MeuPontoBackup" para o fluxo de backup local.
+ */
+const val LOG_TAG_BACKUP_NUVEM = "MeuPontoBackupNuvem"
+
+/**
+ * Mascara a parte local de um e-mail antes de ir para o log (ex: "th***@hotmail.com"),
+ * evitando expor a conta completa do usuário em logs exportáveis.
+ */
+fun String?.paraLogSeguro(): String {
+    if (this.isNullOrBlank()) return "-"
+    val arroba = indexOf('@')
+    if (arroba <= 0) return "***"
+    val local = substring(0, arroba)
+    val dominio = substring(arroba)
+    val visivel = local.take(2)
+    return "$visivel***$dominio"
+}
+
 enum class BackupNuvemProviderId(val titulo: String) {
     GOOGLE_DRIVE("Google Drive"),
     DROPBOX("Dropbox"),

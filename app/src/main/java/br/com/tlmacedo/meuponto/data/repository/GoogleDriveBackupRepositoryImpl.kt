@@ -7,7 +7,9 @@ import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManag
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
+import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.repository.paraLogSeguro
 import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
 import br.com.tlmacedo.meuponto.util.google.googleDriveScopes
 import com.google.android.gms.auth.api.identity.Identity
@@ -60,8 +62,10 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                     .build()
                     .about().get().setFields("user(emailAddress)").execute()
                     ?.user?.emailAddress
-            }.onFailure { Timber.w(it, "Não foi possível obter e-mail da conta Google") }
-                .getOrNull()
+            }.onFailure {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .w(it, "evento=backup_nuvem_email_falha provider=GOOGLE_DRIVE")
+            }.getOrNull()
         }
 
     private suspend fun driveService(): Drive? {
@@ -83,7 +87,10 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             .await()
 
         if (result.hasResolution()) {
-            Timber.w("Google Drive requer nova autorização interativa")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                "evento=backup_nuvem_token_falha provider=GOOGLE_DRIVE motivo=requer_autorizacao_interativa conta=%s",
+                contaGoogle.paraLogSeguro()
+            )
             return null
         }
 
@@ -104,9 +111,16 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             val service = driveService()
                 ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
             service.files().list().setPageSize(1).execute()
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .i("evento=backup_nuvem_teste_conexao_sucesso provider=GOOGLE_DRIVE")
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Teste de conexão com Google Drive falhou")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_teste_conexao_falha provider=GOOGLE_DRIVE motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
@@ -129,16 +143,26 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                         backupNuvemAtivo = prefs.backupNuvemAtivo,
                         ultimoBackupNuvem = ultimoTimestamp
                     )
-                    Timber.d("Status de backup na nuvem sincronizado: $ultimoTimestamp")
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                        "evento=backup_nuvem_status_sincronizado provider=GOOGLE_DRIVE ultimoTimestamp=%d",
+                        ultimoTimestamp
+                    )
                 }
                 Result.success(ultimoTimestamp)
             } catch (e: Exception) {
-                Timber.e(e, "Falha ao sincronizar status de backup na nuvem")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .e(
+                        e,
+                        "evento=backup_nuvem_status_falha provider=GOOGLE_DRIVE motivo=%s",
+                        e.message
+                    )
                 Result.failure(e)
             }
         }
 
     override suspend fun uploadBackup(): Result<Unit> = withContext(Dispatchers.IO) {
+        Timber.tag(LOG_TAG_BACKUP_NUVEM)
+            .i("evento=backup_nuvem_upload_inicio provider=GOOGLE_DRIVE")
         try {
             val service = driveService()
                 ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
@@ -164,6 +188,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             val timestamp = System.currentTimeMillis()
             val zipFileName = "meuponto_db_$timestamp.zip"
             val tempZipFile = JavaFile(context.cacheDir, zipFileName)
+            var tamanhoZipBytes = 0L
 
             try {
                 ZipOutputStream(FileOutputStream(tempZipFile)).use { zos ->
@@ -172,6 +197,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                     FileInputStream(dbFile).use { it.copyTo(zos) }
                     zos.closeEntry()
                 }
+                tamanhoZipBytes = tempZipFile.length()
 
                 val dbMetadata = File().apply {
                     name = zipFileName
@@ -189,15 +215,22 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             sincronizarFotos()
             preferencesDataStore.registrarBackupRealizado(isNuvem = true)
 
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_upload_sucesso provider=GOOGLE_DRIVE arquivo=%s tamanhoBytes=%d",
+                zipFileName, tamanhoZipBytes
+            )
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro no upload de backup para nuvem")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(e, "evento=backup_nuvem_upload_falha provider=GOOGLE_DRIVE motivo=%s", e.message)
             Result.failure(e)
         }
     }
 
     override suspend fun downloadERestaurarBackup(fileId: String?): Result<Unit> =
         withContext(Dispatchers.IO) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .i("evento=backup_nuvem_download_inicio provider=GOOGLE_DRIVE")
             try {
                 val service = driveService()
                     ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
@@ -263,6 +296,11 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                     // Sincroniza o status do backup após a restauração bem-sucedida
                     sincronizarStatusUltimoBackup()
 
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .i(
+                            "evento=backup_nuvem_download_sucesso provider=GOOGLE_DRIVE arquivo=%s",
+                            targetFile.name
+                        )
                     Result.success(Unit)
                 } catch (e: Exception) {
                     if (backupDeSeguranca.exists()) {
@@ -272,12 +310,19 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                     throw e
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Erro no download de backup da nuvem")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .e(
+                        e,
+                        "evento=backup_nuvem_download_falha provider=GOOGLE_DRIVE motivo=%s",
+                        e.message
+                    )
                 Result.failure(e)
             }
         }
 
     override suspend fun sincronizarFotos(): Result<Unit> = withContext(Dispatchers.IO) {
+        var enviadas = 0
+        var falhas = 0
         try {
             val service = driveService()
                 ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
@@ -298,6 +343,11 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                 database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
             if (fotosNaoSincronizadas.isEmpty()) return@withContext Result.success(Unit)
 
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_sync_fotos_inicio provider=GOOGLE_DRIVE pendentes=%d",
+                fotosNaoSincronizadas.size
+            )
+
             val fotosAgrupadas = fotosNaoSincronizadas.groupBy {
                 val data = it.data
                 "${data.year}/${data.monthValue.toString().padStart(2, '0')}"
@@ -310,8 +360,16 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
 
                 fotos.forEach { fotoEntity ->
                     try {
-                        val fotoFile = JavaFile(context.filesDir, fotoEntity.fotoPath)
-                        if (!fotoFile.exists()) return@forEach
+                        val fotoFile =
+                            JavaFile(context.filesDir, "comprovantes/${fotoEntity.fotoPath}")
+                        if (!fotoFile.exists()) {
+                            falhas++
+                            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                                "evento=backup_nuvem_sync_foto_falha provider=GOOGLE_DRIVE motivo=arquivo_local_ausente caminho=%s",
+                                fotoFile.path
+                            )
+                            return@forEach
+                        }
 
                         if (!fileQueryExists(service, fotoFile.name, folderMesId)) {
                             val fileMetadata = File().apply {
@@ -329,6 +387,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                                 cloudFileId = uploadedFile.id,
                                 atualizadoEm = java.time.Instant.now()
                             )
+                            enviadas++
                         } else {
                             val cloudId = service.files().list()
                                 .setQ("name = '${fotoFile.name}' and '$folderMesId' in parents")
@@ -341,15 +400,31 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                                 cloudFileId = cloudId,
                                 atualizadoEm = java.time.Instant.now()
                             )
+                            enviadas++
                         }
                     } catch (e: Exception) {
-                        Timber.e(e, "Erro ao sincronizar foto individual")
+                        falhas++
+                        Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                            .e(
+                                e,
+                                "evento=backup_nuvem_sync_foto_falha provider=GOOGLE_DRIVE motivo=%s",
+                                e.message
+                            )
                     }
                 }
             }
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_sync_fotos_concluido provider=GOOGLE_DRIVE enviadas=%d falhas=%d",
+                enviadas, falhas
+            )
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro crítico ao sincronizar fotos")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_sync_fotos_erro_critico provider=GOOGLE_DRIVE motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
@@ -392,7 +467,12 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                 }
                 Result.success(uploaded.id)
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao enviar imagem para Google Drive: $relativePath")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                    e,
+                    "evento=backup_nuvem_upload_imagem_falha provider=GOOGLE_DRIVE caminho=%s motivo=%s",
+                    relativePath,
+                    e.message
+                )
                 Result.failure(e)
             }
         }
@@ -431,7 +511,12 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
 
                 Result.success(cloudFiles)
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao listar backups na nuvem")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .e(
+                        e,
+                        "evento=backup_nuvem_listar_falha provider=GOOGLE_DRIVE motivo=%s",
+                        e.message
+                    )
                 Result.failure(e)
             }
         }
@@ -443,8 +528,19 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                     ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
                 service.files().delete(fileId).execute()
                 verificarELimparDataStoreNuvemSeVazio()
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .i(
+                        "evento=backup_nuvem_excluir_sucesso provider=GOOGLE_DRIVE fileId=%s",
+                        fileId
+                    )
                 Result.success(Unit)
             } catch (e: Exception) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .e(
+                        e,
+                        "evento=backup_nuvem_excluir_falha provider=GOOGLE_DRIVE motivo=%s",
+                        e.message
+                    )
                 Result.failure(e)
             }
         }
@@ -468,6 +564,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                 "'$folderBackupsId' in parents and (name contains 'meuponto_db') and trashed = false"
             val result = service.files().list().setQ(query).setFields("files(id)").execute()
 
+            val quantidadeExcluida = result.files?.size ?: 0
             result.files?.forEach { file -> service.files().delete(file.id).execute() }
 
             val prefs = preferencesDataStore.preferenciasGlobais.first()
@@ -477,8 +574,18 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                 ultimoBackupNuvem = 0L
             )
 
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_excluir_todos_sucesso provider=GOOGLE_DRIVE quantidade=%d",
+                quantidadeExcluida
+            )
             Result.success(Unit)
         } catch (e: Exception) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_excluir_todos_falha provider=GOOGLE_DRIVE motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
@@ -506,7 +613,10 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                             .build()
                     )
                     .await()
-            }.onFailure { Timber.w(it, "Falha ao revogar autorização Google Drive") }
+            }.onFailure {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .w(it, "evento=backup_nuvem_revogar_falha provider=GOOGLE_DRIVE")
+            }
 
             preferencesDataStore.salvarBackup(
                 backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
@@ -515,8 +625,16 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                 contaGoogle = ""
             )
 
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .i("evento=backup_nuvem_desconectar_sucesso provider=GOOGLE_DRIVE")
             Result.success(Unit)
         } catch (e: Exception) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_desconectar_falha provider=GOOGLE_DRIVE motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
@@ -530,9 +648,18 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             val files = result.files ?: return
             if (files.size > 5) {
                 files.drop(5).forEach { file -> service.files().delete(file.id).execute() }
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                    "evento=backup_nuvem_limpeza_antigos provider=GOOGLE_DRIVE removidos=%d",
+                    files.size - 5
+                )
             }
         } catch (e: Exception) {
-            Timber.w(e, "Erro ao limpar backups antigos")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .w(
+                    e,
+                    "evento=backup_nuvem_limpeza_antigos_falha provider=GOOGLE_DRIVE motivo=%s",
+                    e.message
+                )
         }
     }
 

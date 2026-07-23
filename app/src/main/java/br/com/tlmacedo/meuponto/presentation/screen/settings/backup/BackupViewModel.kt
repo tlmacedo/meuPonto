@@ -19,6 +19,7 @@ import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
@@ -437,6 +438,8 @@ class BackupViewModel @Inject constructor(
     fun onDropboxAuthResult(code: String?, codeVerifier: String) {
         viewModelScope.launch {
             if (code.isNullOrBlank()) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .i("evento=backup_nuvem_login_cancelado provider=DROPBOX")
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
                 _eventos.emit(BackupEvent.MostrarMensagem("Autenticação Dropbox cancelada"))
                 return@launch
@@ -457,6 +460,12 @@ class BackupViewModel @Inject constructor(
                     _eventos.emit(BackupEvent.MostrarMensagem("Dropbox conectado com sucesso!"))
                 }
                 .onFailure { e ->
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .e(
+                            e,
+                            "evento=backup_nuvem_login_falha provider=DROPBOX motivo=%s",
+                            e.message
+                        )
                     _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
                     _eventos.emit(BackupEvent.MostrarMensagem("Erro ao conectar Dropbox: ${e.message}"))
                 }
@@ -466,6 +475,8 @@ class BackupViewModel @Inject constructor(
     fun onOneDriveAuthResult(code: String?, codeVerifier: String) {
         viewModelScope.launch {
             if (code.isNullOrBlank()) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .i("evento=backup_nuvem_login_cancelado provider=ONEDRIVE")
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
                 _eventos.emit(BackupEvent.MostrarMensagem("Autenticação OneDrive cancelada"))
                 return@launch
@@ -486,6 +497,12 @@ class BackupViewModel @Inject constructor(
                     _eventos.emit(BackupEvent.MostrarMensagem("OneDrive conectado com sucesso!"))
                 }
                 .onFailure { e ->
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .e(
+                            e,
+                            "evento=backup_nuvem_login_falha provider=ONEDRIVE motivo=%s",
+                            e.message
+                        )
                     _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
                     _eventos.emit(BackupEvent.MostrarMensagem("Erro ao conectar OneDrive: ${e.message}"))
                 }
@@ -636,7 +653,11 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "importar") }
             backupRepository.importarBanco(inputStream)
                 .onSuccess { solicitarReinicioAposRestauracao() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar pacote completo: ${e.message}")) }
+                .onFailure { e ->
+                    Timber.tag("MeuPontoBackup")
+                        .e(e, "ui_importar_backup_falha motivo=%s", e.message)
+                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar pacote completo: ${e.message}"))
+                }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }

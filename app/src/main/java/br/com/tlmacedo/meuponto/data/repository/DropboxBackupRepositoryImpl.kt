@@ -7,7 +7,9 @@ import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManag
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
+import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.repository.paraLogSeguro
 import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -42,8 +44,20 @@ class DropboxBackupRepositoryImpl @Inject constructor(
     companion object {
         private const val API_URL = "https://api.dropboxapi.com/2"
         private const val CONTENT_URL = "https://content.dropboxapi.com/2"
-        private const val ROOT_FOLDER = "/Meu Ponto"
-        private const val LEGACY_ROOT_FOLDER = "/MeuPonto"
+
+        /**
+         * O app Dropbox está cadastrado com acesso "App folder" (ver secrets.properties.example),
+         * ou seja, a raiz "" já É a pasta exclusiva e isolada do MeuPonto dentro do Dropbox do
+         * usuário (Dropbox cria e nomeia essa pasta automaticamente, ex: "Apps/Meu Ponto").
+         * Criar aqui uma subpasta extra "/Meu Ponto" resultava em aninhamento duplicado
+         * ("Apps/Meu Ponto/Meu Ponto/..."). Por isso a raiz usada pelo app é a raiz do token.
+         */
+        private const val ROOT_FOLDER = ""
+
+        // Estruturas antigas geradas pelo bug de aninhamento duplo — mantidas só para leitura,
+        // para não "perder" backups que já foram enviados para lá antes da correção.
+        private const val LEGACY_ROOT_FOLDER_NESTED = "/Meu Ponto"
+        private const val LEGACY_ROOT_FOLDER_OLD = "/MeuPonto"
         private const val MAX_BACKUPS = 5
     }
 
@@ -78,16 +92,31 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 .header("Authorization", "Bearer $token")
                 .build()
             val resp = okHttpClient.newCall(req).execute()
-            if (resp.isSuccessful) Result.success(Unit)
-            else Result.failure(Exception("Dropbox: ${resp.code}"))
+            if (resp.isSuccessful) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .i("evento=backup_nuvem_teste_conexao_sucesso provider=DROPBOX")
+                Result.success(Unit)
+            } else {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                    "evento=backup_nuvem_teste_conexao_falha provider=DROPBOX httpStatus=%d",
+                    resp.code
+                )
+                Result.failure(Exception("Dropbox: ${resp.code}"))
+            }
         } catch (e: Exception) {
-            Timber.e(e, "Dropbox testarConexao falhou")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_teste_conexao_falha provider=DROPBOX motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
 
     override suspend fun trocarCodigoPorToken(code: String, codeVerifier: String): Result<Unit> =
         withContext(Dispatchers.IO) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i("evento=backup_nuvem_login_inicio provider=DROPBOX")
             try {
                 val tokens = oAuthHelper.exchangeCodeForToken(code, codeVerifier)
                 // Busca email da conta
@@ -107,9 +136,14 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     refreshToken = tokens.refreshToken,
                     conta = email
                 )
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                    "evento=backup_nuvem_login_sucesso provider=DROPBOX conta=%s",
+                    email.paraLogSeguro()
+                )
                 Result.success(Unit)
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao trocar código Dropbox por token")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .e(e, "evento=backup_nuvem_login_falha provider=DROPBOX motivo=%s", e.message)
                 Result.failure(e)
             }
         }
@@ -126,12 +160,18 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             )
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao renovar token Dropbox")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_refresh_token_falha provider=DROPBOX motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
 
     override suspend fun uploadBackup(): Result<Unit> = withContext(Dispatchers.IO) {
+        Timber.tag(LOG_TAG_BACKUP_NUVEM).i("evento=backup_nuvem_upload_inicio provider=DROPBOX")
         try {
             refreshTokenSeNecessario()
             val token = getAccessToken()
@@ -151,6 +191,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             val timestamp = System.currentTimeMillis()
             val zipName = "meuponto_db_$timestamp.zip"
             val tempZip = File(context.cacheDir, zipName)
+            var tamanhoZipBytes = 0L
 
             try {
                 ZipOutputStream(FileOutputStream(tempZip)).use { zos ->
@@ -167,6 +208,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     .toString()
 
                 val zipBytes = tempZip.readBytes()
+                tamanhoZipBytes = zipBytes.size.toLong()
                 val body = zipBytes.toRequestBody("application/octet-stream".toMediaType())
                 val req = Request.Builder()
                     .url("$CONTENT_URL/files/upload")
@@ -178,6 +220,9 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
                 val resp = okHttpClient.newCall(req).execute()
                 if (!resp.isSuccessful) {
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                        "evento=backup_nuvem_upload_falha provider=DROPBOX httpStatus=%d", resp.code
+                    )
                     return@withContext Result.failure(Exception("Upload Dropbox falhou: ${resp.code}"))
                 }
             } finally {
@@ -187,14 +232,21 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             limparBackupsAntigos(token, hash)
             sincronizarFotos()
             preferencesDataStore.registrarBackupRealizado(isDropbox = true)
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_upload_sucesso provider=DROPBOX arquivo=%s tamanhoBytes=%d",
+                zipName, tamanhoZipBytes
+            )
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro no upload Dropbox")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(e, "evento=backup_nuvem_upload_falha provider=DROPBOX motivo=%s", e.message)
             Result.failure(e)
         }
     }
 
     override suspend fun sincronizarFotos(): Result<Unit> = withContext(Dispatchers.IO) {
+        var enviadas = 0
+        var falhas = 0
         try {
             refreshTokenSeNecessario()
             val token = getAccessToken()
@@ -210,10 +262,22 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             val fotosNaoSync = database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
             if (fotosNaoSync.isEmpty()) return@withContext Result.success(Unit)
 
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_sync_fotos_inicio provider=DROPBOX pendentes=%d",
+                fotosNaoSync.size
+            )
+
             fotosNaoSync.forEach { foto ->
                 try {
-                    val fotoFile = File(context.filesDir, foto.fotoPath)
-                    if (!fotoFile.exists()) return@forEach
+                    val fotoFile = File(context.filesDir, "comprovantes/${foto.fotoPath}")
+                    if (!fotoFile.exists()) {
+                        falhas++
+                        Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                            "evento=backup_nuvem_sync_foto_falha provider=DROPBOX motivo=arquivo_local_ausente caminho=%s",
+                            fotoFile.path
+                        )
+                        return@forEach
+                    }
 
                     val data = foto.data
                     val ano = data.year.toString()
@@ -245,14 +309,36 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                             cloudFileId = fileId,
                             atualizadoEm = java.time.Instant.now()
                         )
+                        enviadas++
+                    } else {
+                        falhas++
+                        Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                            "evento=backup_nuvem_sync_foto_falha provider=DROPBOX httpStatus=%d",
+                            resp.code
+                        )
                     }
                 } catch (e: Exception) {
-                    Timber.e(e, "Erro ao sincronizar foto Dropbox")
+                    falhas++
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .e(
+                            e,
+                            "evento=backup_nuvem_sync_foto_falha provider=DROPBOX motivo=%s",
+                            e.message
+                        )
                 }
             }
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_sync_fotos_concluido provider=DROPBOX enviadas=%d falhas=%d",
+                enviadas, falhas
+            )
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Erro crítico ao sincronizar fotos Dropbox")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_sync_fotos_erro_critico provider=DROPBOX motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
@@ -291,7 +377,12 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 }
                 Result.success(JSONObject(responseBody).optString("id", dropboxPath))
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao enviar imagem Dropbox: $relativePath")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                    e,
+                    "evento=backup_nuvem_upload_imagem_falha provider=DROPBOX caminho=%s motivo=%s",
+                    relativePath,
+                    e.message
+                )
                 Result.failure(e)
             }
         }
@@ -309,16 +400,20 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
             val files = listarBackupsDropbox(token, "$ROOT_FOLDER/$hash/backups") +
-                    listarBackupsDropbox(token, "$LEGACY_ROOT_FOLDER/$hash/backups")
+                    listarBackupsDropbox(token, "$LEGACY_ROOT_FOLDER_NESTED/$hash/backups") +
+                    listarBackupsDropbox(token, "$LEGACY_ROOT_FOLDER_OLD/$hash/backups")
             Result.success(files.distinctBy { it.id }.sortedByDescending { it.modifiedTime })
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao listar backups Dropbox")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(e, "evento=backup_nuvem_listar_falha provider=DROPBOX motivo=%s", e.message)
             Result.failure(e)
         }
     }
 
     override suspend fun downloadERestaurarBackup(fileId: String?): Result<Unit> =
         withContext(Dispatchers.IO) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .i("evento=backup_nuvem_download_inicio provider=DROPBOX")
             try {
                 refreshTokenSeNecessario()
                 val token = getAccessToken()
@@ -365,6 +460,8 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     tempZip.delete()
                     if (backupSeg.exists()) backupSeg.delete()
                     restaurarFotos(token)
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .i("evento=backup_nuvem_download_sucesso provider=DROPBOX")
                     Result.success(Unit)
                 } catch (e: Exception) {
                     if (backupSeg.exists()) backupSeg.copyTo(dbFile, overwrite = true)
@@ -372,7 +469,12 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     throw e
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao restaurar backup Dropbox")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .e(
+                        e,
+                        "evento=backup_nuvem_download_falha provider=DROPBOX motivo=%s",
+                        e.message
+                    )
                 Result.failure(e)
             }
         }
@@ -387,7 +489,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             val todasFotos = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
             todasFotos.forEach { foto ->
                 try {
-                    val localFile = File(context.filesDir, foto.fotoPath)
+                    val localFile = File(context.filesDir, "comprovantes/${foto.fotoPath}")
                     if (localFile.exists()) return@forEach
 
                     val data = foto.data
@@ -409,11 +511,21 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                         FileOutputStream(localFile).use { out -> resp.body!!.byteStream().copyTo(out) }
                     }
                 } catch (e: Exception) {
-                    Timber.e(e, "Erro ao restaurar foto Dropbox: ${foto.fotoPath}")
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                        e,
+                        "evento=backup_nuvem_restaurar_foto_falha provider=DROPBOX caminho=%s motivo=%s",
+                        foto.fotoPath,
+                        e.message
+                    )
                 }
             }
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao restaurar fotos Dropbox")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_restaurar_fotos_falha provider=DROPBOX motivo=%s",
+                    e.message
+                )
         }
     }
 
@@ -433,9 +545,20 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     .build()
 
                 val resp = okHttpClient.newCall(req).execute()
-                if (resp.isSuccessful) Result.success(Unit)
-                else Result.failure(Exception("Dropbox delete falhou: ${resp.code}"))
+                if (resp.isSuccessful) {
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .i("evento=backup_nuvem_excluir_sucesso provider=DROPBOX fileId=%s", fileId)
+                    Result.success(Unit)
+                } else {
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                        "evento=backup_nuvem_excluir_falha provider=DROPBOX httpStatus=%d",
+                        resp.code
+                    )
+                    Result.failure(Exception("Dropbox delete falhou: ${resp.code}"))
+                }
             } catch (e: Exception) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .e(e, "evento=backup_nuvem_excluir_falha provider=DROPBOX motivo=%s", e.message)
                 Result.failure(e)
             }
         }
@@ -445,8 +568,18 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             val backups = listarBackupsNuvem().getOrNull() ?: emptyList()
             backups.forEach { excluirBackupNuvem(it.id) }
             preferencesDataStore.salvarDropbox(ultimoBackup = 0L)
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_excluir_todos_sucesso provider=DROPBOX quantidade=%d",
+                backups.size
+            )
             Result.success(Unit)
         } catch (e: Exception) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(
+                    e,
+                    "evento=backup_nuvem_excluir_todos_falha provider=DROPBOX motivo=%s",
+                    e.message
+                )
             Result.failure(e)
         }
     }
@@ -460,8 +593,12 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 backupAtivo = false,
                 ultimoBackup = 0L
             )
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .i("evento=backup_nuvem_desconectar_sucesso provider=DROPBOX")
             Result.success(Unit)
         } catch (e: Exception) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .e(e, "evento=backup_nuvem_desconectar_falha provider=DROPBOX motivo=%s", e.message)
             Result.failure(e)
         }
     }
@@ -470,15 +607,25 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         try {
             val backups = listarBackupsNuvem().getOrNull() ?: return
             if (backups.size > MAX_BACKUPS) {
-                backups.drop(MAX_BACKUPS).forEach { excluirBackupNuvem(it.id) }
+                val antigos = backups.drop(MAX_BACKUPS)
+                antigos.forEach { excluirBackupNuvem(it.id) }
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                    "evento=backup_nuvem_limpeza_antigos provider=DROPBOX removidos=%d",
+                    antigos.size
+                )
             }
         } catch (e: Exception) {
-            Timber.w(e, "Erro ao limpar backups antigos Dropbox")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .w(
+                    e,
+                    "evento=backup_nuvem_limpeza_antigos_falha provider=DROPBOX motivo=%s",
+                    e.message
+                )
         }
     }
 
     private fun garantirEstruturaBackup(token: String, hash: String) {
-        garantirPastaDropbox(token, ROOT_FOLDER)
+        // Não cria pasta para ROOT_FOLDER: com acesso "App folder" a raiz já é exclusiva do app.
         garantirPastaDropbox(token, "$ROOT_FOLDER/$hash")
         garantirPastaDropbox(token, "$ROOT_FOLDER/$hash/backups")
         garantirPastaDropbox(token, "$ROOT_FOLDER/$hash/photos")
@@ -502,7 +649,10 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 .build()
             val resp = okHttpClient.newCall(req).execute()
             if (!resp.isSuccessful && resp.code != 409) {
-                Timber.w("Dropbox create_folder falhou em $atual: ${resp.code}")
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                    "evento=backup_nuvem_criar_pasta_falha provider=DROPBOX path=%s httpStatus=%d",
+                    atual, resp.code
+                )
             }
             resp.close()
         }
