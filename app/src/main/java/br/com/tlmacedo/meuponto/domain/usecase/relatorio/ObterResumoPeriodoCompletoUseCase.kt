@@ -221,6 +221,8 @@ class ObterResumoPeriodoCompletoUseCase @Inject constructor(
             turnoMaximoMinutos = versao.turnoMaximoMinutos,
             jornadaMaximaDiariaMinutos = versao.jornadaMaximaDiariaMinutos,
             intervaloMinimoInterjornadaMinutos = versao.intervaloMinimoInterjornadaMinutos,
+            excedenteJornadaNaoContabilizaBanco = versao.excedenteJornadaNaoContabilizaBanco,
+            toleranciaAplicadaPrimeiroIntervalo = versao.toleranciaAplicadaPrimeiroIntervalo,
 
             entradaIdeal = horarioDia?.entradaIdeal,
             saidaIntervaloIdeal = horarioDia?.saidaIntervaloIdeal,

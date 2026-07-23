@@ -17,6 +17,7 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -107,6 +108,75 @@ class ValidarIntegridadeDiaUseCaseTest {
             resultado
         )
     }
+
+    @Test
+    fun `jornada acima de dez horas deve informar excedente nao contabilizado no banco de horas`() =
+        runTest {
+            // Trabalhado: 4h (08-12) + 8h (13-21) = 720min. Máximo configurado: 600min.
+            // Excedente esperado: 120min (2h) não contabilizado no banco de horas.
+            val pontos = listOf(
+                ponto(dataPassada, "08:00"),
+                ponto(dataPassada, "12:00"),
+                ponto(dataPassada, "13:00"),
+                ponto(dataPassada, "21:00")
+            )
+
+            coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+                data = dataPassada,
+                pontos = pontos,
+                jornadaMinutos = 480,
+                saldoMinutos = 120
+            )
+
+            val resultado = useCase(empregoId, dataPassada)
+
+            assertNotNull(resultado)
+            val inconsistencia = resultado!!.inconsistencias.firstOrNull {
+                it.inconsistencia == Inconsistencia.JORNADA_EXCEDIDA_10H
+            }
+            assertNotNull(
+                "Jornada acima do máximo diário deve gerar a pendência informativa.",
+                inconsistencia
+            )
+            assertTrue(
+                "Detalhes devem informar o excedente não contabilizado no banco de horas.",
+                inconsistencia!!.detalhes?.contains("Excedente não contabilizado no banco de horas: 2h 0min") == true
+            )
+        }
+
+    @Test
+    fun `jornada acima de dez horas com toggle desativado nao deve mencionar excedente no banco de horas`() =
+        runTest {
+            val pontos = listOf(
+                ponto(dataPassada, "08:00"),
+                ponto(dataPassada, "12:00"),
+                ponto(dataPassada, "13:00"),
+                ponto(dataPassada, "21:00")
+            )
+
+            coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+                data = dataPassada,
+                pontos = pontos,
+                jornadaMinutos = 480,
+                saldoMinutos = 180,
+                excedenteJornadaNaoContabilizaBanco = false
+            )
+
+            val resultado = useCase(empregoId, dataPassada)
+
+            assertNotNull(resultado)
+            val inconsistencia = resultado!!.inconsistencias.firstOrNull {
+                it.inconsistencia == Inconsistencia.JORNADA_EXCEDIDA_10H
+            }
+            assertNotNull(
+                "A pendência de jornada excedida continua sendo gerada independente do toggle.",
+                inconsistencia
+            )
+            assertFalse(
+                "Com o toggle desativado, o excedente ESTÁ sendo contabilizado — não deve mencionar o contrário.",
+                inconsistencia!!.detalhes?.contains("Excedente não contabilizado") == true
+            )
+        }
 
     @Test
     fun `jornada menor que oito horas com intervalo de quinze minutos nao deve gerar intervalo insuficiente`() = runTest {
@@ -265,7 +335,9 @@ class ValidarIntegridadeDiaUseCaseTest {
         jornadaMinutos: Int,
         saldoMinutos: Int,
         intervaloPrevistoMinutos: Int = 60,
-        toleranciaIntervaloMinutos: Int = 0
+        toleranciaIntervaloMinutos: Int = 0,
+        excedenteJornadaNaoContabilizaBanco: Boolean = true,
+        toleranciaAplicadaPrimeiroIntervalo: Boolean = true
     ): ResumoDiaCompleto {
         val versao = VersaoJornada(
             id = 1L,
@@ -276,7 +348,9 @@ class ValidarIntegridadeDiaUseCaseTest {
             toleranciaRetornoIntervaloMinutos = toleranciaIntervaloMinutos,
             turnoMaximoMinutos = 360,
             jornadaMaximaDiariaMinutos = 600,
-            intervaloMinimoInterjornadaMinutos = 660
+            intervaloMinimoInterjornadaMinutos = 660,
+            excedenteJornadaNaoContabilizaBanco = excedenteJornadaNaoContabilizaBanco,
+            toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo
         )
 
         val horario = HorarioDiaSemana(
@@ -307,6 +381,8 @@ class ValidarIntegridadeDiaUseCaseTest {
             turnoMaximoMinutos = 360,
             jornadaMaximaDiariaMinutos = 600,
             intervaloMinimoInterjornadaMinutos = 660,
+            excedenteJornadaNaoContabilizaBanco = excedenteJornadaNaoContabilizaBanco,
+            toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo,
             entradaIdeal = LocalTime.of(8, 0),
             saidaIntervaloIdeal = LocalTime.of(12, 0),
             voltaIntervaloIdeal = LocalTime.of(13, 0),

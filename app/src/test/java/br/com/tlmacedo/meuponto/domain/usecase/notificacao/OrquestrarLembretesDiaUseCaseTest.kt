@@ -472,6 +472,8 @@ class OrquestrarLembretesDiaUseCaseTest {
             turnoMaximoMinutos = 360,
             jornadaMaximaDiariaMinutos = jornadaMaximaMinutos,
             intervaloMinimoInterjornadaMinutos = 660,
+            excedenteJornadaNaoContabilizaBanco = versao.excedenteJornadaNaoContabilizaBanco,
+            toleranciaAplicadaPrimeiroIntervalo = versao.toleranciaAplicadaPrimeiroIntervalo,
             entradaIdeal = horario.entradaIdeal,
             saidaIntervaloIdeal = horario.saidaIntervaloIdeal,
             voltaIntervaloIdeal = horario.voltaIntervaloIdeal,

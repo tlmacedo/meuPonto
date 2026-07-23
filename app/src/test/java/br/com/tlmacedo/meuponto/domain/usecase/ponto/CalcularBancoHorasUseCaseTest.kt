@@ -148,6 +148,90 @@ class CalcularBancoHorasUseCaseTest {
     }
 
     @Test
+    fun `dia com jornada acima do maximo diario nao deve somar excedente ao saldo total do banco`() =
+        runTest {
+            // Simula o resultado já capado de ObterResumoDiaCompletoUseCase: trabalhado real
+            // 660min (11h), mas saldoDiaMinutosCalculado considera no máximo 600min
+            // (jornadaMaximaDiariaMinutos), gerando saldo de +120 em vez de +180.
+            val pontos = listOf(
+                Ponto(
+                    empregoId = empregoId,
+                    dataHora = data.atTime(8, 0),
+                    horaConsiderada = LocalTime.of(8, 0)
+                ),
+                Ponto(
+                    empregoId = empregoId,
+                    dataHora = data.atTime(12, 0),
+                    horaConsiderada = LocalTime.of(12, 0)
+                ),
+                Ponto(
+                    empregoId = empregoId,
+                    dataHora = data.atTime(13, 0),
+                    horaConsiderada = LocalTime.of(13, 0)
+                ),
+                Ponto(
+                    empregoId = empregoId,
+                    dataHora = data.atTime(20, 0),
+                    horaConsiderada = LocalTime.of(20, 0)
+                )
+            )
+
+            val resumo = ResumoDiaCompleto(
+                data = data,
+                resumoDia = ResumoDia(
+                    data = data,
+                    entrada = LocalTime.of(8, 0),
+                    saidaAlmoco = LocalTime.of(12, 0),
+                    voltaAlmoco = LocalTime.of(13, 0),
+                    saida = LocalTime.of(20, 0),
+                    jornadaPrevistaMinutos = jornadaMinutos,
+                    intervaloPrevistoMinutos = 60,
+                    toleranciaIntervaloMinutos = 0,
+                    tipoAusencia = null
+                ),
+                pontos = pontos,
+                ausencias = emptyList(),
+                tipoAusencia = null,
+                jornadaConsideradaMinutosCalculada = jornadaMinutos,
+                tempoAbonadoMinutosCalculado = 0,
+                saldoDiaMinutosCalculado = 120
+            )
+
+            coEvery {
+                ajusteSaldoRepository.buscarPorPeriodo(empregoId, data, data)
+            } returns emptyList()
+
+            coEvery {
+                ausenciaRepository.buscarPorPeriodo(empregoId, data, data)
+            } returns emptyList()
+
+            coEvery {
+                feriadoRepository.buscarPorPeriodo(data, data)
+            } returns emptyList()
+
+            coEvery {
+                obterResumoDiaCompletoUseCase(empregoId = empregoId, data = data)
+            } returns resumo
+
+            val resultado = useCase.calcularParaPeriodo(
+                empregoId = empregoId,
+                dataInicio = data,
+                dataFim = data
+            )
+
+            assertEquals(
+                "Banco de horas deve refletir o saldo já capado pela jornada máxima diária.",
+                120L,
+                resultado.saldoTotal.toMinutes()
+            )
+            assertEquals(
+                "Trabalhado total deve continuar íntegro (real), independente do cap do saldo.",
+                660L,
+                resultado.trabalhadoTotal.toMinutes()
+            )
+        }
+
+    @Test
     fun `dia util sem ponto e sem ausencia nao deve entrar no banco como debito automatico`() = runTest {
         val resumo = ResumoDiaCompleto(
             data = data,

@@ -4,6 +4,8 @@ package br.com.tlmacedo.meuponto.domain.mapper
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoPausa
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CandidatoPausaTolerancia
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.selecionarPausaVencedoraDaTolerancia
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -18,7 +20,16 @@ import kotlin.math.abs
  * - precisa estar dentro da janela do horário ideal de saída para almoço;
  * - entre candidatos, vence o intervalo cuja saída está mais próxima do ideal;
  * - se o almoço principal cumpriu o mínimo exato, ele já consome o almoço do dia;
- * - nenhum outro intervalo posterior pode virar almoço nem receber tolerância de almoço.
+ * - nenhum outro intervalo posterior pode virar almoço.
+ *
+ * Regra de tolerância:
+ * - se o almoço principal está dentro da tolerância, ele mesmo recebe o ajuste;
+ * - se o almoço principal excede a tolerância, o abono é transferido para o
+ *   primeiro par de batidas seguinte (fora da janela do almoço) que cumpra o
+ *   mesmo critério de elegibilidade, uma única vez por dia;
+ * - a pausa que recebe o abono transferido é rotulada pelo horário em que
+ *   ocorre: antes das 16h "Saída com retorno", das 16h às 18h "Lanche", a
+ *   partir das 18h "Jantar".
  *
  * Observação:
  * - a hora considerada já persistida continua sendo usada para cálculo de duração;
@@ -27,7 +38,8 @@ import kotlin.math.abs
 fun List<Ponto>.toIntervalosPonto(
     intervaloMinimoMinutos: Int = 60,
     toleranciaVoltaIntervaloMinutos: Int = 0,
-    saidaIntervaloIdeal: LocalTime? = null
+    saidaIntervaloIdeal: LocalTime? = null,
+    toleranciaAplicadaPrimeiroIntervalo: Boolean = true
 ): List<IntervaloPonto> {
     val pontosOrdenados = sortedWith(
         /*
@@ -54,7 +66,8 @@ fun List<Ponto>.toIntervalosPonto(
         turnos = turnosBase,
         intervaloMinimoMinutos = intervaloMinimoMinutos,
         toleranciaVoltaIntervaloMinutos = toleranciaVoltaIntervaloMinutos,
-        saidaIntervaloIdeal = saidaIntervaloIdeal
+        saidaIntervaloIdeal = saidaIntervaloIdeal,
+        toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo
     )
 
     val indiceTurnoAlmocoPrincipal =
@@ -62,10 +75,25 @@ fun List<Ponto>.toIntervalosPonto(
             .firstOrNull { it.ehAlmocoPrincipal }
             ?.indiceTurnoAtual
 
+    /*
+     * indiceTurnoComToleranciaTransferida é a pausa seguinte que assume o
+     * abono quando o almoço principal excede a tolerância. Pode ser null
+     * quando o almoço principal já recebe o ajuste normalmente, ou quando a
+     * tolerância está desativada — nesses casos o par de referência para
+     * tolerância armazenada continua sendo o almoço principal.
+     */
+    val indiceTurnoComToleranciaTransferida =
+        pausas.values
+            .firstOrNull { it.elegivelParaTolerancia }
+            ?.indiceTurnoAtual
+
     val indiceTurnoComToleranciaArmazenada =
         turnosBase.indexOfFirst { turno ->
             turno.entrada.temAjusteTolerancia &&
-                    turnosBase.indexOf(turno) == indiceTurnoAlmocoPrincipal
+                    (
+                            turnosBase.indexOf(turno) == indiceTurnoAlmocoPrincipal ||
+                                    turnosBase.indexOf(turno) == indiceTurnoComToleranciaTransferida
+                            )
         }
             .takeIf { it >= 0 }
 
@@ -81,13 +109,16 @@ fun List<Ponto>.toIntervalosPonto(
         val entrada = turno.entrada
 
         /*
-         * Tolerância armazenada só pode ser aceita se pertence ao almoço
-         * principal. Isso evita exibir tolerância antiga em outro intervalo
-         * quando um almoço mínimo anterior já consumiu o almoço do dia.
+         * Tolerância armazenada só pode ser aceita se pertence ao par que
+         * efetivamente recebe o ajuste hoje (almoço principal ou pausa
+         * seguinte para a qual o abono foi transferido).
          */
         val toleranciaJaArmazenada =
             entrada.temAjusteTolerancia &&
-                    index == indiceTurnoAlmocoPrincipal
+                    (
+                            index == indiceTurnoAlmocoPrincipal ||
+                                    index == indiceTurnoComToleranciaTransferida
+                            )
 
         val toleranciaAplicadaNesteTurno =
             toleranciaJaArmazenada ||
@@ -140,7 +171,9 @@ fun List<Ponto>.toIntervalosPonto(
 
             /*
              * Para retornos de pausa, só aceitamos hora considerada
-             * armazenada se o retorno pertence ao almoço principal.
+             * armazenada se o retorno pertence ao par que efetivamente
+             * recebe o ajuste hoje (almoço principal ou pausa seguinte para
+             * a qual o abono foi transferido).
              */
             toleranciaJaArmazenada ->
                 entrada.dataHoraEfetiva
@@ -179,11 +212,24 @@ private data class PausaEntreTurnos(
     val ehAlmocoPrincipal: Boolean
 )
 
+/*
+ * Documentação técnica: esta função transforma pares de turnos em pausas
+ * analisáveis pela regra de almoço/tolerância. Ela não decide sozinha o saldo
+ * do dia; sua responsabilidade é classificar o intervalo real entre a saída de
+ * um turno e a próxima entrada, preservando o tempo real para auditoria visual.
+ *
+ * Essa separação é importante porque o mesmo conjunto de pontos alimenta:
+ * - a timeline exibida ao usuário;
+ * - a duração considerada para cálculo;
+ * - a escolha do almoço principal;
+ * - a possível transferência de tolerância para uma pausa posterior.
+ */
 private fun calcularPausasEntreTurnos(
     turnos: List<TurnoBase>,
     intervaloMinimoMinutos: Int,
     toleranciaVoltaIntervaloMinutos: Int,
-    saidaIntervaloIdeal: LocalTime?
+    saidaIntervaloIdeal: LocalTime?,
+    toleranciaAplicadaPrimeiroIntervalo: Boolean
 ): Map<Int, PausaEntreTurnos> {
     if (turnos.size <= 1) return emptyMap()
 
@@ -227,19 +273,57 @@ private fun calcularPausasEntreTurnos(
         saidaIntervaloIdeal = saidaIntervaloIdeal
     )
 
+    val limiteComTolerancia =
+        intervaloMinimoMinutos +
+                toleranciaVoltaIntervaloMinutos.coerceAtLeast(0)
+
+    fun elegivel(pausa: PausaBase) =
+        toleranciaVoltaIntervaloMinutos > 0 &&
+                pausa.minutosReais > intervaloMinimoMinutos &&
+                pausa.minutosReais <= limiteComTolerancia
+
+    val pausaAlmocoPrincipal =
+        pausasBase.firstOrNull { it.indiceTurnoAtual == indiceAlmocoPrincipal }
+
+    /*
+     * indiceTurnoComToleranciaTransferida é o par que efetivamente recebe o
+     * abono no dia. O critério depende de toleranciaAplicadaPrimeiroIntervalo:
+     *
+     * - desativado (comportamento originalíssimo): só o almoço principal
+     *   pode receber o ajuste; se não for elegível, nenhuma pausa recebe;
+     * - ativado: entre TODAS as pausas do dia (sem restringir à janela do
+     *   almoço), vence a elegível mais próxima do horário ideal — a mesma
+     *   função usada por SelecionarIntervaloPrincipal.selecionarParaTolerancia,
+     *   garantindo paridade entre UI e cálculo persistido.
+     */
+    val indiceTurnoComToleranciaTransferida: Int? = if (!toleranciaAplicadaPrimeiroIntervalo) {
+        pausaAlmocoPrincipal?.takeIf { elegivel(it) }?.indiceTurnoAtual
+    } else {
+        val candidatos = pausasBase.map {
+            CandidatoPausaTolerancia(
+                chave = it.indiceTurnoAtual,
+                saidaAnteriorDataHora = it.saidaAnteriorDataHora,
+                intervaloRealMinutos = it.minutosReais
+            )
+        }
+        selecionarPausaVencedoraDaTolerancia(
+            candidatos = candidatos,
+            intervaloMinimoMinutos = intervaloMinimoMinutos,
+            toleranciaVoltaIntervaloMinutos = toleranciaVoltaIntervaloMinutos,
+            saidaIntervaloIdeal = saidaIntervaloIdeal
+        )?.chave
+    }
+
     return pausasBase.associate { pausa ->
         val ehAlmocoPrincipal =
             pausa.indiceTurnoAtual == indiceAlmocoPrincipal
 
-        val limiteComTolerancia =
-            intervaloMinimoMinutos +
-                    toleranciaVoltaIntervaloMinutos.coerceAtLeast(0)
+        val recebeuToleranciaTransferida =
+            pausa.indiceTurnoAtual == indiceTurnoComToleranciaTransferida &&
+                    !ehAlmocoPrincipal
 
         val elegivelParaTolerancia =
-            ehAlmocoPrincipal &&
-                    toleranciaVoltaIntervaloMinutos > 0 &&
-                    pausa.minutosReais > intervaloMinimoMinutos &&
-                    pausa.minutosReais <= limiteComTolerancia
+            pausa.indiceTurnoAtual == indiceTurnoComToleranciaTransferida
 
         pausa.indiceTurnoAtual to PausaEntreTurnos(
             indiceTurnoAtual = pausa.indiceTurnoAtual,
@@ -247,7 +331,9 @@ private fun calcularPausasEntreTurnos(
             entradaAtualDataHora = pausa.entradaAtualDataHora,
             minutosReais = pausa.minutosReais,
             tipoPausa = pausa.minutosReais.toTipoPausa(
-                ehAlmocoPrincipal = ehAlmocoPrincipal
+                ehAlmocoPrincipal = ehAlmocoPrincipal,
+                recebeuToleranciaTransferida = recebeuToleranciaTransferida,
+                horaInicioPausa = pausa.saidaAnteriorDataHora.toLocalTime()
             ),
             elegivelParaTolerancia = elegivelParaTolerancia,
             distanciaDaSaidaIdealMinutos =
@@ -291,17 +377,13 @@ private fun selecionarIndiceAlmocoPrincipal(
 private fun selecionarTurnoQueRecebeTolerancia(
     pausas: Map<Int, PausaEntreTurnos>
 ): Int? {
+    /*
+     * elegivelParaTolerancia já reflete o único par vencedor do dia (almoço
+     * principal dentro da tolerância, ou a pausa seguinte para a qual o
+     * abono foi transferido) — não é mais restrito ao almoço principal.
+     */
     return pausas.values
-        .filter {
-            it.ehAlmocoPrincipal &&
-                    it.elegivelParaTolerancia
-        }
-        .minWithOrNull(
-            compareBy<PausaEntreTurnos> {
-                it.distanciaDaSaidaIdealMinutos
-            }
-                .thenBy { it.indiceTurnoAtual }
-        )
+        .firstOrNull { it.elegivelParaTolerancia }
         ?.indiceTurnoAtual
 }
 
@@ -328,11 +410,29 @@ private fun calcularDistanciaSaidaIdealEmMinutos(
     )
 }
 
+private val INICIO_LANCHE: LocalTime = LocalTime.of(16, 0)
+private val INICIO_JANTAR: LocalTime = LocalTime.of(18, 0)
+
+/*
+ * Documentação técnica: o rótulo visual da pausa é derivado do contexto em que
+ * a pausa aparece, não apenas da duração. Quando uma tolerância de almoço é
+ * transferida para uma pausa posterior, o horário da pausa define o texto mais
+ * natural para o usuário: saída com retorno, lanche ou jantar.
+ */
 private fun Int.toTipoPausa(
-    ehAlmocoPrincipal: Boolean
+    ehAlmocoPrincipal: Boolean,
+    recebeuToleranciaTransferida: Boolean = false,
+    horaInicioPausa: LocalTime? = null
 ): TipoPausa {
     return when {
         ehAlmocoPrincipal -> TipoPausa.ALMOCO
+
+        recebeuToleranciaTransferida && horaInicioPausa != null -> when {
+            horaInicioPausa < INICIO_LANCHE -> TipoPausa.SAIDA_COM_RETORNO
+            horaInicioPausa < INICIO_JANTAR -> TipoPausa.LANCHE
+            else -> TipoPausa.JANTAR
+        }
+
         this <= 30 -> TipoPausa.CAFE
         else -> TipoPausa.SAIDA_RAPIDA
     }

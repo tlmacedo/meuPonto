@@ -662,6 +662,28 @@ private fun PausaTimelineCard(
             Icons.Default.DirectionsWalk,
             MaterialTheme.colorScheme.primary
         )
+        /*
+         * Documentação técnica: estes rótulos são a representação visual da
+         * pausa classificada no domínio. A tela não recalcula tolerância; ela
+         * apenas traduz o TipoPausa já definido pela regra de negócio.
+         */
+        TipoPausa.SAIDA_COM_RETORNO -> Triple(
+            "Saída com retorno",
+            Icons.Default.DirectionsWalk,
+            MaterialTheme.colorScheme.primary
+        )
+
+        TipoPausa.LANCHE -> Triple(
+            "Lanche",
+            Icons.Default.Coffee,
+            MaterialTheme.colorScheme.secondary
+        )
+
+        TipoPausa.JANTAR -> Triple(
+            "Jantar",
+            Icons.Default.Restaurant,
+            MaterialTheme.colorScheme.tertiary
+        )
     }
 
     Row(

@@ -376,6 +376,20 @@ private fun EditarVersaoForm(
                 formatar = { uiState.jornadaMaximaFormatada }
             )
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            SwitchListItem(
+                text = "Excedente não contabiliza no banco de horas, deve ser pago no contra-cheque",
+                checked = uiState.excedenteJornadaNaoContabilizaBanco,
+                onCheckedChange = {
+                    onAction(
+                        EditarVersaoAction.AlterarExcedenteJornadaNaoContabilizaBanco(
+                            it
+                        )
+                    )
+                }
+            )
+
             Spacer(modifier = Modifier.height(16.dp))
 
             SliderComLabel(
@@ -404,6 +418,20 @@ private fun EditarVersaoForm(
                 range = 0f..40f,
                 onValorChange = { onAction(EditarVersaoAction.AlterarToleranciaRetornoIntervalo(it.toInt())) },
                 formatar = { uiState.toleranciaRetornoIntervaloFormatada }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            SwitchListItem(
+                text = "Tolerância aplicada no primeiro intervalo que for aplicável",
+                checked = uiState.toleranciaAplicadaPrimeiroIntervalo,
+                onCheckedChange = {
+                    onAction(
+                        EditarVersaoAction.AlterarToleranciaAplicadaPrimeiroIntervalo(
+                            it
+                        )
+                    )
+                }
             )
 
             Spacer(modifier = Modifier.height(16.dp))

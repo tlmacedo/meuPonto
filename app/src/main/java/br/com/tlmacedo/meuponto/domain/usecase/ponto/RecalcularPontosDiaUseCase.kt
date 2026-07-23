@@ -12,6 +12,16 @@ import javax.inject.Inject
 
 /**
  * Recalcula a horaConsiderada dos pontos de um dia.
+ *
+ * Documentação técnica: este caso de uso materializa no ponto a hora que será
+ * considerada pelos cálculos. Ele deve preservar a data/hora real do registro,
+ * pois o usuário precisa enxergar o que foi batido de fato, enquanto o cálculo
+ * usa a horaConsiderada para refletir tolerâncias autorizadas.
+ *
+ * A regra é especialmente sensível para retorno de almoço: a tolerância pode
+ * afetar apenas um par elegível por dia, e a atualização da hora considerada
+ * deve acompanhar exatamente essa seleção para evitar divergência entre tela,
+ * resumo e banco de horas.
  */
 class RecalcularPontosDiaUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
@@ -139,7 +149,8 @@ class RecalcularPontosDiaUseCase @Inject constructor(
             pontos = pontos,
             intervaloMinimoMinutos = contexto.intervaloMinimoMinutos,
             toleranciaVoltaIntervaloMinutos = contexto.toleranciaVoltaIntervaloMinutos,
-            saidaIntervaloIdeal = contexto.saidaIntervaloIdeal
+            saidaIntervaloIdeal = contexto.saidaIntervaloIdeal,
+            toleranciaAplicadaPrimeiroIntervalo = contexto.toleranciaAplicadaPrimeiroIntervalo
         )
 
         return pontos.map { ponto ->
@@ -163,52 +174,30 @@ class RecalcularPontosDiaUseCase @Inject constructor(
         pontos: List<Ponto>,
         intervaloMinimoMinutos: Int,
         toleranciaVoltaIntervaloMinutos: Int,
-        saidaIntervaloIdeal: LocalTime?
+        saidaIntervaloIdeal: LocalTime?,
+        toleranciaAplicadaPrimeiroIntervalo: Boolean
     ): CandidatoTolerancia? {
-        val intervaloPrincipal =
-            SelecionarIntervaloPrincipal.selecionar(
+        /*
+         * SelecionarIntervaloPrincipal.selecionarParaTolerancia já cobre:
+         *
+         * - mínimo exato ou tolerância desativada -> null (nenhum ajuste);
+         * - intervalo principal dentro da tolerância -> ele mesmo;
+         * - intervalo principal acima da tolerância -> transfere o abono
+         *   para o primeiro par elegível seguinte no mesmo dia (ex.: lanche,
+         *   jantar, saída com retorno), aplicado uma única vez por dia.
+         */
+        val intervaloEscolhido =
+            SelecionarIntervaloPrincipal.selecionarParaTolerancia(
                 pontos = pontos,
-                intervaloMinimoMinutos =
-                    intervaloMinimoMinutos,
-                saidaIntervaloIdeal =
-                    saidaIntervaloIdeal
+                intervaloMinimoMinutos = intervaloMinimoMinutos,
+                toleranciaVoltaIntervaloMinutos = toleranciaVoltaIntervaloMinutos,
+                saidaIntervaloIdeal = saidaIntervaloIdeal,
+                toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo
             )
                 ?: return null
 
-        /*
-         * O intervalo pode ser o principal mesmo sem receber tolerância:
-         *
-         * - mínimo exato;
-         * - tolerância desativada;
-         * - excesso acima do limite.
-         *
-         * Nesses casos nenhum retorno é ajustado, mas também não se procura
-         * outro intervalo posterior para aplicar tolerância.
-         */
-        if (toleranciaVoltaIntervaloMinutos <= 0) {
-            return null
-        }
-
-        val limiteComTolerancia =
-            intervaloMinimoMinutos +
-                    toleranciaVoltaIntervaloMinutos
-
-        if (
-            intervaloPrincipal.intervaloRealMinutos <=
-            intervaloMinimoMinutos
-        ) {
-            return null
-        }
-
-        if (
-            intervaloPrincipal.intervaloRealMinutos >
-            limiteComTolerancia
-        ) {
-            return null
-        }
-
         val horaConsideradaCalculada =
-            intervaloPrincipal.saida.dataHoraReal()
+            intervaloEscolhido.saida.dataHoraReal()
                 .plusMinutes(
                     intervaloMinimoMinutos.toLong()
                 )
@@ -216,15 +205,15 @@ class RecalcularPontosDiaUseCase @Inject constructor(
 
         return CandidatoTolerancia(
             indiceTurnoAtual =
-                intervaloPrincipal.indiceRetorno / 2,
+                intervaloEscolhido.indiceRetorno / 2,
             entradaAtual =
-                intervaloPrincipal.retorno,
+                intervaloEscolhido.retorno,
             saidaAnterior =
-                intervaloPrincipal.saida,
+                intervaloEscolhido.saida,
             intervaloRealMinutos =
-                intervaloPrincipal.intervaloRealMinutos,
+                intervaloEscolhido.intervaloRealMinutos,
             distanciaSaidaIdealMinutos =
-                intervaloPrincipal
+                intervaloEscolhido
                     .distanciaSaidaIdealMinutos,
             horaConsideradaCalculada =
                 horaConsideradaCalculada

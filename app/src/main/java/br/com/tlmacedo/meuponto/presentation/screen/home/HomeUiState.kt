@@ -595,14 +595,22 @@ data class HomeUiState(
     val horarioDiaSemanaAtual: HorarioDiaSemana?
         get() = resumoDiaCompleto?.horarioDiaSemana
 
+    /*
+     * Delega para resumoDiaCompleto.intervalos em vez de recalcular aqui, pois
+     * esse é o único cálculo que conhece o toggle atual de tolerância
+     * (contextoJornadaDia.toleranciaAplicadaPrimeiroIntervalo). Um cálculo
+     * paralelo aqui divergia do resumo do dia sempre que o toggle estivesse
+     * desativado, pois usava sempre o default (ativado) de toIntervalosPonto.
+     */
     val intervalos: List<IntervaloPonto>
-        get() = pontosHoje
-            .sortedBy { it.dataHora }
-            .toIntervalosPonto(
-                intervaloMinimoMinutos = resumoDia.intervaloPrevistoMinutos,
-                toleranciaVoltaIntervaloMinutos = resumoDia.toleranciaIntervaloMinutos,
-                saidaIntervaloIdeal = horarioDiaSemanaAtual?.saidaIntervaloIdeal
-            )
+        get() = resumoDiaCompleto?.intervalos
+            ?: pontosHoje
+                .sortedBy { it.dataHora }
+                .toIntervalosPonto(
+                    intervaloMinimoMinutos = resumoDia.intervaloPrevistoMinutos,
+                    toleranciaVoltaIntervaloMinutos = resumoDia.toleranciaIntervaloMinutos,
+                    saidaIntervaloIdeal = horarioDiaSemanaAtual?.saidaIntervaloIdeal
+                )
     val temIntervaloAberto: Boolean
         get() = isHoje && intervalos.any { it.aberto }
 

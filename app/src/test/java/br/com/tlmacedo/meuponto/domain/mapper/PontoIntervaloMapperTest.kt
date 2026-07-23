@@ -332,7 +332,7 @@ class PontoIntervaloMapperTest {
     }
 
     @Test
-    fun `primeiro intervalo minimo consome almoco e bloqueia tolerancia posterior`() {
+    fun `primeiro intervalo minimo consome almoco e bloqueia tolerancia posterior quando desativado`() {
         val data = LocalDate.of(2026, 6, 17)
 
         fun pontoDoDia(
@@ -356,15 +356,17 @@ class PontoIntervaloMapperTest {
             pontoDoDia("18:29"),
             /*
              * Simula também uma hora considerada antiga indevida.
-             * Como o almoço principal já foi 12:50–13:50,
-             * este segundo intervalo não pode exibir tolerância aplicada.
+             * Com o modo desativado, só o almoço principal (12:50–13:50)
+             * pode receber tolerância; este segundo intervalo não pode
+             * exibir tolerância aplicada.
              */
             pontoDoDia("19:39", horaConsiderada = "19:29"),
             pontoDoDia("20:43")
         ).toIntervalosPonto(
             intervaloMinimoMinutos = 60,
             toleranciaVoltaIntervaloMinutos = 10,
-            saidaIntervaloIdeal = LocalTime.of(12, 0)
+            saidaIntervaloIdeal = LocalTime.of(12, 0),
+            toleranciaAplicadaPrimeiroIntervalo = false
         )
 
         assertEquals(3, resultado.size)
@@ -378,6 +380,140 @@ class PontoIntervaloMapperTest {
         assertEquals(70, resultado[2].pausaAntesMinutosReal)
         assertEquals(70, resultado[2].pausaAntesMinutosConsiderada)
         assertFalse(resultado[2].toleranciaAplicada)
+    }
+
+    @Test
+    fun `dia 17 de junho de 2026 ativado transfere tolerancia para pausa da noite rotulada como jantar`() {
+        val data = LocalDate.of(2026, 6, 17)
+
+        fun pontoDoDia(hora: String): Ponto {
+            val horaReal = LocalTime.parse(hora)
+            return Ponto(
+                empregoId = 1L,
+                dataHora = LocalDateTime.of(data, horaReal),
+                horaConsiderada = horaReal
+            )
+        }
+
+        val resultado = listOf(
+            pontoDoDia("08:20"),
+            pontoDoDia("12:50"),
+            pontoDoDia("13:50"),
+            pontoDoDia("18:29"),
+            pontoDoDia("19:39"),
+            pontoDoDia("20:43")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0),
+            toleranciaAplicadaPrimeiroIntervalo = true
+        )
+
+        assertEquals(3, resultado.size)
+
+        assertEquals(TipoPausa.ALMOCO, resultado[1].tipoPausa)
+        assertEquals(60, resultado[1].pausaAntesMinutosConsiderada)
+        assertFalse(resultado[1].toleranciaAplicada)
+
+        assertEquals(TipoPausa.JANTAR, resultado[2].tipoPausa)
+        assertEquals(70, resultado[2].pausaAntesMinutosReal)
+        assertEquals(60, resultado[2].pausaAntesMinutosConsiderada)
+        assertTrue(resultado[2].toleranciaAplicada)
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 4. Transferência de abono do almoço para pausa posterior
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `almoco principal acima da tolerancia transfere abono para pausa seguinte elegivel`() {
+        // Almoço 11:55-13:20 (85min) excede a tolerância (limite 70min).
+        // Pausa seguinte 13:30-14:35 (65min) é elegível e recebe o abono.
+        val resultado = listOf(
+            ponto("08:00"), ponto("11:55"),
+            ponto("13:20"), ponto("13:30"),
+            ponto("14:35"), ponto("18:00")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
+
+        assertEquals(TipoPausa.ALMOCO, resultado[1].tipoPausa)
+        assertFalse(
+            "Almoço principal excedeu a tolerância, não deve receber ajuste.",
+            resultado[1].toleranciaAplicada
+        )
+
+        assertTrue(
+            "Pausa seguinte elegível deve receber o ajuste transferido.",
+            resultado[2].toleranciaAplicada
+        )
+        assertEquals(60, resultado[2].pausaAntesMinutosConsiderada)
+    }
+
+    @Test
+    fun `pausa que recebe abono transferido antes das 16h e rotulada como saida com retorno`() {
+        val resultado = listOf(
+            ponto("08:00"), ponto("11:55"),
+            ponto("13:20"), ponto("13:30"),
+            ponto("14:35"), ponto("18:00")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
+
+        assertEquals(TipoPausa.SAIDA_COM_RETORNO, resultado[2].tipoPausa)
+    }
+
+    @Test
+    fun `pausa que recebe abono transferido entre 16h e 18h e rotulada como lanche`() {
+        val resultado = listOf(
+            ponto("08:00"), ponto("11:55"),
+            ponto("13:20"), ponto("16:00"),
+            ponto("17:05"), ponto("20:00")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
+
+        assertTrue(resultado[2].toleranciaAplicada)
+        assertEquals(TipoPausa.LANCHE, resultado[2].tipoPausa)
+    }
+
+    @Test
+    fun `pausa que recebe abono transferido a partir das 18h e rotulada como jantar`() {
+        val resultado = listOf(
+            ponto("08:00"), ponto("11:55"),
+            ponto("13:20"), ponto("19:00"),
+            ponto("20:05"), ponto("22:00")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
+
+        assertTrue(resultado[2].toleranciaAplicada)
+        assertEquals(TipoPausa.JANTAR, resultado[2].tipoPausa)
+    }
+
+    @Test
+    fun `sem par seguinte elegivel nenhuma pausa recebe abono`() {
+        // Almoço 11:55-13:20 (85min) excede. Pausa seguinte 13:30-16:00
+        // (150min) também excede o limite — nenhuma pausa é elegível.
+        val resultado = listOf(
+            ponto("08:00"), ponto("11:55"),
+            ponto("13:20"), ponto("13:30"),
+            ponto("16:00"), ponto("18:00")
+        ).toIntervalosPonto(
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
+
+        assertEquals(0, resultado.count { it.toleranciaAplicada })
     }
 
 }

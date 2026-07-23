@@ -48,6 +48,8 @@ data class ContextoJornadaDia(
     val turnoMaximoMinutos: Int,
     val jornadaMaximaDiariaMinutos: Int,
     val intervaloMinimoInterjornadaMinutos: Int,
+    val excedenteJornadaNaoContabilizaBanco: Boolean,
+    val toleranciaAplicadaPrimeiroIntervalo: Boolean,
 
     /**
      * Horários ideais do dia.

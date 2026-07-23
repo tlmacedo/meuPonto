@@ -10,10 +10,12 @@ sealed interface EditarVersaoAction {
     data class AlterarDataInicio(val data: LocalDate) : EditarVersaoAction
     data class AlterarDataFim(val data: LocalDate?) : EditarVersaoAction
     data class AlterarJornadaMaxima(val minutos: Int) : EditarVersaoAction
+    data class AlterarExcedenteJornadaNaoContabilizaBanco(val ativo: Boolean) : EditarVersaoAction
     data class AlterarIntervaloInterjornada(val minutos: Int) : EditarVersaoAction
     data class AlterarIntervaloAlmoco(val minutos: Int) : EditarVersaoAction
     data class AlterarIntervaloDescanso(val minutos: Int) : EditarVersaoAction
     data class AlterarToleranciaRetornoIntervalo(val minutos: Int) : EditarVersaoAction
+    data class AlterarToleranciaAplicadaPrimeiroIntervalo(val ativo: Boolean) : EditarVersaoAction
     data class AlterarTurnoMaximo(val minutos: Int) : EditarVersaoAction
 
     // Carga horária

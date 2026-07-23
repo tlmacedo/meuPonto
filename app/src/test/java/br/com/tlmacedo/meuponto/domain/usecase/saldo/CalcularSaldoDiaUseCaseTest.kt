@@ -1,8 +1,14 @@
 package br.com.tlmacedo.meuponto.domain.usecase.saldo
 
+import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,6 +21,8 @@ import java.time.LocalTime
 class CalcularSaldoDiaUseCaseTest {
 
     private lateinit var repository: PontoRepository
+    private lateinit var versaoJornadaRepository: VersaoJornadaRepository
+    private lateinit var horarioDiaSemanaRepository: HorarioDiaSemanaRepository
     private lateinit var useCase: CalcularSaldoDiaUseCase
     private val dataTeste = LocalDate.of(2024, 5, 13) // Segunda-feira (Dia Útil)
     private val dataFimDeSemana = LocalDate.of(2024, 5, 12) // Domingo (Não Útil)
@@ -22,10 +30,12 @@ class CalcularSaldoDiaUseCaseTest {
     @Before
     fun setup() {
         repository = mockk()
+        versaoJornadaRepository = mockk()
+        horarioDiaSemanaRepository = mockk()
         useCase = CalcularSaldoDiaUseCase(
             pontoRepository = repository,
-            versaoJornadaRepository = mockk(),
-            horarioDiaSemanaRepository = mockk()
+            versaoJornadaRepository = versaoJornadaRepository,
+            horarioDiaSemanaRepository = horarioDiaSemanaRepository
         )
     }
 
@@ -154,4 +164,51 @@ class CalcularSaldoDiaUseCaseTest {
         assertEquals(0L, resultado.trabalhadoMinutos)
         assertEquals(0L, resultado.intervaloRealMinutos)
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // invoke(empregoId, data) — cap de jornada máxima diária no saldo
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `invoke deve capar saldo pelo excedente da jornada maxima diaria sem alterar trabalhado`() =
+        runTest {
+            val pontos = listOf(
+                criarPonto("08:00"),
+                criarPonto("12:00"),
+                criarPonto("13:00"),
+                criarPonto("20:00")
+            )
+            // Trabalhado real: 4h + 7h = 660min. jornadaMaximaDiariaMinutos = 600.
+            // saldo deve considerar no máximo 600min: 600 - 480 (esperado) = +120.
+            val versao = VersaoJornada(
+                empregoId = 1L,
+                dataInicio = dataTeste.minusDays(30),
+                cargaHorariaDiariaMinutos = 480,
+                acrescimoMinutosDiasPontes = 0,
+                jornadaMaximaDiariaMinutos = 600,
+                excedenteJornadaNaoContabilizaBanco = true
+            )
+
+            coEvery { repository.buscarPorEmpregoEData(1L, dataTeste) } returns pontos
+            coEvery { versaoJornadaRepository.buscarPorEmpregoEData(1L, dataTeste) } returns versao
+            coEvery {
+                horarioDiaSemanaRepository.buscarPorVersaoEDia(versao.id, DiaSemana.SEGUNDA)
+            } returns null
+            coEvery {
+                horarioDiaSemanaRepository.buscarPorEmpregoEDia(1L, DiaSemana.SEGUNDA)
+            } returns null
+
+            val resultado = useCase.invoke(1L, dataTeste)
+
+            assertEquals(
+                "trabalhadoMinutos deve continuar bruto, sem cap.",
+                660L,
+                resultado.trabalhadoMinutos
+            )
+            assertEquals(
+                "saldoMinutos deve capar o excedente acima da jornada máxima diária.",
+                120L,
+                resultado.saldoMinutos
+            )
+        }
 }

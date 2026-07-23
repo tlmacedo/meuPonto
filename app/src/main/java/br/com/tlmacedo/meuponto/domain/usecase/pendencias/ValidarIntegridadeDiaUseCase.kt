@@ -134,12 +134,33 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
                 }
             }
 
+            /*
+             * Documentação técnica: esta validação cria o registro explicativo
+             * para o usuário quando o tempo real trabalhado passa do limite
+             * diário. A pendência é gerada sempre (regra separada, sobre
+             * exigir justificativa em jornadas longas); o texto só menciona o
+             * excedente não contabilizado no banco quando o usuário habilitou
+             * excedenteJornadaNaoContabilizaBanco — caso contrário, o
+             * excedente ESTÁ sendo contabilizado normalmente e mencionar isso
+             * seria enganoso.
+             */
             // Jornada acima de 10h
             if (resumo.horasTrabalhadasMinutos > jornadaMaximaDiariaMinutos) {
+                val detalhesBase =
+                    "Total: ${resumo.horasTrabalhadasMinutos / 60}h ${resumo.horasTrabalhadasMinutos % 60}min | Máximo: ${jornadaMaximaDiariaMinutos / 60}h ${jornadaMaximaDiariaMinutos % 60}min"
+                val excedenteNaoContabiliza =
+                    contextoJornada?.excedenteJornadaNaoContabilizaBanco == true
+                val detalhes = if (excedenteNaoContabiliza) {
+                    val excedenteMinutos =
+                        resumo.horasTrabalhadasMinutos - jornadaMaximaDiariaMinutos
+                    "$detalhesBase | Excedente não contabilizado no banco de horas: ${excedenteMinutos / 60}h ${excedenteMinutos % 60}min (a pagar em folha)"
+                } else {
+                    detalhesBase
+                }
                 inconsistencias.add(
                     InconsistenciaDetectada(
                         Inconsistencia.JORNADA_EXCEDIDA_10H,
-                        detalhes = "Total: ${resumo.horasTrabalhadasMinutos / 60}h ${resumo.horasTrabalhadasMinutos % 60}min | Máximo: ${jornadaMaximaDiariaMinutos / 60}h ${jornadaMaximaDiariaMinutos % 60}min"
+                        detalhes = detalhes
                     )
                 )
             }

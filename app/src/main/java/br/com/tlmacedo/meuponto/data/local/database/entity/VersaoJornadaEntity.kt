@@ -78,6 +78,12 @@ data class VersaoJornadaEntity(
     /** Tolerância de retorno de intervalo. Default: 5min */
     @ColumnInfo(defaultValue = "5")
     val toleranciaRetornoIntervaloMinutos: Int = 5,
+    /** Excedente acima da jornada máxima diária não entra no banco de horas. Default: false */
+    @ColumnInfo(defaultValue = "0")
+    val excedenteJornadaNaoContabilizaBanco: Boolean = false,
+    /** Tolerância pode ser aplicada a qualquer pausa elegível do dia, não só ao almoço. Default: true */
+    @ColumnInfo(defaultValue = "1")
+    val toleranciaAplicadaPrimeiroIntervalo: Boolean = true,
 
     // ════════════════════════════════════════════════════════════════════════
     // CARGA HORÁRIA (migrados de ConfiguracaoEmprego)
@@ -170,6 +176,8 @@ fun VersaoJornadaEntity.toDomain(): br.com.tlmacedo.meuponto.domain.model.Versao
         intervaloMinimoAlmocoMinutos = intervaloMinimoAlmocoMinutos,
         intervaloMinimoDescansoMinutos = intervaloMinimoDescansoMinutos,
         toleranciaRetornoIntervaloMinutos = toleranciaRetornoIntervaloMinutos,
+        excedenteJornadaNaoContabilizaBanco = excedenteJornadaNaoContabilizaBanco,
+        toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo,
         turnoMaximoMinutos = turnoMaximoMinutos,
         // Carga Horária
         cargaHorariaDiariaMinutos = cargaHorariaDiariaMinutos,
@@ -213,6 +221,8 @@ fun br.com.tlmacedo.meuponto.domain.model.VersaoJornada.toEntity(): VersaoJornad
         intervaloMinimoAlmocoMinutos = intervaloMinimoAlmocoMinutos,
         intervaloMinimoDescansoMinutos = intervaloMinimoDescansoMinutos,
         toleranciaRetornoIntervaloMinutos = toleranciaRetornoIntervaloMinutos,
+        excedenteJornadaNaoContabilizaBanco = excedenteJornadaNaoContabilizaBanco,
+        toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo,
         turnoMaximoMinutos = turnoMaximoMinutos,
         // Carga Horária
         cargaHorariaDiariaMinutos = cargaHorariaDiariaMinutos,

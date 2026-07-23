@@ -148,6 +148,9 @@ class EditarVersaoViewModel @Inject constructor(
             is EditarVersaoAction.AlterarDataInicio -> alterarDataInicio(action.data)
             is EditarVersaoAction.AlterarDataFim -> alterarDataFim(action.data)
             is EditarVersaoAction.AlterarJornadaMaxima -> alterarJornadaMaxima(action.minutos)
+            is EditarVersaoAction.AlterarExcedenteJornadaNaoContabilizaBanco -> _uiState.update {
+                it.copy(excedenteJornadaNaoContabilizaBanco = action.ativo)
+            }
             is EditarVersaoAction.AlterarIntervaloInterjornada -> alterarIntervaloInterjornada(
                 action.minutos
             )
@@ -168,6 +171,10 @@ class EditarVersaoViewModel @Inject constructor(
                 it.copy(
                     toleranciaRetornoIntervaloMinutos = action.minutos
                 )
+            }
+
+            is EditarVersaoAction.AlterarToleranciaAplicadaPrimeiroIntervalo -> _uiState.update {
+                it.copy(toleranciaAplicadaPrimeiroIntervalo = action.ativo)
             }
 
             is EditarVersaoAction.AlterarTurnoMaximo -> _uiState.update { it.copy(turnoMaximoMinutos = action.minutos) }
@@ -359,10 +366,12 @@ class EditarVersaoViewModel @Inject constructor(
                             empregoApelido = emprego?.apelido ?: emprego?.nome,
                             empregoLogo = emprego?.logo,
                             jornadaMaximaDiariaMinutos = versao.jornadaMaximaDiariaMinutos,
+                            excedenteJornadaNaoContabilizaBanco = versao.excedenteJornadaNaoContabilizaBanco,
                             intervaloMinimoInterjornadaMinutos = versao.intervaloMinimoInterjornadaMinutos,
                             intervaloMinimoAlmocoMinutos = versao.intervaloMinimoAlmocoMinutos,
                             intervaloMinimoDescansoMinutos = versao.intervaloMinimoDescansoMinutos,
                             toleranciaRetornoIntervaloMinutos = versao.toleranciaRetornoIntervaloMinutos,
+                            toleranciaAplicadaPrimeiroIntervalo = versao.toleranciaAplicadaPrimeiroIntervalo,
                             turnoMaximoMinutos = versao.turnoMaximoMinutos,
 
                             // Carga horária
@@ -395,10 +404,12 @@ class EditarVersaoViewModel @Inject constructor(
                             originalDataInicio = versao.dataInicio,
                             originalDataFim = versao.dataFim,
                             originalJornadaMaximaDiariaMinutos = versao.jornadaMaximaDiariaMinutos,
+                            originalExcedenteJornadaNaoContabilizaBanco = versao.excedenteJornadaNaoContabilizaBanco,
                             originalIntervaloMinimoInterjornadaMinutos = versao.intervaloMinimoInterjornadaMinutos,
                             originalIntervaloMinimoAlmocoMinutos = versao.intervaloMinimoAlmocoMinutos,
                             originalIntervaloMinimoDescansoMinutos = versao.intervaloMinimoDescansoMinutos,
                             originalToleranciaRetornoIntervaloMinutos = versao.toleranciaRetornoIntervaloMinutos,
+                            originalToleranciaAplicadaPrimeiroIntervalo = versao.toleranciaAplicadaPrimeiroIntervalo,
                             originalTurnoMaximoMinutos = versao.turnoMaximoMinutos,
                             originalCargaHorariaDiariaMinutos = versao.cargaHorariaDiariaMinutos,
                             originalAcrescimoMinutosDiasPontes = versao.acrescimoMinutosDiasPontes,
@@ -496,9 +507,11 @@ class EditarVersaoViewModel @Inject constructor(
                 cargaHorariaDiariaMinutos = state.cargaHorariaDiariaMinutos,
                 acrescimoMinutosDiasPontes = state.acrescimoMinutosDiasPontes,
                 jornadaMaximaDiariaMinutos = state.jornadaMaximaDiariaMinutos,
+                excedenteJornadaNaoContabilizaBanco = state.excedenteJornadaNaoContabilizaBanco,
                 intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
                 intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
                 toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
+                toleranciaAplicadaPrimeiroIntervalo = state.toleranciaAplicadaPrimeiroIntervalo,
                 intervaloMinimoInterjornadaMinutos = state.intervaloMinimoInterjornadaMinutos,
                 turnoMaximoMinutos = state.turnoMaximoMinutos
             ),
@@ -579,10 +592,12 @@ class EditarVersaoViewModel @Inject constructor(
         descricao = state.originalDescricao.ifBlank { null },
         vigente = state.vigente,
         jornadaMaximaDiariaMinutos = state.originalJornadaMaximaDiariaMinutos,
+        excedenteJornadaNaoContabilizaBanco = state.originalExcedenteJornadaNaoContabilizaBanco,
         intervaloMinimoInterjornadaMinutos = state.originalIntervaloMinimoInterjornadaMinutos,
         intervaloMinimoAlmocoMinutos = state.originalIntervaloMinimoAlmocoMinutos,
         intervaloMinimoDescansoMinutos = state.originalIntervaloMinimoDescansoMinutos,
         toleranciaRetornoIntervaloMinutos = state.originalToleranciaRetornoIntervaloMinutos,
+        toleranciaAplicadaPrimeiroIntervalo = state.originalToleranciaAplicadaPrimeiroIntervalo,
         turnoMaximoMinutos = state.originalTurnoMaximoMinutos,
         cargaHorariaDiariaMinutos = state.originalCargaHorariaDiariaMinutos,
         acrescimoMinutosDiasPontes = state.originalAcrescimoMinutosDiasPontes,
@@ -704,10 +719,12 @@ class EditarVersaoViewModel @Inject constructor(
                         descricao = state.descricao.ifBlank { null },
                         vigente = state.vigente,
                         jornadaMaximaDiariaMinutos = state.jornadaMaximaDiariaMinutos,
+                        excedenteJornadaNaoContabilizaBanco = state.excedenteJornadaNaoContabilizaBanco,
                         intervaloMinimoInterjornadaMinutos = state.intervaloMinimoInterjornadaMinutos,
                         intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
                         intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
                         toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
+                        toleranciaAplicadaPrimeiroIntervalo = state.toleranciaAplicadaPrimeiroIntervalo,
                         turnoMaximoMinutos = state.turnoMaximoMinutos,
 
                         // Carga horária
@@ -747,10 +764,12 @@ class EditarVersaoViewModel @Inject constructor(
                         descricao = state.descricao.ifBlank { null },
                         vigente = state.vigente,
                         jornadaMaximaDiariaMinutos = state.jornadaMaximaDiariaMinutos,
+                        excedenteJornadaNaoContabilizaBanco = state.excedenteJornadaNaoContabilizaBanco,
                         intervaloMinimoInterjornadaMinutos = state.intervaloMinimoInterjornadaMinutos,
                         intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
                         intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
                         toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
+                        toleranciaAplicadaPrimeiroIntervalo = state.toleranciaAplicadaPrimeiroIntervalo,
                         turnoMaximoMinutos = state.turnoMaximoMinutos,
 
                         // Carga horária

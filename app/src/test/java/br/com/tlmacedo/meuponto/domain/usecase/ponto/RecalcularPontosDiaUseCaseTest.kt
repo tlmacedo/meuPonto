@@ -49,7 +49,8 @@ class RecalcularPontosDiaUseCaseTest {
     private fun contexto(
         intervaloMinimoMinutos: Int = 60,
         toleranciaVoltaIntervaloMinutos: Int = 0,
-        saidaIntervaloIdeal: LocalTime? = LocalTime.of(12, 0)
+        saidaIntervaloIdeal: LocalTime? = LocalTime.of(12, 0),
+        toleranciaAplicadaPrimeiroIntervalo: Boolean = true
     ): ContextoJornadaDia {
         val versao = VersaoJornada(
             id = 1L,
@@ -57,7 +58,8 @@ class RecalcularPontosDiaUseCaseTest {
             dataInicio = data.minusDays(30),
             intervaloMinimoAlmocoMinutos = intervaloMinimoMinutos,
             toleranciaRetornoIntervaloMinutos = toleranciaVoltaIntervaloMinutos,
-            cargaHorariaDiariaMinutos = 480
+            cargaHorariaDiariaMinutos = 480,
+            toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo
         )
 
         val horario = HorarioDiaSemana(
@@ -89,6 +91,8 @@ class RecalcularPontosDiaUseCaseTest {
             turnoMaximoMinutos = 360,
             jornadaMaximaDiariaMinutos = 600,
             intervaloMinimoInterjornadaMinutos = 660,
+            excedenteJornadaNaoContabilizaBanco = false,
+            toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo,
             entradaIdeal = LocalTime.of(8, 0),
             saidaIntervaloIdeal = saidaIntervaloIdeal,
             voltaIntervaloIdeal = LocalTime.of(13, 0),
@@ -100,14 +104,16 @@ class RecalcularPontosDiaUseCaseTest {
         pontos: List<Ponto>,
         intervaloMinimoMinutos: Int = 60,
         toleranciaVoltaIntervaloMinutos: Int = 0,
-        saidaIntervaloIdeal: LocalTime? = LocalTime.of(12, 0)
+        saidaIntervaloIdeal: LocalTime? = LocalTime.of(12, 0),
+        toleranciaAplicadaPrimeiroIntervalo: Boolean = true
     ): List<Ponto> {
         return useCase.calcularSemPersistir(
             pontos = pontos,
             contexto = contexto(
                 intervaloMinimoMinutos = intervaloMinimoMinutos,
                 toleranciaVoltaIntervaloMinutos = toleranciaVoltaIntervaloMinutos,
-                saidaIntervaloIdeal = saidaIntervaloIdeal
+                saidaIntervaloIdeal = saidaIntervaloIdeal,
+                toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo
             )
         )
     }
@@ -404,7 +410,10 @@ class RecalcularPontosDiaUseCaseTest {
     }
 
     @Test
-    fun `intervalo fora da janela de duas horas nao deve receber tolerancia`() {
+    fun `intervalo fora da janela de duas horas nao deve receber tolerancia quando desativado`() {
+        // Modo desativado (comportamento originalíssimo): o único par do dia
+        // fica fora da janela de 120min do horário ideal (121min de distância),
+        // então nem é identificado como almoço principal — sem tolerância.
         val resultado = calcular(
             pontos = listOf(
                 ponto(1, "07:00"),
@@ -414,7 +423,8 @@ class RecalcularPontosDiaUseCaseTest {
             ),
             intervaloMinimoMinutos = 60,
             toleranciaVoltaIntervaloMinutos = 10,
-            saidaIntervaloIdeal = LocalTime.of(12, 0)
+            saidaIntervaloIdeal = LocalTime.of(12, 0),
+            toleranciaAplicadaPrimeiroIntervalo = false
         )
 
         assertEquals(
@@ -424,6 +434,36 @@ class RecalcularPontosDiaUseCaseTest {
         )
 
         assertFalse(
+            resultado.first { it.id == 3L }
+                .temAjusteTolerancia
+        )
+    }
+
+    @Test
+    fun `intervalo fora da janela de duas horas recebe tolerancia quando ativado`() {
+        // Modo ativado (default): a janela de 120min deixa de restringir os
+        // candidatos — o único par elegível do dia recebe o ajuste mesmo
+        // estando fora da janela do horário ideal.
+        val resultado = calcular(
+            pontos = listOf(
+                ponto(1, "07:00"),
+                ponto(2, "09:59"),
+                ponto(3, "11:04"),
+                ponto(4, "17:00")
+            ),
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0),
+            toleranciaAplicadaPrimeiroIntervalo = true
+        )
+
+        assertEquals(
+            LocalTime.of(10, 59),
+            resultado.first { it.id == 3L }
+                .horaConsiderada
+        )
+
+        assertTrue(
             resultado.first { it.id == 3L }
                 .temAjusteTolerancia
         )
@@ -477,7 +517,7 @@ class RecalcularPontosDiaUseCaseTest {
     }
 
     @Test
-    fun `intervalo principal acima da tolerancia bloqueia ajuste de intervalos posteriores`() {
+    fun `intervalo principal acima da tolerancia transfere ajuste para o proximo par elegivel`() {
         val resultado = calcular(
             pontos = listOf(
                 ponto(1, "08:00"),
@@ -493,22 +533,62 @@ class RecalcularPontosDiaUseCaseTest {
         )
 
         /*
-         * 11:55–13:20 é o intervalo mais próximo do ideal, mas excede a
-         * tolerância. Ele continua sendo o principal e o retorno posterior
-         * não pode receber o ajuste.
+         * 11:55–13:20 (85min) é o intervalo mais próximo do ideal, mas
+         * excede a tolerância (limite 70min). O abono é transferido para a
+         * pausa seguinte 13:30–14:35 (65min), que está dentro da tolerância.
          */
         assertEquals(
+            "Almoço principal mantém a hora real, pois excedeu a tolerância.",
             LocalTime.of(13, 20),
             resultado.first { it.id == 3L }
                 .horaConsiderada
         )
+        assertFalse(
+            resultado.first { it.id == 3L }
+                .temAjusteTolerancia
+        )
 
         assertEquals(
-            LocalTime.of(14, 35),
+            "Pausa seguinte elegível deve receber o ajuste (13:30 + 60min).",
+            LocalTime.of(14, 30),
             resultado.first { it.id == 5L }
                 .horaConsiderada
         )
+        assertTrue(
+            resultado.first { it.id == 5L }
+                .temAjusteTolerancia
+        )
 
+        assertEquals(
+            "Apenas um ponto deve receber o ajuste no dia.",
+            1,
+            resultado.count {
+                it.temAjusteTolerancia
+            }
+        )
+    }
+
+    @Test
+    fun `intervalo principal acima da tolerancia sem par seguinte elegivel nao aplica ajuste`() {
+        val resultado = calcular(
+            pontos = listOf(
+                ponto(1, "08:00"),
+                ponto(2, "11:55"),
+                ponto(3, "13:20"),
+                ponto(4, "13:30"),
+                ponto(5, "16:00"),
+                ponto(6, "18:00")
+            ),
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
+
+        /*
+         * 11:55–13:20 (85min) excede a tolerância (limite 70min). A pausa
+         * seguinte 13:30–16:00 (150min) também excede o limite, então
+         * nenhum ponto deve receber o ajuste no dia.
+         */
         assertEquals(
             0,
             resultado.count {
@@ -518,7 +598,55 @@ class RecalcularPontosDiaUseCaseTest {
     }
 
     @Test
-    fun `sem horario ideal nao deve aplicar tolerancia automatica`() {
+    fun `intervalo principal acima da tolerancia com dois pares seguintes elegiveis escolhe o primeiro cronologico`() {
+        val resultado = calcular(
+            pontos = listOf(
+                ponto(1, "08:00"),
+                ponto(2, "11:55"),
+                ponto(3, "13:20"),
+                ponto(4, "13:30"),
+                ponto(5, "14:35"),
+                ponto(6, "15:00"),
+                ponto(7, "16:08"),
+                ponto(8, "18:00")
+            ),
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0)
+        )
+
+        /*
+         * Almoço principal 11:55–13:20 (85min) excede a tolerância.
+         * Duas pausas seguintes são elegíveis: 13:30–14:35 (65min) e
+         * 15:00–16:08 (68min). Apenas a primeira pausa cronologicamente
+         * elegível (a de 65min) deve receber o ajuste.
+         */
+        assertEquals(
+            LocalTime.of(14, 30),
+            resultado.first { it.id == 5L }
+                .horaConsiderada
+        )
+        assertTrue(
+            resultado.first { it.id == 5L }
+                .temAjusteTolerancia
+        )
+        assertFalse(
+            "A segunda pausa elegível não deve receber ajuste, apenas a primeira.",
+            resultado.first { it.id == 7L }
+                .temAjusteTolerancia
+        )
+        assertEquals(
+            1,
+            resultado.count {
+                it.temAjusteTolerancia
+            }
+        )
+    }
+
+    @Test
+    fun `sem horario ideal nao deve aplicar tolerancia automatica quando desativado`() {
+        // Modo desativado: sem horário ideal, selecionar() não consegue
+        // identificar o almoço principal com segurança -> sem tolerância.
         val resultado = calcular(
             pontos = listOf(
                 ponto(1, "08:00"),
@@ -528,7 +656,8 @@ class RecalcularPontosDiaUseCaseTest {
             ),
             intervaloMinimoMinutos = 60,
             toleranciaVoltaIntervaloMinutos = 10,
-            saidaIntervaloIdeal = null
+            saidaIntervaloIdeal = null,
+            toleranciaAplicadaPrimeiroIntervalo = false
         )
 
         assertEquals(
@@ -543,48 +672,76 @@ class RecalcularPontosDiaUseCaseTest {
         )
     }
 
-
     @Test
-    fun `almoco minimo exato deve limpar hora considerada antiga de pausa posterior`() {
-        val dataCaso = LocalDate.of(2026, 6, 17)
-
-        fun pontoDoCaso(
-            id: Long,
-            hora: String,
-            horaConsiderada: String? = null
-        ): Ponto {
-            val horaReal = LocalTime.parse(hora)
-            return Ponto(
-                id = id,
-                empregoId = 1L,
-                dataHora = LocalDateTime.of(dataCaso, horaReal),
-                horaConsiderada = horaConsiderada
-                    ?.let(LocalTime::parse)
-                    ?: horaReal
-            )
-        }
-
+    fun `sem horario ideal aplica tolerancia ao primeiro elegivel cronologico quando ativado`() {
+        // Modo ativado: sem horário ideal, aplica ao primeiro par elegível
+        // cronologicamente (não há "mais próximo do ideal" para comparar).
         val resultado = calcular(
             pontos = listOf(
-                pontoDoCaso(1, "08:20"),
-                pontoDoCaso(2, "12:50"),
-                pontoDoCaso(3, "13:50"),
-                pontoDoCaso(4, "18:29"),
-                /*
-                 * Simula dado histórico indevido no banco.
-                 * Como o almoço principal já foi 12:50–13:50,
-                 * este ponto não pode manter tolerância antiga.
-                 */
-                pontoDoCaso(
-                    id = 5,
-                    hora = "19:39",
-                    horaConsiderada = "19:29"
-                ),
-                pontoDoCaso(6, "20:43")
+                ponto(1, "08:00"),
+                ponto(2, "12:00"),
+                ponto(3, "13:05"),
+                ponto(4, "17:00")
             ),
             intervaloMinimoMinutos = 60,
             toleranciaVoltaIntervaloMinutos = 10,
-            saidaIntervaloIdeal = LocalTime.of(12, 0)
+            saidaIntervaloIdeal = null,
+            toleranciaAplicadaPrimeiroIntervalo = true
+        )
+
+        assertEquals(
+            LocalTime.of(13, 0),
+            resultado.first { it.id == 3L }
+                .horaConsiderada
+        )
+
+        assertTrue(
+            resultado.first { it.id == 3L }
+                .temAjusteTolerancia
+        )
+    }
+
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Dia 17/06/2026 (dados reais usados no chamado) — horários:
+    // 08:20 entrada, 12:50 saída almoço, 13:50 volta almoço, 18:29 saída,
+    // 19:39 entrada, 20:43 saída. Pausa 12:50–13:50 = 60min (exata no mínimo,
+    // nunca elegível). Pausa 18:29–19:39 = 70min (elegível com min=60/tol=10).
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private val dataCaso17Junho = LocalDate.of(2026, 6, 17)
+
+    private fun pontoDoCaso17Junho(
+        id: Long,
+        hora: String,
+        horaConsiderada: String? = null
+    ): Ponto {
+        val horaReal = LocalTime.parse(hora)
+        return Ponto(
+            id = id,
+            empregoId = 1L,
+            dataHora = LocalDateTime.of(dataCaso17Junho, horaReal),
+            horaConsiderada = horaConsiderada
+                ?.let(LocalTime::parse)
+                ?: horaReal
+        )
+    }
+
+    @Test
+    fun `dia 17 de junho de 2026 desativado nao aplica ajuste pois almoco exato nao excede e nao ha busca`() {
+        val resultado = calcular(
+            pontos = listOf(
+                pontoDoCaso17Junho(1, "08:20"),
+                pontoDoCaso17Junho(2, "12:50"),
+                pontoDoCaso17Junho(3, "13:50"),
+                pontoDoCaso17Junho(4, "18:29"),
+                pontoDoCaso17Junho(id = 5, hora = "19:39", horaConsiderada = "19:29"),
+                pontoDoCaso17Junho(6, "20:43")
+            ),
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0),
+            toleranciaAplicadaPrimeiroIntervalo = false
         )
 
         assertEquals(
@@ -593,6 +750,7 @@ class RecalcularPontosDiaUseCaseTest {
         )
 
         assertEquals(
+            "Sem busca em outras pausas quando desativado: hora considerada antiga é limpa.",
             LocalTime.of(19, 39),
             resultado.first { it.id == 5L }.horaConsiderada
         )
@@ -603,6 +761,43 @@ class RecalcularPontosDiaUseCaseTest {
 
         assertEquals(
             0,
+            resultado.count { it.temAjusteTolerancia }
+        )
+    }
+
+    @Test
+    fun `dia 17 de junho de 2026 ativado aplica ajuste na pausa da noite reproduzindo o sistema da empresa`() {
+        val resultado = calcular(
+            pontos = listOf(
+                pontoDoCaso17Junho(1, "08:20"),
+                pontoDoCaso17Junho(2, "12:50"),
+                pontoDoCaso17Junho(3, "13:50"),
+                pontoDoCaso17Junho(4, "18:29"),
+                pontoDoCaso17Junho(5, "19:39"),
+                pontoDoCaso17Junho(6, "20:43")
+            ),
+            intervaloMinimoMinutos = 60,
+            toleranciaVoltaIntervaloMinutos = 10,
+            saidaIntervaloIdeal = LocalTime.of(12, 0),
+            toleranciaAplicadaPrimeiroIntervalo = true
+        )
+
+        assertEquals(
+            "Almoço 12:50-13:50 é exato no mínimo, não elegível.",
+            LocalTime.of(13, 50),
+            resultado.first { it.id == 3L }.horaConsiderada
+        )
+        assertFalse(resultado.first { it.id == 3L }.temAjusteTolerancia)
+
+        assertEquals(
+            "Pausa 18:29-19:39 (70min) é a única elegível do dia e recebe o ajuste (18:29 + 60min).",
+            LocalTime.of(19, 29),
+            resultado.first { it.id == 5L }.horaConsiderada
+        )
+        assertTrue(resultado.first { it.id == 5L }.temAjusteTolerancia)
+
+        assertEquals(
+            1,
             resultado.count { it.temAjusteTolerancia }
         )
     }

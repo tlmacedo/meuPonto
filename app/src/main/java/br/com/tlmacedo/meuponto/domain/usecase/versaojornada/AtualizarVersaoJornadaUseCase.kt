@@ -78,6 +78,8 @@ class AtualizarVersaoJornadaUseCase @Inject constructor(
                 intervaloMinimoAlmocoMinutos = params.intervaloMinimoAlmocoMinutos,
                 intervaloMinimoDescansoMinutos = params.intervaloMinimoDescansoMinutos,
                 toleranciaRetornoIntervaloMinutos = params.toleranciaRetornoIntervaloMinutos,
+                excedenteJornadaNaoContabilizaBanco = params.excedenteJornadaNaoContabilizaBanco,
+                toleranciaAplicadaPrimeiroIntervalo = params.toleranciaAplicadaPrimeiroIntervalo,
                 turnoMaximoMinutos = params.turnoMaximoMinutos,
 
                 // Carga horária
@@ -134,6 +136,8 @@ class AtualizarVersaoJornadaUseCase @Inject constructor(
         val intervaloMinimoAlmocoMinutos: Int = 60,
         val intervaloMinimoDescansoMinutos: Int = 15,
         val toleranciaRetornoIntervaloMinutos: Int = 5,
+        val excedenteJornadaNaoContabilizaBanco: Boolean = false,
+        val toleranciaAplicadaPrimeiroIntervalo: Boolean = true,
         val turnoMaximoMinutos: Int = 360,
 
         // Carga horária

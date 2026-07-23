@@ -61,6 +61,8 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
         "vigente" to vigente,
         "descricao" to descricao,
         "jornadaMaximaDiariaMinutos" to jornadaMaximaDiariaMinutos,
+        "excedenteJornadaNaoContabilizaBanco" to excedenteJornadaNaoContabilizaBanco,
+        "toleranciaAplicadaPrimeiroIntervalo" to toleranciaAplicadaPrimeiroIntervalo,
         "intervaloMinimoInterjornadaMinutos" to intervaloMinimoInterjornadaMinutos,
         "turnoMaximoMinutos" to turnoMaximoMinutos,
         "cargaHorariaDiariaMinutos" to cargaHorariaDiariaMinutos,
@@ -229,6 +231,9 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
             intervaloMinimoAlmocoMinutos = base?.intervaloMinimoAlmocoMinutos ?: 60,
             intervaloMinimoDescansoMinutos = base?.intervaloMinimoDescansoMinutos ?: 15,
             toleranciaRetornoIntervaloMinutos = base?.toleranciaRetornoIntervaloMinutos ?: 5,
+            excedenteJornadaNaoContabilizaBanco = base?.excedenteJornadaNaoContabilizaBanco
+                ?: false,
+            toleranciaAplicadaPrimeiroIntervalo = base?.toleranciaAplicadaPrimeiroIntervalo ?: true,
 
             cargaHorariaDiariaMinutos = base?.cargaHorariaDiariaMinutos ?: 480,
             acrescimoMinutosDiasPontes = base?.acrescimoMinutosDiasPontes ?: 12,

@@ -1,10 +1,11 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.SelecionarIntervaloPrincipal.selecionar
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.SelecionarIntervaloPrincipal.selecionarParaTolerancia
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
-import kotlin.math.abs
 
 /**
  * Seleciona o intervalo principal do dia usado pela tolerância do almoço.
@@ -104,24 +105,105 @@ internal object SelecionarIntervaloPrincipal {
     }
 
     /**
-     * Calcula distância de relógio considerando a virada do dia.
+     * Seleciona o par que deve receber o ajuste de tolerância no dia.
      *
-     * Exemplo: 23:30 e 00:30 possuem distância de 60 minutos, e não 1380.
+     * Regra, conforme [toleranciaAplicadaPrimeiroIntervalo]:
+     * - **desativado** (comportamento originalíssimo): só o par identificado
+     *   como almoço principal via [selecionar] pode receber o ajuste; se ele
+     *   não for elegível (mínimo exato ou acima do limite com tolerância),
+     *   nenhum ajuste é aplicado no dia — sem busca em outras pausas.
+     * - **ativado**: avalia TODOS os pares de batidas do dia (sem restringir
+     *   a uma janela perto do horário ideal) e escolhe, entre os elegíveis
+     *   (intervalo real > mínimo e <= mínimo + tolerância), o mais próximo do
+     *   horário ideal de almoço — ou o primeiro cronologicamente elegível
+     *   quando não há horário ideal configurado. Aplicado uma única vez por
+     *   dia. Como o cálculo é sempre refeito do zero a partir do conjunto
+     *   atual de pontos, uma pausa que antes recebia o ajuste perde
+     *   automaticamente para uma pausa mais próxima do ideal que surja depois.
      */
-    private fun distanciaCircularMinutos(
-        primeiro: LocalTime,
-        segundo: LocalTime
-    ): Int {
-        val diferencaDireta = abs(
-            Duration.between(primeiro, segundo)
-                .toMinutes()
-                .toInt()
+    fun selecionarParaTolerancia(
+        pontos: List<Ponto>,
+        intervaloMinimoMinutos: Int,
+        toleranciaVoltaIntervaloMinutos: Int,
+        saidaIntervaloIdeal: LocalTime?,
+        toleranciaAplicadaPrimeiroIntervalo: Boolean
+    ): Resultado? {
+        if (!toleranciaAplicadaPrimeiroIntervalo) {
+            val principal = selecionar(pontos, intervaloMinimoMinutos, saidaIntervaloIdeal)
+                ?: return null
+
+            if (toleranciaVoltaIntervaloMinutos <= 0) return null
+            if (principal.intervaloRealMinutos <= intervaloMinimoMinutos) return null
+
+            val limiteComTolerancia = intervaloMinimoMinutos + toleranciaVoltaIntervaloMinutos
+            return principal.takeIf { it.intervaloRealMinutos <= limiteComTolerancia }
+        }
+
+        val candidatos = enumerarPares(pontos, saidaIntervaloIdeal).map {
+            CandidatoPausaTolerancia(
+                chave = it,
+                saidaAnteriorDataHora = it.saida.dataHoraReal(),
+                intervaloRealMinutos = it.intervaloRealMinutos
+            )
+        }
+
+        return selecionarPausaVencedoraDaTolerancia(
+            candidatos = candidatos,
+            intervaloMinimoMinutos = intervaloMinimoMinutos,
+            toleranciaVoltaIntervaloMinutos = toleranciaVoltaIntervaloMinutos,
+            saidaIntervaloIdeal = saidaIntervaloIdeal
+        )?.chave
+    }
+
+    /**
+     * Enumera todos os pares de batidas (pausas entre turnos) do dia, sem
+     * restringir por proximidade ao horário ideal — usado pelo modo
+     * ativado de [selecionarParaTolerancia], que pode escolher uma pausa
+     * fora da janela do almoço (ex.: lanche, jantar, saída com retorno).
+     */
+    private fun enumerarPares(
+        pontos: List<Ponto>,
+        saidaIntervaloIdeal: LocalTime?
+    ): List<Resultado> {
+        if (pontos.size < 3) return emptyList()
+
+        val ordenados = pontos.sortedWith(
+            compareBy<Ponto> { it.dataHora }
+                .thenBy { it.id }
         )
 
-        return minOf(
-            diferencaDireta,
-            24 * 60 - diferencaDireta
-        )
+        val pares = mutableListOf<Resultado>()
+        var indiceRetorno = 2
+
+        while (indiceRetorno < ordenados.size) {
+            val saida = ordenados[indiceRetorno - 1]
+            val retorno = ordenados[indiceRetorno]
+
+            val intervaloRealMinutos = Duration.between(
+                saida.dataHoraReal(),
+                retorno.dataHoraReal()
+            )
+                .toMinutes()
+                .toInt()
+
+            val distancia = if (saidaIntervaloIdeal != null) {
+                distanciaCircularMinutos(saida.hora, saidaIntervaloIdeal)
+            } else {
+                Int.MAX_VALUE
+            }
+
+            pares += Resultado(
+                indiceRetorno = indiceRetorno,
+                saida = saida,
+                retorno = retorno,
+                intervaloRealMinutos = intervaloRealMinutos,
+                distanciaSaidaIdealMinutos = distancia
+            )
+
+            indiceRetorno += 2
+        }
+
+        return pares
     }
 
     private fun Ponto.dataHoraReal(): LocalDateTime {

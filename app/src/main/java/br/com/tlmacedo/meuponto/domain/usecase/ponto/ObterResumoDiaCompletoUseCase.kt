@@ -67,7 +67,9 @@ data class ResumoDiaCompleto(
             intervaloMinimoMinutos = resumoDia.intervaloPrevistoMinutos,
             toleranciaVoltaIntervaloMinutos = resumoDia.toleranciaIntervaloMinutos,
             saidaIntervaloIdeal = contextoJornadaDia?.saidaIntervaloIdeal
-                ?: horarioDiaSemana?.saidaIntervaloIdeal
+                ?: horarioDiaSemana?.saidaIntervaloIdeal,
+            toleranciaAplicadaPrimeiroIntervalo =
+                contextoJornadaDia?.toleranciaAplicadaPrimeiroIntervalo ?: true
         )
     val declaracoesDoDia: List<Ausencia>
         get() = ausencias.filter {
@@ -386,10 +388,31 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
             intervaloMinimoMinutos = intervaloMinimoMinutos,
             toleranciaVoltaIntervaloMinutos = toleranciaVoltaIntervaloMinutos,
             saidaIntervaloIdeal = contextoJornadaDia?.saidaIntervaloIdeal
-                ?: horarioDia?.saidaIntervaloIdeal
+                ?: horarioDia?.saidaIntervaloIdeal,
+            toleranciaAplicadaPrimeiroIntervalo =
+                contextoJornadaDia?.toleranciaAplicadaPrimeiroIntervalo ?: true
         )
 
-        val minutosTrabalhados = intervalosCalculados.sumOf { it.duracaoTurnoMinutos }
+        val minutosTrabalhadosBruto = intervalosCalculados.sumOf { it.duracaoTurnoMinutos }
+
+        /*
+         * O excedente acima da jornada máxima diária é pago em folha pelo RH e
+         * não deve compor o banco de horas — mas somente quando o usuário
+         * habilitou essa regra em excedenteJornadaNaoContabilizaBanco. Quando
+         * desativado, o comportamento histórico é preservado (soma tudo).
+         * O valor bruto (não limitado) continua disponível via
+         * ResumoDiaCompleto.horasTrabalhadasMinutos, para exibição do tempo
+         * realmente trabalhado.
+         */
+        val jornadaMaximaDiariaMinutos = contextoJornadaDia?.jornadaMaximaDiariaMinutos ?: 0
+        val minutosTrabalhados = if (
+            contextoJornadaDia?.excedenteJornadaNaoContabilizaBanco == true &&
+            jornadaMaximaDiariaMinutos > 0
+        ) {
+            minutosTrabalhadosBruto.coerceAtMost(jornadaMaximaDiariaMinutos)
+        } else {
+            minutosTrabalhadosBruto
+        }
 
         val calculoAusenciaDia = calcularResultadoAusenciaDia(
             jornadaDoDiaMinutos = jornadaDoDiaMinutos,

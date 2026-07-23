@@ -611,6 +611,40 @@ class MigrationTest {
         }
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate69To70AdicionaTogglesDeJornadaComDefaultsCorretos() {
+        helper.createDatabase(TEST_DB, 69).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 70, true, MIGRATION_69_70)
+
+        val cols = db.tableColumns("versoes_jornada")
+        assert("excedenteJornadaNaoContabilizaBanco" in cols) {
+            "excedenteJornadaNaoContabilizaBanco ausente em versoes_jornada"
+        }
+        assert("toleranciaAplicadaPrimeiroIntervalo" in cols) {
+            "toleranciaAplicadaPrimeiroIntervalo ausente em versoes_jornada"
+        }
+
+        assert(
+            db.tableColumnDefault(
+                "versoes_jornada",
+                "excedenteJornadaNaoContabilizaBanco"
+            ) == "0"
+        ) {
+            "excedenteJornadaNaoContabilizaBanco deve ter default 0 (OFF), preservando o comportamento histórico"
+        }
+        assert(
+            db.tableColumnDefault(
+                "versoes_jornada",
+                "toleranciaAplicadaPrimeiroIntervalo"
+            ) == "1"
+        ) {
+            "toleranciaAplicadaPrimeiroIntervalo deve ter default 1 (ON)"
+        }
+
+        db.close()
+    }
+
     private fun androidx.sqlite.db.SupportSQLiteDatabase.tableColumns(table: String): Set<String> {
         val cursor = query("PRAGMA table_info(`$table`)")
         val cols = mutableSetOf<String>()

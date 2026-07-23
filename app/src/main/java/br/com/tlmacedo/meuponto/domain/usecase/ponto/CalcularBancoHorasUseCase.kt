@@ -472,6 +472,8 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
                         turnoMaximoMinutos = versao.turnoMaximoMinutos,
                         jornadaMaximaDiariaMinutos = versao.jornadaMaximaDiariaMinutos,
                         intervaloMinimoInterjornadaMinutos = versao.intervaloMinimoInterjornadaMinutos,
+                        excedenteJornadaNaoContabilizaBanco = versao.excedenteJornadaNaoContabilizaBanco,
+                        toleranciaAplicadaPrimeiroIntervalo = versao.toleranciaAplicadaPrimeiroIntervalo,
                         entradaIdeal = horarioDia?.entradaIdeal,
                         saidaIntervaloIdeal = horarioDia?.saidaIntervaloIdeal,
                         voltaIntervaloIdeal = horarioDia?.voltaIntervaloIdeal,

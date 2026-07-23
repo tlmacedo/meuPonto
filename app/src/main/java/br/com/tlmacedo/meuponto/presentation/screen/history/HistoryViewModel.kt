@@ -623,6 +623,8 @@ class HistoryViewModel @Inject constructor(
             turnoMaximoMinutos = versaoJornada.turnoMaximoMinutos,
             jornadaMaximaDiariaMinutos = versaoJornada.jornadaMaximaDiariaMinutos,
             intervaloMinimoInterjornadaMinutos = versaoJornada.intervaloMinimoInterjornadaMinutos,
+            excedenteJornadaNaoContabilizaBanco = versaoJornada.excedenteJornadaNaoContabilizaBanco,
+            toleranciaAplicadaPrimeiroIntervalo = versaoJornada.toleranciaAplicadaPrimeiroIntervalo,
             entradaIdeal = horarioDia?.entradaIdeal,
             saidaIntervaloIdeal = horarioDia?.saidaIntervaloIdeal,
             voltaIntervaloIdeal = horarioDia?.voltaIntervaloIdeal,

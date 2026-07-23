@@ -39,6 +39,10 @@ data class VersaoJornada(
     val intervaloMinimoDescansoMinutos: Int = 15,
     /** Tolerância de retorno de intervalo. Default: 5min */
     val toleranciaRetornoIntervaloMinutos: Int = 5,
+    /** Excedente acima da jornada máxima diária não entra no banco de horas (é pago em folha). Default: false */
+    val excedenteJornadaNaoContabilizaBanco: Boolean = false,
+    /** Tolerância pode ser aplicada a qualquer pausa elegível do dia mais próxima do horário ideal de almoço, não só ao par identificado como almoço. Default: true */
+    val toleranciaAplicadaPrimeiroIntervalo: Boolean = true,
 
     // ════════════════════════════════════════════════════════════════════════
     // CARGA HORÁRIA (migrados de ConfiguracaoEmprego)

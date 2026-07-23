@@ -77,7 +77,9 @@ class ObterResumoDiaCompletoUseCaseTest {
     private fun contextoJornada(
         intervaloMinimoMinutos: Int = 60,
         toleranciaVoltaIntervaloMinutos: Int = 10,
-        jornadaMinutos: Int = JORNADA_MINUTOS
+        jornadaMinutos: Int = JORNADA_MINUTOS,
+        excedenteJornadaNaoContabilizaBanco: Boolean = true,
+        toleranciaAplicadaPrimeiroIntervalo: Boolean = true
     ): ContextoJornadaDia {
         val versao = VersaoJornada(
             id = 1L,
@@ -85,7 +87,9 @@ class ObterResumoDiaCompletoUseCaseTest {
             dataInicio = DATA.minusDays(30),
             intervaloMinimoAlmocoMinutos = intervaloMinimoMinutos,
             toleranciaRetornoIntervaloMinutos = toleranciaVoltaIntervaloMinutos,
-            cargaHorariaDiariaMinutos = jornadaMinutos
+            cargaHorariaDiariaMinutos = jornadaMinutos,
+            excedenteJornadaNaoContabilizaBanco = excedenteJornadaNaoContabilizaBanco,
+            toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo
         )
 
         val horarioDiaLegado = HorarioDiaSemana(
@@ -122,6 +126,8 @@ class ObterResumoDiaCompletoUseCaseTest {
             turnoMaximoMinutos = 360,
             jornadaMaximaDiariaMinutos = 600,
             intervaloMinimoInterjornadaMinutos = 660,
+            excedenteJornadaNaoContabilizaBanco = excedenteJornadaNaoContabilizaBanco,
+            toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo,
             entradaIdeal = LocalTime.of(8, 0),
             saidaIntervaloIdeal = LocalTime.of(12, 0),
             voltaIntervaloIdeal = LocalTime.of(13, 0),
@@ -528,6 +534,95 @@ class ObterResumoDiaCompletoUseCaseTest {
             resultado.tempoAbonadoMinutos
         )
         assertEquals(-420, resultado.saldoDiaMinutos)
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 10. Jornada excedida — excedente não deve compor o banco de horas
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `jornada acima do maximo diario deve capar apenas o saldo, mantendo trabalhado real`() {
+        // Trabalhado real: 4h (08-12) + 7h (13-20) = 660min.
+        // jornadaMaximaDiariaMinutos (contextoJornada) = 600min.
+        // saldo deve considerar no máximo 600min: 600 - 480 (jornada do dia) = +120.
+        val pontos = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:00"), ponto("20:00")
+        )
+
+        val resultado = useCase.invokeComDados(
+            data = DATA,
+            pontos = pontos,
+            ausencias = emptyList(),
+            cargaHorariaBasePadrao = JORNADA_MINUTOS,
+            contextoJornadaDia = contextoJornada()
+        )
+
+        assertEquals(
+            "horasTrabalhadasMinutos deve continuar bruto, sem cap.",
+            660,
+            resultado.horasTrabalhadasMinutos
+        )
+        assertEquals(
+            "saldoDiaMinutos deve capar o excedente acima da jornada máxima diária.",
+            120,
+            resultado.saldoDiaMinutos
+        )
+    }
+
+    @Test
+    fun `jornada dentro do maximo diario nao deve ser afetada pelo cap`() {
+        val pontos = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:00"), ponto("18:00")
+        )
+
+        val resultado = useCase.invokeComDados(
+            data = DATA,
+            pontos = pontos,
+            ausencias = emptyList(),
+            cargaHorariaBasePadrao = JORNADA_MINUTOS,
+            contextoJornadaDia = contextoJornada()
+        )
+
+        assertEquals(540, resultado.horasTrabalhadasMinutos)
+        assertEquals(60, resultado.saldoDiaMinutos)
+    }
+
+    @Test
+    fun `sem contexto jornada nao deve aplicar cap de jornada maxima`() {
+        // Sem contextoJornadaDia, jornadaMaximaDiariaMinutos não é conhecido
+        // e o comportamento legado (sem cap) deve ser preservado.
+        val pontos = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:00"), ponto("20:00")
+        )
+
+        val resultado = invocar(pontos)
+
+        assertEquals(660, resultado.horasTrabalhadasMinutos)
+        assertEquals(180, resultado.saldoDiaMinutos)
+    }
+
+    @Test
+    fun `toggle desativado nao deve capar mesmo com contexto jornada maxima definido`() {
+        // Com excedenteJornadaNaoContabilizaBanco = false, o comportamento
+        // histórico é preservado: o excedente soma normalmente ao saldo.
+        val pontos = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:00"), ponto("20:00")
+        )
+
+        val resultado = useCase.invokeComDados(
+            data = DATA,
+            pontos = pontos,
+            ausencias = emptyList(),
+            cargaHorariaBasePadrao = JORNADA_MINUTOS,
+            contextoJornadaDia = contextoJornada(excedenteJornadaNaoContabilizaBanco = false)
+        )
+
+        assertEquals(660, resultado.horasTrabalhadasMinutos)
+        assertEquals(180, resultado.saldoDiaMinutos)
     }
 
 }

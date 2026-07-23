@@ -22,10 +22,12 @@ data class EditarVersaoUiState(
     val numeroVersao: Int = 1,
     val vigente: Boolean = false,
     val jornadaMaximaDiariaMinutos: Int = 600,
+    val excedenteJornadaNaoContabilizaBanco: Boolean = false,
     val intervaloMinimoInterjornadaMinutos: Int = 660,
     val intervaloMinimoAlmocoMinutos: Int = 60,
     val intervaloMinimoDescansoMinutos: Int = 15,
     val toleranciaRetornoIntervaloMinutos: Int = 5,
+    val toleranciaAplicadaPrimeiroIntervalo: Boolean = true,
     val turnoMaximoMinutos: Int = 360,
 
     // Carga horária
@@ -71,10 +73,12 @@ data class EditarVersaoUiState(
     val originalDataInicio: LocalDate = LocalDate.now(),
     val originalDataFim: LocalDate? = null,
     val originalJornadaMaximaDiariaMinutos: Int = 600,
+    val originalExcedenteJornadaNaoContabilizaBanco: Boolean = false,
     val originalIntervaloMinimoInterjornadaMinutos: Int = 660,
     val originalIntervaloMinimoAlmocoMinutos: Int = 60,
     val originalIntervaloMinimoDescansoMinutos: Int = 15,
     val originalToleranciaRetornoIntervaloMinutos: Int = 5,
+    val originalToleranciaAplicadaPrimeiroIntervalo: Boolean = true,
     val originalTurnoMaximoMinutos: Int = 360,
     val originalCargaHorariaDiariaMinutos: Int = 480,
     val originalAcrescimoMinutosDiasPontes: Int = 12,
@@ -150,9 +154,11 @@ data class EditarVersaoUiState(
             cargaHorariaDiariaMinutos != originalCargaHorariaDiariaMinutos ||
                     acrescimoMinutosDiasPontes != originalAcrescimoMinutosDiasPontes ||
                     jornadaMaximaDiariaMinutos != originalJornadaMaximaDiariaMinutos ||
+                    excedenteJornadaNaoContabilizaBanco != originalExcedenteJornadaNaoContabilizaBanco ||
                     intervaloMinimoAlmocoMinutos != originalIntervaloMinimoAlmocoMinutos ||
                     intervaloMinimoDescansoMinutos != originalIntervaloMinimoDescansoMinutos ||
                     toleranciaRetornoIntervaloMinutos != originalToleranciaRetornoIntervaloMinutos ||
+                    toleranciaAplicadaPrimeiroIntervalo != originalToleranciaAplicadaPrimeiroIntervalo ||
                     intervaloMinimoInterjornadaMinutos != originalIntervaloMinimoInterjornadaMinutos ||
                     turnoMaximoMinutos != originalTurnoMaximoMinutos
             )

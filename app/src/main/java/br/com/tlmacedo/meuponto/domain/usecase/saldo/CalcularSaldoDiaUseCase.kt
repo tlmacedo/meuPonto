@@ -79,7 +79,18 @@ class CalcularSaldoDiaUseCase @Inject constructor(
         val acrescimo = versao?.acrescimoMinutosDiasPontes ?: 0
         val cargaEfetiva = if (cargaBase > 0) (cargaBase + acrescimo).toLong() else 0L
 
-        return calcular(pontos, data, cargaEfetiva)
+        /*
+         * Só capa o saldo pela jornada máxima diária quando o usuário
+         * habilitou excedenteJornadaNaoContabilizaBanco; caso contrário,
+         * preserva o comportamento histórico (sem cap).
+         */
+        val jornadaMaximaDiariaMinutos = if (versao?.excedenteJornadaNaoContabilizaBanco == true) {
+            (versao.jornadaMaximaDiariaMinutos).toLong()
+        } else {
+            Long.MAX_VALUE
+        }
+
+        return calcular(pontos, data, cargaEfetiva, jornadaMaximaDiariaMinutos)
     }
 
     @Deprecated("Use invoke(empregoId, data) que busca a carga correta automaticamente")
@@ -103,7 +114,8 @@ class CalcularSaldoDiaUseCase @Inject constructor(
     private fun calcular(
         pontos: List<Ponto>,
         data: LocalDate,
-        cargaHorariaDiariaMinutos: Long
+        cargaHorariaDiariaMinutos: Long,
+        jornadaMaximaDiariaMinutos: Long = Long.MAX_VALUE
     ): SaldoDia {
         val trabalhado = calcularTempoTrabalhado(pontos)
         val intervaloReal = calcularIntervaloReal(pontos)
@@ -122,11 +134,22 @@ class CalcularSaldoDiaUseCase @Inject constructor(
         }
         val temAjuste = pontos.any { it.temAjusteTolerancia }
 
+        /*
+         * Documentação técnica: o saldo do dia usa a jornada máxima como teto
+         * de tempo bancável. O tempo real trabalhado continua em
+         * trabalhadoMinutos para exibição/auditoria, mas somente
+         * trabalhadoParaSaldo entra na diferença contra o esperado.
+         *
+         * Essa distinção evita que jornada excedente, a ser tratada pelo RH em
+         * folha/contracheque, aumente indevidamente o banco de horas.
+         */
+        val trabalhadoParaSaldo = trabalhado.coerceAtMost(jornadaMaximaDiariaMinutos)
+
         return SaldoDia(
             data = data,
             trabalhadoMinutos = trabalhado,
             esperadoMinutos = esperado,
-            saldoMinutos = trabalhado - esperado,
+            saldoMinutos = trabalhadoParaSaldo - esperado,
             intervaloRealMinutos = intervaloReal,
             intervaloConsideradoMinutos = intervaloConsiderado,
             isDiaUtil = isDiaUtil,
