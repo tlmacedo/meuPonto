@@ -86,4 +86,13 @@ interface ChamadoSyncRepository {
 
     /** Quantidade de chamados em status não terminal (justificam polling). */
     suspend fun contarChamadosAtivos(): Int
+
+    /**
+     * Busca o detalhe remoto de UM chamado específico e reconfere localmente
+     * (inclusive `metricasJson`), independente do status — ao contrário da
+     * varredura periódica, que ignora chamados já RESOLVIDO/CANCELADO. Usado
+     * ao abrir a tela de detalhe para garantir métricas atualizadas mesmo em
+     * chamados já fechados.
+     */
+    suspend fun sincronizarMetricasAgora(chamadoLocalId: Long): Result<Unit>
 }

@@ -6,6 +6,7 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoChamadoEntit
 import br.com.tlmacedo.meuponto.domain.model.chamado.AvaliacaoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
+import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoMetricas
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
@@ -66,7 +67,10 @@ fun ChamadoEntity.toDomain(): Chamado = Chamado(
     hashEstadoRemoto = hashEstadoRemoto,
     sequenciaRemota = sequenciaRemota,
     estadoVerificacaoIntegridade = estadoVerificacaoIntegridade,
-    detalheVerificacaoIntegridade = detalheVerificacaoIntegridade
+    detalheVerificacaoIntegridade = detalheVerificacaoIntegridade,
+    metricas = metricasJson?.let {
+        runCatching { Gson().fromJson(it, ChamadoMetricas::class.java) }.getOrNull()
+    },
 )
 
 fun Chamado.toEntity(): ChamadoEntity = ChamadoEntity(
@@ -111,7 +115,8 @@ fun Chamado.toEntity(): ChamadoEntity = ChamadoEntity(
     hashEstadoRemoto = hashEstadoRemoto,
     sequenciaRemota = sequenciaRemota,
     estadoVerificacaoIntegridade = estadoVerificacaoIntegridade,
-    detalheVerificacaoIntegridade = detalheVerificacaoIntegridade
+    detalheVerificacaoIntegridade = detalheVerificacaoIntegridade,
+    metricasJson = metricas?.let { Gson().toJson(it) },
 )
 
 fun List<ChamadoEntity>.toDomain(): List<Chamado> = map { it.toDomain() }

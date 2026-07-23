@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
@@ -46,14 +47,19 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -87,13 +93,16 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
+import br.com.tlmacedo.meuponto.presentation.screen.chamado.formatarDuracaoMetricaChamado
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.StatusChip
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.SyncStatusLabel
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.getStatusColor
+import br.com.tlmacedo.meuponto.presentation.screen.chamado.metricasPrincipais
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
 import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
+import kotlinx.coroutines.delay
 import java.io.File
 import java.net.URLConnection
 import java.time.Instant
@@ -477,7 +486,13 @@ fun ChamadoDetailSuccessContent(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
-                    StatusChip(status = chamado.status, color = statusColor)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ChamadoMetricasIndicator(chamado = chamado)
+                        StatusChip(status = chamado.status, color = statusColor)
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -866,6 +881,81 @@ fun ChamadoDetailSuccessContent(
                     )
                 )
             )
+        }
+    }
+}
+
+/**
+ * Métrica de andamento mais relevante para o usuário no momento (tempo aberto,
+ * tempo até resolver, tempo até a versão de correção ou tempo até fechar),
+ * com um ícone de info que abre o detalhamento completo (CHM-20260721-15B78882).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChamadoMetricasIndicator(chamado: Chamado, modifier: Modifier = Modifier) {
+    val metricas = chamado.metricas ?: return
+
+    var agora by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(chamado.id) {
+        while (true) {
+            delay(60_000L)
+            agora = System.currentTimeMillis()
+        }
+    }
+
+    val criadoEmMillis = chamado.criadoEm.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val tempoAbertoMillis = if (metricas.tempoResolucaoSegundos == null) {
+        (agora - criadoEmMillis).coerceAtLeast(0)
+    } else {
+        metricas.tempoAbertoSegundos * 1000
+    }
+
+    val metricasPrincipais = metricasPrincipais(chamado.status, metricas, tempoAbertoMillis)
+
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = {
+            PlainTooltip {
+                Column(modifier = Modifier.padding(4.dp)) {
+                    Text("Tempo aberto: ${formatarDuracaoMetricaChamado(tempoAbertoMillis)}")
+                    Text(
+                        "Tempo até resolvido: " + (metricas.tempoResolucaoSegundos?.let {
+                            formatarDuracaoMetricaChamado(it * 1000)
+                        } ?: "ainda não resolvido")
+                    )
+                    Text(
+                        "Tempo até a versão de correção: " + (metricas.tempoParaVersaoSegundos?.let {
+                            formatarDuracaoMetricaChamado(it * 1000)
+                        } ?: "não se aplica")
+                    )
+                    Text(
+                        "Tempo até o usuário fechar: " + (metricas.tempoParaFecharSegundos?.let {
+                            formatarDuracaoMetricaChamado(it * 1000)
+                        } ?: "ainda não fechado")
+                    )
+                }
+            }
+        },
+        state = rememberTooltipState(),
+        modifier = modifier
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = "Métricas de andamento do chamado",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp)
+            )
+            metricasPrincipais.forEach { (rotulo, valorMillis) ->
+                Text(
+                    text = "$rotulo ${formatarDuracaoMetricaChamado(valorMillis)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

@@ -54,7 +54,23 @@ data class Chamado(
     val hashEstadoRemoto: String? = null,
     val sequenciaRemota: Long = 0L,
     val estadoVerificacaoIntegridade: String = "PENDENTE",
-    val detalheVerificacaoIntegridade: String? = null
+    val detalheVerificacaoIntegridade: String? = null,
+    /** Métricas de andamento calculadas pelo backend (CHM-20260721-15B78882). */
+    val metricas: ChamadoMetricas? = null,
+)
+
+/**
+ * Métricas de andamento do ponto de vista do usuário (CHM-20260721-15B78882):
+ * tempo aberto, tempo até resolvido, tempo até a versão de correção sair e
+ * tempo até o usuário fechar. Campos além de [tempoAbertoSegundos] são nulos
+ * quando o marco correspondente ainda não ocorreu.
+ */
+data class ChamadoMetricas(
+    val tempoAbertoSegundos: Long,
+    val tempoPrimeiraRespostaSegundos: Long? = null,
+    val tempoResolucaoSegundos: Long? = null,
+    val tempoParaVersaoSegundos: Long? = null,
+    val tempoParaFecharSegundos: Long? = null,
 )
 
 data class AvaliacaoChamado(

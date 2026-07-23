@@ -76,6 +76,13 @@ class ChamadoDetailViewModel @Inject constructor(
         // passar pela lista. O trabalho único evita duplicidade caso outro ponto
         // do app já tenha solicitado o mesmo ciclo.
         chamadoSyncScheduler.agendarSyncImediato()
+        // A varredura periódica ignora chamados já RESOLVIDO/CANCELADO, então
+        // esses nunca teriam metricasJson atualizado sem essa busca pontual.
+        if (chamadoId != -1L) {
+            viewModelScope.launch {
+                chamadoSyncRepository.sincronizarMetricasAgora(chamadoId)
+            }
+        }
         respostaUriInicial
             ?.takeIf { it.isNotBlank() }
             ?.let { onArquivoRespostaSelecionado(Uri.parse(it)) }

@@ -18,8 +18,8 @@ import br.com.tlmacedo.meuponto.data.remote.dto.chamado.BootstrapSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CancelarChamadoRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoAnexoOutboxPayload
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoDiagnosticoSegurancaDto
-import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoDiagnosticoUsuarioDto
+import br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarChamadoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncRequest
 import br.com.tlmacedo.meuponto.data.remote.dto.chamado.CriarValidacaoSyncResponse
@@ -955,9 +955,42 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 }
             }
 
+            // Backfill único de métricas para chamados já fechados que a
+            // varredura acima nunca reconfere (exclui status finais).
+            chamadoDao.listarSemMetricas().forEach { chamado ->
+                val remoteId = chamado.remoteId ?: return@forEach
+                runCatching {
+                    val response = apiService.sincronizarChamado(remoteId)
+                    ajustes += reconferirChamadoRemoto(chamado, remoteId, response)
+                }.getOrElse { erro ->
+                    if (erro is kotlinx.coroutines.CancellationException) throw erro
+                    Timber.w(
+                        erro,
+                        "Falha ao fazer backfill de métricas do chamado %s; seguindo para o próximo",
+                        chamado.identificador,
+                    )
+                }
+            }
+
             Result.success(ajustes)
         } catch (e: Exception) {
             Timber.w(e, "Erro ao executar reconferência recorrente dos chamados")
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun sincronizarMetricasAgora(chamadoLocalId: Long): Result<Unit> {
+        return try {
+            val chamado = chamadoDao.buscarPorId(chamadoLocalId)
+                ?: return Result.success(Unit)
+            val remoteId = chamado.remoteId ?: return Result.success(Unit)
+
+            val response = apiService.sincronizarChamado(remoteId)
+            reconferirChamadoRemoto(chamado, remoteId, response)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Timber.w(e, "Falha ao sincronizar métricas do chamado local %d", chamadoLocalId)
             Result.failure(e)
         }
     }
@@ -1417,6 +1450,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             estadoVerificacaoIntegridade = resultadoIntegridade.estado.name,
             detalheVerificacaoIntegridade = resultadoIntegridade.detalhe,
             verificadoCompletoEm = verificadoEm,
+            metricasJson = detalheRemoto.metricas?.let { gson.toJson(it) },
         )
 
         if (resultadoIntegridade.estado == EstadoIntegridadeLocal.VERIFICADO) {

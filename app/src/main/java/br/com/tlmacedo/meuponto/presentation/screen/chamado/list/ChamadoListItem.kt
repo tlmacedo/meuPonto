@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -23,6 +25,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,9 +42,13 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.presentation.screen.chamado.formatarDuracaoMetricaChamado
+import br.com.tlmacedo.meuponto.presentation.screen.chamado.metricasPrincipais
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import kotlinx.coroutines.delay
 import java.io.File
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -68,7 +79,7 @@ fun ChamadoListItem(
         )
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            ChamadoStatusHeader(status = chamado.status, color = statusColor)
+            ChamadoStatusHeader(chamado = chamado, color = statusColor)
 
             Column(
                 modifier = Modifier
@@ -252,7 +263,7 @@ fun SyncStatusLabel(
 }
 
 @Composable
-private fun ChamadoStatusHeader(status: StatusChamado, color: Color) {
+private fun ChamadoStatusHeader(chamado: Chamado, color: Color) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -263,30 +274,88 @@ private fun ChamadoStatusHeader(status: StatusChamado, color: Color) {
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .background(color, RoundedCornerShape(999.dp))
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .background(color, RoundedCornerShape(999.dp))
+                )
 
-            Text(
-                text = status.label.uppercase(Locale.getDefault()),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = color,
-                fontSize = 10.sp,
-                lineHeight = 13.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+                Text(
+                    text = chamado.status.label.uppercase(Locale.getDefault()),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = color,
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            ChamadoMetricasResumo(chamado)
         }
 
         HorizontalDivider(
             thickness = 1.dp,
             color = color.copy(alpha = 0.28f)
         )
+    }
+}
+
+/**
+ * Tempo(s) de andamento alinhado(s) à direita, na mesma linha do status do
+ * card (CHM-20260721-15B78882) — espelha o indicador do Desktop.
+ */
+@Composable
+private fun ChamadoMetricasResumo(chamado: Chamado) {
+    val metricas = chamado.metricas ?: return
+
+    var agora by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(chamado.id) {
+        while (true) {
+            delay(60_000L)
+            agora = System.currentTimeMillis()
+        }
+    }
+
+    val criadoEmMillis = chamado.criadoEm.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val tempoAbertoMillis = if (metricas.tempoResolucaoSegundos == null) {
+        (agora - criadoEmMillis).coerceAtLeast(0)
+    } else {
+        metricas.tempoAbertoSegundos * 1000
+    }
+
+    val valores = metricasPrincipais(chamado.status, metricas, tempoAbertoMillis)
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        valores.forEach { (rotulo, valorMillis) ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Icon(
+                    imageVector = if (rotulo == "Fechado em") Icons.Filled.CheckCircle else Icons.Filled.AccessTime,
+                    contentDescription = rotulo,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(11.dp)
+                )
+                Text(
+                    text = formatarDuracaoMetricaChamado(valorMillis),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 

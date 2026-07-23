@@ -208,6 +208,19 @@ data class ChamadoAnexoRemotoDto(
     val criadoEm: String,
 )
 
+/**
+ * Métricas de andamento do ponto de vista do usuário (CHM-20260721-15B78882).
+ * Campos além de `tempoAbertoSegundos` são nulos quando o marco
+ * correspondente ainda não ocorreu.
+ */
+data class ChamadoMetricasRemotoDto(
+    val tempoAbertoSegundos: Long = 0,
+    val tempoPrimeiraRespostaSegundos: Long? = null,
+    val tempoResolucaoSegundos: Long? = null,
+    val tempoParaVersaoSegundos: Long? = null,
+    val tempoParaFecharSegundos: Long? = null,
+)
+
 data class ChamadoRemotoDetalheDto(
     val id: String,
     val codigoPublico: String,
@@ -231,6 +244,7 @@ data class ChamadoRemotoDetalheDto(
     val sequenciaRemota: Long? = null,
     val totalAnexosUsuario: Int? = null,
     val manifestoAnexosUsuario: List<ChamadoManifestoAnexoRemotoDto> = emptyList(),
+    val metricas: ChamadoMetricasRemotoDto? = null,
     val eventos: List<ChamadoEventoRemotoDto> = emptyList(),
     val respostas: List<ChamadoRespostaRemotaDto> = emptyList(),
     val anexos: List<ChamadoAnexoRemotoDto> = emptyList(),

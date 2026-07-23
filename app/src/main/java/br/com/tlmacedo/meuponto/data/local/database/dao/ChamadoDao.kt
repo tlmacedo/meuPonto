@@ -139,6 +139,18 @@ interface ChamadoDao {
     @Query("SELECT * FROM chamados WHERE remoteId IS NOT NULL AND status NOT IN ('RESOLVIDO', 'CANCELADO') ORDER BY atualizadoEm ASC")
     suspend fun listarComVinculoRemoto(): List<ChamadoEntity>
 
+    /**
+     * Chamados já em status final (RESOLVIDO/CANCELADO) que ainda não têm
+     * métricas de andamento sincronizadas — a varredura normal (acima) nunca
+     * mais reconfere esses chamados, então esse é o único backfill de
+     * [metricasJson] para eles. Some da lista assim que sincroniza uma vez.
+     */
+    @Query(
+        "SELECT * FROM chamados WHERE remoteId IS NOT NULL AND metricasJson IS NULL " +
+                "AND status IN ('RESOLVIDO', 'CANCELADO')"
+    )
+    suspend fun listarSemMetricas(): List<ChamadoEntity>
+
     @Query(
         """
         UPDATE chamados
@@ -196,7 +208,8 @@ interface ChamadoDao {
             sequenciaRemota = :sequenciaRemota,
             estadoVerificacaoIntegridade = :estadoVerificacaoIntegridade,
             detalheVerificacaoIntegridade = :detalheVerificacaoIntegridade,
-            verificadoCompletoEm = :verificadoCompletoEm
+            verificadoCompletoEm = :verificadoCompletoEm,
+            metricasJson = COALESCE(:metricasJson, metricasJson)
         WHERE id = :id
         """
     )
@@ -212,6 +225,7 @@ interface ChamadoDao {
         estadoVerificacaoIntegridade: String,
         detalheVerificacaoIntegridade: String?,
         verificadoCompletoEm: String?,
+        metricasJson: String? = null,
     )
 
     @Query("SELECT COUNT(*) FROM chamados WHERE status NOT IN ('RESOLVIDO', 'CANCELADO')")

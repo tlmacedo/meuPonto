@@ -69,5 +69,10 @@ data class ChamadoEntity(
     val hashEstadoRemoto: String? = null,
     val sequenciaRemota: Long = 0L,
     val estadoVerificacaoIntegridade: String = "PENDENTE",
-    val detalheVerificacaoIntegridade: String? = null
+    val detalheVerificacaoIntegridade: String? = null,
+    /**
+     * Métricas de andamento calculadas pelo backend (CHM-20260721-15B78882),
+     * guardadas como JSON opaco — mesmo padrão de [analiseTecnicaJson].
+     */
+    val metricasJson: String? = null,
 )
