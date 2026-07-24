@@ -1,22 +1,30 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Adjust
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocationOff
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,12 +44,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.Circle
@@ -53,6 +64,7 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -72,11 +84,25 @@ fun LocalizacaoTrabalhoScreen(
                 }
 
                 LocalizacaoTrabalhoEvent.Voltar -> onNavigateBack()
+
+                is LocalizacaoTrabalhoEvent.LocalizacaoAtualObtida -> Unit
             }
         }
     }
 
     val topBarState = rememberEmpregoTopBarState()
+
+    var mostrarDialogoSalvarAntesDeSair by remember { mutableStateOf(false) }
+
+    fun solicitarVoltar() {
+        if (uiState.houveMudanca) {
+            mostrarDialogoSalvarAntesDeSair = true
+        } else {
+            viewModel.onAction(LocalizacaoTrabalhoAction.Voltar)
+        }
+    }
+
+    BackHandler(onBack = ::solicitarVoltar)
 
     ThemedScaffold(
         topBar = {
@@ -85,19 +111,29 @@ fun LocalizacaoTrabalhoScreen(
                 subtitle = topBarState.subtitle,
                 logo = topBarState.logo,
                 showBackButton = true,
-                onBackClick = { viewModel.onAction(LocalizacaoTrabalhoAction.Voltar) }
-            )
-        },
-        floatingActionButton = {
-            if (uiState.localizacaoSelecionada != null) {
-                FloatingActionButton(
-                    onClick = { viewModel.onAction(LocalizacaoTrabalhoAction.Confirmar) },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Icon(Icons.Default.Check, contentDescription = "Confirmar")
+                onBackClick = ::solicitarVoltar,
+                actions = {
+                    Button(
+                        onClick = { viewModel.onAction(LocalizacaoTrabalhoAction.Confirmar) },
+                        enabled = uiState.houveMudanca,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha = 0.5f
+                            )
+                        ),
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(40.dp)
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = "Confirmar")
+                    }
                 }
-            }
+            )
         },
         modifier = modifier
     ) { paddingValues ->
@@ -109,9 +145,39 @@ fun LocalizacaoTrabalhoScreen(
             LocalizacaoTrabalhoContent(
                 uiState = uiState,
                 onAction = viewModel::onAction,
+                eventos = viewModel.eventos,
                 modifier = Modifier.padding(paddingValues)
             )
         }
+    }
+
+    if (mostrarDialogoSalvarAntesDeSair) {
+        ThemedAlertDialog(
+            onDismissRequest = { mostrarDialogoSalvarAntesDeSair = false },
+            title = { Text("Salvar alterações?") },
+            text = { Text("Você alterou o local de trabalho ou o raio do geofencing. Deseja salvar antes de sair?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        mostrarDialogoSalvarAntesDeSair = false
+                        viewModel.onAction(LocalizacaoTrabalhoAction.Confirmar)
+                    }
+                ) { Text("Salvar") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { mostrarDialogoSalvarAntesDeSair = false }) {
+                        Text("Cancelar")
+                    }
+                    TextButton(
+                        onClick = {
+                            mostrarDialogoSalvarAntesDeSair = false
+                            viewModel.onAction(LocalizacaoTrabalhoAction.Voltar)
+                        }
+                    ) { Text("Não salvar") }
+                }
+            }
+        )
     }
 }
 
@@ -120,6 +186,7 @@ fun LocalizacaoTrabalhoScreen(
 private fun LocalizacaoTrabalhoContent(
     uiState: LocalizacaoTrabalhoUiState,
     onAction: (LocalizacaoTrabalhoAction) -> Unit,
+    eventos: SharedFlow<LocalizacaoTrabalhoEvent>,
     modifier: Modifier = Modifier
 ) {
     val cameraPositionState = rememberCameraPositionState {
@@ -136,9 +203,20 @@ private fun LocalizacaoTrabalhoContent(
         )
     )
 
+    LaunchedEffect(Unit) {
+        eventos.collectLatest { evento ->
+            if (evento is LocalizacaoTrabalhoEvent.LocalizacaoAtualObtida) {
+                cameraPositionState.animate(
+                    CameraUpdateFactory.newLatLngZoom(evento.latLng, 17f),
+                    durationMs = 500
+                )
+            }
+        }
+    }
+
     val uiSettings = remember {
         MapUiSettings(
-            myLocationButtonEnabled = true,
+            myLocationButtonEnabled = false,
             zoomControlsEnabled = false
         )
     }
@@ -150,6 +228,7 @@ private fun LocalizacaoTrabalhoContent(
     }
     var mapaCarregado by remember { mutableStateOf(false) }
     var mostrarAvisoMapa by remember { mutableStateOf(false) }
+    var mostrarSheetRaio by remember { mutableStateOf(false) }
 
     LaunchedEffect(mapasDisponiveis) {
         if (!mapasDisponiveis) {
@@ -186,22 +265,21 @@ private fun LocalizacaoTrabalhoContent(
                 },
                 onMapClick = { onAction(LocalizacaoTrabalhoAction.SelecionarLocalizacao(it)) }
             ) {
-            uiState.localizacaoSelecionada?.let { loc ->
-                Marker(
-                    state = MarkerState(position = loc),
-                    title = "Local de Trabalho",
-                    draggable = true
-                )
-                Circle(
-                    center = loc,
-                    radius = uiState.raioMetros.toDouble(),
-                    fillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                    strokeColor = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 2f
-                )
+                uiState.localizacaoSelecionada?.let { loc ->
+                    Marker(
+                        state = MarkerState(position = loc),
+                        title = "Local de Trabalho",
+                        draggable = true
+                    )
+                    Circle(
+                        center = loc,
+                        radius = uiState.raioMetros.toDouble(),
+                        fillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                        strokeColor = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 2f
+                    )
+                }
             }
-        }
-
         }
 
         if (mostrarAvisoMapa) {
@@ -213,35 +291,33 @@ private fun LocalizacaoTrabalhoContent(
             )
         }
 
-        // Card de controle do Raio
-        Card(
+        // Botões flutuantes no padrão Google Maps: raio (acima) e localização atual (abaixo)
+        Column(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 96.dp, start = 16.dp, end = 16.dp)
-                .fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Raio do Geofencing: ${uiState.raioMetros} metros",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                UnitStepperSlider(
-                    value = uiState.raioMetros.toFloat(),
-                    onValueChange = { onAction(LocalizacaoTrabalhoAction.AlterarRaio(it.toInt())) },
-                    valueRange = 50f..1000f,
-                    steps = 18,
-                    unitStep = 50f
-                )
-                Text(
-                    text = "O registro automático/validação ocorrerá dentro deste círculo.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            SmallFloatingActionButton(
+                onClick = { mostrarSheetRaio = true },
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ) {
+                Icon(Icons.Default.Adjust, contentDescription = "Ajustar raio do geofencing")
+            }
+            SmallFloatingActionButton(
+                onClick = {
+                    if (locationPermissions.allPermissionsGranted) {
+                        onAction(LocalizacaoTrabalhoAction.SolicitarLocalizacaoAtual)
+                    } else {
+                        locationPermissions.launchMultiplePermissionRequest()
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ) {
+                Icon(Icons.Default.MyLocation, contentDescription = "Usar localização atual")
             }
         }
 
@@ -265,6 +341,55 @@ private fun LocalizacaoTrabalhoContent(
                     color = Color.White,
                     style = MaterialTheme.typography.bodyMedium
                 )
+            }
+        }
+    }
+
+    if (mostrarSheetRaio) {
+        RaioGeofencingBottomSheet(
+            raioMetros = uiState.raioMetros,
+            onRaioChange = { onAction(LocalizacaoTrabalhoAction.AlterarRaio(it)) },
+            onDismissRequest = { mostrarSheetRaio = false }
+        )
+    }
+}
+
+@Composable
+private fun RaioGeofencingBottomSheet(
+    raioMetros: Int,
+    onRaioChange: (Int) -> Unit,
+    onDismissRequest: () -> Unit
+) {
+    ThemedModalBottomSheet(onDismissRequest = onDismissRequest) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = "Raio do Geofencing: $raioMetros metros",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            UnitStepperSlider(
+                value = raioMetros.toFloat(),
+                onValueChange = { onRaioChange(it.toInt()) },
+                valueRange = 50f..1000f,
+                steps = 18,
+                unitStep = 50f
+            )
+            Text(
+                text = "O registro automático/validação ocorrerá dentro deste círculo.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(
+                onClick = onDismissRequest,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 20.dp, bottom = 12.dp)
+            ) {
+                Text("Concluído")
             }
         }
     }

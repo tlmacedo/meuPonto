@@ -54,13 +54,17 @@ class LocalizacaoTrabalhoViewModel @Inject constructor(
                 locationService.getCurrentLocation()?.let { LatLng(it.latitude, it.longitude) }
             } else null
 
+            val raio = config?.raioGeofencing ?: 200
+
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     nomeEmprego = emprego?.nome ?: "",
                     localizacaoInicial = localizacaoInicial,
                     localizacaoSelecionada = loc,
-                    raioMetros = config?.raioGeofencing ?: 200
+                    localizacaoSalva = loc,
+                    raioMetros = raio,
+                    raioSalvo = raio
                 )
             }
         }
@@ -70,6 +74,20 @@ class LocalizacaoTrabalhoViewModel @Inject constructor(
         when (action) {
             is LocalizacaoTrabalhoAction.SelecionarLocalizacao -> {
                 _uiState.update { it.copy(localizacaoSelecionada = action.latLng) }
+            }
+
+            LocalizacaoTrabalhoAction.SolicitarLocalizacaoAtual -> {
+                if (locationService.hasLocationPermission()) {
+                    viewModelScope.launch {
+                        locationService.getCurrentLocation()?.let { localizacao ->
+                            _eventos.emit(
+                                LocalizacaoTrabalhoEvent.LocalizacaoAtualObtida(
+                                    LatLng(localizacao.latitude, localizacao.longitude)
+                                )
+                            )
+                        }
+                    }
+                }
             }
 
             is LocalizacaoTrabalhoAction.AlterarRaio -> {
