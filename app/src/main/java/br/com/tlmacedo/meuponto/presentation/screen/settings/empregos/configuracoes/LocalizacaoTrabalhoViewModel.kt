@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configura
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
@@ -20,7 +21,8 @@ import javax.inject.Inject
 class LocalizacaoTrabalhoViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val configuracaoRepository: ConfiguracaoEmpregoRepository,
-    private val empregoRepository: EmpregoRepository
+    private val empregoRepository: EmpregoRepository,
+    private val locationService: LocationService
 ) : ViewModel() {
 
     private val empregoId: Long =
@@ -46,11 +48,17 @@ class LocalizacaoTrabalhoViewModel @Inject constructor(
                 LatLng(config.latitude!!, config.longitude!!)
             } else null
 
+            // Sem local salvo ainda: tenta centralizar o mapa no GPS do dispositivo
+            // (best-effort, só para a câmera inicial - não pré-seleciona o local).
+            val localizacaoInicial = loc ?: if (locationService.hasLocationPermission()) {
+                locationService.getCurrentLocation()?.let { LatLng(it.latitude, it.longitude) }
+            } else null
+
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     nomeEmprego = emprego?.nome ?: "",
-                    localizacaoInicial = loc,
+                    localizacaoInicial = localizacaoInicial,
                     localizacaoSelecionada = loc,
                     raioMetros = config?.raioGeofencing ?: 200
                 )

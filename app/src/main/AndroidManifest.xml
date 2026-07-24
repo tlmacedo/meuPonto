@@ -34,7 +34,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MeuPonto">
 
-        <!-- Google Maps API Key (gerenciada pelo secrets-gradle-plugin) -->
+        <!-- Google Maps API Key (manifestPlaceholders por build type em app/build.gradle.kts) -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />

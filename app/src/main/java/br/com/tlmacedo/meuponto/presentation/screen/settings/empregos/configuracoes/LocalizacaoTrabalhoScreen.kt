@@ -1,26 +1,35 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import android.Manifest
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -29,14 +38,21 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.Circle
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapProperties
+import com.google.maps.android.compose.MapType
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -99,6 +115,7 @@ fun LocalizacaoTrabalhoScreen(
     }
 }
 
+@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 private fun LocalizacaoTrabalhoContent(
     uiState: LocalizacaoTrabalhoUiState,
@@ -112,6 +129,13 @@ private fun LocalizacaoTrabalhoContent(
         )
     }
 
+    val locationPermissions = rememberMultiplePermissionsState(
+        permissions = listOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+    )
+
     val uiSettings = remember {
         MapUiSettings(
             myLocationButtonEnabled = true,
@@ -119,13 +143,49 @@ private fun LocalizacaoTrabalhoContent(
         )
     }
 
+    val context = LocalContext.current
+    val mapasDisponiveis = remember {
+        GoogleApiAvailability.getInstance()
+            .isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
+    }
+    var mapaCarregado by remember { mutableStateOf(false) }
+    var mostrarAvisoMapa by remember { mutableStateOf(false) }
+
+    LaunchedEffect(mapasDisponiveis) {
+        if (!mapasDisponiveis) {
+            mostrarAvisoMapa = true
+            return@LaunchedEffect
+        }
+
+        /*
+         * O Google Maps SDK pode criar a superfície do mapa, mas não renderizar
+         * tiles quando há falha de Play Services, chave/restrição do Maps ou
+         * indisponibilidade temporária do serviço. O timeout não altera a regra
+         * de seleção do local; ele apenas evita que o usuário fique diante de
+         * uma tela cinza sem explicação.
+         */
+        delay(4_000)
+        if (!mapaCarregado) {
+            mostrarAvisoMapa = true
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
-        GoogleMap(
-            modifier = Modifier.fillMaxSize(),
-            cameraPositionState = cameraPositionState,
-            uiSettings = uiSettings,
-            onMapClick = { onAction(LocalizacaoTrabalhoAction.SelecionarLocalizacao(it)) }
-        ) {
+        if (mapasDisponiveis) {
+            GoogleMap(
+                modifier = Modifier.fillMaxSize(),
+                cameraPositionState = cameraPositionState,
+                properties = MapProperties(
+                    mapType = MapType.NORMAL,
+                    isMyLocationEnabled = locationPermissions.allPermissionsGranted
+                ),
+                uiSettings = uiSettings,
+                onMapLoaded = {
+                    mapaCarregado = true
+                    mostrarAvisoMapa = false
+                },
+                onMapClick = { onAction(LocalizacaoTrabalhoAction.SelecionarLocalizacao(it)) }
+            ) {
             uiState.localizacaoSelecionada?.let { loc ->
                 Marker(
                     state = MarkerState(position = loc),
@@ -140,6 +200,17 @@ private fun LocalizacaoTrabalhoContent(
                     strokeWidth = 2f
                 )
             }
+        }
+
+        }
+
+        if (mostrarAvisoMapa) {
+            MapaIndisponivelCard(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 24.dp),
+                mapasDisponiveis = mapasDisponiveis
+            )
         }
 
         // Card de controle do Raio
@@ -174,7 +245,14 @@ private fun LocalizacaoTrabalhoContent(
             }
         }
 
-        if (uiState.localizacaoSelecionada == null) {
+        if (!locationPermissions.allPermissionsGranted) {
+            PermissaoLocalizacaoBanner(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 16.dp, start = 16.dp, end = 16.dp),
+                onSolicitarPermissao = { locationPermissions.launchMultiplePermissionRequest() }
+            )
+        } else if (uiState.localizacaoSelecionada == null) {
             Card(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -188,6 +266,87 @@ private fun LocalizacaoTrabalhoContent(
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun PermissaoLocalizacaoBanner(
+    onSolicitarPermissao: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.LocationOff,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+            Column(modifier = Modifier
+                .weight(1f)
+                .padding(start = 12.dp)) {
+                Text(
+                    text = "Permissão de localização",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                Text(
+                    text = "Conceda permissão para centralizar o mapa na sua posição atual",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
+                )
+            }
+            TextButton(onClick = onSolicitarPermissao) {
+                Text("Permitir")
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapaIndisponivelCard(
+    mapasDisponiveis: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.96f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = if (mapasDisponiveis) {
+                    "Mapa demorando para carregar"
+                } else {
+                    "Mapa indisponível neste dispositivo"
+                },
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onErrorContainer
+            )
+            Text(
+                text = if (mapasDisponiveis) {
+                    "Verifique a conexão e tente novamente. Se continuar em branco, a chave do Google Maps pode estar bloqueada para este app/dispositivo."
+                } else {
+                    "Atualize ou habilite o Google Play Services para configurar o local pelo mapa."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer
+            )
         }
     }
 }

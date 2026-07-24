@@ -1,6 +1,28 @@
 import groovy.json.JsonSlurper
 import java.util.Properties
 
+// secretsPropertiesPriorityFixed
+// Prioridade de propriedades locais:
+// 1) secrets.properties          -> chaves reais locais, não versionadas
+// 2) local.properties            -> fallback local do desenvolvedor
+// 3) local.defaults.properties   -> placeholders seguros do repositório
+val localSecretProperties = Properties().apply {
+    listOf(
+        rootProject.file("local.defaults.properties"),
+        rootProject.file("local.properties"),
+        rootProject.file("secrets.properties"),
+    ).forEach { file ->
+        if (file.exists()) {
+            file.inputStream().use(::load)
+        }
+    }
+}
+
+fun secrets(key: String): String =
+    localSecretProperties.getProperty(key)
+        ?: System.getenv(key)
+        ?: "DEFAULT_${key}"
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -8,7 +30,6 @@ plugins {
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.secrets.gradle)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
 }
@@ -45,7 +66,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        manifestPlaceholders["ADMOB_APP_ID"] = "\"${secrets("ADMOB_APP_ID")}\""
+        manifestPlaceholders["ADMOB_APP_ID"] = secrets("ADMOB_APP_ID")
         buildConfigField("String", "ADMOB_BANNER_ID", "\"${secrets("ADMOB_BANNER_ID")}\"")
         buildConfigField(
             "String", "ADMOB_INTERSTITIAL_ID", "\"${secrets("ADMOB_INTERSTITIAL_ID_RELEASE")}\""
@@ -76,7 +97,6 @@ android {
             "PLAY_STORE_URL",
             playStoreUrl.asBuildConfigString()
         )
-        buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "false")
 
         applicationId = "br.com.tlmacedo.meuponto"
         minSdk = 26
@@ -117,6 +137,10 @@ android {
         debug {
             manifestPlaceholders["appIcon"] = "@drawable/icone_meu_ponto_debug"
             manifestPlaceholders["appRoundIcon"] = "@drawable/icone_meu_ponto_debug"
+            // A tela de Local de Trabalho usa ${MAPS_API_KEY} no Manifest.
+            // No debug, ela deve resolver para a chave liberada para
+            // br.com.tlmacedo.meuponto.debug + SHA do debug keystore.
+            manifestPlaceholders["MAPS_API_KEY"] = secrets("MAPS_API_KEY_DEBUG")
             applicationIdSuffix = ".debug"
             isDebuggable = true
             buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
@@ -132,7 +156,11 @@ android {
         release {
             manifestPlaceholders["appIcon"] = "@drawable/icone_meu_ponto"
             manifestPlaceholders["appRoundIcon"] = "@drawable/icone_meu_ponto"
-            manifestPlaceholders["ADMOB_APP_ID"] = "\"${secrets("ADMOB_APP_ID")}\""
+            // A tela de Local de Trabalho usa ${MAPS_API_KEY} no Manifest.
+            // No release, ela deve resolver para a chave liberada para
+            // br.com.tlmacedo.meuponto + assinatura de produção.
+            manifestPlaceholders["MAPS_API_KEY"] = secrets("MAPS_API_KEY_RELEASE")
+            manifestPlaceholders["ADMOB_APP_ID"] = secrets("ADMOB_APP_ID")
             buildConfigField(
                 "String",
                 "CHAMADO_API_BASE_URL",
@@ -170,6 +198,9 @@ android {
          */
         create("releaseDebug") {
             initWith(getByName("release"))
+            // Mantém a mesma chave do release, pois este build type usa
+            // assinatura/package de release para testes assistidos.
+            manifestPlaceholders["MAPS_API_KEY"] = secrets("MAPS_API_KEY_RELEASE")
             isDebuggable = true
             buildConfigField(
                 "String",
@@ -179,7 +210,6 @@ android {
             buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "true")
             signingConfig = signingConfigs.getByName("release")
             matchingFallbacks += listOf("release")
-            buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "true")
         }
     }
 
@@ -225,11 +255,6 @@ android {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
-}
-
-secrets {
-    propertiesFileName = "secrets.properties"
-    defaultPropertiesFileName = "local.defaults.properties"
 }
 
 tasks.register("checkGoogleDriveOAuthConfig") {
