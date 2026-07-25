@@ -429,7 +429,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun uploadImagem(relativePath: String): Result<String> =
+    override suspend fun uploadImagem(relativePath: String, ano: Int?, mes: Int?): Result<String> =
         withContext(Dispatchers.IO) {
             try {
                 val service = driveService()

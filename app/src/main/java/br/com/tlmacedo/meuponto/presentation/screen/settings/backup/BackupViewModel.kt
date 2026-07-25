@@ -6,8 +6,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
@@ -767,12 +770,21 @@ class BackupViewModel @Inject constructor(
     private fun backupDropboxAgora() {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "backup_dropbox") }
-            dropboxBackupRepository.uploadBackup()
-                .onSuccess {
-                    _eventos.emit(BackupEvent.MostrarMensagem("Backup no Dropbox concluído!"))
-                    carregarBackupsDropbox()
-                }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro no backup Dropbox: ${e.message}")) }
+            val request = OneTimeWorkRequestBuilder<DropboxBackupWorker>().build()
+            val workManager = WorkManager.getInstance(context)
+            workManager.enqueueUniqueWork(
+                DropboxBackupWorker.WORK_NAME_MANUAL,
+                ExistingWorkPolicy.KEEP,
+                request
+            )
+            val resultado = workManager.getWorkInfoByIdFlow(request.id)
+                .first { it == null || it.state.isFinished }
+            if (resultado?.state == WorkInfo.State.SUCCEEDED) {
+                _eventos.emit(BackupEvent.MostrarMensagem("Backup no Dropbox concluído!"))
+                carregarBackupsDropbox()
+            } else {
+                _eventos.emit(BackupEvent.MostrarMensagem("Erro no backup Dropbox: verifique o log."))
+            }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }

@@ -59,6 +59,9 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         private const val LEGACY_ROOT_FOLDER_NESTED = "/Meu Ponto"
         private const val LEGACY_ROOT_FOLDER_OLD = "/MeuPonto"
         private const val MAX_BACKUPS = 5
+
+        private const val PROVIDER_ID = "DROPBOX"
+        private const val ENTITY_FOTO_COMPROVANTE = "FOTO_COMPROVANTE"
     }
 
     private suspend fun getAccessToken(): String? {
@@ -278,7 +281,11 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
             garantirEstruturaBackup(token, hash)
 
-            val fotosNaoSync = database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
+            val idsSincronizados = database.fotoCloudSyncDao()
+                .listarEntityIdsSincronizados(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
+                .toSet()
+            val fotosNaoSync = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
+                .filterNot { it.id in idsSincronizados }
             if (fotosNaoSync.isEmpty()) return@withContext Result.success(Unit)
 
             Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
@@ -304,7 +311,8 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     garantirPastaDropbox(token, "$ROOT_FOLDER/$hash/photos/$ano/$mes")
                     val dropboxPath = "$ROOT_FOLDER/$hash/photos/$ano/$mes/${fotoFile.name}"
 
-                    val body = fotoFile.readBytes().toRequestBody("image/jpeg".toMediaType())
+                    val body =
+                        fotoFile.readBytes().toRequestBody("application/octet-stream".toMediaType())
                     val arg = JSONObject()
                         .put("path", dropboxPath)
                         .put("mode", "add")
@@ -316,12 +324,19 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                         .post(body)
                         .header("Authorization", "Bearer $token")
                         .header("Dropbox-API-Arg", arg)
-                        .header("Content-Type", "application/octet-stream")
                         .build()
 
                     val resp = okHttpClient.newCall(req).execute()
                     if (resp.isSuccessful) {
                         val fileId = JSONObject(resp.body!!.string()).optString("id", "")
+                        database.fotoCloudSyncDao().marcarSincronizado(
+                            br.com.tlmacedo.meuponto.data.local.database.entity.FotoCloudSyncEntity(
+                                entityType = ENTITY_FOTO_COMPROVANTE,
+                                entityId = foto.id,
+                                provider = PROVIDER_ID,
+                                cloudFileId = fileId
+                            )
+                        )
                         database.fotoComprovanteDao().marcarComoSincronizado(
                             id = foto.id,
                             sincronizadoEm = java.time.Instant.now(),
@@ -331,9 +346,10 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                         enviadas++
                     } else {
                         falhas++
+                        val errorBody = resp.body?.string().orEmpty()
                         Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
-                            "evento=backup_nuvem_sync_foto_falha provider=DROPBOX httpStatus=%d",
-                            resp.code
+                            "evento=backup_nuvem_sync_foto_falha provider=DROPBOX httpStatus=%d body=%s",
+                            resp.code, errorBody
                         )
                     }
                 } catch (e: Exception) {
@@ -362,7 +378,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun uploadImagem(relativePath: String): Result<String> =
+    override suspend fun uploadImagem(relativePath: String, ano: Int?, mes: Int?): Result<String> =
         withContext(Dispatchers.IO) {
             try {
                 refreshTokenSeNecessario()
@@ -373,20 +389,31 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     return@withContext Result.failure(Exception("Imagem não encontrada: $relativePath"))
                 }
 
-                val dropboxPath = "$ROOT_FOLDER/imagens/$relativePath"
+                val empregoId = preferencesRepository.obterEmpregoAtivoId()
+                    ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                val emprego = database.empregoDao().buscarPorId(empregoId)
+                    ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+
+                val dropboxPath = if (ano != null && mes != null) {
+                    val mesFmt = mes.toString().padStart(2, '0')
+                    "$ROOT_FOLDER/$hash/photos/$ano/$mesFmt/${localFile.name}"
+                } else {
+                    "$ROOT_FOLDER/$hash/photos/${localFile.name}"
+                }
                 garantirPastaDropbox(token, dropboxPath.substringBeforeLast('/', ROOT_FOLDER))
                 val arg = JSONObject()
                     .put("path", dropboxPath)
                     .put("mode", "overwrite")
                     .put("autorename", false)
                     .toString()
-                val body = localFile.readBytes().toRequestBody("image/jpeg".toMediaType())
+                val body =
+                    localFile.readBytes().toRequestBody("application/octet-stream".toMediaType())
                 val req = Request.Builder()
                     .url("$CONTENT_URL/files/upload")
                     .post(body)
                     .header("Authorization", "Bearer $token")
                     .header("Dropbox-API-Arg", arg)
-                    .header("Content-Type", "application/octet-stream")
                     .build()
 
                 val resp = okHttpClient.newCall(req).execute()

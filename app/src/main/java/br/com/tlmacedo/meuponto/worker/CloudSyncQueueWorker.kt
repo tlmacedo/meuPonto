@@ -1,17 +1,24 @@
 package br.com.tlmacedo.meuponto.worker
 
 import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
 import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import br.com.tlmacedo.meuponto.data.local.database.dao.AusenciaDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.FotoCloudSyncDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.CloudSyncQueueEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.FotoCloudSyncEntity
+import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import br.com.tlmacedo.meuponto.domain.usecase.backup.BackupNuvemCoordinator
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -25,12 +32,23 @@ class CloudSyncQueueWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val cloudSyncQueueDao: CloudSyncQueueDao,
     private val fotoComprovanteDao: FotoComprovanteDao,
-    private val backupNuvemCoordinator: BackupNuvemCoordinator
+    private val ausenciaDao: AusenciaDao,
+    private val fotoCloudSyncDao: FotoCloudSyncDao,
+    private val backupNuvemCoordinator: BackupNuvemCoordinator,
+    private val sistemaNotificacaoService: SistemaNotificacaoService
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val pendentes = cloudSyncQueueDao.listarPendentes()
         if (pendentes.isEmpty()) return Result.success()
+
+        runCatching { setForeground(criarForegroundInfo()) }
+            .onFailure {
+                Timber.w(
+                    it,
+                    "Não foi possível promover CloudSyncQueueWorker a foreground"
+                )
+            }
 
         var falhas = 0
         for (item in pendentes) {
@@ -63,33 +81,71 @@ class CloudSyncQueueWorker @AssistedInject constructor(
             return
         }
 
+        val data = when (item.entityType) {
+            ENTITY_FOTO_COMPROVANTE -> fotoComprovanteDao.buscarPorId(item.entityId)?.data
+            ENTITY_AUSENCIA_IMAGEM -> ausenciaDao.buscarPorId(item.entityId)?.dataInicio
+            else -> null
+        }
+        val ano = data?.year
+        val mes = data?.monthValue
+
         var ultimoErro: Throwable? = null
-        var primeiroCloudId: String? = null
+        var cloudIdParaFlagGlobal: String? = null
         providers.forEach { provider ->
-            provider.uploadImagem(relativePath)
+            val providerId = provider.providerId.name
+            if (fotoCloudSyncDao.jaSincronizado(item.entityType, item.entityId, providerId)) {
+                return@forEach
+            }
+            provider.uploadImagem(relativePath, ano, mes)
                 .onSuccess { cloudId ->
-                    if (primeiroCloudId == null) primeiroCloudId = cloudId
-                    Timber.d("CloudSyncQueue: imagem enviada para ${provider.providerId}: $relativePath")
+                    cloudIdParaFlagGlobal = cloudId
+                    fotoCloudSyncDao.marcarSincronizado(
+                        FotoCloudSyncEntity(
+                            entityType = item.entityType,
+                            entityId = item.entityId,
+                            provider = providerId,
+                            cloudFileId = cloudId
+                        )
+                    )
+                    Timber.d("CloudSyncQueue: imagem enviada para $providerId: $relativePath")
                 }
                 .onFailure { erro ->
                     ultimoErro = erro
-                    Timber.w(
-                        erro,
-                        "CloudSyncQueue: falha em ${provider.providerId} para $relativePath"
-                    )
+                    Timber.w(erro, "CloudSyncQueue: falha em $providerId para $relativePath")
                 }
         }
 
-        val cloudId = primeiroCloudId
-            ?: throw (ultimoErro ?: IllegalStateException("Nenhum provedor sincronizou a imagem"))
-        if (item.entityType == ENTITY_FOTO_COMPROVANTE && item.entityId > 0) {
+        val todosSincronizados = providers.all {
+            fotoCloudSyncDao.jaSincronizado(item.entityType, item.entityId, it.providerId.name)
+        }
+
+        if (item.entityType == ENTITY_FOTO_COMPROVANTE && item.entityId > 0 && cloudIdParaFlagGlobal != null) {
             val now = Instant.now()
             fotoComprovanteDao.marcarComoSincronizado(
                 id = item.entityId,
                 sincronizadoEm = now,
-                cloudFileId = cloudId,
+                cloudFileId = cloudIdParaFlagGlobal,
                 atualizadoEm = now
             )
+        }
+
+        if (!todosSincronizados) {
+            throw ultimoErro
+                ?: IllegalStateException("Nem todos os provedores sincronizaram a imagem")
+        }
+    }
+
+    private fun criarForegroundInfo(): ForegroundInfo {
+        val notification = sistemaNotificacaoService
+            .criarNotificacaoBackupProgresso("Enviando comprovantes para a nuvem…")
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(
+                SistemaNotificacaoService.NOTIFICATION_ID_BACKUP_PROGRESSO,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
+        } else {
+            ForegroundInfo(SistemaNotificacaoService.NOTIFICATION_ID_BACKUP_PROGRESSO, notification)
         }
     }
 

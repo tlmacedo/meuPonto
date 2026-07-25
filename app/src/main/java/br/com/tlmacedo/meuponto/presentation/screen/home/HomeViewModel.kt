@@ -2516,7 +2516,8 @@ class HomeViewModel @Inject constructor(
                 indicePontoDia = if (indice > 0) indice else 0,
                 nsr = ponto.nsr,
                 versaoJornada = versao?.numeroVersao ?: 0,
-                tipoJornadaDia = resumo.tipoAusencia!!.toTipoJornadaDia(),
+                tipoJornadaDia = resumo.tipoAusencia?.toTipoJornadaDia()
+                    ?: br.com.tlmacedo.meuponto.domain.model.TipoJornadaDia.NORMAL,
                 horasTrabalhadasDiaMinutos = resumo.horasTrabalhadasMinutos.toLong(),
                 saldoDiaMinutos = resumo.saldoDiaMinutos.toLong(),
                 saldoBancoHorasMinutos = saldoBanco.toLong(),

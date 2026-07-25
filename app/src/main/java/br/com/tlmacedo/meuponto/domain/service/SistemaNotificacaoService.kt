@@ -22,12 +22,16 @@ class SistemaNotificacaoService @Inject constructor(
     companion object {
         private const val CHANNEL_ID = "sistema_alertas"
         private const val CHANNEL_NAME = "Alertas do Sistema"
+        private const val CHANNEL_ID_BACKUP_PROGRESSO = "backup_progresso"
+        private const val CHANNEL_NAME_BACKUP_PROGRESSO = "Progresso do Backup na Nuvem"
         private const val NOTIFICATION_ID_BACKUP_ERRO = 1001
         private const val NOTIFICATION_ID_CHAMADO_STATUS = 1002
+        const val NOTIFICATION_ID_BACKUP_PROGRESSO = 1003
     }
 
     init {
         criarCanalNotificacao()
+        criarCanalBackupProgresso()
     }
 
     private fun criarCanalNotificacao() {
@@ -40,6 +44,28 @@ class SistemaNotificacaoService @Inject constructor(
         }
         val notificationManager = context.getSystemService(NotificationManager::class.java)
         notificationManager.createNotificationChannel(channel)
+    }
+
+    private fun criarCanalBackupProgresso() {
+        val channel = NotificationChannel(
+            CHANNEL_ID_BACKUP_PROGRESSO,
+            CHANNEL_NAME_BACKUP_PROGRESSO,
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Indica que um backup na nuvem está em andamento em segundo plano"
+        }
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        notificationManager.createNotificationChannel(channel)
+    }
+
+    fun criarNotificacaoBackupProgresso(mensagem: String): android.app.Notification {
+        return NotificationCompat.Builder(context, CHANNEL_ID_BACKUP_PROGRESSO)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("Meu Ponto")
+            .setContentText(mensagem)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .build()
     }
 
     fun notificarErroBackup(detalhes: String) {

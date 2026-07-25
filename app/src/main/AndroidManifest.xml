@@ -18,6 +18,8 @@
 
     <uses-permission android:name="android.permission.GET_ACCOUNTS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!--
         Instalação limpa deve iniciar sem banco/DataStore restaurado pelo Android.
         Backups do Meu Ponto continuam disponíveis apenas pelos fluxos explícitos
@@ -293,6 +295,18 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="meuponto_chamados" />
+
+        <!--
+            WorkManager registra este serviço sem foregroundServiceType. Os workers de backup
+            usam setForeground(...) com FOREGROUND_SERVICE_TYPE_DATA_SYNC (DropboxBackupWorker,
+            CloudSyncQueueWorker), o que exige que o tipo declarado aqui seja um superset do
+            tipo pedido em runtime — sem isso o Android 14+ derruba o app com
+            "foregroundServiceType 0x1 is not a subset of foregroundServiceType attribute 0x0".
+        -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
     </application>
 

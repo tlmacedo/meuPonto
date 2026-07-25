@@ -75,6 +75,10 @@ object DatabaseModule {
         db.fotoComprovanteDao()
 
     @Provides
+    fun provideFotoCloudSyncDao(db: MeuPontoDatabase): br.com.tlmacedo.meuponto.data.local.database.dao.FotoCloudSyncDao =
+        db.fotoCloudSyncDao()
+
+    @Provides
     fun provideHistoricoCargoDao(db: MeuPontoDatabase): HistoricoCargoDao = db.historicoCargoDao()
 
     @Provides

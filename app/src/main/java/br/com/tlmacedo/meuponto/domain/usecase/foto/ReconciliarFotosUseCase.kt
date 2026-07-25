@@ -128,7 +128,8 @@ class ReconciliarFotosUseCase @Inject constructor(
             longitude = ponto.longitude,
             enderecoFormatado = ponto.endereco,
             versaoJornada = versao.id.toInt(),
-            tipoJornadaDia = resumo.tipoAusencia!!.toTipoJornadaDia(),
+            tipoJornadaDia = resumo.tipoAusencia?.toTipoJornadaDia()
+                ?: br.com.tlmacedo.meuponto.domain.model.TipoJornadaDia.NORMAL,
             horasTrabalhadasDiaMinutos = resumo.horasTrabalhadasMinutos.toLong(),
 
             saldoDiaMinutos = resumo.saldoDiaMinutos.toLong(),

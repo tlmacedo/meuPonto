@@ -1,8 +1,11 @@
 package br.com.tlmacedo.meuponto.worker
 
 import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
@@ -20,6 +23,13 @@ class DropboxBackupWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         Timber.d("Iniciando DropboxBackupWorker")
+        runCatching { setForeground(criarForegroundInfo()) }
+            .onFailure {
+                Timber.w(
+                    it,
+                    "Não foi possível promover DropboxBackupWorker a foreground"
+                )
+            }
         return try {
             if (!dropboxBackupRepository.isUsuarioAutenticado()) {
                 sistemaNotificacaoService.notificarErroBackup("Backup Dropbox cancelado: não autenticado.")
@@ -54,7 +64,22 @@ class DropboxBackupWorker @AssistedInject constructor(
         }
     }
 
+    private fun criarForegroundInfo(): ForegroundInfo {
+        val notification = sistemaNotificacaoService
+            .criarNotificacaoBackupProgresso("Enviando backup para o Dropbox…")
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(
+                SistemaNotificacaoService.NOTIFICATION_ID_BACKUP_PROGRESSO,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
+        } else {
+            ForegroundInfo(SistemaNotificacaoService.NOTIFICATION_ID_BACKUP_PROGRESSO, notification)
+        }
+    }
+
     companion object {
         const val WORK_NAME = "DropboxBackupWorker"
+        const val WORK_NAME_MANUAL = "DropboxBackupWorker_manual"
     }
 }
