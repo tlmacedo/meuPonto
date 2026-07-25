@@ -150,10 +150,27 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
     override suspend fun refreshTokenSeNecessario(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val prefs = preferencesDataStore.preferenciasGlobais.first()
-            val refreshToken = prefs.dropboxRefreshToken
+            val prefsAntes = preferencesDataStore.preferenciasGlobais.first()
+            val refreshToken = prefsAntes.dropboxRefreshToken
                 ?: return@withContext Result.success(Unit)
+
             val novo = oAuthHelper.refreshAccessToken(refreshToken)
+
+            /*
+             * Proteção contra corrida com o botão "Sair":
+             * uma listagem/upload pode ter iniciado refresh antes do logout.
+             * Se o usuário desconectou a conta enquanto a chamada estava em andamento,
+             * o refresh token atual no storage fica vazio ou diferente. Neste caso,
+             * não podemos salvar o novo access token, senão a sessão é ressuscitada.
+             */
+            val prefsDepois = preferencesDataStore.preferenciasGlobais.first()
+            if (prefsDepois.dropboxRefreshToken != refreshToken || prefsDepois.contaDropboxConectada.isNullOrBlank()) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                    "evento=backup_nuvem_refresh_ignorado provider=DROPBOX motivo=sessao_desconectada"
+                )
+                return@withContext Result.success(Unit)
+            }
+
             preferencesDataStore.salvarDropbox(
                 accessToken = novo.accessToken,
                 refreshToken = novo.refreshToken ?: refreshToken
@@ -220,8 +237,10 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
                 val resp = okHttpClient.newCall(req).execute()
                 if (!resp.isSuccessful) {
+                    val errorBody = resp.body?.string().orEmpty()
                     Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
-                        "evento=backup_nuvem_upload_falha provider=DROPBOX httpStatus=%d", resp.code
+                        "evento=backup_nuvem_upload_falha provider=DROPBOX httpStatus=%d body=%s arg=%s",
+                        resp.code, errorBody, arg
                     )
                     return@withContext Result.failure(Exception("Upload Dropbox falhou: ${resp.code}"))
                 }
@@ -649,9 +668,10 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 .build()
             val resp = okHttpClient.newCall(req).execute()
             if (!resp.isSuccessful && resp.code != 409) {
+                val errorBody = resp.body?.string().orEmpty()
                 Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
-                    "evento=backup_nuvem_criar_pasta_falha provider=DROPBOX path=%s httpStatus=%d",
-                    atual, resp.code
+                    "evento=backup_nuvem_criar_pasta_falha provider=DROPBOX path=%s httpStatus=%d body=%s",
+                    atual, resp.code, errorBody
                 )
             }
             resp.close()
@@ -672,6 +692,10 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         if (!resp.isSuccessful) {
             val errorBody = resp.body?.string().orEmpty()
             if (resp.code == 409 || errorBody.contains("not_found")) return emptyList()
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                "evento=backup_nuvem_listar_falha_detalhe provider=DROPBOX path=%s httpStatus=%d body=%s",
+                path, resp.code, errorBody
+            )
             throw Exception("Dropbox list falhou: ${resp.code}")
         }
 

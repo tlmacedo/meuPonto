@@ -131,10 +131,26 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
 
     override suspend fun refreshTokenSeNecessario(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val prefs = preferencesDataStore.preferenciasGlobais.first()
-            val refreshToken = prefs.oneDriveRefreshToken
+            val prefsAntes = preferencesDataStore.preferenciasGlobais.first()
+            val refreshToken = prefsAntes.oneDriveRefreshToken
                 ?: return@withContext Result.success(Unit)
+
             val novo = oAuthHelper.refreshAccessToken(refreshToken)
+
+            /*
+             * Proteção contra corrida com o botão "Sair":
+             * uma operação anterior pode concluir o refresh depois do logout.
+             * Se a sessão já foi limpa, ignoramos o token novo para não reconectar
+             * o OneDrive automaticamente.
+             */
+            val prefsDepois = preferencesDataStore.preferenciasGlobais.first()
+            if (prefsDepois.oneDriveRefreshToken != refreshToken || prefsDepois.contaOneDriveConectada.isNullOrBlank()) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                    "evento=backup_nuvem_refresh_ignorado provider=ONEDRIVE motivo=sessao_desconectada"
+                )
+                return@withContext Result.success(Unit)
+            }
+
             preferencesDataStore.salvarOneDrive(
                 accessToken = novo.accessToken,
                 refreshToken = novo.refreshToken ?: refreshToken
