@@ -1,10 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
-import android.app.Activity
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedContent
@@ -106,8 +104,6 @@ import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
-import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
-import com.google.android.gms.auth.api.identity.Identity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
@@ -138,7 +134,7 @@ fun BackupScreen(
 
     var dropboxCodeVerifier by remember { mutableStateOf("") }
     var oneDriveCodeVerifier by remember { mutableStateOf("") }
-    val googleAuthorizationClient = remember(context) { Identity.getAuthorizationClient(context) }
+    var googleDriveCodeVerifier by remember { mutableStateOf("") }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
@@ -167,19 +163,6 @@ fun BackupScreen(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         uri?.let { viewModel.onAction(BackupAction.DefinirPastaPublica(it)) }
-    }
-
-    val googleAuthLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            runCatching {
-                googleAuthorizationClient.getAuthorizationResultFromIntent(result.data)
-            }.onSuccess(viewModel::onGoogleAuthResult)
-                .onFailure(viewModel::onGoogleAuthFailure)
-        } else {
-            viewModel.onGoogleAuthFailure(IllegalStateException("Autorização Google cancelada"))
-        }
     }
 
     // Dialogs
@@ -272,26 +255,10 @@ fun BackupScreen(
                     )
                 )
 
-                is BackupEvent.SolicitarAutenticacaoGoogle -> {
-                    googleAuthorizationClient.authorize(googleDriveAuthorizationRequest())
-                        .addOnSuccessListener { authResult ->
-                            if (authResult.hasResolution()) {
-                                val pendingIntent = authResult.pendingIntent
-                                if (pendingIntent != null) {
-                                    googleAuthLauncher.launch(
-                                        IntentSenderRequest.Builder(pendingIntent.intentSender)
-                                            .build()
-                                    )
-                                } else {
-                                    viewModel.onGoogleAuthFailure(
-                                        IllegalStateException("Autorização Google sem resolução disponível")
-                                    )
-                                }
-                            } else {
-                                viewModel.onGoogleAuthResult(authResult)
-                            }
-                        }
-                        .addOnFailureListener(viewModel::onGoogleAuthFailure)
+                is BackupEvent.SolicitarAutenticacaoGoogleDrive -> {
+                    googleDriveCodeVerifier = evento.codeVerifier
+                    val intent = CustomTabsIntent.Builder().build()
+                    intent.launchUrl(context, Uri.parse(evento.authUrl))
                 }
 
                 is BackupEvent.SolicitarAutenticacaoDropbox -> {
@@ -312,9 +279,21 @@ fun BackupScreen(
     LaunchedEffect(mainViewModel) {
         mainViewModel.oauthDeepLink.collectLatest { uri ->
             val code = uri.getQueryParameter("code")
-            when (uri.host) {
-                "dropbox-auth" -> viewModel.onDropboxAuthResult(code, dropboxCodeVerifier)
-                "onedrive-auth" -> viewModel.onOneDriveAuthResult(code, oneDriveCodeVerifier)
+            when {
+                uri.host == "dropbox-auth" -> viewModel.onDropboxAuthResult(
+                    code,
+                    dropboxCodeVerifier
+                )
+
+                uri.host == "onedrive-auth" -> viewModel.onOneDriveAuthResult(
+                    code,
+                    oneDriveCodeVerifier
+                )
+
+                uri.path == "/oauth2redirect" -> viewModel.onGoogleDriveAuthResult(
+                    code,
+                    googleDriveCodeVerifier
+                )
             }
         }
     }
@@ -1055,6 +1034,7 @@ private fun NuvemTabSection(
                             0 -> {
                                 CloudProviderCard(
                                     isAutenticado = uiState.isGoogleAutenticado,
+                                    verificando = uiState.verificandoGoogle,
                                     conta = uiState.contaGoogle,
                                     ultimoBackup = uiState.ultimoBackupNuvem,
                                     backupAtivo = uiState.backupNuvemAtivo,
@@ -1084,6 +1064,7 @@ private fun NuvemTabSection(
                             1 -> {
                                 CloudProviderCard(
                                     isAutenticado = uiState.isDropboxAutenticado,
+                                    verificando = uiState.verificandoDropbox,
                                     conta = uiState.contaDropbox,
                                     ultimoBackup = uiState.ultimoBackupDropbox,
                                     backupAtivo = uiState.backupDropboxAtivo,
@@ -1113,6 +1094,7 @@ private fun NuvemTabSection(
                             else -> {
                                 CloudProviderCard(
                                     isAutenticado = uiState.isOneDriveAutenticado,
+                                    verificando = uiState.verificandoOneDrive,
                                     conta = uiState.contaOneDrive,
                                     ultimoBackup = uiState.ultimoBackupOneDrive,
                                     backupAtivo = uiState.backupOneDriveAtivo,
@@ -2411,6 +2393,7 @@ private fun BackupCheckItem(
 @Composable
 private fun CloudProviderCard(
     isAutenticado: Boolean,
+    verificando: Boolean,
     conta: String?,
     ultimoBackup: Long?,
     backupAtivo: Boolean,
@@ -2427,7 +2410,27 @@ private fun CloudProviderCard(
     modifier: Modifier = Modifier
 ) {
     val adaptive = LocalAdaptiveInfo.current
-    if (!isAutenticado) {
+    if (verificando) {
+        ThemedOutlinedSurface(
+            accentColor = MaterialTheme.colorScheme.primary,
+            modifier = modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .padding(adaptive.cardPadding)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    "Verificando conexão…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    } else if (!isAutenticado) {
         ThemedOutlinedSurface(
             accentColor = MaterialTheme.colorScheme.primary,
             modifier = modifier.fillMaxWidth()

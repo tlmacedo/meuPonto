@@ -3,9 +3,9 @@ package br.com.tlmacedo.meuponto.domain.usecase.backup
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.repository.BackupNuvemProvider
 import br.com.tlmacedo.meuponto.domain.repository.BackupNuvemProviderId
-import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
+import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -13,7 +13,7 @@ import javax.inject.Singleton
 
 @Singleton
 class BackupNuvemCoordinator @Inject constructor(
-    private val googleDrive: CloudBackupRepository,
+    private val googleDrive: GoogleDriveBackupRepository,
     private val dropbox: DropboxBackupRepository,
     private val oneDrive: OneDriveBackupRepository,
     private val preferencesDataStore: PreferenciasGlobaisDataStore

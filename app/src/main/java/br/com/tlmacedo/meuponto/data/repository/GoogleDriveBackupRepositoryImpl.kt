@@ -1,32 +1,31 @@
-// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/CloudBackupRepositoryImpl.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/GoogleDriveBackupRepositoryImpl.kt
 package br.com.tlmacedo.meuponto.data.repository
 
 import android.content.Context
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.data.local.database.entity.FotoCloudSyncEntity
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
-import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
+import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.paraLogSeguro
-import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
-import br.com.tlmacedo.meuponto.util.google.googleDriveScopes
-import com.google.android.gms.auth.api.identity.Identity
-import com.google.android.gms.auth.api.identity.RevokeAccessRequest
-import com.google.api.client.auth.oauth2.BearerToken
-import com.google.api.client.auth.oauth2.Credential
-import com.google.api.client.http.FileContent
-import com.google.api.client.http.javanet.NetHttpTransport
-import com.google.api.client.json.gson.GsonFactory
-import com.google.api.services.drive.Drive
-import com.google.api.services.drive.model.File
+import br.com.tlmacedo.meuponto.util.oauth.GoogleDriveOAuthHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
 import timber.log.Timber
+import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
@@ -34,86 +33,66 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
-import java.io.File as JavaFile
 
-/**
- * Implementação do repositório de backup na nuvem usando Google Drive REST API.
- *
- * @author Thiago
- * @since 12.0.0
- * @updated 14.2.0 - Melhorada integridade de restauração e adicionada sincronização de status.
- */
 @Singleton
 class GoogleDriveBackupRepositoryImpl @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+    @ApplicationContext private val context: Context,
     private val database: MeuPontoDatabase,
     private val checkpointManager: DatabaseCheckpointManager,
     private val preferencesDataStore: PreferenciasGlobaisDataStore,
-    private val preferencesRepository: PreferenciasRepository
-) : CloudBackupRepository {
+    private val preferencesRepository: PreferenciasRepository,
+    private val okHttpClient: OkHttpClient,
+    private val oAuthHelper: GoogleDriveOAuthHelper
+) : GoogleDriveBackupRepository {
 
-    override suspend fun obterEmailContaAutenticada(accessToken: String): String? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val credential = Credential(BearerToken.authorizationHeaderAccessMethod())
-                    .setAccessToken(accessToken)
-                Drive.Builder(NetHttpTransport(), GsonFactory.getDefaultInstance(), credential)
-                    .setApplicationName("MeuPonto")
-                    .build()
-                    .about().get().setFields("user(emailAddress)").execute()
-                    ?.user?.emailAddress
-            }.onFailure {
-                Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                    .w(it, "evento=backup_nuvem_email_falha provider=GOOGLE_DRIVE")
-            }.getOrNull()
-        }
-
-    private suspend fun driveService(): Drive? {
-        val token = obterAccessTokenSilencioso() ?: return null
-        val credential = Credential(BearerToken.authorizationHeaderAccessMethod())
-            .setAccessToken(token)
-
-        return Drive.Builder(
-            NetHttpTransport(),
-            GsonFactory.getDefaultInstance(),
-            credential
-        ).setApplicationName("MeuPonto").build()
+    companion object {
+        private const val API_URL = "https://www.googleapis.com/drive/v3"
+        private const val UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
+        private const val ROOT_FOLDER_NAME = "Meu Ponto"
+        private const val MAX_BACKUPS = 5
+        private const val PROVIDER_ID = "GOOGLE_DRIVE"
+        private const val ENTITY_FOTO_COMPROVANTE = "FOTO_COMPROVANTE"
+        private const val REFRESH_MIN_INTERVAL_MS = 5 * 60_000L
     }
 
-    private suspend fun obterAccessTokenSilencioso(): String? {
-        val contaGoogle = preferencesDataStore.preferenciasGlobais.first().contaGoogleConectada
-        val result = Identity.getAuthorizationClient(context)
-            .authorize(googleDriveAuthorizationRequest(contaGoogle))
-            .await()
+    @Volatile
+    private var ultimoRefreshEm: Long = 0L
 
-        if (result.hasResolution()) {
-            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
-                "evento=backup_nuvem_token_falha provider=GOOGLE_DRIVE motivo=requer_autorizacao_interativa conta=%s",
-                contaGoogle.paraLogSeguro()
-            )
-            return null
-        }
-
-        return result.accessToken
+    private suspend fun getAccessToken(): String? {
+        val prefs = preferencesDataStore.preferenciasGlobais.first()
+        return prefs.googleDriveAccessToken
     }
 
     override suspend fun isUsuarioAutenticado(): Boolean = withContext(Dispatchers.IO) {
-        runCatching { obterAccessTokenSilencioso() != null }.getOrDefault(false)
+        val prefs = preferencesDataStore.preferenciasGlobais.first()
+        !prefs.googleDriveAccessToken.isNullOrBlank()
     }
 
     override suspend fun getContaConectada(): String? = withContext(Dispatchers.IO) {
-        val prefs = preferencesDataStore.preferenciasGlobais.first()
-        prefs.contaGoogleConectada?.takeIf { it.isNotBlank() }
+        preferencesDataStore.preferenciasGlobais.first().contaGoogleConectada
     }
 
     override suspend fun testarConexao(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val service = driveService()
-                ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
-            service.files().list().setPageSize(1).execute()
-            Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                .i("evento=backup_nuvem_teste_conexao_sucesso provider=GOOGLE_DRIVE")
-            Result.success(Unit)
+            refreshTokenSeNecessario()
+            val token = getAccessToken()
+                ?: return@withContext Result.failure(Exception("Não autenticado"))
+            val req = Request.Builder()
+                .url("$API_URL/about?fields=user")
+                .header("Authorization", "Bearer $token")
+                .build()
+            val resp = okHttpClient.newCall(req).execute()
+            if (resp.isSuccessful) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .i("evento=backup_nuvem_teste_conexao_sucesso provider=GOOGLE_DRIVE")
+                Result.success(Unit)
+            } else {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                    "evento=backup_nuvem_teste_conexao_falha provider=GOOGLE_DRIVE httpStatus=%d",
+                    resp.code
+                )
+                Result.failure(Exception("Google Drive testarConexao falhou: ${resp.code}"))
+            }
         } catch (e: Exception) {
             Timber.tag(LOG_TAG_BACKUP_NUVEM)
                 .e(
@@ -125,99 +104,135 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun sincronizarStatusUltimoBackup(): Result<Long> =
+    override suspend fun trocarCodigoPorToken(code: String, codeVerifier: String): Result<Unit> =
         withContext(Dispatchers.IO) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .i("evento=backup_nuvem_login_inicio provider=GOOGLE_DRIVE")
             try {
-                val backups = listarBackupsNuvem().getOrNull() ?: emptyList()
-                // Filtra apenas arquivos de banco de dados válidos
-                val ultimoBackup = backups.filter { it.name.contains("meuponto_db") }
-                    .maxByOrNull { it.modifiedTime }
+                val tokens = oAuthHelper.exchangeCodeForToken(code, codeVerifier)
+                val emailReq = Request.Builder()
+                    .url("$API_URL/about?fields=user")
+                    .header("Authorization", "Bearer ${tokens.accessToken}")
+                    .build()
+                val emailResp = okHttpClient.newCall(emailReq).execute()
+                val email = if (emailResp.isSuccessful) {
+                    val body = emailResp.body?.string().orEmpty()
+                    JSONObject(body).optJSONObject("user")?.optString("emailAddress")
+                } else null
 
-                val ultimoTimestamp = ultimoBackup?.modifiedTime ?: 0L
-
-                if (ultimoTimestamp > 0) {
-                    val prefs = preferencesDataStore.preferenciasGlobais.first()
-                    // Garante que o DataStore reflita a realidade da nuvem
-                    preferencesDataStore.salvarBackup(
-                        backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
-                        backupNuvemAtivo = prefs.backupNuvemAtivo,
-                        ultimoBackupNuvem = ultimoTimestamp
-                    )
-                    Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
-                        "evento=backup_nuvem_status_sincronizado provider=GOOGLE_DRIVE ultimoTimestamp=%d",
-                        ultimoTimestamp
-                    )
-                }
-                Result.success(ultimoTimestamp)
+                preferencesDataStore.salvarGoogleDrive(
+                    accessToken = tokens.accessToken,
+                    refreshToken = tokens.refreshToken,
+                    conta = email
+                )
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                    "evento=backup_nuvem_login_sucesso provider=GOOGLE_DRIVE conta=%s",
+                    email.paraLogSeguro()
+                )
+                Result.success(Unit)
             } catch (e: Exception) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
                     .e(
                         e,
-                        "evento=backup_nuvem_status_falha provider=GOOGLE_DRIVE motivo=%s",
+                        "evento=backup_nuvem_login_falha provider=GOOGLE_DRIVE motivo=%s",
                         e.message
                     )
                 Result.failure(e)
             }
         }
 
+    override suspend fun refreshTokenSeNecessario(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            /*
+             * Renovar sem necessidade grava um token novo a cada chamada, o que reemite
+             * preferenciasGlobais (via SecureTokenStorage.updates) e cancela em cascata
+             * qualquer collectLatest em andamento (ex: observarPreferencias do
+             * BackupViewModel) — que por sua vez chama listarBackupsNuvem() de novo,
+             * renovando de novo, num loop que nunca se estabiliza. Por isso só renova
+             * de fato quando o último refresh já passou de um intervalo mínimo.
+             */
+            val agora = System.currentTimeMillis()
+            if (agora - ultimoRefreshEm < REFRESH_MIN_INTERVAL_MS) {
+                return@withContext Result.success(Unit)
+            }
+
+            val prefsAntes = preferencesDataStore.preferenciasGlobais.first()
+            val refreshToken = prefsAntes.googleDriveRefreshToken
+                ?: return@withContext Result.success(Unit)
+
+            val novo = oAuthHelper.refreshAccessToken(refreshToken)
+            ultimoRefreshEm = agora
+
+            val prefsDepois = preferencesDataStore.preferenciasGlobais.first()
+            if (prefsDepois.googleDriveRefreshToken != refreshToken || prefsDepois.contaGoogleConectada.isNullOrBlank()) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                    "evento=backup_nuvem_refresh_ignorado provider=GOOGLE_DRIVE motivo=sessao_desconectada"
+                )
+                return@withContext Result.success(Unit)
+            }
+
+            preferencesDataStore.salvarGoogleDrive(
+                accessToken = novo.accessToken,
+                refreshToken = novo.refreshToken ?: refreshToken
+            )
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                e,
+                "evento=backup_nuvem_refresh_token_falha provider=GOOGLE_DRIVE motivo=%s",
+                e.message
+            )
+            Result.failure(e)
+        }
+    }
+
     override suspend fun uploadBackup(): Result<Unit> = withContext(Dispatchers.IO) {
         Timber.tag(LOG_TAG_BACKUP_NUVEM)
             .i("evento=backup_nuvem_upload_inicio provider=GOOGLE_DRIVE")
         try {
-            val service = driveService()
-                ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
+            refreshTokenSeNecessario()
+            val token = getAccessToken()
+                ?: return@withContext Result.failure(Exception("Não autenticado no Google Drive"))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo encontrado"))
-
+                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
             val emprego = database.empregoDao().buscarPorId(empregoId)
-                ?: return@withContext Result.failure(Exception("Emprego não encontrado no banco"))
+                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
-            val hashEmprego = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
-
-            val folderMeuPontoId = getOrCreateFolder(service, "Meu Ponto", "root")
-            val folderEmpregoId = getOrCreateFolder(service, hashEmprego, folderMeuPontoId)
-            val folderBackupsId = getOrCreateFolder(service, "backups", folderEmpregoId)
+            val raizId = resolverOuCriarPasta(token, ROOT_FOLDER_NAME, "root")
+            val hashId = resolverOuCriarPasta(token, hash, raizId)
+            val backupsId = resolverOuCriarPasta(token, "backups", hashId)
 
             checkpointManager.prepareForBackup()
             val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
-            if (!dbFile.exists()) {
-                return@withContext Result.failure(Exception("Arquivo de banco não encontrado"))
-            }
+            if (!dbFile.exists()) return@withContext Result.failure(Exception("Banco não encontrado"))
 
             val timestamp = System.currentTimeMillis()
-            val zipFileName = "meuponto_db_$timestamp.zip"
-            val tempZipFile = JavaFile(context.cacheDir, zipFileName)
+            val zipName = "meuponto_db_$timestamp.zip"
+            val tempZip = File(context.cacheDir, zipName)
             var tamanhoZipBytes = 0L
 
             try {
-                ZipOutputStream(FileOutputStream(tempZipFile)).use { zos ->
-                    val dbEntry = ZipEntry(MeuPontoDatabase.DATABASE_NAME)
-                    zos.putNextEntry(dbEntry)
+                ZipOutputStream(FileOutputStream(tempZip)).use { zos ->
+                    zos.putNextEntry(ZipEntry(MeuPontoDatabase.DATABASE_NAME))
                     FileInputStream(dbFile).use { it.copyTo(zos) }
                     zos.closeEntry()
                 }
-                tamanhoZipBytes = tempZipFile.length()
-
-                val dbMetadata = File().apply {
-                    name = zipFileName
-                    parents = listOf(folderBackupsId)
-                }
-                val mediaContent = FileContent("application/zip", tempZipFile)
-                service.files().create(dbMetadata, mediaContent)
-                    .setFields("id, name, size, modifiedTime")
-                    .execute()
+                val zipBytes = tempZip.readBytes()
+                tamanhoZipBytes = zipBytes.size.toLong()
+                criarOuAtualizarArquivo(token, backupsId, zipName, zipBytes, "application/zip")
             } finally {
-                if (tempZipFile.exists()) tempZipFile.delete()
+                if (tempZip.exists()) tempZip.delete()
             }
 
-            limparBackupsAntigosNuvem(service, folderBackupsId)
+            limparBackupsAntigos(token, hash)
             sincronizarFotos()
             preferencesDataStore.registrarBackupRealizado(isNuvem = true)
-
             Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
                 "evento=backup_nuvem_upload_sucesso provider=GOOGLE_DRIVE arquivo=%s tamanhoBytes=%d",
-                zipFileName, tamanhoZipBytes
+                zipName,
+                tamanhoZipBytes
             )
             Result.success(Unit)
         } catch (e: Exception) {
@@ -227,190 +242,88 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun downloadERestaurarBackup(fileId: String?): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                .i("evento=backup_nuvem_download_inicio provider=GOOGLE_DRIVE")
-            try {
-                val service = driveService()
-                    ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
-
-                val targetFileId = fileId ?: run {
-                    val query = "name contains 'meuponto_db' and trashed = false"
-                    val files = service.files().list().setQ(query).setOrderBy("modifiedTime desc")
-                        .setPageSize(1).execute()
-                    files.files?.firstOrNull()?.id
-                }
-                ?: return@withContext Result.failure(Exception("Nenhum backup encontrado na nuvem"))
-
-                val targetFile =
-                    service.files().get(targetFileId).setFields("name, mimeType").execute()
-                val isZip =
-                    targetFile.name.endsWith(".zip") || targetFile.mimeType == "application/zip"
-
-                val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
-                val backupDeSeguranca = JavaFile(dbFile.path + ".pre_restore")
-
-                try {
-                    dbFile.copyTo(backupDeSeguranca, overwrite = true)
-                } catch (e: Exception) {
-                    Timber.w("Não foi possível criar backup de segurança antes da restauração")
-                }
-
-                try {
-                    if (isZip) {
-                        val tempZipFile = JavaFile(context.cacheDir, "temp_restore.zip")
-                        FileOutputStream(tempZipFile).use { output ->
-                            service.files().get(targetFileId).executeMediaAndDownloadTo(output)
-                        }
-
-                        database.close()
-
-                        ZipInputStream(FileInputStream(tempZipFile)).use { zis ->
-                            var entry = zis.nextEntry
-                            while (entry != null) {
-                                if (entry.name == MeuPontoDatabase.DATABASE_NAME) {
-                                    JavaFile(dbFile.path + "-wal").delete()
-                                    JavaFile(dbFile.path + "-shm").delete()
-                                    FileOutputStream(dbFile).use { output -> zis.copyTo(output) }
-                                }
-                                zis.closeEntry()
-                                entry = zis.nextEntry
-                            }
-                        }
-                        tempZipFile.delete()
-                    } else {
-                        val tempFile = JavaFile(context.cacheDir, "temp_backup.db")
-                        FileOutputStream(tempFile).use { output ->
-                            service.files().get(targetFileId).executeMediaAndDownloadTo(output)
-                        }
-                        database.close()
-                        JavaFile(dbFile.path + "-wal").delete()
-                        JavaFile(dbFile.path + "-shm").delete()
-                        tempFile.copyTo(dbFile, overwrite = true)
-                        tempFile.delete()
-                    }
-
-                    if (backupDeSeguranca.exists()) backupDeSeguranca.delete()
-
-                    // Sincroniza o status do backup após a restauração bem-sucedida
-                    sincronizarStatusUltimoBackup()
-
-                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                        .i(
-                            "evento=backup_nuvem_download_sucesso provider=GOOGLE_DRIVE arquivo=%s",
-                            targetFile.name
-                        )
-                    Result.success(Unit)
-                } catch (e: Exception) {
-                    if (backupDeSeguranca.exists()) {
-                        backupDeSeguranca.copyTo(dbFile, overwrite = true)
-                        backupDeSeguranca.delete()
-                    }
-                    throw e
-                }
-            } catch (e: Exception) {
-                Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                    .e(
-                        e,
-                        "evento=backup_nuvem_download_falha provider=GOOGLE_DRIVE motivo=%s",
-                        e.message
-                    )
-                Result.failure(e)
-            }
-        }
-
     override suspend fun sincronizarFotos(): Result<Unit> = withContext(Dispatchers.IO) {
         var enviadas = 0
         var falhas = 0
         try {
-            val service = driveService()
-                ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
+            refreshTokenSeNecessario()
+            val token = getAccessToken()
+                ?: return@withContext Result.failure(Exception("Não autenticado"))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo encontrado"))
-
+                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
             val emprego = database.empregoDao().buscarPorId(empregoId)
                 ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
-            val hashEmprego = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+            val raizId = resolverOuCriarPasta(token, ROOT_FOLDER_NAME, "root")
+            val hashId = resolverOuCriarPasta(token, hash, raizId)
+            detectarPastaRecriada(hashId)
+            val photosId = resolverOuCriarPasta(token, "photos", hashId)
+            val pastaCache = mutableMapOf<String, String>()
 
-            val folderMeuPontoId = getOrCreateFolder(service, "Meu Ponto", "root")
-            val folderEmpregoId = getOrCreateFolder(service, hashEmprego, folderMeuPontoId)
-            val folderPhotosId = getOrCreateFolder(service, "photos", folderEmpregoId)
-
-            val fotosNaoSincronizadas =
-                database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
-            if (fotosNaoSincronizadas.isEmpty()) return@withContext Result.success(Unit)
+            val idsSincronizados = database.fotoCloudSyncDao()
+                .listarEntityIdsSincronizados(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
+                .toSet()
+            val fotosNaoSync = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
+                .filterNot { it.id in idsSincronizados }
+            if (fotosNaoSync.isEmpty()) return@withContext Result.success(Unit)
 
             Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
                 "evento=backup_nuvem_sync_fotos_inicio provider=GOOGLE_DRIVE pendentes=%d",
-                fotosNaoSincronizadas.size
+                fotosNaoSync.size
             )
 
-            val fotosAgrupadas = fotosNaoSincronizadas.groupBy {
-                val data = it.data
-                "${data.year}/${data.monthValue.toString().padStart(2, '0')}"
-            }
-
-            fotosAgrupadas.forEach { (diretorio, fotos) ->
-                val (ano, mes) = diretorio.split("/")
-                val folderAnoId = getOrCreateFolder(service, ano, folderPhotosId)
-                val folderMesId = getOrCreateFolder(service, mes, folderAnoId)
-
-                fotos.forEach { fotoEntity ->
-                    try {
-                        val fotoFile =
-                            JavaFile(context.filesDir, "comprovantes/${fotoEntity.fotoPath}")
-                        if (!fotoFile.exists()) {
-                            falhas++
-                            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
-                                "evento=backup_nuvem_sync_foto_falha provider=GOOGLE_DRIVE motivo=arquivo_local_ausente caminho=%s",
-                                fotoFile.path
-                            )
-                            return@forEach
-                        }
-
-                        if (!fileQueryExists(service, fotoFile.name, folderMesId)) {
-                            val fileMetadata = File().apply {
-                                name = fotoFile.name
-                                parents = listOf(folderMesId)
-                            }
-                            val mediaContent = FileContent("image/jpeg", fotoFile)
-                            val uploadedFile =
-                                service.files().create(fileMetadata, mediaContent).setFields("id")
-                                    .execute()
-
-                            database.fotoComprovanteDao().marcarComoSincronizado(
-                                id = fotoEntity.id,
-                                sincronizadoEm = java.time.Instant.now(),
-                                cloudFileId = uploadedFile.id,
-                                atualizadoEm = java.time.Instant.now()
-                            )
-                            enviadas++
-                        } else {
-                            val cloudId = service.files().list()
-                                .setQ("name = '${fotoFile.name}' and '$folderMesId' in parents")
-                                .setFields("files(id)")
-                                .execute().files?.firstOrNull()?.id ?: ""
-
-                            database.fotoComprovanteDao().marcarComoSincronizado(
-                                id = fotoEntity.id,
-                                sincronizadoEm = java.time.Instant.now(),
-                                cloudFileId = cloudId,
-                                atualizadoEm = java.time.Instant.now()
-                            )
-                            enviadas++
-                        }
-                    } catch (e: Exception) {
+            fotosNaoSync.forEach { foto ->
+                try {
+                    val fotoFile = File(context.filesDir, "comprovantes/${foto.fotoPath}")
+                    if (!fotoFile.exists()) {
                         falhas++
-                        Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                            .e(
-                                e,
-                                "evento=backup_nuvem_sync_foto_falha provider=GOOGLE_DRIVE motivo=%s",
-                                e.message
-                            )
+                        Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                            "evento=backup_nuvem_sync_foto_falha provider=GOOGLE_DRIVE motivo=arquivo_local_ausente caminho=%s",
+                            fotoFile.path
+                        )
+                        return@forEach
                     }
+
+                    val data = foto.data
+                    val ano = data.year.toString()
+                    val mes = data.monthValue.toString().padStart(2, '0')
+                    val anoId =
+                        pastaCache.getOrPut(ano) { resolverOuCriarPasta(token, ano, photosId) }
+                    val mesId =
+                        pastaCache.getOrPut("$ano/$mes") { resolverOuCriarPasta(token, mes, anoId) }
+
+                    val fileId = criarOuAtualizarArquivo(
+                        token,
+                        mesId,
+                        fotoFile.name,
+                        fotoFile.readBytes(),
+                        "application/octet-stream"
+                    )
+
+                    database.fotoCloudSyncDao().marcarSincronizado(
+                        FotoCloudSyncEntity(
+                            entityType = ENTITY_FOTO_COMPROVANTE,
+                            entityId = foto.id,
+                            provider = PROVIDER_ID,
+                            cloudFileId = fileId
+                        )
+                    )
+                    database.fotoComprovanteDao().marcarComoSincronizado(
+                        id = foto.id,
+                        sincronizadoEm = java.time.Instant.now(),
+                        cloudFileId = fileId,
+                        atualizadoEm = java.time.Instant.now()
+                    )
+                    enviadas++
+                } catch (e: Exception) {
+                    falhas++
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                        e,
+                        "evento=backup_nuvem_sync_foto_falha provider=GOOGLE_DRIVE motivo=%s",
+                        e.message
+                    )
                 }
             }
             Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
@@ -419,12 +332,11 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             )
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                .e(
-                    e,
-                    "evento=backup_nuvem_sync_fotos_erro_critico provider=GOOGLE_DRIVE motivo=%s",
-                    e.message
-                )
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                e,
+                "evento=backup_nuvem_sync_fotos_erro_critico provider=GOOGLE_DRIVE motivo=%s",
+                e.message
+            )
             Result.failure(e)
         }
     }
@@ -432,40 +344,39 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
     override suspend fun uploadImagem(relativePath: String, ano: Int?, mes: Int?): Result<String> =
         withContext(Dispatchers.IO) {
             try {
-                val service = driveService()
-                    ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
-                val localFile = JavaFile(context.filesDir, "comprovantes/$relativePath")
+                refreshTokenSeNecessario()
+                val token = getAccessToken()
+                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                val localFile = File(context.filesDir, "comprovantes/$relativePath")
                 if (!localFile.exists()) {
                     return@withContext Result.failure(Exception("Imagem não encontrada: $relativePath"))
                 }
 
-                val folderImagensId = getOrCreateFolder(
-                    service,
-                    "imagens",
-                    getOrCreateFolder(service, "Meu Ponto", "root")
-                )
-                val parentId = getOrCreateFolderPath(
-                    service,
-                    relativePath.substringBeforeLast('/', ""),
-                    folderImagensId
-                )
-                val existingId = findFileId(service, localFile.name, parentId)
-                val mediaContent = FileContent("image/jpeg", localFile)
+                val empregoId = preferencesRepository.obterEmpregoAtivoId()
+                    ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                val emprego = database.empregoDao().buscarPorId(empregoId)
+                    ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
-                val uploaded = if (existingId != null) {
-                    service.files().update(existingId, null, mediaContent)
-                        .setFields("id")
-                        .execute()
+                val raizId = resolverOuCriarPasta(token, ROOT_FOLDER_NAME, "root")
+                val hashId = resolverOuCriarPasta(token, hash, raizId)
+                val photosId = resolverOuCriarPasta(token, "photos", hashId)
+                val pastaDestinoId = if (ano != null && mes != null) {
+                    val mesFmt = mes.toString().padStart(2, '0')
+                    val anoId = resolverOuCriarPasta(token, ano.toString(), photosId)
+                    resolverOuCriarPasta(token, mesFmt, anoId)
                 } else {
-                    val fileMetadata = File().apply {
-                        name = localFile.name
-                        parents = listOf(parentId)
-                    }
-                    service.files().create(fileMetadata, mediaContent)
-                        .setFields("id")
-                        .execute()
+                    photosId
                 }
-                Result.success(uploaded.id)
+
+                val fileId = criarOuAtualizarArquivo(
+                    token,
+                    pastaDestinoId,
+                    localFile.name,
+                    localFile.readBytes(),
+                    "application/octet-stream"
+                )
+                Result.success(fileId)
             } catch (e: Exception) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
                     e,
@@ -480,36 +391,22 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
     override suspend fun listarBackupsNuvem(): Result<List<CloudFile>> =
         withContext(Dispatchers.IO) {
             try {
-                val service = driveService()
-                    ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
+                refreshTokenSeNecessario()
+                val token = getAccessToken()
+                    ?: return@withContext Result.failure(Exception("Não autenticado"))
 
                 val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                    ?: return@withContext Result.failure(Exception("Nenhum emprego ativo encontrado"))
+                    ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
                 val emprego = database.empregoDao().buscarPorId(empregoId)
                     ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
-                val hashEmprego = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+                val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
-                val folderMeuPontoId = getOrCreateFolder(service, "Meu Ponto", "root")
-                val folderEmpregoId = getOrCreateFolder(service, hashEmprego, folderMeuPontoId)
-                val folderBackupsId = getOrCreateFolder(service, "backups", folderEmpregoId)
+                val raizId = resolverOuCriarPasta(token, ROOT_FOLDER_NAME, "root")
+                val hashId = resolverOuCriarPasta(token, hash, raizId)
+                val backupsId = resolverOuCriarPasta(token, "backups", hashId)
 
-                val query =
-                    "'$folderBackupsId' in parents and (name contains 'meuponto_db') and trashed = false"
-                val result = service.files().list().setQ(query)
-                    .setFields("files(id, name, size, modifiedTime, mimeType)")
-                    .setOrderBy("modifiedTime desc").execute()
-
-                val cloudFiles = result.files?.map { file ->
-                    CloudFile(
-                        id = file.id,
-                        name = file.name,
-                        size = file.size.toLong() ?: 0L,
-                        modifiedTime = file.modifiedTime?.value ?: 0L,
-                        mimeType = file.mimeType
-                    )
-                } ?: emptyList()
-
-                Result.success(cloudFiles)
+                val files = listarArquivos(token, backupsId)
+                Result.success(files.sortedByDescending { it.modifiedTime })
             } catch (e: Exception) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
                     .e(
@@ -521,19 +418,157 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             }
         }
 
+    override suspend fun downloadERestaurarBackup(fileId: String?): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                .i("evento=backup_nuvem_download_inicio provider=GOOGLE_DRIVE")
+            try {
+                refreshTokenSeNecessario()
+                val token = getAccessToken()
+                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+
+                val targetId = fileId ?: run {
+                    listarBackupsNuvem().getOrNull()?.firstOrNull()?.id
+                } ?: return@withContext Result.failure(Exception("Nenhum backup encontrado"))
+
+                val req = Request.Builder()
+                    .url("$API_URL/files/$targetId?alt=media")
+                    .header("Authorization", "Bearer $token")
+                    .build()
+
+                val resp = okHttpClient.newCall(req).execute()
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(Exception("Download Google Drive falhou: ${resp.code}"))
+                }
+
+                val tempZip = File(context.cacheDir, "googledrive_restore.zip")
+                FileOutputStream(tempZip).use { out -> resp.body!!.byteStream().copyTo(out) }
+
+                val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
+                val backupSeg = File(dbFile.path + ".pre_restore")
+                try {
+                    dbFile.copyTo(backupSeg, overwrite = true)
+                } catch (_: Exception) {
+                }
+
+                try {
+                    database.close()
+                    ZipInputStream(FileInputStream(tempZip)).use { zis ->
+                        var entry = zis.nextEntry
+                        while (entry != null) {
+                            if (entry.name == MeuPontoDatabase.DATABASE_NAME) {
+                                File(dbFile.path + "-wal").delete()
+                                File(dbFile.path + "-shm").delete()
+                                FileOutputStream(dbFile).use { out -> zis.copyTo(out) }
+                            }
+                            zis.closeEntry()
+                            entry = zis.nextEntry
+                        }
+                    }
+                    tempZip.delete()
+                    if (backupSeg.exists()) backupSeg.delete()
+                    restaurarFotos(token)
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .i("evento=backup_nuvem_download_sucesso provider=GOOGLE_DRIVE")
+                    Result.success(Unit)
+                } catch (e: Exception) {
+                    if (backupSeg.exists()) backupSeg.copyTo(dbFile, overwrite = true)
+                    backupSeg.delete()
+                    throw e
+                }
+            } catch (e: Exception) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                    e,
+                    "evento=backup_nuvem_download_falha provider=GOOGLE_DRIVE motivo=%s",
+                    e.message
+                )
+                Result.failure(e)
+            }
+        }
+
+    private suspend fun restaurarFotos(token: String) {
+        try {
+            val empregoId = preferencesRepository.obterEmpregoAtivoId() ?: return
+            val emprego = database.empregoDao().buscarPorId(empregoId) ?: return
+            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+
+            val raizId = resolverOuCriarPasta(token, ROOT_FOLDER_NAME, "root")
+            val hashId = resolverOuCriarPasta(token, hash, raizId)
+            val photosId = resolverOuCriarPasta(token, "photos", hashId)
+            val pastaCache = mutableMapOf<String, String>()
+
+            val todasFotos = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
+            todasFotos.forEach { foto ->
+                try {
+                    val localFile = File(context.filesDir, "comprovantes/${foto.fotoPath}")
+                    if (localFile.exists()) return@forEach
+
+                    val data = foto.data
+                    val ano = data.year.toString()
+                    val mes = data.monthValue.toString().padStart(2, '0')
+                    val anoId =
+                        pastaCache.getOrPut(ano) { resolverOuCriarPasta(token, ano, photosId) }
+                    val mesId =
+                        pastaCache.getOrPut("$ano/$mes") { resolverOuCriarPasta(token, mes, anoId) }
+                    val fileId = buscarArquivo(token, mesId, localFile.name) ?: return@forEach
+
+                    val req = Request.Builder()
+                        .url("$API_URL/files/$fileId?alt=media")
+                        .header("Authorization", "Bearer $token")
+                        .build()
+                    val resp = okHttpClient.newCall(req).execute()
+                    if (resp.isSuccessful) {
+                        localFile.parentFile?.mkdirs()
+                        FileOutputStream(localFile).use { out ->
+                            resp.body!!.byteStream().copyTo(out)
+                        }
+                    }
+                } catch (e: Exception) {
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                        e,
+                        "evento=backup_nuvem_restaurar_foto_falha provider=GOOGLE_DRIVE caminho=%s motivo=%s",
+                        foto.fotoPath,
+                        e.message
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                e,
+                "evento=backup_nuvem_restaurar_fotos_falha provider=GOOGLE_DRIVE motivo=%s",
+                e.message
+            )
+        }
+    }
+
     override suspend fun excluirBackupNuvem(fileId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             try {
-                val service = driveService()
-                    ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
-                service.files().delete(fileId).execute()
-                verificarELimparDataStoreNuvemSeVazio()
-                Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                    .i(
-                        "evento=backup_nuvem_excluir_sucesso provider=GOOGLE_DRIVE fileId=%s",
-                        fileId
+                refreshTokenSeNecessario()
+                val token = getAccessToken()
+                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+
+                val req = Request.Builder()
+                    .url("$API_URL/files/$fileId")
+                    .delete()
+                    .header("Authorization", "Bearer $token")
+                    .build()
+
+                val resp = okHttpClient.newCall(req).execute()
+                if (resp.isSuccessful || resp.code == 404) {
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .i(
+                            "evento=backup_nuvem_excluir_sucesso provider=GOOGLE_DRIVE fileId=%s",
+                            fileId
+                        )
+                    Result.success(Unit)
+                } else {
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                        "evento=backup_nuvem_excluir_falha provider=GOOGLE_DRIVE httpStatus=%d",
+                        resp.code
                     )
-                Result.success(Unit)
+                    Result.failure(Exception("Google Drive delete falhou: ${resp.code}"))
+                }
             } catch (e: Exception) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
                     .e(
@@ -547,84 +582,33 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
 
     override suspend fun excluirTodosBackupsNuvem(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val service = driveService()
-                ?: return@withContext Result.failure(Exception("Usuário não autenticado"))
-
-            val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo encontrado"))
-            val emprego = database.empregoDao().buscarPorId(empregoId)
-                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
-            val hashEmprego = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
-
-            val folderMeuPontoId = getOrCreateFolder(service, "Meu Ponto", "root")
-            val folderEmpregoId = getOrCreateFolder(service, hashEmprego, folderMeuPontoId)
-            val folderBackupsId = getOrCreateFolder(service, "backups", folderEmpregoId)
-
-            val query =
-                "'$folderBackupsId' in parents and (name contains 'meuponto_db') and trashed = false"
-            val result = service.files().list().setQ(query).setFields("files(id)").execute()
-
-            val quantidadeExcluida = result.files?.size ?: 0
-            result.files?.forEach { file -> service.files().delete(file.id).execute() }
-
-            val prefs = preferencesDataStore.preferenciasGlobais.first()
-            preferencesDataStore.salvarBackup(
-                backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
-                backupNuvemAtivo = prefs.backupNuvemAtivo,
-                ultimoBackupNuvem = 0L
-            )
-
+            val backups = listarBackupsNuvem().getOrNull() ?: emptyList()
+            backups.forEach { excluirBackupNuvem(it.id) }
+            preferencesDataStore.salvarGoogleDrive(ultimoBackup = 0L)
             Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
                 "evento=backup_nuvem_excluir_todos_sucesso provider=GOOGLE_DRIVE quantidade=%d",
-                quantidadeExcluida
+                backups.size
             )
             Result.success(Unit)
         } catch (e: Exception) {
-            Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                .e(
-                    e,
-                    "evento=backup_nuvem_excluir_todos_falha provider=GOOGLE_DRIVE motivo=%s",
-                    e.message
-                )
-            Result.failure(e)
-        }
-    }
-
-    private suspend fun verificarELimparDataStoreNuvemSeVazio() {
-        val backups = listarBackupsNuvem().getOrNull()
-        if (backups.isNullOrEmpty()) {
-            val prefs = preferencesDataStore.preferenciasGlobais.first()
-            preferencesDataStore.salvarBackup(
-                backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
-                backupNuvemAtivo = prefs.backupNuvemAtivo,
-                ultimoBackupNuvem = 0L
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                e,
+                "evento=backup_nuvem_excluir_todos_falha provider=GOOGLE_DRIVE motivo=%s",
+                e.message
             )
+            Result.failure(e)
         }
     }
 
     override suspend fun desconectarConta(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val prefs = preferencesDataStore.preferenciasGlobais.first()
-            runCatching {
-                Identity.getAuthorizationClient(context)
-                    .revokeAccess(
-                        RevokeAccessRequest.builder()
-                            .setScopes(googleDriveScopes())
-                            .build()
-                    )
-                    .await()
-            }.onFailure {
-                Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                    .w(it, "evento=backup_nuvem_revogar_falha provider=GOOGLE_DRIVE")
-            }
-
-            preferencesDataStore.salvarBackup(
-                backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
-                backupNuvemAtivo = false,
-                ultimoBackupNuvem = 0L,
-                contaGoogle = ""
+            preferencesDataStore.salvarGoogleDrive(
+                accessToken = "",
+                refreshToken = "",
+                conta = "",
+                backupAtivo = false,
+                ultimoBackup = 0L
             )
-
             Timber.tag(LOG_TAG_BACKUP_NUVEM)
                 .i("evento=backup_nuvem_desconectar_sucesso provider=GOOGLE_DRIVE")
             Result.success(Unit)
@@ -639,73 +623,198 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
         }
     }
 
-    private fun limparBackupsAntigosNuvem(service: Drive, folderBackupsId: String) {
+    private suspend fun limparBackupsAntigos(token: String, hash: String) {
         try {
-            val query =
-                "'$folderBackupsId' in parents and name contains 'meuponto_db' and trashed = false"
-            val result = service.files().list().setQ(query).setOrderBy("modifiedTime desc")
-                .setFields("files(id, name)").execute()
-            val files = result.files ?: return
-            if (files.size > 5) {
-                files.drop(5).forEach { file -> service.files().delete(file.id).execute() }
+            val backups = listarBackupsNuvem().getOrNull() ?: return
+            if (backups.size > MAX_BACKUPS) {
+                val antigos = backups.drop(MAX_BACKUPS)
+                antigos.forEach { excluirBackupNuvem(it.id) }
                 Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
                     "evento=backup_nuvem_limpeza_antigos provider=GOOGLE_DRIVE removidos=%d",
-                    files.size - 5
+                    antigos.size
                 )
             }
         } catch (e: Exception) {
-            Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                .w(
-                    e,
-                    "evento=backup_nuvem_limpeza_antigos_falha provider=GOOGLE_DRIVE motivo=%s",
-                    e.message
-                )
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                e,
+                "evento=backup_nuvem_limpeza_antigos_falha provider=GOOGLE_DRIVE motivo=%s",
+                e.message
+            )
         }
     }
 
-    private fun getOrCreateFolder(service: Drive, folderName: String, parentId: String): String {
+    /**
+     * Se o id da pasta "{hash}" do emprego mudou desde a última sincronização, é porque
+     * o usuário apagou a pasta do app no Google Drive e ela acabou de ser recriada
+     * (vazia) por [resolverOuCriarPasta]. Os marcadores locais de "já sincronizado"
+     * ficam órfãos nesse caso — apontam para arquivos que não existem mais — então são
+     * limpos aqui para que sincronizarFotos() trate tudo como pendente de novo.
+     */
+    private suspend fun detectarPastaRecriada(hashIdAtual: String) {
+        val hashIdAnterior =
+            preferencesDataStore.preferenciasGlobais.first().googleDriveHashFolderId
+        if (hashIdAnterior != null && hashIdAnterior != hashIdAtual) {
+            database.fotoCloudSyncDao().limparProvider(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                "evento=backup_nuvem_pasta_recriada provider=GOOGLE_DRIVE pastaAnterior=%s pastaAtual=%s",
+                hashIdAnterior, hashIdAtual
+            )
+        }
+        if (hashIdAnterior != hashIdAtual) {
+            preferencesDataStore.salvarGoogleDriveHashFolderId(hashIdAtual)
+        }
+    }
+
+    /** Busca uma pasta pelo nome dentro de [parentId]; cria se não existir. Retorna o id da pasta. */
+    private fun resolverOuCriarPasta(token: String, nome: String, parentId: String): String {
         val query =
-            "name = '$folderName' and mimeType = 'application/vnd.google-apps.folder' and '$parentId' in parents and trashed = false"
-        val result = service.files().list().setQ(query).execute()
+            "name='${escaparQuery(nome)}' and mimeType='application/vnd.google-apps.folder' " +
+                    "and '$parentId' in parents and trashed=false"
+        val url = "$API_URL/files".toHttpUrl().newBuilder()
+            .addQueryParameter("q", query)
+            .addQueryParameter("fields", "files(id,name)")
+            .addQueryParameter("spaces", "drive")
+            .build()
+        val req = Request.Builder().url(url).header("Authorization", "Bearer $token").build()
+        val resp = okHttpClient.newCall(req).execute()
+        if (resp.isSuccessful) {
+            val json = JSONObject(resp.body!!.string())
+            val files = json.getJSONArray("files")
+            if (files.length() > 0) return files.getJSONObject(0).getString("id")
+        }
 
-        return result.files?.firstOrNull()?.id
-            ?: run {
-                val fileMetadata = File().apply {
-                    name = folderName
-                    mimeType = "application/vnd.google-apps.folder"
-                    parents = listOf(parentId)
-                }
-                service.files().create(fileMetadata).setFields("id").execute().id
-            }
+        val metadata = JSONObject()
+            .put("name", nome)
+            .put("mimeType", "application/vnd.google-apps.folder")
+            .put("parents", JSONArray().put(parentId))
+            .toString()
+            .toRequestBody("application/json".toMediaType())
+        val createReq = Request.Builder()
+            .url("$API_URL/files")
+            .post(metadata)
+            .header("Authorization", "Bearer $token")
+            .build()
+        val createResp = okHttpClient.newCall(createReq).execute()
+        val body = createResp.body?.string().orEmpty()
+        if (!createResp.isSuccessful) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                "evento=backup_nuvem_criar_pasta_falha provider=GOOGLE_DRIVE nome=%s httpStatus=%d body=%s",
+                nome, createResp.code, body
+            )
+            throw Exception("Criar pasta Google Drive falhou: ${createResp.code}")
+        }
+        return JSONObject(body).getString("id")
     }
 
-    private fun getOrCreateFolderPath(
-        service: Drive,
-        relativeFolderPath: String,
-        rootParentId: String
+    /** Busca um arquivo pelo nome dentro de [parentId]. Retorna null se não existir. */
+    private fun buscarArquivo(token: String, parentId: String, nome: String): String? {
+        val query = "name='${escaparQuery(nome)}' and '$parentId' in parents and trashed=false"
+        val url = "$API_URL/files".toHttpUrl().newBuilder()
+            .addQueryParameter("q", query)
+            .addQueryParameter("fields", "files(id,name)")
+            .addQueryParameter("spaces", "drive")
+            .build()
+        val req = Request.Builder().url(url).header("Authorization", "Bearer $token").build()
+        val resp = okHttpClient.newCall(req).execute()
+        if (!resp.isSuccessful) return null
+        val json = JSONObject(resp.body!!.string())
+        val files = json.getJSONArray("files")
+        return if (files.length() > 0) files.getJSONObject(0).getString("id") else null
+    }
+
+    /**
+     * Cria o arquivo (upload multipart, metadata+conteúdo numa chamada) ou atualiza o
+     * conteúdo se um arquivo com o mesmo nome já existir na pasta — Drive não tem
+     * "sobrescrever por caminho" como Dropbox/OneDrive, é preciso resolver o id primeiro.
+     */
+    private fun criarOuAtualizarArquivo(
+        token: String,
+        parentId: String,
+        nome: String,
+        bytes: ByteArray,
+        mimeType: String
     ): String {
-        if (relativeFolderPath.isBlank()) return rootParentId
-        return relativeFolderPath.split('/')
-            .filter { it.isNotBlank() }
-            .fold(rootParentId) { parentId, folderName ->
-                getOrCreateFolder(service, folderName, parentId)
+        val existenteId = buscarArquivo(token, parentId, nome)
+        if (existenteId != null) {
+            val req = Request.Builder()
+                .url("$UPLOAD_URL/$existenteId?uploadType=media")
+                .patch(bytes.toRequestBody(mimeType.toMediaType()))
+                .header("Authorization", "Bearer $token")
+                .build()
+            val resp = okHttpClient.newCall(req).execute()
+            if (!resp.isSuccessful) {
+                val body = resp.body?.string().orEmpty()
+                throw Exception("Upload Google Drive falhou: ${resp.code} $body")
             }
+            return existenteId
+        }
+
+        val metadata = JSONObject()
+            .put("name", nome)
+            .put("parents", JSONArray().put(parentId))
+            .toString()
+        val body = MultipartBody.Builder("meuponto_boundary")
+            .setType("multipart/related".toMediaType())
+            .addPart(metadata.toRequestBody("application/json".toMediaType()))
+            .addPart(bytes.toRequestBody(mimeType.toMediaType()))
+            .build()
+        val req = Request.Builder()
+            .url("$UPLOAD_URL?uploadType=multipart")
+            .post(body)
+            .header("Authorization", "Bearer $token")
+            .build()
+        val resp = okHttpClient.newCall(req).execute()
+        val respBody = resp.body?.string().orEmpty()
+        if (!resp.isSuccessful) {
+            throw Exception("Upload Google Drive falhou: ${resp.code} $respBody")
+        }
+        return JSONObject(respBody).getString("id")
     }
 
-    private fun findFileId(service: Drive, fileName: String, parentId: String): String? {
-        val query = "name = '$fileName' and '$parentId' in parents and trashed = false"
-        return service.files().list()
-            .setQ(query)
-            .setFields("files(id)")
-            .execute()
-            .files
-            ?.firstOrNull()
-            ?.id
+    private fun listarArquivos(token: String, parentId: String): List<CloudFile> {
+        val query = "'$parentId' in parents and trashed=false"
+        val url = "$API_URL/files".toHttpUrl().newBuilder()
+            .addQueryParameter("q", query)
+            .addQueryParameter("fields", "files(id,name,size,modifiedTime,mimeType)")
+            .addQueryParameter("spaces", "drive")
+            .build()
+        val req = Request.Builder().url(url).header("Authorization", "Bearer $token").build()
+        val resp = okHttpClient.newCall(req).execute()
+        if (!resp.isSuccessful) {
+            val body = resp.body?.string().orEmpty()
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                "evento=backup_nuvem_listar_falha_detalhe provider=GOOGLE_DRIVE httpStatus=%d body=%s",
+                resp.code, body
+            )
+            throw Exception("Google Drive list falhou: ${resp.code}")
+        }
+
+        val json = JSONObject(resp.body!!.string())
+        val entries = json.getJSONArray("files")
+        val files = mutableListOf<CloudFile>()
+        for (i in 0 until entries.length()) {
+            val entry = entries.getJSONObject(i)
+            val name = entry.optString("name")
+            if (!name.contains("meuponto_db")) continue
+            files.add(
+                CloudFile(
+                    id = entry.optString("id"),
+                    name = name,
+                    size = entry.optLong("size", 0L),
+                    modifiedTime = parseGoogleDate(entry.optString("modifiedTime")),
+                    mimeType = entry.optString("mimeType", "application/zip")
+                )
+            )
+        }
+        return files
     }
 
-    private fun fileQueryExists(service: Drive, fileName: String, parentId: String): Boolean {
-        val query = "name = '$fileName' and '$parentId' in parents and trashed = false"
-        val result = service.files().list().setQ(query).setFields("files(id)").execute()
-        return !result.files.isNullOrEmpty()
+    private fun parseGoogleDate(dateStr: String): Long = try {
+        java.time.Instant.parse(dateStr).toEpochMilli()
+    } catch (_: Exception) {
+        System.currentTimeMillis()
     }
+
+    private fun escaparQuery(valor: String): String =
+        valor.replace("\\", "\\\\").replace("'", "\\'")
 }

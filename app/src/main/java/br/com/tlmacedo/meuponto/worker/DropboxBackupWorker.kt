@@ -9,8 +9,11 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
+import br.com.tlmacedo.meuponto.worker.DropboxBackupWorker.Companion.syncMutex
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 
 @HiltWorker
@@ -35,6 +38,29 @@ class DropboxBackupWorker @AssistedInject constructor(
                     it.message
                 )
             }
+        return try {
+            syncMutex.withLock { executarBackup() }
+        } catch (e: Exception) {
+            Timber.e(
+                e,
+                "evento=dropbox_backup_worker_falha_critica tentativa=%d motivo=%s",
+                runAttemptCount,
+                e.message
+            )
+            if (runAttemptCount >= 2) {
+                sistemaNotificacaoService.notificarErroBackup("Falha crítica no backup Dropbox: ${e.message}")
+            }
+            if (runAttemptCount < 3) Result.retry() else Result.failure()
+        }
+    }
+
+    /**
+     * Corpo do backup em si, protegido por [syncMutex] — mesma razão do
+     * GoogleDriveBackupWorker: botão manual e agendamento periódico usam nomes de
+     * work diferentes e podem rodar ao mesmo tempo; a trava evita que duas execuções
+     * concorrentes disputem a criação/leitura dos mesmos arquivos no Dropbox.
+     */
+    private suspend fun executarBackup(): Result {
         return try {
             if (!dropboxBackupRepository.isUsuarioAutenticado()) {
                 Timber.w(
@@ -106,5 +132,6 @@ class DropboxBackupWorker @AssistedInject constructor(
     companion object {
         const val WORK_NAME = "DropboxBackupWorker"
         const val WORK_NAME_MANUAL = "DropboxBackupWorker_manual"
+        private val syncMutex = Mutex()
     }
 }

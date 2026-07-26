@@ -23,4 +23,12 @@ interface FotoCloudSyncDao {
         "SELECT entityId FROM foto_cloud_sync WHERE entityType = :entityType AND provider = :provider"
     )
     suspend fun listarEntityIdsSincronizados(entityType: String, provider: String): List<Long>
+
+    /**
+     * Remove todos os marcadores de sincronização de um provedor — usado quando a
+     * pasta do app na nuvem foi apagada/recriada pelo usuário (o id da pasta muda),
+     * o que invalida os marcadores antigos e força o reenvio de tudo no próximo sync.
+     */
+    @Query("DELETE FROM foto_cloud_sync WHERE entityType = :entityType AND provider = :provider")
+    suspend fun limparProvider(entityType: String, provider: String)
 }

@@ -145,9 +145,11 @@ class MainActivity : FragmentActivity() {
 
             Intent.ACTION_VIEW -> {
                 val uri = intent.data
-                if (uri?.scheme == "meuponto") {
+                if (uri == null) {
+                    // nada a fazer
+                } else if (uri.scheme == "meuponto" || uri.scheme?.startsWith("com.googleusercontent.apps.") == true) {
                     viewModel.onOAuthDeepLink(uri)
-                } else if (uri != null) {
+                } else {
                     viewModel.onRespostaChamadoRecebida(uri)
                 }
             }

@@ -68,6 +68,11 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         // internos (ex.: Download/MeuPonto) — sobrevive a reinstalações do app.
         val BACKUP_PASTA_PUBLICA_URI = stringPreferencesKey("backup_pasta_publica_uri")
         val CONTA_GOOGLE_CONECTADA = stringPreferencesKey("conta_google_conectada")
+
+        // Id da pasta "{hash}" do emprego ativo no Google Drive — usado para detectar
+        // quando o usuário apaga/recria a pasta do app na nuvem (o id muda) e assim
+        // saber quando invalidar os marcadores locais de sincronização das fotos.
+        val GOOGLE_DRIVE_HASH_FOLDER_ID = stringPreferencesKey("google_drive_hash_folder_id")
         // Dropbox (tokens migrados para SecureTokenStorage — apenas metadados aqui)
         val DROPBOX_CONTA = stringPreferencesKey("dropbox_conta")
         val ULTIMO_BACKUP_DROPBOX = longPreferencesKey("ultimo_backup_dropbox")
@@ -123,6 +128,9 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             ultimoBackupNuvem = prefs[Keys.ULTIMO_BACKUP_NUVEM] ?: 0L,
             backupPastaPublicaUri = prefs[Keys.BACKUP_PASTA_PUBLICA_URI],
             contaGoogleConectada = prefs[Keys.CONTA_GOOGLE_CONECTADA],
+            googleDriveHashFolderId = prefs[Keys.GOOGLE_DRIVE_HASH_FOLDER_ID],
+            googleDriveAccessToken = secureTokenStorage.getToken(SecureTokenStorage.KEY_GOOGLE_DRIVE_ACCESS),
+            googleDriveRefreshToken = secureTokenStorage.getToken(SecureTokenStorage.KEY_GOOGLE_DRIVE_REFRESH),
             dropboxAccessToken = secureTokenStorage.getToken(SecureTokenStorage.KEY_DROPBOX_ACCESS),
             dropboxRefreshToken = secureTokenStorage.getToken(SecureTokenStorage.KEY_DROPBOX_REFRESH),
             contaDropboxConectada = prefs[Keys.DROPBOX_CONTA],
@@ -302,6 +310,36 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             }
             backupAtivo?.let { prefs[Keys.BACKUP_DROPBOX_ATIVO] = it }
             ultimoBackup?.let { prefs[Keys.ULTIMO_BACKUP_DROPBOX] = it }
+        }
+    }
+
+    suspend fun salvarGoogleDrive(
+        accessToken: String? = null,
+        refreshToken: String? = null,
+        conta: String? = null,
+        backupAtivo: Boolean? = null,
+        ultimoBackup: Long? = null
+    ) {
+        // Tokens vão para EncryptedSharedPreferences; metadados vão para DataStore.
+        if (accessToken != null) secureTokenStorage.setToken(
+            SecureTokenStorage.KEY_GOOGLE_DRIVE_ACCESS,
+            accessToken.ifEmpty { null })
+        if (refreshToken != null) secureTokenStorage.setToken(
+            SecureTokenStorage.KEY_GOOGLE_DRIVE_REFRESH,
+            refreshToken.ifEmpty { null })
+        context.prefsGlobaisDataStore.edit { prefs ->
+            if (conta != null) {
+                if (conta.isEmpty()) prefs.remove(Keys.CONTA_GOOGLE_CONECTADA)
+                else prefs[Keys.CONTA_GOOGLE_CONECTADA] = conta
+            }
+            backupAtivo?.let { prefs[Keys.BACKUP_NUVEM_ATIVO] = it }
+            ultimoBackup?.let { prefs[Keys.ULTIMO_BACKUP_NUVEM] = it }
+        }
+    }
+
+    suspend fun salvarGoogleDriveHashFolderId(folderId: String) {
+        context.prefsGlobaisDataStore.edit { prefs ->
+            prefs[Keys.GOOGLE_DRIVE_HASH_FOLDER_ID] = folderId
         }
     }
 

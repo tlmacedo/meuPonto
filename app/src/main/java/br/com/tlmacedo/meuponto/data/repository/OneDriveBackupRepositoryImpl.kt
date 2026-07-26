@@ -47,7 +47,11 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
         private const val MAX_BACKUPS = 5
         // Limite para usar upload simples vs upload em sessão (4 MB)
         private const val UPLOAD_SESSION_THRESHOLD = 4 * 1024 * 1024L
+        private const val REFRESH_MIN_INTERVAL_MS = 5 * 60_000L
     }
+
+    @Volatile
+    private var ultimoRefreshEm: Long = 0L
 
     private suspend fun getAccessToken(): String? {
         val prefs = preferencesDataStore.preferenciasGlobais.first()
@@ -131,11 +135,25 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
 
     override suspend fun refreshTokenSeNecessario(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
+            /*
+             * Renovar sem necessidade grava um token novo a cada chamada, o que reemite
+             * preferenciasGlobais (via SecureTokenStorage.updates) e cancela em cascata
+             * qualquer collectLatest em andamento (ex: observarPreferencias do
+             * BackupViewModel) — que por sua vez chama listarBackupsNuvem() de novo,
+             * renovando de novo, num loop que nunca se estabiliza. Por isso só renova
+             * de fato quando o último refresh já passou de um intervalo mínimo.
+             */
+            val agora = System.currentTimeMillis()
+            if (agora - ultimoRefreshEm < REFRESH_MIN_INTERVAL_MS) {
+                return@withContext Result.success(Unit)
+            }
+
             val prefsAntes = preferencesDataStore.preferenciasGlobais.first()
             val refreshToken = prefsAntes.oneDriveRefreshToken
                 ?: return@withContext Result.success(Unit)
 
             val novo = oAuthHelper.refreshAccessToken(refreshToken)
+            ultimoRefreshEm = agora
 
             /*
              * Proteção contra corrida com o botão "Sair":

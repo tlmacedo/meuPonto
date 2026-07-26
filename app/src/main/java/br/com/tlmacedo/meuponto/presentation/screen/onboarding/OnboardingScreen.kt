@@ -1,11 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.onboarding
 
 import android.Manifest
-import android.app.Activity
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
@@ -140,8 +138,6 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
-import br.com.tlmacedo.meuponto.util.google.googleDriveAuthorizationRequest
-import com.google.android.gms.auth.api.identity.Identity
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -193,8 +189,7 @@ private fun OnboardingContent(
     val mainViewModel: MainViewModel = hiltViewModel(context as FragmentActivity)
     var dropboxCodeVerifier by remember { mutableStateOf("") }
     var oneDriveCodeVerifier by remember { mutableStateOf("") }
-    val googleAuthorizationClient = remember(context) { Identity.getAuthorizationClient(context) }
-
+    var googleDriveCodeVerifier by remember { mutableStateOf("") }
 
     val importarBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -208,43 +203,13 @@ private fun OnboardingContent(
         scope.launch { pagerState.animateScrollToPage(9) }
     }
 
-    val googleAuthLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            runCatching {
-                googleAuthorizationClient.getAuthorizationResultFromIntent(result.data)
-            }.onSuccess(viewModel::onGoogleAuthResult)
-                .onFailure(viewModel::onGoogleAuthFailure)
-        } else {
-            viewModel.onGoogleAuthFailure(IllegalStateException("Autorização Google cancelada"))
-        }
-    }
-
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
             when (evento) {
                 is OnboardingEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
-                OnboardingEvent.SolicitarAutenticacaoGoogle -> {
-                    googleAuthorizationClient.authorize(googleDriveAuthorizationRequest())
-                        .addOnSuccessListener { authResult ->
-                            if (authResult.hasResolution()) {
-                                val pendingIntent = authResult.pendingIntent
-                                if (pendingIntent != null) {
-                                    googleAuthLauncher.launch(
-                                        IntentSenderRequest.Builder(pendingIntent.intentSender)
-                                            .build()
-                                    )
-                                } else {
-                                    viewModel.onGoogleAuthFailure(
-                                        IllegalStateException("Autorização Google sem resolução disponível")
-                                    )
-                                }
-                            } else {
-                                viewModel.onGoogleAuthResult(authResult)
-                            }
-                        }
-                        .addOnFailureListener(viewModel::onGoogleAuthFailure)
+                is OnboardingEvent.SolicitarAutenticacaoGoogleDrive -> {
+                    googleDriveCodeVerifier = evento.codeVerifier
+                    CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(evento.authUrl))
                 }
 
                 is OnboardingEvent.SolicitarAutenticacaoDropbox -> {
@@ -267,9 +232,21 @@ private fun OnboardingContent(
     LaunchedEffect(mainViewModel) {
         mainViewModel.oauthDeepLink.collectLatest { uri ->
             val code = uri.getQueryParameter("code")
-            when (uri.host) {
-                "dropbox-auth" -> viewModel.onDropboxAuthResult(code, dropboxCodeVerifier)
-                "onedrive-auth" -> viewModel.onOneDriveAuthResult(code, oneDriveCodeVerifier)
+            when {
+                uri.host == "dropbox-auth" -> viewModel.onDropboxAuthResult(
+                    code,
+                    dropboxCodeVerifier
+                )
+
+                uri.host == "onedrive-auth" -> viewModel.onOneDriveAuthResult(
+                    code,
+                    oneDriveCodeVerifier
+                )
+
+                uri.path == "/oauth2redirect" -> viewModel.onGoogleDriveAuthResult(
+                    code,
+                    googleDriveCodeVerifier
+                )
             }
         }
     }

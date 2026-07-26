@@ -1,0 +1,141 @@
+package br.com.tlmacedo.meuponto.worker
+
+import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
+import androidx.work.WorkerParameters
+import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
+import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
+import br.com.tlmacedo.meuponto.worker.GoogleDriveBackupWorker.Companion.syncMutex
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
+
+@HiltWorker
+class GoogleDriveBackupWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val googleDriveBackupRepository: GoogleDriveBackupRepository,
+    private val sistemaNotificacaoService: SistemaNotificacaoService
+) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        Timber.i(
+            "evento=google_drive_backup_worker_inicio tentativa=%d",
+            runAttemptCount
+        )
+        runCatching { setForeground(criarForegroundInfo()) }
+            .onFailure {
+                Timber.w(
+                    it,
+                    "evento=google_drive_backup_worker_foreground_falha tentativa=%d motivo=%s",
+                    runAttemptCount,
+                    it.message
+                )
+            }
+        return try {
+            syncMutex.withLock { executarBackup() }
+        } catch (e: Exception) {
+            Timber.e(
+                e,
+                "evento=google_drive_backup_worker_falha_critica tentativa=%d motivo=%s",
+                runAttemptCount,
+                e.message
+            )
+            if (runAttemptCount >= 2) {
+                sistemaNotificacaoService.notificarErroBackup("Falha crítica no backup Google Drive: ${e.message}")
+            }
+            if (runAttemptCount < 3) Result.retry() else Result.failure()
+        }
+    }
+
+    /**
+     * Corpo do backup em si, protegido por [syncMutex]: o botão manual e o agendamento
+     * periódico enfileiram GoogleDriveBackupWorker sob nomes diferentes (para o toque
+     * manual não ficar bloqueado por um ciclo automático em andamento), e podem rodar
+     * ao mesmo tempo. Sem essa trava, duas execuções concorrentes poderiam pesquisar
+     * "arquivo não existe" ao mesmo tempo e criar duas cópias do mesmo arquivo no
+     * Google Drive (ele permite nomes duplicados na mesma pasta, diferente de um
+     * sistema de arquivos comum) — o mutex garante que só uma sequência de
+     * sincronização roda por vez.
+     */
+    private suspend fun executarBackup(): Result {
+        return try {
+            if (!googleDriveBackupRepository.isUsuarioAutenticado()) {
+                Timber.w(
+                    "evento=google_drive_backup_worker_nao_autenticado tentativa=%d",
+                    runAttemptCount
+                )
+                sistemaNotificacaoService.notificarErroBackup("Backup Google Drive cancelado: não autenticado.")
+                return Result.failure()
+            }
+
+            Timber.i("evento=google_drive_backup_worker_fotos_inicio")
+            googleDriveBackupRepository.sincronizarFotos()
+            Timber.i("evento=google_drive_backup_worker_fotos_fim")
+
+            Timber.i("evento=google_drive_backup_worker_upload_inicio")
+            googleDriveBackupRepository.uploadBackup().fold(
+                onSuccess = {
+                    Timber.i(
+                        "evento=google_drive_backup_worker_sucesso tentativa=%d",
+                        runAttemptCount
+                    )
+                    Result.success()
+                },
+                onFailure = { e ->
+                    Timber.e(
+                        e,
+                        "evento=google_drive_backup_worker_upload_falha tentativa=%d motivo=%s",
+                        runAttemptCount,
+                        e.message
+                    )
+                    val msg = e.message ?: "Erro desconhecido"
+                    if (msg.contains("401") || msg.contains("unauthorized", ignoreCase = true)) {
+                        return@fold Result.failure()
+                    }
+                    if (runAttemptCount >= 2) {
+                        sistemaNotificacaoService.notificarErroBackup("Falha no backup Google Drive: $msg")
+                    }
+                    if (runAttemptCount < 3) Result.retry() else Result.failure()
+                }
+            )
+        } catch (e: Exception) {
+            Timber.e(
+                e,
+                "evento=google_drive_backup_worker_falha_critica tentativa=%d motivo=%s",
+                runAttemptCount,
+                e.message
+            )
+            if (runAttemptCount >= 2) {
+                sistemaNotificacaoService.notificarErroBackup("Falha crítica no backup Google Drive: ${e.message}")
+            }
+            if (runAttemptCount < 3) Result.retry() else Result.failure()
+        }
+    }
+
+    private fun criarForegroundInfo(): ForegroundInfo {
+        val notification = sistemaNotificacaoService
+            .criarNotificacaoBackupProgresso("Enviando backup para o Google Drive…")
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(
+                SistemaNotificacaoService.NOTIFICATION_ID_BACKUP_PROGRESSO,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
+        } else {
+            ForegroundInfo(SistemaNotificacaoService.NOTIFICATION_ID_BACKUP_PROGRESSO, notification)
+        }
+    }
+
+    companion object {
+        const val WORK_NAME = "GoogleDriveBackupWorker"
+        const val WORK_NAME_MANUAL = "GoogleDriveBackupWorker_manual"
+        private val syncMutex = Mutex()
+    }
+}

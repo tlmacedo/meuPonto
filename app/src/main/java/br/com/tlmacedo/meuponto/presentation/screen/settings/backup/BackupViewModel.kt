@@ -17,31 +17,29 @@ import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
-import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.backup.BackupNuvemCoordinator
-import br.com.tlmacedo.meuponto.domain.usecase.backup.ConcluirAutenticacaoGoogleDriveUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.backup.RestaurarBackupComIntegridadeUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.backup.SincronizarBackupNuvemUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.backup.TestarIntegridadeBackupUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.preferencias.SalvarPreferenciasGlobaisUseCase
-import br.com.tlmacedo.meuponto.presentation.util.mensagemErroAutenticacaoGoogleDrive
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
+import br.com.tlmacedo.meuponto.util.oauth.GoogleDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.PkceHelper
-import br.com.tlmacedo.meuponto.worker.CloudBackupWorker
 import br.com.tlmacedo.meuponto.worker.DropboxBackupWorker
+import br.com.tlmacedo.meuponto.worker.GoogleDriveBackupWorker
 import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker
-import com.google.android.gms.auth.api.identity.AuthorizationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
@@ -53,6 +51,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -80,18 +79,21 @@ data class BackupUiState(
     val ultimoBackupNuvem: Long? = null,
     val contaGoogle: String? = null,
     val isGoogleAutenticado: Boolean = false,
+    val verificandoGoogle: Boolean = true,
     val backupsLocais: List<LocalBackupFile> = emptyList(),
     /** True quando o usuário já concedeu acesso à pasta pública de backups (ex.: Download/MeuPonto). */
     val pastaPublicaConfigurada: Boolean = false,
     val backupsNuvem: List<CloudFile> = emptyList(),
     // Dropbox
     val isDropboxAutenticado: Boolean = false,
+    val verificandoDropbox: Boolean = true,
     val contaDropbox: String? = null,
     val backupsDropbox: List<CloudFile> = emptyList(),
     val ultimoBackupDropbox: Long? = null,
     val backupDropboxAtivo: Boolean = false,
     // OneDrive
     val isOneDriveAutenticado: Boolean = false,
+    val verificandoOneDrive: Boolean = true,
     val contaOneDrive: String? = null,
     val backupsOneDrive: List<CloudFile> = emptyList(),
     val ultimoBackupOneDrive: Long? = null,
@@ -152,7 +154,8 @@ sealed interface BackupEvent {
     data class LimpezaConcluida(val registrosRemovidos: Int) : BackupEvent
     data object SolicitarDestinoExportacao : BackupEvent
     data object SolicitarOrigemImportacao : BackupEvent
-    data object SolicitarAutenticacaoGoogle : BackupEvent
+    data class SolicitarAutenticacaoGoogleDrive(val authUrl: String, val codeVerifier: String) :
+        BackupEvent
     data class SolicitarAutenticacaoDropbox(val authUrl: String, val codeVerifier: String) : BackupEvent
     data class SolicitarAutenticacaoOneDrive(val authUrl: String, val codeVerifier: String) : BackupEvent
 }
@@ -162,7 +165,7 @@ class BackupViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: MeuPontoDatabase,
     private val backupRepository: BackupRepository,
-    private val cloudBackupRepository: CloudBackupRepository,
+    private val googleDriveBackupRepository: GoogleDriveBackupRepository,
     private val dropboxBackupRepository: DropboxBackupRepository,
     private val oneDriveBackupRepository: OneDriveBackupRepository,
     private val empregoRepository: EmpregoRepository,
@@ -174,9 +177,9 @@ class BackupViewModel @Inject constructor(
     private val sincronizarBackupNuvemUseCase: SincronizarBackupNuvemUseCase,
     private val restaurarBackupComIntegridadeUseCase: RestaurarBackupComIntegridadeUseCase,
     private val testarIntegridadeBackupUseCase: TestarIntegridadeBackupUseCase,
-    private val concluirAutenticacaoGoogleDriveUseCase: ConcluirAutenticacaoGoogleDriveUseCase,
     private val dropboxOAuthHelper: DropboxOAuthHelper,
     private val oneDriveOAuthHelper: OneDriveOAuthHelper,
+    private val googleDriveOAuthHelper: GoogleDriveOAuthHelper,
     private val backupNuvemCoordinator: BackupNuvemCoordinator
 ) : ViewModel() {
 
@@ -192,6 +195,49 @@ class BackupViewModel @Inject constructor(
         carregarEstatisticas()
         observarPreferencias()
         carregarEmpregoAtivo()
+        verificarConexoesIniciais()
+    }
+
+    /**
+     * Confirma via rede (testarConexao) se a sessão salva de cada provedor ainda é
+     * válida, uma única vez por abertura da tela. Enquanto isso não termina, a UI
+     * mostra um loading em vez do botão "Conectar" — sem isso, o card mostrava
+     * brevemente o estado "desconectado" (baseado só no e-mail em cache, antes da
+     * primeira emissão do DataStore) e o usuário podia tocar em conectar por engano,
+     * gerando conflito com a sessão que na verdade já estava válida.
+     */
+    private fun verificarConexoesIniciais() {
+        viewModelScope.launch {
+            val prefs = preferencesDataStore.preferenciasGlobais.first()
+
+            launch {
+                if (prefs.contaGoogleConectada == null) {
+                    _uiState.update { it.copy(verificandoGoogle = false) }
+                } else {
+                    val ok = googleDriveBackupRepository.testarConexao().isSuccess
+                    if (!ok) Timber.w("Google Drive: sessão salva parece inválida ao abrir a tela de backup")
+                    _uiState.update { it.copy(verificandoGoogle = false) }
+                }
+            }
+            launch {
+                if (prefs.dropboxAccessToken.isNullOrBlank()) {
+                    _uiState.update { it.copy(verificandoDropbox = false) }
+                } else {
+                    val ok = dropboxBackupRepository.testarConexao().isSuccess
+                    if (!ok) Timber.w("Dropbox: sessão salva parece inválida ao abrir a tela de backup")
+                    _uiState.update { it.copy(verificandoDropbox = false) }
+                }
+            }
+            launch {
+                if (prefs.oneDriveAccessToken.isNullOrBlank()) {
+                    _uiState.update { it.copy(verificandoOneDrive = false) }
+                } else {
+                    val ok = oneDriveBackupRepository.testarConexao().isSuccess
+                    if (!ok) Timber.w("OneDrive: sessão salva parece inválida ao abrir a tela de backup")
+                    _uiState.update { it.copy(verificandoOneDrive = false) }
+                }
+            }
+        }
     }
 
     private fun carregarEmpregoAtivo() {
@@ -236,7 +282,7 @@ class BackupViewModel @Inject constructor(
                 // Não chama testarConexao() aqui para evitar fazer chamadas de rede a cada
                 // mudança de preferência, o que pode revelar falsamente o usuário como
                 // desconectado quando o token ainda está sendo renovado pelo GMS.
-                val contaGoogle = cloudBackupRepository.getContaConectada()
+                val contaGoogle = googleDriveBackupRepository.getContaConectada()
                 val isGoogleReal = contaGoogle != null
                 val backupsLocaisReais = backupRepository.obterBackupsLocais()
                 val ultimoLocalReal = backupsLocaisReais.firstOrNull()?.dataCriacao
@@ -268,7 +314,7 @@ class BackupViewModel @Inject constructor(
                 }
 
                 if (isGoogleReal) {
-                    cloudBackupRepository.listarBackupsNuvem().onSuccess { backups ->
+                    googleDriveBackupRepository.listarBackupsNuvem().onSuccess { backups ->
                         val ultimoNuvemReal = backups.maxByOrNull { it.modifiedTime }?.modifiedTime ?: 0L
                         _uiState.update {
                             it.copy(
@@ -323,7 +369,7 @@ class BackupViewModel @Inject constructor(
 
     private fun carregarBackupsNuvem() {
         viewModelScope.launch {
-            cloudBackupRepository.listarBackupsNuvem()
+            googleDriveBackupRepository.listarBackupsNuvem()
                 .onSuccess { backups -> _uiState.update { it.copy(backupsNuvem = backups) } }
                 .onFailure { e -> Timber.e(e, "Erro ao carregar backups Google Drive") }
         }
@@ -361,16 +407,7 @@ class BackupViewModel @Inject constructor(
             BackupAction.BackupNuvemAgora -> backupNuvemAgora()
             is BackupAction.ToggleBackupApenasWifi -> toggleBackupApenasWifi(action.apenasWifi)
             is BackupAction.ToggleBackupNuvem -> toggleBackupNuvem(action.ativo)
-            BackupAction.AutenticarGoogle -> {
-                _uiState.update { it.copy(isProcessando = true, operacaoAtual = "autenticar_google") }
-                viewModelScope.launch {
-                    try { _eventos.emit(BackupEvent.SolicitarAutenticacaoGoogle) }
-                    catch (e: Exception) {
-                        _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                        _eventos.emit(BackupEvent.MostrarMensagem("Erro ao iniciar autenticação"))
-                    }
-                }
-            }
+            BackupAction.AutenticarGoogle -> iniciarAutenticacaoGoogleDrive()
             BackupAction.DeslogarGoogle -> deslogarGoogle()
             is BackupAction.RestaurarBackupNuvem -> restaurarBackupNuvem(action.fileId)
             is BackupAction.RestaurarBackupLocal -> restaurarBackupLocal(action.nomeArquivo)
@@ -400,16 +437,27 @@ class BackupViewModel @Inject constructor(
         }
     }
 
-    fun onGoogleAuthResult(authResult: AuthorizationResult?) {
-        Timber.i("evento=backup_ui_auth_callback provider=GOOGLE_DRIVE")
+    fun onGoogleDriveAuthResult(code: String?, codeVerifier: String) {
+        Timber.i(
+            "evento=backup_ui_auth_callback provider=GOOGLE_DRIVE codePresente=%s",
+            (!code.isNullOrBlank()).toString()
+        )
         viewModelScope.launch {
-            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_conexao") }
-            when (val resultado = concluirAutenticacaoGoogleDriveUseCase(authResult?.accessToken)) {
-                is ConcluirAutenticacaoGoogleDriveUseCase.Resultado.Sucesso -> {
+            if (code.isNullOrBlank()) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .i("evento=backup_nuvem_login_cancelado provider=GOOGLE_DRIVE")
+                _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+                _eventos.emit(BackupEvent.MostrarMensagem("Autenticação Google Drive cancelada"))
+                return@launch
+            }
+            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_google") }
+            googleDriveBackupRepository.trocarCodigoPorToken(code, codeVerifier)
+                .onSuccess {
+                    val conta = googleDriveBackupRepository.getContaConectada()
                     _uiState.update {
                         it.copy(
                             isGoogleAutenticado = true,
-                            contaGoogle = resultado.conta,
+                            contaGoogle = conta,
                             isProcessando = false,
                             operacaoAtual = null
                         )
@@ -417,25 +465,16 @@ class BackupViewModel @Inject constructor(
                     carregarBackupsNuvem()
                     _eventos.emit(BackupEvent.MostrarMensagem("Google Drive conectado com sucesso!"))
                 }
-
-                is ConcluirAutenticacaoGoogleDriveUseCase.Resultado.Erro -> {
-                    Timber.e(resultado.causa, "Falha ao obter autorização Google Drive")
-                    _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                    _eventos.emit(
-                        BackupEvent.MostrarMensagem(
-                            mensagemErroAutenticacaoGoogleDrive(resultado.causa)
+                .onFailure { e ->
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                        .e(
+                            e,
+                            "evento=backup_nuvem_login_falha provider=GOOGLE_DRIVE motivo=%s",
+                            e.message
                         )
-                    )
+                    _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao conectar Google Drive: ${e.message}"))
                 }
-            }
-        }
-    }
-
-    fun onGoogleAuthFailure(causa: Throwable) {
-        viewModelScope.launch {
-            Timber.e(causa, "Falha na autorização Google Drive")
-            _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-            _eventos.emit(BackupEvent.MostrarMensagem(mensagemErroAutenticacaoGoogleDrive(causa)))
         }
     }
 
@@ -523,6 +562,28 @@ class BackupViewModel @Inject constructor(
 
     fun iniciarExportacao() { viewModelScope.launch { _eventos.emit(BackupEvent.SolicitarDestinoExportacao) } }
     fun iniciarImportacao() { viewModelScope.launch { _eventos.emit(BackupEvent.SolicitarOrigemImportacao) } }
+
+    private fun iniciarAutenticacaoGoogleDrive() {
+        Timber.i("evento=backup_ui_auth_inicio provider=GOOGLE_DRIVE")
+        viewModelScope.launch {
+            try {
+                _uiState.update {
+                    it.copy(
+                        isProcessando = true,
+                        operacaoAtual = "autenticar_google"
+                    )
+                }
+                val verifier = PkceHelper.generateCodeVerifier()
+                val challenge = PkceHelper.generateCodeChallenge(verifier)
+                val state = PkceHelper.generateState()
+                val url = googleDriveOAuthHelper.buildAuthUrl(challenge, state)
+                _eventos.emit(BackupEvent.SolicitarAutenticacaoGoogleDrive(url, verifier))
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+                _eventos.emit(BackupEvent.MostrarMensagem("Erro ao iniciar Google Drive: ${e.message}"))
+            }
+        }
+    }
 
     private fun iniciarAutenticacaoDropbox() {
         Timber.i("evento=backup_ui_auth_inicio provider=DROPBOX")
@@ -698,13 +759,31 @@ class BackupViewModel @Inject constructor(
     private fun backupNuvemAgora() {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "backup_nuvem") }
-            cloudBackupRepository.uploadBackup()
-                .onSuccess {
-                    _eventos.emit(BackupEvent.MostrarMensagem("Backup no Google Drive concluído!"))
-                    carregarBackupsNuvem()
-                    atualizarResumoGlobal()
-                }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro no backup Google Drive: ${e.message}")) }
+            val workManager = WorkManager.getInstance(context)
+            workManager.enqueueUniqueWork(
+                GoogleDriveBackupWorker.WORK_NAME_MANUAL,
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<GoogleDriveBackupWorker>().build()
+            )
+            /*
+             * Observa pelo NOME do work, não pelo id da requisição que acabamos de montar:
+             * com ExistingWorkPolicy.KEEP, se já havia um backup manual em andamento (ex:
+             * toque duplo, ou um clique anterior ainda rodando), essa nova requisição é
+             * descartada e seu id nunca chega a existir de verdade — observar por id
+             * faria a tela "desistir" na hora, mesmo com o backup de verdade ainda
+             * rodando em segundo plano.
+             */
+            val resultado =
+                workManager.getWorkInfosForUniqueWorkFlow(GoogleDriveBackupWorker.WORK_NAME_MANUAL)
+                    .map { it.firstOrNull() }
+                    .first { it == null || it.state.isFinished }
+            if (resultado?.state == WorkInfo.State.SUCCEEDED) {
+                _eventos.emit(BackupEvent.MostrarMensagem("Backup no Google Drive concluído!"))
+                carregarBackupsNuvem()
+                atualizarResumoGlobal()
+            } else {
+                _eventos.emit(BackupEvent.MostrarMensagem("Erro no backup Google Drive: verifique o log."))
+            }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -731,9 +810,8 @@ class BackupViewModel @Inject constructor(
     private fun deslogarGoogle() {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "deslogar_google") }
-            cloudBackupRepository.desconectarConta()
+            googleDriveBackupRepository.desconectarConta()
                 .onSuccess {
-                    preferencesDataStore.salvarBackup(backupAutomaticoAtivo = false, backupNuvemAtivo = false, contaGoogle = "")
                     cancelarBackupNuvem()
                     _uiState.update { it.copy(isGoogleAutenticado = false, contaGoogle = null, backupNuvemAtivo = false, backupsNuvem = emptyList()) }
                     _eventos.emit(BackupEvent.MostrarMensagem("Conta Google desconectada"))
@@ -759,7 +837,7 @@ class BackupViewModel @Inject constructor(
     private fun excluirBackupNuvem(fileId: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_nuvem") }
-            cloudBackupRepository.excluirBackupNuvem(fileId)
+            googleDriveBackupRepository.excluirBackupNuvem(fileId)
                 .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Backup removido do Google Drive")); carregarBackupsNuvem() }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao excluir: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
@@ -769,7 +847,7 @@ class BackupViewModel @Inject constructor(
     private fun excluirTodosBackupsNuvem() {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_todos_nuvem") }
-            cloudBackupRepository.excluirTodosBackupsNuvem()
+            googleDriveBackupRepository.excluirTodosBackupsNuvem()
                 .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Todos os backups do Google Drive foram excluídos")); carregarBackupsNuvem() }
                 .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro: ${e.message}")) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
@@ -781,14 +859,15 @@ class BackupViewModel @Inject constructor(
     private fun backupDropboxAgora() {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "backup_dropbox") }
-            val request = OneTimeWorkRequestBuilder<DropboxBackupWorker>().build()
             val workManager = WorkManager.getInstance(context)
             workManager.enqueueUniqueWork(
                 DropboxBackupWorker.WORK_NAME_MANUAL,
                 ExistingWorkPolicy.KEEP,
-                request
+                OneTimeWorkRequestBuilder<DropboxBackupWorker>().build()
             )
-            val resultado = workManager.getWorkInfoByIdFlow(request.id)
+            val resultado =
+                workManager.getWorkInfosForUniqueWorkFlow(DropboxBackupWorker.WORK_NAME_MANUAL)
+                    .map { it.firstOrNull() }
                 .first { it == null || it.state.isFinished }
             if (resultado?.state == WorkInfo.State.SUCCEEDED) {
                 _eventos.emit(BackupEvent.MostrarMensagem("Backup no Dropbox concluído!"))
@@ -1053,15 +1132,19 @@ class BackupViewModel @Inject constructor(
     private fun agendarBackupNuvem() {
         val constraints = Constraints.Builder().setRequiredNetworkType(networkTypeBackup())
             .setRequiresBatteryNotLow(true).build()
-        val request = PeriodicWorkRequestBuilder<CloudBackupWorker>(24, TimeUnit.HOURS)
+        val request = PeriodicWorkRequestBuilder<GoogleDriveBackupWorker>(24, TimeUnit.HOURS)
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
             .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(CloudBackupWorker.WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            GoogleDriveBackupWorker.WORK_NAME,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            request
+        )
     }
 
     private fun cancelarBackupNuvem() {
-        WorkManager.getInstance(context).cancelUniqueWork(CloudBackupWorker.WORK_NAME)
+        WorkManager.getInstance(context).cancelUniqueWork(GoogleDriveBackupWorker.WORK_NAME)
     }
 
     private fun agendarBackupDropbox() {

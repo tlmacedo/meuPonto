@@ -49,6 +49,9 @@ data class PreferenciasGlobais(
     /** Tree URI (SAF) da pasta pública dos backups internos (ex.: Download/MeuPonto). */
     val backupPastaPublicaUri: String? = null,
     val contaGoogleConectada: String? = null,
+    val googleDriveHashFolderId: String? = null,
+    val googleDriveAccessToken: String? = null,
+    val googleDriveRefreshToken: String? = null,
 
     // Backup — Dropbox
     val dropboxAccessToken: String? = null,

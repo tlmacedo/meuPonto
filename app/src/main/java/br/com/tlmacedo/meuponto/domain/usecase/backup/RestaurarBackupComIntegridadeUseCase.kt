@@ -1,7 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.backup
 
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
-import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
+import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -13,7 +13,7 @@ import javax.inject.Inject
  */
 class RestaurarBackupComIntegridadeUseCase @Inject constructor(
     private val backupRepository: BackupRepository,
-    private val cloudBackupRepository: CloudBackupRepository,
+    private val googleDriveBackupRepository: GoogleDriveBackupRepository,
     private val testarIntegridadeBackupUseCase: TestarIntegridadeBackupUseCase
 ) {
 
@@ -35,7 +35,7 @@ class RestaurarBackupComIntegridadeUseCase @Inject constructor(
         return try {
             if (fileId != null) {
                 // Restauração da nuvem
-                val res = cloudBackupRepository.downloadERestaurarBackup(fileId)
+                val res = googleDriveBackupRepository.downloadERestaurarBackup(fileId)
                 if (res.isSuccess) Resultado.Sucesso else Resultado.Erro(
                     res.exceptionOrNull()?.message ?: "Erro desconhecido"
                 )

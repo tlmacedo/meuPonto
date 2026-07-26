@@ -92,7 +92,7 @@ class SettingsMainViewModel @Inject constructor(
     private val calcularBancoHorasUseCase: br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase,
     private val obterPreferenciasGlobaisUseCase: ObterPreferenciasGlobaisUseCase,
     private val backupRepository: br.com.tlmacedo.meuponto.domain.repository.BackupRepository,
-    private val cloudBackupRepository: br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
+    private val googleDriveBackupRepository: br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 ) : ViewModel() {
 
     val buscaAtiva: StateFlow<Boolean> = savedStateHandle.getStateFlow(
@@ -227,7 +227,7 @@ class SettingsMainViewModel @Inject constructor(
         val backupLocalReal = backupRepository.obterDataUltimoBackupLocal()
 
         // Só considera a data da nuvem se o usuário ainda estiver autenticado
-        val isNuvemValido = cloudBackupRepository.isUsuarioAutenticado()
+        val isNuvemValido = googleDriveBackupRepository.isUsuarioAutenticado()
         val dataNuvemConsiderar = if (isNuvemValido) prefNuvem else 0L
 
         return listOfNotNull(prefLocal, dataNuvemConsiderar, backupLocalReal).maxOrNull()

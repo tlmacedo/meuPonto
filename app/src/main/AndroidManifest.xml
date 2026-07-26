@@ -96,6 +96,23 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="meuponto" android:host="onedrive-auth" />
             </intent-filter>
+            <!--
+                Callback OAuth Google Drive — client "Desktop app" do Google só aceita o
+                esquema "client ID revertido" (ver GoogleDriveOAuthHelper.redirectUri()),
+                não um esquema arbitrário como meuponto:// (usado por Dropbox/OneDrive).
+                O esquema é injetado via manifestPlaceholders (build.gradle.kts), a partir
+                de GOOGLE_DRIVE_CLIENT_ID em secrets.properties.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="${GOOGLE_DRIVE_REDIRECT_SCHEME}"
+                    android:path="/oauth2redirect" />
+            </intent-filter>
             <!-- Importação de retorno de chamado aberto/compartilhado pelo WhatsApp ou Arquivos -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

@@ -1,4 +1,3 @@
-import groovy.json.JsonSlurper
 import java.util.Properties
 
 // secretsPropertiesPriorityFixed
@@ -67,6 +66,9 @@ android {
 
     defaultConfig {
         manifestPlaceholders["ADMOB_APP_ID"] = secrets("ADMOB_APP_ID")
+        manifestPlaceholders["GOOGLE_DRIVE_REDIRECT_SCHEME"] =
+            "com.googleusercontent.apps." +
+                    secrets("GOOGLE_DRIVE_CLIENT_ID").substringBefore(".apps.googleusercontent.com")
         buildConfigField("String", "ADMOB_BANNER_ID", "\"${secrets("ADMOB_BANNER_ID")}\"")
         buildConfigField(
             "String", "ADMOB_INTERSTITIAL_ID", "\"${secrets("ADMOB_INTERSTITIAL_ID_RELEASE")}\""
@@ -78,6 +80,16 @@ android {
         )
         buildConfigField("String", "DROPBOX_APP_KEY", "\"${secrets("DROPBOX_APP_KEY")}\"")
         buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${secrets("ONEDRIVE_CLIENT_ID")}\"")
+        buildConfigField(
+            "String",
+            "GOOGLE_DRIVE_CLIENT_ID",
+            "\"${secrets("GOOGLE_DRIVE_CLIENT_ID")}\""
+        )
+        buildConfigField(
+            "String",
+            "GOOGLE_DRIVE_CLIENT_SECRET",
+            "\"${secrets("GOOGLE_DRIVE_CLIENT_SECRET")}\""
+        )
         buildConfigField("Boolean", "PROPAGANDA_HABILITADA", "false")
         buildConfigField("Boolean", "ASSINATURA_TEST_OVERRIDE_ENABLED", "false")
         /*
@@ -256,83 +268,6 @@ android {
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
-
-tasks.register("checkGoogleDriveOAuthConfig") {
-    group = "verification"
-    description = "Valida se o google-services.json local tem OAuth Android para Google Drive."
-
-    doLast {
-        val googleServicesFile = file("google-services.json")
-        if (!googleServicesFile.exists()) {
-            throw GradleException(
-                "Arquivo app/google-services.json não encontrado. Baixe o arquivo atualizado do Firebase Console."
-            )
-        }
-
-        val root = JsonSlurper().parse(googleServicesFile) as? Map<*, *>
-            ?: throw GradleException("app/google-services.json inválido: raiz JSON não é um objeto.")
-        val projectInfo = root["project_info"] as? Map<*, *>
-            ?: throw GradleException("app/google-services.json inválido: project_info ausente.")
-        val clients = root["client"] as? List<*>
-            ?: throw GradleException("app/google-services.json inválido: client ausente.")
-
-        val projectNumber = projectInfo["project_number"]?.toString()
-        val projectId = projectInfo["project_id"]?.toString()
-        val expectedProjectNumber = "330325447853"
-        val expectedProjectId = "meuponto-54c95"
-
-        if (projectNumber != expectedProjectNumber || projectId != expectedProjectId) {
-            throw GradleException(
-                "app/google-services.json aponta para project_id=$projectId/project_number=$projectNumber. " +
-                        "Esperado: $expectedProjectId/$expectedProjectNumber."
-            )
-        }
-
-        fun clientForPackage(packageName: String): Map<*, *>? =
-            clients
-                .mapNotNull { it as? Map<*, *> }
-                .firstOrNull { client ->
-                    val clientInfo = client["client_info"] as? Map<*, *>
-                    val androidInfo = clientInfo?.get("android_client_info") as? Map<*, *>
-                    androidInfo?.get("package_name") == packageName
-                }
-
-        fun hasAndroidOAuthClient(client: Map<*, *>): Boolean {
-            val oauthClients = client["oauth_client"] as? List<*> ?: return false
-            return oauthClients
-                .mapNotNull { it as? Map<*, *> }
-                .any { it["client_type"]?.toString() == "1" && !it["client_id"].isNullOrBlankString() }
-        }
-
-        val expectedPackages = listOf(
-            "br.com.tlmacedo.meuponto",
-            "br.com.tlmacedo.meuponto.debug"
-        )
-
-        val missingPackages = expectedPackages.filter { clientForPackage(it) == null }
-        if (missingPackages.isNotEmpty()) {
-            throw GradleException(
-                "app/google-services.json não contém os packages Android: ${missingPackages.joinToString()}. " +
-                        "Cadastre-os no Firebase/Google Cloud e baixe o JSON novamente."
-            )
-        }
-
-        val packagesWithoutOauth = expectedPackages.filter { packageName ->
-            val client = clientForPackage(packageName) ?: return@filter true
-            !hasAndroidOAuthClient(client)
-        }
-        if (packagesWithoutOauth.isNotEmpty()) {
-            throw GradleException(
-                "app/google-services.json está sem oauth_client Android para: ${packagesWithoutOauth.joinToString()}. " +
-                        "Cadastre SHA-1/SHA-256 no Firebase/Google Cloud, baixe o JSON atualizado e substitua app/google-services.json."
-            )
-        }
-
-        println("Google Drive OAuth OK: project=$projectId packages=${expectedPackages.joinToString()}")
-    }
-}
-
-fun Any?.isNullOrBlankString(): Boolean = this?.toString()?.isBlank() ?: true
 
 dependencies {
     // Firebase

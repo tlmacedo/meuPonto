@@ -25,22 +25,20 @@ import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
-import br.com.tlmacedo.meuponto.domain.repository.CloudBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
+import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.DefinirSaldoInicialUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.backup.ConcluirAutenticacaoGoogleDriveUseCase
 import br.com.tlmacedo.meuponto.domain.util.serializePontosHorarios
-import br.com.tlmacedo.meuponto.presentation.util.mensagemErroAutenticacaoGoogleDrive
 import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
+import br.com.tlmacedo.meuponto.util.oauth.GoogleDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.PkceHelper
-import br.com.tlmacedo.meuponto.worker.CloudBackupWorker
 import br.com.tlmacedo.meuponto.worker.DropboxBackupWorker
+import br.com.tlmacedo.meuponto.worker.GoogleDriveBackupWorker
 import br.com.tlmacedo.meuponto.worker.LocalBackupWorker
 import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker
-import com.google.android.gms.auth.api.identity.AuthorizationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -199,7 +197,8 @@ sealed interface OnboardingEvent {
 
     data object ReiniciarAppAposImportacaoBackup : OnboardingEvent
     data class MostrarMensagem(val mensagem: String) : OnboardingEvent
-    data object SolicitarAutenticacaoGoogle : OnboardingEvent
+    data class SolicitarAutenticacaoGoogleDrive(val authUrl: String, val codeVerifier: String) :
+        OnboardingEvent
     data class SolicitarAutenticacaoDropbox(val authUrl: String, val codeVerifier: String) :
         OnboardingEvent
 
@@ -229,13 +228,13 @@ class OnboardingViewModel @Inject constructor(
     private val configuracaoEmpregoDao: ConfiguracaoEmpregoDao,
     private val versaoJornadaDao: VersaoJornadaDao,
     private val horarioDiaSemanaDao: HorarioDiaSemanaDao,
-    private val cloudBackupRepository: CloudBackupRepository,
+    private val googleDriveBackupRepository: GoogleDriveBackupRepository,
     private val dropboxBackupRepository: DropboxBackupRepository,
     private val oneDriveBackupRepository: OneDriveBackupRepository,
-    private val concluirAutenticacaoGoogleDriveUseCase: ConcluirAutenticacaoGoogleDriveUseCase,
     private val definirSaldoInicialUseCase: DefinirSaldoInicialUseCase,
     private val dropboxOAuthHelper: DropboxOAuthHelper,
-    private val oneDriveOAuthHelper: OneDriveOAuthHelper
+    private val oneDriveOAuthHelper: OneDriveOAuthHelper,
+    private val googleDriveOAuthHelper: GoogleDriveOAuthHelper
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
@@ -252,7 +251,7 @@ class OnboardingViewModel @Inject constructor(
         viewModelScope.launch {
             val prefs = preferenciasGlobaisDataStore.preferenciasGlobais.first()
             val contaGoogle =
-                cloudBackupRepository.getContaConectada() ?: prefs.contaGoogleConectada
+                googleDriveBackupRepository.getContaConectada() ?: prefs.contaGoogleConectada
             _uiState.update {
                 it.copy(
                     contaGoogle = contaGoogle,
@@ -469,12 +468,30 @@ class OnboardingViewModel @Inject constructor(
             )
         }
         when (provedor) {
-            ProvedorNuvem.GOOGLE_DRIVE -> viewModelScope.launch {
-                _eventos.emit(OnboardingEvent.SolicitarAutenticacaoGoogle)
-            }
-
+            ProvedorNuvem.GOOGLE_DRIVE -> iniciarAutenticacaoGoogleDrive()
             ProvedorNuvem.DROPBOX -> iniciarAutenticacaoDropbox()
             ProvedorNuvem.ONEDRIVE -> iniciarAutenticacaoOneDrive()
+        }
+    }
+
+    private fun iniciarAutenticacaoGoogleDrive() {
+        viewModelScope.launch {
+            try {
+                val verifier = PkceHelper.generateCodeVerifier()
+                val challenge = PkceHelper.generateCodeChallenge(verifier)
+                val state = PkceHelper.generateState()
+                _eventos.emit(
+                    OnboardingEvent.SolicitarAutenticacaoGoogleDrive(
+                        googleDriveOAuthHelper.buildAuthUrl(challenge, state),
+                        verifier
+                    )
+                )
+            } catch (e: Exception) {
+                finalizarAutenticacaoComErro(
+                    ProvedorNuvem.GOOGLE_DRIVE,
+                    "Erro ao iniciar Google Drive: ${e.message}"
+                )
+            }
         }
     }
 
@@ -524,11 +541,18 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    fun onGoogleAuthResult(authResult: AuthorizationResult?) {
+    fun onGoogleDriveAuthResult(code: String?, codeVerifier: String) {
         viewModelScope.launch {
-            when (val resultado = concluirAutenticacaoGoogleDriveUseCase(authResult?.accessToken)) {
-                is ConcluirAutenticacaoGoogleDriveUseCase.Resultado.Sucesso -> {
-                    val conta = resultado.conta
+            if (code.isNullOrBlank()) {
+                finalizarAutenticacaoComErro(
+                    ProvedorNuvem.GOOGLE_DRIVE,
+                    "Autenticação Google Drive cancelada"
+                )
+                return@launch
+            }
+            googleDriveBackupRepository.trocarCodigoPorToken(code, codeVerifier)
+                .onSuccess {
+                    val conta = googleDriveBackupRepository.getContaConectada()
                     _uiState.update {
                         it.copy(
                             contaGoogle = conta,
@@ -540,28 +564,16 @@ class OnboardingViewModel @Inject constructor(
                     }
                     _eventos.emit(OnboardingEvent.MostrarMensagem("Google Drive conectado com sucesso"))
                 }
-
-                is ConcluirAutenticacaoGoogleDriveUseCase.Resultado.Erro -> {
+                .onFailure { e ->
                     Timber.e(
-                        resultado.causa,
+                        e,
                         "Não foi possível confirmar conexão com Google Drive no onboarding"
                     )
                     finalizarAutenticacaoComErro(
                         ProvedorNuvem.GOOGLE_DRIVE,
-                        mensagemErroAutenticacaoGoogleDrive(resultado.causa)
+                        "Erro ao conectar Google Drive: ${e.message}"
                     )
                 }
-            }
-        }
-    }
-
-    fun onGoogleAuthFailure(causa: Throwable) {
-        viewModelScope.launch {
-            Timber.e(causa, "Falha na autorização Google Drive no onboarding")
-            finalizarAutenticacaoComErro(
-                ProvedorNuvem.GOOGLE_DRIVE,
-                mensagemErroAutenticacaoGoogleDrive(causa)
-            )
         }
     }
 
@@ -898,7 +910,7 @@ class OnboardingViewModel @Inject constructor(
     }
 
     private fun agendarBackupNuvem() =
-        agendarBackupCloud(CloudBackupWorker.WORK_NAME, CloudBackupWorker::class.java)
+        agendarBackupCloud(GoogleDriveBackupWorker.WORK_NAME, GoogleDriveBackupWorker::class.java)
 
     private fun agendarBackupDropbox() =
         agendarBackupCloud(DropboxBackupWorker.WORK_NAME, DropboxBackupWorker::class.java)

@@ -62,7 +62,11 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
         private const val PROVIDER_ID = "DROPBOX"
         private const val ENTITY_FOTO_COMPROVANTE = "FOTO_COMPROVANTE"
+        private const val REFRESH_MIN_INTERVAL_MS = 5 * 60_000L
     }
+
+    @Volatile
+    private var ultimoRefreshEm: Long = 0L
 
     private suspend fun getAccessToken(): String? {
         val prefs = preferencesDataStore.preferenciasGlobais.first()
@@ -153,11 +157,25 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
     override suspend fun refreshTokenSeNecessario(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
+            /*
+             * Renovar sem necessidade grava um token novo a cada chamada, o que reemite
+             * preferenciasGlobais (via SecureTokenStorage.updates) e cancela em cascata
+             * qualquer collectLatest em andamento (ex: observarPreferencias do
+             * BackupViewModel) — que por sua vez chama listarBackupsNuvem() de novo,
+             * renovando de novo, num loop que nunca se estabiliza. Por isso só renova
+             * de fato quando o último refresh já passou de um intervalo mínimo.
+             */
+            val agora = System.currentTimeMillis()
+            if (agora - ultimoRefreshEm < REFRESH_MIN_INTERVAL_MS) {
+                return@withContext Result.success(Unit)
+            }
+
             val prefsAntes = preferencesDataStore.preferenciasGlobais.first()
             val refreshToken = prefsAntes.dropboxRefreshToken
                 ?: return@withContext Result.success(Unit)
 
             val novo = oAuthHelper.refreshAccessToken(refreshToken)
+            ultimoRefreshEm = agora
 
             /*
              * Proteção contra corrida com o botão "Sair":
@@ -280,6 +298,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
             garantirEstruturaBackup(token, hash)
+            detectarPastaVaziaEInvalidar(token, hash)
 
             val idsSincronizados = database.fotoCloudSyncDao()
                 .listarEntityIdsSincronizados(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
@@ -676,6 +695,53 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         garantirPastaDropbox(token, "$ROOT_FOLDER/$hash/backups")
         garantirPastaDropbox(token, "$ROOT_FOLDER/$hash/photos")
         garantirPastaDropbox(token, "$ROOT_FOLDER/imagens")
+    }
+
+    /**
+     * Se o local tem marcadores de "já sincronizado" para o Dropbox mas a pasta
+     * "{hash}/photos" está vazia (ou não existe), é porque o usuário apagou o
+     * conteúdo no Dropbox — diferente do Google Drive, o Dropbox não tem um id de
+     * pasta estável para comparar, então a checagem aqui é "existe algum arquivo lá
+     * dentro". Se não existir, os marcadores locais viram lixo (apontam pra arquivos
+     * que não existem mais) e são limpos para forçar reenvio completo no próximo sync.
+     */
+    private suspend fun detectarPastaVaziaEInvalidar(token: String, hash: String) {
+        try {
+            val temAlgumMarcador = database.fotoCloudSyncDao()
+                .listarEntityIdsSincronizados(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
+                .isNotEmpty()
+            if (!temAlgumMarcador) return
+            if (pastaTemConteudo(token, "$ROOT_FOLDER/$hash/photos")) return
+
+            database.fotoCloudSyncDao().limparProvider(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                "evento=backup_nuvem_pasta_recriada provider=DROPBOX hash=%s",
+                hash
+            )
+        } catch (e: Exception) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                e,
+                "evento=backup_nuvem_detectar_pasta_vazia_falha provider=DROPBOX motivo=%s",
+                e.message
+            )
+        }
+    }
+
+    private fun pastaTemConteudo(token: String, path: String): Boolean {
+        val reqBody = JSONObject().put("path", path).toString()
+            .toRequestBody("application/json".toMediaType())
+        val req = Request.Builder()
+            .url("$API_URL/files/list_folder")
+            .post(reqBody)
+            .header("Authorization", "Bearer $token")
+            .build()
+        val resp = okHttpClient.newCall(req).execute()
+        if (!resp.isSuccessful) {
+            resp.close()
+            return false
+        }
+        val json = JSONObject(resp.body!!.string())
+        return json.getJSONArray("entries").length() > 0
     }
 
     private fun garantirPastaDropbox(token: String, path: String) {

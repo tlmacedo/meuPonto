@@ -21,6 +21,8 @@ class SecureTokenStorage @Inject constructor(
         const val KEY_DROPBOX_REFRESH = "dropbox_refresh_token"
         const val KEY_ONEDRIVE_ACCESS = "onedrive_access_token"
         const val KEY_ONEDRIVE_REFRESH = "onedrive_refresh_token"
+        const val KEY_GOOGLE_DRIVE_ACCESS = "google_drive_access_token"
+        const val KEY_GOOGLE_DRIVE_REFRESH = "google_drive_refresh_token"
         private const val PREFS_NAME = "meuponto_secure_tokens"
     }
 
