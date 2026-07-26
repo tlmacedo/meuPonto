@@ -28,6 +28,7 @@ class ChamadoStatusPollingWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        Timber.i("evento=chamado_status_polling_worker_inicio func=doWork")
         if (!chamadoSyncRepository.habilitado) return Result.success()
 
         return try {
@@ -65,7 +66,12 @@ class ChamadoStatusPollingWorker @AssistedInject constructor(
 
             if (download.isSuccess) Result.success() else Result.retry()
         } catch (e: Exception) {
-            Timber.e(e, "Erro crítico no ChamadoStatusPollingWorker")
+            Timber.e(
+                e,
+                "evento=chamado_status_polling_worker_falha_critica tentativa=%d motivo=%s",
+                runAttemptCount,
+                e.message
+            )
             Result.retry()
         }
     }

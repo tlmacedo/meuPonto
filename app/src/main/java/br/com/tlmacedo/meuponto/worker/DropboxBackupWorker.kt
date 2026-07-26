@@ -22,29 +22,49 @@ class DropboxBackupWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        Timber.d("Iniciando DropboxBackupWorker")
+        Timber.i(
+            "evento=dropbox_backup_worker_inicio tentativa=%d",
+            runAttemptCount
+        )
         runCatching { setForeground(criarForegroundInfo()) }
             .onFailure {
                 Timber.w(
                     it,
-                    "Não foi possível promover DropboxBackupWorker a foreground"
+                    "evento=dropbox_backup_worker_foreground_falha tentativa=%d motivo=%s",
+                    runAttemptCount,
+                    it.message
                 )
             }
         return try {
             if (!dropboxBackupRepository.isUsuarioAutenticado()) {
+                Timber.w(
+                    "evento=dropbox_backup_worker_nao_autenticado tentativa=%d",
+                    runAttemptCount
+                )
                 sistemaNotificacaoService.notificarErroBackup("Backup Dropbox cancelado: não autenticado.")
                 return Result.failure()
             }
 
+            Timber.i("evento=dropbox_backup_worker_fotos_inicio")
             dropboxBackupRepository.sincronizarFotos()
+            Timber.i("evento=dropbox_backup_worker_fotos_fim")
 
+            Timber.i("evento=dropbox_backup_worker_upload_inicio")
             dropboxBackupRepository.uploadBackup().fold(
                 onSuccess = {
-                    Timber.d("Backup Dropbox concluído com sucesso")
+                    Timber.i(
+                        "evento=dropbox_backup_worker_sucesso tentativa=%d",
+                        runAttemptCount
+                    )
                     Result.success()
                 },
                 onFailure = { e ->
-                    Timber.e(e, "Erro no backup Dropbox (tentativa: $runAttemptCount)")
+                    Timber.e(
+                        e,
+                        "evento=dropbox_backup_worker_upload_falha tentativa=%d motivo=%s",
+                        runAttemptCount,
+                        e.message
+                    )
                     val msg = e.message ?: "Erro desconhecido"
                     if (msg.contains("401") || msg.contains("unauthorized", ignoreCase = true)) {
                         return@fold Result.failure()
@@ -56,7 +76,12 @@ class DropboxBackupWorker @AssistedInject constructor(
                 }
             )
         } catch (e: Exception) {
-            Timber.e(e, "Falha crítica no DropboxBackupWorker")
+            Timber.e(
+                e,
+                "evento=dropbox_backup_worker_falha_critica tentativa=%d motivo=%s",
+                runAttemptCount,
+                e.message
+            )
             if (runAttemptCount >= 2) {
                 sistemaNotificacaoService.notificarErroBackup("Falha crítica no backup Dropbox: ${e.message}")
             }

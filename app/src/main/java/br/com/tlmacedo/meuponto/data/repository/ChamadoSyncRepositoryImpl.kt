@@ -126,6 +126,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     }
 
     override suspend fun processarOutbox(): Result<Int> {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=processarOutbox")
         val registro = garantirDispositivoRegistrado()
         if (registro.isFailure) return Result.failure(registro.exceptionOrNull()!!)
 
@@ -178,6 +179,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity
     ): Boolean {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=enviarCriacao")
         val requestBase = obterOuCriarPayloadCriacao(chamado)
 
         // Status e criação reais do aparelho vão sempre frescos. Para chamado
@@ -238,6 +240,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity,
     ): Boolean {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=enviarAnexo")
         val remoteId = chamado.remoteId ?: return false.also {
             garantirCriacaoAntesDasDemaisOperacoes(chamado)
         }
@@ -282,6 +285,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity
     ): Boolean {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=enviarReabertura")
         val remoteId = chamado.remoteId
             ?: return false.also {
                 garantirCriacaoAntesDasDemaisOperacoes(chamado)
@@ -348,6 +352,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity,
     ): Boolean {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=enviarCancelamento")
         val remoteId = chamado.remoteId
             ?: return false.also {
                 garantirCriacaoAntesDasDemaisOperacoes(chamado)
@@ -429,6 +434,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity
     ): Boolean {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=enviarMensagem")
         // CREATE ainda pendente: mantém na fila até o vínculo remoto existir.
         val remoteId = chamado.remoteId ?: return false.also {
             garantirCriacaoAntesDasDemaisOperacoes(chamado)
@@ -472,6 +478,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         item: ChamadoSyncOutboxEntity,
         chamado: ChamadoEntity
     ): Boolean {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=enviarValidacao")
         val remoteId = chamado.remoteId ?: return false.also {
             garantirCriacaoAntesDasDemaisOperacoes(chamado)
         }
@@ -613,6 +620,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     }
 
     override suspend fun sincronizarEventos(): Result<List<ChamadoSyncEventoAplicado>> {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=sincronizarEventos")
         val registro = garantirDispositivoRegistrado()
         if (registro.isFailure) return Result.failure(registro.exceptionOrNull()!!)
 
@@ -653,7 +661,11 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
 
             Result.success(aplicados)
         } catch (e: Exception) {
-            Timber.w(e, "Erro no sync incremental de chamados")
+            Timber.w(
+                e,
+                "evento=chamado_sync_repo_sync_incremental_falha motivo=%s",
+                e.message
+            )
             Result.failure(e)
         }
     }
@@ -980,6 +992,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     }
 
     override suspend fun sincronizarMetricasAgora(chamadoLocalId: Long): Result<Unit> {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=sincronizarMetricasAgora")
         return try {
             val chamado = chamadoDao.buscarPorId(chamadoLocalId)
                 ?: return Result.success(Unit)
@@ -1553,6 +1566,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         detalheRemoto: br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto,
         agora: String,
     ) {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=sincronizarHistoricoRespostas")
         val historicoExistente = chamadoDao.buscarHistorico(chamado.id)
         detalheRemoto.respostas
             .filter { it.visivelMobile }
@@ -1587,6 +1601,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         chamado: ChamadoEntity,
         detalheRemoto: br.com.tlmacedo.meuponto.data.remote.dto.chamado.ChamadoRemotoDetalheDto,
     ): String? {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=sincronizarAnexosRemotos")
         val caminhos = chamado.anexosLocais().toMutableList()
         val remoteId = chamado.remoteId ?: return chamado.anexos
         val pasta = File(context.filesDir, "chamados/${chamado.identificador}/retorno_backend")
@@ -1788,6 +1803,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     override suspend fun sincronizarVersaoInstalada(
         chamadoLocalId: Long,
     ): Result<StatusChamado> {
+        Timber.i("evento=chamado_sync_repo_operacao_inicio func=sincronizarVersaoInstalada")
         val chamado = chamadoDao.buscarPorId(chamadoLocalId)
             ?: return Result.failure(
                 IllegalArgumentException(

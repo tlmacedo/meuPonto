@@ -40,13 +40,23 @@ class CloudSyncQueueWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val pendentes = cloudSyncQueueDao.listarPendentes()
-        if (pendentes.isEmpty()) return Result.success()
+        Timber.i(
+            "evento=cloud_sync_queue_inicio pendentes=%d tentativa=%d",
+            pendentes.size,
+            runAttemptCount
+        )
+        if (pendentes.isEmpty()) {
+            Timber.i("evento=cloud_sync_queue_sem_pendencias")
+            return Result.success()
+        }
 
         runCatching { setForeground(criarForegroundInfo()) }
             .onFailure {
                 Timber.w(
                     it,
-                    "Não foi possível promover CloudSyncQueueWorker a foreground"
+                    "evento=cloud_sync_queue_foreground_falha tentativa=%d motivo=%s",
+                    runAttemptCount,
+                    it.message
                 )
             }
 
@@ -55,8 +65,21 @@ class CloudSyncQueueWorker @AssistedInject constructor(
             try {
                 processarItem(item)
                 cloudSyncQueueDao.atualizar(item.copy(sincronizadoEm = LocalDateTime.now()))
+                Timber.i(
+                    "evento=cloud_sync_queue_item_processado tipo=%s id=%d tentativa=%d",
+                    item.entityType,
+                    item.entityId,
+                    item.tentativas
+                )
             } catch (e: Exception) {
-                Timber.w(e, "CloudSyncQueue: falha ao processar ${item.entityType}#${item.entityId}")
+                Timber.w(
+                    e,
+                    "evento=cloud_sync_queue_item_falha tipo=%s id=%d tentativa=%d motivo=%s",
+                    item.entityType,
+                    item.entityId,
+                    item.tentativas + 1,
+                    e.message
+                )
                 cloudSyncQueueDao.atualizar(
                     item.copy(
                         tentativas = item.tentativas + 1,
@@ -69,6 +92,12 @@ class CloudSyncQueueWorker @AssistedInject constructor(
 
         cloudSyncQueueDao.limparSincronizados()
 
+        Timber.i(
+            "evento=cloud_sync_queue_finalizado pendentes=%d falhas=%d resultado=%s",
+            pendentes.size,
+            falhas,
+            if (falhas == 0) "success" else "retry"
+        )
         return if (falhas == 0) Result.success() else Result.retry()
     }
 
@@ -77,7 +106,11 @@ class CloudSyncQueueWorker @AssistedInject constructor(
             ?: throw IllegalArgumentException("Item sem caminho de imagem")
         val providers = backupNuvemCoordinator.providersAtivos()
         if (providers.isEmpty()) {
-            Timber.d("CloudSyncQueue: nenhum provedor ativo para $relativePath")
+            Timber.i(
+                "evento=cloud_sync_queue_sem_provider tipo=%s id=%d",
+                item.entityType,
+                item.entityId
+            )
             return
         }
 
@@ -107,11 +140,23 @@ class CloudSyncQueueWorker @AssistedInject constructor(
                             cloudFileId = cloudId
                         )
                     )
-                    Timber.d("CloudSyncQueue: imagem enviada para $providerId: $relativePath")
+                    Timber.i(
+                        "evento=cloud_sync_queue_upload_sucesso provider=%s tipo=%s id=%d",
+                        providerId,
+                        item.entityType,
+                        item.entityId
+                    )
                 }
                 .onFailure { erro ->
                     ultimoErro = erro
-                    Timber.w(erro, "CloudSyncQueue: falha em $providerId para $relativePath")
+                    Timber.w(
+                        erro,
+                        "evento=cloud_sync_queue_upload_falha provider=%s tipo=%s id=%d motivo=%s",
+                        providerId,
+                        item.entityType,
+                        item.entityId,
+                        erro.message
+                    )
                 }
         }
 

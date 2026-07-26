@@ -29,6 +29,7 @@ class ChamadoSyncWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        Timber.i("evento=chamado_sync_worker_inicio func=doWork")
         if (!chamadoSyncRepository.habilitado) {
             Timber.d("ChamadoSyncWorker: sync desabilitado (sem CHAMADO_API_BASE_URL)")
             return Result.success()
@@ -116,7 +117,12 @@ class ChamadoSyncWorker @AssistedInject constructor(
                 else -> Result.retry()
             }
         } catch (e: Exception) {
-            Timber.e(e, "Erro crítico no ChamadoSyncWorker")
+            Timber.e(
+                e,
+                "evento=chamado_sync_worker_falha_critica tentativa=%d motivo=%s",
+                runAttemptCount,
+                e.message
+            )
             Result.retry()
         }
     }

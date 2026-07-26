@@ -401,6 +401,7 @@ class BackupViewModel @Inject constructor(
     }
 
     fun onGoogleAuthResult(authResult: AuthorizationResult?) {
+        Timber.i("evento=backup_ui_auth_callback provider=GOOGLE_DRIVE")
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_conexao") }
             when (val resultado = concluirAutenticacaoGoogleDriveUseCase(authResult?.accessToken)) {
@@ -439,6 +440,10 @@ class BackupViewModel @Inject constructor(
     }
 
     fun onDropboxAuthResult(code: String?, codeVerifier: String) {
+        Timber.i(
+            "evento=backup_ui_auth_callback provider=DROPBOX codePresente=%s",
+            (!code.isNullOrBlank()).toString()
+        )
         viewModelScope.launch {
             if (code.isNullOrBlank()) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
@@ -476,6 +481,10 @@ class BackupViewModel @Inject constructor(
     }
 
     fun onOneDriveAuthResult(code: String?, codeVerifier: String) {
+        Timber.i(
+            "evento=backup_ui_auth_callback provider=ONEDRIVE codePresente=%s",
+            (!code.isNullOrBlank()).toString()
+        )
         viewModelScope.launch {
             if (code.isNullOrBlank()) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
@@ -516,6 +525,7 @@ class BackupViewModel @Inject constructor(
     fun iniciarImportacao() { viewModelScope.launch { _eventos.emit(BackupEvent.SolicitarOrigemImportacao) } }
 
     private fun iniciarAutenticacaoDropbox() {
+        Timber.i("evento=backup_ui_auth_inicio provider=DROPBOX")
         viewModelScope.launch {
             try {
                 _uiState.update {
@@ -537,6 +547,7 @@ class BackupViewModel @Inject constructor(
     }
 
     private fun iniciarAutenticacaoOneDrive() {
+        Timber.i("evento=backup_ui_auth_inicio provider=ONEDRIVE")
         viewModelScope.launch {
             try {
                 _uiState.update {

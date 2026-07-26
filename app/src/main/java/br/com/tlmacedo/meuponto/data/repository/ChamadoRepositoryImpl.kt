@@ -74,6 +74,7 @@ class ChamadoRepositoryImpl @Inject constructor(
         chamadoDao.observarTodoHistorico().map(::mapearHistoricoTolerante)
 
     override suspend fun criar(chamado: Chamado, anexos: List<Uri>): Result<Chamado> {
+        Timber.i("evento=chamado_repo_operacao_inicio func=criar")
         return try {
             val paths = copiarAnexosParaStorage(chamado.identificador, anexos)
             val chamadoComAnexos = chamado.copy(
@@ -147,6 +148,7 @@ class ChamadoRepositoryImpl @Inject constructor(
         novoStatus: StatusChamado,
         mensagem: String
     ): Result<Chamado> {
+        Timber.i("evento=chamado_repo_operacao_inicio func=atualizarStatus")
         return try {
             val agora = LocalDateTime.now().toString()
             val chamado = chamadoDao.buscarPorId(chamadoId)
@@ -182,6 +184,7 @@ class ChamadoRepositoryImpl @Inject constructor(
         chamadoId: Long,
         avaliacao: AvaliacaoChamado
     ): Result<Unit> {
+        Timber.i("evento=chamado_repo_operacao_inicio func=salvarAvaliacao")
         return try {
             val agora = LocalDateTime.now().toString()
             chamadoDao.registrarAvaliacao(
@@ -199,6 +202,7 @@ class ChamadoRepositoryImpl @Inject constructor(
     }
 
     override suspend fun sincronizarChamado(identificador: String): Result<Chamado> {
+        Timber.i("evento=chamado_repo_operacao_inicio func=sincronizarChamado")
         return sincronizarStatus(identificador)
     }
 
@@ -250,6 +254,7 @@ class ChamadoRepositoryImpl @Inject constructor(
      * - só fechar quando o próprio usuário confirmar manualmente
      */
     private suspend fun sincronizarCorrecoesComVersaoInstalada() {
+        Timber.i("evento=chamado_repo_operacao_inicio func=sincronizarCorrecoesComVersaoInstalada")
         chamadoDao
             .buscarCorrecoesAguardandoReleaseDisponiveis(
                 BuildConfig.VERSION_CODE
@@ -271,6 +276,7 @@ class ChamadoRepositoryImpl @Inject constructor(
     }
 
     override suspend fun listarChamadosComSolucaoDisponivelNaoAlertados(versionCode: Int): List<Chamado> {
+        Timber.i("evento=chamado_repo_operacao_inicio func=listarChamadosComSolucaoDisponivelNaoAlertados")
         sincronizarCorrecoesComVersaoInstalada()
         return chamadoDao.buscarChamadosComSolucaoDisponivelNaoAlertados(versionCode)
             .map { it.toDomain() }
@@ -285,6 +291,7 @@ class ChamadoRepositoryImpl @Inject constructor(
     }
 
     override suspend fun criarChamado(chamado: Chamado): Result<Chamado> {
+        Timber.i("evento=chamado_repo_operacao_inicio func=criarChamado")
         return try {
             // Salva localmente primeiro e captura o ID gerado pelo Room
             val localId = chamadoDao.inserir(chamado.toEntity())
@@ -334,6 +341,7 @@ class ChamadoRepositoryImpl @Inject constructor(
     }
 
     override suspend fun sincronizarStatus(id: String): Result<Chamado> {
+        Timber.i("evento=chamado_repo_operacao_inicio func=sincronizarStatus")
         return try {
             val existente = chamadoDao.buscarPorIdentificador(id)
                 ?: return Result.failure(Exception("Chamado não encontrado localmente."))

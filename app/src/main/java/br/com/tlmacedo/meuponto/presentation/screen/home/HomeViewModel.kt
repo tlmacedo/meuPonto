@@ -328,6 +328,7 @@ class HomeViewModel @Inject constructor(
      * por observer.
      */
     private fun observarFinalizacaoResumoDiaCalculado() {
+        Timber.i("evento=home_estado_fluxo_inicio func=observarFinalizacaoResumoDiaCalculado")
         viewModelScope.launch {
             uiState
                 .map { state ->
@@ -372,6 +373,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun observarAjustesSaldoDoDia() {
+        Timber.i("evento=home_estado_fluxo_inicio func=observarAjustesSaldoDoDia")
         viewModelScope.launch {
             uiState
                 .map { state -> state.empregoAtivo?.id to state.dataSelecionada }
@@ -461,6 +463,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun observarResumoDiaExpandido() {
+        Timber.i("evento=home_estado_fluxo_inicio func=observarResumoDiaExpandido")
         viewModelScope.launch {
             preferenciasRepository.observarResumoDiaExpandido().collectLatest { expandido ->
                 _uiState.update { it.copy(resumoDiaExpandido = expandido) }
@@ -476,6 +479,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun observarManterResumoBotaoRegistroFixos() {
+        Timber.i("evento=home_estado_fluxo_inicio func=observarManterResumoBotaoRegistroFixos")
         viewModelScope.launch {
             preferenciasRepository.observarManterResumoBotaoRegistroFixos().collectLatest { fixo ->
                 _uiState.update { it.copy(manterResumoBotaoRegistroFixos = fixo) }
@@ -1636,6 +1640,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun confirmarRegistroPontoModal() {
+        Timber.i("evento=home_registro_ponto_fluxo_inicio func=confirmarRegistroPontoModal")
         viewModelScope.launch {
             val modalState = _uiState.value.registrarPontoModal ?: return@launch
             val empregoId = _uiState.value.empregoAtivo?.id ?: return@launch
@@ -2059,6 +2064,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun carregarPontosDoDia() {
+        Timber.i("evento=home_estado_fluxo_inicio func=carregarPontosDoDia")
         pontosCollectionJob?.cancel()
 
         val data = _uiState.value.dataSelecionada

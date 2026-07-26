@@ -27,7 +27,10 @@ class CloudBackupWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        Timber.d("Iniciando CloudBackupWorker")
+        Timber.i(
+            "evento=cloud_backup_worker_inicio tentativa=%d",
+            runAttemptCount
+        )
 
         return try {
             if (!cloudBackupRepository.isUsuarioAutenticado()) {
@@ -74,7 +77,12 @@ class CloudBackupWorker @AssistedInject constructor(
                     }
                 )
         } catch (e: Exception) {
-            Timber.e(e, "Falha crítica no CloudBackupWorker")
+            Timber.e(
+                e,
+                "evento=cloud_backup_worker_falha_critica tentativa=%d motivo=%s",
+                runAttemptCount,
+                e.message
+            )
 
             val errorMessage = e.message ?: "Falha crítica"
 

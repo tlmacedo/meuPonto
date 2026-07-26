@@ -19,7 +19,10 @@ class OneDriveBackupWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        Timber.d("Iniciando OneDriveBackupWorker")
+        Timber.i(
+            "evento=onedrive_backup_worker_inicio tentativa=%d",
+            runAttemptCount
+        )
         return try {
             if (!oneDriveBackupRepository.isUsuarioAutenticado()) {
                 sistemaNotificacaoService.notificarErroBackup("Backup OneDrive cancelado: não autenticado.")
@@ -46,7 +49,12 @@ class OneDriveBackupWorker @AssistedInject constructor(
                 }
             )
         } catch (e: Exception) {
-            Timber.e(e, "Falha crítica no OneDriveBackupWorker")
+            Timber.e(
+                e,
+                "evento=onedrive_backup_worker_falha_critica tentativa=%d motivo=%s",
+                runAttemptCount,
+                e.message
+            )
             if (runAttemptCount >= 2) {
                 sistemaNotificacaoService.notificarErroBackup("Falha crítica no backup OneDrive: ${e.message}")
             }
