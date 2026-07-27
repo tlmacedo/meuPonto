@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -21,12 +22,21 @@ import javax.inject.Inject
  */
 class ExportarRelatorioCsvUseCase @Inject constructor() {
 
-    private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+    private companion object {
+        /*
+         * O BOM UTF-8 melhora a compatibilidade com Excel/Sheets ao abrir o CSV
+         * diretamente, preservando acentos em textos como "Sábado" e "Ocorrência".
+         */
+        private const val UTF8_BOM = "\uFEFF"
+    }
+
     private val localePtBR = Locale.forLanguageTag("pt-BR")
+    private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", localePtBR)
+    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", localePtBR)
+    private val dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", localePtBR)
 
     operator fun invoke(relatorio: GerarRelatorioMensalUseCase.RelatorioMensal): String {
-        val sb = StringBuilder()
+        val sb = StringBuilder(UTF8_BOM)
 
         sb.append("Relatório;${escapar(relatorio.tituloRelatorio)}\n")
         sb.append("Tipo;${relatorio.tipoRelatorio.name}\n")
@@ -37,6 +47,7 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
                 )
             }\n"
         )
+        appendMetadadosPadrao(sb)
         sb.append("\n")
 
         appendCabecalho(sb)
@@ -70,7 +81,7 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
      * não for concluída.
      */
     operator fun invoke(resumo: GerarResumoPeriodoUseCase.ResumoPeriodo): String {
-        val sb = StringBuilder()
+        val sb = StringBuilder(UTF8_BOM)
 
         sb.append("Relatório;Resumo do Período\n")
         sb.append("Tipo;PERIODO\n")
@@ -81,6 +92,7 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
                 )
             }\n"
         )
+        appendMetadadosPadrao(sb)
         sb.append("\n")
 
         appendCabecalho(sb)
@@ -109,8 +121,14 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
         return sb.toString()
     }
 
+    private fun appendMetadadosPadrao(sb: StringBuilder) {
+        sb.append("Gerado em;${LocalDateTime.now().format(dateTimeFormatter)}\n")
+        sb.append("Codificação;UTF-8\n")
+        sb.append("Separador;Ponto e vírgula (;)\n")
+    }
+
     private fun appendCabecalho(sb: StringBuilder) {
-        sb.append("Data;Dia;Pontos reais;Pontos considerados;Jornada;Trabalhado real;Abonado;Considerado total;Saldo do dia;Saldo banco;Ocorrência\n")
+        sb.append("Data;Dia da semana;Pontos reais;Pontos considerados;Jornada;Trabalhado real;Abonado;Considerado total;Saldo do dia;Saldo banco;Ocorrência\n")
     }
 
     private fun appendTotais(
@@ -142,7 +160,7 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
         saldoBancoMinutos: Int
     ): String {
         val data = dia.data.format(dateFormatter)
-        val diaSemana = dia.data.dayOfWeek.getDisplayName(TextStyle.SHORT, localePtBR)
+        val diaSemana = formatarDiaSemana(dia)
         val pontosReais = formatarPontosReais(dia)
         val pontosConsiderados = formatarPontosConsideradosSeDiferentes(dia)
         val jornada = dia.cargaHorariaEfetivaMinutos.minutosParaHoraMinuto()
@@ -167,6 +185,11 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
             ocorrencia
         ).joinToString(";") { escapar(it) }
     }
+
+    private fun formatarDiaSemana(dia: ResumoDiaCompleto): String =
+        dia.data.dayOfWeek
+            .getDisplayName(TextStyle.FULL, localePtBR)
+            .replaceFirstChar { it.uppercase(localePtBR) }
 
     private fun formatarPontosReais(dia: ResumoDiaCompleto): String =
         dia.pontos
