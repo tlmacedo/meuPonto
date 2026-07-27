@@ -298,7 +298,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
             garantirEstruturaBackup(token, hash)
-            detectarPastaVaziaEInvalidar(token, hash)
+            detectarFotosApagadasRemotamente(token, hash)
 
             val idsSincronizados = database.fotoCloudSyncDao()
                 .listarEntityIdsSincronizados(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
@@ -698,36 +698,52 @@ class DropboxBackupRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Se o local tem marcadores de "já sincronizado" para o Dropbox mas a pasta
-     * "{hash}/photos" está vazia (ou não existe), é porque o usuário apagou o
-     * conteúdo no Dropbox — diferente do Google Drive, o Dropbox não tem um id de
-     * pasta estável para comparar, então a checagem aqui é "existe algum arquivo lá
-     * dentro". Se não existir, os marcadores locais viram lixo (apontam pra arquivos
-     * que não existem mais) e são limpos para forçar reenvio completo no próximo sync.
+     * Verifica, pasta de mês por pasta de mês, se as fotos que o app acha que já estão
+     * sincronizadas ainda existem de fato no Dropbox. Cobre tanto apagar a pasta
+     * inteira quanto apagar só algumas subpastas de mês — em vez de resetar tudo de
+     * uma vez, remove apenas o marcador das fotos cujo arquivo remoto sumiu, então só
+     * essas voltam a ser enviadas no sync desta chamada.
      */
-    private suspend fun detectarPastaVaziaEInvalidar(token: String, hash: String) {
+    private suspend fun detectarFotosApagadasRemotamente(token: String, hash: String) {
         try {
-            val temAlgumMarcador = database.fotoCloudSyncDao()
+            val idsSincronizados = database.fotoCloudSyncDao()
                 .listarEntityIdsSincronizados(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
-                .isNotEmpty()
-            if (!temAlgumMarcador) return
-            if (pastaTemConteudo(token, "$ROOT_FOLDER/$hash/photos")) return
+                .toSet()
+            if (idsSincronizados.isEmpty()) return
 
-            database.fotoCloudSyncDao().limparProvider(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
-            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
-                "evento=backup_nuvem_pasta_recriada provider=DROPBOX hash=%s",
-                hash
-            )
+            val empregoId = preferencesRepository.obterEmpregoAtivoId() ?: return
+            val fotosSincronizadas = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
+                .filter { it.id in idsSincronizados }
+            if (fotosSincronizadas.isEmpty()) return
+
+            fotosSincronizadas.groupBy { it.data.year to it.data.monthValue }
+                .forEach { (anoMes, fotos) ->
+                    val (ano, mes) = anoMes
+                    val mesFmt = mes.toString().padStart(2, '0')
+                    val nomesRemotos =
+                        listarNomesArquivos(token, "$ROOT_FOLDER/$hash/photos/$ano/$mesFmt")
+                    fotos.forEach { foto ->
+                        val nomeEsperado = File(foto.fotoPath).name
+                        if (nomeEsperado !in nomesRemotos) {
+                            database.fotoCloudSyncDao()
+                                .removerMarcador(ENTITY_FOTO_COMPROVANTE, foto.id, PROVIDER_ID)
+                            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                                "evento=backup_nuvem_foto_removida_remotamente provider=DROPBOX caminho=%s",
+                                foto.fotoPath
+                            )
+                        }
+                    }
+                }
         } catch (e: Exception) {
             Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
                 e,
-                "evento=backup_nuvem_detectar_pasta_vazia_falha provider=DROPBOX motivo=%s",
+                "evento=backup_nuvem_detectar_fotos_apagadas_falha provider=DROPBOX motivo=%s",
                 e.message
             )
         }
     }
 
-    private fun pastaTemConteudo(token: String, path: String): Boolean {
+    private fun listarNomesArquivos(token: String, path: String): Set<String> {
         val reqBody = JSONObject().put("path", path).toString()
             .toRequestBody("application/json".toMediaType())
         val req = Request.Builder()
@@ -738,10 +754,15 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         val resp = okHttpClient.newCall(req).execute()
         if (!resp.isSuccessful) {
             resp.close()
-            return false
+            return emptySet()
         }
         val json = JSONObject(resp.body!!.string())
-        return json.getJSONArray("entries").length() > 0
+        val entries = json.getJSONArray("entries")
+        val nomes = mutableSetOf<String>()
+        for (i in 0 until entries.length()) {
+            nomes.add(entries.getJSONObject(i).optString("name"))
+        }
+        return nomes
     }
 
     private fun garantirPastaDropbox(token: String, path: String) {

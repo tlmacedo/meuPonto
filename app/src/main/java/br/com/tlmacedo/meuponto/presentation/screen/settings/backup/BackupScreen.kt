@@ -72,6 +72,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,6 +89,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
+import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
@@ -107,6 +109,7 @@ import br.com.tlmacedo.meuponto.util.formatarTamanho
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import java.io.File
 import java.time.Instant
 import java.time.LocalDateTime
@@ -132,9 +135,15 @@ fun BackupScreen(
     val interstitialManagerAtual by rememberUpdatedState(interstitialManager)
     val podeExibirAtual by rememberUpdatedState(podeExibirInterstitial)
 
-    var dropboxCodeVerifier by remember { mutableStateOf("") }
-    var oneDriveCodeVerifier by remember { mutableStateOf("") }
-    var googleDriveCodeVerifier by remember { mutableStateOf("") }
+    // rememberSaveable (não remember): o Custom Tabs abre fora do processo do app e o
+    // Android pode matar o processo do MeuPonto em segundo plano por pressão de memória
+    // enquanto o usuário está logando na nuvem. Com remember simples, isso zerava o
+    // code_verifier ao voltar (processo recriado do zero), fazendo a troca do código
+    // OAuth falhar silenciosamente — sintoma relatado: login trava/falha sem mensagem
+    // de erro. rememberSaveable sobrevive à recriação do processo via savedInstanceState.
+    var dropboxCodeVerifier by rememberSaveable { mutableStateOf("") }
+    var oneDriveCodeVerifier by rememberSaveable { mutableStateOf("") }
+    var googleDriveCodeVerifier by rememberSaveable { mutableStateOf("") }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
@@ -279,20 +288,38 @@ fun BackupScreen(
     LaunchedEffect(mainViewModel) {
         mainViewModel.oauthDeepLink.collectLatest { uri ->
             val code = uri.getQueryParameter("code")
+            val erroOAuth = uri.getQueryParameter("error")
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                "evento=backup_nuvem_deeplink_recebido host=%s path=%s codePresente=%s erro=%s",
+                uri.host, uri.path, (!code.isNullOrBlank()).toString(), erroOAuth
+            )
             when {
-                uri.host == "dropbox-auth" -> viewModel.onDropboxAuthResult(
-                    code,
-                    dropboxCodeVerifier
-                )
+                uri.host == "dropbox-auth" -> {
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                        "evento=backup_nuvem_deeplink_match provider=DROPBOX codeVerifierPresente=%s",
+                        dropboxCodeVerifier.isNotBlank().toString()
+                    )
+                    viewModel.onDropboxAuthResult(code, dropboxCodeVerifier)
+                }
 
-                uri.host == "onedrive-auth" -> viewModel.onOneDriveAuthResult(
-                    code,
-                    oneDriveCodeVerifier
-                )
+                uri.host == "onedrive-auth" -> {
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                        "evento=backup_nuvem_deeplink_match provider=ONEDRIVE codeVerifierPresente=%s",
+                        oneDriveCodeVerifier.isNotBlank().toString()
+                    )
+                    viewModel.onOneDriveAuthResult(code, oneDriveCodeVerifier)
+                }
 
-                uri.path == "/oauth2redirect" -> viewModel.onGoogleDriveAuthResult(
-                    code,
-                    googleDriveCodeVerifier
+                uri.path == "/oauth2redirect" -> {
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                        "evento=backup_nuvem_deeplink_match provider=GOOGLE_DRIVE codeVerifierPresente=%s",
+                        googleDriveCodeVerifier.isNotBlank().toString()
+                    )
+                    viewModel.onGoogleDriveAuthResult(code, googleDriveCodeVerifier)
+                }
+
+                else -> Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                    "evento=backup_nuvem_deeplink_sem_match host=%s path=%s", uri.host, uri.path
                 )
             }
         }
@@ -1337,7 +1364,11 @@ private fun ArquivoLocalSection(
 
             Button(
                 onClick = onExportarBanco,
-                enabled = !isProcessando,
+                // Só desabilita enquanto a EXPORTAÇÃO em si está rodando — isProcessando
+                // sozinho é uma flag compartilhada por toda a tela (qualquer nuvem, backup
+                // local, restauração...), então usá-la aqui travava este botão mesmo com a
+                // pasta pública já configurada e nada relacionado à exportação em andamento.
+                enabled = !(isProcessando && operacaoAtual == "exportar"),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
@@ -2410,7 +2441,12 @@ private fun CloudProviderCard(
     modifier: Modifier = Modifier
 ) {
     val adaptive = LocalAdaptiveInfo.current
-    if (verificando) {
+    // Quando já existe token salvo (isAutenticado vem do cache local, sem rede), mostra
+    // o card "conectado" IMEDIATAMENTE em vez de esperar a validação de rede terminar —
+    // a revalidação (verificando) roda em segundo plano e só aparece como um aviso
+    // discreto dentro do próprio card. Isso evita o spinner de tela cheia demorado que
+    // dava a falsa impressão de estar desconectado logo ao abrir a tela.
+    if (verificando && !isAutenticado) {
         ThemedOutlinedSurface(
             accentColor = MaterialTheme.colorScheme.primary,
             modifier = modifier.fillMaxWidth()
@@ -2444,7 +2480,12 @@ private fun CloudProviderCard(
                 Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = onAutenticar,
-                    enabled = !isProcessando,
+                    // Só desabilita este botão enquanto a autenticação DESTE provedor
+                    // está em andamento — isProcessando é uma flag única compartilhada
+                    // pela tela toda (exportar, restaurar, autenticar em qualquer
+                    // nuvem...), então usá-la sozinha aqui travava o botão de um
+                    // provedor enquanto outro estava processando algo sem relação.
+                    enabled = !(isProcessando && operacaoAtual == operacaoAutenticar),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (isProcessando && operacaoAtual == operacaoAutenticar) {
@@ -2464,6 +2505,18 @@ private fun CloudProviderCard(
     } else {
         ThemedOutlinedSurface(modifier = modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(adaptive.cardPadding)) {
+                if (verificando) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Confirmando sessão em segundo plano…",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Outlined.AccountCircle,
@@ -2542,7 +2595,7 @@ private fun CloudProviderCard(
 
                 Button(
                     onClick = onBackupAgora,
-                    enabled = !isProcessando,
+                    enabled = !(isProcessando && operacaoAtual == operacaoBackup),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (isProcessando && operacaoAtual == operacaoBackup) {

@@ -261,6 +261,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             detectarPastaRecriada(hashId)
             val photosId = resolverOuCriarPasta(token, "photos", hashId)
             val pastaCache = mutableMapOf<String, String>()
+            detectarFotosApagadasRemotamente(token, empregoId, photosId, pastaCache)
 
             val idsSincronizados = database.fotoCloudSyncDao()
                 .listarEntityIdsSincronizados(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
@@ -663,6 +664,80 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
         if (hashIdAnterior != hashIdAtual) {
             preferencesDataStore.salvarGoogleDriveHashFolderId(hashIdAtual)
         }
+    }
+
+    /**
+     * Verifica, pasta de mês por pasta de mês, se as fotos que o app acha que já estão
+     * sincronizadas ainda existem de fato no Google Drive. Cobre apagar só algumas
+     * subpastas de mês (a pasta "{hash}" continua com o mesmo id, então
+     * [detectarPastaRecriada] não pegaria esse caso) — remove apenas o marcador das
+     * fotos cujo arquivo remoto sumiu, então só essas voltam a ser enviadas.
+     */
+    private suspend fun detectarFotosApagadasRemotamente(
+        token: String,
+        empregoId: Long,
+        photosId: String,
+        pastaCache: MutableMap<String, String>
+    ) {
+        try {
+            val idsSincronizados = database.fotoCloudSyncDao()
+                .listarEntityIdsSincronizados(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
+                .toSet()
+            if (idsSincronizados.isEmpty()) return
+
+            val fotosSincronizadas = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
+                .filter { it.id in idsSincronizados }
+            if (fotosSincronizadas.isEmpty()) return
+
+            fotosSincronizadas.groupBy { it.data.year to it.data.monthValue }
+                .forEach { (anoMes, fotos) ->
+                    val (ano, mes) = anoMes
+                    val mesFmt = mes.toString().padStart(2, '0')
+                    val anoId = pastaCache.getOrPut(ano.toString()) {
+                        resolverOuCriarPasta(token, ano.toString(), photosId)
+                    }
+                    val mesId = pastaCache.getOrPut("$ano/$mesFmt") {
+                        resolverOuCriarPasta(token, mesFmt, anoId)
+                    }
+                    val nomesRemotos = listarNomesArquivos(token, mesId)
+                    fotos.forEach { foto ->
+                        val nomeEsperado = File(foto.fotoPath).name
+                        if (nomeEsperado !in nomesRemotos) {
+                            database.fotoCloudSyncDao()
+                                .removerMarcador(ENTITY_FOTO_COMPROVANTE, foto.id, PROVIDER_ID)
+                            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                                "evento=backup_nuvem_foto_removida_remotamente provider=GOOGLE_DRIVE caminho=%s",
+                                foto.fotoPath
+                            )
+                        }
+                    }
+                }
+        } catch (e: Exception) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                e,
+                "evento=backup_nuvem_detectar_fotos_apagadas_falha provider=GOOGLE_DRIVE motivo=%s",
+                e.message
+            )
+        }
+    }
+
+    private fun listarNomesArquivos(token: String, parentId: String): Set<String> {
+        val query = "'$parentId' in parents and trashed=false"
+        val url = "$API_URL/files".toHttpUrl().newBuilder()
+            .addQueryParameter("q", query)
+            .addQueryParameter("fields", "files(name)")
+            .addQueryParameter("spaces", "drive")
+            .build()
+        val req = Request.Builder().url(url).header("Authorization", "Bearer $token").build()
+        val resp = okHttpClient.newCall(req).execute()
+        if (!resp.isSuccessful) return emptySet()
+        val json = JSONObject(resp.body!!.string())
+        val entries = json.getJSONArray("files")
+        val nomes = mutableSetOf<String>()
+        for (i in 0 until entries.length()) {
+            nomes.add(entries.getJSONObject(i).optString("name"))
+        }
+        return nomes
     }
 
     /** Busca uma pasta pelo nome dentro de [parentId]; cria se não existir. Retorna o id da pasta. */

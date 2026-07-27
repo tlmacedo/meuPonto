@@ -7,8 +7,11 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val LOG_TAG = "MeuPontoBackupNuvem"
 
 data class OneDriveToken(
     val accessToken: String,
@@ -45,6 +48,10 @@ class OneDriveOAuthHelper @Inject constructor(private val okHttpClient: OkHttpCl
 
     fun exchangeCodeForToken(code: String, codeVerifier: String): OneDriveToken {
         val clientId = requireClientId()
+        Timber.tag(LOG_TAG).i(
+            "evento=backup_nuvem_oauth_exchange_inicio provider=ONEDRIVE codeVerifierPresente=%s codeVerifierLen=%d",
+            codeVerifier.isNotBlank().toString(), codeVerifier.length
+        )
         val body = FormBody.Builder()
             .add("grant_type", "authorization_code")
             .add("client_id", clientId)
@@ -58,11 +65,16 @@ class OneDriveOAuthHelper @Inject constructor(private val okHttpClient: OkHttpCl
         val response = okHttpClient.newCall(request).execute()
         val responseBody = response.body?.string().orEmpty()
         if (!response.isSuccessful) {
+            Timber.tag(LOG_TAG).e(
+                "evento=backup_nuvem_oauth_exchange_falha provider=ONEDRIVE httpStatus=%d corpo=%s",
+                response.code, responseBody.take(500)
+            )
             throw IllegalStateException(
                 extractErrorMessage(responseBody, "OneDrive OAuth falhou: ${response.code}")
             )
         }
         val json = JSONObject(responseBody)
+        Timber.tag(LOG_TAG).i("evento=backup_nuvem_oauth_exchange_sucesso provider=ONEDRIVE")
 
         return OneDriveToken(
             accessToken = json.getString("access_token"),
@@ -84,6 +96,10 @@ class OneDriveOAuthHelper @Inject constructor(private val okHttpClient: OkHttpCl
         val response = okHttpClient.newCall(request).execute()
         val responseBody = response.body?.string().orEmpty()
         if (!response.isSuccessful) {
+            Timber.tag(LOG_TAG).e(
+                "evento=backup_nuvem_oauth_refresh_falha provider=ONEDRIVE httpStatus=%d corpo=%s",
+                response.code, responseBody.take(500)
+            )
             throw IllegalStateException(
                 extractErrorMessage(responseBody, "OneDrive refresh falhou: ${response.code}")
             )

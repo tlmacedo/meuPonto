@@ -7,8 +7,11 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val LOG_TAG = "MeuPontoBackupNuvem"
 
 data class GoogleDriveToken(
     val accessToken: String,
@@ -66,6 +69,10 @@ class GoogleDriveOAuthHelper @Inject constructor(private val okHttpClient: OkHtt
     }
 
     fun exchangeCodeForToken(code: String, codeVerifier: String): GoogleDriveToken {
+        Timber.tag(LOG_TAG).i(
+            "evento=backup_nuvem_oauth_exchange_inicio provider=GOOGLE_DRIVE codeVerifierPresente=%s codeVerifierLen=%d",
+            codeVerifier.isNotBlank().toString(), codeVerifier.length
+        )
         val body = FormBody.Builder()
             .add("code", code)
             .add("grant_type", "authorization_code")
@@ -79,11 +86,16 @@ class GoogleDriveOAuthHelper @Inject constructor(private val okHttpClient: OkHtt
         val response = okHttpClient.newCall(request).execute()
         val responseBody = response.body?.string().orEmpty()
         if (!response.isSuccessful) {
+            Timber.tag(LOG_TAG).e(
+                "evento=backup_nuvem_oauth_exchange_falha provider=GOOGLE_DRIVE httpStatus=%d corpo=%s",
+                response.code, responseBody.take(500)
+            )
             throw IllegalStateException(
                 extractErrorMessage(responseBody, "Google Drive OAuth falhou: ${response.code}")
             )
         }
         val json = JSONObject(responseBody)
+        Timber.tag(LOG_TAG).i("evento=backup_nuvem_oauth_exchange_sucesso provider=GOOGLE_DRIVE")
 
         return GoogleDriveToken(
             accessToken = json.getString("access_token"),
@@ -104,6 +116,10 @@ class GoogleDriveOAuthHelper @Inject constructor(private val okHttpClient: OkHtt
         val response = okHttpClient.newCall(request).execute()
         val responseBody = response.body?.string().orEmpty()
         if (!response.isSuccessful) {
+            Timber.tag(LOG_TAG).e(
+                "evento=backup_nuvem_oauth_refresh_falha provider=GOOGLE_DRIVE httpStatus=%d corpo=%s",
+                response.code, responseBody.take(500)
+            )
             throw IllegalStateException(
                 extractErrorMessage(responseBody, "Google Drive refresh falhou: ${response.code}")
             )

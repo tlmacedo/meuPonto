@@ -31,4 +31,14 @@ interface FotoCloudSyncDao {
      */
     @Query("DELETE FROM foto_cloud_sync WHERE entityType = :entityType AND provider = :provider")
     suspend fun limparProvider(entityType: String, provider: String)
+
+    /**
+     * Remove o marcador de uma foto específica de um provedor — usado quando se detecta
+     * que o arquivo remoto correspondente não existe mais (ex: usuário apagou uma
+     * subpasta de mês manualmente na nuvem), forçando o reenvio só dessa foto.
+     */
+    @Query(
+        "DELETE FROM foto_cloud_sync WHERE entityType = :entityType AND entityId = :entityId AND provider = :provider"
+    )
+    suspend fun removerMarcador(entityType: String, entityId: Long, provider: String)
 }

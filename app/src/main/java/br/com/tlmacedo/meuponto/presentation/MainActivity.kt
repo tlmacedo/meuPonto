@@ -25,6 +25,7 @@ import br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraph
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashGate
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import dagger.hilt.android.AndroidEntryPoint
+import timber.log.Timber
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
@@ -35,6 +36,12 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         enableEdgeToEdge()
+        if (intent?.action == Intent.ACTION_VIEW) {
+            Timber.tag("MeuPontoBackupNuvem").i(
+                "evento=backup_nuvem_activity_oncreate recriada=%s pid=%d",
+                (savedInstanceState != null).toString(), android.os.Process.myPid()
+            )
+        }
         handleIntent(intent)
         setContent {
             val tema by viewModel.tema.collectAsState()
@@ -148,6 +155,10 @@ class MainActivity : FragmentActivity() {
                 if (uri == null) {
                     // nada a fazer
                 } else if (uri.scheme == "meuponto" || uri.scheme?.startsWith("com.googleusercontent.apps.") == true) {
+                    Timber.tag("MeuPontoBackupNuvem").i(
+                        "evento=backup_nuvem_intent_recebido scheme=%s host=%s path=%s",
+                        uri.scheme, uri.host, uri.path
+                    )
                     viewModel.onOAuthDeepLink(uri)
                 } else {
                     viewModel.onRespostaChamadoRecebida(uri)

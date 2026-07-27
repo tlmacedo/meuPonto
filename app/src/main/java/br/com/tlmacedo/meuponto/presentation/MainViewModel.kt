@@ -182,6 +182,10 @@ class MainViewModel @Inject constructor(
     val oauthDeepLink: SharedFlow<Uri> = _oauthDeepLink.asSharedFlow()
 
     fun onOAuthDeepLink(uri: Uri) {
+        Timber.tag("MeuPontoBackupNuvem").i(
+            "evento=backup_nuvem_mainviewmodel_deeplink host=%s path=%s",
+            uri.host, uri.path
+        )
         viewModelScope.launch { _oauthDeepLink.emit(uri) }
     }
 

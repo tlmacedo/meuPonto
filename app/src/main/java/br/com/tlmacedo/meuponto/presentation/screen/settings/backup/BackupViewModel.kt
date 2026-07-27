@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.InputStream
 import java.io.OutputStream
@@ -61,6 +62,9 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+
+private const val VERIFICACAO_CONEXAO_TIMEOUT_MS = 15_000L
+private const val LOGIN_NUVEM_TIMEOUT_MS = 30_000L
 
 data class BackupUiState(
     val isLoading: Boolean = true,
@@ -214,7 +218,12 @@ class BackupViewModel @Inject constructor(
                 if (prefs.contaGoogleConectada == null) {
                     _uiState.update { it.copy(verificandoGoogle = false) }
                 } else {
-                    val ok = googleDriveBackupRepository.testarConexao().isSuccess
+                    // withTimeoutOrNull garante que o loading nunca fica preso pra
+                    // sempre — se a rede travar, a tela desiste depois de 15s e trata
+                    // como "não confirmado" em vez de girar o spinner indefinidamente.
+                    val ok = withTimeoutOrNull(VERIFICACAO_CONEXAO_TIMEOUT_MS) {
+                        googleDriveBackupRepository.testarConexao().isSuccess
+                    } ?: false
                     if (!ok) Timber.w("Google Drive: sessão salva parece inválida ao abrir a tela de backup")
                     _uiState.update { it.copy(verificandoGoogle = false) }
                 }
@@ -223,7 +232,9 @@ class BackupViewModel @Inject constructor(
                 if (prefs.dropboxAccessToken.isNullOrBlank()) {
                     _uiState.update { it.copy(verificandoDropbox = false) }
                 } else {
-                    val ok = dropboxBackupRepository.testarConexao().isSuccess
+                    val ok = withTimeoutOrNull(VERIFICACAO_CONEXAO_TIMEOUT_MS) {
+                        dropboxBackupRepository.testarConexao().isSuccess
+                    } ?: false
                     if (!ok) Timber.w("Dropbox: sessão salva parece inválida ao abrir a tela de backup")
                     _uiState.update { it.copy(verificandoDropbox = false) }
                 }
@@ -232,7 +243,9 @@ class BackupViewModel @Inject constructor(
                 if (prefs.oneDriveAccessToken.isNullOrBlank()) {
                     _uiState.update { it.copy(verificandoOneDrive = false) }
                 } else {
-                    val ok = oneDriveBackupRepository.testarConexao().isSuccess
+                    val ok = withTimeoutOrNull(VERIFICACAO_CONEXAO_TIMEOUT_MS) {
+                        oneDriveBackupRepository.testarConexao().isSuccess
+                    } ?: false
                     if (!ok) Timber.w("OneDrive: sessão salva parece inválida ao abrir a tela de backup")
                     _uiState.update { it.copy(verificandoOneDrive = false) }
                 }
@@ -451,7 +464,13 @@ class BackupViewModel @Inject constructor(
                 return@launch
             }
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_google") }
-            googleDriveBackupRepository.trocarCodigoPorToken(code, codeVerifier)
+            // withTimeoutOrNull evita que uma chamada de rede travada (sem exceção,
+            // sem resposta) prenda isProcessando=true pra sempre, o que também
+            // bloquearia o card de qualquer outro provedor que dependa dessa flag.
+            val resultado = withTimeoutOrNull(LOGIN_NUVEM_TIMEOUT_MS) {
+                googleDriveBackupRepository.trocarCodigoPorToken(code, codeVerifier)
+            } ?: Result.failure(Exception("Tempo esgotado ao conectar com o Google Drive"))
+            resultado
                 .onSuccess {
                     val conta = googleDriveBackupRepository.getContaConectada()
                     _uiState.update {
@@ -492,7 +511,10 @@ class BackupViewModel @Inject constructor(
                 return@launch
             }
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_dropbox") }
-            dropboxBackupRepository.trocarCodigoPorToken(code, codeVerifier)
+            val resultado = withTimeoutOrNull(LOGIN_NUVEM_TIMEOUT_MS) {
+                dropboxBackupRepository.trocarCodigoPorToken(code, codeVerifier)
+            } ?: Result.failure(Exception("Tempo esgotado ao conectar com o Dropbox"))
+            resultado
                 .onSuccess {
                     val conta = dropboxBackupRepository.getContaConectada()
                     _uiState.update {
@@ -533,7 +555,10 @@ class BackupViewModel @Inject constructor(
                 return@launch
             }
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_onedrive") }
-            oneDriveBackupRepository.trocarCodigoPorToken(code, codeVerifier)
+            val resultado = withTimeoutOrNull(LOGIN_NUVEM_TIMEOUT_MS) {
+                oneDriveBackupRepository.trocarCodigoPorToken(code, codeVerifier)
+            } ?: Result.failure(Exception("Tempo esgotado ao conectar com o OneDrive"))
+            resultado
                 .onSuccess {
                     val conta = oneDriveBackupRepository.getContaConectada()
                     _uiState.update {
@@ -938,12 +963,22 @@ class BackupViewModel @Inject constructor(
     private fun backupOneDriveAgora() {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "backup_onedrive") }
-            oneDriveBackupRepository.uploadBackup()
-                .onSuccess {
-                    _eventos.emit(BackupEvent.MostrarMensagem("Backup no OneDrive concluído!"))
-                    carregarBackupsOneDrive()
-                }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro no backup OneDrive: ${e.message}")) }
+            val workManager = WorkManager.getInstance(context)
+            workManager.enqueueUniqueWork(
+                OneDriveBackupWorker.WORK_NAME_MANUAL,
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<OneDriveBackupWorker>().build()
+            )
+            val resultado =
+                workManager.getWorkInfosForUniqueWorkFlow(OneDriveBackupWorker.WORK_NAME_MANUAL)
+                    .map { it.firstOrNull() }
+                    .first { it == null || it.state.isFinished }
+            if (resultado?.state == WorkInfo.State.SUCCEEDED) {
+                _eventos.emit(BackupEvent.MostrarMensagem("Backup no OneDrive concluído!"))
+                carregarBackupsOneDrive()
+            } else {
+                _eventos.emit(BackupEvent.MostrarMensagem("Erro no backup OneDrive: verifique o log."))
+            }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }

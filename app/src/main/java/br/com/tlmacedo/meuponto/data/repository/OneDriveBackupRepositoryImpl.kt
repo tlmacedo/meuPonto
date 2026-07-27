@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.data.repository
 
 import android.content.Context
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.data.local.database.entity.FotoCloudSyncEntity
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
@@ -48,6 +49,8 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
         // Limite para usar upload simples vs upload em sessão (4 MB)
         private const val UPLOAD_SESSION_THRESHOLD = 4 * 1024 * 1024L
         private const val REFRESH_MIN_INTERVAL_MS = 5 * 60_000L
+        private const val PROVIDER_ID = "ONEDRIVE"
+        private const val ENTITY_FOTO_COMPROVANTE = "FOTO_COMPROVANTE"
     }
 
     @Volatile
@@ -302,8 +305,13 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                 ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
             garantirEstruturaBackup(token, hash)
+            detectarFotosApagadasRemotamente(token, hash)
 
-            val fotosNaoSync = database.fotoComprovanteDao().buscarNaoSincronizadasPorEmprego(empregoId)
+            val idsSincronizados = database.fotoCloudSyncDao()
+                .listarEntityIdsSincronizados(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
+                .toSet()
+            val fotosNaoSync = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
+                .filterNot { it.id in idsSincronizados }
             if (fotosNaoSync.isEmpty()) return@withContext Result.success(Unit)
 
             Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
@@ -340,6 +348,14 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     val resp = okHttpClient.newCall(req).execute()
                     if (resp.isSuccessful) {
                         val fileId = JSONObject(resp.body!!.string()).optString("id", "")
+                        database.fotoCloudSyncDao().marcarSincronizado(
+                            FotoCloudSyncEntity(
+                                entityType = ENTITY_FOTO_COMPROVANTE,
+                                entityId = foto.id,
+                                provider = PROVIDER_ID,
+                                cloudFileId = fileId
+                            )
+                        )
                         database.fotoComprovanteDao().marcarComoSincronizado(
                             id = foto.id,
                             sincronizadoEm = java.time.Instant.now(),
@@ -391,7 +407,18 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     return@withContext Result.failure(Exception("Imagem não encontrada: $relativePath"))
                 }
 
-                val oneDrivePath = "$ROOT_FOLDER/imagens/$relativePath"
+                val empregoId = preferencesRepository.obterEmpregoAtivoId()
+                    ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                val emprego = database.empregoDao().buscarPorId(empregoId)
+                    ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+
+                val oneDrivePath = if (ano != null && mes != null) {
+                    val mesFmt = mes.toString().padStart(2, '0')
+                    "$ROOT_FOLDER/$hash/photos/$ano/$mesFmt/${localFile.name}"
+                } else {
+                    "$ROOT_FOLDER/$hash/photos/${localFile.name}"
+                }
                 garantirPastaOneDrive(token, oneDrivePath.substringBeforeLast('/', ROOT_FOLDER))
                 val uploadUrl = "$GRAPH_URL/me/drive/root:/$oneDrivePath:/content"
                 val bytes = localFile.readBytes()
@@ -664,12 +691,77 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * Verifica, pasta de mês por pasta de mês, se as fotos que o app acha que já estão
+     * sincronizadas ainda existem de fato no OneDrive. Cobre tanto apagar a pasta
+     * inteira quanto apagar só algumas subpastas de mês — remove apenas o marcador das
+     * fotos cujo arquivo remoto sumiu, então só essas voltam a ser enviadas.
+     */
+    private suspend fun detectarFotosApagadasRemotamente(token: String, hash: String) {
+        try {
+            val idsSincronizados = database.fotoCloudSyncDao()
+                .listarEntityIdsSincronizados(ENTITY_FOTO_COMPROVANTE, PROVIDER_ID)
+                .toSet()
+            if (idsSincronizados.isEmpty()) return
+
+            val empregoId = preferencesRepository.obterEmpregoAtivoId() ?: return
+            val fotosSincronizadas = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
+                .filter { it.id in idsSincronizados }
+            if (fotosSincronizadas.isEmpty()) return
+
+            fotosSincronizadas.groupBy { it.data.year to it.data.monthValue }
+                .forEach { (anoMes, fotos) ->
+                    val (ano, mes) = anoMes
+                    val mesFmt = mes.toString().padStart(2, '0')
+                    val nomesRemotos =
+                        listarNomesArquivos(token, "$ROOT_FOLDER/$hash/photos/$ano/$mesFmt")
+                    fotos.forEach { foto ->
+                        val nomeEsperado = File(foto.fotoPath).name
+                        if (nomeEsperado !in nomesRemotos) {
+                            database.fotoCloudSyncDao()
+                                .removerMarcador(ENTITY_FOTO_COMPROVANTE, foto.id, PROVIDER_ID)
+                            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                                "evento=backup_nuvem_foto_removida_remotamente provider=ONEDRIVE caminho=%s",
+                                foto.fotoPath
+                            )
+                        }
+                    }
+                }
+        } catch (e: Exception) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+                e,
+                "evento=backup_nuvem_detectar_fotos_apagadas_falha provider=ONEDRIVE motivo=%s",
+                e.message
+            )
+        }
+    }
+
+    private fun listarNomesArquivos(token: String, path: String): Set<String> {
+        val listUrl = "$GRAPH_URL/me/drive/root:/$path:/children"
+        val req = Request.Builder()
+            .url(listUrl)
+            .get()
+            .header("Authorization", "Bearer $token")
+            .build()
+        val resp = okHttpClient.newCall(req).execute()
+        if (!resp.isSuccessful) {
+            resp.close()
+            return emptySet()
+        }
+        val json = JSONObject(resp.body!!.string())
+        val items = json.getJSONArray("value")
+        val nomes = mutableSetOf<String>()
+        for (i in 0 until items.length()) {
+            nomes.add(items.getJSONObject(i).optString("name"))
+        }
+        return nomes
+    }
+
     private fun garantirEstruturaBackup(token: String, hash: String) {
         garantirPastaOneDrive(token, ROOT_FOLDER)
         garantirPastaOneDrive(token, "$ROOT_FOLDER/$hash")
         garantirPastaOneDrive(token, "$ROOT_FOLDER/$hash/backups")
         garantirPastaOneDrive(token, "$ROOT_FOLDER/$hash/photos")
-        garantirPastaOneDrive(token, "$ROOT_FOLDER/imagens")
     }
 
     private fun garantirPastaOneDrive(token: String, path: String) {

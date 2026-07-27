@@ -7,8 +7,11 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val LOG_TAG = "MeuPontoBackupNuvem"
 
 data class DropboxToken(
     val accessToken: String,
@@ -41,6 +44,10 @@ class DropboxOAuthHelper @Inject constructor(private val okHttpClient: OkHttpCli
 
     fun exchangeCodeForToken(code: String, codeVerifier: String): DropboxToken {
         val clientId = requireClientId()
+        Timber.tag(LOG_TAG).i(
+            "evento=backup_nuvem_oauth_exchange_inicio provider=DROPBOX codeVerifierPresente=%s codeVerifierLen=%d",
+            codeVerifier.isNotBlank().toString(), codeVerifier.length
+        )
         val body = FormBody.Builder()
             .add("code", code)
             .add("grant_type", "authorization_code")
@@ -53,11 +60,16 @@ class DropboxOAuthHelper @Inject constructor(private val okHttpClient: OkHttpCli
         val response = okHttpClient.newCall(request).execute()
         val responseBody = response.body?.string().orEmpty()
         if (!response.isSuccessful) {
+            Timber.tag(LOG_TAG).e(
+                "evento=backup_nuvem_oauth_exchange_falha provider=DROPBOX httpStatus=%d corpo=%s",
+                response.code, responseBody.take(500)
+            )
             throw IllegalStateException(
                 extractErrorMessage(responseBody, "Dropbox OAuth falhou: ${response.code}")
             )
         }
         val json = JSONObject(responseBody)
+        Timber.tag(LOG_TAG).i("evento=backup_nuvem_oauth_exchange_sucesso provider=DROPBOX")
 
         return DropboxToken(
             accessToken = json.getString("access_token"),
@@ -78,6 +90,10 @@ class DropboxOAuthHelper @Inject constructor(private val okHttpClient: OkHttpCli
         val response = okHttpClient.newCall(request).execute()
         val responseBody = response.body?.string().orEmpty()
         if (!response.isSuccessful) {
+            Timber.tag(LOG_TAG).e(
+                "evento=backup_nuvem_oauth_refresh_falha provider=DROPBOX httpStatus=%d corpo=%s",
+                response.code, responseBody.take(500)
+            )
             throw IllegalStateException(
                 extractErrorMessage(responseBody, "Dropbox refresh falhou: ${response.code}")
             )
