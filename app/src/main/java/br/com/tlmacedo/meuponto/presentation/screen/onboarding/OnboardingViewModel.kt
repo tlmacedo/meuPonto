@@ -255,11 +255,11 @@ class OnboardingViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     contaGoogle = contaGoogle,
-                    isGoogleAutenticado = contaGoogle != null,
+                    isGoogleAutenticado = !contaGoogle.isNullOrBlank() || !prefs.googleDriveAccessToken.isNullOrBlank() || !prefs.googleDriveRefreshToken.isNullOrBlank(),
                     contaDropbox = prefs.contaDropboxConectada,
-                    isDropboxAutenticado = !prefs.dropboxAccessToken.isNullOrBlank(),
+                    isDropboxAutenticado = !prefs.dropboxAccessToken.isNullOrBlank() || !prefs.dropboxRefreshToken.isNullOrBlank(),
                     contaOneDrive = prefs.contaOneDriveConectada,
-                    isOneDriveAutenticado = !prefs.oneDriveAccessToken.isNullOrBlank()
+                    isOneDriveAutenticado = !prefs.oneDriveAccessToken.isNullOrBlank() || !prefs.oneDriveRefreshToken.isNullOrBlank()
                 )
             }
         }

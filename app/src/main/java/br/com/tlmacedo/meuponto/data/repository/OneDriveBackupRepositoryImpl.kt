@@ -62,7 +62,13 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
     }
 
     override suspend fun isUsuarioAutenticado(): Boolean = withContext(Dispatchers.IO) {
-        !preferencesDataStore.preferenciasGlobais.first().oneDriveAccessToken.isNullOrBlank()
+        val prefs = preferencesDataStore.preferenciasGlobais.first()
+        /*
+         * O vínculo da nuvem deve sobreviver ao fechamento do app. O accessToken
+         * é temporário; o refreshToken é a autorização persistente usada para
+         * renovar a sessão antes de backups automáticos ou sync de imagens.
+         */
+        !prefs.oneDriveAccessToken.isNullOrBlank() || !prefs.oneDriveRefreshToken.isNullOrBlank()
     }
 
     override suspend fun getContaConectada(): String? = withContext(Dispatchers.IO) {
@@ -147,11 +153,12 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
              * de fato quando o último refresh já passou de um intervalo mínimo.
              */
             val agora = System.currentTimeMillis()
-            if (agora - ultimoRefreshEm < REFRESH_MIN_INTERVAL_MS) {
+            val prefsAntes = preferencesDataStore.preferenciasGlobais.first()
+            val accessTokenAusente = prefsAntes.oneDriveAccessToken.isNullOrBlank()
+            if (!accessTokenAusente && agora - ultimoRefreshEm < REFRESH_MIN_INTERVAL_MS) {
                 return@withContext Result.success(Unit)
             }
 
-            val prefsAntes = preferencesDataStore.preferenciasGlobais.first()
             val refreshToken = prefsAntes.oneDriveRefreshToken
                 ?: return@withContext Result.success(Unit)
 
@@ -165,7 +172,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
              * o OneDrive automaticamente.
              */
             val prefsDepois = preferencesDataStore.preferenciasGlobais.first()
-            if (prefsDepois.oneDriveRefreshToken != refreshToken || prefsDepois.contaOneDriveConectada.isNullOrBlank()) {
+            if (prefsDepois.oneDriveRefreshToken != refreshToken) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
                     "evento=backup_nuvem_refresh_ignorado provider=ONEDRIVE motivo=sessao_desconectada"
                 )

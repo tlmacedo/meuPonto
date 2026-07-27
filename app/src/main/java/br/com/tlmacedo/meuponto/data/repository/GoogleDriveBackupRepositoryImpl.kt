@@ -65,7 +65,12 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
 
     override suspend fun isUsuarioAutenticado(): Boolean = withContext(Dispatchers.IO) {
         val prefs = preferencesDataStore.preferenciasGlobais.first()
-        !prefs.googleDriveAccessToken.isNullOrBlank()
+        /*
+         * O vínculo da nuvem deve sobreviver ao fechamento do app. O accessToken
+         * é temporário; o refreshToken é a autorização persistente usada para
+         * renovar a sessão antes de backups automáticos ou sync de imagens.
+         */
+        !prefs.googleDriveAccessToken.isNullOrBlank() || !prefs.googleDriveRefreshToken.isNullOrBlank()
     }
 
     override suspend fun getContaConectada(): String? = withContext(Dispatchers.IO) {
@@ -152,11 +157,12 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
              * de fato quando o último refresh já passou de um intervalo mínimo.
              */
             val agora = System.currentTimeMillis()
-            if (agora - ultimoRefreshEm < REFRESH_MIN_INTERVAL_MS) {
+            val prefsAntes = preferencesDataStore.preferenciasGlobais.first()
+            val accessTokenAusente = prefsAntes.googleDriveAccessToken.isNullOrBlank()
+            if (!accessTokenAusente && agora - ultimoRefreshEm < REFRESH_MIN_INTERVAL_MS) {
                 return@withContext Result.success(Unit)
             }
 
-            val prefsAntes = preferencesDataStore.preferenciasGlobais.first()
             val refreshToken = prefsAntes.googleDriveRefreshToken
                 ?: return@withContext Result.success(Unit)
 
@@ -164,7 +170,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             ultimoRefreshEm = agora
 
             val prefsDepois = preferencesDataStore.preferenciasGlobais.first()
-            if (prefsDepois.googleDriveRefreshToken != refreshToken || prefsDepois.contaGoogleConectada.isNullOrBlank()) {
+            if (prefsDepois.googleDriveRefreshToken != refreshToken) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
                     "evento=backup_nuvem_refresh_ignorado provider=GOOGLE_DRIVE motivo=sessao_desconectada"
                 )

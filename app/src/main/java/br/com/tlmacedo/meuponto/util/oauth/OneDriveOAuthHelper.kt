@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import timber.log.Timber
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,7 +21,15 @@ data class OneDriveToken(
 )
 
 @Singleton
-class OneDriveOAuthHelper @Inject constructor(private val okHttpClient: OkHttpClient) {
+class OneDriveOAuthHelper @Inject constructor(okHttpClient: OkHttpClient) {
+
+    // O cliente padrão tem read/write timeout de 120s, pensado para upload/download de
+    // backup. Para o login isso é tempo demais: se a rota até o servidor da Microsoft
+    // estiver com problema, é melhor falhar rápido (e deixar o WorkManager tentar de
+    // novo) do que travar a tela por minutos. callTimeout limita o tempo total da
+    // chamada (DNS+conexão+TLS+resposta), diferente de connect/read/write isolados.
+    private val okHttpClient: OkHttpClient =
+        okHttpClient.newBuilder().callTimeout(20, TimeUnit.SECONDS).build()
 
     companion object {
         const val REDIRECT_URI = "meuponto://onedrive-auth"

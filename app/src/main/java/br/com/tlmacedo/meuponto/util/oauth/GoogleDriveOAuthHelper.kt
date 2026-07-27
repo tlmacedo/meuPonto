@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import timber.log.Timber
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,7 +30,12 @@ data class GoogleDriveToken(
  * estar embarcado no app instalado).
  */
 @Singleton
-class GoogleDriveOAuthHelper @Inject constructor(private val okHttpClient: OkHttpClient) {
+class GoogleDriveOAuthHelper @Inject constructor(okHttpClient: OkHttpClient) {
+
+    // Ver comentário equivalente em OneDriveOAuthHelper: limita o tempo total da troca
+    // de token a 20s em vez dos 120s padrão, pensados para upload/download de backup.
+    private val okHttpClient: OkHttpClient =
+        okHttpClient.newBuilder().callTimeout(20, TimeUnit.SECONDS).build()
 
     companion object {
         const val SCOPE = "https://www.googleapis.com/auth/drive.file"

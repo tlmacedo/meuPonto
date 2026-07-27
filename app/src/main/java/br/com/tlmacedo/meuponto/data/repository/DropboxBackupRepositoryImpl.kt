@@ -80,7 +80,12 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
     override suspend fun isUsuarioAutenticado(): Boolean = withContext(Dispatchers.IO) {
         val prefs = preferencesDataStore.preferenciasGlobais.first()
-        !prefs.dropboxAccessToken.isNullOrBlank()
+        /*
+         * O vínculo da nuvem deve sobreviver ao fechamento do app. O accessToken
+         * é temporário; o refreshToken é a autorização persistente usada para
+         * renovar a sessão antes de backups automáticos ou sync de imagens.
+         */
+        !prefs.dropboxAccessToken.isNullOrBlank() || !prefs.dropboxRefreshToken.isNullOrBlank()
     }
 
     override suspend fun getContaConectada(): String? = withContext(Dispatchers.IO) {
@@ -166,11 +171,12 @@ class DropboxBackupRepositoryImpl @Inject constructor(
              * de fato quando o último refresh já passou de um intervalo mínimo.
              */
             val agora = System.currentTimeMillis()
-            if (agora - ultimoRefreshEm < REFRESH_MIN_INTERVAL_MS) {
+            val prefsAntes = preferencesDataStore.preferenciasGlobais.first()
+            val accessTokenAusente = prefsAntes.dropboxAccessToken.isNullOrBlank()
+            if (!accessTokenAusente && agora - ultimoRefreshEm < REFRESH_MIN_INTERVAL_MS) {
                 return@withContext Result.success(Unit)
             }
 
-            val prefsAntes = preferencesDataStore.preferenciasGlobais.first()
             val refreshToken = prefsAntes.dropboxRefreshToken
                 ?: return@withContext Result.success(Unit)
 
@@ -185,7 +191,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
              * não podemos salvar o novo access token, senão a sessão é ressuscitada.
              */
             val prefsDepois = preferencesDataStore.preferenciasGlobais.first()
-            if (prefsDepois.dropboxRefreshToken != refreshToken || prefsDepois.contaDropboxConectada.isNullOrBlank()) {
+            if (prefsDepois.dropboxRefreshToken != refreshToken) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
                     "evento=backup_nuvem_refresh_ignorado provider=DROPBOX motivo=sessao_desconectada"
                 )

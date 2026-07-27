@@ -27,6 +27,7 @@ class SistemaNotificacaoService @Inject constructor(
         private const val NOTIFICATION_ID_BACKUP_ERRO = 1001
         private const val NOTIFICATION_ID_CHAMADO_STATUS = 1002
         const val NOTIFICATION_ID_BACKUP_PROGRESSO = 1003
+        const val NOTIFICATION_ID_OAUTH_LOGIN = 1004
     }
 
     init {

@@ -13,6 +13,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
+import androidx.work.workDataOf
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
@@ -39,6 +40,7 @@ import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.PkceHelper
 import br.com.tlmacedo.meuponto.worker.DropboxBackupWorker
 import br.com.tlmacedo.meuponto.worker.GoogleDriveBackupWorker
+import br.com.tlmacedo.meuponto.worker.OAuthTokenExchangeWorker
 import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -215,7 +217,7 @@ class BackupViewModel @Inject constructor(
             val prefs = preferencesDataStore.preferenciasGlobais.first()
 
             launch {
-                if (prefs.contaGoogleConectada == null) {
+                if (prefs.contaGoogleConectada.isNullOrBlank() && prefs.googleDriveAccessToken.isNullOrBlank() && prefs.googleDriveRefreshToken.isNullOrBlank()) {
                     _uiState.update { it.copy(verificandoGoogle = false) }
                 } else {
                     // withTimeoutOrNull garante que o loading nunca fica preso pra
@@ -229,7 +231,7 @@ class BackupViewModel @Inject constructor(
                 }
             }
             launch {
-                if (prefs.dropboxAccessToken.isNullOrBlank()) {
+                if (prefs.dropboxAccessToken.isNullOrBlank() && prefs.dropboxRefreshToken.isNullOrBlank()) {
                     _uiState.update { it.copy(verificandoDropbox = false) }
                 } else {
                     val ok = withTimeoutOrNull(VERIFICACAO_CONEXAO_TIMEOUT_MS) {
@@ -240,7 +242,7 @@ class BackupViewModel @Inject constructor(
                 }
             }
             launch {
-                if (prefs.oneDriveAccessToken.isNullOrBlank()) {
+                if (prefs.oneDriveAccessToken.isNullOrBlank() && prefs.oneDriveRefreshToken.isNullOrBlank()) {
                     _uiState.update { it.copy(verificandoOneDrive = false) }
                 } else {
                     val ok = withTimeoutOrNull(VERIFICACAO_CONEXAO_TIMEOUT_MS) {
@@ -268,24 +270,32 @@ class BackupViewModel @Inject constructor(
     }
 
     private fun observarPreferencias() {
+        // sincronizarBackupNuvemUseCase() faz uma chamada de rede ao Google Drive (sem
+        // timeout, podia levar até os 120s de read timeout do OkHttp). Antes rodava
+        // ANTES do collectLatest abaixo, bloqueando toda a tela — inclusive o status de
+        // Dropbox/OneDrive, que não tem nada a ver com Google Drive — até essa chamada
+        // terminar. Por isso agora roda em paralelo, numa coroutine própria e com um
+        // limite de tempo, sem travar a leitura do estado local (que é só disco).
         viewModelScope.launch {
-            sincronizarBackupNuvemUseCase()
+            withTimeoutOrNull(VERIFICACAO_CONEXAO_TIMEOUT_MS) { sincronizarBackupNuvemUseCase() }
+        }
 
+        viewModelScope.launch {
             preferencesDataStore.preferenciasGlobais.collectLatest { prefs ->
                 _uiState.update {
                     it.copy(
                         backupNuvemAtivo = prefs.backupNuvemAtivo,
                         backupApenasWifi = prefs.backupApenasWifi,
                         contaGoogle = prefs.contaGoogleConectada,
-                        isGoogleAutenticado = prefs.contaGoogleConectada != null,
+                        isGoogleAutenticado = !prefs.googleDriveAccessToken.isNullOrBlank() || !prefs.googleDriveRefreshToken.isNullOrBlank() || !prefs.contaGoogleConectada.isNullOrBlank(),
                         ultimoBackupLocal = if (prefs.ultimoBackupLocal > 0) prefs.ultimoBackupLocal else null,
                         ultimoBackupNuvem = if (prefs.ultimoBackupNuvem > 0) prefs.ultimoBackupNuvem else null,
                         contaDropbox = prefs.contaDropboxConectada,
-                        isDropboxAutenticado = !prefs.dropboxAccessToken.isNullOrBlank(),
+                        isDropboxAutenticado = !prefs.dropboxAccessToken.isNullOrBlank() || !prefs.dropboxRefreshToken.isNullOrBlank(),
                         ultimoBackupDropbox = if (prefs.ultimoBackupDropbox > 0) prefs.ultimoBackupDropbox else null,
                         backupDropboxAtivo = prefs.backupDropboxAtivo,
                         contaOneDrive = prefs.contaOneDriveConectada,
-                        isOneDriveAutenticado = !prefs.oneDriveAccessToken.isNullOrBlank(),
+                        isOneDriveAutenticado = !prefs.oneDriveAccessToken.isNullOrBlank() || !prefs.oneDriveRefreshToken.isNullOrBlank(),
                         ultimoBackupOneDrive = if (prefs.ultimoBackupOneDrive > 0) prefs.ultimoBackupOneDrive else null,
                         backupOneDriveAtivo = prefs.backupOneDriveAtivo
                     )
@@ -296,7 +306,8 @@ class BackupViewModel @Inject constructor(
                 // mudança de preferência, o que pode revelar falsamente o usuário como
                 // desconectado quando o token ainda está sendo renovado pelo GMS.
                 val contaGoogle = googleDriveBackupRepository.getContaConectada()
-                val isGoogleReal = contaGoogle != null
+                val isGoogleReal =
+                    !prefs.googleDriveAccessToken.isNullOrBlank() || !prefs.googleDriveRefreshToken.isNullOrBlank() || !contaGoogle.isNullOrBlank() || !prefs.contaGoogleConectada.isNullOrBlank()
                 val backupsLocaisReais = backupRepository.obterBackupsLocais()
                 val ultimoLocalReal = backupsLocaisReais.firstOrNull()?.dataCriacao
                     ?: backupRepository.obterDataUltimoBackupLocal()
@@ -349,10 +360,10 @@ class BackupViewModel @Inject constructor(
                 }
 
                 // Carrega listas Dropbox e OneDrive se autenticados
-                if (!prefs.dropboxAccessToken.isNullOrBlank()) {
+                if (!prefs.dropboxAccessToken.isNullOrBlank() || !prefs.dropboxRefreshToken.isNullOrBlank()) {
                     carregarBackupsDropbox()
                 }
-                if (!prefs.oneDriveAccessToken.isNullOrBlank()) {
+                if (!prefs.oneDriveAccessToken.isNullOrBlank() || !prefs.oneDriveRefreshToken.isNullOrBlank()) {
                     carregarBackupsOneDrive()
                 }
 
@@ -464,11 +475,15 @@ class BackupViewModel @Inject constructor(
                 return@launch
             }
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_google") }
-            // withTimeoutOrNull evita que uma chamada de rede travada (sem exceção,
-            // sem resposta) prenda isProcessando=true pra sempre, o que também
-            // bloquearia o card de qualquer outro provedor que dependa dessa flag.
+            // withTimeoutOrNull evita que uma espera travada prenda isProcessando=true
+            // pra sempre na UI — mas a troca do código em si roda em um Worker com
+            // serviço de primeiro plano (trocarCodigoPorTokenViaWorker), não mais direto
+            // aqui na ViewModel, porque o Android pode congelar/matar o processo do app
+            // assim que ele perde o foco ao voltar do navegador, interrompendo a troca
+            // no meio sem erro nenhum. Mesmo se a UI desistir de esperar, o Worker
+            // continua em segundo plano e conclui o login de qualquer forma.
             val resultado = withTimeoutOrNull(LOGIN_NUVEM_TIMEOUT_MS) {
-                googleDriveBackupRepository.trocarCodigoPorToken(code, codeVerifier)
+                trocarCodigoPorTokenViaWorker("GOOGLE_DRIVE", code, codeVerifier)
             } ?: Result.failure(Exception("Tempo esgotado ao conectar com o Google Drive"))
             resultado
                 .onSuccess {
@@ -512,7 +527,7 @@ class BackupViewModel @Inject constructor(
             }
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_dropbox") }
             val resultado = withTimeoutOrNull(LOGIN_NUVEM_TIMEOUT_MS) {
-                dropboxBackupRepository.trocarCodigoPorToken(code, codeVerifier)
+                trocarCodigoPorTokenViaWorker("DROPBOX", code, codeVerifier)
             } ?: Result.failure(Exception("Tempo esgotado ao conectar com o Dropbox"))
             resultado
                 .onSuccess {
@@ -556,7 +571,7 @@ class BackupViewModel @Inject constructor(
             }
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_onedrive") }
             val resultado = withTimeoutOrNull(LOGIN_NUVEM_TIMEOUT_MS) {
-                oneDriveBackupRepository.trocarCodigoPorToken(code, codeVerifier)
+                trocarCodigoPorTokenViaWorker("ONEDRIVE", code, codeVerifier)
             } ?: Result.failure(Exception("Tempo esgotado ao conectar com o OneDrive"))
             resultado
                 .onSuccess {
@@ -582,6 +597,45 @@ class BackupViewModel @Inject constructor(
                     _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
                     _eventos.emit(BackupEvent.MostrarMensagem("Erro ao conectar OneDrive: ${e.message}"))
                 }
+        }
+    }
+
+    /**
+     * Enfileira a troca do código OAuth por token via [OAuthTokenExchangeWorker] (serviço de
+     * primeiro plano) em vez de chamar o repositório direto aqui — ver comentário em
+     * [onGoogleDriveAuthResult] para o motivo (congelamento/morte do processo em segundo
+     * plano). Como o work é único por provedor, mesmo que a UI desista de esperar (timeout),
+     * o worker segue rodando e conclui o login de qualquer forma.
+     */
+    private suspend fun trocarCodigoPorTokenViaWorker(
+        provider: String,
+        code: String,
+        codeVerifier: String
+    ): Result<Unit> {
+        val workManager = WorkManager.getInstance(context)
+        val workName = OAuthTokenExchangeWorker.workName(provider)
+        val request = OneTimeWorkRequestBuilder<OAuthTokenExchangeWorker>()
+            .setInputData(
+                workDataOf(
+                    OAuthTokenExchangeWorker.KEY_PROVIDER to provider,
+                    OAuthTokenExchangeWorker.KEY_CODE to code,
+                    OAuthTokenExchangeWorker.KEY_CODE_VERIFIER to codeVerifier
+                )
+            )
+            .build()
+        workManager.enqueueUniqueWork(workName, ExistingWorkPolicy.REPLACE, request)
+        val info = workManager.getWorkInfosForUniqueWorkFlow(workName)
+            .map { it.firstOrNull() }
+            .first { it == null || it.state.isFinished }
+        return when (info?.state) {
+            WorkInfo.State.SUCCEEDED -> Result.success(Unit)
+            WorkInfo.State.FAILED -> {
+                val erro = info.outputData.getString(OAuthTokenExchangeWorker.KEY_ERRO)
+                    ?: "Falha ao conectar"
+                Result.failure(Exception(erro))
+            }
+
+            else -> Result.failure(Exception("Login cancelado"))
         }
     }
 
