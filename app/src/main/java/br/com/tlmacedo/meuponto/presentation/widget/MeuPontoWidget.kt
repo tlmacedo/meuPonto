@@ -94,6 +94,7 @@ private data class WidgetThemePalette(
     val accentGreenSoft: ColorProvider,
     val accentBlue: ColorProvider,
     val accentBlueSoft: ColorProvider,
+    val accentOrange: ColorProvider,
     val textPrimary: ColorProvider,
     val textSecondary: ColorProvider,
     val tagBg: ColorProvider,
@@ -117,6 +118,7 @@ private object WidgetThemePalettes {
         accentGreenSoft = ColorProvider(Color(0x55113525)),
         accentBlue = ColorProvider(Color(0xFF3F8CFF)),
         accentBlueSoft = ColorProvider(Color(0x55122645)),
+        accentOrange = ColorProvider(Color(0xFFFF9F45)),
         textPrimary = ColorProvider(Color(0xFFFFFFFF)),
         textSecondary = ColorProvider(Color(0xFFB2A7D8)),
         tagBg = ColorProvider(Color(0x443B1F5E)),
@@ -139,6 +141,7 @@ private object WidgetThemePalettes {
         accentGreenSoft = ColorProvider(Color(0x221E9B55)),
         accentBlue = ColorProvider(Color(0xFF1565C0)),
         accentBlueSoft = ColorProvider(Color(0x221565C0)),
+        accentOrange = ColorProvider(Color(0xFFE8710A)),
         textPrimary = ColorProvider(Color(0xFF151223)),
         textSecondary = ColorProvider(Color(0xFF655D7C)),
         tagBg = ColorProvider(Color(0x226D35D4)),
@@ -161,6 +164,7 @@ private object WidgetThemePalettes {
         accentGreenSoft = ColorProvider(Color(0x33103018)),
         accentBlue = ColorProvider(Color(0xFF3F8CFF)),
         accentBlueSoft = ColorProvider(Color(0x33102035)),
+        accentOrange = ColorProvider(Color(0xFFFF9F45)),
         textPrimary = ColorProvider(Color(0xFFFFFFFF)),
         textSecondary = ColorProvider(Color(0xFFA8A8A8)),
         tagBg = ColorProvider(Color(0x338E5CFF)),
@@ -313,6 +317,8 @@ class MeuPontoWidget : GlanceAppWidget() {
         val KEY_PREVISAO = stringPreferencesKey("previsao_saida")
         val KEY_META_DIA = stringPreferencesKey("meta_dia")
         val KEY_PROGRESSO_DIA = stringPreferencesKey("progresso_dia")
+        val KEY_TRABALHADO_MINUTOS = intPreferencesKey("trabalhado_minutos")
+        val KEY_JORNADA_MINUTOS = intPreferencesKey("jornada_minutos")
         val KEY_ATUALIZACAO = stringPreferencesKey("ultima_atualizacao")
         val KEY_WIDGET_THEME = stringPreferencesKey("widget_theme")
         val KEY_FERIAS_TITULO = stringPreferencesKey("ferias_countdown_titulo")
@@ -336,8 +342,28 @@ private fun tempoWidgetValorResumoDia(
 private fun textoHorarioResumoDia(previsao: String): String =
     previsao.takeIf { it.isNotBlank() && !it.startsWith("--") } ?: "--:--"
 
-
-
+/**
+ * Rótulo de um marcador da barra de progresso (jornada do dia ou tempo
+ * atual). Usado tanto no posicionamento proporcional quanto no fallback em
+ * Row quando os dois marcadores estão perto demais um do outro.
+ */
+@Composable
+private fun RotuloBarra(
+    texto: String,
+    ehAtual: Boolean,
+    corAtual: ColorProvider,
+    palette: WidgetThemePalette
+) {
+    Text(
+        text = texto,
+        style = TextStyle(
+            fontSize = if (ehAtual) widgetSp(11) else widgetSp(10),
+            fontWeight = if (ehAtual) FontWeight.Bold else FontWeight.Normal,
+            color = if (ehAtual) corAtual else palette.textPrimary
+        ),
+        maxLines = 1
+    )
+}
 
 @Composable
 private fun GeralContent(prefs: Preferences, context: Context) {
@@ -391,10 +417,30 @@ private fun GeralContent(prefs: Preferences, context: Context) {
         exibirSinalPositivo = false
     )
 
-    val minutosTrabalhados = kotlin.math.max(0, minutosTempoWidgetV2(horasHojeRaw))
-    val minutosMeta = kotlin.math.max(1, kotlin.math.abs(minutosTempoWidgetV2(metaDiaRaw)))
+    /*
+     * CHM-20260728-67A880BB / barra com legenda proporcional:
+     * minutos brutos gravados pelo WidgetUpdateWorker (KEY_TRABALHADO_MINUTOS/
+     * KEY_JORNADA_MINUTOS), não texto reparseado — permite desenhar a barra
+     * de 3 segmentos (verde/azul/laranja) e as legendas posicionadas por
+     * fração sem repetir cálculo de negócio aqui (só aritmética de exibição).
+     *
+     * totalBarraMinutos = max(trabalhado, jornada): a barra nunca cresce além
+     * da largura do widget — quando trabalhado ultrapassa a jornada, o "0 até
+     * jornada" vira proporcionalmente menor dentro do mesmo espaço. minutosAzul
+     * (falta p/ completar a jornada) e minutosLaranja (hora extra) nunca são
+     * positivos ao mesmo tempo.
+     */
+    val minutosTrabalhados = kotlin.math.max(0, prefs[keys.KEY_TRABALHADO_MINUTOS] ?: 0)
+    val minutosJornada = kotlin.math.max(0, prefs[keys.KEY_JORNADA_MINUTOS] ?: 0)
+    val totalBarraMinutos = kotlin.math.max(minutosTrabalhados, minutosJornada)
+    val minutosVerde = kotlin.math.min(minutosTrabalhados, minutosJornada)
+    val minutosAzul = kotlin.math.max(0, minutosJornada - minutosTrabalhados)
+    val minutosLaranja = kotlin.math.max(0, minutosTrabalhados - minutosJornada)
+    // Sem coerceIn: espelha porcentagemJornada de ResumoCard.kt, que passa de 100%
+    // quando há hora extra.
     val progresso =
-        if (diaEspecial != null) 0 else ((minutosTrabalhados * 100) / minutosMeta).coerceIn(0, 100)
+        if (diaEspecial != null || minutosJornada <= 0) 0
+        else (minutosTrabalhados * 100) / minutosJornada
     val alturaWidget = LocalSize.current.height
     val compacto = alturaWidget < 150.dp
 
@@ -492,7 +538,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                     icon = "◴",
                     valorColor = palette.textPrimary,
                     valorColorArgb = palette.textPrimaryArgb,
-                    fundo = palette.accentPinkSoft,
+                    fundo = palette.accentBlueSoft,
                     fundoAtivado = fundoAtivado,
                     palette = palette,
                     modifier = GlanceModifier.defaultWeight()
@@ -511,11 +557,9 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                     },
                     valorColor = corTempoWidgetV2(saldoDiaVisual, palette),
                     valorColorArgb = corTempoWidgetV2Argb(saldoDiaVisual, palette),
-                    fundo = when {
-                        saldoDiaVisual.isNegativo -> palette.accentPinkSoft
-                        saldoDiaVisual.isPositivo -> palette.accentGreenSoft
-                        else -> palette.primarySoft
-                    },
+                    // Mesmo fundo dos outros dois cards (base: card "Banco"), em vez de
+                    // variar por estado (positivo/negativo/neutro).
+                    fundo = palette.accentBlueSoft,
                     fundoAtivado = fundoAtivado,
                     palette = palette,
                     modifier = GlanceModifier.defaultWeight()
@@ -541,22 +585,66 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                 Column(modifier = GlanceModifier.fillMaxWidth()) {
                     Spacer(modifier = GlanceModifier.height(widgetDp(3)))
 
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "0h",
-                            style = TextStyle(
-                                fontSize = widgetSp(10),
-                                color = palette.textSecondary
-                            ),
-                            modifier = GlanceModifier.defaultWeight(),
-                            maxLines = 1
-                        )
+                    /*
+                     * LocalSize.current.width é a largura TOTAL do widget, sem
+                     * descontar o padding horizontal da Column raiz (widgetDp(12) de
+                     * cada lado, linha ~438). Usar o valor bruto aqui fazia a barra e
+                     * as legendas calcularem posições além da área realmente visível,
+                     * cortando texto na borda direita do widget.
+                     */
+                    val totalWidth =
+                        (LocalSize.current.width - widgetDp(12) * 2).coerceAtLeast(0.dp)
+                    // Frações de posição dentro da barra (0 a 1). Quando trabalhado
+                    // ultrapassa a jornada, fracaoAtual vira 1 (ponta direita) e
+                    // fracaoJornada passa a ser < 1 (marcador interno) — mesma
+                    // fórmula nos dois casos, sem ramificação de layout.
+                    val fracaoJornada = if (totalBarraMinutos > 0)
+                        minutosJornada.toFloat() / totalBarraMinutos.toFloat() else 0f
+                    val fracaoAtual = if (totalBarraMinutos > 0)
+                        minutosTrabalhados.toFloat() / totalBarraMinutos.toFloat() else 0f
+                    val corAtual =
+                        if (progresso > 100) palette.accentOrange else palette.accentGreen
+                    val textoJornada = metaDiaVisual.texto
+                    val textoAtual = "${trabalhadoVisual.texto} - $progresso%"
 
+                    /*
+                     * Anti-colisão dos marcadores da barra:
+                     * por construção (totalBarraMinutos = max(trabalhado, jornada)),
+                     * sempre exatamente um dos dois marcadores está na ponta direita
+                     * (fração 1) — o "outer" — e o outro é o "inner" (fração <= 1),
+                     * que é quem pode colidir com o outer quando os valores estão
+                     * próximos.
+                     *
+                     * Glance/RemoteViews não mede texto em tempo de composição, então
+                     * não dá pra confiar 100% numa estimativa de largura por caractere
+                     * para "encaixar" os dois com posições absolutas sem sobrepor. Em
+                     * vez disso: usa a estimativa só para DETECTAR se colidiriam: se
+                     * sim, abandona o posicionamento proporcional para os dois e cai
+                     * num Row sequencial (inner à esquerda, outer à direita, ambos
+                     * ancorados na ponta direita da barra) — um Row nunca sobrepõe
+                     * filhos e nunca ultrapassa a largura disponível, então a garantia
+                     * de "não sobrepor / não ultrapassar" não depende da precisão da
+                     * estimativa, só a decisão de QUANDO usar o fallback depende.
+                     */
+                    val larguraCharDp = 7f
+                    fun larguraEstimadaTexto(texto: String) = (texto.length * larguraCharDp).dp
+                    val gapEntreMarcadores = 6.dp
+
+                    val atualEhOuter = minutosTrabalhados >= minutosJornada
+                    val textoOuter = if (atualEhOuter) textoAtual else textoJornada
+                    val textoInner = if (atualEhOuter) textoJornada else textoAtual
+                    val fracaoInner = if (atualEhOuter) fracaoJornada else fracaoAtual
+                    val larguraOuter = larguraEstimadaTexto(textoOuter)
+                    val larguraInner = larguraEstimadaTexto(textoInner)
+                    val posMaximaInner = (totalWidth - larguraOuter - gapEntreMarcadores)
+                        .coerceAtLeast(0.dp)
+                    val posNaturalInner = totalWidth * fracaoInner
+                    val colisao = minutosJornada > 0 && minutosTrabalhados > 0 &&
+                            posNaturalInner > posMaximaInner
+
+                    if (diaEspecial != null) {
                         Text(
-                            text = diaEspecial ?: "$progresso% · ${metaDiaVisual.texto}",
+                            text = diaEspecial,
                             style = TextStyle(
                                 fontSize = widgetSp(11),
                                 fontWeight = FontWeight.Bold,
@@ -564,13 +652,83 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                             ),
                             maxLines = 1
                         )
+                    } else {
+                        Box(modifier = GlanceModifier.fillMaxWidth()) {
+                            Text(
+                                text = "0h",
+                                style = TextStyle(
+                                    fontSize = widgetSp(10),
+                                    color = palette.textSecondary
+                                ),
+                                maxLines = 1
+                            )
+
+                            if (colisao) {
+                                /*
+                                 * A Box que envolve o Row precisa ter a largura TOTAL da
+                                 * barra (não a largura estimada do conteúdo) — Box em
+                                 * Glance posiciona seus filhos usando o alinhamento do
+                                 * PAI, não um alinhamento próprio; se a largura for menor
+                                 * que a da barra, essa Box acaba ficando plantada no
+                                 * início (TopStart padrão da Box externa), colada em cima
+                                 * do "0h" em vez de ir para a direita, e ainda corta o
+                                 * texto do Row por dentro. Com width = totalWidth, o
+                                 * TopEnd desta Box já é a borda direita real da barra.
+                                 */
+                                Box(
+                                    modifier = GlanceModifier.width(totalWidth),
+                                    contentAlignment = Alignment.TopEnd
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        RotuloBarra(
+                                            textoInner,
+                                            ehAtual = !atualEhOuter,
+                                            corAtual = corAtual,
+                                            palette = palette
+                                        )
+                                        Spacer(modifier = GlanceModifier.width(gapEntreMarcadores))
+                                        RotuloBarra(
+                                            textoOuter,
+                                            ehAtual = atualEhOuter,
+                                            corAtual = corAtual,
+                                            palette = palette
+                                        )
+                                    }
+                                }
+                            } else {
+                                if (minutosJornada > 0) {
+                                    Box(
+                                        modifier = GlanceModifier.width(totalWidth * fracaoJornada),
+                                        contentAlignment = Alignment.TopEnd
+                                    ) {
+                                        RotuloBarra(
+                                            textoJornada,
+                                            ehAtual = false,
+                                            corAtual = corAtual,
+                                            palette = palette
+                                        )
+                                    }
+                                }
+
+                                if (minutosTrabalhados > 0) {
+                                    Box(
+                                        modifier = GlanceModifier.width(totalWidth * fracaoAtual),
+                                        contentAlignment = Alignment.TopEnd
+                                    ) {
+                                        RotuloBarra(
+                                            textoAtual,
+                                            ehAtual = true,
+                                            corAtual = corAtual,
+                                            palette = palette
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     Spacer(modifier = GlanceModifier.height(widgetDp(3)))
 
-                    val progressoFillColor =
-                        if (progresso >= 100) palette.accentGreen else palette.accentPink
-                    val totalWidth = LocalSize.current.width
                     Box(
                         modifier = GlanceModifier
                             .fillMaxWidth()
@@ -578,14 +736,58 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                             .background(if (fundoAtivado) palette.primarySoft else COLOR_TRANSPARENTE)
                             .cornerRadius(8.dp)
                     ) {
-                        if (progresso > 0) {
-                            Box(
+                        // Barra de 3 segmentos: verde (trabalhado até a jornada) +
+                        // azul (falta p/ completar a jornada) OU laranja (hora extra
+                        // além da jornada) — azul e laranja nunca coexistem. A barra
+                        // representa sempre 0..max(trabalhado, jornada), nunca cresce
+                        // além da largura do widget.
+                        if (totalBarraMinutos > 0) {
+                            Row(
                                 modifier = GlanceModifier
-                                    .width(totalWidth * (progresso / 100f))
                                     .fillMaxHeight()
-                                    .background(progressoFillColor)
                                     .cornerRadius(8.dp)
-                            ) {}
+                            ) {
+                                if (minutosVerde > 0) {
+                                    Box(
+                                        modifier = GlanceModifier
+                                            .width(totalWidth * (minutosVerde.toFloat() / totalBarraMinutos.toFloat()))
+                                            .fillMaxHeight()
+                                            .background(palette.accentGreen)
+                                    ) {}
+                                }
+                                if (minutosAzul > 0) {
+                                    Box(
+                                        modifier = GlanceModifier
+                                            .width(totalWidth * (minutosAzul.toFloat() / totalBarraMinutos.toFloat()))
+                                            .fillMaxHeight()
+                                            .background(palette.accentBlue)
+                                    ) {}
+                                }
+                                if (minutosLaranja > 0) {
+                                    Box(
+                                        modifier = GlanceModifier
+                                            .width(totalWidth * (minutosLaranja.toFloat() / totalBarraMinutos.toFloat()))
+                                            .fillMaxHeight()
+                                            .background(palette.accentOrange)
+                                    ) {}
+                                }
+                            }
+                        }
+
+                        // Linha divisória fina marcando onde a jornada termina dentro
+                        // da barra estendida (só existe quando há hora extra).
+                        if (minutosLaranja > 0) {
+                            Box(
+                                modifier = GlanceModifier.width(totalWidth * fracaoJornada),
+                                contentAlignment = Alignment.CenterEnd
+                            ) {
+                                Box(
+                                    modifier = GlanceModifier
+                                        .width(2.dp)
+                                        .fillMaxHeight()
+                                        .background(ColorProvider(Color(0x99FFFFFF)))
+                                ) {}
+                            }
                         }
                     }
 

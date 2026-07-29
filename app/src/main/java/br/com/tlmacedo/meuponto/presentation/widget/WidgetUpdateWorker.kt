@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.widget
 
 import android.content.Context
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -14,14 +15,14 @@ import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.extensions.prioridade
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
-import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularContagemRegressivaPreFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.selecionarProximaFeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoDiaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalculoResumoVisualDiaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoMensalUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoSemanalUseCase
 import br.com.tlmacedo.meuponto.util.DateFormatters
@@ -40,7 +41,8 @@ import java.time.YearMonth
 /**
  * Worker responsável por atualizar os dados exibidos no widget MeuPonto.
  *
- * Usa os mesmos use cases que a HomeScreen para garantir consistência.
+ * Usa ObterResumoDiaCompletoUseCase + CalculoResumoVisualDiaUseCase, as mesmas
+ * fontes que a HomeScreen usa (via HomeUiState), para garantir consistência.
  *
  * @author Thiago
  */
@@ -50,9 +52,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val empregoRepository: EmpregoRepository,
     private val preferenciasRepository: PreferenciasRepository,
-    private val pontoRepository: PontoRepository,
     private val ausenciaRepository: AusenciaRepository,
-    private val calcularSaldoDiaUseCase: CalcularSaldoDiaUseCase,
+    private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
     private val calcularSaldoSemanalUseCase: CalcularSaldoSemanalUseCase,
     private val calcularSaldoMensalUseCase: CalcularSaldoMensalUseCase,
@@ -76,21 +77,74 @@ class WidgetUpdateWorker @AssistedInject constructor(
 
             val hoje = LocalDate.now()
 
-            val resumoDia = try {
-                calcularSaldoDiaUseCase(empregoAtivo.id, hoje)
+            /*
+             * CHM-20260728-67A880BB:
+             * Usa o mesmo ObterResumoDiaCompletoUseCase + CalculoResumoVisualDiaUseCase
+             * que a HomeScreen usa (via HomeUiState), para que Trabalhado/Saldo/Banco do
+             * widget batam exatamente com os valores do app. Antes, o worker usava
+             * CalcularSaldoDiaUseCase, que não somava abono e usava outra origem de banco.
+             */
+            val resumoDiaCompleto = try {
+                obterResumoDiaCompletoUseCase(empregoAtivo.id, hoje)
             } catch (e: Exception) {
-                Timber.e(e, "WidgetUpdateWorker: erro ao calcular saldo do dia")
+                Timber.e(e, "WidgetUpdateWorker: erro ao obter resumo do dia")
                 null
             }
 
-            val saldoDiaMinutos = resumoDia?.saldoMinutos ?: 0
+            val temTurnoAberto = CalculoResumoVisualDiaUseCase.temTurnoAberto(
+                quantidadePontos = resumoDiaCompleto?.pontos?.size ?: 0,
+                dataReferencia = hoje
+            )
 
-            val saldoTotalMinutos = try {
-                calcularBancoHorasUseCase.calcularCicloAteData(empregoAtivo.id, hoje)
+            val horasTrabalhadasVisualMinutos = resumoDiaCompleto?.let {
+                CalculoResumoVisualDiaUseCase.horasTrabalhadasVisualMinutos(
+                    pontos = it.pontos,
+                    dataReferencia = hoje,
+                    agora = LocalTime.now()
+                )
+            } ?: 0
+
+            // Igual ao "Trabalhado" exibido no ResumoCard da Home: soma o abono.
+            val minutosTrabalhadosHoje =
+                horasTrabalhadasVisualMinutos + (resumoDiaCompleto?.tempoAbonadoMinutos ?: 0)
+
+            val saldoDiaMinutos = resumoDiaCompleto?.let {
+                CalculoResumoVisualDiaUseCase.saldoDiaVisualMinutos(
+                    temTurnoAberto = temTurnoAberto,
+                    horasTrabalhadasVisualMinutos = horasTrabalhadasVisualMinutos,
+                    horasTrabalhadasConsolidadasMinutos = it.horasTrabalhadasMinutos,
+                    tempoAbonadoMinutos = it.tempoAbonadoMinutos,
+                    cargaHorariaEfetivaMinutos = it.cargaHorariaEfetivaMinutos
+                )
+            } ?: 0
+
+            val jornadaMinutos = resumoDiaCompleto?.cargaHorariaEfetivaMinutos ?: 0
+
+            // Mesma dupla chamada que HomeViewModel.carregarBancoHoras() usa: banco do
+            // ciclo até hoje e até a véspera, para projetar o banco "ao vivo" com turno aberto.
+            val bancoAteHojeMinutos = try {
+                calcularBancoHorasUseCase.calcularBancoHistoricoAteData(empregoAtivo.id, hoje)
             } catch (e: Exception) {
-                Timber.e(e, "WidgetUpdateWorker: erro ao calcular banco de horas")
+                Timber.e(e, "WidgetUpdateWorker: erro ao calcular banco de horas até hoje")
                 0
             }
+
+            val bancoAteVesperaMinutos = try {
+                calcularBancoHorasUseCase.calcularBancoHistoricoAteData(
+                    empregoAtivo.id,
+                    hoje.minusDays(1)
+                )
+            } catch (e: Exception) {
+                Timber.e(e, "WidgetUpdateWorker: erro ao calcular banco de horas até a véspera")
+                0
+            }
+
+            val saldoTotalMinutos = CalculoResumoVisualDiaUseCase.bancoHorasVisualMinutos(
+                temTurnoAberto = temTurnoAberto,
+                bancoAteDataReferenciaMinutos = bancoAteHojeMinutos,
+                bancoAteVesperaMinutos = bancoAteVesperaMinutos,
+                saldoDiaVisualMinutos = saldoDiaMinutos
+            )
 
             val saldoSemanal = try {
                 calcularSaldoSemanalUseCase(empregoAtivo.id, hoje)
@@ -106,24 +160,11 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 null
             }
 
-            val pontos = try {
-                pontoRepository.buscarPorEmpregoEData(empregoAtivo.id, hoje)
-                    .sortedBy { it.dataHora }
-                    .take(4)
-            } catch (e: Exception) {
-                Timber.e(e, "WidgetUpdateWorker: erro ao buscar pontos do dia")
-                emptyList()
-            }
-
-            // Inclui tempo do turno aberto (entrada sem saída) para ficar igual à HomeScreen
-            val minutosTrabalhadosHoje: Long = run {
-                val base = resumoDia?.trabalhadoMinutos ?: 0L
-                if (pontos.size % 2 == 1) {
-                    val ultimaEntrada = pontos.last().hora
-                    val minutosAbertos = java.time.Duration.between(ultimaEntrada, LocalTime.now()).toMinutes()
-                    base + minutosAbertos.coerceAtLeast(0L)
-                } else base
-            }
+            // Mesmos pontos já usados para calcular o resumo acima — evita nova leitura do banco.
+            val pontos = resumoDiaCompleto?.pontos
+                ?.sortedBy { it.dataHora }
+                ?.take(4)
+                ?: emptyList()
 
             val horaFormatter = DateFormatters.HORA
             val reg1 = pontos.getOrNull(0)?.hora?.format(horaFormatter) ?: "--:--"
@@ -176,12 +217,13 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 null
             }
 
-            // Meta do dia (carga horária esperada)
-            val metaMinutos = resumoDia?.esperadoMinutos?.takeIf { it > 0 } ?: 0L
+            // Meta do dia (carga horária efetiva) — mesma fonte usada pela barra da Home.
             val metaDiaText =
-                metaMinutos.takeIf { it > 0 }?.toInt()?.minutosParaHoraMinuto() ?: "00h 00min"
-            val progressoDia = if (metaMinutos > 0)
-                (minutosTrabalhadosHoje * 100L / metaMinutos).coerceIn(0L, 100L).toInt()
+                jornadaMinutos.takeIf { it > 0 }?.minutosParaHoraMinuto() ?: "00h 00min"
+            // Sem cap em 100: replica porcentagemJornada de ResumoCard.kt, que passa de
+            // 100% quando há hora extra.
+            val progressoDia = if (jornadaMinutos > 0)
+                (minutosTrabalhadosHoje * 100 / jornadaMinutos)
             else 0
 
             // Previsão de saída: usa o mesmo use case que a HomeScreen
@@ -255,6 +297,10 @@ class WidgetUpdateWorker @AssistedInject constructor(
                         state[KEY_PREVISAO_SAIDA] = previsaoSaida
                         state[KEY_META_DIA] = metaDiaText
                         state[KEY_PROGRESSO_DIA] = progressoDia.toString()
+                        // Minutos brutos para a barra segmentada (normal/extra) do widget —
+                        // o Composable só faz aritmética de exibição, sem regra de negócio.
+                        state[KEY_TRABALHADO_MINUTOS] = minutosTrabalhadosHoje
+                        state[KEY_JORNADA_MINUTOS] = jornadaMinutos
                         state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
                         state[KEY_WIDGET_THEME] = widgetTheme
                         state[KEY_FERIAS_TITULO] =
@@ -333,6 +379,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
                     state[KEY_PREVISAO_SAIDA] = "--:--"
                     state[KEY_META_DIA] = "08h 00min"
                     state[KEY_PROGRESSO_DIA] = "0"
+                    state[KEY_TRABALHADO_MINUTOS] = 0
+                    state[KEY_JORNADA_MINUTOS] = 0
                     state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
                 }
                 widget.update(applicationContext, glanceId)
@@ -362,6 +410,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
         val KEY_PREVISAO_SAIDA        = stringPreferencesKey("previsao_saida")
         val KEY_META_DIA = stringPreferencesKey("meta_dia")
         val KEY_PROGRESSO_DIA = stringPreferencesKey("progresso_dia")
+        val KEY_TRABALHADO_MINUTOS = intPreferencesKey("trabalhado_minutos")
+        val KEY_JORNADA_MINUTOS = intPreferencesKey("jornada_minutos")
         val KEY_ULTIMA_ATUALIZACAO    = stringPreferencesKey("ultima_atualizacao")
         val KEY_WIDGET_THEME = stringPreferencesKey("widget_theme")
         val KEY_FERIAS_TITULO = stringPreferencesKey("ferias_countdown_titulo")

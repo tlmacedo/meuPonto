@@ -35,6 +35,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.FeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.MetadataFerias
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalculoResumoVisualDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.PrevisaoPontos
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
@@ -708,7 +709,10 @@ data class HomeUiState(
      *   sem contador correndo e sem ponto virtual persistido.
      */
     val temTurnoAbertoHoje: Boolean
-        get() = isHoje && ((resumoDiaCompleto?.pontos?.size ?: pontosHoje.size) % 2 != 0)
+        get() = CalculoResumoVisualDiaUseCase.temTurnoAberto(
+            quantidadePontos = resumoDiaCompleto?.pontos?.size ?: pontosHoje.size,
+            dataReferencia = dataSelecionada
+        )
 
     /**
      * Data/hora de início do intervalo em andamento para exibição no IntervaloCard.
@@ -755,56 +759,16 @@ data class HomeUiState(
         get() {
             // Fallback para pontosHoje quando resumoDiaCompleto ainda não carregou.
             val pontosBase = resumoDiaCompleto?.pontos ?: pontosHoje
-            val pontosOrdenados = pontosBase.sortedBy { it.dataHora }
 
-            if (pontosOrdenados.isEmpty()) {
+            if (pontosBase.isEmpty()) {
                 return resumoDiaCompleto?.horasTrabalhadasMinutos ?: 0
             }
 
-            var totalMinutos = 0
-            var index = 0
-
-            // Soma turnos completos: pares entrada/saída.
-            while (index + 1 < pontosOrdenados.size) {
-                val entrada = pontosOrdenados[index]
-                val saida = pontosOrdenados[index + 1]
-
-                /*
-                 * Usa dataHoraEfetiva, e não apenas LocalTime.
-                 * Em ponto do dia seguinte, a data de competência continua no
-                 * ciclo selecionado, mas dataHoraEfetiva preserva a data real
-                 * do registro. Sem isso, 20:00 -> 04:35 viraria duração
-                 * negativa e seria zerado pelo coerceAtLeast(0).
-                 */
-                val dataHoraEntrada = entrada.dataHoraEfetiva
-                val dataHoraSaida = saida.dataHoraEfetiva
-
-                totalMinutos += Duration
-                    .between(dataHoraEntrada, dataHoraSaida)
-                    .toMinutes()
-                    .coerceAtLeast(0)
-                    .toInt()
-
-                index += 2
-            }
-
-            // Se sobrou um ponto aberto:
-            // - só projeta em tempo real se for hoje/data atual real;
-            // - dias anteriores continuam inconsistência e não ganham contador correndo.
-            val temPontoAberto = index < pontosOrdenados.size
-            if (temPontoAberto && isHoje && dataSelecionada == LocalDate.now()) {
-                val pontoAberto = pontosOrdenados.last()
-                val inicioTurnoAberto = pontoAberto.dataHoraEfetiva
-                val fimTurnoAberto = LocalDateTime.of(LocalDate.now(), horaAtual)
-
-                totalMinutos += Duration
-                    .between(inicioTurnoAberto, fimTurnoAberto)
-                    .toMinutes()
-                    .coerceAtLeast(0)
-                    .toInt()
-            }
-
-            return totalMinutos
+            return CalculoResumoVisualDiaUseCase.horasTrabalhadasVisualMinutos(
+                pontos = pontosBase,
+                dataReferencia = dataSelecionada,
+                agora = horaAtual
+            )
         }
 
     /**
@@ -827,15 +791,13 @@ data class HomeUiState(
             // Regra:
             // saldo do dia = horas trabalhadas - jornada do dia (+ abonos, se houver).
             // Para hoje com turno aberto, usa o trabalhado visual calculado pelos pontos do dia.
-            return if (temTurnoAbertoHoje) {
-                horasTrabalhadasDiaVisualMinutos +
-                        resumo.tempoAbonadoMinutos -
-                        resumo.cargaHorariaEfetivaMinutos
-            } else {
-                resumo.horasTrabalhadasMinutos +
-                        resumo.tempoAbonadoMinutos -
-                        resumo.cargaHorariaEfetivaMinutos
-            }
+            return CalculoResumoVisualDiaUseCase.saldoDiaVisualMinutos(
+                temTurnoAberto = temTurnoAbertoHoje,
+                horasTrabalhadasVisualMinutos = horasTrabalhadasDiaVisualMinutos,
+                horasTrabalhadasConsolidadasMinutos = resumo.horasTrabalhadasMinutos,
+                tempoAbonadoMinutos = resumo.tempoAbonadoMinutos,
+                cargaHorariaEfetivaMinutos = resumo.cargaHorariaEfetivaMinutos
+            )
         }
 
     /**
@@ -955,12 +917,15 @@ data class HomeUiState(
      */
     val bancoHorasVisualMinutos: Int
         get() {
-            if (!temTurnoAbertoHoje) return bancoHoras.saldoTotalMinutos
-
             val saldoAnterior = bancoHorasDiaAnteriorMinutos
                 ?: (bancoHoras.saldoTotalMinutos - (resumoDiaCompleto?.saldoDiaMinutos ?: 0))
 
-            return saldoAnterior + saldoDiaVisualMinutos
+            return CalculoResumoVisualDiaUseCase.bancoHorasVisualMinutos(
+                temTurnoAberto = temTurnoAbertoHoje,
+                bancoAteDataReferenciaMinutos = bancoHoras.saldoTotalMinutos,
+                bancoAteVesperaMinutos = saldoAnterior,
+                saldoDiaVisualMinutos = saldoDiaVisualMinutos
+            )
         }
 
     /**
