@@ -46,6 +46,11 @@ data class PreferenciasGlobais(
     val backupNuvemAtivo: Boolean = false,
     val ultimoBackupLocal: Long = 0L,
     val ultimoBackupNuvem: Long = 0L,
+
+    // Agendamento do backup automático (aplica-se a todos os destinos ativos: local e nuvem)
+    val backupPeriodo: BackupPeriodo = BackupPeriodo.DIARIO,
+    val backupHora: Int = 23,
+    val backupMinuto: Int = 0,
     /** Tree URI (SAF) da pasta pública dos backups internos (ex.: Download/MeuPonto). */
     val backupPastaPublicaUri: String? = null,
     val contaGoogleConectada: String? = null,
@@ -83,6 +88,20 @@ data class PreferenciasGlobais(
         companion object {
             fun fromOrdinal(ordinal: Int): TemaEscuro =
                 entries.getOrElse(ordinal) { SISTEMA }
+        }
+    }
+
+    /**
+     * Período de recorrência do backup automático (local e/ou nuvem).
+     */
+    enum class BackupPeriodo(val descricao: String, val intervaloDias: Int) {
+        DIARIO("Diário", 1),
+        SEMANAL("Semanal", 7),
+        MENSAL("Mensal", 30);
+
+        companion object {
+            fun fromOrdinal(ordinal: Int): BackupPeriodo =
+                entries.getOrElse(ordinal) { DIARIO }
         }
     }
 
@@ -144,6 +163,10 @@ data class PreferenciasGlobais(
             DayOfWeek.MONDAY -> "Segunda-feira"
             else -> primeiroDiaSemana.name.lowercase().replaceFirstChar { it.uppercase() }
         }
+
+    /** Resumo do agendamento do backup automático, ex.: "Semanal às 23:00". */
+    val backupAgendamentoResumo: String
+        get() = "${backupPeriodo.descricao} às %02d:%02d".format(backupHora, backupMinuto)
 
     companion object {
         val DEFAULT = PreferenciasGlobais()

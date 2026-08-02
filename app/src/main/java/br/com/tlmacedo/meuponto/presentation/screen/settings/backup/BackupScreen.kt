@@ -88,11 +88,13 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.BackupPeriodo
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.ads.rememberAdsInterstitialManager
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
@@ -113,6 +115,7 @@ import timber.log.Timber
 import java.io.File
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.zip.ZipFile
@@ -208,6 +211,7 @@ fun BackupScreen(
     }
 
     var showBackupNuvemExpandido by remember { mutableStateOf(false) }
+    var showAgendamentoExpandido by remember { mutableStateOf(false) }
     var showExportarPacoteExpandido by remember { mutableStateOf(false) }
     var showMigracaoExpandida by remember { mutableStateOf(false) }
     var showManutencaoExpandida by remember { mutableStateOf(false) }
@@ -673,6 +677,34 @@ fun BackupScreen(
                 }
             }
 
+            // ── AGENDAMENTO DO BACKUP AUTOMÁTICO (local + nuvem) ──────────────
+            item {
+                CollapsibleBackupSectionCard(
+                    title = "Agendamento do Backup Automático",
+                    summary = "${uiState.backupPeriodo.descricao} às %02d:%02d".format(
+                        uiState.backupHora, uiState.backupMinuto
+                    ),
+                    icon = Icons.Outlined.History,
+                    expanded = showAgendamentoExpandido,
+                    onToggle = { showAgendamentoExpandido = !showAgendamentoExpandido }
+                ) {
+                    AgendamentoBackupSection(
+                        backupAutomaticoLocalAtivo = uiState.backupAutomaticoLocalAtivo,
+                        backupPeriodo = uiState.backupPeriodo,
+                        backupHora = uiState.backupHora,
+                        backupMinuto = uiState.backupMinuto,
+                        onToggleBackupLocal = {
+                            viewModel.onAction(BackupAction.ToggleBackupAutomaticoLocal(it))
+                        },
+                        onAlterarAgendamento = { periodo, hora, minuto ->
+                            viewModel.onAction(
+                                BackupAction.AlterarAgendamentoBackup(periodo, hora, minuto)
+                            )
+                        }
+                    )
+                }
+            }
+
             // ── BACKUPS INTERNOS ─────────────────────────────────────────────
             // A seção aparece sempre: com a lista quando há backups; com um convite
             // para escolher a pasta pública (Download/MeuPonto) quando ainda não há
@@ -982,6 +1014,12 @@ private fun NuvemTabSection(
     modifier: Modifier = Modifier,
     showHeader: Boolean = true
 ) {
+    val agendamentoResumo = "${uiState.backupPeriodo.descricao} às %02d:%02d (%s)".format(
+        uiState.backupHora,
+        uiState.backupMinuto,
+        if (uiState.backupApenasWifi) "Wi-Fi" else "Qualquer rede"
+    )
+
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (showHeader) {
             SectionHeader("Backup em Nuvem", Icons.Outlined.Cloud)
@@ -1071,6 +1109,7 @@ private fun NuvemTabSection(
                                     operacaoAutenticar = "autenticar_google",
                                     labelConectar = "Conectar com Google",
                                     descricaoServico = "Armazene seu banco de dados de forma privada no seu Google Drive.",
+                                    agendamentoResumo = agendamentoResumo,
                                     onAutenticar = onAutenticarGoogle,
                                     onDeslogar = onDeslogarGoogle,
                                     onBackupAgora = onBackupAgoraGoogle,
@@ -1101,6 +1140,7 @@ private fun NuvemTabSection(
                                     operacaoAutenticar = "autenticar_dropbox",
                                     labelConectar = "Conectar com Dropbox",
                                     descricaoServico = "Armazene seu banco de dados e fotos na sua conta Dropbox.",
+                                    agendamentoResumo = agendamentoResumo,
                                     onAutenticar = onAutenticarDropbox,
                                     onDeslogar = onDeslogarDropbox,
                                     onBackupAgora = onBackupAgoraDropbox,
@@ -1131,6 +1171,7 @@ private fun NuvemTabSection(
                                     operacaoAutenticar = "autenticar_onedrive",
                                     labelConectar = "Conectar com Microsoft",
                                     descricaoServico = "Armazene seu banco de dados e fotos no OneDrive.",
+                                    agendamentoResumo = agendamentoResumo,
                                     onAutenticar = onAutenticarOneDrive,
                                     onDeslogar = onDeslogarOneDrive,
                                     onBackupAgora = onBackupAgoraOneDrive,
@@ -1150,6 +1191,102 @@ private fun NuvemTabSection(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Configuração global do agendamento do backup automático (período + horário), aplicada
+ * a todos os destinos automáticos ativos (local e/ou nuvem). O toggle de backup local é
+ * independente dos toggles de nuvem (cada card de provedor tem o seu próprio).
+ */
+@Composable
+private fun AgendamentoBackupSection(
+    backupAutomaticoLocalAtivo: Boolean,
+    backupPeriodo: BackupPeriodo,
+    backupHora: Int,
+    backupMinuto: Int,
+    onToggleBackupLocal: (Boolean) -> Unit,
+    onAlterarAgendamento: (periodo: BackupPeriodo, hora: Int, minuto: Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showTimePicker by remember { mutableStateOf(false) }
+
+    if (showTimePicker) {
+        TimePickerDialog(
+            titulo = "Horário do backup automático",
+            horaInicial = LocalTime.of(backupHora, backupMinuto),
+            onConfirm = { hora ->
+                onAlterarAgendamento(backupPeriodo, hora.hour, hora.minute)
+                showTimePicker = false
+            },
+            onDismiss = { showTimePicker = false }
+        )
+    }
+
+    ThemedOutlinedSurface(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Backup local automático",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        "Salva um pacote no dispositivo, sem precisar de nuvem",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = backupAutomaticoLocalAtivo, onCheckedChange = onToggleBackupLocal)
+            }
+
+            HorizontalDivider()
+
+            Text(
+                "Período e horário valem para o backup local e para os provedores de nuvem com backup automático ativo.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                BackupPeriodo.entries.forEach { periodo ->
+                    val selecionado = periodo == backupPeriodo
+                    OutlinedButton(
+                        onClick = { onAlterarAgendamento(periodo, backupHora, backupMinuto) },
+                        modifier = Modifier.weight(1f),
+                        colors = if (selecionado) {
+                            ButtonDefaults.outlinedButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        } else {
+                            ButtonDefaults.outlinedButtonColors()
+                        }
+                    ) {
+                        Text(periodo.descricao, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+
+            OutlinedButton(
+                onClick = { showTimePicker = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Outlined.History, null)
+                Spacer(Modifier.width(8.dp))
+                Text("Horário: %02d:%02d".format(backupHora, backupMinuto))
             }
         }
     }
@@ -2434,6 +2571,7 @@ private fun CloudProviderCard(
     operacaoAutenticar: String,
     labelConectar: String,
     descricaoServico: String,
+    agendamentoResumo: String,
     onAutenticar: () -> Unit,
     onDeslogar: () -> Unit,
     onBackupAgora: () -> Unit,
@@ -2569,7 +2707,7 @@ private fun CloudProviderCard(
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            "Diário (Wi-Fi + Carregando)",
+                            agendamentoResumo,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -19,6 +19,7 @@ import br.com.tlmacedo.meuponto.presentation.widget.WidgetUpdateWorker
 import br.com.tlmacedo.meuponto.util.logging.AppFileLoggingTree
 import br.com.tlmacedo.meuponto.util.logging.CrashlyticsTree
 import br.com.tlmacedo.meuponto.worker.AlertaJornadaESaldoWorker
+import br.com.tlmacedo.meuponto.worker.BackupScheduler
 import br.com.tlmacedo.meuponto.worker.CheckAppUpdateWorker
 import br.com.tlmacedo.meuponto.worker.TrashCleanupWorker
 import coil.ImageLoader
@@ -74,6 +75,9 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
 
     @Inject
     lateinit var chamadoSyncScheduler: br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
+
+    @Inject
+    lateinit var backupScheduler: BackupScheduler
 
     /**
      * Escopo de coroutine vinculado ao ciclo de vida da aplicação.
@@ -237,6 +241,22 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
             chamadoSyncScheduler.agendarSyncImediato()
             // Retry periódico só permanece quando há operação local na outbox.
             chamadoSyncScheduler.ajustarAgendamentoPeriodico()
+
+            /*
+             * Reconcilia o WorkManager com as flags de backup automático (local/nuvem)
+             * guardadas no DataStore. Necessário porque restaurar um backup ou reinstalar
+             * o app só recria o arquivo de preferências (cópia de datastore/) — o
+             * agendamento real do WorkManager mora no banco interno dele, que NÃO faz
+             * parte do backup. Sem isso, um restore com "backup automático" ligado
+             * ficava com a flag salva mas nenhum Worker de fato agendado, até o usuário
+             * reabrir a tela de Backup e re-tocar no switch manualmente.
+             */
+            try {
+                backupScheduler.reagendarTodosAtivos()
+                Timber.d("agendarWorkers: agendamento de backup automático reconciliado com o DataStore")
+            } catch (e: Exception) {
+                Timber.e(e, "agendarWorkers: falha ao reconciliar agendamento de backup automático")
+            }
         }
         val workManager = WorkManager.getInstance(this)
         workManager.enqueueUniquePeriodicWork(

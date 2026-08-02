@@ -3,20 +3,15 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import androidx.work.WorkRequest
 import androidx.work.workDataOf
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
+import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.BackupPeriodo
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
@@ -38,6 +33,7 @@ import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.GoogleDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.PkceHelper
+import br.com.tlmacedo.meuponto.worker.BackupScheduler
 import br.com.tlmacedo.meuponto.worker.DropboxBackupWorker
 import br.com.tlmacedo.meuponto.worker.GoogleDriveBackupWorker
 import br.com.tlmacedo.meuponto.worker.OAuthTokenExchangeWorker
@@ -62,7 +58,6 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 private const val VERIFICACAO_CONEXAO_TIMEOUT_MS = 15_000L
@@ -78,6 +73,11 @@ data class BackupUiState(
     val tamanhoEstimado: String = "...",
     val tamanhoBanco: String = "0B",
     val tamanhoImagens: String = "0B",
+    // Agendamento global (local + nuvem)
+    val backupAutomaticoLocalAtivo: Boolean = false,
+    val backupPeriodo: BackupPeriodo = BackupPeriodo.DIARIO,
+    val backupHora: Int = 23,
+    val backupMinuto: Int = 0,
     // Google Drive
     val backupNuvemAtivo: Boolean = false,
     val backupApenasWifi: Boolean = true,
@@ -123,6 +123,12 @@ sealed interface BackupAction {
     data object BackupNuvemAgora : BackupAction
     data class ToggleBackupApenasWifi(val apenasWifi: Boolean) : BackupAction
     data class ToggleBackupNuvem(val ativo: Boolean) : BackupAction
+    data class ToggleBackupAutomaticoLocal(val ativo: Boolean) : BackupAction
+    data class AlterarAgendamentoBackup(
+        val periodo: BackupPeriodo,
+        val hora: Int,
+        val minuto: Int
+    ) : BackupAction
     data object AutenticarGoogle : BackupAction
     data object DeslogarGoogle : BackupAction
     data class RestaurarBackupNuvem(val fileId: String) : BackupAction
@@ -186,7 +192,8 @@ class BackupViewModel @Inject constructor(
     private val dropboxOAuthHelper: DropboxOAuthHelper,
     private val oneDriveOAuthHelper: OneDriveOAuthHelper,
     private val googleDriveOAuthHelper: GoogleDriveOAuthHelper,
-    private val backupNuvemCoordinator: BackupNuvemCoordinator
+    private val backupNuvemCoordinator: BackupNuvemCoordinator,
+    private val backupScheduler: BackupScheduler
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BackupUiState())
@@ -284,6 +291,10 @@ class BackupViewModel @Inject constructor(
             preferencesDataStore.preferenciasGlobais.collectLatest { prefs ->
                 _uiState.update {
                     it.copy(
+                        backupAutomaticoLocalAtivo = prefs.backupAutomaticoAtivo,
+                        backupPeriodo = prefs.backupPeriodo,
+                        backupHora = prefs.backupHora,
+                        backupMinuto = prefs.backupMinuto,
                         backupNuvemAtivo = prefs.backupNuvemAtivo,
                         backupApenasWifi = prefs.backupApenasWifi,
                         contaGoogle = prefs.contaGoogleConectada,
@@ -431,6 +442,9 @@ class BackupViewModel @Inject constructor(
             BackupAction.BackupNuvemAgora -> backupNuvemAgora()
             is BackupAction.ToggleBackupApenasWifi -> toggleBackupApenasWifi(action.apenasWifi)
             is BackupAction.ToggleBackupNuvem -> toggleBackupNuvem(action.ativo)
+            is BackupAction.ToggleBackupAutomaticoLocal -> toggleBackupAutomaticoLocal(action.ativo)
+            is BackupAction.AlterarAgendamentoBackup ->
+                alterarAgendamentoBackup(action.periodo, action.hora, action.minuto)
             BackupAction.AutenticarGoogle -> iniciarAutenticacaoGoogleDrive()
             BackupAction.DeslogarGoogle -> deslogarGoogle()
             is BackupAction.RestaurarBackupNuvem -> restaurarBackupNuvem(action.fileId)
@@ -871,8 +885,34 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             val currentPrefs = preferencesDataStore.preferenciasGlobais.first()
             preferencesDataStore.salvarBackup(backupAutomaticoAtivo = currentPrefs.backupAutomaticoAtivo, backupNuvemAtivo = ativo)
+            if (ativo) backupScheduler.agendarBackupNuvem() else backupScheduler.cancelarBackupNuvem()
         }
-        if (ativo) { agendarBackupNuvem(); agendarBackupLocal() } else { cancelarBackupNuvem(); cancelarBackupLocal() }
+    }
+
+    /**
+     * Liga/desliga o backup local automático de forma independente da nuvem — antes
+     * só era possível ativá-lo como efeito colateral de ligar algum provedor de nuvem.
+     */
+    private fun toggleBackupAutomaticoLocal(ativo: Boolean) {
+        Timber.tag("MeuPontoBackup").i("toggle_backup_local_solicitado ativo=%s", ativo)
+        viewModelScope.launch {
+            preferencesDataStore.salvarBackup(backupAutomaticoAtivo = ativo)
+            if (ativo) backupScheduler.agendarBackupLocal() else backupScheduler.cancelarBackupLocal()
+        }
+    }
+
+    /** Muda o agendamento global (período/horário) e reagenda os destinos já ativos. */
+    private fun alterarAgendamentoBackup(periodo: BackupPeriodo, hora: Int, minuto: Int) {
+        Timber.tag("MeuPontoBackup").i(
+            "agendamento_backup_alterado_solicitado periodo=%s hora=%02d:%02d",
+            periodo,
+            hora,
+            minuto
+        )
+        viewModelScope.launch {
+            preferencesDataStore.salvarAgendamentoBackup(periodo, hora, minuto)
+            backupScheduler.reagendarTodosAtivos()
+        }
     }
 
     private fun toggleBackupApenasWifi(apenasWifi: Boolean) {
@@ -882,7 +922,7 @@ class BackupViewModel @Inject constructor(
                 backupAutomaticoAtivo = prefs.backupAutomaticoAtivo,
                 backupApenasWifi = apenasWifi
             )
-            reagendarBackupsNuvemAtivos()
+            backupScheduler.reagendarTodosAtivos()
         }
     }
 
@@ -891,7 +931,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "deslogar_google") }
             googleDriveBackupRepository.desconectarConta()
                 .onSuccess {
-                    cancelarBackupNuvem()
+                    backupScheduler.cancelarBackupNuvem()
                     _uiState.update { it.copy(isGoogleAutenticado = false, contaGoogle = null, backupNuvemAtivo = false, backupsNuvem = emptyList()) }
                     _eventos.emit(BackupEvent.MostrarMensagem("Conta Google desconectada"))
                 }
@@ -961,8 +1001,8 @@ class BackupViewModel @Inject constructor(
     private fun toggleBackupDropbox(ativo: Boolean) {
         viewModelScope.launch {
             preferencesDataStore.salvarDropbox(backupAtivo = ativo)
+            if (ativo) backupScheduler.agendarBackupDropbox() else backupScheduler.cancelarBackupDropbox()
         }
-        if (ativo) agendarBackupDropbox() else cancelarBackupDropbox()
     }
 
     private fun deslogarDropbox() {
@@ -970,7 +1010,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "deslogar_dropbox") }
             dropboxBackupRepository.desconectarConta()
                 .onSuccess {
-                    cancelarBackupDropbox()
+                    backupScheduler.cancelarBackupDropbox()
                     _uiState.update {
                         it.copy(isDropboxAutenticado = false, contaDropbox = null, backupDropboxAtivo = false, backupsDropbox = emptyList(), ultimoBackupDropbox = null)
                     }
@@ -1038,8 +1078,10 @@ class BackupViewModel @Inject constructor(
     }
 
     private fun toggleBackupOneDrive(ativo: Boolean) {
-        viewModelScope.launch { preferencesDataStore.salvarOneDrive(backupAtivo = ativo) }
-        if (ativo) agendarBackupOneDrive() else cancelarBackupOneDrive()
+        viewModelScope.launch {
+            preferencesDataStore.salvarOneDrive(backupAtivo = ativo)
+            if (ativo) backupScheduler.agendarBackupOneDrive() else backupScheduler.cancelarBackupOneDrive()
+        }
     }
 
     private fun deslogarOneDrive() {
@@ -1047,7 +1089,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "deslogar_onedrive") }
             oneDriveBackupRepository.desconectarConta()
                 .onSuccess {
-                    cancelarBackupOneDrive()
+                    backupScheduler.cancelarBackupOneDrive()
                     _uiState.update {
                         it.copy(isOneDriveAutenticado = false, contaOneDrive = null, backupOneDriveAtivo = false, backupsOneDrive = emptyList(), ultimoBackupOneDrive = null)
                     }
@@ -1204,73 +1246,4 @@ class BackupViewModel @Inject constructor(
         }
     }
 
-    // ── Workers ──────────────────────────────────────────────────────────────
-
-    private fun agendarBackupLocal() {
-        val request = PeriodicWorkRequestBuilder<br.com.tlmacedo.meuponto.worker.LocalBackupWorker>(24, TimeUnit.HOURS)
-            .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build()).build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            br.com.tlmacedo.meuponto.worker.LocalBackupWorker.WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request
-        )
-    }
-
-    private fun cancelarBackupLocal() {
-        WorkManager.getInstance(context).cancelUniqueWork(br.com.tlmacedo.meuponto.worker.LocalBackupWorker.WORK_NAME)
-    }
-
-    private fun agendarBackupNuvem() {
-        val constraints = Constraints.Builder().setRequiredNetworkType(networkTypeBackup())
-            .setRequiresBatteryNotLow(true).build()
-        val request = PeriodicWorkRequestBuilder<GoogleDriveBackupWorker>(24, TimeUnit.HOURS)
-            .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            GoogleDriveBackupWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            request
-        )
-    }
-
-    private fun cancelarBackupNuvem() {
-        WorkManager.getInstance(context).cancelUniqueWork(GoogleDriveBackupWorker.WORK_NAME)
-    }
-
-    private fun agendarBackupDropbox() {
-        val constraints = Constraints.Builder().setRequiredNetworkType(networkTypeBackup())
-            .setRequiresBatteryNotLow(true).build()
-        val request = PeriodicWorkRequestBuilder<DropboxBackupWorker>(24, TimeUnit.HOURS)
-            .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(DropboxBackupWorker.WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
-    }
-
-    private fun cancelarBackupDropbox() {
-        WorkManager.getInstance(context).cancelUniqueWork(DropboxBackupWorker.WORK_NAME)
-    }
-
-    private fun agendarBackupOneDrive() {
-        val constraints = Constraints.Builder().setRequiredNetworkType(networkTypeBackup())
-            .setRequiresBatteryNotLow(true).build()
-        val request = PeriodicWorkRequestBuilder<OneDriveBackupWorker>(24, TimeUnit.HOURS)
-            .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(OneDriveBackupWorker.WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
-    }
-
-    private fun cancelarBackupOneDrive() {
-        WorkManager.getInstance(context).cancelUniqueWork(OneDriveBackupWorker.WORK_NAME)
-    }
-
-    private fun networkTypeBackup(): NetworkType =
-        if (_uiState.value.backupApenasWifi) NetworkType.UNMETERED else NetworkType.CONNECTED
-
-    private fun reagendarBackupsNuvemAtivos() {
-        val state = _uiState.value
-        if (state.backupNuvemAtivo) agendarBackupNuvem()
-        if (state.backupDropboxAtivo) agendarBackupDropbox()
-        if (state.backupOneDriveAtivo) agendarBackupOneDrive()
-    }
 }

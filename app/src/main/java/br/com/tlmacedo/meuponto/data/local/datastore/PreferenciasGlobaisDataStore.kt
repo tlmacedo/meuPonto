@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoJornada
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais
+import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.BackupPeriodo
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.FormatoData
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.FormatoHora
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.TemaEscuro
@@ -63,6 +64,11 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         val BACKUP_NUVEM_ATIVO = booleanPreferencesKey("backup_nuvem_ativo")
         val ULTIMO_BACKUP_LOCAL = longPreferencesKey("ultimo_backup_local")
         val ULTIMO_BACKUP_NUVEM = longPreferencesKey("ultimo_backup_nuvem")
+
+        // Agendamento do backup automático (global: vale para local e nuvem)
+        val BACKUP_PERIODO = intPreferencesKey("backup_periodo")
+        val BACKUP_HORA = intPreferencesKey("backup_hora")
+        val BACKUP_MINUTO = intPreferencesKey("backup_minuto")
 
         // Tree URI (SAF) da pasta pública escolhida pelo usuário para os backups
         // internos (ex.: Download/MeuPonto) — sobrevive a reinstalações do app.
@@ -126,6 +132,11 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             backupNuvemAtivo = prefs[Keys.BACKUP_NUVEM_ATIVO] ?: false,
             ultimoBackupLocal = prefs[Keys.ULTIMO_BACKUP_LOCAL] ?: 0L,
             ultimoBackupNuvem = prefs[Keys.ULTIMO_BACKUP_NUVEM] ?: 0L,
+            backupPeriodo = BackupPeriodo.fromOrdinal(
+                prefs[Keys.BACKUP_PERIODO] ?: BackupPeriodo.DIARIO.ordinal
+            ),
+            backupHora = prefs[Keys.BACKUP_HORA] ?: 23,
+            backupMinuto = prefs[Keys.BACKUP_MINUTO] ?: 0,
             backupPastaPublicaUri = prefs[Keys.BACKUP_PASTA_PUBLICA_URI],
             contaGoogleConectada = prefs[Keys.CONTA_GOOGLE_CONECTADA],
             googleDriveHashFolderId = prefs[Keys.GOOGLE_DRIVE_HASH_FOLDER_ID],
@@ -265,6 +276,18 @@ class PreferenciasGlobaisDataStore @Inject constructor(
                 if (it.isEmpty()) prefs.remove(Keys.CONTA_GOOGLE_CONECTADA)
                 else prefs[Keys.CONTA_GOOGLE_CONECTADA] = it
             }
+        }
+    }
+
+    /** Salva o agendamento global (período + horário) do backup automático. */
+    suspend fun salvarAgendamentoBackup(periodo: BackupPeriodo, hora: Int, minuto: Int) {
+        val horaValidada = hora.coerceIn(0, 23)
+        val minutoValidado = minuto.coerceIn(0, 59)
+        Timber.d("Salvando agendamento de backup: periodo=$periodo hora=$horaValidada:$minutoValidado")
+        context.prefsGlobaisDataStore.edit { prefs ->
+            prefs[Keys.BACKUP_PERIODO] = periodo.ordinal
+            prefs[Keys.BACKUP_HORA] = horaValidada
+            prefs[Keys.BACKUP_MINUTO] = minutoValidado
         }
     }
 

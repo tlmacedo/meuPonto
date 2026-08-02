@@ -5,13 +5,6 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.WorkRequest
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoEmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.EmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.HorarioDiaSemanaDao
@@ -35,10 +28,7 @@ import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.GoogleDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.PkceHelper
-import br.com.tlmacedo.meuponto.worker.DropboxBackupWorker
-import br.com.tlmacedo.meuponto.worker.GoogleDriveBackupWorker
-import br.com.tlmacedo.meuponto.worker.LocalBackupWorker
-import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker
+import br.com.tlmacedo.meuponto.worker.BackupScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +48,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 enum class ProvedorNuvem(val titulo: String) {
@@ -234,7 +223,8 @@ class OnboardingViewModel @Inject constructor(
     private val definirSaldoInicialUseCase: DefinirSaldoInicialUseCase,
     private val dropboxOAuthHelper: DropboxOAuthHelper,
     private val oneDriveOAuthHelper: OneDriveOAuthHelper,
-    private val googleDriveOAuthHelper: GoogleDriveOAuthHelper
+    private val googleDriveOAuthHelper: GoogleDriveOAuthHelper,
+    private val backupScheduler: BackupScheduler
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
@@ -882,7 +872,7 @@ class OnboardingViewModel @Inject constructor(
         }
         if (!conectado) return
 
-        agendarBackupLocal()
+        backupScheduler.agendarBackupLocal()
         when (state.provedorSelecionado) {
             ProvedorNuvem.GOOGLE_DRIVE -> {
                 preferenciasGlobaisDataStore.salvarBackup(
@@ -890,52 +880,12 @@ class OnboardingViewModel @Inject constructor(
                     backupNuvemAtivo = true,
                     contaGoogle = state.contaGoogle ?: prefs.contaGoogleConectada
                 )
-                agendarBackupNuvem()
+                backupScheduler.agendarBackupNuvem()
             }
 
-            ProvedorNuvem.DROPBOX -> agendarBackupDropbox()
-            ProvedorNuvem.ONEDRIVE -> agendarBackupOneDrive()
+            ProvedorNuvem.DROPBOX -> backupScheduler.agendarBackupDropbox()
+            ProvedorNuvem.ONEDRIVE -> backupScheduler.agendarBackupOneDrive()
         }
-    }
-
-    private fun agendarBackupLocal() {
-        val request = PeriodicWorkRequestBuilder<LocalBackupWorker>(24, TimeUnit.HOURS)
-            .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            LocalBackupWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            request
-        )
-    }
-
-    private fun agendarBackupNuvem() =
-        agendarBackupCloud(GoogleDriveBackupWorker.WORK_NAME, GoogleDriveBackupWorker::class.java)
-
-    private fun agendarBackupDropbox() =
-        agendarBackupCloud(DropboxBackupWorker.WORK_NAME, DropboxBackupWorker::class.java)
-
-    private fun agendarBackupOneDrive() =
-        agendarBackupCloud(OneDriveBackupWorker.WORK_NAME, OneDriveBackupWorker::class.java)
-
-    private fun agendarBackupCloud(
-        workName: String,
-        workerClass: Class<out androidx.work.ListenableWorker>
-    ) {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .setRequiresBatteryNotLow(true)
-            .build()
-        val request = androidx.work.PeriodicWorkRequest.Builder(workerClass, 24, TimeUnit.HOURS)
-            .setConstraints(constraints)
-            .setBackoffCriteria(
-                BackoffPolicy.EXPONENTIAL,
-                WorkRequest.MIN_BACKOFF_MILLIS,
-                TimeUnit.MILLISECONDS
-            )
-            .build()
-        WorkManager.getInstance(context)
-            .enqueueUniquePeriodicWork(workName, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     fun onOnboardingConcluido() {
