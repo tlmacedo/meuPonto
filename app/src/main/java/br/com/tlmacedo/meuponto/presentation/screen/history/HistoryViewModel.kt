@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
-import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
@@ -24,6 +23,7 @@ import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.jornada.construirContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
@@ -456,7 +456,7 @@ class HistoryViewModel @Inject constructor(
             // Otimização: usa dados já carregados no combine flow, evitando
             // consultas individuais ao banco por dia (pontos, ausências, feriados e contexto).
             val resumoCompleto = if (versaoJornada != null && configuracaoEmprego != null) {
-                val contexto = buildContextoJornadaDia(
+                val contexto = construirContextoJornadaDia(
                     empregoId = empregoId,
                     emprego = emprego,
                     configuracao = configuracaoEmprego,
@@ -593,44 +593,6 @@ class HistoryViewModel @Inject constructor(
     }
 
 
-    private fun buildContextoJornadaDia(
-        empregoId: Long,
-        emprego: Emprego,
-        configuracao: ConfiguracaoEmprego,
-        versaoJornada: VersaoJornada,
-        horarioDia: HorarioDiaSemana?,
-        data: LocalDate,
-        diaSemana: DiaSemana
-    ): ContextoJornadaDia {
-        val cargaHorarioDia = if (horarioDia?.ativo == true) horarioDia.cargaHorariaMinutos else 0
-        val jornadaDoDia = if (cargaHorarioDia > 0) {
-            cargaHorarioDia + versaoJornada.acrescimoMinutosDiasPontes
-        } else {
-            0
-        }
-        return ContextoJornadaDia(
-            empregoId = empregoId,
-            data = data,
-            diaSemana = diaSemana,
-            emprego = emprego,
-            configuracaoEmprego = configuracao,
-            versaoJornada = versaoJornada,
-            horarioDiaSemana = horarioDia,
-            jornadaDoDiaMinutos = jornadaDoDia,
-            acrescimoDiasPontesMinutos = versaoJornada.acrescimoMinutosDiasPontes,
-            intervaloMinimoMinutos = versaoJornada.intervaloMinimoAlmocoMinutos,
-            toleranciaVoltaIntervaloMinutos = versaoJornada.toleranciaRetornoIntervaloMinutos,
-            turnoMaximoMinutos = versaoJornada.turnoMaximoMinutos,
-            jornadaMaximaDiariaMinutos = versaoJornada.jornadaMaximaDiariaMinutos,
-            intervaloMinimoInterjornadaMinutos = versaoJornada.intervaloMinimoInterjornadaMinutos,
-            excedenteJornadaNaoContabilizaBanco = versaoJornada.excedenteJornadaNaoContabilizaBanco,
-            toleranciaAplicadaPrimeiroIntervalo = versaoJornada.toleranciaAplicadaPrimeiroIntervalo,
-            entradaIdeal = horarioDia?.entradaIdeal,
-            saidaIntervaloIdeal = horarioDia?.saidaIntervaloIdeal,
-            voltaIntervaloIdeal = horarioDia?.voltaIntervaloIdeal,
-            saidaIdeal = horarioDia?.saidaIdeal
-        )
-    }
 
     /**
      * Fonte única para o saldo acumulado do banco de horas no Histórico.

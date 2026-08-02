@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home.search
 
+import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -21,7 +22,8 @@ internal enum class DiaSearchCategory(
     COMENTARIO("Comentário", 2),
     INCONSISTENCIA("Inconsistência", 3),
     FERIADO("Feriado", 4),
-    AUSENCIA("Ausência", 5)
+    AUSENCIA("Ausência", 5),
+    AJUSTE_SALDO("Ajuste de saldo", 6)
 }
 
 /** Documento completo mantido somente em memória para a pesquisa local. */
@@ -30,7 +32,21 @@ internal data class DiaSearchDocument(
     val data: LocalDate,
     val category: DiaSearchCategory,
     val value: String,
-    val searchableText: String = value
+    val searchableText: String = value,
+    /** Id do ponto associado, quando a categoria for PONTO ou COMENTARIO. */
+    val pontoId: Long? = null,
+    /**
+     * Key exata do item na LazyColumn da Home a ser destacado ao navegar até o
+     * resultado, quando determinável no momento da indexação (FERIADO, AUSENCIA,
+     * AJUSTE_SALDO, INCONSISTENCIA). Para PONTO/COMENTARIO fica null — o alvo
+     * (turno/intervalo) só é resolvido depois, no ViewModel, via [pontoId].
+     */
+    val targetItemKey: String? = null,
+    /**
+     * Rótulo de onde vem o comentário/anotação (ex.: "Ponto"), exibido junto da
+     * categoria COMENTARIO para não deixá-la genérica demais na lista de resultados.
+     */
+    val origem: String? = null
 )
 
 /** Resultado enxuto apresentado ao usuário. */
@@ -38,7 +54,10 @@ internal data class DiaSearchResult(
     val id: String,
     val data: LocalDate,
     val category: DiaSearchCategory,
-    val value: String
+    val value: String,
+    val pontoId: Long? = null,
+    val targetItemKey: String? = null,
+    val origem: String? = null
 )
 
 internal data class DiaSearchPeriod(
@@ -59,6 +78,7 @@ internal fun determineDiaSearchPeriod(
     pontos: List<Ponto>,
     ausencias: List<Ausencia>,
     feriados: List<Feriado>,
+    ajustesSaldo: List<AjusteSaldo>,
     today: LocalDate
 ): DiaSearchPeriod {
     val explicitDates = buildList {
@@ -68,6 +88,7 @@ internal fun determineDiaSearchPeriod(
             add(it.dataFim)
         }
         feriados.mapNotNullTo(this) { it.dataEspecifica }
+        ajustesSaldo.forEach { add(it.data) }
     }
 
     val firstStoredDate = explicitDates.minOrNull() ?: today
@@ -93,9 +114,10 @@ internal fun buildDiaSearchDocuments(
     ausencias: List<Ausencia>,
     feriados: List<Feriado>,
     pendencias: List<PendenciaDia>,
+    ajustesSaldo: List<AjusteSaldo> = emptyList(),
     today: LocalDate = LocalDate.now()
 ): List<DiaSearchDocument> {
-    val period = determineDiaSearchPeriod(emprego, pontos, ausencias, feriados, today)
+    val period = determineDiaSearchPeriod(emprego, pontos, ausencias, feriados, ajustesSaldo, today)
     val documents = mutableListOf<DiaSearchDocument>()
 
     var date = period.start
@@ -140,7 +162,8 @@ internal fun buildDiaSearchDocuments(
                         consideredTime,
                         ponto.nsr,
                         "ponto registro horário hora NSR"
-                    ).joinToString(" ")
+                    ).joinToString(" "),
+                    pontoId = ponto.id
                 )
 
                 ponto.observacao?.takeIf { it.isNotBlank() }?.let { comment ->
@@ -149,7 +172,9 @@ internal fun buildDiaSearchDocuments(
                         data = pointDate,
                         category = DiaSearchCategory.COMENTARIO,
                         value = comment,
-                        searchableText = "comentário observação $comment"
+                        searchableText = "comentário observação $comment",
+                        pontoId = ponto.id,
+                        origem = "Ponto"
                     )
                 }
                 ponto.justificativaInconsistencia?.takeIf { it.isNotBlank() }?.let { reason ->
@@ -158,7 +183,9 @@ internal fun buildDiaSearchDocuments(
                         data = pointDate,
                         category = DiaSearchCategory.COMENTARIO,
                         value = "Justificativa: $reason",
-                        searchableText = "comentário justificativa $reason"
+                        searchableText = "comentário justificativa $reason",
+                        pontoId = ponto.id,
+                        origem = "Ponto"
                     )
                 }
             }
@@ -184,7 +211,8 @@ internal fun buildDiaSearchDocuments(
                     detected.inconsistencia.name,
                     detail,
                     justification
-                ).joinToString(" ")
+                ).joinToString(" "),
+                targetItemKey = "${pendingDay.data}_${detected.inconsistencia.name}"
             )
         }
     }
@@ -211,7 +239,8 @@ internal fun buildDiaSearchDocuments(
                             holiday.tipo.descricao,
                             holiday.recorrencia.descricao,
                             note
-                        ).joinToString(" ")
+                        ).joinToString(" "),
+                        targetItemKey = "feriados"
                     )
                 }
             year++
@@ -243,10 +272,28 @@ internal fun buildDiaSearchDocuments(
                     absence.formatarPeriodo(),
                     declarationTime,
                     absence.periodoAquisitivo
-                ).joinToString(" ")
+                ).joinToString(" "),
+                targetItemKey = "ausencia-${absence.id}"
             )
             absenceDate = absenceDate.plusDays(1)
         }
+    }
+
+    ajustesSaldo.forEach { ajuste ->
+        documents += DiaSearchDocument(
+            id = "adjustment-${ajuste.id}",
+            data = ajuste.data,
+            category = DiaSearchCategory.AJUSTE_SALDO,
+            value = "${ajuste.tipoDescricao} • ${ajuste.minutosFormatadosExtenso} • ${ajuste.justificativa}",
+            searchableText = listOfNotNull(
+                "ajuste saldo banco horas",
+                ajuste.tipo.descricao,
+                ajuste.minutosFormatadosExtenso,
+                ajuste.minutosFormatados,
+                ajuste.justificativa
+            ).joinToString(" "),
+            targetItemKey = "eventos_saldo_dia"
+        )
     }
 
     return documents
@@ -274,7 +321,10 @@ internal fun searchDiaDocuments(
                 id = document.id,
                 data = document.data,
                 category = document.category,
-                value = document.value
+                value = document.value,
+                pontoId = document.pontoId,
+                targetItemKey = document.targetItemKey,
+                origem = document.origem
             )
         }
         .toList()

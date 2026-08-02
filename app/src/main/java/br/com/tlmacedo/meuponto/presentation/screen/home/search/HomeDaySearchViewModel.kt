@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.home.search
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -35,6 +37,7 @@ internal class HomeDaySearchViewModel @Inject constructor(
     private val pontoRepository: PontoRepository,
     private val ausenciaRepository: AusenciaRepository,
     private val feriadoRepository: FeriadoRepository,
+    private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val listarPendenciasPontoUseCase: ListarPendenciasPontoUseCase
 ) : ViewModel() {
 
@@ -77,6 +80,8 @@ internal class HomeDaySearchViewModel @Inject constructor(
     private fun loadIndex() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
+            val inicioMs = System.currentTimeMillis()
+            Timber.i("evento=home_busca_index_inicio func=loadIndex")
             _contentState.value = HomeDaySearchContentState(isLoading = true)
             try {
                 val emprego = when (val result = obterEmpregoAtivoUseCase()) {
@@ -89,11 +94,22 @@ internal class HomeDaySearchViewModel @Inject constructor(
                 val points = pontoRepository.listarPorEmprego(employmentId).first()
                 val absences = ausenciaRepository.buscarPorEmprego(employmentId)
                 val holidays = feriadoRepository.buscarPorEmprego(employmentId)
+                val adjustments = ajusteSaldoRepository.buscarPorEmprego(employmentId)
                 val today = LocalDate.now()
-                val period = determineDiaSearchPeriod(emprego, points, absences, holidays, today)
+                val period = determineDiaSearchPeriod(
+                    emprego, points, absences, holidays, adjustments, today
+                )
                 val issueEnd = minOf(period.end, today)
                 val pendingDays = if (period.start <= issueEnd) {
-                    val pending = listarPendenciasPontoUseCase(employmentId, period.start, issueEnd)
+                    val pending = listarPendenciasPontoUseCase.invokeComPrecarregados(
+                        empregoId = employmentId,
+                        emprego = emprego,
+                        dataInicio = period.start,
+                        dataFim = issueEnd,
+                        pontos = points,
+                        ausencias = absences,
+                        feriados = holidays
+                    )
                     (pending.bloqueados + pending.pendentes + pending.informativos +
                             pending.emAndamento + pending.normais)
                         .distinctBy { it.data }
@@ -108,6 +124,7 @@ internal class HomeDaySearchViewModel @Inject constructor(
                         ausencias = absences,
                         feriados = holidays,
                         pendencias = pendingDays,
+                        ajustesSaldo = adjustments,
                         today = today
                     )
                 }
@@ -115,9 +132,15 @@ internal class HomeDaySearchViewModel @Inject constructor(
                     isLoading = false,
                     results = searchDiaDocuments(documents, query.value)
                 )
+                Timber.i(
+                    "evento=home_busca_index_fim func=loadIndex duracaoMs=%d documentos=%d",
+                    System.currentTimeMillis() - inicioMs,
+                    documents.size
+                )
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
+                Timber.e(exception, "evento=home_busca_index_erro func=loadIndex")
                 documents = emptyList()
                 _contentState.value = HomeDaySearchContentState(
                     error = exception.message ?: "Não foi possível carregar a pesquisa"

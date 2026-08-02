@@ -34,6 +34,7 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.consulta.BuscarAusenciaPorDataUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.selecionarProximaFeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.banco.FecharCicloUseCase
@@ -144,6 +145,7 @@ class HomeViewModel @Inject constructor(
     val ausenciaRepository: AusenciaRepository,
     private val feriadoRepository: FeriadoRepository,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
+    private val registrarAjusteSaldoUseCase: RegistrarAjusteSaldoUseCase,
     private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
     private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase,
     private val listarPendenciasPontoUseCase: ListarPendenciasPontoUseCase,
@@ -162,6 +164,9 @@ class HomeViewModel @Inject constructor(
     private var pontosCollectionJob: Job? = null
     private var bancoHorasCollectionJob: Job? = null
     private var versaoJornadaCollectionJob: Job? = null
+
+    /** Ponto cujo turno (intervalo) precisa ser resolvido após carregar uiState.intervalos, para destacar sem abrir modal (busca da Home). */
+    private var pontoIdPendenteDestaque: Long? = null
 
     private var usuarioLogado: Usuario? = null
 
@@ -441,6 +446,80 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(ajustesSaldoDoDia = ajustesDoDia) }
     }
 
+    /** Abre o dialog de criação de ajuste de saldo, resetando o formulário. */
+    private fun abrirNovoAjusteSaldo() {
+        _uiState.update {
+            it.copy(
+                mostrarDialogNovoAjusteSaldo = true,
+                novoAjusteIsCredito = true,
+                novoAjusteHoras = 0,
+                novoAjusteMinutos = 0,
+                novoAjusteJustificativa = "",
+                novoAjusteErro = null
+            )
+        }
+    }
+
+    private fun fecharNovoAjusteSaldo() {
+        _uiState.update { it.copy(mostrarDialogNovoAjusteSaldo = false, novoAjusteErro = null) }
+    }
+
+    /**
+     * Registra um novo ajuste de saldo para a data selecionada via [RegistrarAjusteSaldoUseCase],
+     * reutilizando as mesmas validações de negócio (minutos != 0, justificativa 10-500 chars,
+     * sem data futura, limite de 4h por ajuste) já aplicadas na tela de gestão de ajustes.
+     */
+    private fun salvarNovoAjusteSaldo() {
+        val state = _uiState.value
+        val empregoId = state.empregoAtivo?.id
+        if (empregoId == null || empregoId <= 0L) return
+
+        val sinal = if (state.novoAjusteIsCredito) 1 else -1
+        val minutos = (state.novoAjusteHoras * 60 + state.novoAjusteMinutos) * sinal
+
+        viewModelScope.launch {
+            Timber.i(
+                "evento=home_ajuste_saldo_fluxo_inicio func=salvarNovoAjusteSaldo empregoId=%d data=%s minutos=%d",
+                empregoId,
+                state.dataSelecionada,
+                minutos
+            )
+            _uiState.update { it.copy(novoAjusteSalvando = true, novoAjusteErro = null) }
+
+            when (
+                val resultado = registrarAjusteSaldoUseCase(
+                    empregoId = empregoId,
+                    data = state.dataSelecionada,
+                    minutos = minutos,
+                    justificativa = state.novoAjusteJustificativa.trim()
+                )
+            ) {
+                is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Sucesso -> {
+                    Timber.i(
+                        "evento=home_ajuste_saldo_sucesso func=salvarNovoAjusteSaldo ajusteId=%d",
+                        resultado.ajuste.id
+                    )
+                    _uiState.update {
+                        it.copy(mostrarDialogNovoAjusteSaldo = false, novoAjusteSalvando = false)
+                    }
+                    recarregarAjustesSaldoDoDiaAtual()
+                    carregarBancoHoras()
+                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ajuste de saldo registrado"))
+                }
+
+                is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro -> {
+                    Timber.w(
+                        "evento=home_ajuste_saldo_erro func=salvarNovoAjusteSaldo mensagem=%s",
+                        resultado.mensagem
+                    )
+                    _uiState.update {
+                        it.copy(novoAjusteSalvando = false, novoAjusteErro = resultado.mensagem)
+                    }
+                }
+            }
+        }
+    }
+
     private fun dispararSyncQueueWorkerSeNecessario() {
         viewModelScope.launch {
             cloudSyncQueueDao.contarPendentes().collectLatest { count ->
@@ -512,6 +591,22 @@ class HomeViewModel @Inject constructor(
 
             is HomeAction.ExcluirAjusteSaldo -> excluirAjusteSaldo(action.ajuste)
 
+            is HomeAction.AbrirNovoAjusteSaldo -> abrirNovoAjusteSaldo()
+            is HomeAction.FecharNovoAjusteSaldo -> fecharNovoAjusteSaldo()
+            is HomeAction.AlterarNovoAjusteIsCredito ->
+                _uiState.update { it.copy(novoAjusteIsCredito = action.isCredito) }
+
+            is HomeAction.AlterarNovoAjusteHoras ->
+                _uiState.update { it.copy(novoAjusteHoras = action.horas) }
+
+            is HomeAction.AlterarNovoAjusteMinutos ->
+                _uiState.update { it.copy(novoAjusteMinutos = action.minutos) }
+
+            is HomeAction.AlterarNovoAjusteJustificativa ->
+                _uiState.update { it.copy(novoAjusteJustificativa = action.justificativa) }
+
+            is HomeAction.SalvarNovoAjusteSaldo -> salvarNovoAjusteSaldo()
+
             is HomeAction.AbrirTimePickerDialog -> abrirTimePicker()
             is HomeAction.FecharTimePickerDialog -> fecharTimePicker()
             is HomeAction.RegistrarPontoManual -> abrirRegistrarPontoModal(
@@ -571,6 +666,11 @@ class HomeViewModel @Inject constructor(
             is HomeAction.ProximoDia -> navegarProximoDia()
             is HomeAction.IrParaHoje -> irParaHoje()
             is HomeAction.SelecionarData -> selecionarData(action.data)
+            is HomeAction.SelecionarDataEDestacarItem ->
+                selecionarDataEDestacarItem(action.data, action.itemKey, action.pontoId)
+
+            is HomeAction.LimparItemDestacado ->
+                _uiState.update { it.copy(itemKeyParaDestacar = null) }
             is HomeAction.AbrirSeletorEmprego -> abrirSeletorEmprego()
             is HomeAction.FecharSeletorEmprego -> fecharSeletorEmprego()
             is HomeAction.SelecionarEmprego -> selecionarEmprego(action.emprego)
@@ -2101,6 +2201,29 @@ class HomeViewModel @Inject constructor(
                     )
                 }
 
+                pontoIdPendenteDestaque?.let { pendenteId ->
+                    pontoIdPendenteDestaque = null
+                    val intervalo = resumoCompleto.intervalos.firstOrNull {
+                        it.entrada.id == pendenteId || it.saida?.id == pendenteId
+                    }
+                    if (intervalo != null) {
+                        Timber.i(
+                            "evento=home_busca_destacar_item_resolvido func=carregarPontosDoDia pontoId=%d itemKey=intervalo-%d",
+                            pendenteId,
+                            intervalo.entrada.id
+                        )
+                        _uiState.update {
+                            it.copy(itemKeyParaDestacar = "intervalo-${intervalo.entrada.id}")
+                        }
+                    } else {
+                        Timber.w(
+                            "evento=home_busca_destacar_item_nao_encontrado func=carregarPontosDoDia pontoId=%d data=%s",
+                            pendenteId,
+                            resumoCompleto.data
+                        )
+                    }
+                }
+
                 // Reconciliar fotos: detecta arquivos novos no disco E limpa paths obsoletos
                 viewModelScope.launch {
                     resumoCompleto.pontos.forEach { ponto ->
@@ -2369,6 +2492,27 @@ class HomeViewModel @Inject constructor(
         carregarPontosDoDia()
         carregarBancoHoras()
         carregarFechamentoCicloAnterior()
+    }
+
+    /**
+     * Usado pela pesquisa da Home: navega para a data do resultado e destaca o item
+     * correspondente na lista (sem abrir modal). Quando pontoId é informado, o
+     * item-alvo (turno) só é conhecido após carregar os intervalos do dia.
+     */
+    private fun selecionarDataEDestacarItem(data: LocalDate, itemKey: String?, pontoId: Long?) {
+        Timber.i(
+            "evento=home_busca_destacar_item func=selecionarDataEDestacarItem data=%s itemKey=%s pontoId=%s",
+            data,
+            itemKey,
+            pontoId
+        )
+        if (pontoId != null) {
+            pontoIdPendenteDestaque = pontoId
+            _uiState.update { it.copy(itemKeyParaDestacar = null) }
+        } else {
+            _uiState.update { it.copy(itemKeyParaDestacar = itemKey) }
+        }
+        selecionarData(data)
     }
 
     // ══════════════════════════════════════════════════════════════════════

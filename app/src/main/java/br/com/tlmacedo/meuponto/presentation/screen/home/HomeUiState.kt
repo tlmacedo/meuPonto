@@ -221,6 +221,16 @@ data class HomeUiState(
     val horaAtual: LocalTime = LocalTime.now(),
     val pontosHoje: List<Ponto> = emptyList(),
     val ajustesSaldoDoDia: List<AjusteSaldo> = emptyList(),
+    /** Key do item da lista do dia a destacar após navegar via resultado de busca. */
+    val itemKeyParaDestacar: String? = null,
+    // Formulário de criação de novo ajuste de saldo a partir do Resumo do Dia
+    val mostrarDialogNovoAjusteSaldo: Boolean = false,
+    val novoAjusteIsCredito: Boolean = true,
+    val novoAjusteHoras: Int = 0,
+    val novoAjusteMinutos: Int = 0,
+    val novoAjusteJustificativa: String = "",
+    val novoAjusteErro: String? = null,
+    val novoAjusteSalvando: Boolean = false,
     val resumoDia: ResumoDia = ResumoDia(data = LocalDate.now()),
     val bancoHoras: BancoHoras = BancoHoras(),
     /**
@@ -358,6 +368,19 @@ data class HomeUiState(
 
     val isPassado: Boolean
         get() = dataSelecionada.isBefore(LocalDate.now())
+
+    /**
+     * Habilitação client-side do botão Salvar do dialog de novo ajuste de saldo.
+     * A validação definitiva (limite de 4h, data futura etc.) é feita pelo
+     * RegistrarAjusteSaldoUseCase ao confirmar.
+     */
+    val podeSalvarNovoAjusteSaldo: Boolean
+        get() {
+            val totalMinutos = novoAjusteHoras * 60 + novoAjusteMinutos
+            return totalMinutos != 0 &&
+                    novoAjusteJustificativa.trim().length in 10..500 &&
+                    !novoAjusteSalvando
+        }
 
     // ========================================================================
     // NSR

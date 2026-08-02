@@ -62,6 +62,7 @@ import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.PunchClock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudDone
@@ -78,6 +79,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -135,6 +137,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCa
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.AusenciaBanner
 import br.com.tlmacedo.meuponto.presentation.components.CicloBanner
+import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.EdicaoModal
 import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
 import br.com.tlmacedo.meuponto.presentation.components.FeriadoBanner
@@ -142,6 +145,7 @@ import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.IntervaloCard
 import br.com.tlmacedo.meuponto.presentation.components.LocalizacaoModal
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.PrevisaoIntervaloCard
 import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
@@ -161,6 +165,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCi
 import br.com.tlmacedo.meuponto.presentation.screen.home.search.DiaSearchResult
 import br.com.tlmacedo.meuponto.presentation.screen.home.search.HomeDaySearchContentState
 import br.com.tlmacedo.meuponto.presentation.screen.home.search.HomeDaySearchViewModel
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.DateFormatters
@@ -456,6 +462,14 @@ fun HomeScreen(
                                         viewModel.onAction(HomeAction.AdicionarFeriado)
                                     }
                                 )
+                                SpeedDialItem(
+                                    label = "Ajuste de saldo",
+                                    icon = Icons.Default.SwapVert,
+                                    onClick = {
+                                        fabMenuExpandido = false
+                                        viewModel.onAction(HomeAction.AbrirNovoAjusteSaldo)
+                                    }
+                                )
                             }
                         }
 
@@ -568,7 +582,13 @@ fun HomeScreen(
                         onRetry = searchViewModel::retry,
                         onResultClick = { result ->
                             searchViewModel.closeSearch()
-                            viewModel.onAction(HomeAction.SelecionarData(result.data))
+                            viewModel.onAction(
+                                HomeAction.SelecionarDataEDestacarItem(
+                                    data = result.data,
+                                    itemKey = result.targetItemKey,
+                                    pontoId = result.pontoId
+                                )
+                            )
                         },
                         modifier = Modifier.padding(paddingValues)
                     )
@@ -849,7 +869,8 @@ private fun HomeDaySearchResultRow(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = result.category.label,
+                    text = result.origem?.let { "${result.category.label} • $it" }
+                        ?: result.category.label,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
@@ -1250,6 +1271,11 @@ private fun HomeDialogs(
             onDismiss = { onAction(HomeAction.FecharRegistrarPontoModal) }
         )
     }
+
+    // Criação de novo ajuste de saldo a partir do Resumo do Dia
+    if (uiState.mostrarDialogNovoAjusteSaldo) {
+        NovoAjusteSaldoDialog(uiState = uiState, onAction = onAction)
+    }
 }
 
 
@@ -1592,6 +1618,61 @@ internal fun HomeContent(
         uiState.inconsistenciasHome
     }
 
+    // Keys da LazyColumn, na mesma ordem/condições em que os itens são de fato emitidos
+    // abaixo — usada só para localizar o índice do item a destacar após a busca.
+    val itemKeysEmOrdem = remember(
+        uiState.manterResumoBotaoRegistroFixos,
+        uiState.feriasCountdown,
+        uiState.feriadosDoDia,
+        uiState.ausenciasDoDia,
+        uiState.erro,
+        inconsistencias,
+        uiState.isFuturo,
+        uiState.ajustesSaldoDoDia,
+        uiState.pontosHoje,
+        uiState.isLoading,
+        uiState.intervalos,
+        uiState.previsaoPontos
+    ) {
+        buildList {
+            if (!uiState.manterResumoBotaoRegistroFixos) add("home_resumo_botao_rolavel")
+            if (uiState.feriasCountdown != null) add("ferias_countdown")
+            if (uiState.feriadosDoDia.isNotEmpty()) add("feriados")
+            uiState.ausenciasDoDia.forEach { add("ausencia-${it.id}") }
+            if (uiState.erro != null) add("erro_inline")
+            if (inconsistencias.isNotEmpty() && !uiState.isFuturo) {
+                inconsistencias.forEach { add("${it.first}_${it.second.inconsistencia.name}") }
+            }
+            if (uiState.ajustesSaldoDoDia.isNotEmpty()) add("eventos_saldo_dia")
+            if (
+                uiState.pontosHoje.isEmpty() &&
+                uiState.ajustesSaldoDoDia.isEmpty() &&
+                uiState.ausenciasDoDia.isEmpty() &&
+                uiState.feriadosDoDia.isEmpty() &&
+                !uiState.isLoading
+            ) add("empty")
+            uiState.intervalos.forEach { add("intervalo-${it.entrada.id}") }
+            uiState.previsaoPontos?.proximosShifts?.forEach { add("previsao-${it.horaEntrada}") }
+        }
+    }
+
+    val highlightedItemKey = rememberSearchTargetHighlight(uiState.itemKeyParaDestacar)
+
+    LaunchedEffect(uiState.itemKeyParaDestacar, itemKeysEmOrdem) {
+        val alvo = uiState.itemKeyParaDestacar ?: return@LaunchedEffect
+        val index = itemKeysEmOrdem.indexOf(alvo)
+        if (index >= 0) {
+            listState.animateScrollToItem(index)
+        }
+    }
+
+    LaunchedEffect(uiState.itemKeyParaDestacar) {
+        if (uiState.itemKeyParaDestacar != null) {
+            delay(2_200)
+            onAction(HomeAction.LimparItemDestacado)
+        }
+    }
+
     uiState.ausenciaParaExcluir?.let { ausencia ->
         val rotuloExclusao = rotuloAcaoAusenciaHome(ausencia.tipo)
 
@@ -1902,7 +1983,11 @@ internal fun HomeContent(
                         },
                         onExcluir = { feriado ->
                             onAction(HomeAction.ExcluirFeriado(feriado))
-                        }
+                        },
+                        modifier = Modifier.searchTargetHighlight(
+                            highlightedItemKey == "feriados",
+                            MaterialTheme.colorScheme.primary
+                        )
                     )
                 }
             }
@@ -1925,7 +2010,12 @@ internal fun HomeContent(
                     },
                     verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
                     ausenciaRepository = ausenciaRepository,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .searchTargetHighlight(
+                            highlightedItemKey == "ausencia-${ausencia.id}",
+                            MaterialTheme.colorScheme.primary
+                        ),
                     onVerAnexo = {
                         onAction(HomeAction.VerAnexoAusencia(ausencia))
                     },
@@ -1984,6 +2074,10 @@ internal fun HomeContent(
                         tipo = tipo,
                         titulo = titulo,
                         mensagem = detectada.detalhes ?: "",
+                        modifier = Modifier.searchTargetHighlight(
+                            highlightedItemKey == "${data}_${detectada.inconsistencia.name}",
+                            MaterialTheme.colorScheme.primary
+                        ),
                         onClick = if (isOutroDia) {
                             /*
                              * Inconsistência exibida em dia posterior:
@@ -2014,7 +2108,12 @@ internal fun HomeContent(
                         onExcluirConfirm = { evento ->
                             onAction(HomeAction.ExcluirAjusteSaldo(evento))
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .searchTargetHighlight(
+                                highlightedItemKey == "eventos_saldo_dia",
+                                MaterialTheme.colorScheme.primary
+                            )
                     )
                 }
             }
@@ -2070,6 +2169,10 @@ internal fun HomeContent(
 
                 IntervaloCard(
                     intervalo = intervalo,
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedItemKey == "intervalo-${intervalo.entrada.id}",
+                        MaterialTheme.colorScheme.primary
+                    ),
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     mostrarContadorTempoReal = uiState.isHoje,
@@ -2107,6 +2210,108 @@ internal fun HomeContent(
             }
         }
     }
+}
+
+/**
+ * Dialog de criação de um novo ajuste de saldo para a data selecionada na Home.
+ *
+ * Reaproveita a mesma validação de negócio de [br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase]
+ * (não duplicada aqui); a data e o tipo (sempre MANUAL) já vêm fixos, então o formulário
+ * expõe apenas Crédito/Débito, horas/minutos e justificativa — mais simples que o
+ * AjusteFormDialog usado na tela de gestão de ajustes do emprego.
+ */
+@Composable
+private fun NovoAjusteSaldoDialog(
+    uiState: HomeUiState,
+    onAction: (HomeAction) -> Unit
+) {
+    ThemedAlertDialog(
+        onDismissRequest = { onAction(HomeAction.FecharNovoAjusteSaldo) },
+        title = { Text("Ajuste de Saldo") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = uiState.novoAjusteIsCredito,
+                        onClick = { onAction(HomeAction.AlterarNovoAjusteIsCredito(true)) },
+                        label = { Text("+ Crédito") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilterChip(
+                        selected = !uiState.novoAjusteIsCredito,
+                        onClick = { onAction(HomeAction.AlterarNovoAjusteIsCredito(false)) },
+                        label = { Text("− Débito") },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Horas", style = MaterialTheme.typography.labelSmall)
+                        NumberPicker(
+                            value = uiState.novoAjusteHoras,
+                            onValueChange = { onAction(HomeAction.AlterarNovoAjusteHoras(it)) },
+                            range = 0..4,
+                            modifier = Modifier.width(72.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(":", style = MaterialTheme.typography.titleLarge)
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Minutos", style = MaterialTheme.typography.labelSmall)
+                        NumberPicker(
+                            value = uiState.novoAjusteMinutos,
+                            onValueChange = { onAction(HomeAction.AlterarNovoAjusteMinutos(it)) },
+                            range = 0..59,
+                            modifier = Modifier.width(72.dp)
+                        )
+                    }
+                }
+
+                CleanOutlinedTextField(
+                    value = uiState.novoAjusteJustificativa,
+                    onValueChange = { onAction(HomeAction.AlterarNovoAjusteJustificativa(it)) },
+                    label = "Justificativa",
+                    placeholder = "Mínimo 10 caracteres",
+                    supportingText = { Text("${uiState.novoAjusteJustificativa.length}/500") },
+                    isError = uiState.novoAjusteErro != null,
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                uiState.novoAjusteErro?.let { erro ->
+                    Text(
+                        text = erro,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onAction(HomeAction.SalvarNovoAjusteSaldo) },
+                enabled = uiState.podeSalvarNovoAjusteSaldo
+            ) {
+                if (uiState.novoAjusteSalvando) {
+                    CircularProgressIndicator(modifier = Modifier.padding(horizontal = 8.dp))
+                } else {
+                    Text("Salvar")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onAction(HomeAction.FecharNovoAjusteSaldo) }) {
+                Text("Cancelar")
+            }
+        }
+    )
 }
 
 @Composable

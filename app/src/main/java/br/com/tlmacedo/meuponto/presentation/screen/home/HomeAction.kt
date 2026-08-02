@@ -169,6 +169,27 @@ sealed interface HomeAction {
     /** Exclui um evento de ajuste de saldo exibido na Home */
     data class ExcluirAjusteSaldo(val ajuste: AjusteSaldo) : HomeAction
 
+    /** Abre o dialog de criação de um novo ajuste de saldo para a data selecionada */
+    data object AbrirNovoAjusteSaldo : HomeAction
+
+    /** Fecha o dialog de criação de novo ajuste de saldo */
+    data object FecharNovoAjusteSaldo : HomeAction
+
+    /** Alterna Crédito/Débito no formulário de novo ajuste */
+    data class AlterarNovoAjusteIsCredito(val isCredito: Boolean) : HomeAction
+
+    /** Atualiza as horas no formulário de novo ajuste */
+    data class AlterarNovoAjusteHoras(val horas: Int) : HomeAction
+
+    /** Atualiza os minutos no formulário de novo ajuste */
+    data class AlterarNovoAjusteMinutos(val minutos: Int) : HomeAction
+
+    /** Atualiza a justificativa no formulário de novo ajuste */
+    data class AlterarNovoAjusteJustificativa(val justificativa: String) : HomeAction
+
+    /** Confirma a criação do novo ajuste de saldo */
+    data object SalvarNovoAjusteSaldo : HomeAction
+
     // ══════════════════════════════════════════════════════════════════════
     // AÇÕES DE NAVEGAÇÃO POR DATA
     // ══════════════════════════════════════════════════════════════════════
@@ -177,6 +198,22 @@ sealed interface HomeAction {
     data object ProximoDia : HomeAction
     data object IrParaHoje : HomeAction
     data class SelecionarData(val data: LocalDate) : HomeAction
+
+    /** Navega para a data e, assim que os pontos do dia carregarem, abre a edição do ponto indicado. */
+    /**
+     * Navega para a data do resultado de busca e, assim que os dados do dia
+     * carregarem, destaca visualmente o item correspondente na lista (sem abrir modal).
+     * Se [pontoId] for informado, o item-alvo (turno do ponto) só é conhecido após
+     * carregar os intervalos do dia; caso contrário [itemKey] já é o alvo definitivo.
+     */
+    data class SelecionarDataEDestacarItem(
+        val data: LocalDate,
+        val itemKey: String? = null,
+        val pontoId: Long? = null
+    ) : HomeAction
+
+    /** Limpa o item destacado pela busca, ex.: após o destaque expirar. */
+    data object LimparItemDestacado : HomeAction
     data object AbrirDatePicker : HomeAction
     data object FecharDatePicker : HomeAction
 
