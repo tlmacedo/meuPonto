@@ -422,7 +422,12 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
         var totalAbonosMinutos = 0
 
         var dataAtual = dataInicio
-        while (dataAtual <= dataFim) {
+        // Nunca contabilizar saldo/ajustes/eventos de dias futuros, independente de o
+        // chamador ter ou não pré-clampado `dataFim` a "hoje" (mesmo padrão já usado em
+        // calcularCicloAteData/calcularBancoHistoricoAteData). `dataFim` retornado no
+        // resultado permanece o originalmente solicitado, apenas o somatório é limitado.
+        val dataFimCalculo = minOf(dataFim, LocalDate.now())
+        while (dataAtual <= dataFimCalculo) {
             // Zeramento de saldo em limites de semana/período RH.
             // Aplicado apenas quando o período de cálculo pode cruzar múltiplos ciclos RH
             // (caminho `calcular`/`invoke`). No caminho `calcularParaPeriodo`, o período já é

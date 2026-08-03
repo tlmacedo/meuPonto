@@ -41,7 +41,12 @@ class CalcularSaldoMensalUseCase @Inject constructor(
             br.com.tlmacedo.meuponto.domain.model.PeriodoRH.criarPara(dataReferencia, diaInicio)
 
         val dataInicio = periodo.dataInicio
-        val dataFim = periodo.dataFim
+//        val dataFim = periodo.dataFim
+        val dataFim = if (mes == YearMonth.now()) {
+            minOf(hoje, periodo.dataFim)
+        } else {
+            periodo.dataFim
+        }
 
         val resultado =
             calcularBancoHorasUseCase.calcularParaPeriodo(empregoId, dataInicio, dataFim)

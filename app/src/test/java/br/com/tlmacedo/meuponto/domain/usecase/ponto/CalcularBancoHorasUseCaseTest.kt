@@ -148,6 +148,69 @@ class CalcularBancoHorasUseCaseTest {
     }
 
     @Test
+    fun `calcularParaPeriodo nao deve contabilizar ajuste de saldo com data futura`() = runTest {
+        val hoje = LocalDate.now()
+        val dataInicioPeriodo = hoje.minusDays(3)
+        val dataFimPeriodo = hoje.plusDays(3)
+
+        val ajustePassado = AjusteSaldo(
+            empregoId = empregoId,
+            data = hoje.minusDays(1),
+            minutos = 100,
+            justificativa = "Ajuste passado — deve contar"
+        )
+        val ajusteFuturo = AjusteSaldo(
+            empregoId = empregoId,
+            data = hoje.plusDays(2),
+            minutos = 500,
+            justificativa = "Ajuste futuro — nao deve contar"
+        )
+
+        coEvery {
+            ajusteSaldoRepository.buscarPorPeriodo(empregoId, dataInicioPeriodo, dataFimPeriodo)
+        } returns listOf(ajustePassado, ajusteFuturo)
+
+        coEvery {
+            ausenciaRepository.buscarPorPeriodo(empregoId, dataInicioPeriodo, dataFimPeriodo)
+        } returns emptyList()
+
+        coEvery {
+            feriadoRepository.buscarPorPeriodo(dataInicioPeriodo, dataFimPeriodo)
+        } returns emptyList()
+
+        var diaCorrente = dataInicioPeriodo
+        while (diaCorrente <= dataFimPeriodo) {
+            val diaFinal = diaCorrente
+            coEvery {
+                obterResumoDiaCompletoUseCase(empregoId = empregoId, data = diaFinal)
+            } returns ResumoDiaCompleto(
+                data = diaFinal,
+                resumoDia = ResumoDia(
+                    data = diaFinal,
+                    jornadaPrevistaMinutos = 0,
+                    intervaloPrevistoMinutos = 0,
+                    toleranciaIntervaloMinutos = 0
+                ),
+                pontos = emptyList(),
+                ausencias = emptyList()
+            )
+            diaCorrente = diaCorrente.plusDays(1)
+        }
+
+        val resultado = useCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = dataInicioPeriodo,
+            dataFim = dataFimPeriodo
+        )
+
+        assertEquals(
+            "Apenas o ajuste com data passada/hoje deve entrar no saldo; o futuro deve ser ignorado.",
+            ajustePassado.minutos.toLong(),
+            resultado.saldoTotal.toMinutes()
+        )
+    }
+
+    @Test
     fun `dia com jornada acima do maximo diario nao deve somar excedente ao saldo total do banco`() =
         runTest {
             // Simula o resultado já capado de ObterResumoDiaCompletoUseCase: trabalhado real
