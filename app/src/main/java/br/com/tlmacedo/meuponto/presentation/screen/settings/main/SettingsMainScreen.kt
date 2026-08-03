@@ -364,7 +364,7 @@ fun SettingsMainContent(
             if (buscaAtiva) {
                 item {
                     if (textoBuscaConfiguracoes.isBlank()) {
-                        SettingsSearchStartState()
+                        SettingsSearchSuggestionsSection(results = resultadosBuscaConfiguracoes)
                     } else {
                         SettingsSearchResultsSection(
                             query = textoBuscaConfiguracoes,
