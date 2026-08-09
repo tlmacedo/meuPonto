@@ -40,6 +40,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -98,10 +100,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -172,14 +177,25 @@ import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
+import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
+import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+// CHM-20260808-DEC2531B: carrossel de dias da Home (HorizontalPager). Epoch fixo bem no passado
+// e uma janela grande de páginas cobrem qualquer data plausível (~370 anos), evitando índices
+// negativos na conversão dia<->página sem precisar de um pager "infinito" (Int.MAX_VALUE).
+private val HOME_PAGER_EPOCH: LocalDate = LocalDate.of(2000, 1, 1)
+private const val HOME_PAGER_PAGE_COUNT = 135_000
 
 @Composable
 private fun rememberHoraAtualSegundoASegundo(): LocalTime {
@@ -260,7 +276,17 @@ fun HomeScreen(
         fabMenuExpandido = false
         searchViewModel.closeSearch()
     }
-    BackHandler(enabled = onBack == null && !searchActive) {
+    // CHM-20260808-DEC2531B: na Home, se o dia exibido não for hoje, o botão/gesto de voltar
+    // volta para o dia atual em vez de sair da tela — só aqui, as demais telas mantêm o
+    // comportamento padrão de navegação (onBack/back stack inalterados).
+    BackHandler(enabled = !searchActive && !uiState.isHoje) {
+        Timber.i(
+            "evento=home_voltar_dia_atual func=BackHandler dataAnterior=%s",
+            uiState.dataSelecionada
+        )
+        viewModel.onAction(HomeAction.IrParaHoje)
+    }
+    BackHandler(enabled = onBack == null && !searchActive && uiState.isHoje) {
         if (backPressedOnce) {
             context.findActivity()?.finish()
         } else {
@@ -592,30 +618,103 @@ fun HomeScreen(
                         },
                         modifier = Modifier.padding(paddingValues)
                     )
-                } else if (uiState.isLoading && uiState.pontosHoje.isEmpty()) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues)
-                    ) {
-                        CircularProgressIndicator()
-                    }
                 } else {
-                    HomeContent(
-                        uiState = uiState,
-                        onAction = viewModel::onAction,
-                        onNavigateToFotoVisualizacao = onNavigateToFotoVisualizacao,
-                        onRegistrarCompactoVisibilityChange = { exibirFabRegistroCompacto = it },
-                        modifier = Modifier.padding(paddingValues),
-                        sharedTransitionScope = sharedTransitionScope,
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        verificarDiaEspecialUseCase = viewModel.verificarDiaEspecialUseCase,
-                        ausenciaRepository = viewModel.ausenciaRepository,
+                    // CHM-20260808-DEC2531B: carrossel real de dias (HorizontalPager), só na Home.
+                    // Cada página é um dia (epoch fixo + offset em dias). A página que coincide com
+                    // uiState.dataSelecionada renderiza o HomeContent oficial (interativo); as
+                    // páginas vizinhas mostram um preview leve (HomeDiaPreviewContent), sem disparar
+                    // o carregamento pesado de carregarPontosDoDia()/carregarBancoHoras().
+                    val uiStateAtual by rememberUpdatedState(uiState)
+                    fun dataParaPagina(data: LocalDate): Int =
+                        ChronoUnit.DAYS.between(HOME_PAGER_EPOCH, data).toInt()
 
-                        onNavigateToPendencias = onNavigateToPendencias
+                    fun paginaParaData(pagina: Int): LocalDate =
+                        HOME_PAGER_EPOCH.plusDays(pagina.toLong())
 
-                    )
+                    val pagerState = rememberPagerState(
+                        initialPage = dataParaPagina(uiState.dataSelecionada)
+                    ) { HOME_PAGER_PAGE_COUNT }
+
+                    // Navegação disparada por botão/date picker/busca: pula a página instantaneamente
+                    // (sem animação), só sincronizando o carrossel com o dia já oficialmente trocado.
+                    LaunchedEffect(uiState.dataSelecionada) {
+                        val paginaAlvo = dataParaPagina(uiState.dataSelecionada)
+                        if (pagerState.currentPage != paginaAlvo && !pagerState.isScrollInProgress) {
+                            pagerState.scrollToPage(paginaAlvo)
+                        }
+                    }
+
+                    // Navegação disparada por swipe: quando o carrossel assenta em outra página,
+                    // confirma a troca de dia (ou volta se estiver fora dos limites de navegação).
+                    LaunchedEffect(pagerState) {
+                        snapshotFlow { pagerState.settledPage }.collect { paginaAssentada ->
+                            val dataAlvo = paginaParaData(paginaAssentada)
+                            val dataAtual = uiStateAtual.dataSelecionada
+                            if (dataAlvo != dataAtual) {
+                                val indoParaAnterior = dataAlvo.isBefore(dataAtual)
+                                val podeNavegar = if (indoParaAnterior) {
+                                    uiStateAtual.podeNavegarAnterior
+                                } else {
+                                    uiStateAtual.podeNavegarProximo
+                                }
+                                if (podeNavegar) {
+                                    Timber.i(
+                                        "evento=home_navegacao_swipe_pager func=onSettle dataAnterior=%s dataAlvo=%s",
+                                        dataAtual,
+                                        dataAlvo
+                                    )
+                                    viewModel.onAction(HomeAction.SelecionarData(dataAlvo))
+                                } else {
+                                    Timber.i(
+                                        "evento=home_navegacao_swipe_pager_bloqueada func=onSettle dataAlvo=%s",
+                                        dataAlvo
+                                    )
+                                    pagerState.animateScrollToPage(dataParaPagina(dataAtual))
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize(),
+                        key = { it }
+                    ) { pagina ->
+                        val dataDaPagina = remember(pagina) { paginaParaData(pagina) }
+                        if (dataDaPagina == uiState.dataSelecionada) {
+                            if (uiState.isLoading && uiState.pontosHoje.isEmpty()) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(paddingValues)
+                                ) {
+                                    CircularProgressIndicator()
+                                }
+                            } else {
+                                HomeContent(
+                                    uiState = uiState,
+                                    onAction = viewModel::onAction,
+                                    onNavigateToFotoVisualizacao = onNavigateToFotoVisualizacao,
+                                    onRegistrarCompactoVisibilityChange = {
+                                        exibirFabRegistroCompacto = it
+                                    },
+                                    modifier = Modifier.padding(paddingValues),
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    verificarDiaEspecialUseCase = viewModel.verificarDiaEspecialUseCase,
+                                    ausenciaRepository = viewModel.ausenciaRepository,
+                                    onNavigateToPendencias = onNavigateToPendencias
+                                )
+                            }
+                        } else {
+                            HomeDiaPreviewContent(
+                                data = dataDaPagina,
+                                carregarPreview = viewModel::carregarPreviaDia,
+                                modifier = Modifier.padding(paddingValues)
+                            )
+                        }
+                    }
                 }
 
                 // Scrim transparente: fecha o FAB menu ao tocar fora da área de ação
@@ -630,6 +729,79 @@ fun HomeScreen(
                 }
                 }
             }
+    }
+}
+
+/**
+ * CHM-20260808-DEC2531B: preview leve de um dia vizinho, exibido nas páginas adjacentes do
+ * carrossel enquanto o usuário arrasta na Home. Não interativo (sem edição/registro de ponto) —
+ * é só uma prévia; a página só vira o [HomeContent] completo depois que o gesto assenta e o dia
+ * passa a ser oficialmente o [HomeUiState.dataSelecionada].
+ */
+@Composable
+private fun HomeDiaPreviewContent(
+    data: LocalDate,
+    carregarPreview: suspend (LocalDate) -> DiaPreviewUiState,
+    modifier: Modifier = Modifier
+) {
+    val adaptive = LocalAdaptiveInfo.current
+    val preview by produceState(initialValue = DiaPreviewUiState(data = data), key1 = data) {
+        value = carregarPreview(data)
+    }
+    val dataFormatada = remember(data) {
+        data.format(DateTimeFormatter.ofPattern("EEEE, dd/MM", Locale.forLanguageTag("pt-BR")))
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = dataFormatada.replaceFirstChar { it.uppercase() },
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(16.dp))
+        ThemedOutlinedSurface(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                when {
+                    preview.carregando -> CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                    preview.isFeriado -> Text("Feriado", style = MaterialTheme.typography.bodyLarge)
+                    preview.tipoAusencia != null -> Text(
+                        preview.tipoAusencia!!.descricao,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center
+                    )
+
+                    !preview.temPontos -> Text(
+                        "Sem pontos registrados",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    else -> {
+                        Text(
+                            "Trabalhado: ${preview.horasTrabalhadasMinutos.minutosParaHoraMinuto()}",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Saldo: ${preview.saldoDiaMinutos.minutosParaSaldoFormatado()}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
