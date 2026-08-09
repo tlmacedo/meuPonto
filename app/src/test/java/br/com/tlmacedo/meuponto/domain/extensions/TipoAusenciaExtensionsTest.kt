@@ -199,6 +199,7 @@ class TipoAusenciaExtensionsTest {
             TipoAusencia.Abono,
             TipoAusencia.DayOff,
             TipoAusencia.CompensacaoBanco,
+            TipoAusencia.Treinamento,
             TipoAusencia.Ferias,
             TipoAusencia.Feriado.Oficial,
             TipoAusencia.Feriado.DiaPonte,
@@ -238,9 +239,10 @@ class TipoAusenciaExtensionsTest {
     }
 
     @Test
-    fun `toTipoJornadaDia deve mapear Falta_Injustificada e CompensacaoBanco para NORMAL`() {
+    fun `toTipoJornadaDia deve mapear Falta_Injustificada CompensacaoBanco e Treinamento para NORMAL`() {
         assertEquals(TipoJornadaDia.NORMAL, TipoAusencia.Falta.Injustificada.toTipoJornadaDia())
         assertEquals(TipoJornadaDia.NORMAL, TipoAusencia.CompensacaoBanco.toTipoJornadaDia())
+        assertEquals(TipoJornadaDia.NORMAL, TipoAusencia.Treinamento.toTipoJornadaDia())
     }
 
     @Test

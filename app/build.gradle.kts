@@ -272,6 +272,8 @@ ksp {
 dependencies {
     // Firebase
     implementation(platform(libs.firebase.bom))
+    implementation(libs.androidx.compose.foundation.layout)
+    implementation(libs.androidx.compose.runtime)
     implementation(libs.billing.ktx)
     implementation(libs.firebase.auth)
     implementation(libs.firebase.crashlytics)

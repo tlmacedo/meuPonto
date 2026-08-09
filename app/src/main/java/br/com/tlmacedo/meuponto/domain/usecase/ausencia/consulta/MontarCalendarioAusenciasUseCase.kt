@@ -61,6 +61,7 @@ class MontarCalendarioAusenciasUseCase @Inject constructor() {
             TipoAusencia.Abono -> 70
             TipoAusencia.DayOff -> 60
             TipoAusencia.CompensacaoBanco -> 50
+            TipoAusencia.Treinamento -> 45
             TipoAusencia.Ferias -> 40
             TipoAusencia.Feriado.Oficial -> 30
             TipoAusencia.Feriado.DiaPonte -> 20

@@ -295,6 +295,23 @@ class AusenciaRegrasTest {
     }
 
     @Test
+    fun `treinamento deve manter jornada normal permitir ponto e neutralizar banco`() {
+        val ausencia = ausencia(TipoAusencia.Treinamento)
+
+        val regra = ausencia.regraNegocio
+
+        assertEquals(
+            ComportamentoAusencia.JORNADA_NORMAL_NEUTRALIZA_BANCO,
+            regra.comportamento
+        )
+        assertFalse(regra.jornadaZero)
+        assertTrue(regra.neutralizaBanco)
+        assertTrue(ausencia.permiteNovoRegistroPonto)
+        assertEquals(jornada, ausencia.calcularJornadaConsideradaMinutos(jornada))
+        assertEquals(0, ausencia.calcularDebitoIntegralMinutos(jornada))
+    }
+
+    @Test
     fun `ferias sobrepostas a feriado devem manter jornada zerada sem gerar debito`() {
         val ausencia = ausencia(TipoAusencia.Ferias)
 

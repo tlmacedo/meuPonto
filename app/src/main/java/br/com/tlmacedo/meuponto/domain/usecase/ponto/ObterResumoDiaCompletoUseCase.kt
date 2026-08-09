@@ -12,6 +12,7 @@ import br.com.tlmacedo.meuponto.domain.extensions.isFaltaInjustificadaOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFaltaJustificadaOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFeriasOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.prioridade
+import br.com.tlmacedo.meuponto.domain.extensions.regraNegocio
 import br.com.tlmacedo.meuponto.domain.extensions.zeraJornadaOrFalse
 import br.com.tlmacedo.meuponto.domain.mapper.toIntervalosPonto
 import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
@@ -33,6 +34,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import timber.log.Timber
 import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
@@ -595,6 +597,29 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
         val jornadaConsiderada = ausenciaPrincipal.calcularJornadaConsideradaMinutos(
             jornadaDoDiaMinutos = jornadaDoDiaMinutos
         )
+
+        /*
+         * Regra de negócio (CHM-20260808-1E59B78A):
+         * Ausências com comportamento JORNADA_NORMAL_NEUTRALIZA_BANCO (ex: Treinamento)
+         * permitem bater ponto normalmente, mas o tempo trabalhado no dia não deve
+         * impactar o banco de horas — nem como saldo positivo, nem negativo.
+         * Diferente do fluxo de débito integral (saldo fixo negativo, abaixo) e do
+         * fluxo genérico (saldo = trabalhado + abonado - jornada), aqui o saldo é
+         * sempre 0, independentemente de minutosTrabalhados.
+         */
+        if (ausenciaPrincipal.regraNegocio.neutralizaBanco) {
+            Timber.d(
+                "evento=resumo_dia_ausencia_neutraliza_banco tipo=%s minutosTrabalhados=%d jornadaConsideradaMinutos=%d",
+                ausenciaPrincipal.tipo::class.simpleName,
+                minutosTrabalhados,
+                jornadaConsiderada
+            )
+            return ResultadoCalculoAusenciaDia(
+                jornadaConsideradaMinutos = jornadaConsiderada,
+                tempoAbonadoMinutos = 0,
+                saldoDiaMinutos = 0
+            )
+        }
 
         val debitoIntegral = ausenciaPrincipal.calcularDebitoIntegralMinutos(
             jornadaDoDiaMinutos = jornadaDoDiaMinutos

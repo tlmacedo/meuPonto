@@ -146,6 +146,7 @@ val TipoAusencia.prioridade: Int
         TipoAusencia.Abono -> 69
         TipoAusencia.DayOff -> 60
         TipoAusencia.CompensacaoBanco -> 50
+        TipoAusencia.Treinamento -> 45
         TipoAusencia.Ferias -> 40
         TipoAusencia.Feriado.Oficial -> 30
         TipoAusencia.Feriado.DiaPonte -> 20
@@ -176,6 +177,7 @@ fun TipoAusencia.toTipoJornadaDia(): TipoJornadaDia {
         TipoAusencia.Abono -> TipoJornadaDia.COMPENSACAO
 
         TipoAusencia.Falta.Injustificada,
-        TipoAusencia.CompensacaoBanco -> TipoJornadaDia.NORMAL
+        TipoAusencia.CompensacaoBanco,
+        TipoAusencia.Treinamento -> TipoJornadaDia.NORMAL
     }
 }

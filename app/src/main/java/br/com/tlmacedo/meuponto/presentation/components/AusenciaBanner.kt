@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Visibility
@@ -1106,6 +1107,7 @@ private fun TipoAusencia.getIcon(): ImageVector = when (this) {
     TipoAusencia.Abono -> Icons.Default.Receipt
     TipoAusencia.DayOff,
     TipoAusencia.Folga -> Icons.Default.Home
+    TipoAusencia.Treinamento -> Icons.Default.School
 
     TipoAusencia.Feriado.Oficial,
     TipoAusencia.Feriado.DiaPonte,

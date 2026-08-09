@@ -130,6 +130,7 @@ class Converters {
         TipoAusencia.CompensacaoBanco -> "DIMINUIR_BANCO"
         TipoAusencia.Declaracao -> "DECLARACAO"
         TipoAusencia.Abono -> "ABONO"
+        TipoAusencia.Treinamento -> "TREINAMENTO"
         TipoAusencia.Falta.Justificada -> "FALTA_JUSTIFICADA"
         TipoAusencia.Falta.Injustificada -> "FALTA_INJUSTIFICADA"
         null -> null
@@ -147,6 +148,7 @@ class Converters {
         "DIMINUIR_BANCO" -> TipoAusencia.CompensacaoBanco
         "DECLARACAO" -> TipoAusencia.Declaracao
         "ABONO" -> TipoAusencia.Abono
+        "TREINAMENTO" -> TipoAusencia.Treinamento
         "FALTA_JUSTIFICADA" -> TipoAusencia.Falta.Justificada
         "FALTA_INJUSTIFICADA" -> TipoAusencia.Falta.Injustificada
         else -> null

@@ -59,7 +59,19 @@ enum class ComportamentoAusencia {
      * - Falta injustificada
      * - Compensação / diminuir banco
      */
-    JORNADA_NORMAL_DEBITA_INTEGRAL
+    JORNADA_NORMAL_DEBITA_INTEGRAL,
+
+    /**
+     * Jornada normal, ponto permitido, trabalho realizado NÃO afeta o banco.
+     *
+     * O saldo do dia é sempre 0, independentemente de quantas horas forem
+     * batidas: o tempo é registrado para comprovação (ex: RH, folha de
+     * pagamento), mas o pagamento ocorre fora do banco de horas.
+     *
+     * Ex:
+     * - Treinamento pago diretamente na folha
+     */
+    JORNADA_NORMAL_NEUTRALIZA_BANCO
 }
 
 /**
@@ -89,6 +101,9 @@ data class RegraAusenciaDia(
 
     val trabalhoViraExtra: Boolean
         get() = comportamento == ComportamentoAusencia.JORNADA_ZERO_PONTO_PERMITIDO
+
+    val neutralizaBanco: Boolean
+        get() = comportamento == ComportamentoAusencia.JORNADA_NORMAL_NEUTRALIZA_BANCO
 }
 
 /**
@@ -193,6 +208,15 @@ val Ausencia.regraNegocio: RegraAusenciaDia
                 permiteAnexo = true,
                 permiteNovoRegistroPonto = false,
                 descricaoRegra = "Compensação/diminuir banco: mantém jornada normal, bloqueia ponto e abate a jornada inteira do banco."
+            )
+
+            TipoAusencia.Treinamento -> RegraAusenciaDia(
+                comportamento = ComportamentoAusencia.JORNADA_NORMAL_NEUTRALIZA_BANCO,
+                documentoObrigatorio = false,
+                permiteAnexo = true,
+                permiteNovoRegistroPonto = true,
+                descricaoRegra = "Treinamento: jornada normal, ponto livre; tempo trabalhado " +
+                        "não soma nem desconta do banco de horas (pago via folha)."
             )
         }
     }

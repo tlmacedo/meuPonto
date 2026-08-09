@@ -188,6 +188,32 @@ sealed class TipoAusencia(
         override val exigeRegraAniversario = true
     }
 
+    /*
+     * Regra de negócio (CHM-20260808-1E59B78A):
+     * Cobre dias em que o colaborador precisa registrar o ponto normalmente
+     * (ex: comprovação para RH), mas o tempo trabalhado não deve afetar o
+     * banco de horas — nem como saldo positivo, nem negativo — porque o
+     * pagamento é feito diretamente na folha (ex: treinamento). regraCalculo
+     * aqui é apenas metadado; o cálculo real de saldo zero acontece em
+     * ObterResumoDiaCompletoUseCase.calcularResultadoAusenciaDia, via
+     * ComportamentoAusencia.JORNADA_NORMAL_NEUTRALIZA_BANCO.
+     */
+    object Treinamento : TipoAusencia(
+        descricao = "Treinamento",
+        emoji = "🎓",
+        classificacaoDia = ClassificacaoDia.AUSENCIA,
+        requerDocumento = false,
+        permiteAnexo = true,
+        isPlanejada = true,
+        explicacaoImpacto = "Ponto registrado normalmente, mas o tempo trabalhado não altera " +
+                "o banco de horas (nem soma, nem desconta) — pago diretamente na folha.",
+        exemploUso = "Treinamento, capacitação ou evento remunerado fora do banco de horas.",
+        labelObservacao = "Observação",
+        placeholderObservacao = "Ex: Treinamento de integração"
+    ) {
+        override val regraCalculo = RegraDiaNormal
+    }
+
     object CompensacaoBanco : TipoAusencia(
         descricao = "Diminuir banco de horas",
         emoji = "⏳",
@@ -273,6 +299,7 @@ sealed class TipoAusencia(
                 Abono,
                 DayOff,
                 CompensacaoBanco,
+                Treinamento,
                 Falta.Justificada,
                 Falta.Injustificada
             )
@@ -294,6 +321,7 @@ sealed class TipoAusencia(
                 Abono,
                 DayOff,
                 CompensacaoBanco,
+                Treinamento,
                 Falta.Justificada,
                 Falta.Injustificada
             )

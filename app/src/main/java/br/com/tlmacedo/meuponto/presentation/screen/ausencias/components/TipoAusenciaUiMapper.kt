@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WorkOff
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -27,6 +28,7 @@ fun TipoAusencia.toIcon(): ImageVector {
         TipoAusencia.Abono -> Icons.Default.Receipt
         TipoAusencia.DayOff -> Icons.Default.WorkOff
         TipoAusencia.CompensacaoBanco -> Icons.Default.Timer
+        TipoAusencia.Treinamento -> Icons.Default.School
         TipoAusencia.Falta.Justificada -> Icons.Default.Schedule
         TipoAusencia.Falta.Injustificada -> Icons.Default.EventBusy
     }
@@ -44,6 +46,7 @@ fun TipoAusencia.toLabel(): String {
         TipoAusencia.Abono -> "Abono"
         TipoAusencia.DayOff -> "Day off"
         TipoAusencia.CompensacaoBanco -> "Diminuir banco"
+        TipoAusencia.Treinamento -> "Treinamento"
         TipoAusencia.Falta.Justificada -> "Falta justificada"
         TipoAusencia.Falta.Injustificada -> "Falta injustificada"
     }

@@ -376,6 +376,7 @@ data class InfoDiaHistorico(
             }
 
             TipoAusencia.CompensacaoBanco -> "⏳"
+            TipoAusencia.Treinamento -> "🎓"
             TipoAusencia.Falta.Justificada -> "📝"
             TipoAusencia.Falta.Injustificada -> "❌"
         }

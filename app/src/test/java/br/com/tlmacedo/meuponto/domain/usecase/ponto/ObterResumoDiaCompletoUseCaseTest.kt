@@ -247,6 +247,36 @@ class ObterResumoDiaCompletoUseCaseTest {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // 3b. Treinamento (CHM-20260808-1E59B78A — ponto livre, banco neutralizado)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `Treinamento com horas excedentes batidas deve fechar saldo em zero`() {
+        val pontos = listOf(
+            ponto("08:00"), ponto("12:00"),
+            ponto("13:00"), ponto("20:00")
+        )
+        // trabalhado = 4h + 7h = 660 min (> jornada de 480min), mas saldo deve ficar neutralizado.
+        val ausencias = listOf(ausencia(TipoAusencia.Treinamento))
+
+        val resultado = invocar(pontos = pontos, ausencias = ausencias)
+
+        assertEquals(660, resultado.horasTrabalhadasMinutos)
+        assertEquals(0, resultado.saldoDiaMinutos)
+    }
+
+    @Test
+    fun `Treinamento sem nenhum ponto batido deve fechar saldo em zero`() {
+        val ausencias = listOf(ausencia(TipoAusencia.Treinamento))
+
+        val resultado = invocar(ausencias = ausencias)
+
+        assertEquals(0, resultado.horasTrabalhadasMinutos)
+        assertEquals(0, resultado.saldoDiaMinutos)
+        assertEquals(0, resultado.tempoAbonadoMinutos)
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // 4. Atestado
     // ─────────────────────────────────────────────────────────────────────────
 

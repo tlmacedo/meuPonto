@@ -492,6 +492,7 @@ private fun getAbsenceColor(ausencia: Ausencia): Color {
         TipoAusencia.Declaracao,
         TipoAusencia.Abono,
         TipoAusencia.CompensacaoBanco,
+        TipoAusencia.Treinamento,
         TipoAusencia.Folga -> Color.Gray
     }
 }
