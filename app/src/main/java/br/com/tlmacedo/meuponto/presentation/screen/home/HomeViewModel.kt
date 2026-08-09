@@ -186,6 +186,7 @@ class HomeViewModel @Inject constructor(
         dispararSyncQueueWorkerSeNecessario()
         observarResumoDiaExpandido()
         observarManterResumoBotaoRegistroFixos()
+        observarEstiloVisualizacaoTurno()
     }
 
     /**
@@ -570,6 +571,15 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(manterResumoBotaoRegistroFixos = fixo) }
         viewModelScope.launch {
             preferenciasRepository.definirManterResumoBotaoRegistroFixos(fixo)
+        }
+    }
+
+    private fun observarEstiloVisualizacaoTurno() {
+        Timber.i("evento=home_estado_fluxo_inicio func=observarEstiloVisualizacaoTurno")
+        viewModelScope.launch {
+            preferenciasRepository.observarEstiloVisualizacaoTurno().collectLatest { estilo ->
+                _uiState.update { it.copy(estiloVisualizacaoTurno = estilo) }
+            }
         }
     }
 

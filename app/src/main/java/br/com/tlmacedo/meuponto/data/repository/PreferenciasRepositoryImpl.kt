@@ -45,6 +45,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val PRIMEIRA_EXECUCAO = booleanPreferencesKey("primeira_execucao")
         val ONBOARDING_CONCLUIDO = booleanPreferencesKey("onboarding_concluido")
         val TEMA = stringPreferencesKey("tema")
+        val ESTILO_VISUALIZACAO_TURNO = stringPreferencesKey("estilo_visualizacao_turno")
         val NOTIFICACOES_HABILITADAS = booleanPreferencesKey("notificacoes_habilitadas")
 
         // Fase 1
@@ -128,6 +129,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
 
     private object Defaults {
         const val TEMA = "system"
+        const val ESTILO_VISUALIZACAO_TURNO = "timeline"
         const val NOTIFICACOES_HABILITADAS = true
         const val PRIMEIRA_EXECUCAO = true
         const val LEMBRAR_ME = false
@@ -352,6 +354,24 @@ class PreferenciasRepositoryImpl @Inject constructor(
     override fun observarTema(): Flow<String> {
         return context.dataStore.data.map { preferences ->
             preferences[PreferencesKeys.TEMA] ?: Defaults.TEMA
+        }
+    }
+
+    override suspend fun obterEstiloVisualizacaoTurno(): String {
+        return context.dataStore.data.first()[PreferencesKeys.ESTILO_VISUALIZACAO_TURNO]
+            ?: Defaults.ESTILO_VISUALIZACAO_TURNO
+    }
+
+    override suspend fun definirEstiloVisualizacaoTurno(estilo: String) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.ESTILO_VISUALIZACAO_TURNO] = estilo
+        }
+    }
+
+    override fun observarEstiloVisualizacaoTurno(): Flow<String> {
+        return context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.ESTILO_VISUALIZACAO_TURNO]
+                ?: Defaults.ESTILO_VISUALIZACAO_TURNO
         }
     }
 

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.ViewTimeline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
+import br.com.tlmacedo.meuponto.presentation.components.EstiloVisualizacaoTurno
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.PremiumBadge
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
@@ -410,6 +412,36 @@ fun AparenciaScreen(
                     }
                 }
 
+                item {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SectionHeader(
+                            title = "Visualização de turnos",
+                            icon = Icons.Outlined.ViewTimeline
+                        )
+                        Text(
+                            text = "Escolha como os turnos (entrada/saída) do dia são exibidos na tela inicial.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            EstiloVisualizacaoTurno.entries.forEach { estilo ->
+                                EstiloVisualizacaoTurnoOption(
+                                    estilo = estilo,
+                                    isSelected = uiState.estiloVisualizacaoTurnoSelecionado == estilo.key,
+                                    onClick = {
+                                        viewModel.onAction(
+                                            AparenciaAction.SelecionarEstiloVisualizacaoTurno(estilo.key)
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     item {
                         Column(
@@ -639,6 +671,54 @@ private fun TemaOption(
 
                     bloqueado -> PremiumBadge()
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EstiloVisualizacaoTurnoOption(
+    estilo: EstiloVisualizacaoTurno,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ThemedSectionSurface(
+        onClick = onClick,
+        selected = isSelected,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(16.dp)
+        ) {
+            ThemedIconTile(
+                icon = Icons.Outlined.ViewTimeline,
+                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = estilo.titulo,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = estilo.subtitulo,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (isSelected) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = "Selecionado",
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }

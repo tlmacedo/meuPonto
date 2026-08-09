@@ -198,6 +198,27 @@ interface PreferenciasRepository {
     fun observarTema(): Flow<String>
 
     /**
+     * Obtém o estilo de visualização dos turnos na Home (linha do tempo, blocos).
+     *
+     * @return Estilo configurado ("timeline", "blocos")
+     */
+    suspend fun obterEstiloVisualizacaoTurno(): String
+
+    /**
+     * Define o estilo de visualização dos turnos na Home.
+     *
+     * @param estilo Estilo a ser aplicado
+     */
+    suspend fun definirEstiloVisualizacaoTurno(estilo: String)
+
+    /**
+     * Observa o estilo de visualização dos turnos de forma reativa.
+     *
+     * @return Flow que emite o estilo sempre que houver mudanças
+     */
+    fun observarEstiloVisualizacaoTurno(): Flow<String>
+
+    /**
      * Obtém se as notificações estão habilitadas globalmente.
      *
      * @return true se notificações estão habilitadas

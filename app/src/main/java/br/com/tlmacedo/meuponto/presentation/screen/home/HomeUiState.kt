@@ -39,6 +39,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalculoResumoVisualDiaUseCa
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.PrevisaoPontos
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import br.com.tlmacedo.meuponto.presentation.components.EstiloVisualizacaoTurno
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.Duration
 import java.time.LocalDate
@@ -292,6 +293,7 @@ data class HomeUiState(
     val erro: String? = null,
     val resumoDiaExpandido: Boolean = true,
     val manterResumoBotaoRegistroFixos: Boolean = true,
+    val estiloVisualizacaoTurno: String = EstiloVisualizacaoTurno.TIMELINE.key,
     // Ciclo de banco de horas
     val estadoCiclo: EstadoCiclo = EstadoCiclo.Nenhum,
     val showFechamentoCicloDialog: Boolean = false,

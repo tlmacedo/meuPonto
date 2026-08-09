@@ -144,6 +144,7 @@ import br.com.tlmacedo.meuponto.presentation.components.AusenciaBanner
 import br.com.tlmacedo.meuponto.presentation.components.CicloBanner
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.EdicaoModal
+import br.com.tlmacedo.meuponto.presentation.components.EstiloVisualizacaoTurno
 import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
 import br.com.tlmacedo.meuponto.presentation.components.FeriadoBanner
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
@@ -2338,6 +2339,7 @@ internal fun HomeContent(
                 val isUltimoIntervalo = intervalo == uiState.intervalos.lastOrNull()
                 val existePrevisaoDepois =
                     uiState.previsaoPontos?.proximosShifts?.isNotEmpty() == true
+                val numeroTurno = uiState.intervalos.indexOf(intervalo) + 1
 
                 IntervaloCard(
                     intervalo = intervalo,
@@ -2360,6 +2362,8 @@ internal fun HomeContent(
                     } else null,
                     isPrimeiroDaTimeline = isPrimeiroIntervalo,
                     isUltimoDaTimeline = isUltimoIntervalo && !existePrevisaoDepois,
+                    estilo = EstiloVisualizacaoTurno.fromKey(uiState.estiloVisualizacaoTurno),
+                    numeroTurno = numeroTurno,
                     onEditar = { ponto -> onAction(HomeAction.AbrirEdicaoModal(ponto)) },
                     onExcluir = { ponto -> onAction(HomeAction.AbrirExclusaoModal(ponto)) },
                     onVerFoto = { ponto -> onAction(HomeAction.AbrirFotoModal(ponto)) },
