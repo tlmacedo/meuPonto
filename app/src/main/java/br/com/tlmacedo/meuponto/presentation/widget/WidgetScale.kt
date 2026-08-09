@@ -42,12 +42,12 @@ val LocalWidgetFontAjuste = compositionLocalOf { 0 }
  * (-4 a +8) é mapeado nessas 5 faixas discretas, cada uma com seu próprio
  * layout XML de min/max sp.
  */
-enum class FaixaAutosizeValor(val minSp: Int, val maxSp: Int) {
-    MINUSCULA(6, 11),
-    PEQUENA(7, 14),
-    MEDIA(9, 18),
-    GRANDE(12, 22),
-    EXTRA_GRANDE(15, 26)
+enum class FaixaAutosizeValor(val minSp: Int, val maxSp: Int, val boxHeightDp: Int) {
+    MINUSCULA(6, 11, 18),
+    PEQUENA(7, 14, 22),
+    MEDIA(9, 18, 26),
+    GRANDE(12, 22, 32),
+    EXTRA_GRANDE(15, 26, 38)
 }
 
 fun faixaAutosizeValor(ajusteFonte: Int): FaixaAutosizeValor = when {

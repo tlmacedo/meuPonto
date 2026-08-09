@@ -61,6 +61,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.MainActivity
+import java.util.Locale
 import androidx.glance.action.actionStartActivity as actionStartActivityClass
 
 private val COLOR_POSITIVE = ColorProvider(Color(0xFF4CD964))
@@ -343,6 +344,22 @@ private fun textoHorarioResumoDia(previsao: String): String =
     previsao.takeIf { it.isNotBlank() && !it.startsWith("--") } ?: "--:--"
 
 /**
+ * Texto da porcentagem exibida ao lado do tempo trabalhado na barra do
+ * widget. Abaixo de 10% o valor arredondado para inteiro (ex. "0%"/"3%")
+ * praticamente não distingue frações de jornada (18min de 8h12 = 3,66%),
+ * então usa 2 casas decimais nessa faixa; a partir de 10% volta a inteiro,
+ * como já era, para não ocupar espaço extra na barra.
+ */
+private fun formatarProgressoBarraWidget(progressoPreciso: Double): String {
+    val texto = if (progressoPreciso < 10.0) {
+        String.format(Locale("pt", "BR"), "%.2f", progressoPreciso)
+    } else {
+        Math.round(progressoPreciso).toString()
+    }
+    return "$texto%"
+}
+
+/**
  * Rótulo de um marcador da barra de progresso (jornada do dia ou tempo
  * atual). Usado tanto no posicionamento proporcional quanto no fallback em
  * Row quando os dois marcadores estão perto demais um do outro.
@@ -438,9 +455,13 @@ private fun GeralContent(prefs: Preferences, context: Context) {
     val minutosLaranja = kotlin.math.max(0, minutosTrabalhados - minutosJornada)
     // Sem coerceIn: espelha porcentagemJornada de ResumoCard.kt, que passa de 100%
     // quando há hora extra.
-    val progresso =
-        if (diaEspecial != null || minutosJornada <= 0) 0
-        else (minutosTrabalhados * 100) / minutosJornada
+    val progressoPreciso: Double =
+        if (diaEspecial != null || minutosJornada <= 0) 0.0
+        else (minutosTrabalhados.toDouble() * 100.0) / minutosJornada.toDouble()
+    val progresso = Math.round(progressoPreciso).toInt()
+    // CHM-20260808-71AA83F9: abaixo de 10% o arredondamento pra inteiro escondia
+    // a evolução real (ex. 18min de 8h12 virava só "4%"); ver formatarProgressoBarraWidget.
+    val progressoTexto = formatarProgressoBarraWidget(progressoPreciso)
     val alturaWidget = LocalSize.current.height
     val compacto = alturaWidget < 150.dp
 
@@ -605,7 +626,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                     val corAtual =
                         if (progresso > 100) palette.accentOrange else palette.accentGreen
                     val textoJornada = metaDiaVisual.texto
-                    val textoAtual = "${trabalhadoVisual.texto} - $progresso%"
+                    val textoAtual = "${trabalhadoVisual.texto} - $progressoTexto"
 
                     /*
                      * Anti-colisão dos marcadores da barra:
@@ -639,8 +660,22 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                     val posMaximaInner = (totalWidth - larguraOuter - gapEntreMarcadores)
                         .coerceAtLeast(0.dp)
                     val posNaturalInner = totalWidth * fracaoInner
-                    val colisao = minutosJornada > 0 && minutosTrabalhados > 0 &&
+                    // CHM-20260808-71AA83F9: "colisao" cobre o caso raro de fim de
+                    // jornada (os dois marcadores próximos, quase colidindo) — nesse
+                    // caso os dois vão juntos pro canto direito (fallback histórico).
+                    // "innerSemEspacoProprio" cobre o caso comum de início do dia: o
+                    // marcador interno (normalmente o trabalhado) não colide com o
+                    // outro, só não cabe na SUA PRÓPRIA caixa proporcional (que é
+                    // minúscula quando o progresso é baixo). Esse segundo caso não usa
+                    // o fallback no canto direito — ele ancora o marcador interno à
+                    // esquerda, junto do "0h", e volta ao posicionamento proporcional
+                    // (acompanhando a barra) assim que a caixa crescer o suficiente.
+                    val colisaoComOuter = minutosJornada > 0 && minutosTrabalhados > 0 &&
                             posNaturalInner > posMaximaInner
+                    val innerSemEspacoProprio = minutosJornada > 0 && minutosTrabalhados > 0 &&
+                            larguraInner > posNaturalInner
+                    val trabalhadoEhInner = !atualEhOuter
+                    val innerAncoradoEsquerda = !colisaoComOuter && innerSemEspacoProprio
 
                     if (diaEspecial != null) {
                         Text(
@@ -654,16 +689,36 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                         )
                     } else {
                         Box(modifier = GlanceModifier.fillMaxWidth()) {
-                            Text(
-                                text = "0h",
-                                style = TextStyle(
-                                    fontSize = widgetSp(10),
-                                    color = palette.textSecondary
-                                ),
-                                maxLines = 1
-                            )
+                            if (innerAncoradoEsquerda) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "0h",
+                                        style = TextStyle(
+                                            fontSize = widgetSp(10),
+                                            color = palette.textSecondary
+                                        ),
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = GlanceModifier.width(gapEntreMarcadores))
+                                    RotuloBarra(
+                                        textoInner,
+                                        ehAtual = trabalhadoEhInner,
+                                        corAtual = corAtual,
+                                        palette = palette
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = "0h",
+                                    style = TextStyle(
+                                        fontSize = widgetSp(10),
+                                        color = palette.textSecondary
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
 
-                            if (colisao) {
+                            if (colisaoComOuter) {
                                 /*
                                  * A Box que envolve o Row precisa ter a largura TOTAL da
                                  * barra (não a largura estimada do conteúdo) — Box em
@@ -682,7 +737,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         RotuloBarra(
                                             textoInner,
-                                            ehAtual = !atualEhOuter,
+                                            ehAtual = trabalhadoEhInner,
                                             corAtual = corAtual,
                                             palette = palette
                                         )
@@ -696,7 +751,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                                     }
                                 }
                             } else {
-                                if (minutosJornada > 0) {
+                                if (minutosJornada > 0 && !(!trabalhadoEhInner && innerAncoradoEsquerda)) {
                                     Box(
                                         modifier = GlanceModifier.width(totalWidth * fracaoJornada),
                                         contentAlignment = Alignment.TopEnd
@@ -710,7 +765,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                                     }
                                 }
 
-                                if (minutosTrabalhados > 0) {
+                                if (minutosTrabalhados > 0 && !(trabalhadoEhInner && innerAncoradoEsquerda)) {
                                     Box(
                                         modifier = GlanceModifier.width(totalWidth * fracaoAtual),
                                         contentAlignment = Alignment.TopEnd
@@ -1054,7 +1109,8 @@ private fun ResumoDiaSafeCard(
             Spacer(modifier = GlanceModifier.height(widgetDp(6)))
 
             val ajusteFonte = LocalWidgetFontAjuste.current
-            val layoutValor = when (faixaAutosizeValor(ajusteFonte)) {
+            val faixaValor = faixaAutosizeValor(ajusteFonte)
+            val layoutValor = when (faixaValor) {
                 FaixaAutosizeValor.MINUSCULA -> R.layout.widget_valor_autosize_minuscula
                 FaixaAutosizeValor.PEQUENA -> R.layout.widget_valor_autosize_pequena
                 FaixaAutosizeValor.MEDIA -> R.layout.widget_valor_autosize
@@ -1067,9 +1123,11 @@ private fun ResumoDiaSafeCard(
                     setTextColor(R.id.valorAutosize, valorColorArgb)
                 }
             }
+            // Altura da caixa nativa acompanha o teto de fonte da faixa selecionada
+            // (CHM-20260808-71AA83F9: altura fixa cortava o texto nas faixas GRANDE/EXTRA_GRANDE).
             AndroidRemoteViews(
                 remoteViews = valorRemoteViews,
-                modifier = GlanceModifier.fillMaxWidth().height(widgetDp(26))
+                modifier = GlanceModifier.fillMaxWidth().height(widgetDp(faixaValor.boxHeightDp))
             )
         }
     }
