@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,7 +91,18 @@ fun TimeCompactField(
     maxMinuto: Int = 59,
     onHoraFocused: () -> Unit = {},
     onMinutoFocused: () -> Unit = {},
-    onFocusCleared: () -> Unit = {}
+    onFocusCleared: () -> Unit = {},
+    // Permite ao chamador (ex.: botão "Confirmar" de um diálogo) obter, de forma
+    // síncrona, a interpretação já arredondada (dígito único -> "0X"/"X0") do que
+    // está digitado no momento, sem depender do usuário tirar o foco do campo.
+    //
+    // Isso existe porque o arredondamento de dígito único só ocorre normalmente
+    // quando o campo perde o foco de verdade (ver onFocusChanged em
+    // TimeSegmentField), e esse evento está atrelado à animação de fechamento do
+    // teclado do sistema — em teste real chegou a levar quase 700ms. Um botão de
+    // ação (Confirmar) que dependesse de esperar esse evento introduziria uma
+    // demora perceptível e variável por aparelho/IME.
+    aoValorEfetivoDisponivel: ((() -> String) -> Unit)? = null
 ) {
     val horaRequester = remember { FocusRequester() }
     val minutoRequester = remember { FocusRequester() }
@@ -129,19 +141,19 @@ fun TimeCompactField(
                 maxDigitosHora = maxDigitosHora,
                 horaEstaFocada = horaEstaFocada
             ) -> {
-                val horaFormatada = hora.toIntOrNull()
-                    ?.coerceIn(0, maxHora)
-                    ?.toString()
-                    ?.padStart(2, '0')
-                    ?: hora
+                onValueChange(formatarTempoCompacto(hora, minuto, maxHora, maxMinuto))
+            }
+        }
+    }
 
-                val minutoFormatado = minuto.toIntOrNull()
-                    ?.coerceIn(0, maxMinuto)
-                    ?.toString()
-                    ?.padStart(2, '0')
-                    ?: minuto
-
-                onValueChange("$horaFormatada:$minutoFormatado")
+    // Atualiza a referência a cada recomposição para sempre refletir o hora/minuto
+    // mais recentes (mesmo enquanto o campo ainda está focado com um dígito único
+    // pendente). Ver comentário do parâmetro para o motivo de não usar o
+    // mecanismo normal de perda de foco aqui.
+    if (aoValorEfetivoDisponivel != null) {
+        SideEffect {
+            aoValorEfetivoDisponivel {
+                formatarTempoCompacto(hora, minuto, maxHora, maxMinuto)
             }
         }
     }
@@ -541,6 +553,27 @@ private fun normalizarOverflowMinuto(
         .coerceIn(0, maxValue)
         .toString()
         .padStart(2, '0')
+}
+
+private fun formatarTempoCompacto(
+    hora: String,
+    minuto: String,
+    maxHora: Int,
+    maxMinuto: Int
+): String {
+    val horaFormatada = hora.toIntOrNull()
+        ?.coerceIn(0, maxHora)
+        ?.toString()
+        ?.padStart(2, '0')
+        ?: hora
+
+    val minutoFormatado = minuto.toIntOrNull()
+        ?.coerceIn(0, maxMinuto)
+        ?.toString()
+        ?.padStart(2, '0')
+        ?: minuto
+
+    return "$horaFormatada:$minutoFormatado"
 }
 
 private fun splitTime(value: String): Pair<String, String> {

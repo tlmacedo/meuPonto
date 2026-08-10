@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +45,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -53,6 +56,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurf
 import br.com.tlmacedo.meuponto.presentation.components.theme.adaptiveDialogSize
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import timber.log.Timber
 import java.time.LocalTime
 
 private enum class TimePickerTipo {
@@ -153,12 +157,37 @@ private fun TimePickerDialogContent(
     onDismiss: () -> Unit
 ) {
     val adaptive = LocalAdaptiveInfo.current
+    val focusManager = LocalFocusManager.current
 
     var horaTexto by rememberSaveable(valorInicial) {
         mutableStateOf(valorInicial)
     }
 
     var campoTempoFocado by rememberSaveable { mutableStateOf(CampoTempoFocado.NENHUM) }
+
+    // Chamado: dígito único ("0") digitado em hora/minuto só é arredondado para
+    // "00" quando o campo de texto perde o foco de fato (ver TimeCompactField).
+    // Os botões deste diálogo não tiram o foco do teclado ao serem tocados, então
+    // sem isso o "0" pendente nunca chegava a horaTexto e o Confirmar reaplicava
+    // o valor anterior.
+    //
+    // Tentativa anterior: chamar clearFocus() e esperar o evento de perda de
+    // foco antes de ler horaTexto. Descartada — medido via log real de
+    // dispositivo, esse evento está atrelado à animação de fechamento do
+    // teclado e pode levar quase 700ms, o que deixava o botão "Confirmar" com
+    // uma demora perceptível (sensação de travamento).
+    //
+    // Solução atual: TimeCompactField expõe (via aoValorEfetivoDisponivel) uma
+    // função síncrona que já devolve o dígito pendente arredondado, sem
+    // depender de nenhum evento de foco/teclado. Confirmar fica instantâneo.
+    var obterValorEfetivo by remember { mutableStateOf({ horaTexto }) }
+
+    fun confirmar() {
+        focusManager.clearFocus(force = true)
+        val valorFinal = obterValorEfetivo()
+        Timber.i("evento=time_picker_confirmar func=confirmar valorFinal=%s", valorFinal)
+        onConfirmText(valorFinal)
+    }
 
     val valorValido = when (tipo) {
         TimePickerTipo.HORARIO -> parseHoraDigitada(horaTexto) != null
@@ -222,7 +251,18 @@ private fun TimePickerDialogContent(
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    TimeDialogIcon()
+                    TimeDialogIcon(
+                        // Chamado CHM-20260808-A285980A: ícone vira atalho para "hora atual",
+                        // reaproveitando a mesma lógica do chip "Agora" (só se aplica a HORARIO).
+                        clicavel = tipo == TimePickerTipo.HORARIO,
+                        onClick = {
+                            Timber.i(
+                                "evento=time_picker_icone_hora_atual_click func=TimeDialogIcon horaAnterior=%s",
+                                horaTexto
+                            )
+                            horaTexto = formatarHoraDigitada(LocalTime.now())
+                        }
+                    )
 
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -275,6 +315,7 @@ private fun TimePickerDialogContent(
                             onHoraFocused = { campoTempoFocado = CampoTempoFocado.HORA },
                             onMinutoFocused = { campoTempoFocado = CampoTempoFocado.MINUTO },
                             onFocusCleared = { campoTempoFocado = CampoTempoFocado.NENHUM },
+                            aoValorEfetivoDisponivel = { getter -> obterValorEfetivo = getter },
                             modifier = Modifier.weight(1f, fill = false)
                         )
 
@@ -374,7 +415,7 @@ private fun TimePickerDialogContent(
                         ) {
                             ConfirmButton(
                                 enabled = valorValido,
-                                onClick = { onConfirmText(horaTexto) },
+                                onClick = { confirmar() },
                                 modifier = Modifier.fillMaxWidth()
                             )
 
@@ -396,7 +437,7 @@ private fun TimePickerDialogContent(
 
                             ConfirmButton(
                                 enabled = valorValido,
-                                onClick = { onConfirmText(horaTexto) },
+                                onClick = { confirmar() },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -458,7 +499,10 @@ private fun CancelButton(
 }
 
 @Composable
-private fun TimeDialogIcon() {
+private fun TimeDialogIcon(
+    clicavel: Boolean,
+    onClick: () -> Unit
+) {
     Box(
         modifier = Modifier
             .size(54.dp)
@@ -470,12 +514,22 @@ private fun TimeDialogIcon() {
             .background(
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
                 shape = CircleShape
+            )
+            .then(
+                if (clicavel) {
+                    Modifier.clickable(
+                        onClickLabel = "Usar hora atual",
+                        onClick = onClick
+                    )
+                } else {
+                    Modifier
+                }
             ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = Icons.Outlined.AccessTime,
-            contentDescription = null,
+            contentDescription = if (clicavel) "Usar hora atual" else null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(26.dp)
         )
