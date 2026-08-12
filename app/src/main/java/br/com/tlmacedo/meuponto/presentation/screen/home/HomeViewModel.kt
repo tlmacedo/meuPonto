@@ -374,6 +374,11 @@ class HomeViewModel @Inject constructor(
 
                     recarregarAjustesSaldoDoDiaAtual()
                     carregarBancoHoras()
+                    // Recalcula estadoCiclo após o fechamento automático (CHM-20260811-FC61133A):
+                    // sem isso o banner "Ciclo do Banco Encerrado" pode ficar preso na tela mesmo
+                    // após o ciclo já ter sido fechado/reiniciado por este use case.
+                    Timber.d("evento=home_ciclo_estado_recalculo_apos_fechamento_automatico empregoId=$empregoId")
+                    verificarCicloBancoHoras()
                 }
         }
     }
@@ -2067,6 +2072,11 @@ class HomeViewModel @Inject constructor(
 
                 is FecharCicloUseCase.ResultadoMultiplo.NenhumPendente -> {
                     _uiEvent.emit(HomeUiEvent.MostrarMensagem("Nenhum ciclo pendente"))
+                    // CHM-20260811-FC61133A: se o fechamento automático já resolveu o ciclo
+                    // por trás antes desse clique manual, estadoCiclo ainda estaria em Pendente
+                    // (estado obsoleto em memória) e o banner continuaria visível sem isto.
+                    Timber.d("evento=home_ciclo_estado_recalculo_apos_nenhum_pendente empregoId=$empregoId")
+                    verificarCicloBancoHoras()
                 }
 
                 is FecharCicloUseCase.ResultadoMultiplo.Erro -> {
