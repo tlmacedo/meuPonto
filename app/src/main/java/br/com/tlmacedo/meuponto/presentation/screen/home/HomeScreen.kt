@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -250,6 +251,7 @@ fun HomeScreen(
     onNavigateToEditarEmprego: (Long) -> Unit = {},
     onNavigateToEditarJornada: (Long) -> Unit = {},
     onNavigateToHistoricoCiclos: () -> Unit = {},
+    onNavigateToGraficos: (String) -> Unit = {},
     onNavigateToFotoVisualizacao: (Long) -> Unit = {},
     onNavigateToEditorImagemAusencia: (Long) -> Unit = {},
     onNavigateToEditarAusencia: (Long) -> Unit = {},
@@ -350,6 +352,7 @@ fun HomeScreen(
                 is HomeUiEvent.NavegarParaNovoEmprego -> onNavigateToNovoEmprego()
                 is HomeUiEvent.NavegarParaEditarEmprego -> onNavigateToEditarEmprego(event.empregoId)
                 is HomeUiEvent.NavegarParaHistoricoCiclos -> onNavigateToHistoricoCiclos()
+                is HomeUiEvent.NavegarParaGraficos -> onNavigateToGraficos(event.data)
                 is HomeUiEvent.NavegarParaEditarJornada -> onNavigateToEditarJornada(event.empregoId)
                 is HomeUiEvent.NavegarParaEditorImagemPonto -> onNavigateToFotoVisualizacao(event.pontoId)
                 is HomeUiEvent.NavegarParaEditorImagemAusencia -> onNavigateToEditorImagemAusencia(
@@ -589,6 +592,14 @@ fun HomeScreen(
                                 icon = syncIcon,
                                 tint = syncTint,
                                 onClick = { viewModel.onAction(HomeAction.NavegarParaBackup) },
+                            ),
+                            // Acesso permanente ao Histórico de Ciclos do banco de horas:
+                            // antes só era possível pelo link "Ver Histórico" dentro do card
+                            // "Ciclo do Banco Encerrado", que só existe enquanto há pendência.
+                            TopBarOverflowAction(
+                                label = "Histórico de Ciclos",
+                                icon = Icons.Default.EventRepeat,
+                                onClick = { viewModel.onAction(HomeAction.NavegarParaHistoricoCiclos) },
                             ),
                             TopBarOverflowAction(
                                 label = "Configurações",
@@ -1884,9 +1895,10 @@ internal fun HomeContent(
         modifier = modifier.fillMaxSize()
     ) {
         CicloBanner(
-            uiState.estadoCiclo,
-            { onAction(HomeAction.AbrirDialogFechamentoCiclo) },
-            { onAction(HomeAction.NavegarParaHistoricoCiclos) }
+            estadoCiclo = uiState.estadoCiclo,
+            onFecharCiclo = { onAction(HomeAction.AbrirDialogFechamentoCiclo) },
+            onVerHistorico = { onAction(HomeAction.NavegarParaHistoricoCiclos) },
+            onVerGraficos = { onAction(HomeAction.NavegarParaGraficosDoCiclo) }
         )
 
         // Data do dia sempre fixa abaixo da TopBar

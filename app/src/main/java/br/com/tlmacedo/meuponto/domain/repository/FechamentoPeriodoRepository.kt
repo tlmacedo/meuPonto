@@ -67,4 +67,15 @@ interface FechamentoPeriodoRepository {
     suspend fun excluirPorEmpregoId(empregoId: Long)
 
     suspend fun contarPorEmpregoId(empregoId: Long): Int
+
+    /**
+     * Busca o fechamento de banco de horas mais recente ainda não reconhecido
+     * pelo usuário (ver [FechamentoPeriodo.reconhecidoPeloUsuario]).
+     */
+    suspend fun buscarUltimoFechamentoNaoReconhecido(empregoId: Long): FechamentoPeriodo?
+
+    /**
+     * Marca todos os fechamentos não reconhecidos de um emprego como reconhecidos.
+     */
+    suspend fun marcarTodosComoReconhecidos(empregoId: Long)
 }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingFlat
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
@@ -43,6 +44,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,7 +58,6 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.Info
-import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -73,6 +75,24 @@ import java.time.temporal.ChronoUnit
  * @author Thiago
  * @since 9.0.0
  */
+/**
+ * Cor de um valor de saldo: positivo = verde, negativo = vermelho,
+ * exatamente zero (indiferente) = azul.
+ */
+@Composable
+private fun corValorSaldo(minutos: Int): Color = when {
+    minutos > 0 -> MaterialTheme.colorScheme.secondary
+    minutos < 0 -> MaterialTheme.colorScheme.error
+    else -> Info
+}
+
+/** Ícone de tendência que acompanha [corValorSaldo]: seta para cima/baixo, ou reta se zero. */
+private fun iconeTendenciaSaldo(minutos: Int): ImageVector = when {
+    minutos > 0 -> Icons.AutoMirrored.Filled.TrendingUp
+    minutos < 0 -> Icons.AutoMirrored.Filled.TrendingDown
+    else -> Icons.AutoMirrored.Filled.TrendingFlat
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoricoCiclosScreen(
@@ -138,7 +158,9 @@ fun HistoricoCiclosScreen(
                             CicloCard(
                                 ciclo = ciclo,
                                 isExpandido = uiState.cicloExpandido == index,
-                                onToggleExpansao = { viewModel.toggleCicloExpandido(index) }
+                                onToggleExpansao = { viewModel.toggleCicloExpandido(index) },
+                                extremos = uiState.extremosPorCiclo[index],
+                                carregandoExtremos = index in uiState.carregandoExtremos
                             )
                         }
                     }
@@ -192,7 +214,7 @@ private fun ResumoGeralCiclos(
                         text = "$totalCiclos",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = Info
                     )
                     Text(
                         text = "Total de ciclos",
@@ -206,7 +228,7 @@ private fun ResumoGeralCiclos(
                         text = "$ciclosFechados",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = saldoColor(1)
+                        color = Info
                     )
                     Text(
                         text = "Ciclos fechados",
@@ -237,20 +259,29 @@ private fun ResumoGeralCiclos(
 private fun CicloCard(
     ciclo: CicloBancoHoras,
     isExpandido: Boolean,
-    onToggleExpansao: () -> Unit
+    onToggleExpansao: () -> Unit,
+    extremos: ExtremosSaldoCiclo?,
+    carregandoExtremos: Boolean
 ) {
     val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
     val hoje = LocalDate.now()
 
+    // Cor do "status" do card (título, badge): azul para o ciclo em andamento (neutro,
+    // ainda não concluído); para ciclos fechados, segue o sinal do saldo final.
     val corStatus = when {
-        ciclo.isCicloAtual -> Info // Azul - em andamento
-        else -> saldoColor(ciclo.saldoAtualMinutos)
+        ciclo.isCicloAtual -> Info
+        else -> corValorSaldo(ciclo.saldoAtualMinutos)
     }
+
+    // Cor do valor numérico do saldo: sempre pelo sinal, independente do ciclo estar
+    // em andamento ou fechado (verde positivo, vermelho negativo, azul se zero).
+    val corValor = corValorSaldo(ciclo.saldoAtualMinutos)
 
     val emoji = when {
         ciclo.isCicloAtual -> "🔄"
-        ciclo.saldoAtualMinutos >= 0 -> "✅"
-        else -> "⚠️"
+        ciclo.saldoAtualMinutos > 0 -> "✅"
+        ciclo.saldoAtualMinutos < 0 -> "❌"
+        else -> "➖"
     }
 
     val diasRestantes = if (ciclo.isCicloAtual) {
@@ -346,12 +377,9 @@ private fun CicloCard(
                 Column(horizontalAlignment = Alignment.End) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = if (ciclo.saldoAtualMinutos >= 0)
-                                Icons.AutoMirrored.Filled.TrendingUp
-                            else
-                                Icons.AutoMirrored.Filled.TrendingDown,
+                            imageVector = iconeTendenciaSaldo(ciclo.saldoAtualMinutos),
                             contentDescription = null,
-                            tint = corStatus,
+                            tint = corValor,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.width(4.dp))
@@ -359,7 +387,7 @@ private fun CicloCard(
                             text = ciclo.saldoAtualFormatado,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = corStatus
+                            color = corValor
                         )
                     }
                     Text(
@@ -390,7 +418,12 @@ private fun CicloCard(
                     Spacer(Modifier.height(16.dp))
 
                     // Detalhes do ciclo
-                    DetalhesCiclo(ciclo = ciclo, dateFormatter = dateFormatter)
+                    DetalhesCiclo(
+                        ciclo = ciclo,
+                        dateFormatter = dateFormatter,
+                        extremos = extremos,
+                        carregandoExtremos = carregandoExtremos
+                    )
 
                     // Informações do fechamento (se existir)
                     ciclo.fechamento?.let { fechamento ->
@@ -413,7 +446,9 @@ private fun CicloCard(
 @Composable
 private fun DetalhesCiclo(
     ciclo: CicloBancoHoras,
-    dateFormatter: DateTimeFormatter
+    dateFormatter: DateTimeFormatter,
+    extremos: ExtremosSaldoCiclo?,
+    carregandoExtremos: Boolean
 ) {
     Surface(
         shape = RoundedCornerShape(8.dp),
@@ -451,7 +486,7 @@ private fun DetalhesCiclo(
                     Icon(
                         Icons.Default.Schedule,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = Info,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -496,11 +531,89 @@ private fun DetalhesCiclo(
                     text = ciclo.saldoAtualFormatado,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = saldoColor(ciclo.saldoAtualMinutos)
+                    color = corValorSaldo(ciclo.saldoAtualMinutos)
                 )
+            }
+
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Spacer(Modifier.height(12.dp))
+
+            when {
+                carregandoExtremos -> {
+                    Text(
+                        text = "Calculando dias de saldo mín./máx...",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                extremos != null && extremos.dataMaisNegativo != null && extremos.dataMaisPositivo != null -> {
+                    LinhaExtremoSaldo(
+                        rotulo = "Dia com menor saldo",
+                        data = extremos.dataMaisNegativo,
+                        saldoMinutos = extremos.saldoMaisNegativoMinutos ?: 0,
+                        dateFormatter = dateFormatter
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    LinhaExtremoSaldo(
+                        rotulo = "Dia com maior saldo",
+                        data = extremos.dataMaisPositivo,
+                        saldoMinutos = extremos.saldoMaisPositivoMinutos ?: 0,
+                        dateFormatter = dateFormatter
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun LinhaExtremoSaldo(
+    rotulo: String,
+    data: LocalDate,
+    saldoMinutos: Int,
+    dateFormatter: DateTimeFormatter
+) {
+    val cor = corValorSaldo(saldoMinutos)
+    Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = iconeTendenciaSaldo(saldoMinutos),
+                contentDescription = null,
+                tint = cor,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text(
+                    text = rotulo,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = data.format(dateFormatter),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        Text(
+            text = formatarSaldoMinutos(saldoMinutos),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = cor
+        )
+    }
+}
+
+private fun formatarSaldoMinutos(minutos: Int): String {
+    val sinal = if (minutos >= 0) "+" else "-"
+    val total = kotlin.math.abs(minutos)
+    return "$sinal${String.format("%02d:%02d", total / 60, total % 60)}"
 }
 
 @Composable
@@ -516,10 +629,13 @@ private fun InfoFechamento(
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // Azul: o fechamento em si é um fato neutro, independente do ciclo ter
+                // terminado com saldo positivo ou negativo (isso já é mostrado acima,
+                // em "Saldo final do ciclo", com a cor correspondente ao valor).
                 Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = saldoColor(1),
+                    tint = Info,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(8.dp))
@@ -527,7 +643,7 @@ private fun InfoFechamento(
                     text = "Ciclo Fechado",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = saldoColor(1)
+                    color = Info
                 )
             }
 

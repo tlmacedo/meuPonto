@@ -1,17 +1,18 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/graficos/GraficosViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.graficos
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
-import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.CalcularSaldosDiariosPeriodoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ObterResumoPeriodoCompletoUseCase
+import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,12 +45,31 @@ private data class PeriodoCacheValue(
 class GraficosViewModel @Inject constructor(
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val versaoJornadaRepository: VersaoJornadaRepository,
-    private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val obterResumoPeriodoCompletoUseCase: ObterResumoPeriodoCompletoUseCase,
-    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
+    private val calcularSaldosDiariosPeriodoUseCase: CalcularSaldosDiariosPeriodoUseCase,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(GraficosUiState(carregando = true))
+    // Atalho "Ver Gráficos" do card de ciclo encerrado (CHM-20260811-FC61133A): se a rota
+    // veio com ?data=..., abre a tela já no modo "Ciclo Banco" filtrado por esse ciclo —
+    // calcularPeriodoCicloBanco() resolve os limites do ciclo correto a partir dessa data,
+    // mesmo que o ciclo "atual" da versão já tenha avançado. Lido uma única vez aqui, na
+    // construção do estado inicial, então não é reaplicado a cada recomposição/reload.
+    private val dataReferenciaInicial: LocalDate? = savedStateHandle
+        .get<String>(MeuPontoDestinations.ARG_DATA)
+        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    private val _uiState = MutableStateFlow(
+        GraficosUiState(
+            carregando = true,
+            dataReferencia = dataReferenciaInicial ?: LocalDate.now(),
+            modoPeriodo = if (dataReferenciaInicial != null) {
+                ModoPeriodoGraficoUi.CICLO_BANCO
+            } else {
+                ModoPeriodoGraficoUi.MES_RH
+            }
+        )
+    )
     val uiState: StateFlow<GraficosUiState> = _uiState.asStateFlow()
 
     private var empregoAtual: Emprego? = null
@@ -274,7 +294,6 @@ class GraficosViewModel @Inject constructor(
 
                     val saldosCalculados = calcularSaldosAcumuladosPorDia(
                         empregoId = emprego.id,
-                        periodo = periodo,
                         dias = resumoPeriodoCalculado.resumos
                     )
 
@@ -447,46 +466,8 @@ class GraficosViewModel @Inject constructor(
 
     private suspend fun calcularSaldosAcumuladosPorDia(
         empregoId: Long,
-        periodo: PeriodoGraficoUi,
         dias: List<ResumoDiaCompleto>
-    ): Map<LocalDate, Int> {
-        if (dias.isEmpty()) return emptyMap()
-
-        val hoje = LocalDate.now()
-        val diasValidos = dias
-            .filter { !it.data.isAfter(hoje) }
-            .sortedBy { it.data }
-
-        if (diasValidos.isEmpty()) return emptyMap()
-
-        val primeiraData = diasValidos.first().data
-        val ultimaData = diasValidos.last().data
-
-        val saldoInicial = calcularBancoHorasUseCase
-            .calcularAteData(empregoId, primeiraData.minusDays(1))
-            .saldoTotal
-            .toMinutes()
-            .toInt()
-
-        val ajustesPorData = ajusteSaldoRepository
-            .buscarPorPeriodo(
-                empregoId = empregoId,
-                dataInicio = primeiraData,
-                dataFim = ultimaData
-            )
-            .groupBy { it.data }
-            .mapValues { (_, ajustes) -> ajustes.sumOf { it.minutos } }
-
-        var saldoAcumulado = saldoInicial
-
-        return buildMap {
-            diasValidos.forEach { resumo ->
-                saldoAcumulado += resumo.saldoDiaMinutos
-                saldoAcumulado += ajustesPorData[resumo.data] ?: 0
-                put(resumo.data, saldoAcumulado)
-            }
-        }
-    }
+    ): Map<LocalDate, Int> = calcularSaldosDiariosPeriodoUseCase(empregoId, dias)
 
 
     private fun limparCachePeriodo() {

@@ -151,6 +151,12 @@ class FechamentoPeriodoRepositoryImpl @Inject constructor(
     override suspend fun contarPorEmpregoId(empregoId: Long): Int =
         fechamentoDao.countByEmpregoId(empregoId)
 
+    override suspend fun buscarUltimoFechamentoNaoReconhecido(empregoId: Long): FechamentoPeriodo? =
+        fechamentoDao.getUltimoFechamentoNaoReconhecido(empregoId)?.toDomain()
+
+    override suspend fun marcarTodosComoReconhecidos(empregoId: Long) =
+        fechamentoDao.marcarTodosComoReconhecidos(empregoId)
+
     companion object {
         private const val ENTIDADE = "FechamentoPeriodo"
     }

@@ -11,6 +11,8 @@ import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.CalcularSaldosDiariosPeriodoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ObterResumoPeriodoCompletoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +37,9 @@ class HistoricoCiclosViewModel @Inject constructor(
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val fechamentoPeriodoRepository: FechamentoPeriodoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
-    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
+    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
+    private val obterResumoPeriodoCompletoUseCase: ObterResumoPeriodoCompletoUseCase,
+    private val calcularSaldosDiariosPeriodoUseCase: CalcularSaldosDiariosPeriodoUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HistoricoCiclosUiState())
@@ -86,14 +90,29 @@ class HistoricoCiclosViewModel @Inject constructor(
                     // Construir lista de ciclos
                     val ciclos = mutableListOf<CicloBancoHoras>()
 
-                    // Adicionar ciclos históricos (fechados)
+                    // Adicionar ciclos históricos (fechados). O saldo exibido é recalculado
+                    // ao vivo (mesmo motor usado pela Home/min-max do ciclo) em vez de usar
+                    // fechamento.saldoAnteriorMinutos: esse campo é um snapshot gravado no
+                    // momento do fechamento e pode ficar desatualizado (ex.: se ausências ou
+                    // pontos do período foram editados depois), causando divergência entre o
+                    // "Saldo final do ciclo" e o "Dia com maior/menor saldo" do mesmo período.
                     fechamentos.forEach { fechamento ->
+                        val saldoFinalRecalculado = calcularBancoHorasUseCase
+                            .calcularSerieBancoHistoricoNoIntervalo(
+                                empregoId = emprego.id,
+                                dataInicioIntervalo = fechamento.dataInicioPeriodo,
+                                dataFimIntervalo = fechamento.dataFimPeriodo
+                            )
+                            .values
+                            .lastOrNull()
+                            ?: fechamento.saldoAnteriorMinutos
+
                         ciclos.add(
                             CicloBancoHoras(
                                 dataInicio = fechamento.dataInicioPeriodo,
                                 dataFim = fechamento.dataFimPeriodo,
                                 saldoInicialMinutos = 0, // Após fechamento, começa do zero
-                                saldoAtualMinutos = fechamento.saldoAnteriorMinutos,
+                                saldoAtualMinutos = saldoFinalRecalculado,
                                 fechamento = fechamento,
                                 isCicloAtual = false
                             )
@@ -214,13 +233,64 @@ class HistoricoCiclosViewModel @Inject constructor(
     }
 
     /**
-     * Alterna a expansão de um ciclo na lista.
+     * Alterna a expansão de um ciclo na lista. Ao expandir, calcula sob demanda
+     * (e cacheia) o dia de saldo mais negativo e mais positivo do período do ciclo —
+     * calcular isso para todos os ciclos no carregamento inicial seria caro demais
+     * (reprocessa o período dia a dia com o motor completo de cálculo).
      */
     fun toggleCicloExpandido(index: Int) {
+        val estadoAnterior = _uiState.value
+        val expandindo = estadoAnterior.cicloExpandido != index
+
         _uiState.update { state ->
             state.copy(
                 cicloExpandido = if (state.cicloExpandido == index) null else index
             )
+        }
+
+        if (!expandindo) return
+        if (estadoAnterior.extremosPorCiclo.containsKey(index)) return
+        val ciclo = estadoAnterior.ciclos.getOrNull(index) ?: return
+        val empregoId = empregoIdAtual ?: return
+
+        carregarExtremosCiclo(empregoId, index, ciclo.dataInicio, ciclo.dataFim)
+    }
+
+    private fun carregarExtremosCiclo(
+        empregoId: Long,
+        index: Int,
+        dataInicio: LocalDate,
+        dataFim: LocalDate
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(carregandoExtremos = it.carregandoExtremos + index) }
+
+            val extremos = try {
+                val resumoPeriodo =
+                    obterResumoPeriodoCompletoUseCase(empregoId, dataInicio, dataFim)
+                val saldosDiarios =
+                    calcularSaldosDiariosPeriodoUseCase(empregoId, resumoPeriodo.resumos)
+
+                val maisNegativo = saldosDiarios.minByOrNull { it.value }
+                val maisPositivo = saldosDiarios.maxByOrNull { it.value }
+
+                ExtremosSaldoCiclo(
+                    dataMaisNegativo = maisNegativo?.key,
+                    saldoMaisNegativoMinutos = maisNegativo?.value,
+                    dataMaisPositivo = maisPositivo?.key,
+                    saldoMaisPositivoMinutos = maisPositivo?.value
+                )
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao calcular extremos de saldo do ciclo $dataInicio ~ $dataFim")
+                ExtremosSaldoCiclo(null, null, null, null)
+            }
+
+            _uiState.update {
+                it.copy(
+                    extremosPorCiclo = it.extremosPorCiclo + (index to extremos),
+                    carregandoExtremos = it.carregandoExtremos - index
+                )
+            }
         }
     }
 

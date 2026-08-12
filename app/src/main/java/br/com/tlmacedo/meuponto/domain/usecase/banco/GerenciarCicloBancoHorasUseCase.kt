@@ -11,7 +11,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
-import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoPeriodoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -35,7 +35,7 @@ class GerenciarCicloBancoHorasUseCase @Inject constructor(
     private val fechamentoRepository: FechamentoPeriodoRepository,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val empregoRepository: EmpregoRepository,
-    private val calcularSaldoPeriodoUseCase: CalcularSaldoPeriodoUseCase
+    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
 ) {
     /**
      * Verifica e processa a transição de ciclo se necessário.
@@ -93,25 +93,22 @@ class GerenciarCicloBancoHorasUseCase @Inject constructor(
         while (!dataAtual.isBefore(proximoCicloInicio)) {
             val dataFimCiclo = proximoCicloInicio.minusDays(1)
 
-            val saldoCiclo = calcularSaldoPeriodoUseCase(
+            // Motor de cálculo único (mesmo usado por FecharCicloUseCase/VerificarCicloPendenteUseCase):
+            // calcula o saldo isolado do período do ciclo (dataInicio ~ dataFim), sem somar o saldo
+            // anterior de novo — o saldo anterior já é zerado pelo marcador ZERAR_BANCO_AUTOMATICO
+            // criado no início de cada ciclo, então somá-lo aqui causava contagem duplicada.
+            val saldoCiclo = calcularBancoHorasUseCase.calcularParaPeriodo(
                 empregoId = empregoId,
                 dataInicio = cicloInicio,
                 dataFim = dataFimCiclo
-            )
-
-            val ultimoFechamento = fechamentoRepository.buscarUltimoFechamentoBancoAteData(
-                empregoId,
-                cicloInicio.minusDays(1)
-            )
-            val saldoAnterior = ultimoFechamento?.saldoAnteriorMinutos ?: 0
-            val saldoAcumulado = saldoCiclo.saldoTotalMinutos + saldoAnterior
+            ).bancoHoras.saldoTotalMinutos
 
             val fechamento = FechamentoPeriodo(
                 empregoId = empregoId,
                 dataFechamento = proximoCicloInicio,
                 dataInicioPeriodo = cicloInicio,
                 dataFimPeriodo = dataFimCiclo,
-                saldoAnteriorMinutos = saldoAcumulado,
+                saldoAnteriorMinutos = saldoCiclo,
                 tipo = TipoFechamento.CICLO_BANCO_AUTOMATICO,
                 observacao = "Fechamento automático de ciclo do banco de horas"
             )
@@ -142,11 +139,11 @@ class GerenciarCicloBancoHorasUseCase @Inject constructor(
             dataInicio = cicloInicio,
             dataFim = proximoCicloInicio.minusDays(1),
             saldoInicialMinutos = 0,
-            saldoAtualMinutos = calcularSaldoPeriodoUseCase(
+            saldoAtualMinutos = calcularBancoHorasUseCase.calcularParaPeriodo(
                 empregoId = empregoId,
                 dataInicio = cicloInicio,
                 dataFim = dataAtual
-            ).saldoTotalMinutos,
+            ).bancoHoras.saldoTotalMinutos,
             isCicloAtual = true
         )
 
@@ -164,7 +161,7 @@ class GerenciarCicloBancoHorasUseCase @Inject constructor(
         val dataInicio = versaoJornada.dataInicioCicloBancoAtual!!
         val dataFim = versaoJornada.calcularDataFimCicloAtual()!!
 
-        val saldoPeriodo = calcularSaldoPeriodoUseCase(
+        val saldoPeriodo = calcularBancoHorasUseCase.calcularParaPeriodo(
             empregoId = empregoId,
             dataInicio = dataInicio,
             dataFim = minOf(dataAtual, dataFim)
@@ -174,7 +171,7 @@ class GerenciarCicloBancoHorasUseCase @Inject constructor(
             dataInicio = dataInicio,
             dataFim = dataFim,
             saldoInicialMinutos = 0,
-            saldoAtualMinutos = saldoPeriodo.saldoTotalMinutos,
+            saldoAtualMinutos = saldoPeriodo.bancoHoras.saldoTotalMinutos,
             isCicloAtual = true
         )
     }

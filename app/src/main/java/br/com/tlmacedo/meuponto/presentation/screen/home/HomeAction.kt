@@ -260,6 +260,7 @@ sealed interface HomeAction {
     data object FecharDialogFechamentoCiclo : HomeAction
     data class ConfirmarFechamentoCiclo(val saldoAnterior: Long, val motivo: String) : HomeAction
     data object NavegarParaHistoricoCiclos : HomeAction
+    data object NavegarParaGraficosDoCiclo : HomeAction
 
     // ══════════════════════════════════════════════════════════════════════
     // AÇÕES DE AUSÊNCIA

@@ -100,9 +100,13 @@ class FecharCicloUseCase @Inject constructor(
             dataInicioPeriodo = dataInicioCiclo,
             dataFimPeriodo = dataFimCiclo,
             saldoAnteriorMinutos = saldoMinutos,
-            tipo = TipoFechamento.CICLO_BANCO_AUTOMATICO,
+            // BANCO_HORAS (não CICLO_BANCO_AUTOMATICO): este fechamento é sempre disparado
+            // por ação manual do usuário (botão "Fechar Ciclo"), nunca pelo worker automático.
+            tipo = TipoFechamento.BANCO_HORAS,
             observacao = observacao ?: "Fechamento de ciclo do banco de horas",
-            criadoEm = agora
+            criadoEm = agora,
+            // Nasce reconhecido: resultou de um clique explícito do usuário.
+            reconhecidoPeloUsuario = true
         )
         val fechamentoId = fechamentoRepository.inserir(fechamento)
         Timber.d("Fechamento criado com ID: $fechamentoId")
@@ -214,14 +218,36 @@ class FecharCicloUseCase @Inject constructor(
             }
         }
 
-        return if (ciclosFechados.isEmpty()) {
-            ResultadoMultiplo.NenhumPendente
-        } else {
-            ResultadoMultiplo.Sucesso(
+        if (ciclosFechados.isNotEmpty()) {
+            return ResultadoMultiplo.Sucesso(
                 ciclosFechados = ciclosFechados,
                 novoCiclo = (ultimoResultado as? Resultado.Sucesso)?.novoCiclo
             )
         }
+
+        // Nada estava pendente por data — mas o fechamento automático em segundo plano
+        // pode já ter fechado o ciclo por trás, deixando um FechamentoPeriodo ainda não
+        // reconhecido. O clique em "Fechar Ciclo" também serve para reconhecer esse caso.
+        val naoReconhecido = fechamentoRepository.buscarUltimoFechamentoNaoReconhecido(empregoId)
+            ?: return ResultadoMultiplo.NenhumPendente
+
+        fechamentoRepository.marcarTodosComoReconhecidos(empregoId)
+
+        val resultadoBanco = calcularBancoHorasUseCase.calcularParaPeriodo(
+            empregoId = empregoId,
+            dataInicio = naoReconhecido.dataInicioPeriodo,
+            dataFim = naoReconhecido.dataFimPeriodo
+        )
+
+        return ResultadoMultiplo.Reconhecido(
+            cicloReconhecido = CicloBancoHoras(
+                dataInicio = naoReconhecido.dataInicioPeriodo,
+                dataFim = naoReconhecido.dataFimPeriodo,
+                saldoAtualMinutos = resultadoBanco.bancoHoras.saldoTotalMinutos,
+                fechamento = naoReconhecido.copy(reconhecidoPeloUsuario = true),
+                isCicloAtual = false
+            )
+        )
     }
 
     private fun calcularDataFimCiclo(
@@ -260,6 +286,12 @@ class FecharCicloUseCase @Inject constructor(
             val ciclosFechados: List<CicloBancoHoras>,
             val novoCiclo: CicloBancoHoras?
         ) : ResultadoMultiplo()
+
+        /**
+         * Nenhum ciclo estava pendente por data, mas havia um fechamento automático
+         * ainda não reconhecido pelo usuário — este clique o reconheceu.
+         */
+        data class Reconhecido(val cicloReconhecido: CicloBancoHoras) : ResultadoMultiplo()
 
         data object NenhumPendente : ResultadoMultiplo()
         data class Erro(val mensagem: String) : ResultadoMultiplo()

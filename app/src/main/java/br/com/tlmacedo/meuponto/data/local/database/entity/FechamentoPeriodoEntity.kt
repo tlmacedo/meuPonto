@@ -60,7 +60,16 @@ data class FechamentoPeriodoEntity(
     val observacao: String? = null,
 
     @ColumnInfo(name = "criado_em")
-    val criadoEm: LocalDateTime = LocalDateTime.now()
+    val criadoEm: LocalDateTime = LocalDateTime.now(),
+
+    /**
+     * Se o usuário já reconheceu este fechamento (clicou em "Fechar Ciclo").
+     * Fechamentos automáticos nascem false — o card "Ciclo do Banco Encerrado"
+     * na Home permanece visível até o usuário confirmar, mesmo que o fechamento
+     * automático já tenha rodado e avançado o ciclo em segundo plano.
+     */
+    @ColumnInfo(name = "reconhecido_pelo_usuario", defaultValue = "0")
+    val reconhecidoPeloUsuario: Boolean = false
 )
 
 fun FechamentoPeriodoEntity.toDomain(): FechamentoPeriodo =
@@ -73,7 +82,8 @@ fun FechamentoPeriodoEntity.toDomain(): FechamentoPeriodo =
         saldoAnteriorMinutos = saldoAnteriorMinutos,
         tipo = tipo,
         observacao = observacao,
-        criadoEm = criadoEm
+        criadoEm = criadoEm,
+        reconhecidoPeloUsuario = reconhecidoPeloUsuario
     )
 
 fun FechamentoPeriodo.toEntity(): FechamentoPeriodoEntity =
@@ -86,5 +96,6 @@ fun FechamentoPeriodo.toEntity(): FechamentoPeriodoEntity =
         saldoAnteriorMinutos = saldoAnteriorMinutos,
         tipo = tipo,
         observacao = observacao,
-        criadoEm = criadoEm
+        criadoEm = criadoEm,
+        reconhecidoPeloUsuario = reconhecidoPeloUsuario
     )

@@ -143,6 +143,39 @@ interface FechamentoPeriodoDao {
         ateData: LocalDate
     ): FechamentoPeriodoEntity?
 
+    /**
+     * Busca o fechamento de banco de horas mais recente ainda não reconhecido pelo
+     * usuário (o card "Ciclo do Banco Encerrado" da Home usa isso para decidir se
+     * deve continuar visível, independente do fechamento automático já ter avançado
+     * o ciclo em segundo plano).
+     */
+    @Query(
+        """
+        SELECT * FROM fechamentos_periodo
+        WHERE emprego_id = :empregoId
+        AND tipo IN ('BANCO_HORAS', 'CICLO_BANCO_AUTOMATICO')
+        AND reconhecido_pelo_usuario = 0
+        ORDER BY data_fim_periodo DESC
+        LIMIT 1
+    """
+    )
+    suspend fun getUltimoFechamentoNaoReconhecido(empregoId: Long): FechamentoPeriodoEntity?
+
+    /**
+     * Marca todos os fechamentos de banco de horas não reconhecidos de um emprego
+     * como reconhecidos de uma vez (cobre o caso de múltiplos ciclos vencidos em
+     * sequência, ex.: app não aberto por muito tempo).
+     */
+    @Query(
+        """
+        UPDATE fechamentos_periodo
+        SET reconhecido_pelo_usuario = 1
+        WHERE emprego_id = :empregoId
+        AND reconhecido_pelo_usuario = 0
+    """
+    )
+    suspend fun marcarTodosComoReconhecidos(empregoId: Long)
+
     @Query("DELETE FROM fechamentos_periodo WHERE emprego_id = :empregoId")
     suspend fun deleteByEmpregoId(empregoId: Long)
 

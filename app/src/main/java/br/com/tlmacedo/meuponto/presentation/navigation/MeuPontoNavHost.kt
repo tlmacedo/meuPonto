@@ -95,6 +95,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToHistoricoCiclos = {
                 navController.navigate(MeuPontoDestinations.HISTORICO_CICLOS)
             },
+            onNavigateToGraficos = { data ->
+                navController.navigate(MeuPontoDestinations.graficosComData(data))
+            },
             onNavigateToEditarJornada = { empregoId ->
                 navController.navigate(MeuPontoDestinations.versoesJornada(empregoId))
             },
@@ -148,7 +151,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
                 navController.navigate(MeuPontoDestinations.novoFeriado(data = data))
             },
             onNavigateToGraficos = {
-                navController.navigate(MeuPontoDestinations.GRAFICOS)
+                navController.navigate(MeuPontoDestinations.GRAFICOS_BASE)
             })
     }
 
@@ -383,7 +386,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
                 navController.navigate(MeuPontoDestinations.RELATORIOS)
             },
             onNavigateToGraficos = {
-                navController.navigate(MeuPontoDestinations.GRAFICOS)
+                navController.navigate(MeuPontoDestinations.GRAFICOS_BASE)
             },
             onNavigateToComprovantes = {
                 navController.navigate(MeuPontoDestinations.COMPROVANTES_MANAGER)
@@ -965,7 +968,16 @@ fun NavGraphBuilder.meuPontoNavGraph(
     }
 
     // ===== GRÁFICOS =====
-    composable(MeuPontoDestinations.GRAFICOS) {
+    composable(
+        route = MeuPontoDestinations.GRAFICOS,
+        arguments = listOf(
+            navArgument(MeuPontoDestinations.ARG_DATA) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) {
         GraficosRoute(
             onNavigateBack = { navController.popBackStack() }
         )

@@ -2,6 +2,18 @@
 package br.com.tlmacedo.meuponto.presentation.screen.historicociclos
 
 import br.com.tlmacedo.meuponto.domain.model.CicloBancoHoras
+import java.time.LocalDate
+
+/**
+ * Dia de saldo mais negativo e mais positivo dentro do período de um ciclo,
+ * calculado sob demanda quando o ciclo é expandido no Histórico.
+ */
+data class ExtremosSaldoCiclo(
+    val dataMaisNegativo: LocalDate?,
+    val saldoMaisNegativoMinutos: Int?,
+    val dataMaisPositivo: LocalDate?,
+    val saldoMaisPositivoMinutos: Int?
+)
 
 /**
  * Estado da UI da tela de Histórico de Ciclos do Banco de Horas.
@@ -23,7 +35,9 @@ data class HistoricoCiclosUiState(
     val errorMessage: String? = null,
     val empregoNome: String = "",
     val empregoApelido: String = "",
-    val empregoLogo: String? = null
+    val empregoLogo: String? = null,
+    val extremosPorCiclo: Map<Int, ExtremosSaldoCiclo> = emptyMap(),
+    val carregandoExtremos: Set<Int> = emptySet()
 ) {
     /**
      * Verifica se há ciclos para exibir.
@@ -51,7 +65,11 @@ data class HistoricoCiclosUiState(
 
     /**
      * Saldo total acumulado de todos os ciclos fechados.
+     *
+     * Usa `saldoAtualMinutos` (recalculado ao vivo pelo ViewModel), não
+     * `fechamento.saldoAnteriorMinutos` (snapshot gravado no fechamento, que pode
+     * ficar desatualizado — ver comentário em HistoricoCiclosViewModel.carregarCiclos).
      */
     val saldoTotalFechamentos: Int
-        get() = ciclos.filter { it.isFechado }.sumOf { it.fechamento?.saldoAnteriorMinutos ?: 0 }
+        get() = ciclos.filter { it.isFechado }.sumOf { it.saldoAtualMinutos }
 }

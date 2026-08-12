@@ -24,6 +24,9 @@ sealed interface HomeUiEvent {
     data class NavegarParaEditarEmprego(val empregoId: Long) : HomeUiEvent
 
     data object NavegarParaHistoricoCiclos : HomeUiEvent
+
+    /** Atalho "Ver Gráficos" do card de ciclo encerrado; [data] é uma data dentro do ciclo. */
+    data class NavegarParaGraficos(val data: String) : HomeUiEvent
     data object SolicitarPermissaoLocalizacao : HomeUiEvent
     data class NavegarParaEditarJornada(val empregoId: Long) : HomeUiEvent
 

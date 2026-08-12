@@ -25,7 +25,8 @@ object MeuPontoDestinations {
     const val HISTORY_BASE = "history"
     const val HISTORY = "history?filtro={filtro}"
     const val HISTORICO_CICLOS = "historico_ciclos"
-    const val GRAFICOS = "graficos"
+    const val GRAFICOS_BASE = "graficos"
+    const val GRAFICOS = "graficos?data={data}"
     const val SETTINGS = "settings"
     const val COMPROVANTES_MANAGER = "comprovantes_manager"
     const val ONBOARDING = "onboarding"
@@ -156,6 +157,7 @@ object MeuPontoDestinations {
     // ===== Funções auxiliares =====
 
     fun homeComData(data: String) = "home?data=$data"
+    fun graficosComData(data: String) = "$GRAFICOS_BASE?data=$data"
     fun editPonto(pontoId: Long) = "edit_ponto/$pontoId"
     fun historicoComFiltro(filtro: String) = "history?filtro=$filtro"
     fun editarEmprego(empregoId: Long) = "editar_emprego/$empregoId"

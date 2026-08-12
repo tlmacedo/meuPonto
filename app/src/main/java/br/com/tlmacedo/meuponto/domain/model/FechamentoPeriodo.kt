@@ -33,7 +33,8 @@ data class FechamentoPeriodo(
     val saldoAnteriorMinutos: Int,
     val tipo: TipoFechamento,
     val observacao: String? = null,
-    val criadoEm: LocalDateTime = LocalDateTime.now()
+    val criadoEm: LocalDateTime = LocalDateTime.now(),
+    val reconhecidoPeloUsuario: Boolean = false
 ) {
     /**
      * Retorna o saldo anterior formatado (ex: "+05:30" ou "-02:15").

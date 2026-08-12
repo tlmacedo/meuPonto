@@ -241,6 +241,73 @@ class CalcularBancoHorasUseCase @Inject constructor(
         ).bancoHoras.saldoTotalMinutos
     }
 
+    /**
+     * Série diária de "banco histórico" (mesma semântica de [calcularBancoHistoricoAteData]:
+     * eventos de zeramento reiniciam o acumulado) para um intervalo, calculada em uma única
+     * passada — o valor de cada dia bate exatamente com o que a Home mostra em "Banco" para
+     * aquele dia, ao contrário de somar `saldoDia` a partir de um saldo inicial arbitrário.
+     *
+     * Usado pelos gráficos: chamar [calcularBancoHistoricoAteData] uma vez por dia do período
+     * seria O(n²) (cada chamada reprocessa desde o último zeramento até aquele dia); aqui o
+     * cálculo do início do histórico é feito uma única vez e o loop diário roda uma única vez.
+     */
+    suspend fun calcularSerieBancoHistoricoNoIntervalo(
+        empregoId: Long,
+        dataInicioIntervalo: LocalDate,
+        dataFimIntervalo: LocalDate
+    ): Map<LocalDate, Int> {
+        val hoje = LocalDate.now()
+        val dataFimCalculo = minOf(dataFimIntervalo, hoje)
+        if (dataFimCalculo.isBefore(dataInicioIntervalo)) return emptyMap()
+
+        val versao = versaoJornadaRepository.buscarVigente(empregoId) ?: return emptyMap()
+        if (!versao.temBancoHoras) return emptyMap()
+
+        val primeiraDataPonto = pontoRepository.buscarPrimeiraData(empregoId)
+        val ajustesEmprego = ajusteSaldoRepository.buscarPorEmprego(empregoId)
+        val ultimoMarcadorZeramento = ajustesEmprego
+            .filter { it.isMarcadorZeramento() && !it.data.isAfter(dataInicioIntervalo) }
+            .maxWithOrNull(compareBy<AjusteSaldo> { it.data }.thenBy { it.criadoEm })
+
+        val primeiraDataAjuste = ajustesEmprego
+            .filterNot { it.isMarcadorZeramento() }
+            .minOfOrNull { it.data }
+
+        val dataInicioHistorico = ultimoMarcadorZeramento?.data ?: listOfNotNull(
+            versao.dataInicio,
+            primeiraDataPonto,
+            primeiraDataAjuste
+        ).minOrNull() ?: return emptyMap()
+
+        if (dataFimCalculo.isBefore(dataInicioHistorico)) return emptyMap()
+
+        val pontos = pontoRepository.buscarPorEmpregoEPeriodo(
+            empregoId,
+            dataInicioHistorico,
+            dataFimCalculo
+        )
+        val ajustesPeriodo =
+            ajusteSaldoRepository.buscarPorPeriodo(empregoId, dataInicioHistorico, dataFimCalculo)
+        val ausencias =
+            ausenciaRepository.buscarPorPeriodo(empregoId, dataInicioHistorico, dataFimCalculo)
+        val feriados = feriadoRepository.buscarPorPeriodo(dataInicioHistorico, dataFimCalculo)
+
+        val serie = linkedMapOf<LocalDate, Int>()
+        calcularBancoHorasInterno(
+            empregoId = empregoId,
+            pontos = pontos,
+            ajustes = ajustesPeriodo,
+            ausencias = ausencias,
+            feriados = feriados,
+            dataInicio = dataInicioHistorico,
+            dataFim = dataFimCalculo,
+            aplicarResets = false,
+            serieSaldoPorDia = serie
+        )
+
+        return serie.filterKeys { !it.isBefore(dataInicioIntervalo) }
+    }
+
 suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
         val hoje = LocalDate.now()
         val dataReferencia = minOf(ateData, hoje)
@@ -369,7 +436,8 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
         feriados: List<Feriado>,
         dataInicio: LocalDate,
         dataFim: LocalDate,
-        aplicarResets: Boolean = true
+        aplicarResets: Boolean = true,
+        serieSaldoPorDia: MutableMap<LocalDate, Int>? = null
     ): ResultadoBancoHoras {
         val versaoVigente = versaoJornadaRepository.buscarVigente(empregoId)
         val ajustesNoPeriodo = ajustes.filter { it.data in dataInicio..dataFim }
@@ -539,6 +607,8 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
             if (ajustesDoDiaMinutos != 0) {
                 saldoTotal = saldoTotal.plusMinutes(ajustesDoDiaMinutos.toLong())
             }
+
+            serieSaldoPorDia?.set(dataAtual, saldoTotal.toMinutes().toInt())
 
             dataAtual = dataAtual.plusDays(1)
         }

@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.FotoComprovanteEntity
+import br.com.tlmacedo.meuponto.data.local.preferences.BancoHorasPreferences
 import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.data.service.OcrService
 import br.com.tlmacedo.meuponto.domain.extensions.toTipoJornadaDia
@@ -40,6 +41,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.selecionarProxima
 import br.com.tlmacedo.meuponto.domain.usecase.banco.FecharCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.GerenciarCicloBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.InicializarCiclosRetroativosUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.banco.RecalcularSaldosFechamentosBancoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.ReverterFechamentoIncorretoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.VerificarCicloPendenteUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ListarEmpregosUseCase
@@ -131,6 +133,8 @@ class HomeViewModel @Inject constructor(
     private val comprovanteImageStorage: ComprovanteImageStorage,
     private val inicializarCiclosRetroativosUseCase: InicializarCiclosRetroativosUseCase,
     private val reverterFechamentoIncorretoUseCase: ReverterFechamentoIncorretoUseCase,
+    private val recalcularSaldosFechamentosBancoUseCase: RecalcularSaldosFechamentosBancoUseCase,
+    private val bancoHorasPreferences: BancoHorasPreferences,
     private val fechamentoPeriodoRepository: FechamentoPeriodoRepository,
     private val pontoRepository: PontoRepository,
     private val authRepository: AuthRepository,
@@ -372,11 +376,22 @@ class HomeViewModel @Inject constructor(
                         gerenciarCicloBancoHorasUseCase(empregoId)
                     }
 
+                    // Correção retroativa única (CHM-20260811-FC61133A): unifica o motor de
+                    // cálculo dos saldos já salvos em fechamentos antigos, que podiam divergir
+                    // do valor exibido no card por terem sido gravados com um motor mais simples.
+                    if (!bancoHorasPreferences.recalculoSaldosFechamentoV1Executado) {
+                        runCatching {
+                            recalcularSaldosFechamentosBancoUseCase(empregoId)
+                        }
+                        bancoHorasPreferences.recalculoSaldosFechamentoV1Executado = true
+                    }
+
                     recarregarAjustesSaldoDoDiaAtual()
                     carregarBancoHoras()
-                    // Recalcula estadoCiclo após o fechamento automático (CHM-20260811-FC61133A):
-                    // sem isso o banner "Ciclo do Banco Encerrado" pode ficar preso na tela mesmo
-                    // após o ciclo já ter sido fechado/reiniciado por este use case.
+                    // Recalcula estadoCiclo após o fechamento automático rodar em background.
+                    // Isso NÃO esconde o card sozinho: VerificarCicloPendenteUseCase agora reporta
+                    // "Pendente" enquanto houver um FechamentoPeriodo não reconhecido pelo usuário,
+                    // então o banner some apenas quando o usuário clicar em "Fechar Ciclo".
                     Timber.d("evento=home_ciclo_estado_recalculo_apos_fechamento_automatico empregoId=$empregoId")
                     verificarCicloBancoHoras()
                 }
@@ -714,6 +729,7 @@ class HomeViewModel @Inject constructor(
             is HomeAction.FecharDialogFechamentoCiclo -> fecharDialogFechamentoCiclo()
             is HomeAction.ConfirmarFechamentoCiclo -> confirmarFechamentoCiclo()
             is HomeAction.NavegarParaHistoricoCiclos -> navegarParaHistoricoCiclos()
+            is HomeAction.NavegarParaGraficosDoCiclo -> navegarParaGraficosDoCiclo()
             is HomeAction.NavegarParaEditarJornada -> navegarParaEditarJornada()
 
             // NOVO MODAL DE REGISTRO
@@ -2070,13 +2086,22 @@ class HomeViewModel @Inject constructor(
                     carregarBancoHoras()
                 }
 
+                is FecharCicloUseCase.ResultadoMultiplo.Reconhecido -> {
+                    // O fechamento automático já tinha fechado este ciclo em segundo plano;
+                    // este clique só reconhece/confirma, fazendo o banner sumir da Home.
+                    _uiEvent.emit(
+                        HomeUiEvent.MostrarMensagem(
+                            "Ciclo fechado. Saldo zerado: " +
+                                    formatarMinutos(resultado.cicloReconhecido.saldoAtualMinutos)
+                        )
+                    )
+                    Timber.d("evento=home_ciclo_reconhecido_manualmente empregoId=$empregoId")
+                    verificarCicloBancoHoras()
+                    carregarBancoHoras()
+                }
+
                 is FecharCicloUseCase.ResultadoMultiplo.NenhumPendente -> {
                     _uiEvent.emit(HomeUiEvent.MostrarMensagem("Nenhum ciclo pendente"))
-                    // CHM-20260811-FC61133A: se o fechamento automático já resolveu o ciclo
-                    // por trás antes desse clique manual, estadoCiclo ainda estaria em Pendente
-                    // (estado obsoleto em memória) e o banner continuaria visível sem isto.
-                    Timber.d("evento=home_ciclo_estado_recalculo_apos_nenhum_pendente empregoId=$empregoId")
-                    verificarCicloBancoHoras()
                 }
 
                 is FecharCicloUseCase.ResultadoMultiplo.Erro -> {
@@ -2091,6 +2116,15 @@ class HomeViewModel @Inject constructor(
     private fun navegarParaHistoricoCiclos() {
         viewModelScope.launch {
             _uiEvent.emit(HomeUiEvent.NavegarParaHistoricoCiclos)
+        }
+    }
+
+    private fun navegarParaGraficosDoCiclo() {
+        viewModelScope.launch {
+            val dataReferencia = (_uiState.value.estadoCiclo as? EstadoCiclo.Pendente)
+                ?.ciclo?.dataFim
+                ?: LocalDate.now()
+            _uiEvent.emit(HomeUiEvent.NavegarParaGraficos(dataReferencia.toString()))
         }
     }
 

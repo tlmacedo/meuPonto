@@ -41,6 +41,7 @@ fun CicloBanner(
     estadoCiclo: EstadoCiclo,
     onFecharCiclo: () -> Unit,
     onVerHistorico: () -> Unit,
+    onVerGraficos: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isVisible = estadoCiclo is EstadoCiclo.Pendente || estadoCiclo is EstadoCiclo.ProximoDoFim
@@ -55,6 +56,7 @@ fun CicloBanner(
                 estado = estadoCiclo,
                 onFecharCiclo = onFecharCiclo,
                 onVerHistorico = onVerHistorico,
+                onVerGraficos = onVerGraficos,
                 modifier = modifier
             )
 
@@ -74,6 +76,7 @@ private fun BannerPendente(
     estado: EstadoCiclo.Pendente,
     onFecharCiclo: () -> Unit,
     onVerHistorico: () -> Unit,
+    onVerGraficos: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -137,6 +140,9 @@ private fun BannerPendente(
                     .padding(top = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
             ) {
+                TextButton(onClick = onVerGraficos) {
+                    Text("Ver Gráficos")
+                }
                 TextButton(onClick = onVerHistorico) {
                     Text("Ver Histórico")
                 }

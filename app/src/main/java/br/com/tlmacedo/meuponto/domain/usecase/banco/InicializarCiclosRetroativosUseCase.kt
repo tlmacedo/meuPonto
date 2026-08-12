@@ -10,7 +10,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
-import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoPeriodoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -30,7 +30,7 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val fechamentoRepository: FechamentoPeriodoRepository,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
-    private val calcularSaldoPeriodoUseCase: CalcularSaldoPeriodoUseCase
+    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
 ) {
 
     /**
@@ -98,8 +98,8 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
 
             if (jaExiste && !forcarRecriacao) continue
 
-            // Calcular saldo do ciclo
-            val saldoCiclo = calcularSaldoPeriodoUseCase(
+            // Calcular saldo do ciclo (mesmo motor de FecharCicloUseCase/VerificarCicloPendenteUseCase)
+            val saldoCiclo = calcularBancoHorasUseCase.calcularParaPeriodo(
                 empregoId = empregoId,
                 dataInicio = ciclo.dataInicio,
                 dataFim = ciclo.dataFim
@@ -111,7 +111,7 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
                 dataFechamento = ciclo.dataFim.plusDays(1),
                 dataInicioPeriodo = ciclo.dataInicio,
                 dataFimPeriodo = ciclo.dataFim,
-                saldoAnteriorMinutos = saldoCiclo.saldoTotalMinutos,
+                saldoAnteriorMinutos = saldoCiclo.bancoHoras.saldoTotalMinutos,
                 tipo = TipoFechamento.CICLO_BANCO_AUTOMATICO,
                 observacao = "Fechamento retroativo gerado automaticamente",
                 criadoEm = LocalDateTime.now()

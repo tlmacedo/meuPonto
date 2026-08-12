@@ -645,6 +645,46 @@ class MigrationTest {
         db.close()
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate71To72AdicionaReconhecidoPeloUsuarioEMarcaFechamentosManuais() {
+        var db = helper.createDatabase(TEST_DB, 71)
+        db.execSQL(
+            """INSERT INTO fechamentos_periodo
+                (id, emprego_id, data_fechamento, data_inicio_periodo, data_fim_periodo,
+                 saldo_anterior_minutos, tipo, observacao, criado_em)
+                VALUES (1, 1, '2026-08-11', '2026-02-11', '2026-08-10',
+                 3, 'BANCO_HORAS', 'Fechamento manual', '2026-08-11T08:00:00')"""
+        )
+        db.execSQL(
+            """INSERT INTO fechamentos_periodo
+                (id, emprego_id, data_fechamento, data_inicio_periodo, data_fim_periodo,
+                 saldo_anterior_minutos, tipo, observacao, criado_em)
+                VALUES (2, 1, '2026-08-11', '2026-02-11', '2026-08-10',
+                 -268, 'CICLO_BANCO_AUTOMATICO', 'Fechamento automático', '2026-08-11T08:00:00')"""
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 72, true, MIGRATION_71_72)
+
+        val cols = db.tableColumns("fechamentos_periodo")
+        assert("reconhecido_pelo_usuario" in cols) {
+            "coluna reconhecido_pelo_usuario ausente em fechamentos_periodo após 71->72"
+        }
+
+        db.query("SELECT reconhecido_pelo_usuario FROM fechamentos_periodo WHERE id = 1")
+            .use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getInt(0) == 1) { "fechamento manual deveria nascer reconhecido" }
+            }
+        db.query("SELECT reconhecido_pelo_usuario FROM fechamentos_periodo WHERE id = 2")
+            .use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getInt(0) == 0) { "fechamento automático deveria permanecer não reconhecido" }
+            }
+        db.close()
+    }
+
     private fun androidx.sqlite.db.SupportSQLiteDatabase.tableColumns(table: String): Set<String> {
         val cursor = query("PRAGMA table_info(`$table`)")
         val cols = mutableSetOf<String>()
