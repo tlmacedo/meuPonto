@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
@@ -158,14 +159,12 @@ fun BackupScreen(
         }
     }
 
+    var uriBackupParaImportar by remember { mutableStateOf<Uri?>(null) }
+
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        uri?.let {
-            context.contentResolver.openInputStream(it)?.let { inputStream ->
-                viewModel.onAction(BackupAction.ImportarBackup(inputStream))
-            }
-        }
+        uri?.let { uriBackupParaImportar = it }
     }
 
     // Seletor da pasta pública de backups internos (ex.: Download/MeuPonto).
@@ -175,6 +174,19 @@ fun BackupScreen(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         uri?.let { viewModel.onAction(BackupAction.DefinirPastaPublica(it)) }
+    }
+    // Hint para o seletor ABRIR dentro da pasta pública Download — mas o usuário
+    // não pode SELECIONAR a raiz de Download nem uma pasta em Android/data/...:
+    // o Android bloqueia essas duas diretamente via SAF desde o Android 11
+    // (botão "Usar esta pasta" fica desabilitado / mensagem "Para proteger sua
+    // privacidade, escolha outra pasta" — CHM-20260811-99D8F123). O usuário
+    // precisa criar/entrar na subpasta "MeuPonto" dentro de Download e
+    // selecionar essa subpasta, nunca o Download em si.
+    val pastaDownloadPublicaUriHint = remember {
+        DocumentsContract.buildTreeDocumentUri(
+            "com.android.externalstorage.documents",
+            "primary:Download"
+        )
     }
 
     // Dialogs
@@ -436,6 +448,31 @@ fun BackupScreen(
                     false; viewModel.onAction(BackupAction.ExcluirTodosBackupsOneDrive)
             },
             onDismiss = { showConfirmExcluirTudoOneDrive = false })
+    }
+
+    if (uriBackupParaImportar != null) {
+        ThemedAlertDialog(
+            onDismissRequest = { uriBackupParaImportar = null },
+            icon = { Icon(Icons.Outlined.Restore, null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text("Importar Backup de Arquivo") },
+            text = {
+                Text("Deseja importar este arquivo de backup?\n\nIsso substituirá banco, imagens, logos e preferências restauráveis do aplicativo.\n\nEsta ação NÃO pode ser desfeita.")
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val uri = uriBackupParaImportar!!
+                    uriBackupParaImportar = null
+                    context.contentResolver.openInputStream(uri)?.let { inputStream ->
+                        viewModel.onAction(BackupAction.ImportarBackup(inputStream))
+                    }
+                }) { Text("Importar") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    uriBackupParaImportar = null
+                }) { Text("Cancelar") }
+            }
+        )
     }
 
     if (backupLocalParaRestaurar != null) {
@@ -736,12 +773,20 @@ fun BackupScreen(
                     } else {
                         EscolherPastaBackupsCard(
                             pastaConfigurada = uiState.pastaPublicaConfigurada,
-                            onEscolherPasta = { pastaBackupsLauncher.launch(null) }
+                            onEscolherPasta = {
+                                pastaBackupsLauncher.launch(
+                                    pastaDownloadPublicaUriHint
+                                )
+                            }
                         )
                     }
 
                     if (uiState.backupsLocais.isNotEmpty() && !uiState.pastaPublicaConfigurada) {
-                        TextButton(onClick = { pastaBackupsLauncher.launch(null) }) {
+                        TextButton(onClick = {
+                            pastaBackupsLauncher.launch(
+                                pastaDownloadPublicaUriHint
+                            )
+                        }) {
                             Text(
                                 "Usar a pasta Download/MeuPonto para os backups",
                                 style = MaterialTheme.typography.labelMedium
@@ -767,7 +812,8 @@ fun BackupScreen(
                     ArquivoLocalSection(
                         isProcessando = uiState.isProcessando,
                         operacaoAtual = uiState.operacaoAtual,
-                        onExportarBanco = { viewModel.iniciarExportacao() }
+                        onExportarBanco = { viewModel.iniciarExportacao() },
+                        onImportarArquivo = { viewModel.iniciarImportacao() }
                     )
                 }
             }
@@ -1439,6 +1485,7 @@ private fun ArquivoLocalSection(
     isProcessando: Boolean,
     operacaoAtual: String?,
     onExportarBanco: () -> Unit,
+    onImportarArquivo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     ThemedOutlinedSurface(
@@ -1527,6 +1574,36 @@ private fun ArquivoLocalSection(
                     fontWeight = FontWeight.Bold
                 )
             }
+
+            OutlinedButton(
+                onClick = onImportarArquivo,
+                enabled = !(isProcessando && operacaoAtual == "importar"),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(26.dp)
+            ) {
+                if (isProcessando && operacaoAtual == "importar") {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                } else {
+                    Icon(Icons.Outlined.FileOpen, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(
+                    text = "Importar de um Arquivo",
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Text(
+                text = "Use esta opção para escolher diretamente um arquivo .zip de backup em qualquer pasta do aparelho, sem precisar conceder acesso a uma pasta inteira.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -2936,9 +3013,16 @@ private fun EscolherPastaBackupsCard(
                     "Nenhum backup encontrado na pasta configurada."
                 } else {
                     "Seus backups podem estar na pasta Download/MeuPonto deste aparelho. " +
-                            "Conceda acesso à pasta para vê-los aqui e para que os próximos " +
-                            "backups internos sejam salvos nela (eles sobrevivem à " +
-                            "reinstalação do aplicativo)."
+                            "No seletor que vai abrir, NÃO selecione a pasta Download " +
+                            "diretamente — o Android bloqueia esse acesso desde a versão 11 " +
+                            "(mensagem \"Para proteger sua privacidade, escolha outra " +
+                            "pasta\"). Se a pasta MeuPonto já existe dentro de Download, " +
+                            "apenas toque para ABRIR/ENTRAR nela e então toque em \"Usar " +
+                            "esta pasta\" (não selecione pelo checkbox/seleção múltipla de " +
+                            "fora — é preciso estar com ela aberta, como se fosse navegar " +
+                            "para dentro). Se ainda não existir, toque em \"Criar nova " +
+                            "pasta\", nomeie como \"MeuPonto\", entre nela e então toque em " +
+                            "\"Usar esta pasta\"."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

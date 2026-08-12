@@ -29,7 +29,9 @@ import br.com.tlmacedo.meuponto.domain.usecase.backup.TestarIntegridadeBackupUse
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.preferencias.SalvarPreferenciasGlobaisUseCase
 import br.com.tlmacedo.meuponto.util.formatarTamanho
+import br.com.tlmacedo.meuponto.util.oauth.DropboxInvalidGrantException
 import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
+import br.com.tlmacedo.meuponto.util.oauth.GoogleDriveInvalidGrantException
 import br.com.tlmacedo.meuponto.util.oauth.GoogleDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import br.com.tlmacedo.meuponto.util.oauth.PkceHelper
@@ -230,10 +232,22 @@ class BackupViewModel @Inject constructor(
                     // withTimeoutOrNull garante que o loading nunca fica preso pra
                     // sempre — se a rede travar, a tela desiste depois de 15s e trata
                     // como "não confirmado" em vez de girar o spinner indefinidamente.
-                    val ok = withTimeoutOrNull(VERIFICACAO_CONEXAO_TIMEOUT_MS) {
-                        googleDriveBackupRepository.testarConexao().isSuccess
-                    } ?: false
-                    if (!ok) Timber.w("Google Drive: sessão salva parece inválida ao abrir a tela de backup")
+                    val resultado = withTimeoutOrNull(VERIFICACAO_CONEXAO_TIMEOUT_MS) {
+                        googleDriveBackupRepository.testarConexao()
+                    }
+                    if (resultado == null || resultado.isFailure) {
+                        Timber.w("Google Drive: sessão salva parece inválida ao abrir a tela de backup")
+                        // invalid_grant já limpou as credenciais dentro do repositório
+                        // (refreshTokenSeNecessario) — aqui só avisamos o usuário, para não
+                        // deixar a reconexão necessária silenciosa (CHM-20260811-99D8F123).
+                        if (resultado?.exceptionOrNull() is GoogleDriveInvalidGrantException) {
+                            _eventos.emit(
+                                BackupEvent.MostrarMensagem(
+                                    "Sessão do Google Drive expirou. Reconecte sua conta."
+                                )
+                            )
+                        }
+                    }
                     _uiState.update { it.copy(verificandoGoogle = false) }
                 }
             }
@@ -241,10 +255,19 @@ class BackupViewModel @Inject constructor(
                 if (prefs.dropboxAccessToken.isNullOrBlank() && prefs.dropboxRefreshToken.isNullOrBlank()) {
                     _uiState.update { it.copy(verificandoDropbox = false) }
                 } else {
-                    val ok = withTimeoutOrNull(VERIFICACAO_CONEXAO_TIMEOUT_MS) {
-                        dropboxBackupRepository.testarConexao().isSuccess
-                    } ?: false
-                    if (!ok) Timber.w("Dropbox: sessão salva parece inválida ao abrir a tela de backup")
+                    val resultado = withTimeoutOrNull(VERIFICACAO_CONEXAO_TIMEOUT_MS) {
+                        dropboxBackupRepository.testarConexao()
+                    }
+                    if (resultado == null || resultado.isFailure) {
+                        Timber.w("Dropbox: sessão salva parece inválida ao abrir a tela de backup")
+                        if (resultado?.exceptionOrNull() is DropboxInvalidGrantException) {
+                            _eventos.emit(
+                                BackupEvent.MostrarMensagem(
+                                    "Sessão do Dropbox expirou. Reconecte sua conta."
+                                )
+                            )
+                        }
+                    }
                     _uiState.update { it.copy(verificandoDropbox = false) }
                 }
             }

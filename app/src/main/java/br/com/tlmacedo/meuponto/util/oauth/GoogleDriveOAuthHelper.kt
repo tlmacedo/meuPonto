@@ -21,6 +21,14 @@ data class GoogleDriveToken(
 )
 
 /**
+ * Erro terminal do OAuth do Google: o refresh token foi revogado/expirado
+ * (`error=invalid_grant`). Diferente de uma falha transitória de rede/servidor,
+ * repetir a chamada não resolve — as credenciais salvas precisam ser descartadas
+ * para que a UI volte a pedir uma nova conexão (CHM-20260811-99D8F123).
+ */
+class GoogleDriveInvalidGrantException(message: String) : IllegalStateException(message)
+
+/**
  * OAuth 2.0 Authorization Code + PKCE para o Google Drive, no mesmo padrão usado por
  * Dropbox/OneDrive (Custom Tabs + deep link, sem SDK do Google, sem dependência de
  * SHA-1/assinatura do pacote). Diferente de Dropbox/OneDrive, o endpoint de token do
@@ -126,9 +134,14 @@ class GoogleDriveOAuthHelper @Inject constructor(okHttpClient: OkHttpClient) {
                 "evento=backup_nuvem_oauth_refresh_falha provider=GOOGLE_DRIVE httpStatus=%d corpo=%s",
                 response.code, responseBody.take(500)
             )
-            throw IllegalStateException(
+            val mensagem =
                 extractErrorMessage(responseBody, "Google Drive refresh falhou: ${response.code}")
-            )
+            val codigoErro =
+                runCatching { JSONObject(responseBody).optString("error") }.getOrDefault("")
+            if (codigoErro == "invalid_grant") {
+                throw GoogleDriveInvalidGrantException(mensagem)
+            }
+            throw IllegalStateException(mensagem)
         }
         val json = JSONObject(responseBody)
 

@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.paraLogSeguro
+import br.com.tlmacedo.meuponto.util.oauth.DropboxInvalidGrantException
 import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +95,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
     override suspend fun testarConexao(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            refreshTokenSeNecessario()
+            refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
             val token = getAccessToken()
                 ?: return@withContext Result.failure(Exception("Não autenticado"))
             val body = "null".toRequestBody("application/json".toMediaType())
@@ -161,6 +162,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         }
 
     override suspend fun refreshTokenSeNecessario(): Result<Unit> = withContext(Dispatchers.IO) {
+        var refreshTokenUsado: String? = null
         try {
             /*
              * Renovar sem necessidade grava um token novo a cada chamada, o que reemite
@@ -179,6 +181,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
             val refreshToken = prefsAntes.dropboxRefreshToken
                 ?: return@withContext Result.success(Unit)
+            refreshTokenUsado = refreshToken
 
             val novo = oAuthHelper.refreshAccessToken(refreshToken)
             ultimoRefreshEm = agora
@@ -210,6 +213,26 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     "evento=backup_nuvem_refresh_token_falha provider=DROPBOX motivo=%s",
                     e.message
                 )
+            if (e is DropboxInvalidGrantException) {
+                // Refresh token revogado/expirado: não adianta tentar de novo. Limpa as
+                // credenciais salvas (mesma chamada usada em desconectarConta()) para que
+                // isDropboxAutenticado caia e a UI volte a pedir reconexão, mas só se nenhum
+                // login novo tiver ocorrido nesse meio-tempo (evita apagar um token válido
+                // por uma corrida — CHM-20260811-99D8F123).
+                val prefsAtuais = preferencesDataStore.preferenciasGlobais.first()
+                if (prefsAtuais.dropboxRefreshToken == refreshTokenUsado) {
+                    preferencesDataStore.salvarDropbox(
+                        accessToken = "",
+                        refreshToken = "",
+                        conta = "",
+                        backupAtivo = false,
+                        ultimoBackup = 0L
+                    )
+                    Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
+                        "evento=backup_nuvem_credenciais_limpas provider=DROPBOX motivo=invalid_grant"
+                    )
+                }
+            }
             Result.failure(e)
         }
     }
@@ -217,7 +240,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
     override suspend fun uploadBackup(): Result<Unit> = withContext(Dispatchers.IO) {
         Timber.tag(LOG_TAG_BACKUP_NUVEM).i("evento=backup_nuvem_upload_inicio provider=DROPBOX")
         try {
-            refreshTokenSeNecessario()
+            refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
             val token = getAccessToken()
                 ?: return@withContext Result.failure(Exception("Não autenticado no Dropbox"))
 
@@ -294,7 +317,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         var enviadas = 0
         var falhas = 0
         try {
-            refreshTokenSeNecessario()
+            refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
             val token = getAccessToken()
                 ?: return@withContext Result.failure(Exception("Não autenticado"))
 
@@ -406,7 +429,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
     override suspend fun uploadImagem(relativePath: String, ano: Int?, mes: Int?): Result<String> =
         withContext(Dispatchers.IO) {
             try {
-                refreshTokenSeNecessario()
+                refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
                 val token = getAccessToken()
                     ?: return@withContext Result.failure(Exception("Não autenticado"))
                 val localFile = File(context.filesDir, "comprovantes/$relativePath")
@@ -460,7 +483,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
     override suspend fun listarBackupsNuvem(): Result<List<CloudFile>> = withContext(Dispatchers.IO) {
         try {
-            refreshTokenSeNecessario()
+            refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
             val token = getAccessToken()
                 ?: return@withContext Result.failure(Exception("Não autenticado"))
 
@@ -486,7 +509,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             Timber.tag(LOG_TAG_BACKUP_NUVEM)
                 .i("evento=backup_nuvem_download_inicio provider=DROPBOX")
             try {
-                refreshTokenSeNecessario()
+                refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
                 val token = getAccessToken()
                     ?: return@withContext Result.failure(Exception("Não autenticado"))
 
@@ -603,7 +626,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
     override suspend fun excluirBackupNuvem(fileId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             try {
-                refreshTokenSeNecessario()
+                refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
                 val token = getAccessToken()
                     ?: return@withContext Result.failure(Exception("Não autenticado"))
 

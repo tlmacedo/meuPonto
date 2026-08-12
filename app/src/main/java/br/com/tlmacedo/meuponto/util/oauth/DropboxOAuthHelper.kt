@@ -20,6 +20,14 @@ data class DropboxToken(
     val accountId: String?
 )
 
+/**
+ * Erro terminal do OAuth do Dropbox: o refresh token foi revogado/expirado
+ * (`error=invalid_grant`). Diferente de uma falha transitória de rede/servidor,
+ * repetir a chamada não resolve — as credenciais salvas precisam ser descartadas
+ * para que a UI volte a pedir uma nova conexão (CHM-20260811-99D8F123).
+ */
+class DropboxInvalidGrantException(message: String) : IllegalStateException(message)
+
 @Singleton
 class DropboxOAuthHelper @Inject constructor(okHttpClient: OkHttpClient) {
 
@@ -100,9 +108,14 @@ class DropboxOAuthHelper @Inject constructor(okHttpClient: OkHttpClient) {
                 "evento=backup_nuvem_oauth_refresh_falha provider=DROPBOX httpStatus=%d corpo=%s",
                 response.code, responseBody.take(500)
             )
-            throw IllegalStateException(
+            val mensagem =
                 extractErrorMessage(responseBody, "Dropbox refresh falhou: ${response.code}")
-            )
+            val codigoErro =
+                runCatching { JSONObject(responseBody).optString("error") }.getOrDefault("")
+            if (codigoErro == "invalid_grant") {
+                throw DropboxInvalidGrantException(mensagem)
+            }
+            throw IllegalStateException(mensagem)
         }
         val json = JSONObject(responseBody)
 
