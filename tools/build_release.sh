@@ -387,9 +387,15 @@ EOF
 EOF
     else
         PLAY_CONSOLE_BULLETS_PRINTED=0
-        print_release_notes_group "Melhorias" 4 "${FEATURE_ITEMS[@]}"
-        print_release_notes_group "Correções" 4 "${FIX_ITEMS[@]}"
-        print_release_notes_group "Estabilidade e manutenção" 3 "${TECH_ITEMS[@]}"
+        if [[ ${#FEATURE_ITEMS[@]} -gt 0 ]]; then
+            print_release_notes_group "Melhorias" 4 "${FEATURE_ITEMS[@]}"
+        fi
+        if [[ ${#FIX_ITEMS[@]} -gt 0 ]]; then
+            print_release_notes_group "Correções" 4 "${FIX_ITEMS[@]}"
+        fi
+        if [[ ${#TECH_ITEMS[@]} -gt 0 ]]; then
+            print_release_notes_group "Estabilidade e manutenção" 3 "${TECH_ITEMS[@]}"
+        fi
         if [[ $PLAY_CONSOLE_BULLETS_PRINTED -eq 0 ]]; then
             cat <<EOF
 - Melhorias gerais de estabilidade e desempenho.
