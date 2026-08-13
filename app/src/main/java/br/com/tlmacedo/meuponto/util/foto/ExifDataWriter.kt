@@ -39,6 +39,12 @@ class ExifDataWriter @Inject constructor() {
             metadata.description?.let {
                 exif.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, it)
             }
+            metadata.artist?.let {
+                exif.setAttribute(ExifInterface.TAG_ARTIST, it)
+            }
+            metadata.copyright?.let {
+                exif.setAttribute(ExifInterface.TAG_COPYRIGHT, it)
+            }
 
             exif.setAttribute(ExifInterface.TAG_SOFTWARE, SOFTWARE_TAG)
             exif.saveAttributes()
@@ -117,7 +123,9 @@ class ExifDataWriter @Inject constructor() {
                 altitude = exif.getAltitude(Double.NaN).takeIf { !it.isNaN() },
                 userComment = exif.getAttribute(ExifInterface.TAG_USER_COMMENT),
                 description = exif.getAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION),
-                software = exif.getAttribute(ExifInterface.TAG_SOFTWARE)
+                software = exif.getAttribute(ExifInterface.TAG_SOFTWARE),
+                artist = exif.getAttribute(ExifInterface.TAG_ARTIST),
+                copyright = exif.getAttribute(ExifInterface.TAG_COPYRIGHT)
             )
         } catch (e: Exception) {
             Timber.e(e, "Falha ao ler metadados EXIF do arquivo")
@@ -159,7 +167,9 @@ data class FotoExifMetadata(
     val altitude: Double? = null,
     val userComment: String? = null,
     val description: String? = null,
-    val software: String? = null
+    val software: String? = null,
+    val artist: String? = null,
+    val copyright: String? = null
 ) {
     val hasGpsData: Boolean get() = latitude != null && longitude != null
     val hasDateTime: Boolean get() = dateTime != null

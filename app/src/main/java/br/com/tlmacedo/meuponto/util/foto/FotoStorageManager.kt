@@ -93,11 +93,21 @@ class FotoStorageManager @Inject constructor(
         pontoId: Long,
         data: LocalDate,
         config: ConfiguracaoEmprego,
-        gpsData: GpsData? = null
+        gpsData: GpsData? = null,
+        nomeFuncionario: String? = null,
+        nomeEmpresa: String? = null
     ): SavePhotoResult = withContext(Dispatchers.IO) {
         try {
             val outputFile = createOutputFile(empregoId, pontoId, data, config)
-            val exifMetadata = buildExifMetadata(empregoId, pontoId, data, config, gpsData)
+            val exifMetadata = buildExifMetadata(
+                empregoId,
+                pontoId,
+                data,
+                config,
+                gpsData,
+                nomeFuncionario,
+                nomeEmpresa
+            )
 
             val result = imageProcessor.processImage(
                 sourceUri = sourceUri,
@@ -136,11 +146,21 @@ class FotoStorageManager @Inject constructor(
         pontoId: Long,
         data: LocalDate,
         config: ConfiguracaoEmprego,
-        gpsData: GpsData? = null
+        gpsData: GpsData? = null,
+        nomeFuncionario: String? = null,
+        nomeEmpresa: String? = null
     ): SavePhotoResult = withContext(Dispatchers.IO) {
         try {
             val outputFile = createOutputFile(empregoId, pontoId, data, config)
-            val exifMetadata = buildExifMetadata(empregoId, pontoId, data, config, gpsData)
+            val exifMetadata = buildExifMetadata(
+                empregoId,
+                pontoId,
+                data,
+                config,
+                gpsData,
+                nomeFuncionario,
+                nomeEmpresa
+            )
 
             val result = imageProcessor.processImage(
                 sourceFile = sourceFile,
@@ -364,10 +384,12 @@ class FotoStorageManager @Inject constructor(
         pontoId: Long,
         data: LocalDate,
         config: ConfiguracaoEmprego,
-        gpsData: GpsData?
+        gpsData: GpsData?,
+        nomeFuncionario: String? = null,
+        nomeEmpresa: String? = null
     ): FotoExifMetadata {
         val userComment = "ponto:$pontoId;emprego:$empregoId"
-        val description = "Comprovante de ponto - $data"
+        val description = "Comprovante de ponto - $data" + (nomeEmpresa?.let { " - $it" } ?: "")
 
         return if (config.fotoIncluirLocalizacaoExif && gpsData != null) {
             FotoExifMetadata(
@@ -376,13 +398,17 @@ class FotoStorageManager @Inject constructor(
                 longitude = gpsData.longitude,
                 altitude = gpsData.altitude,
                 userComment = userComment,
-                description = description
+                description = description,
+                artist = nomeFuncionario,
+                copyright = nomeEmpresa
             )
         } else {
             FotoExifMetadata(
                 dateTime = LocalDateTime.now(),
                 userComment = userComment,
-                description = description
+                description = description,
+                artist = nomeFuncionario,
+                copyright = nomeEmpresa
             )
         }
     }

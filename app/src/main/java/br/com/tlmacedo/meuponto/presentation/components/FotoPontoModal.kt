@@ -1,9 +1,11 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/FotoPontoModal.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.filled.HideImage
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Rotate90DegreesCcw
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Button
@@ -57,12 +60,17 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
+import br.com.tlmacedo.meuponto.presentation.util.criarIntentCompartilhamento
+import br.com.tlmacedo.meuponto.presentation.util.prepararArquivoParaCompartilhar
+import br.com.tlmacedo.meuponto.util.foto.ExifDataWriter
+import br.com.tlmacedo.meuponto.util.foto.FotoExifMetadata
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -80,6 +88,7 @@ fun FotoPontoModal(
 ) {
     val temFoto = !fotoPath.isNullOrBlank() && File(fotoPath).exists()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     var isSaving by remember { mutableStateOf(false) }
     var bitmapOriginal by remember { mutableStateOf<Bitmap?>(null) }
@@ -111,6 +120,48 @@ fun FotoPontoModal(
         bitmapAtual = girada
         hasChanges = true
         resetVisualizacao()
+    }
+
+    fun compartilharFoto() {
+        val atual = bitmapAtual
+        val path = fotoPath
+        if (atual == null || path.isNullOrBlank()) return
+
+        scope.launch {
+            try {
+                val exifWriter = ExifDataWriter()
+                val metadata = FotoExifMetadata(
+                    description = tipoDescricao + (subtitulo?.let { " - $it" } ?: "")
+                )
+
+                val arquivoParaCompartilhar = withContext(Dispatchers.IO) {
+                    if (hasChanges) {
+                        // A rotação feita pelo usuário só existe em memória até "Salvar";
+                        // gera um arquivo temporário em cache para compartilhar a versão atual.
+                        val tempFile = File(
+                            context.cacheDir,
+                            "share_comprovante_${System.currentTimeMillis()}.jpg"
+                        )
+                        FileOutputStream(tempFile).use { out ->
+                            atual.compress(Bitmap.CompressFormat.JPEG, 92, out)
+                        }
+                        exifWriter.writeMetadata(tempFile, metadata)
+                        tempFile
+                    } else {
+                        prepararArquivoParaCompartilhar(context, File(path), exifWriter, metadata)
+                    }
+                }
+
+                val intent =
+                    criarIntentCompartilhamento(context, arquivoParaCompartilhar, tipoDescricao)
+                context.startActivity(Intent.createChooser(intent, "Compartilhar Comprovante"))
+                Timber.i("evento=foto_comprovante_compartilhar_sucesso path=$path hasChanges=$hasChanges")
+            } catch (e: Exception) {
+                Timber.e(e, "evento=foto_comprovante_compartilhar_falha path=$path")
+                Toast.makeText(context, "Erro ao compartilhar: ${e.message}", Toast.LENGTH_SHORT)
+                    .show()
+            }
+        }
     }
 
     LaunchedEffect(fotoPath) {
@@ -157,6 +208,8 @@ fun FotoPontoModal(
                     tipoDescricao = tipoDescricao,
                     subtitulo = subtitulo,
                     isSaving = isSaving,
+                    canShare = temFoto && bitmapAtual != null,
+                    onShare = ::compartilharFoto,
                     onDismiss = onDismiss
                 )
 
@@ -283,6 +336,8 @@ private fun FotoModalHeader(
     tipoDescricao: String,
     subtitulo: String?,
     isSaving: Boolean,
+    canShare: Boolean,
+    onShare: () -> Unit,
     onDismiss: () -> Unit
 ) {
     Row(
@@ -326,6 +381,16 @@ private fun FotoModalHeader(
                     )
                 }
             }
+        }
+
+        IconButton(
+            onClick = onShare,
+            enabled = canShare && !isSaving
+        ) {
+            Icon(
+                imageVector = Icons.Default.Share,
+                contentDescription = "Compartilhar"
+            )
         }
 
         IconButton(

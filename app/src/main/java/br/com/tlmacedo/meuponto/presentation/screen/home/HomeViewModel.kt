@@ -156,7 +156,8 @@ class HomeViewModel @Inject constructor(
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
     private val deveExibirAvaliacaoUseCase: DeveExibirAvaliacaoUseCase,
     private val cloudImageSyncScheduler: CloudImageSyncScheduler,
-    private val agendarLembretesProximoEventoUseCase: AgendarLembretesProximoEventoUseCase
+    private val agendarLembretesProximoEventoUseCase: AgendarLembretesProximoEventoUseCase,
+    private val exifDataWriter: br.com.tlmacedo.meuponto.util.foto.ExifDataWriter
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -2738,6 +2739,26 @@ class HomeViewModel @Inject constructor(
             val resumo = obterResumoDiaCompletoUseCase(empregoId, data)
             val pontosOrdenados = resumo.pontos.sortedBy { it.dataHora }
             val indice = pontosOrdenados.indexOfFirst { it.id == pontoId } + 1
+
+            // Grava EXIF com contexto do registro (funcionário, empresa, tipo Entrada/Saída).
+            // Falha aqui não deve impedir o snapshot/registro do ponto.
+            try {
+                val tipoDescricao = if (indice % 2 == 1) "Entrada" else "Saída"
+                val nomeEmpresa = _uiState.value.empregoAtivo?.nomeExibicao
+                exifDataWriter.writeMetadata(
+                    file,
+                    br.com.tlmacedo.meuponto.util.foto.FotoExifMetadata(
+                        dateTime = ponto.dataHora,
+                        userComment = "ponto:$pontoId;emprego:$empregoId",
+                        description = "Comprovante de ponto - $tipoDescricao - $data" +
+                                (nomeEmpresa?.let { " - $it" } ?: ""),
+                        artist = usuarioLogado?.nome,
+                        copyright = nomeEmpresa
+                    )
+                )
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao gravar EXIF do comprovante")
+            }
 
             val saldoBanco = _uiState.value.bancoHoras.saldoTotalMinutos
             val existente = fotoComprovanteDao.buscarPorPontoId(pontoId)

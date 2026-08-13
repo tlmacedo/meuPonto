@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes
 
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,10 +64,35 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDateRangePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.util.criarIntentCompartilhamento
+import br.com.tlmacedo.meuponto.presentation.util.criarIntentCompartilhamentoMultiplo
+import br.com.tlmacedo.meuponto.presentation.util.prepararArquivoParaCompartilhar
+import br.com.tlmacedo.meuponto.util.foto.ExifDataWriter
+import br.com.tlmacedo.meuponto.util.foto.FotoExifMetadata
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
+
+private fun metadataDoComprovante(
+    foto: FotoComprovante,
+    nomeFuncionario: String?,
+    nomeEmpresa: String?
+): FotoExifMetadata {
+    val descricao = "Comprovante de ponto - ${foto.tipoPontoDescricao} - " +
+            "${foto.dataFormatada} ${foto.horaFormatada}" +
+            (nomeEmpresa?.let { " - $it" } ?: "")
+
+    return FotoExifMetadata(
+        userComment = "ponto:${foto.pontoId};emprego:${foto.empregoId}",
+        description = descricao,
+        artist = nomeFuncionario,
+        copyright = nomeEmpresa
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,8 +102,46 @@ fun ComprovantesScreen(
     viewModel: ComprovantesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    LocalContext.current
+    val context = LocalContext.current
     var showDatePicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.eventos.collect { evento ->
+            when (evento) {
+                is ComprovantesEvent.ShowError -> {
+                    Toast.makeText(context, evento.message, Toast.LENGTH_LONG).show()
+                }
+
+                ComprovantesEvent.ComprovanteExcluido -> Unit
+
+                is ComprovantesEvent.CompartilharComprovantes -> {
+                    val exifWriter = ExifDataWriter()
+                    val files = withContext(Dispatchers.IO) {
+                        evento.fotos.map { foto ->
+                            val original =
+                                File(File(context.filesDir, "comprovantes"), foto.fotoPath)
+                            prepararArquivoParaCompartilhar(
+                                context,
+                                original,
+                                exifWriter,
+                                metadataDoComprovante(
+                                    foto,
+                                    uiState.nomeFuncionario,
+                                    uiState.empregoAtivo?.nomeExibicao
+                                )
+                            )
+                        }
+                    }
+                    val intent = if (files.size == 1) {
+                        criarIntentCompartilhamento(context, files.first(), "Comprovante de Ponto")
+                    } else {
+                        criarIntentCompartilhamentoMultiplo(context, files, "Comprovantes de Ponto")
+                    }
+                    context.startActivity(Intent.createChooser(intent, "Compartilhar Comprovantes"))
+                }
+            }
+        }
+    }
 
     ThemedScaffold(
         topBar = {
@@ -87,6 +154,13 @@ fun ComprovantesScreen(
                         }
                     },
                     actions = {
+                        IconButton(onClick = { viewModel.onAction(ComprovantesAction.CompartilharSelecionados) }) {
+                            Icon(
+                                Icons.Default.Share,
+                                contentDescription = "Compartilhar selecionados"
+                            )
+                        }
+
                         IconButton(onClick = { viewModel.onAction(ComprovantesAction.ExcluirSelecionados) }) {
                             Icon(Icons.Default.Delete, contentDescription = "Excluir selecionados")
                         }
@@ -261,6 +335,8 @@ fun ComprovantesScreen(
         uiState.selectedItem?.let { selected ->
             ComprovanteDetailsDialog(
                 foto = selected,
+                nomeFuncionario = uiState.nomeFuncionario,
+                nomeEmpresa = uiState.empregoAtivo?.nomeExibicao,
                 onDismiss = { viewModel.onAction(ComprovantesAction.SelecionarComprovante(null)) },
                 onDelete = {
                     viewModel.onAction(ComprovantesAction.ExcluirComprovante(selected.id))
@@ -424,10 +500,13 @@ private fun ComprovanteGridItem(
 @Composable
 private fun ComprovanteDetailsDialog(
     foto: FotoComprovante,
+    nomeFuncionario: String?,
+    nomeEmpresa: String?,
     onDismiss: () -> Unit,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Comprovante: ${foto.dataFormatada} ${foto.horaFormatada}") },
@@ -466,12 +545,44 @@ private fun ComprovanteDetailsDialog(
             TextButton(onClick = onDismiss) { Text("Fechar") }
         },
         dismissButton = {
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = "Excluir",
-                    tint = MaterialTheme.colorScheme.error
-                )
+            Row {
+                IconButton(
+                    onClick = {
+                        scope.launch {
+                            val original =
+                                File(File(context.filesDir, "comprovantes"), foto.fotoPath)
+                            val arquivo = withContext(Dispatchers.IO) {
+                                prepararArquivoParaCompartilhar(
+                                    context,
+                                    original,
+                                    ExifDataWriter(),
+                                    metadataDoComprovante(foto, nomeFuncionario, nomeEmpresa)
+                                )
+                            }
+                            val intent = criarIntentCompartilhamento(
+                                context,
+                                arquivo,
+                                "Comprovante de Ponto"
+                            )
+                            context.startActivity(
+                                Intent.createChooser(
+                                    intent,
+                                    "Compartilhar Comprovante"
+                                )
+                            )
+                        }
+                    }
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = "Compartilhar")
+                }
+
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Excluir",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
     )

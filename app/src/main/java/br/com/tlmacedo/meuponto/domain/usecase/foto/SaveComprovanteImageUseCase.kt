@@ -4,10 +4,13 @@ package br.com.tlmacedo.meuponto.domain.usecase.foto
 import android.net.Uri
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.util.foto.FotoStorageManager
 import br.com.tlmacedo.meuponto.util.foto.GpsData
 import br.com.tlmacedo.meuponto.util.foto.SavePhotoResult
+import kotlinx.coroutines.flow.firstOrNull
 import java.io.File
 import javax.inject.Inject
 
@@ -19,7 +22,9 @@ import javax.inject.Inject
  */
 class SaveComprovanteImageUseCase @Inject constructor(
     private val storageManager: FotoStorageManager,
-    private val configuracaoRepository: ConfiguracaoEmpregoRepository
+    private val configuracaoRepository: ConfiguracaoEmpregoRepository,
+    private val empregoRepository: EmpregoRepository,
+    private val authRepository: AuthRepository
 ) {
     /**
      * Salva uma imagem de comprovante a partir de URI.
@@ -37,13 +42,18 @@ class SaveComprovanteImageUseCase @Inject constructor(
             GpsData(latitude = latitude, longitude = longitude)
         } else null
 
+        val nomeEmpresa = empregoRepository.buscarPorId(ponto.empregoId)?.nomeExibicao
+        val nomeFuncionario = authRepository.observarUsuarioLogado().firstOrNull()?.nome
+
         return storageManager.savePhoto(
             sourceUri = sourceUri,
             empregoId = ponto.empregoId,
             pontoId = ponto.id,
             data = ponto.data,
             config = config,
-            gpsData = gpsData
+            gpsData = gpsData,
+            nomeFuncionario = nomeFuncionario,
+            nomeEmpresa = nomeEmpresa
         )
     }
 
@@ -63,13 +73,18 @@ class SaveComprovanteImageUseCase @Inject constructor(
             GpsData(latitude = latitude, longitude = longitude)
         } else null
 
+        val nomeEmpresa = empregoRepository.buscarPorId(ponto.empregoId)?.nomeExibicao
+        val nomeFuncionario = authRepository.observarUsuarioLogado().firstOrNull()?.nome
+
         return storageManager.savePhoto(
             sourceFile = sourceFile,
             empregoId = ponto.empregoId,
             pontoId = ponto.id,
             data = ponto.data,
             config = config,
-            gpsData = gpsData
+            gpsData = gpsData,
+            nomeFuncionario = nomeFuncionario,
+            nomeEmpresa = nomeEmpresa
         )
     }
 }

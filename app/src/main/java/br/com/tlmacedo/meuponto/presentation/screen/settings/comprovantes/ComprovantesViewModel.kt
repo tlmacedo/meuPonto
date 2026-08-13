@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.FotoComprovanteRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -30,7 +31,8 @@ class ComprovantesViewModel @Inject constructor(
     private val reconciliarFotosUseCase: ReconciliarFotosUseCase,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val versaoJornadaRepository: VersaoJornadaRepository,
-    private val storageManager: br.com.tlmacedo.meuponto.util.foto.FotoStorageManager
+    private val storageManager: br.com.tlmacedo.meuponto.util.foto.FotoStorageManager,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ComprovantesUiState())
@@ -42,6 +44,10 @@ class ComprovantesViewModel @Inject constructor(
     init {
         carregarComprovantes()
         atualizarEstatisticas()
+        viewModelScope.launch {
+            val nome = authRepository.observarUsuarioLogado().firstOrNull()?.nome
+            _uiState.update { it.copy(nomeFuncionario = nome) }
+        }
     }
 
     fun onAction(action: ComprovantesAction) {
@@ -83,6 +89,7 @@ class ComprovantesViewModel @Inject constructor(
             }
 
             ComprovantesAction.ExcluirSelecionados -> excluirSelecionados()
+            ComprovantesAction.CompartilharSelecionados -> compartilharSelecionados()
             is ComprovantesAction.ExcluirComprovante -> excluirComprovante(action.id)
             ComprovantesAction.LimparCache -> limparArquivosOrfaos()
             ComprovantesAction.Refresh -> carregarComprovantes()
@@ -213,6 +220,22 @@ class ComprovantesViewModel @Inject constructor(
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
+        }
+    }
+
+    private fun compartilharSelecionados() {
+        viewModelScope.launch {
+            val idsSelecionados = _uiState.value.selectedIds
+            if (idsSelecionados.isEmpty()) return@launch
+
+            val fotos = _uiState.value.items.filter { it.id in idsSelecionados }
+
+            if (fotos.isEmpty()) {
+                _eventos.emit(ComprovantesEvent.ShowError("Nenhum comprovante selecionado encontrado"))
+                return@launch
+            }
+
+            _eventos.emit(ComprovantesEvent.CompartilharComprovantes(fotos))
         }
     }
 

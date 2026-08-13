@@ -18,7 +18,8 @@ data class ComprovantesUiState(
     val storageUsageBytes: Long = 0,
     val error: String? = null,
     val isFiltroPersonalizado: Boolean = false,
-    val empregoAtivo: br.com.tlmacedo.meuponto.domain.model.Emprego? = null
+    val empregoAtivo: br.com.tlmacedo.meuponto.domain.model.Emprego? = null,
+    val nomeFuncionario: String? = null
 ) {
     val totalCount: Int get() = items.size
     val totalSizeMb: Double get() = storageUsageBytes / (1024.0 * 1024.0)
@@ -32,6 +33,7 @@ sealed interface ComprovantesAction {
     data class AlternarSelecao(val id: Long) : ComprovantesAction
     object LimparSelecao : ComprovantesAction
     object ExcluirSelecionados : ComprovantesAction
+    object CompartilharSelecionados : ComprovantesAction
     data class ExcluirComprovante(val id: Long) : ComprovantesAction
     object LimparCache : ComprovantesAction
     object Refresh : ComprovantesAction
@@ -41,4 +43,5 @@ sealed interface ComprovantesAction {
 sealed interface ComprovantesEvent {
     data class ShowError(val message: String) : ComprovantesEvent
     object ComprovanteExcluido : ComprovantesEvent
+    data class CompartilharComprovantes(val fotos: List<FotoComprovante>) : ComprovantesEvent
 }
