@@ -356,10 +356,12 @@ data class AusenciaFormUiState(
             TipoAusencia.Atestado -> empregoId > 0 && observacao.isNotBlank()
             TipoAusencia.Declaracao,
             TipoAusencia.Abono -> {
+                // Abono = 0 é válido: usuário pode registrar apenas o intervalo/horário
+                // sem abonar tempo algum (CHM-20260808-4C34DFE9).
                 empregoId > 0 &&
                         observacao.isNotBlank() &&
                         duracaoDeclaracaoTotalMinutos > 0 &&
-                        duracaoAbonoTotalMinutos > 0 &&
+                        duracaoAbonoTotalMinutos >= 0 &&
                         duracaoAbonoTotalMinutos <= duracaoDeclaracaoTotalMinutos
             }
 
@@ -395,9 +397,6 @@ data class AusenciaFormUiState(
 
             tipo.usaIntervaloHoras && duracaoDeclaracaoTotalMinutos <= 0 ->
                 "Informe a duração da ${tipo.descricao.lowercase()}"
-
-            tipo.usaIntervaloHoras && duracaoAbonoTotalMinutos <= 0 ->
-                "Informe o tempo de abono"
 
             tipo.usaIntervaloHoras && duracaoAbonoTotalMinutos > duracaoDeclaracaoTotalMinutos ->
                 "O tempo de abono não pode ser maior que a duração da ${tipo.descricao.lowercase()}"

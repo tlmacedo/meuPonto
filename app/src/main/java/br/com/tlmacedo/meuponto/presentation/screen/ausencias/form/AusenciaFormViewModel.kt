@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
@@ -635,6 +636,14 @@ class AusenciaFormViewModel @Inject constructor(
             }
 
             val ausencia = state.toAusencia()
+
+            // Diagnóstico do CHM-20260808-4C34DFE9: abono=0 é um caso válido
+            // (registrar apenas o intervalo/horário sem abonar tempo).
+            Timber.i(
+                "evento=ausencia_salvar_inicio tipo=${state.tipo} " +
+                        "duracaoDeclaracaoMinutos=${state.duracaoDeclaracaoTotalMinutos} " +
+                        "duracaoAbonoMinutos=${state.duracaoAbonoTotalMinutos} isEdicao=${state.isEdicao}"
+            )
 
             val resultado = if (state.isEdicao) {
                 atualizarAusenciaUseCase(ausencia)
