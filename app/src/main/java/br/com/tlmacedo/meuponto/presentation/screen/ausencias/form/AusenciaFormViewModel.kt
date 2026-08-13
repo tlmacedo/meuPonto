@@ -17,6 +17,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataF
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiEvent
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiState
@@ -52,7 +53,8 @@ class AusenciaFormViewModel @Inject constructor(
     private val photoCaptureManager: br.com.tlmacedo.meuponto.util.foto.PhotoCaptureManager,
     val verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase,
     private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
-    private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase
+    private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase,
+    private val agendarLembretesUseCase: AgendarLembretesUseCase
 ) : ViewModel() {
 
     private val ausenciaId: Long = savedStateHandle.get<Long>("ausenciaId") ?: 0L
@@ -654,6 +656,7 @@ class AusenciaFormViewModel @Inject constructor(
             when (resultado) {
                 is ResultadoCriarAusencia.Sucesso -> {
                     processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
+                    reagendarLembretesDeHoje()
                     _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência salva com sucesso"))
                     _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
                 }
@@ -664,6 +667,7 @@ class AusenciaFormViewModel @Inject constructor(
 
                 is ResultadoAtualizarAusencia.Sucesso -> {
                     processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
+                    reagendarLembretesDeHoje()
                     _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência atualizada"))
                     _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
                 }
@@ -673,6 +677,18 @@ class AusenciaFormViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Ausência lançada/editada para hoje pode ter sido registrada depois que
+     * os lembretes de jornada do dia já foram agendados (AlarmManager). Sem
+     * isso, os alarmes já armados ficam obsoletos até a próxima virada de dia,
+     * dependendo apenas da re-checagem em LembreteAlarmReceiver no disparo.
+     * OrquestrarLembretesDiaUseCase já ignora datas diferentes de hoje.
+     */
+    private suspend fun reagendarLembretesDeHoje() {
+        runCatching { agendarLembretesUseCase() }
+            .onFailure { Timber.e(it, "Erro ao reagendar lembretes após salvar ausência") }
     }
 
     private suspend fun processarImagemSeNecessario(ausencia: Ausencia, imagemUri: String?) {

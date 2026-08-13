@@ -14,6 +14,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.AtualizarAusenci
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ExcluirAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ResultadoExcluirAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.io.File
 import java.time.LocalDate
 import javax.inject.Inject
@@ -44,7 +46,8 @@ class AusenciasViewModel @Inject constructor(
     private val listarAusenciasUseCase: ListarAusenciasUseCase,
     private val excluirAusenciaUseCase: ExcluirAusenciaUseCase,
     private val atualizarAusenciaUseCase: AtualizarAusenciaUseCase,
-    private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase
+    private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
+    private val agendarLembretesUseCase: AgendarLembretesUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AusenciasUiState())
@@ -240,6 +243,7 @@ class AusenciasViewModel @Inject constructor(
             try {
                 val ausenciaAtualizada = ausencia.copy(ativo = !ausencia.ativo)
                 atualizarAusenciaUseCase(ausenciaAtualizada)
+                reagendarLembretesDeHoje()
 
                 val mensagem = if (ausenciaAtualizada.ativo) {
                     "Ausência ativada"
@@ -277,6 +281,7 @@ class AusenciasViewModel @Inject constructor(
         viewModelScope.launch {
             when (val resultado = excluirAusenciaUseCase(ausencia)) {
                 is ResultadoExcluirAusencia.Sucesso -> {
+                    reagendarLembretesDeHoje()
                     _uiEvent.emit(AusenciasUiEvent.MostrarMensagem("Ausência excluída"))
                 }
 
@@ -286,6 +291,16 @@ class AusenciasViewModel @Inject constructor(
             }
             cancelarExclusao()
         }
+    }
+
+    /**
+     * Ver [AusenciaFormViewModel.reagendarLembretesDeHoje]: um alarme de
+     * lembrete de hoje já armado antes da alteração precisa ser reavaliado
+     * imediatamente, sem depender só da re-checagem no disparo do alarme.
+     */
+    private suspend fun reagendarLembretesDeHoje() {
+        runCatching { agendarLembretesUseCase() }
+            .onFailure { Timber.e(it, "Erro ao reagendar lembretes após alterar ausência") }
     }
 
     private fun visualizarFoto(ausencia: Ausencia) {

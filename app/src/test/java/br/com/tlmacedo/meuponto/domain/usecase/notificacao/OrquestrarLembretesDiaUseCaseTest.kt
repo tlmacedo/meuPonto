@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.NotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.StatusNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
@@ -308,6 +309,54 @@ class OrquestrarLembretesDiaUseCaseTest {
     }
 
     @Test
+    fun `dia com falta injustificada nao agenda lembretes mesmo com jornada normal`() = runTest {
+        // CHM-20260602-6826BB56: falta injustificada mantém a jornada cheia
+        // (débito integral no banco), então cargaHorariaEfetivaMinutos > 0 e
+        // isDiaUtil = true - só o branch explícito de falta injustificada bloqueia.
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = emptyList(),
+            tipoAusencia = TipoAusencia.Falta.Injustificada
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        assertThat(notificacaoRepository.salvas).hasSize(TipoNotificacaoDia.entries.size)
+        assertThat(notificacaoRepository.salvas.map { it.status }.distinct())
+            .containsExactly(StatusNotificacaoDia.INDISPONIVEL)
+        assertThat(notificacaoRepository.salvas.map { it.motivo }.distinct())
+            .containsExactly("Lembretes bloqueados: falta injustificada")
+    }
+
+    @Test
+    fun `dia com compensacao de banco nao agenda lembretes`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = emptyList(),
+            tipoAusencia = TipoAusencia.CompensacaoBanco
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        assertThat(notificacaoRepository.salvas).hasSize(TipoNotificacaoDia.entries.size)
+        assertThat(notificacaoRepository.salvas.map { it.status }.distinct())
+            .containsExactly(StatusNotificacaoDia.INDISPONIVEL)
+        assertThat(notificacaoRepository.salvas.map { it.motivo }.distinct())
+            .containsExactly("Lembretes bloqueados: compensação de banco de horas")
+    }
+
+    @Test
+    fun `dia com atestado nao agenda lembretes`() = runTest {
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
+            pontos = emptyList(),
+            tipoAusencia = TipoAusencia.Atestado
+        )
+
+        useCase(empregoId = empregoId, data = data)
+
+        assertThat(notificacaoRepository.salvas.map { it.motivo }.distinct())
+            .containsExactly("Lembretes bloqueados: ausência por atestado")
+    }
+
+    @Test
     fun `saida final cancela lembrete de saida pendente`() = runTest {
         coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(
             pontos = listOf(ponto("08:20"), ponto("13:00"), ponto("14:18"), ponto("17:00"))
@@ -432,7 +481,8 @@ class OrquestrarLembretesDiaUseCaseTest {
         jornadaMinutos: Int = 492,
         jornadaMaximaMinutos: Int = 600,
         intervaloMinimoMinutos: Int = 60,
-        toleranciaIntervaloMinutos: Int = 20
+        toleranciaIntervaloMinutos: Int = 20,
+        tipoAusencia: TipoAusencia? = null
     ): ResumoDiaCompleto {
         val horario = HorarioDiaSemana(
             id = 1L,
@@ -485,7 +535,8 @@ class OrquestrarLembretesDiaUseCaseTest {
                 data = data,
                 jornadaPrevistaMinutos = if (diaUtil) jornadaMinutos else 0,
                 intervaloPrevistoMinutos = intervaloMinimoMinutos,
-                toleranciaIntervaloMinutos = toleranciaIntervaloMinutos
+                toleranciaIntervaloMinutos = toleranciaIntervaloMinutos,
+                tipoAusencia = tipoAusencia
             ),
             pontos = pontos,
             horarioDiaSemana = horario,

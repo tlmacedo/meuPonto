@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.extensions.entraComoTipoPrincipalDoDia
 import br.com.tlmacedo.meuponto.domain.extensions.isAtestadoOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isDayOffOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isDescansoOrFalse
+import br.com.tlmacedo.meuponto.domain.extensions.isDiminuirBancoOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFaltaInjustificadaOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFaltaJustificadaOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isFeriasOrFalse
@@ -205,6 +206,39 @@ data class ResumoDiaCompleto(
     /** Qualquer tipo de falta (justificada ou não). */
     val isFalta: Boolean
         get() = isFaltaJustificada || isFaltaInjustificada
+
+    val isDiminuirBanco: Boolean
+        get() = tipoAusencia.isDiminuirBancoOrFalse
+
+    /**
+     * Motivo pelo qual os lembretes de jornada do dia não devem ser
+     * agendados/disparados, ou null se o dia é elegível para lembretes.
+     *
+     * Único ponto de verdade dessa regra: usado tanto pelo agendamento
+     * (OrquestrarLembretesDiaUseCase) quanto pela re-checagem no disparo
+     * do alarme (LembreteAlarmReceiver), evitando que as duas cópias
+     * divirjam silenciosamente.
+     */
+    val motivoBloqueioNotificacaoJornada: String?
+        get() = when {
+            isFerias -> "Lembretes bloqueados: período de férias"
+            isAtestado -> "Lembretes bloqueados: ausência por atestado"
+            isDayOff -> "Lembretes bloqueados: day off"
+            isFaltaJustificada -> "Lembretes bloqueados: falta justificada"
+            isFaltaInjustificada -> "Lembretes bloqueados: falta injustificada"
+            isDiminuirBanco -> "Lembretes bloqueados: compensação de banco de horas"
+            isDescanso -> "Lembretes bloqueados: descanso"
+            isFolga -> "Lembretes bloqueados: folga"
+            temFeriado && cargaHorariaEfetivaMinutos <= 0 ->
+                "Lembretes bloqueados: feriado sem jornada"
+
+            zeraJornada -> "Lembretes bloqueados: ausência sem jornada obrigatória"
+            !isDiaUtil -> "Lembretes bloqueados: dia sem jornada útil"
+            cargaHorariaEfetivaMinutos <= 0 ->
+                "Lembretes bloqueados: carga horária efetiva zerada"
+
+            else -> null
+        }
 
     /** Dia com jornada prevista > 0, que não seja feriado nem férias. */
     val isDiaUtil: Boolean

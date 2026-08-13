@@ -69,7 +69,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
         }
 
         val contexto = resumo.contextoJornadaDia
-        val motivoBloqueio = motivoBloqueioNotificacaoJornada(resumo)
+        val motivoBloqueio = resumo.motivoBloqueioNotificacaoJornada
         if (motivoBloqueio != null || contexto == null) {
             salvarIndisponivel(
                 data = data,
@@ -348,26 +348,6 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
         )
 
         notificacaoDiaRepository.salvar(data, notificacoes)
-    }
-
-    private fun motivoBloqueioNotificacaoJornada(resumo: ResumoDiaCompleto): String? {
-        return when {
-            resumo.isFerias -> "Lembretes bloqueados: período de férias"
-            resumo.isAtestado -> "Lembretes bloqueados: ausência por atestado"
-            resumo.isDayOff -> "Lembretes bloqueados: day off"
-            resumo.isFaltaJustificada -> "Lembretes bloqueados: falta justificada"
-            resumo.isDescanso -> "Lembretes bloqueados: descanso"
-            resumo.isFolga -> "Lembretes bloqueados: folga"
-            resumo.temFeriado && resumo.cargaHorariaEfetivaMinutos <= 0 ->
-                "Lembretes bloqueados: feriado sem jornada"
-
-            resumo.zeraJornada -> "Lembretes bloqueados: ausência sem jornada obrigatória"
-            !resumo.isDiaUtil -> "Lembretes bloqueados: dia sem jornada útil"
-            resumo.cargaHorariaEfetivaMinutos <= 0 ->
-                "Lembretes bloqueados: carga horária efetiva zerada"
-
-            else -> null
-        }
     }
 
     private suspend fun salvarIndisponivel(data: LocalDate, motivo: String) {
