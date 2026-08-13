@@ -2390,9 +2390,13 @@ internal fun HomeContent(
                     items = shifts,
                     key = { shift -> "previsao-${shift.horaEntrada}" }
                 ) { shift ->
+                    val numeroTurnoPrevisto = uiState.intervalos.size + shifts.indexOf(shift) + 1
+
                     PrevisaoIntervaloCard(
                         previsaoShift = shift,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        estilo = EstiloVisualizacaoTurno.fromKey(uiState.estiloVisualizacaoTurno),
+                        numeroTurno = numeroTurnoPrevisto
                     )
                 }
             }
