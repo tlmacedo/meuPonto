@@ -2,7 +2,7 @@
 package br.com.tlmacedo.meuponto.domain.model.privacidade
 
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
-import br.com.tlmacedo.meuponto.domain.model.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.EventoBancoHoras
