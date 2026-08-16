@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -51,6 +52,7 @@ fun AdBannerComposable(
     adUnitId: String = AdMobIds.BANNER
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
 
     Column(
         modifier = modifier
@@ -88,7 +90,7 @@ fun AdBannerComposable(
             val density = context.resources.displayMetrics.density
             val adWidth = remember(maxWidth) {
                 val widthDp = if (maxWidth == 0.dp) {
-                    context.resources.configuration.screenWidthDp
+                    configuration.screenWidthDp
                 } else {
                     (maxWidth.value).roundToInt()
                 }
