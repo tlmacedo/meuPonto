@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.data.remote.api.ChamadoAuthInterceptor
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoBaseUrlInterceptor
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoBaseUrlResolver
 import br.com.tlmacedo.meuponto.data.remote.api.ChamadoTokenAuthenticator
+import com.google.firebase.auth.FirebaseAuth
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import dagger.Module
@@ -30,6 +31,10 @@ object NetworkModule {
     fun provideGson(): Gson {
         return GsonBuilder().setLenient().create()
     }
+
+    @Provides
+    @Singleton
+    fun provideFirebaseAuth(): FirebaseAuth = FirebaseAuth.getInstance()
 
     @Provides
     @Singleton

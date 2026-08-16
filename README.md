@@ -14,7 +14,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Licença](https://img.shields.io/badge/Licença-Proprietário-red?style=flat-square)](LICENSE)
-[![Versão](https://img.shields.io/badge/Versão-1.0.0-blue?style=flat-square)](#)
+[![Versão](https://img.shields.io/badge/Versão-1.2.30-blue?style=flat-square)](#)
 [![CI](https://github.com/tlmacedo/meuponto/actions/workflows/ci.yml/badge.svg)](https://github.com/tlmacedo/meuponto/actions/workflows/ci.yml)
 
 <br/>
@@ -97,7 +97,7 @@ O projeto segue os mais altos padrões de engenharia de software Android moderna
 - **Linguagem:** Kotlin 2.0 (Coroutines + Flow)
 - **UI:** Jetpack Compose com Material Design 3 e Cores Dinâmicas (Material You)
 - **Arquitetura:** Clean Architecture (Domain / Data / Presentation) com MVVM + UDF
-- **Persistência:** Room 2.6 (DB v48) com 47+ migrações testadas
+- **Persistência:** Room 2.6 (DB v72) com 71 migrações testadas
 - **DI:** Hilt (Dagger)
 - **Background:** WorkManager para sincronização idempotente
 - **Inteligência:** ML Kit (Text Recognition) para OCR

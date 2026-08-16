@@ -1,10 +1,15 @@
 package br.com.tlmacedo.meuponto.data.repository
 
+import android.content.Context
+import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
+import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridge
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.util.security.SenhaHasher
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
@@ -14,12 +19,34 @@ import org.junit.Test
 class AuthRepositoryImplTest {
 
     private lateinit var usuarioDao: UsuarioDao
+    private lateinit var firebaseAuthBridge: FirebaseAuthBridge
+    private lateinit var database: MeuPontoDatabase
+    private lateinit var preferenciasRepository: PreferenciasRepository
+    private lateinit var context: Context
     private lateinit var authRepository: AuthRepositoryImpl
 
     @Before
     fun setup() {
         usuarioDao = mockk(relaxed = true)
-        authRepository = AuthRepositoryImpl(usuarioDao)
+        database = mockk(relaxed = true)
+        preferenciasRepository = mockk(relaxed = true)
+        context = mockk(relaxed = true)
+
+        firebaseAuthBridge = mockk()
+        coEvery { firebaseAuthBridge.registrar(any(), any()) } returns Result.success(Unit)
+        coEvery { firebaseAuthBridge.autenticar(any(), any()) } returns
+            Result.failure(Exception("Credenciais inválidas"))
+        coEvery { firebaseAuthBridge.garantirUsuarioExiste(any()) } returns Result.success(Unit)
+        coEvery { firebaseAuthBridge.enviarEmailRecuperacaoSenha(any()) } returns Result.success(Unit)
+        coEvery { firebaseAuthBridge.excluirUsuarioAtual() } returns Result.success(Unit)
+
+        authRepository = AuthRepositoryImpl(
+            usuarioDao,
+            firebaseAuthBridge,
+            database,
+            preferenciasRepository,
+            context
+        )
     }
 
     // ── Testes de login com hash (fluxo novo) ─────────────────────────────
@@ -44,7 +71,7 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun `login deve retornar falha com senha errada contra hash`() = runTest {
+    fun `login deve retornar falha com senha errada contra hash e sem confirmacao do Firebase`() = runTest {
         val email = "teste@teste.com"
         val salt = SenhaHasher.gerarSalt()
         val hash = SenhaHasher.hashSenha("senha_correta", salt)
@@ -59,6 +86,36 @@ class AuthRepositoryImplTest {
 
         assertThat(resultado.isFailure).isTrue()
         assertThat(resultado.exceptionOrNull()?.message).isEqualTo("Senha incorreta.")
+    }
+
+    @Test
+    fun `login deve aceitar senha nao confere localmente mas confirmada pelo Firebase e ressincronizar hash`() = runTest {
+        val email = "recuperado@teste.com"
+        val senhaAntiga = "senha_antiga"
+        val senhaNova = "senha_definida_via_email"
+        val salt = SenhaHasher.gerarSalt()
+        val hash = SenhaHasher.hashSenha(senhaAntiga, salt)
+
+        val usuarioEntity = UsuarioEntity(
+            id = "1", nome = "Recuperado", email = email,
+            senhaHash = hash, senhaSalt = salt, biometriaHabilitada = false
+        )
+        coEvery { usuarioDao.buscarPorEmail(email) } returns usuarioEntity
+        coEvery { firebaseAuthBridge.autenticar(email, senhaNova) } returns Result.success(Unit)
+
+        val entityInserida = slot<UsuarioEntity>()
+        coEvery { usuarioDao.inserir(capture(entityInserida)) } returns Unit
+
+        val resultado = authRepository.login(email, senhaNova)
+
+        assertThat(resultado.isSuccess).isTrue()
+        assertThat(
+            SenhaHasher.verificarSenha(
+                senhaNova,
+                entityInserida.captured.senhaSalt,
+                entityInserida.captured.senhaHash
+            )
+        ).isTrue()
     }
 
     // ── Migração automática de usuários legados ───────────────────────────
@@ -123,6 +180,16 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun `register deve espelhar conta no Firebase para viabilizar recuperacao de senha`() = runTest {
+        val email = "novo@teste.com"
+        coEvery { usuarioDao.buscarPorEmail(email) } returns null
+
+        authRepository.register("Nome", email, "senha123")
+
+        coVerify { firebaseAuthBridge.registrar(email, "senha123") }
+    }
+
+    @Test
     fun `register deve retornar falha quando email ja esta em uso`() = runTest {
         val email = "existente@teste.com"
         coEvery { usuarioDao.buscarPorEmail(email) } returns UsuarioEntity(
@@ -147,5 +214,71 @@ class AuthRepositoryImplTest {
 
         assertThat(resultado.isFailure).isTrue()
         assertThat(resultado.exceptionOrNull()?.message).isEqualTo("Usuário não encontrado.")
+    }
+
+    // ── Recuperação de senha ───────────────────────────────────────────────
+
+    @Test
+    fun `recuperarSenha deve falhar quando email nao existe localmente`() = runTest {
+        val email = "naoexiste@teste.com"
+        coEvery { usuarioDao.buscarPorEmail(email) } returns null
+
+        val resultado = authRepository.recuperarSenha(email)
+
+        assertThat(resultado.isFailure).isTrue()
+        coVerify(exactly = 0) { firebaseAuthBridge.enviarEmailRecuperacaoSenha(any()) }
+    }
+
+    @Test
+    fun `recuperarSenha deve garantir usuario no Firebase e enviar e-mail real quando usuario existe`() = runTest {
+        val email = "existente@teste.com"
+        coEvery { usuarioDao.buscarPorEmail(email) } returns UsuarioEntity(
+            id = "1", nome = "Existente", email = email,
+            senhaHash = "hash", senhaSalt = "salt", biometriaHabilitada = false
+        )
+
+        val resultado = authRepository.recuperarSenha(email)
+
+        assertThat(resultado.isSuccess).isTrue()
+        coVerify { firebaseAuthBridge.garantirUsuarioExiste(email) }
+        coVerify { firebaseAuthBridge.enviarEmailRecuperacaoSenha(email) }
+    }
+
+    @Test
+    fun `recuperarSenha deve retornar falha quando envio pelo Firebase falha`() = runTest {
+        val email = "existente@teste.com"
+        coEvery { usuarioDao.buscarPorEmail(email) } returns UsuarioEntity(
+            id = "1", nome = "Existente", email = email,
+            senhaHash = "hash", senhaSalt = "salt", biometriaHabilitada = false
+        )
+        coEvery { firebaseAuthBridge.enviarEmailRecuperacaoSenha(email) } returns
+            Result.failure(Exception("sem rede"))
+
+        val resultado = authRepository.recuperarSenha(email)
+
+        assertThat(resultado.isFailure).isTrue()
+    }
+
+    // ── Exclusão de conta ──────────────────────────────────────────────────
+
+    @Test
+    fun `excluirConta deve limpar banco, preferencias e sessao local`() = runTest {
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.isSuccess).isTrue()
+        coVerify { database.clearAllTables() }
+        coVerify { preferenciasRepository.limparTudo() }
+        coVerify { firebaseAuthBridge.excluirUsuarioAtual() }
+        assertThat(authRepository.isUsuarioLogado()).isFalse()
+    }
+
+    @Test
+    fun `excluirConta nao deve falhar quando exclusao no Firebase falha`() = runTest {
+        coEvery { firebaseAuthBridge.excluirUsuarioAtual() } returns
+            Result.failure(Exception("requer reautenticacao"))
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.isSuccess).isTrue()
     }
 }

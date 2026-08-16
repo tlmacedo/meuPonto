@@ -13,12 +13,6 @@ import android.net.Uri
  * @updated 12.2.0 - Adicionado suporte a data em novos feriados e ausências
  */
 object MeuPontoDestinations {
-    // Autenticação (Fase 1)
-    const val AUTH_GRAPH = "auth_graph"
-    const val LOGIN = "login"
-    const val REGISTER = "register"
-    const val FORGOT_PASSWORD = "forgot_password"
-
     // Telas principais
     const val HOME_BASE = "home"
     const val HOME = "home?data={data}"
@@ -66,7 +60,6 @@ object MeuPontoDestinations {
     const val NOVO_EMPREGO = "editar_emprego/-1"
     const val EMPREGO_SETTINGS =
         "emprego/{$ARG_EMPREGO_ID}/settings?searchTarget={$ARG_SEARCH_TARGET}"
-    const val CONFIGURACOES_GERAIS = "emprego/{$ARG_EMPREGO_ID}/configuracoes_gerais"
     const val OPCOES_REGISTRO = "emprego/{$ARG_EMPREGO_ID}/opcoes_registro"
     const val LOCALIZACAO_TRABALHO = "emprego/{$ARG_EMPREGO_ID}/localizacao_trabalho"
 
@@ -75,8 +68,6 @@ object MeuPontoDestinations {
     const val CONFIGURACAO_JORNADA_ROUTE =
         "$CONFIGURACAO_JORNADA?searchTarget={$ARG_SEARCH_TARGET}"
     const val HORARIOS_TRABALHO = "horarios_trabalho"
-    const val VERSOES_JORNADA = "versoes_jornada"
-    const val EDITAR_VERSAO = "editar_versao/{$ARG_VERSAO_ID}"
 
     // Jornada (por emprego)
     const val VERSOES_JORNADA_EMPREGO = "emprego/{$ARG_EMPREGO_ID}/versoes"

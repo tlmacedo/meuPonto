@@ -35,6 +35,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import br.com.tlmacedo.meuponto.R
 import kotlinx.coroutines.delay
+import timber.log.Timber
 import kotlin.random.Random
 
 @Composable
@@ -117,8 +118,8 @@ fun ConditionalSplashScreen(
         mutableStateOf(if (videoResIds.isEmpty()) 0 else Random.nextInt(videoResIds.size + 1))
     }
 
-    println("DEBUG_SPLASH: Lista de IDs de vídeo = $videoResIds")
-    println("DEBUG_SPLASH: Total vídeos encontrados = ${videoResIds.size}, Escolhido selection = $selection")
+    Timber.d("Lista de IDs de vídeo = $videoResIds")
+    Timber.d("Total vídeos encontrados = ${videoResIds.size}, Escolhido selection = $selection")
 
     if (selection == 0) {
         ImageSplashScreen(
@@ -139,7 +140,7 @@ fun ImageSplashScreen(
     modifier: Modifier = Modifier,
     onFinished: () -> Unit
 ) {
-    println("DEBUG_SPLASH: Exibindo ImageSplashScreen")
+    Timber.d("Exibindo ImageSplashScreen")
     val scale = remember { Animatable(0.7f) }
     val alpha = remember { Animatable(0f) }
 
@@ -187,7 +188,7 @@ fun VideoSplashScreen(
     videoPath: String? = null,
     onFinished: () -> Unit
 ) {
-    println("DEBUG_SPLASH: Exibindo VideoSplashScreen com ID $videoResId path=$videoPath")
+    Timber.d("Exibindo VideoSplashScreen com ID $videoResId path=$videoPath")
     val context = LocalContext.current
 
     if (videoPath.isNullOrBlank() && videoResId == 0) {
@@ -209,7 +210,7 @@ fun VideoSplashScreen(
             addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_ENDED) {
-                        println("DEBUG_SPLASH: Vídeo finalizado")
+                        Timber.d("Vídeo finalizado")
                         onFinished()
                     }
                 }
