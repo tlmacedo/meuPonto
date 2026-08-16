@@ -65,7 +65,9 @@ class HomeDaySearchViewModelTest {
         coEvery { ausenciaRepository.buscarPorEmprego(emprego.id) } returns emptyList()
         coEvery { feriadoRepository.buscarPorEmprego(emprego.id) } returns emptyList()
         coEvery {
-            listarPendenciasPontoUseCase(emprego.id, any(), any())
+            listarPendenciasPontoUseCase.invokeComPrecarregados(
+                emprego.id, any(), any(), any(), any(), any(), any()
+            )
         } returns emptyPendingResult()
         io.mockk.every { pontoRepository.listarPorEmprego(emprego.id) } returns flowOf(listOf(ponto))
     }

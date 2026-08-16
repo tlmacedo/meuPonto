@@ -33,6 +33,9 @@ class VerificarCicloPendenteUseCaseTest {
             calcularBancoHorasUseCase
         )
         coEvery { versaoJornadaRepository.buscarVigente(any()) } returns null
+        // Mock relaxado retorna instância não-nula por padrão para tipos de referência;
+        // sem este stub, o useCase sempre entraria no ramo "não reconhecido".
+        coEvery { fechamentoPeriodoRepository.buscarUltimoFechamentoNaoReconhecido(any()) } returns null
     }
 
     private fun versaoComBanco(
