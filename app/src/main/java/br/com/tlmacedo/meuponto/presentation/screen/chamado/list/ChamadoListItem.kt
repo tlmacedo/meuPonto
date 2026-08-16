@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,7 +51,6 @@ import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun ChamadoListItem(
@@ -264,6 +264,7 @@ fun SyncStatusLabel(
 
 @Composable
 private fun ChamadoStatusHeader(chamado: Chamado, color: Color) {
+    val locale = LocalConfiguration.current.locales[0]
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -287,7 +288,7 @@ private fun ChamadoStatusHeader(chamado: Chamado, color: Color) {
                 )
 
                 Text(
-                    text = chamado.status.label.uppercase(Locale.getDefault()),
+                    text = chamado.status.label.uppercase(locale),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = color,
@@ -361,13 +362,14 @@ private fun ChamadoMetricasResumo(chamado: Chamado) {
 
 @Composable
 fun StatusChip(status: StatusChamado, color: Color) {
+    val locale = LocalConfiguration.current.locales[0]
     Surface(
         color = color.copy(alpha = 0.12f),
         shape = RoundedCornerShape(999.dp),
         border = BorderStroke(1.dp, color.copy(alpha = 0.42f))
     ) {
         Text(
-            text = status.label.uppercase(Locale.getDefault()),
+            text = status.label.uppercase(locale),
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,

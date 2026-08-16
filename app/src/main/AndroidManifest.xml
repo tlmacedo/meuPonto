@@ -111,7 +111,8 @@
 
                 <data
                     android:scheme="${GOOGLE_DRIVE_REDIRECT_SCHEME}"
-                    android:path="/oauth2redirect" />
+                    android:path="/oauth2redirect"
+                    tools:ignore="AppLinkUrlError" />
             </intent-filter>
             <!-- Importação de retorno de chamado aberto/compartilhado pelo WhatsApp ou Arquivos -->
             <intent-filter>

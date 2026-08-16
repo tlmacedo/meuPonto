@@ -614,39 +614,6 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateBack = { navController.popBackStack() })
     }
 
-    // Lista de versões (legacy - sem emprego específico)
-    composable(MeuPontoDestinations.VERSOES_JORNADA) {
-        VersoesJornadaScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToEditar = { empregoId, versaoId ->
-                navController.navigate(
-                    MeuPontoDestinations.editarVersaoEmprego(
-                        empregoId,
-                        versaoId
-                    )
-                )
-            },
-            onNavigateToComparar = { empId, v1, v2 ->
-                navController.navigate(MeuPontoDestinations.compararVersoes(empId, v1, v2))
-            })
-    }
-
-    // Editar versão (legacy)
-    composable(
-        route = MeuPontoDestinations.EDITAR_VERSAO,
-        arguments = listOf(
-            navArgument(MeuPontoDestinations.ARG_VERSAO_ID) {
-                type = NavType.LongType
-            }
-        )
-    ) {
-        EditarVersaoScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToHorarios = { _ ->
-                navController.navigate(MeuPontoDestinations.HORARIOS_TRABALHO)
-            })
-    }
-
     // ===== CONFIGURAÇÕES GLOBAIS =====
 
     composable(MeuPontoDestinations.CONFIGURACOES_GLOBAIS) {

@@ -13,6 +13,7 @@ interface AuthRepository {
         apelido: String? = null
     ): Result<Usuario>
     suspend fun recuperarSenha(email: String): Result<Unit>
+    suspend fun excluirConta(): Result<Unit>
     suspend fun logout()
     fun observarUsuarioLogado(): Flow<Usuario?>
     suspend fun isUsuarioLogado(): Boolean

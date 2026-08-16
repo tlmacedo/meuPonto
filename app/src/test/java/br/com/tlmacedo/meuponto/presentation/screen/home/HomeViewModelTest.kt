@@ -115,6 +115,16 @@ class HomeViewModelTest {
         mockk<br.com.tlmacedo.meuponto.worker.CloudImageSyncScheduler>(relaxed = true)
     private val agendarLembretesProximoEventoUseCase =
         mockk<AgendarLembretesProximoEventoUseCase>(relaxed = true)
+    private val recalcularSaldosFechamentosBancoUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.banco.RecalcularSaldosFechamentosBancoUseCase>(
+            relaxed = true
+        )
+    private val bancoHorasPreferences =
+        mockk<br.com.tlmacedo.meuponto.data.local.preferences.BancoHorasPreferences>(relaxed = true)
+    private val registrarAjusteSaldoUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase>(relaxed = true)
+    private val exifDataWriter =
+        mockk<br.com.tlmacedo.meuponto.util.foto.ExifDataWriter>(relaxed = true)
 
     private lateinit var viewModel: HomeViewModel
     private lateinit var viewModelStore: ViewModelStore
@@ -158,6 +168,8 @@ class HomeViewModelTest {
             comprovanteImageStorage = comprovanteImageStorage,
             inicializarCiclosRetroativosUseCase = inicializarCiclosRetroativosUseCase,
             reverterFechamentoIncorretoUseCase = reverterFechamentoIncorretoUseCase,
+            recalcularSaldosFechamentosBancoUseCase = recalcularSaldosFechamentosBancoUseCase,
+            bancoHorasPreferences = bancoHorasPreferences,
             fechamentoPeriodoRepository = fechamentoPeriodoRepository,
             pontoRepository = pontoRepository,
             authRepository = authRepository,
@@ -171,6 +183,7 @@ class HomeViewModelTest {
             ausenciaRepository = ausenciaRepository,
             feriadoRepository = feriadoRepository,
             ajusteSaldoRepository = ajusteSaldoRepository,
+            registrarAjusteSaldoUseCase = registrarAjusteSaldoUseCase,
             salvarImagemAusenciaUseCase = salvarImagemAusenciaUseCase,
             cloudSyncQueueDao = cloudSyncQueueDao,
             validarIntegridadeDiaUseCase = validarIntegridadeDiaUseCase,
@@ -178,7 +191,8 @@ class HomeViewModelTest {
             deveExibirAvaliacaoUseCase = deveExibirAvaliacaoUseCase,
             cloudImageSyncScheduler = cloudImageSyncScheduler,
             agendarLembretesProximoEventoUseCase = agendarLembretesProximoEventoUseCase,
-            listarPendenciasPontoUseCase = mockk(relaxed = true)
+            listarPendenciasPontoUseCase = mockk(relaxed = true),
+            exifDataWriter = exifDataWriter
         )
         viewModelStore.put("home", viewModel)
     }

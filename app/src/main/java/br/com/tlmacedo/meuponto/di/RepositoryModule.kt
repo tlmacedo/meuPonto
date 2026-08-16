@@ -10,6 +10,8 @@ import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoEmpregoRepositoryImp
 import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoNotificacaoEmpregoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.DropboxBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.EmpregoRepositoryImpl
+import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridge
+import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridgeImpl
 import br.com.tlmacedo.meuponto.data.repository.EventoBancoHorasRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.FechamentoPeriodoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.FotoComprovanteRepositoryImpl
@@ -61,6 +63,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindAuthRepository(impl: AuthRepositoryImpl): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindFirebaseAuthBridge(impl: FirebaseAuthBridgeImpl): FirebaseAuthBridge
 
     @Binds
     @Singleton

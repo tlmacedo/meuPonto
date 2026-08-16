@@ -25,3 +25,8 @@ google-services.json
 *.p12
 *.pem
 *.key
+
+# Dumps de banco local (podem conter dados pessoais reais)
+*.db
+*.db-shm
+*.db-wal

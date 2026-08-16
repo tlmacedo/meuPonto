@@ -4,25 +4,19 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
-import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
-import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
-import com.google.firebase.auth.FirebaseAuth
+import br.com.tlmacedo.meuponto.domain.usecase.privacidade.ExportarDadosUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import timber.log.Timber
-import java.io.File
 import javax.inject.Inject
 
 data class PrivacidadeUiState(
@@ -46,10 +40,8 @@ class PrivacidadeViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val preferenciasRepository: PreferenciasRepository,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
-    private val pontoRepository: PontoRepository,
-    private val empregoRepository: EmpregoRepository,
-    private val authRepository: AuthRepository,
-    private val database: MeuPontoDatabase
+    private val exportarDadosUseCase: ExportarDadosUseCase,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PrivacidadeUiState())
@@ -117,45 +109,12 @@ class PrivacidadeViewModel @Inject constructor(
     fun exportarDados(uri: Uri) {
         viewModelScope.launch {
             _uiState.update { it.copy(isExportando = true) }
-            try {
-                val pontos = pontoRepository.listarTodos().first()
-                val empregos = empregoRepository.observarTodos().first()
+            val resultado = context.contentResolver.openOutputStream(uri)?.use { stream ->
+                exportarDadosUseCase.executar(stream)
+            } ?: Result.failure(IllegalStateException("Não foi possível abrir o destino do arquivo"))
 
-                val json = buildString {
-                    append("{")
-                    append("\"exportadoEm\":\"${java.time.LocalDateTime.now()}\",")
-                    append("\"pontos\":[")
-                    pontos.forEachIndexed { i, p ->
-                        if (i > 0) append(",")
-                        append("{")
-                        append("\"id\":${p.id},")
-                        append("\"empregoId\":${p.empregoId},")
-                        append("\"dataHora\":\"${p.dataHora}\",")
-                        append("\"nsr\":${if (p.nsr != null) "\"${p.nsr}\"" else "null"},")
-                        append("\"observacao\":${if (p.observacao != null) "\"${p.observacao}\"" else "null"}")
-                        append("}")
-                    }
-                    append("],")
-                    append("\"empregos\":[")
-                    empregos.forEachIndexed { i, e ->
-                        if (i > 0) append(",")
-                        append("{")
-                        append("\"id\":${e.id},")
-                        append("\"nome\":\"${e.nome}\",")
-                        append("\"ativo\":${e.ativo}")
-                        append("}")
-                    }
-                    append("]}")
-                }
-
-                context.contentResolver.openOutputStream(uri)?.use { stream ->
-                    stream.write(json.toByteArray(Charsets.UTF_8))
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao exportar dados LGPD")
-            } finally {
-                _uiState.update { it.copy(isExportando = false) }
-            }
+            resultado.onFailure { Timber.e(it, "Erro ao exportar dados LGPD") }
+            _uiState.update { it.copy(isExportando = false) }
         }
     }
 
@@ -179,49 +138,21 @@ class PrivacidadeViewModel @Inject constructor(
         if (!_uiState.value.confirmacaoValida) return
         viewModelScope.launch {
             _uiState.update { it.copy(isExcluindo = true, erroExclusao = null) }
-            try {
-                // 1. Limpar banco de dados Room (dados locais primeiro)
-                database.clearAllTables()
-
-                // 2. Limpar DataStore (preferências)
-                preferenciasRepository.limparTudo()
-
-                // 3. Deletar arquivos de foto armazenados localmente
-                deletarArquivosLocais()
-
-                // 4. Tentar deletar usuário do Firebase Auth (não bloqueia se falhar)
-                try {
-                    FirebaseAuth.getInstance().currentUser?.delete()?.await()
-                } catch (e: Exception) {
-                    // Requer re-autenticação recente; dados locais já foram limpos
-                    Timber.w(e, "Não foi possível deletar conta Firebase; sessão encerrada localmente")
+            authRepository.excluirConta().fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isExcluindo = false, mostrarDialogExclusao = false) }
+                    onContaExcluida()
+                },
+                onFailure = { e ->
+                    Timber.e(e, "Erro ao excluir conta")
+                    _uiState.update {
+                        it.copy(
+                            isExcluindo = false,
+                            erroExclusao = "Erro ao excluir conta. Tente novamente."
+                        )
+                    }
                 }
-
-                // 5. Finalizar sessão local
-                authRepository.logout()
-
-                _uiState.update { it.copy(isExcluindo = false, mostrarDialogExclusao = false) }
-                onContaExcluida()
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao excluir conta")
-                _uiState.update {
-                    it.copy(
-                        isExcluindo = false,
-                        erroExclusao = "Erro ao excluir conta. Tente novamente."
-                    )
-                }
-            }
-        }
-    }
-
-    private fun deletarArquivosLocais() {
-        try {
-            val comprovantesDir = File(context.filesDir, "comprovantes")
-            if (comprovantesDir.exists()) {
-                comprovantesDir.deleteRecursively()
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Erro ao deletar arquivos locais")
+            )
         }
     }
 }
