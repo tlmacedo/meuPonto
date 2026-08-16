@@ -13,7 +13,6 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -21,7 +20,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -83,7 +81,12 @@ class HomeDaySearchViewModelTest {
 
         viewModel.openSearch()
         runCurrent()
-        withTimeout(5_000) { viewModel.contentState.filter { !it.isLoading }.first() }
+        // loadIndex() faz withContext(Dispatchers.Default) (dispatcher real) para montar o
+        // índice; envolver essa espera em withTimeout() aqui correria contra o relógio VIRTUAL
+        // do StandardTestDispatcher e dispararia um timeout falso quase instantâneo assim que o
+        // scheduler de teste ficasse ocioso, mesmo com o trabalho real ainda em andamento em
+        // outro dispatcher. first{} apenas suspende até a emissão real chegar, sem essa corrida.
+        viewModel.contentState.first { !it.isLoading }
         viewModel.updateQuery("visita tecnica")
 
         assertTrue(viewModel.searchActive.value)
@@ -113,7 +116,12 @@ class HomeDaySearchViewModelTest {
         )
 
         runCurrent()
-        withTimeout(5_000) { viewModel.contentState.filter { !it.isLoading }.first() }
+        // loadIndex() faz withContext(Dispatchers.Default) (dispatcher real) para montar o
+        // índice; envolver essa espera em withTimeout() aqui correria contra o relógio VIRTUAL
+        // do StandardTestDispatcher e dispararia um timeout falso quase instantâneo assim que o
+        // scheduler de teste ficasse ocioso, mesmo com o trabalho real ainda em andamento em
+        // outro dispatcher. first{} apenas suspende até a emissão real chegar, sem essa corrida.
+        viewModel.contentState.first { !it.isLoading }
 
         assertTrue(viewModel.searchActive.value)
         assertEquals("entrada 08:00", viewModel.query.value)
