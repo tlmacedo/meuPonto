@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.banco
 
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import io.mockk.coEvery
@@ -14,6 +15,7 @@ import java.time.LocalDate
 class VerificarCicloPendenteUseCaseTest {
 
     private lateinit var versaoJornadaRepository: VersaoJornadaRepository
+    private lateinit var fechamentoPeriodoRepository: FechamentoPeriodoRepository
     private lateinit var calcularBancoHorasUseCase: CalcularBancoHorasUseCase
     private lateinit var useCase: VerificarCicloPendenteUseCase
 
@@ -23,8 +25,13 @@ class VerificarCicloPendenteUseCaseTest {
     @Before
     fun setup() {
         versaoJornadaRepository = mockk(relaxed = true)
+        fechamentoPeriodoRepository = mockk(relaxed = true)
         calcularBancoHorasUseCase = mockk(relaxed = true)
-        useCase = VerificarCicloPendenteUseCase(versaoJornadaRepository, calcularBancoHorasUseCase)
+        useCase = VerificarCicloPendenteUseCase(
+            versaoJornadaRepository,
+            fechamentoPeriodoRepository,
+            calcularBancoHorasUseCase
+        )
         coEvery { versaoJornadaRepository.buscarVigente(any()) } returns null
     }
 

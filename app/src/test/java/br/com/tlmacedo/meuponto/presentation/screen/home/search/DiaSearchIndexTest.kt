@@ -166,6 +166,7 @@ class DiaSearchIndexTest {
                 listOf(oldPoint, recentPoint),
                 emptyList(),
                 emptyList(),
+                emptyList(),
                 LocalDate.of(2026, 1, 1)
             ).start
         )

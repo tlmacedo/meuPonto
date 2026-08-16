@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.home.search
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
@@ -40,6 +41,7 @@ class HomeDaySearchViewModelTest {
     private val pontoRepository = mockk<PontoRepository>()
     private val ausenciaRepository = mockk<AusenciaRepository>()
     private val feriadoRepository = mockk<FeriadoRepository>()
+    private val ajusteSaldoRepository = mockk<AjusteSaldoRepository>(relaxed = true)
     private val listarPendenciasPontoUseCase = mockk<ListarPendenciasPontoUseCase>()
 
     private val emprego = Emprego(
@@ -126,6 +128,7 @@ class HomeDaySearchViewModelTest {
             pontoRepository = pontoRepository,
             ausenciaRepository = ausenciaRepository,
             feriadoRepository = feriadoRepository,
+            ajusteSaldoRepository = ajusteSaldoRepository,
             listarPendenciasPontoUseCase = listarPendenciasPontoUseCase
         )
 
