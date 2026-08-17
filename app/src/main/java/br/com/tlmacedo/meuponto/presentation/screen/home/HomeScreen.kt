@@ -2038,9 +2038,9 @@ internal fun HomeContent(
                     isResumoDiaCalculando = uiState.isResumoDiaCalculando,
                     isBancoHorasCalculando = uiState.isBancoHorasCalculando,
                     classificacaoDia = uiState.classificacaoResumoDia,
-                    isExpandido = uiState.resumoDiaExpandido,
+                    estilo = uiState.estiloResumoDia,
                     onToggleExpandido = {
-                        onAction(HomeAction.DefinirResumoDiaExpandido(!uiState.resumoDiaExpandido))
+                        onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
                     },
                     isResumoBotaoRegistroFixo = uiState.manterResumoBotaoRegistroFixos,
                     onToggleResumoBotaoRegistroFixo = {
@@ -2111,9 +2111,9 @@ internal fun HomeContent(
                             isResumoDiaCalculando = uiState.isResumoDiaCalculando,
                             isBancoHorasCalculando = uiState.isBancoHorasCalculando,
                             classificacaoDia = uiState.classificacaoResumoDia,
-                            isExpandido = uiState.resumoDiaExpandido,
+                            estilo = uiState.estiloResumoDia,
                             onToggleExpandido = {
-                                onAction(HomeAction.DefinirResumoDiaExpandido(!uiState.resumoDiaExpandido))
+                                onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
                             },
                             isResumoBotaoRegistroFixo = uiState.manterResumoBotaoRegistroFixos,
                             onToggleResumoBotaoRegistroFixo = {

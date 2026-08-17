@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.presentation.components.EstiloResumoDia
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -249,7 +250,7 @@ sealed interface HomeAction {
     data class SetErroInline(val mensagem: String?) : HomeAction
     data object RecarregarDados : HomeAction
     data class MostrarMensagem(val mensagem: String) : HomeAction
-    data class DefinirResumoDiaExpandido(val expandido: Boolean) : HomeAction
+    data class DefinirEstiloResumoDia(val estilo: EstiloResumoDia) : HomeAction
     data class DefinirResumoBotaoRegistroFixos(val fixo: Boolean) : HomeAction
 
     // ══════════════════════════════════════════════════════════════════════

@@ -115,6 +115,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val AVALIACAO_SOLICITADA = booleanPreferencesKey("avaliacao_solicitada")
         val CORES_DINAMICAS = booleanPreferencesKey("cores_dinamicas")
         val HOME_RESUMO_DIA_EXPANDIDO = booleanPreferencesKey("home_resumo_dia_expandido")
+        val HOME_RESUMO_DIA_ESTILO = stringPreferencesKey("home_resumo_dia_estilo")
         val HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS =
             booleanPreferencesKey("home_manter_resumo_botao_registro_fixos")
         val HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS =
@@ -179,6 +180,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
         const val NOTIF_TOCAR_INCESSANTEMENTE = false
         const val NOTIF_PERMITIR_VER_AGENDADAS = false
         const val HOME_RESUMO_DIA_EXPANDIDO = true
+        const val ESTILO_RESUMO_DIA = "expandido"
         const val HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS = true
         val HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS: Set<String> = setOf(
             "DIAS_UTEIS",
@@ -595,22 +597,30 @@ class PreferenciasRepositoryImpl @Inject constructor(
         context.dataStore.edit { it[PreferencesKeys.CORES_DINAMICAS] = enabled }
     }
 
-    override suspend fun isResumoDiaExpandido(): Boolean {
-        return context.dataStore.data.first()[PreferencesKeys.HOME_RESUMO_DIA_EXPANDIDO]
-            ?: Defaults.HOME_RESUMO_DIA_EXPANDIDO
+    // Migração: preferência antiga era um Boolean (expandido/recolhido). A nova
+    // chave de estilo (3 estados) prevalece; se ainda não foi gravada, usamos o
+    // valor do Boolean antigo como ponto de partida para não resetar a
+    // preferência de quem já usava o app antes desta mudança.
+    private fun resolverEstiloResumoDia(preferences: Preferences): String {
+        preferences[PreferencesKeys.HOME_RESUMO_DIA_ESTILO]?.let { return it }
+        preferences[PreferencesKeys.HOME_RESUMO_DIA_EXPANDIDO]?.let { expandidoAntigo ->
+            return if (expandidoAntigo) "expandido" else "compacto"
+        }
+        return Defaults.ESTILO_RESUMO_DIA
     }
 
-    override suspend fun definirResumoDiaExpandido(expandido: Boolean) {
+    override suspend fun obterEstiloResumoDia(): String {
+        return resolverEstiloResumoDia(context.dataStore.data.first())
+    }
+
+    override suspend fun definirEstiloResumoDia(estilo: String) {
         context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.HOME_RESUMO_DIA_EXPANDIDO] = expandido
+            preferences[PreferencesKeys.HOME_RESUMO_DIA_ESTILO] = estilo
         }
     }
 
-    override fun observarResumoDiaExpandido(): Flow<Boolean> =
-        context.dataStore.data.map { preferences ->
-            preferences[PreferencesKeys.HOME_RESUMO_DIA_EXPANDIDO]
-                ?: Defaults.HOME_RESUMO_DIA_EXPANDIDO
-        }
+    override fun observarEstiloResumoDia(): Flow<String> =
+        context.dataStore.data.map { preferences -> resolverEstiloResumoDia(preferences) }
 
     override suspend fun isManterResumoBotaoRegistroFixos(): Boolean {
         return context.dataStore.data.first()[PreferencesKeys.HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS]

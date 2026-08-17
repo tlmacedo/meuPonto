@@ -61,6 +61,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterPontosDoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
+import br.com.tlmacedo.meuponto.presentation.components.EstiloResumoDia
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
@@ -189,7 +190,7 @@ class HomeViewModel @Inject constructor(
         iniciarRelogioAtualizado()
         observarSyncStatus()
         dispararSyncQueueWorkerSeNecessario()
-        observarResumoDiaExpandido()
+        observarEstiloResumoDia()
         observarManterResumoBotaoRegistroFixos()
         observarEstiloVisualizacaoTurno()
     }
@@ -563,19 +564,20 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun observarResumoDiaExpandido() {
-        Timber.i("evento=home_estado_fluxo_inicio func=observarResumoDiaExpandido")
+    private fun observarEstiloResumoDia() {
+        Timber.i("evento=home_estado_fluxo_inicio func=observarEstiloResumoDia")
         viewModelScope.launch {
-            preferenciasRepository.observarResumoDiaExpandido().collectLatest { expandido ->
-                _uiState.update { it.copy(resumoDiaExpandido = expandido) }
+            preferenciasRepository.observarEstiloResumoDia().collectLatest { estiloKey ->
+                _uiState.update { it.copy(estiloResumoDia = EstiloResumoDia.fromKey(estiloKey)) }
             }
         }
     }
 
-    private fun definirResumoDiaExpandido(expandido: Boolean) {
-        _uiState.update { it.copy(resumoDiaExpandido = expandido) }
+    private fun definirEstiloResumoDia(estilo: EstiloResumoDia) {
+        Timber.i("evento=home_resumo_dia_estilo_alterado estiloAnterior=${_uiState.value.estiloResumoDia.key} estiloNovo=${estilo.key}")
+        _uiState.update { it.copy(estiloResumoDia = estilo) }
         viewModelScope.launch {
-            preferenciasRepository.definirResumoDiaExpandido(expandido)
+            preferenciasRepository.definirEstiloResumoDia(estilo.key)
         }
     }
 
@@ -717,7 +719,7 @@ class HomeViewModel @Inject constructor(
                     _uiEvent.emit(HomeUiEvent.MostrarMensagem(action.mensagem))
                 }
             }
-            is HomeAction.DefinirResumoDiaExpandido -> definirResumoDiaExpandido(action.expandido)
+            is HomeAction.DefinirEstiloResumoDia -> definirEstiloResumoDia(action.estilo)
             is HomeAction.DefinirResumoBotaoRegistroFixos -> definirResumoBotaoRegistroFixos(action.fixo)
 
             is HomeAction.AbrirDatePicker -> abrirDatePicker()

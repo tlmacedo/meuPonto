@@ -332,9 +332,27 @@ interface PreferenciasRepository {
     // Preferências de UI da Home
     // ========================================================================
 
-    suspend fun isResumoDiaExpandido(): Boolean
-    suspend fun definirResumoDiaExpandido(expandido: Boolean)
-    fun observarResumoDiaExpandido(): Flow<Boolean>
+    /**
+     * Obtém o estilo de exibição do card "Resumo do Dia" na Home
+     * (expandido, compacto ou minimizado).
+     *
+     * @return Estilo configurado ("expandido", "compacto", "minimizado")
+     */
+    suspend fun obterEstiloResumoDia(): String
+
+    /**
+     * Define o estilo de exibição do card "Resumo do Dia" na Home.
+     *
+     * @param estilo Estilo a ser aplicado
+     */
+    suspend fun definirEstiloResumoDia(estilo: String)
+
+    /**
+     * Observa o estilo de exibição do card "Resumo do Dia" de forma reativa.
+     *
+     * @return Flow que emite o estilo sempre que houver mudanças
+     */
+    fun observarEstiloResumoDia(): Flow<String>
 
     suspend fun isManterResumoBotaoRegistroFixos(): Boolean
     suspend fun definirManterResumoBotaoRegistroFixos(fixo: Boolean)

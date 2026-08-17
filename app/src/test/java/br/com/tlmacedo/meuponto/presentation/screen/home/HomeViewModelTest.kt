@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesProximoEventoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
+import br.com.tlmacedo.meuponto.presentation.components.EstiloResumoDia
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -128,7 +129,7 @@ class HomeViewModelTest {
 
     private lateinit var viewModel: HomeViewModel
     private lateinit var viewModelStore: ViewModelStore
-    private val resumoDiaExpandidoFlow = MutableStateFlow(true)
+    private val estiloResumoDiaFlow = MutableStateFlow(EstiloResumoDia.EXPANDIDO.key)
 
     @Before
     fun setup() {
@@ -139,10 +140,10 @@ class HomeViewModelTest {
         every { authRepository.observarUsuarioLogado() } returns flowOf(null)
         every { obterEmpregoAtivoUseCase.observar() } returns flowOf(null)
         every { listarEmpregosUseCase.observarAtivos() } returns flowOf(emptyList())
-        resumoDiaExpandidoFlow.value = true
-        every { preferenciasRepository.observarResumoDiaExpandido() } returns resumoDiaExpandidoFlow
-        coEvery { preferenciasRepository.definirResumoDiaExpandido(any()) } answers {
-            resumoDiaExpandidoFlow.value = firstArg()
+        estiloResumoDiaFlow.value = EstiloResumoDia.EXPANDIDO.key
+        every { preferenciasRepository.observarEstiloResumoDia() } returns estiloResumoDiaFlow
+        coEvery { preferenciasRepository.definirEstiloResumoDia(any()) } answers {
+            estiloResumoDiaFlow.value = firstArg()
         }
 
         viewModel = HomeViewModel(
@@ -247,11 +248,11 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `DefinirResumoDiaExpandido deve atualizar estado e persistir preferencia`() {
-        viewModel.onAction(HomeAction.DefinirResumoDiaExpandido(false))
+    fun `DefinirEstiloResumoDia deve atualizar estado e persistir preferencia`() {
+        viewModel.onAction(HomeAction.DefinirEstiloResumoDia(EstiloResumoDia.COMPACTO))
         testDispatcher.scheduler.runCurrent()
 
-        assertEquals(false, viewModel.uiState.value.resumoDiaExpandido)
-        coVerify { preferenciasRepository.definirResumoDiaExpandido(false) }
+        assertEquals(EstiloResumoDia.COMPACTO, viewModel.uiState.value.estiloResumoDia)
+        coVerify { preferenciasRepository.definirEstiloResumoDia(EstiloResumoDia.COMPACTO.key) }
     }
 }

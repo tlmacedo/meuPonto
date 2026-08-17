@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingFlat
 import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,7 +83,7 @@ fun ResumoCard(
     isResumoDiaCalculando: Boolean = false,
     isBancoHorasCalculando: Boolean = false,
     classificacaoDia: String? = null,
-    isExpandido: Boolean = true,
+    estilo: EstiloResumoDia = EstiloResumoDia.EXPANDIDO,
     onToggleExpandido: () -> Unit = {},
     isResumoBotaoRegistroFixo: Boolean = false,
     onToggleResumoBotaoRegistroFixo: () -> Unit = {},
@@ -153,22 +154,22 @@ fun ResumoCard(
                 status = status,
                 jornadaMinutos = jornadaMinutos,
                 classificacaoDia = classificacaoDia,
-                isExpandido = isExpandido,
+                estilo = estilo,
                 onToggle = onToggleExpandido,
                 isResumoBotaoRegistroFixo = isResumoBotaoRegistroFixo,
                 onToggleResumoBotaoRegistroFixo = onToggleResumoBotaoRegistroFixo
             )
 
             AnimatedContent(
-                targetState = isExpandido,
+                targetState = estilo,
                 transitionSpec = {
                     fadeIn(animationSpec = tween(durationMillis = 160)) togetherWith
                             fadeOut(animationSpec = tween(durationMillis = 120)) using
                             SizeTransform(clip = false)
                 },
                 label = "ResumoCardMetrics"
-            ) {
-                if (it) {
+            ) { estiloAtual ->
+                if (estiloAtual == EstiloResumoDia.EXPANDIDO) {
                     ExpandedMetricCardsRow(
                         workedTitle = if (temAbono) "Total computado" else status.tituloTrabalhado,
                         workedValue = workedDisplayValue,
@@ -192,7 +193,7 @@ fun ResumoCard(
                             else -> MaterialTheme.colorScheme.primary
                         }
                     )
-                } else {
+                } else if (estiloAtual == EstiloResumoDia.COMPACTO) {
                     CompactMetricRow(
                         workedValue = workedDisplayValue,
                         saldoValue = saldoDisplayValue,
@@ -210,6 +211,7 @@ fun ResumoCard(
                         }
                     )
                 }
+                // MINIMIZADO: nenhuma métrica é exibida, só a barra de progresso abaixo.
             }
 
             // Barra de progresso única com escala de horas
@@ -218,7 +220,7 @@ fun ResumoCard(
                     minutosComputados = minutosComputados,
                     jornadaMinutos = jornadaMinutos,
                     corProgresso = status.corTrabalhado,
-                    compact = !isExpandido
+                    compact = estilo != EstiloResumoDia.EXPANDIDO
                 )
             }
 
@@ -603,7 +605,7 @@ private fun ResumoHeader(
     status: ResumoVisualStatus,
     jornadaMinutos: Int,
     classificacaoDia: String?,
-    isExpandido: Boolean,
+    estilo: EstiloResumoDia,
     onToggle: () -> Unit,
     isResumoBotaoRegistroFixo: Boolean,
     onToggleResumoBotaoRegistroFixo: () -> Unit
@@ -611,6 +613,15 @@ private fun ResumoHeader(
     val adaptive = LocalAdaptiveInfo.current
     val textPrimary = MaterialTheme.colorScheme.onSurface
     val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val isMinimizado = estilo == EstiloResumoDia.MINIMIZADO
+
+    // Ícone/descrição refletem a ação do PRÓXIMO toque no ciclo
+    // Expandido -> Compacto -> Minimizado -> Expandido.
+    val (chevronIcon, chevronDescricao) = when (estilo) {
+        EstiloResumoDia.EXPANDIDO -> Icons.Default.ExpandLess to "Recolher para compacto"
+        EstiloResumoDia.COMPACTO -> Icons.Default.UnfoldLess to "Minimizar"
+        EstiloResumoDia.MINIMIZADO -> Icons.Default.ExpandMore to "Expandir"
+    }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -649,41 +660,45 @@ private fun ResumoHeader(
                     )
                 }
 
-                Text(
-                    text = "Resumo do Dia",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = textPrimary
-                )
+                if (!isMinimizado) {
+                    Text(
+                        text = "Resumo do Dia",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = textPrimary
+                    )
+                }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = status.iconeStatus,
-                    contentDescription = null,
-                    tint = status.corStatus,
-                    modifier = Modifier.size(16.dp)
-                )
+            if (!isMinimizado) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = status.iconeStatus,
+                        contentDescription = null,
+                        tint = status.corStatus,
+                        modifier = Modifier.size(16.dp)
+                    )
 
-                Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(4.dp))
 
-                Text(
-                    text = if (resumoDia.isNormal) {
-                        classificacaoDia ?: "Dia Útil"
-                    } else {
-                        "${resumoDia.tipoAusencia?.descricao} • Sem jornada obrigatória"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = textSecondary,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = if (adaptive.isLargeFont) 2 else 1
-                )
+                    Text(
+                        text = if (resumoDia.isNormal) {
+                            classificacaoDia ?: "Dia Útil"
+                        } else {
+                            "${resumoDia.tipoAusencia?.descricao} • Sem jornada obrigatória"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = textSecondary,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = if (adaptive.isLargeFont) 2 else 1
+                    )
+                }
             }
         }
 
         Icon(
-            imageVector = if (isExpandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-            contentDescription = if (isExpandido) "Recolher" else "Expandir",
+            imageVector = chevronIcon,
+            contentDescription = chevronDescricao,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .padding(top = 4.dp)
