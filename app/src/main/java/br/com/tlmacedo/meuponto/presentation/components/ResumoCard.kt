@@ -66,6 +66,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 @Composable
@@ -395,9 +396,18 @@ private fun ResumoProgressBar(
     val minutosExtra = maxOf(0, minutosComputados - jornadaMinutos)
     val minutosFaltantes = maxOf(0, jornadaMinutos - minutosComputados)
 
-    val porcentagemJornada = if (jornadaMinutos > 0) {
-        (minutosComputados.toFloat() / jornadaMinutos.toFloat() * 100).roundToInt()
-    } else 0
+    // CHM-20260817-3676A812: floor abaixo de 100% (não round) para não exibir
+    // "100%" antes da jornada ser realmente cumprida (ex. 490min de 492min =
+    // 99,59%, que roundToInt() virava 100). A partir de 100% (hora extra)
+    // mantém roundToInt normalmente, sem cap.
+    val porcentagemJornadaPrecisa = if (jornadaMinutos > 0) {
+        minutosComputados.toFloat() / jornadaMinutos.toFloat() * 100
+    } else 0f
+    val porcentagemJornada = if (porcentagemJornadaPrecisa < 100f) {
+        floor(porcentagemJornadaPrecisa).toInt()
+    } else {
+        porcentagemJornadaPrecisa.roundToInt()
+    }
 
     val corSaldoPositivo = MaterialTheme.appColors.positive
     val corFaltante = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)

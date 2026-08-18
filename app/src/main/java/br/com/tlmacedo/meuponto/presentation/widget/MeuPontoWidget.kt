@@ -349,10 +349,17 @@ private fun textoHorarioResumoDia(previsao: String): String =
  * praticamente não distingue frações de jornada (18min de 8h12 = 3,66%),
  * então usa 2 casas decimais nessa faixa; a partir de 10% volta a inteiro,
  * como já era, para não ocupar espaço extra na barra.
+ *
+ * CHM-20260817-3676A812: entre 10% e 100% usa floor (truncamento) em vez de
+ * arredondamento — Math.round(99.59) = 100 exibia "100%" mesmo com a
+ * jornada ainda não cumprida (ex. 490min de 492min). A partir de 100%
+ * (hora extra) mantém Math.round normalmente, sem cap.
  */
 private fun formatarProgressoBarraWidget(progressoPreciso: Double): String {
     val texto = if (progressoPreciso < 10.0) {
         String.format(Locale("pt", "BR"), "%.2f", progressoPreciso)
+    } else if (progressoPreciso < 100.0) {
+        kotlin.math.floor(progressoPreciso).toInt().toString()
     } else {
         Math.round(progressoPreciso).toString()
     }
@@ -458,7 +465,13 @@ private fun GeralContent(prefs: Preferences, context: Context) {
     val progressoPreciso: Double =
         if (diaEspecial != null || minutosJornada <= 0) 0.0
         else (minutosTrabalhados.toDouble() * 100.0) / minutosJornada.toDouble()
-    val progresso = Math.round(progressoPreciso).toInt()
+    // CHM-20260817-3676A812: mesma regra de formatarProgressoBarraWidget (floor
+    // abaixo de 100%, round a partir de 100%) para não divergir do texto exibido.
+    val progresso = if (progressoPreciso < 100.0) {
+        kotlin.math.floor(progressoPreciso).toInt()
+    } else {
+        Math.round(progressoPreciso).toInt()
+    }
     // CHM-20260808-71AA83F9: abaixo de 10% o arredondamento pra inteiro escondia
     // a evolução real (ex. 18min de 8h12 virava só "4%"); ver formatarProgressoBarraWidget.
     val progressoTexto = formatarProgressoBarraWidget(progressoPreciso)
