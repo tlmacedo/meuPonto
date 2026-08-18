@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.CameraAlt
@@ -49,17 +51,35 @@ import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun OpcoesRegistroScreen(
     onNavigateBack: () -> Unit,
     onNavigateToLocalizacao: (Long) -> Unit,
+    initialSearchTarget: String? = null,
     modifier: Modifier = Modifier,
     viewModel: OpcoesRegistroViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
+    val highlightedTarget = rememberSearchTargetHighlight(initialSearchTarget)
+
+    LaunchedEffect(initialSearchTarget) {
+        val index = when (initialSearchTarget) {
+            SettingsSearchTargets.OPCOES_REGISTRO_NSR -> 0
+            SettingsSearchTargets.OPCOES_REGISTRO_LOCALIZACAO -> 1
+            SettingsSearchTargets.OPCOES_REGISTRO_FOTO -> 2
+            SettingsSearchTargets.OPCOES_REGISTRO_COMENTARIOS -> 3
+            SettingsSearchTargets.OPCOES_REGISTRO_EXIBICAO -> 4
+            else -> null
+        }
+        index?.let { listState.animateScrollToItem(it) }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
@@ -101,6 +121,8 @@ fun OpcoesRegistroScreen(
             OpcoesRegistroContent(
                 uiState = uiState,
                 onAction = viewModel::onAction,
+                listState = listState,
+                highlightedTarget = highlightedTarget,
                 modifier = Modifier.padding(paddingValues)
             )
         }
@@ -111,9 +133,12 @@ fun OpcoesRegistroScreen(
 private fun OpcoesRegistroContent(
     uiState: OpcoesRegistroUiState,
     onAction: (OpcoesRegistroAction) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+    highlightedTarget: String? = null,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier.fillMaxSize()
@@ -122,7 +147,11 @@ private fun OpcoesRegistroContent(
         item {
             ConfigSection(
                 title = "Número Sequencial de Registro (NSR)",
-                icon = Icons.Default.Numbers
+                icon = Icons.Default.Numbers,
+                modifier = Modifier.searchTargetHighlight(
+                    highlightedTarget == SettingsSearchTargets.OPCOES_REGISTRO_NSR,
+                    MaterialTheme.colorScheme.primary
+                )
             ) {
                 SwitchOption(
                     title = "Habilitar NSR",
@@ -176,7 +205,11 @@ private fun OpcoesRegistroContent(
         item {
             ConfigSection(
                 title = "Localização",
-                icon = Icons.Default.LocationOn
+                icon = Icons.Default.LocationOn,
+                modifier = Modifier.searchTargetHighlight(
+                    highlightedTarget == SettingsSearchTargets.OPCOES_REGISTRO_LOCALIZACAO,
+                    MaterialTheme.colorScheme.primary
+                )
             ) {
                 SwitchOption(
                     title = "Habilitar Localização",
@@ -255,7 +288,11 @@ private fun OpcoesRegistroContent(
         item {
             ConfigSection(
                 title = "Foto e Comprovante",
-                icon = Icons.Default.CameraAlt
+                icon = Icons.Default.CameraAlt,
+                modifier = Modifier.searchTargetHighlight(
+                    highlightedTarget == SettingsSearchTargets.OPCOES_REGISTRO_FOTO,
+                    MaterialTheme.colorScheme.primary
+                )
             ) {
                 SwitchOption(
                     title = "Habilitar Foto",
@@ -302,7 +339,11 @@ private fun OpcoesRegistroContent(
         item {
             ConfigSection(
                 title = "Comentários",
-                icon = Icons.AutoMirrored.Filled.Comment
+                icon = Icons.AutoMirrored.Filled.Comment,
+                modifier = Modifier.searchTargetHighlight(
+                    highlightedTarget == SettingsSearchTargets.OPCOES_REGISTRO_COMENTARIOS,
+                    MaterialTheme.colorScheme.primary
+                )
             ) {
                 SwitchOption(
                     title = "Habilitar Comentários",
@@ -315,7 +356,7 @@ private fun OpcoesRegistroContent(
                     Column(modifier = Modifier.padding(top = 8.dp)) {
                         SwitchOption(
                             title = "Obrigatório em Hora Extra",
-                            description = "Exigir justificativa para registros fora do horário",
+                            description = "Exigir justificativa quando houver hora extra ou débito de saldo acima do limite",
                             checked = uiState.comentarioObrigatorioHoraExtra,
                             onCheckedChange = {
                                 onAction(
@@ -333,12 +374,12 @@ private fun OpcoesRegistroContent(
                                     .padding(top = 12.dp, start = 8.dp)
                             ) {
                                 Text(
-                                    text = "Tempo permitido de hora extra sem justificativa (minutos)",
+                                    text = "Tempo permitido de hora extra ou débito sem justificativa (minutos)",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "O comentário será obrigatório se a hora extra do dia for maior que o valor selecionado.",
+                                    text = "O comentário será obrigatório se a hora extra do dia for maior que o valor selecionado, ou se o débito do dia ultrapassar 3x esse valor.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(bottom = 8.dp)
@@ -379,7 +420,11 @@ private fun OpcoesRegistroContent(
         item {
             ConfigSection(
                 title = "Opções de Exibição",
-                icon = Icons.Default.Visibility
+                icon = Icons.Default.Visibility,
+                modifier = Modifier.searchTargetHighlight(
+                    highlightedTarget == SettingsSearchTargets.OPCOES_REGISTRO_EXIBICAO,
+                    MaterialTheme.colorScheme.primary
+                )
             ) {
                 SwitchOption(
                     title = "Duração do Turno",
@@ -433,13 +478,14 @@ private fun OpcoesRegistroContent(
 private fun ConfigSection(
     title: String,
     icon: ImageVector,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

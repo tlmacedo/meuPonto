@@ -1,8 +1,12 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.search
 
-/** Telas que aceitam navegação contextual a partir da busca de configurações. */
+/**
+ * Telas que aceitam navegação contextual a partir da busca de configurações.
+ *
+ * Opções de Registro (por emprego) não entra aqui — usa seu próprio callback
+ * `(Long, String?) -> Unit` porque precisa do empregoId, que este enum não carrega.
+ */
 enum class SettingsSearchDestination {
-    EMPREGO,
     APARENCIA,
     NOTIFICACOES,
     PRIVACIDADE,
@@ -19,6 +23,7 @@ object SettingsSearchTargets {
     const val APARENCIA_PERSONALIZACAO = "aparencia_personalizacao"
     const val APARENCIA_SPLASH = "aparencia_splash"
     const val APARENCIA_TEMA = "aparencia_tema"
+    const val APARENCIA_VISUALIZACAO_TURNO = "aparencia_visualizacao_turno"
     const val APARENCIA_MATERIAL_YOU = "aparencia_material_you"
     const val APARENCIA_ACESSIBILIDADE = "aparencia_acessibilidade"
 
@@ -36,8 +41,16 @@ object SettingsSearchTargets {
     const val JORNADA_TOLERANCIA = "jornada_tolerancia"
 
     const val BACKUP_NUVEM = "backup_nuvem"
+    const val BACKUP_AGENDAMENTO = "backup_agendamento"
     const val BACKUP_LOCAL = "backup_local"
     const val BACKUP_EXPORTAR = "backup_exportar"
     const val BACKUP_MIGRACAO = "backup_migracao"
     const val BACKUP_MANUTENCAO = "backup_manutencao"
+
+    // Opções de Registro (por emprego)
+    const val OPCOES_REGISTRO_NSR = "opcoes_registro_nsr"
+    const val OPCOES_REGISTRO_LOCALIZACAO = "opcoes_registro_localizacao"
+    const val OPCOES_REGISTRO_FOTO = "opcoes_registro_foto"
+    const val OPCOES_REGISTRO_COMENTARIOS = "opcoes_registro_comentarios"
+    const val OPCOES_REGISTRO_EXIBICAO = "opcoes_registro_exibicao"
 }

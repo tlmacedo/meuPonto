@@ -92,8 +92,9 @@ fun AparenciaScreen(
             SettingsSearchTargets.APARENCIA_PERSONALIZACAO -> 0
             SettingsSearchTargets.APARENCIA_SPLASH -> 1
             SettingsSearchTargets.APARENCIA_TEMA -> 2
-            SettingsSearchTargets.APARENCIA_MATERIAL_YOU -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 3 else 0
-            SettingsSearchTargets.APARENCIA_ACESSIBILIDADE -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 4 else 3
+            SettingsSearchTargets.APARENCIA_VISUALIZACAO_TURNO -> 3
+            SettingsSearchTargets.APARENCIA_MATERIAL_YOU -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 4 else 0
+            SettingsSearchTargets.APARENCIA_ACESSIBILIDADE -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 5 else 4
             else -> null
         }
         if (initialSearchTarget == SettingsSearchTargets.APARENCIA_TEMA && !uiState.temaExpandido) {
@@ -414,6 +415,10 @@ fun AparenciaScreen(
 
                 item {
                     Column(
+                        modifier = Modifier.searchTargetHighlight(
+                            highlightedTarget == SettingsSearchTargets.APARENCIA_VISUALIZACAO_TURNO,
+                            MaterialTheme.colorScheme.primary,
+                        ),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         SectionHeader(

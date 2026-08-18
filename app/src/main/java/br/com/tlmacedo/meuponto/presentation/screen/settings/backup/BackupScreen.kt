@@ -233,14 +233,16 @@ fun BackupScreen(
     LaunchedEffect(initialSearchTarget) {
         val index = when (initialSearchTarget) {
             SettingsSearchTargets.BACKUP_NUVEM -> 1
-            SettingsSearchTargets.BACKUP_LOCAL -> 2
-            SettingsSearchTargets.BACKUP_EXPORTAR -> 3
-            SettingsSearchTargets.BACKUP_MIGRACAO -> 4
-            SettingsSearchTargets.BACKUP_MANUTENCAO -> 5
+            SettingsSearchTargets.BACKUP_AGENDAMENTO -> 2
+            SettingsSearchTargets.BACKUP_LOCAL -> 3
+            SettingsSearchTargets.BACKUP_EXPORTAR -> 4
+            SettingsSearchTargets.BACKUP_MIGRACAO -> 5
+            SettingsSearchTargets.BACKUP_MANUTENCAO -> 6
             else -> null
         }
         when (initialSearchTarget) {
             SettingsSearchTargets.BACKUP_NUVEM -> showBackupNuvemExpandido = true
+            SettingsSearchTargets.BACKUP_AGENDAMENTO -> showAgendamentoExpandido = true
             SettingsSearchTargets.BACKUP_EXPORTAR -> showExportarPacoteExpandido = true
             SettingsSearchTargets.BACKUP_MIGRACAO -> showMigracaoExpandida = true
             SettingsSearchTargets.BACKUP_MANUTENCAO -> showManutencaoExpandida = true
@@ -723,7 +725,11 @@ fun BackupScreen(
                     ),
                     icon = Icons.Outlined.History,
                     expanded = showAgendamentoExpandido,
-                    onToggle = { showAgendamentoExpandido = !showAgendamentoExpandido }
+                    onToggle = { showAgendamentoExpandido = !showAgendamentoExpandido },
+                    modifier = Modifier.searchTargetHighlight(
+                        highlightedTarget == SettingsSearchTargets.BACKUP_AGENDAMENTO,
+                        MaterialTheme.colorScheme.primary,
+                    )
                 ) {
                     AgendamentoBackupSection(
                         backupAutomaticoLocalAtivo = uiState.backupAutomaticoLocalAtivo,

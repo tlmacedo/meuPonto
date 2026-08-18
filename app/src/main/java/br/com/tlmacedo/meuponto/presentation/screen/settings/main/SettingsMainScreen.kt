@@ -131,6 +131,7 @@ fun SettingsMainScreen(
     onNavigateToGraficos: () -> Unit,
     onNavigateToComprovantes: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
+    onNavigateToOpcoesRegistroSearchTarget: (Long, String) -> Unit,
     onNavigateToJornada: () -> Unit,
     onNavigateToChamados: () -> Unit,
     onNavigateToSettingsSearchTarget: (SettingsSearchDestination, String) -> Unit,
@@ -182,6 +183,7 @@ fun SettingsMainScreen(
         onNavigateToGraficos = onNavigateToGraficos,
         onNavigateToComprovantes = onNavigateToComprovantes,
         onNavigateToOpcoesRegistro = onNavigateToOpcoesRegistro,
+        onNavigateToOpcoesRegistroSearchTarget = onNavigateToOpcoesRegistroSearchTarget,
         onNavigateToJornada = onNavigateToJornada,
         onNavigateToChamados = onNavigateToChamados,
         onNavigateToSettingsSearchTarget = onNavigateToSettingsSearchTarget,
@@ -224,6 +226,7 @@ fun SettingsMainContent(
     onNavigateToGraficos: () -> Unit,
     onNavigateToComprovantes: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
+    onNavigateToOpcoesRegistroSearchTarget: (Long, String) -> Unit,
     onNavigateToJornada: () -> Unit,
     onNavigateToChamados: () -> Unit,
     onNavigateToSettingsSearchTarget: (SettingsSearchDestination, String) -> Unit,
@@ -255,6 +258,9 @@ fun SettingsMainContent(
             uiState.empregoAtualId?.let { onNavigateToEmpregoSearchTarget(it, target) }
         },
         onNavigateToOpcoesRegistro = onNavigateToOpcoesRegistro,
+        onNavigateToOpcoesRegistroSearchTarget = { target ->
+            uiState.empregoAtualId?.let { onNavigateToOpcoesRegistroSearchTarget(it, target) }
+        },
         onNavigateToHistoryCalendar = onNavigateToHistoryCalendar,
         onNavigateToCalendario = onNavigateToCalendario,
         onNavigateToAusencias = onNavigateToAusencias,
@@ -944,6 +950,8 @@ internal data class SettingsSearchResult(
     val screen: String = title,
     val section: String? = null,
     val keywords: List<String> = emptyList(),
+    /** Valor atual preenchido pelo usuário para este item (ex: "20 min", "João"), se houver. */
+    val value: String? = null,
     val onClick: () -> Unit
 ) {
     val breadcrumb: String
@@ -966,6 +974,7 @@ private fun buildSettingsSearchResults(
     onNavigateToEmpregoSettings: () -> Unit,
     onNavigateToEmpregoSearchTarget: (String) -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
+    onNavigateToOpcoesRegistroSearchTarget: (String) -> Unit,
     onNavigateToHistoryCalendar: () -> Unit,
     onNavigateToCalendario: () -> Unit,
     onNavigateToAusencias: (Long) -> Unit,
@@ -1049,6 +1058,79 @@ private fun buildSettingsSearchResults(
                 onClick = { onNavigateToOpcoesRegistro(id) }
             )
         )
+        listOf(
+            SettingsSearchResult(
+                id = SettingsSearchTargets.OPCOES_REGISTRO_NSR,
+                title = "Número Sequencial de Registro (NSR)",
+                subtitle = "Exigir e configurar o NSR do comprovante",
+                group = "Gestão de Empregos",
+                screen = "Opções de registro",
+                section = "Número Sequencial de Registro (NSR)",
+                icon = Icons.Outlined.AccessTime,
+                keywords = listOf("nsr", "numero sequencial", "comprovante", "obrigatorio"),
+                onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_NSR) }
+            ),
+            SettingsSearchResult(
+                id = SettingsSearchTargets.OPCOES_REGISTRO_LOCALIZACAO,
+                title = "Localização no registro",
+                subtitle = "Vincular e exigir coordenadas geográficas ao registro",
+                group = "Gestão de Empregos",
+                screen = "Opções de registro",
+                section = "Localização",
+                icon = Icons.Outlined.AccessTime,
+                keywords = listOf(
+                    "localizacao",
+                    "localização",
+                    "gps",
+                    "geolocalizacao",
+                    "obrigatoria"
+                ),
+                onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_LOCALIZACAO) }
+            ),
+            SettingsSearchResult(
+                id = SettingsSearchTargets.OPCOES_REGISTRO_FOTO,
+                title = "Foto e Comprovante",
+                subtitle = "Exigir foto e validar comprovante no registro",
+                group = "Gestão de Empregos",
+                screen = "Opções de registro",
+                section = "Foto e Comprovante",
+                icon = Icons.Outlined.AccessTime,
+                keywords = listOf("foto", "comprovante", "ocr", "camera", "obrigatoria"),
+                onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_FOTO) }
+            ),
+            SettingsSearchResult(
+                id = SettingsSearchTargets.OPCOES_REGISTRO_COMENTARIOS,
+                title = "Comentário em Hora Extra",
+                subtitle = "Exigir justificativa quando houver hora extra ou débito de saldo acima do limite",
+                group = "Gestão de Empregos",
+                screen = "Opções de registro",
+                section = "Comentários",
+                icon = Icons.Outlined.AccessTime,
+                keywords = listOf(
+                    "extra", "hora extra", "debito", "débito", "justificativa",
+                    "comentario", "comentário", "comentarios obrigatorios"
+                ),
+                onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_COMENTARIOS) }
+            ),
+            SettingsSearchResult(
+                id = SettingsSearchTargets.OPCOES_REGISTRO_EXIBICAO,
+                title = "Opções de Exibição do registro",
+                subtitle = "Exibir duração do turno e do intervalo",
+                group = "Gestão de Empregos",
+                screen = "Opções de registro",
+                section = "Opções de Exibição",
+                icon = Icons.Outlined.AccessTime,
+                keywords = listOf(
+                    "exibicao",
+                    "exibição",
+                    "duracao",
+                    "duração",
+                    "turno",
+                    "intervalo"
+                ),
+                onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_EXIBICAO) }
+            ),
+        ).forEach(::add)
         add(
             SettingsSearchResult(
                 title = "Ausências",
@@ -1172,6 +1254,11 @@ private fun buildSettingsSearchResults(
             SettingsSearchTargets.APARENCIA_TEMA,
             "Tema do aplicativo",
             listOf("tema", "claro", "escuro", "amoled")
+        ),
+        Triple(
+            SettingsSearchTargets.APARENCIA_VISUALIZACAO_TURNO,
+            "Visualização de turnos",
+            listOf("turno", "entrada", "saída", "saida", "visualizacao", "exibicao")
         ),
         Triple(
             SettingsSearchTargets.APARENCIA_MATERIAL_YOU,
@@ -1362,6 +1449,19 @@ private fun buildSettingsSearchResults(
             listOf("google", "dropbox", "onedrive", "backup")
         ),
         Triple(
+            SettingsSearchTargets.BACKUP_AGENDAMENTO,
+            "Agendamento do Backup Automático",
+            listOf(
+                "agendamento",
+                "automatico",
+                "automático",
+                "periodo",
+                "período",
+                "horario",
+                "horário"
+            )
+        ),
+        Triple(
             SettingsSearchTargets.BACKUP_LOCAL,
             "Backups internos",
             listOf("local", "pasta", "download", "backup")
@@ -1447,33 +1547,74 @@ private fun buildSettingsSearchResults(
             onClick = onNavigateToAtualizacaoSoftware
         )
     )
-    add(
-        SettingsSearchResult(
-            title = "Ajuda",
-            subtitle = "Orientações de uso do aplicativo",
-            group = "Sobre",
-            icon = Icons.Outlined.Info,
-            keywords = listOf("manual", "dúvida", "duvida", "orientação", "orientacao"),
-            onClick = onNavigateToAjuda
+    listOf(
+        Triple(
+            "Ajuda",
+            "Orientações de uso do aplicativo",
+            listOf("manual", "dúvida", "duvida", "orientação", "orientacao")
+        ),
+        Triple(
+            "E-mail de Suporte",
+            "Enviar uma mensagem para o suporte por e-mail",
+            listOf("email", "e-mail", "contato", "suporte")
+        ),
+        Triple(
+            "Perguntas Frequentes",
+            "Respostas para as dúvidas mais comuns",
+            listOf("faq", "duvida", "dúvida", "pergunta", "frequente")
+        ),
+        Triple(
+            "Tutoriais em Vídeo",
+            "Vídeos explicando as principais funcionalidades",
+            listOf("tutorial", "video", "vídeo", "como usar")
+        ),
+        Triple(
+            "Manual do Usuário",
+            "Guia completo de uso do aplicativo",
+            listOf("manual", "guia", "documentação", "documentacao")
+        ),
+    ).forEach { (title, subtitle, keywords) ->
+        add(
+            SettingsSearchResult(
+                title = title,
+                subtitle = subtitle,
+                group = "Sobre",
+                screen = "Ajuda",
+                icon = Icons.Outlined.Info,
+                keywords = keywords,
+                onClick = onNavigateToAjuda
+            )
         )
-    )
-    add(
-        SettingsSearchResult(
-            title = "Sobre",
-            subtitle = "Informações do app, versão e licenças",
-            group = "Sobre",
-            icon = Icons.Outlined.Info,
-            keywords = listOf(
-                "app",
-                "aplicativo",
-                "licença",
-                "licenca",
-                "informações",
-                "informacoes"
-            ),
-            onClick = onNavigateToSobre
+    }
+    listOf(
+        Triple(
+            "Sobre",
+            "Informações do app, versão e licenças",
+            listOf("app", "aplicativo", "licença", "licenca", "informações", "informacoes")
+        ),
+        Triple(
+            "Versão do aplicativo",
+            "Número da versão instalada e build",
+            listOf("versao", "versão", "build", "release")
+        ),
+        Triple(
+            "Desenvolvido por",
+            "Informações sobre o desenvolvedor do app",
+            listOf("desenvolvedor", "autor", "criador")
+        ),
+    ).forEach { (title, subtitle, keywords) ->
+        add(
+            SettingsSearchResult(
+                title = title,
+                subtitle = subtitle,
+                group = "Sobre",
+                screen = "Sobre",
+                icon = Icons.Outlined.Info,
+                keywords = keywords,
+                onClick = onNavigateToSobre
+            )
         )
-    )
+    }
 }
 
 @Composable
@@ -1886,6 +2027,7 @@ internal fun SettingsSearchResult.relevanceScore(query: String): Int {
     val normalizedScreen = screen.normalizarBuscaConfiguracoes()
     val normalizedSection = section.orEmpty().normalizarBuscaConfiguracoes()
     val normalizedSubtitle = subtitle.normalizarBuscaConfiguracoes()
+    val normalizedValue = value.orEmpty().normalizarBuscaConfiguracoes()
     val normalizedKeywords = keywords
         .joinToString(" ")
         .normalizarBuscaConfiguracoes()
@@ -1894,6 +2036,7 @@ internal fun SettingsSearchResult.relevanceScore(query: String): Int {
         normalizedTitle == normalizedQuery -> 1_000
         normalizedTitle.startsWith(normalizedQuery) -> 900
         normalizedTitle.contains(normalizedQuery) -> 800
+        normalizedValue.isNotBlank() && normalizedValue.contains(normalizedQuery) -> 750
         normalizedSection.contains(normalizedQuery) -> 700
         normalizedScreen.contains(normalizedQuery) -> 600
         normalizedKeywords.contains(normalizedQuery) -> 500

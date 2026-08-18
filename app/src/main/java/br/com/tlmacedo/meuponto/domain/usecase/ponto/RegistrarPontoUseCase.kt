@@ -129,8 +129,8 @@ class RegistrarPontoUseCase @Inject constructor(
             //
             // Isso protege também chamadas vindas de Wear OS, OCR, integrações
             // ou qualquer outro fluxo que use RegistrarPontoUseCase diretamente.
-            if (
-                deveExigirComentarioHoraExtra(
+            when (
+                motivoExigirComentarioHoraExtra(
                     configuracaoObrigatoria = configuracao?.comentarioObrigatorioHoraExtra == true,
                     limiteHoraExtraSemComentario = configuracao?.limiteHoraExtraSemComentario ?: 0,
                     jornadaPrevistaMinutos = versaoJornada.jornadaTrabalhoDiariaMinutos,
@@ -141,12 +141,21 @@ class RegistrarPontoUseCase @Inject constructor(
                     observacao = parametros.observacao
                 )
             ) {
-                return Resultado.Validacao(
+                MotivoComentarioObrigatorio.HORA_EXTRA -> return Resultado.Validacao(
                     listOf(
                         "A observação é obrigatória quando há horas extras acima de " +
                                 "${configuracao?.limiteHoraExtraSemComentario ?: 0} min."
                     )
                 )
+
+                MotivoComentarioObrigatorio.DEBITO_SALDO -> return Resultado.Validacao(
+                    listOf(
+                        "A observação é obrigatória quando o débito de horas do dia ultrapassa " +
+                                "${3 * (configuracao?.limiteHoraExtraSemComentario ?: 0)} min."
+                    )
+                )
+
+                MotivoComentarioObrigatorio.NENHUM -> Unit
             }
 
             val agora = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
@@ -220,18 +229,25 @@ class RegistrarPontoUseCase @Inject constructor(
         )
     }
 
+    private enum class MotivoComentarioObrigatorio { NENHUM, HORA_EXTRA, DEBITO_SALDO }
+
     /**
-     * Verifica se o novo ponto gera hora extra acima do limite configurado
-     * e se a observação está ausente.
+     * Verifica se o novo ponto gera hora extra acima do limite configurado,
+     * ou débito de saldo acima de 3x esse limite, e se a observação está ausente.
      *
-     * A comparação é estritamente maior que o limite: se o usuário permitir
-     * 20 minutos sem justificativa, exatamente 20 minutos ainda são permitidos.
+     * A comparação de hora extra é estritamente maior que o limite: se o usuário
+     * permitir 20 minutos sem justificativa, exatamente 20 minutos ainda são
+     * permitidos. O lado do débito usa uma margem maior (3x o limite) para não
+     * exigir justificativa em pequenas variações de saldo do dia a dia — essa
+     * margem espelha o mesmo critério usado para exibir o card "Débito de horas"
+     * em ValidarIntegridadeDiaUseCase. Com limite = 0, qualquer excedente
+     * positivo OU qualquer débito passa a exigir comentário.
      *
      * A validação só bloqueia quando o novo ponto fecha um par de entrada/saída.
      * Se o usuário está apenas registrando uma entrada, ainda não existe jornada
-     * completa suficiente para decidir sobre hora extra.
+     * completa suficiente para decidir sobre hora extra ou débito.
      */
-    private fun deveExigirComentarioHoraExtra(
+    private fun motivoExigirComentarioHoraExtra(
         configuracaoObrigatoria: Boolean,
         limiteHoraExtraSemComentario: Int,
         jornadaPrevistaMinutos: Int,
@@ -240,14 +256,14 @@ class RegistrarPontoUseCase @Inject constructor(
         dataHoraNovoPonto: LocalDateTime,
         horaConsideradaNovoPonto: LocalTime,
         observacao: String?
-    ): Boolean {
-        if (!configuracaoObrigatoria) return false
-        if (!observacao.isNullOrBlank()) return false
+    ): MotivoComentarioObrigatorio {
+        if (!configuracaoObrigatoria) return MotivoComentarioObrigatorio.NENHUM
+        if (!observacao.isNullOrBlank()) return MotivoComentarioObrigatorio.NENHUM
 
         val quantidadeAposRegistro = pontosNoDia.size + 1
 
         // Quantidade ímpar significa jornada/turno em andamento.
-        if (quantidadeAposRegistro % 2 != 0) return false
+        if (quantidadeAposRegistro % 2 != 0) return MotivoComentarioObrigatorio.NENHUM
 
         val minutosTrabalhados = calcularMinutosTrabalhadosComNovoPonto(
             pontosNoDia = pontosNoDia,
@@ -258,14 +274,15 @@ class RegistrarPontoUseCase @Inject constructor(
 
         val minutosHoraExtra = minutosTrabalhados - jornadaPrevistaMinutos
 
-        /*
-         * Regra de negócio:
-         * - Jornada prevista já deve ser a jornada efetiva da versão do emprego
-         *   para o dia, ou seja, carga base + acréscimos aplicáveis.
-         * - O comentário só passa a ser obrigatório quando a hora extra for
-         *   maior que o limite configurado pelo usuário.
-         */
-        return minutosHoraExtra > limiteHoraExtraSemComentario
+        return when {
+            minutosHoraExtra > limiteHoraExtraSemComentario ->
+                MotivoComentarioObrigatorio.HORA_EXTRA
+
+            minutosHoraExtra < -3 * limiteHoraExtraSemComentario ->
+                MotivoComentarioObrigatorio.DEBITO_SALDO
+
+            else -> MotivoComentarioObrigatorio.NENHUM
+        }
     }
 
     /**

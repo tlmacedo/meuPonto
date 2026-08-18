@@ -223,6 +223,106 @@ class RegistrarPontoUseCaseTest {
         }
 
     @Test
+    fun `deve bloquear quando debito de saldo ultrapassar 3x o limite configurado`() = runTest {
+        configurarComentarioObrigatorio(
+            obrigatorio = true,
+            limiteMinutos = 20
+        )
+
+        coEvery {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        } returns listOf(
+            ponto("08:00"),
+            ponto("12:00"),
+            ponto("13:00")
+        )
+
+        // Jornada prevista: 480min. Trabalhado: 08-12 (240min) + 13-15:40 (160min) = 400min.
+        // Débito: 80min, que ultrapassa 3x o limite de 20min (60min) -> bloqueia.
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                empregoId = empregoId,
+                dataHora = data.atTime(15, 40),
+                observacao = null
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Validacao)
+        val validacao = resultado as RegistrarPontoUseCase.Resultado.Validacao
+        assertTrue(validacao.erros.first().contains("débito", ignoreCase = true))
+
+        coVerify(exactly = 0) {
+            pontoRepository.inserir(any())
+        }
+    }
+
+    @Test
+    fun `nao deve bloquear quando debito de saldo estiver exatamente no limiar de 3x o limite`() =
+        runTest {
+            configurarComentarioObrigatorio(
+                obrigatorio = true,
+                limiteMinutos = 20
+            )
+
+            coEvery {
+                pontoRepository.buscarPorEmpregoEData(empregoId, data)
+            } returns listOf(
+                ponto("08:00"),
+                ponto("12:00"),
+                ponto("13:00")
+            )
+
+            // Jornada prevista: 480min. Trabalhado: 08-12 (240min) + 13-16:00 (180min) = 420min.
+            // Débito: exatamente 60min (3x o limite de 20min) -> não bloqueia (regra é estritamente maior).
+            val resultado = useCase(
+                RegistrarPontoUseCase.Parametros(
+                    empregoId = empregoId,
+                    dataHora = data.atTime(16, 0),
+                    observacao = null
+                )
+            )
+
+            assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+            coVerify(exactly = 1) {
+                pontoRepository.inserir(any())
+            }
+        }
+
+    @Test
+    fun `com limite zero qualquer debito de saldo deve exigir comentario`() = runTest {
+        configurarComentarioObrigatorio(
+            obrigatorio = true,
+            limiteMinutos = 0
+        )
+
+        coEvery {
+            pontoRepository.buscarPorEmpregoEData(empregoId, data)
+        } returns listOf(
+            ponto("08:00"),
+            ponto("12:00"),
+            ponto("13:00")
+        )
+
+        // Jornada prevista: 480min. Trabalhado: 08-12 (240min) + 13-16:50 (230min) = 470min.
+        // Débito: 10min. Com limite = 0, qualquer débito exige comentário.
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(
+                empregoId = empregoId,
+                dataHora = data.atTime(16, 50),
+                observacao = null
+            )
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Validacao)
+        val validacao = resultado as RegistrarPontoUseCase.Resultado.Validacao
+        assertTrue(validacao.erros.first().contains("débito", ignoreCase = true))
+
+        coVerify(exactly = 0) {
+            pontoRepository.inserir(any())
+        }
+    }
+
+    @Test
     fun `deve considerar acrescimo da versao antes de exigir comentario por hora extra`() =
         runTest {
             configurarComentarioObrigatorio(

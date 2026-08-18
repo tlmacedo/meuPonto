@@ -61,6 +61,8 @@ object MeuPontoDestinations {
     const val EMPREGO_SETTINGS =
         "emprego/{$ARG_EMPREGO_ID}/settings?searchTarget={$ARG_SEARCH_TARGET}"
     const val OPCOES_REGISTRO = "emprego/{$ARG_EMPREGO_ID}/opcoes_registro"
+    const val OPCOES_REGISTRO_ROUTE =
+        "$OPCOES_REGISTRO?searchTarget={$ARG_SEARCH_TARGET}"
     const val LOCALIZACAO_TRABALHO = "emprego/{$ARG_EMPREGO_ID}/localizacao_trabalho"
 
     // Jornada (legacy - sem emprego específico)
@@ -179,6 +181,7 @@ object MeuPontoDestinations {
         if (searchTarget.isNullOrBlank()) base
         else "$base?searchTarget=${Uri.encode(searchTarget)}"
     fun versoesJornada(empregoId: Long) = "emprego/$empregoId/versoes"
+
     fun editarVersaoEmprego(empregoId: Long, versaoId: Long) =
         "emprego/$empregoId/versoes/$versaoId"
 
@@ -187,12 +190,17 @@ object MeuPontoDestinations {
 
     fun compararVersoes(empregoId: Long, v1: Long, v2: Long) = "emprego/$empregoId/comparar/$v1/$v2"
     fun ajustesSaldo(empregoId: Long) = "emprego/$empregoId/ajustes"
+
     fun ausenciasEmprego(empregoId: Long) = "emprego/$empregoId/ausencias"
     fun iniciosCiclo(empregoId: Long) = "emprego/$empregoId/inicios_ciclo"
+
     fun cargosEmprego(empregoId: Long) = "emprego/$empregoId/cargos"
+
     fun novoCargoEmprego(empregoId: Long) = "emprego/$empregoId/cargos/novo"
     fun editarCargoEmprego(empregoId: Long, cargoId: Long) = "emprego/$empregoId/cargos/$cargoId"
-    fun opcoesRegistro(empregoId: Long) = "emprego/$empregoId/opcoes_registro"
+    fun opcoesRegistro(empregoId: Long, searchTarget: String? = null) =
+        routeWithSearchTarget("emprego/$empregoId/opcoes_registro", searchTarget)
+
     fun localizacaoTrabalho(empregoId: Long) = "emprego/$empregoId/localizacao_trabalho"
 
     fun chamadoDetail(chamadoId: Long, respostaUri: Uri? = null) =

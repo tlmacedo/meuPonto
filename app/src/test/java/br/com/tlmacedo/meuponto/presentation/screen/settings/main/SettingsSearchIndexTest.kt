@@ -65,6 +65,30 @@ class SettingsSearchIndexTest {
         assertFalse(result(title = "Notificações").relevanceScore("notifica") == 0)
     }
 
+    @Test
+    fun `busca por valor preenchido pelo usuario encontra o item mesmo sem bater no titulo`() {
+        val comLimite = result(
+            id = "limite",
+            title = "Comentário em Hora Extra",
+            value = "20 min"
+        )
+        val semValor = result(id = "outro", title = "Outra Configuração")
+
+        val ranked = rankSettingsSearchResults(listOf(semValor, comLimite), "20 min")
+
+        assertEquals(listOf("limite"), ranked.map { it.id })
+    }
+
+    @Test
+    fun `match por titulo tem prioridade sobre match por valor`() {
+        val porValor = result(id = "valor", title = "Outra Configuração", value = "extra")
+        val porTitulo = result(id = "titulo", title = "Hora Extra")
+
+        val ranked = rankSettingsSearchResults(listOf(porValor, porTitulo), "extra")
+
+        assertEquals(listOf("titulo", "valor"), ranked.map { it.id })
+    }
+
     private fun result(
         id: String = "id",
         title: String = "Resultado",
@@ -73,6 +97,7 @@ class SettingsSearchIndexTest {
         screen: String = title,
         section: String? = null,
         keywords: List<String> = emptyList(),
+        value: String? = null,
     ) = SettingsSearchResult(
         id = id,
         title = title,
@@ -82,6 +107,7 @@ class SettingsSearchIndexTest {
         section = section,
         icon = Icons.Outlined.Info,
         keywords = keywords,
+        value = value,
         onClick = {},
     )
 }

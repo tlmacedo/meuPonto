@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.pendencias
 
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -288,13 +289,85 @@ class ValidarIntegridadeDiaUseCaseTest {
     }
 
     @Test
-    fun `saldo negativo deve ser apenas informativo`() = runTest {
+    fun `saldo negativo deve ser apenas informativo quando comentario obrigatorio em hora extra estiver ativo e debito atingir 3x o limite`() =
+        runTest {
+            val pontos = listOf(
+                ponto(dataPassada, "08:00"),
+                ponto(dataPassada, "12:00"),
+                ponto(dataPassada, "13:00"),
+                ponto(dataPassada, "16:30")
+            )
+
+            coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns
+                    ConfiguracaoEmprego(
+                        empregoId = empregoId,
+                        comentarioObrigatorioHoraExtra = true,
+                        limiteHoraExtraSemComentario = 10
+                    )
+
+            coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+                data = dataPassada,
+                pontos = pontos,
+                jornadaMinutos = 480,
+                saldoMinutos = -30
+            )
+
+            val resultado = useCase(empregoId, dataPassada)
+
+            assertNotNull(resultado)
+            assertEquals(StatusDiaPonto.INFO, resultado!!.status)
+            assertTrue(
+                resultado.inconsistencias.any {
+                    it.inconsistencia == Inconsistencia.SALDO_NEGATIVO
+                }
+            )
+        }
+
+    @Test
+    fun `saldo negativo nao deve gerar debito de horas quando comentario obrigatorio em hora extra estiver desativado`() =
+        runTest {
+            val pontos = listOf(
+                ponto(dataPassada, "08:00"),
+                ponto(dataPassada, "12:00"),
+                ponto(dataPassada, "13:00"),
+                ponto(dataPassada, "16:30")
+            )
+
+            coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns null
+
+            coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+                data = dataPassada,
+                pontos = pontos,
+                jornadaMinutos = 480,
+                saldoMinutos = -30
+            )
+
+            val resultado = useCase(empregoId, dataPassada)
+
+            assertTrue(
+                "Sem config (ou regra desativada), débito de horas não deve gerar SALDO_NEGATIVO.",
+                resultado == null ||
+                        resultado.inconsistencias.none {
+                            it.inconsistencia == Inconsistencia.SALDO_NEGATIVO
+                        }
+            )
+        }
+
+    @Test
+    fun `saldo negativo abaixo de 3x o limite nao deve gerar debito de horas`() = runTest {
         val pontos = listOf(
             ponto(dataPassada, "08:00"),
             ponto(dataPassada, "12:00"),
             ponto(dataPassada, "13:00"),
             ponto(dataPassada, "16:30")
         )
+
+        coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns
+                ConfiguracaoEmprego(
+                    empregoId = empregoId,
+                    comentarioObrigatorioHoraExtra = true,
+                    limiteHoraExtraSemComentario = 20
+                )
 
         coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
             data = dataPassada,
@@ -305,14 +378,48 @@ class ValidarIntegridadeDiaUseCaseTest {
 
         val resultado = useCase(empregoId, dataPassada)
 
-        assertNotNull(resultado)
-        assertEquals(StatusDiaPonto.INFO, resultado!!.status)
         assertTrue(
-            resultado.inconsistencias.any {
-                it.inconsistencia == Inconsistencia.SALDO_NEGATIVO
-            }
+            "Débito de -30min é menor que 3x o limite de 20min (60min); não deve virar inconsistência.",
+            resultado == null ||
+                    resultado.inconsistencias.none {
+                        it.inconsistencia == Inconsistencia.SALDO_NEGATIVO
+                    }
         )
     }
+
+    @Test
+    fun `com limite zero qualquer debito deve gerar debito de horas quando regra estiver ativa`() =
+        runTest {
+            val pontos = listOf(
+                ponto(dataPassada, "08:00"),
+                ponto(dataPassada, "12:00"),
+                ponto(dataPassada, "13:00"),
+                ponto(dataPassada, "16:30")
+            )
+
+            coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns
+                    ConfiguracaoEmprego(
+                        empregoId = empregoId,
+                        comentarioObrigatorioHoraExtra = true,
+                        limiteHoraExtraSemComentario = 0
+                    )
+
+            coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+                data = dataPassada,
+                pontos = pontos,
+                jornadaMinutos = 480,
+                saldoMinutos = -1
+            )
+
+            val resultado = useCase(empregoId, dataPassada)
+
+            assertNotNull(resultado)
+            assertTrue(
+                resultado!!.inconsistencias.any {
+                    it.inconsistencia == Inconsistencia.SALDO_NEGATIVO
+                }
+            )
+        }
 
     private fun ponto(
         data: LocalDate,

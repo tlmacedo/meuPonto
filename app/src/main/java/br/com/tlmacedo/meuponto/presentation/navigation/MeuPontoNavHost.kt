@@ -410,9 +410,11 @@ fun NavGraphBuilder.meuPontoNavGraph(
                     SettingsSearchDestination.PRIVACIDADE -> MeuPontoDestinations.privacidade(target)
                     SettingsSearchDestination.JORNADA -> MeuPontoDestinations.jornada(target)
                     SettingsSearchDestination.BACKUP -> MeuPontoDestinations.backup(target)
-                    SettingsSearchDestination.EMPREGO -> null
                 }
-                route?.let(navController::navigate)
+                navController.navigate(route)
+            },
+            onNavigateToOpcoesRegistroSearchTarget = { empregoId, target ->
+                navController.navigate(MeuPontoDestinations.opcoesRegistro(empregoId, target))
             },
         )
     }
@@ -457,14 +459,21 @@ fun NavGraphBuilder.meuPontoNavGraph(
     // ===== OPÇÕES DE REGISTRO =====
 
     composable(
-        route = MeuPontoDestinations.OPCOES_REGISTRO,
+        route = MeuPontoDestinations.OPCOES_REGISTRO_ROUTE,
         arguments = listOf(
             navArgument(MeuPontoDestinations.ARG_EMPREGO_ID) {
                 type = NavType.LongType
+            },
+            navArgument(MeuPontoDestinations.ARG_SEARCH_TARGET) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
             }
         )
-    ) {
+    ) { backStackEntry ->
         OpcoesRegistroScreen(
+            initialSearchTarget = backStackEntry.arguments
+                ?.getString(MeuPontoDestinations.ARG_SEARCH_TARGET),
             onNavigateBack = { navController.popBackStack() },
             onNavigateToLocalizacao = { id ->
                 navController.navigate(MeuPontoDestinations.localizacaoTrabalho(id))

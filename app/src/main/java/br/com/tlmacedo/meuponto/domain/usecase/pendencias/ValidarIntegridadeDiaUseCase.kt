@@ -190,7 +190,20 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
             inconsistencias.add(InconsistenciaDetectada(Inconsistencia.TRABALHO_EM_DIA_ESPECIAL))
         }
 
-        if (!jornadaEmAndamentoHoje && resumo.saldoDiaMinutos < 0) {
+        /*
+         * "Débito de horas" só é exibido quando a regra de "Comentário em Hora
+         * Extra" está ativa e o débito do dia é significativo (>= 3x o limite
+         * tolerado sem justificativa). Com limite = 0, qualquer débito é
+         * considerado significativo, espelhando o excedente positivo em
+         * RegistrarPontoUseCase.motivoExigirComentarioHoraExtra.
+         */
+        if (
+            !jornadaEmAndamentoHoje &&
+            resumo.saldoDiaMinutos < 0 &&
+            config != null &&
+            config.comentarioObrigatorioHoraExtra &&
+            kotlin.math.abs(resumo.saldoDiaMinutos) >= 3 * config.limiteHoraExtraSemComentario
+        ) {
             inconsistencias.add(InconsistenciaDetectada(Inconsistencia.SALDO_NEGATIVO))
         }
 
