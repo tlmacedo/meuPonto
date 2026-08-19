@@ -207,7 +207,7 @@ private val HomeCardSpacing = 8.dp
 // Espaçamento específico do card de data: TopBar -> card de data -> resumo. Menor que o
 // HomeCardSpacing e aplicado simetricamente (mesmo valor para cima e para baixo do card),
 // vindo de uma única fonte para não somar paddings diferentes de cada lado.
-private val HomeDateCardSpacing = 2.dp
+private val HomeDateCardSpacing = 0.dp
 
 @Composable
 private fun rememberHoraAtualSegundoASegundo(): LocalTime {
