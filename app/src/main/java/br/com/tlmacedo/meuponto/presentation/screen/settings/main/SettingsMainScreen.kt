@@ -1101,7 +1101,7 @@ private fun buildSettingsSearchResults(
             SettingsSearchResult(
                 id = SettingsSearchTargets.OPCOES_REGISTRO_COMENTARIOS,
                 title = "Comentário em Hora Extra",
-                subtitle = "Exigir justificativa quando houver hora extra ou débito de saldo acima do limite",
+                subtitle = "Exigir justificativa em hora extra e sinalizar débito de saldo significativo",
                 group = "Gestão de Empregos",
                 screen = "Opções de registro",
                 section = "Comentários",

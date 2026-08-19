@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.SelecionarIntervaloPrincipal
@@ -27,7 +28,8 @@ import javax.inject.Inject
 class ValidarIntegridadeDiaUseCase @Inject constructor(
     private val obterResumoDia: ObterResumoDiaCompletoUseCase,
     private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
-    private val pontoRepository: PontoRepository
+    private val pontoRepository: PontoRepository,
+    private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase
 ) {
     /** Valida buscando todos os dados do banco (uso padrão pelo PendenciasViewModel). */
     suspend operator fun invoke(empregoId: Long, data: LocalDate): PendenciaDia? {
@@ -191,18 +193,36 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
         }
 
         /*
-         * "Débito de horas" só é exibido quando a regra de "Comentário em Hora
-         * Extra" está ativa e o débito do dia é significativo (>= 3x o limite
-         * tolerado sem justificativa). Com limite = 0, qualquer débito é
-         * considerado significativo, espelhando o excedente positivo em
-         * RegistrarPontoUseCase.motivoExigirComentarioHoraExtra.
+         * "Débito de horas" é uma pendência puramente informativa (severidade
+         * INFO — não bloqueia nada, só aparece na aba "Informativo" do Painel
+         * de Pendências e é resolvida com uma justificativa). Só é exibida
+         * quando:
+         * - a regra "Comentário em Hora Extra" está ativa e o débito do dia é
+         *   significativo (>= 3x o limite tolerado sem justificativa — com
+         *   limite = 0, qualquer débito é considerado significativo);
+         * - E, se for hoje, já passou do horário previsto de saída do dia (ou
+         *   o app não prevê mais nenhum turno/retorno hoje). Isso evita que a
+         *   pendência apareça no meio da jornada ou durante uma saída
+         *   temporária (almoço, um compromisso pessoal) em que o usuário ainda
+         *   vai voltar e pode reverter o débito. Dias passados não têm essa
+         *   restrição de horário — já estão encerrados.
          */
+        val previsaoHoraSaidaFinal: LocalTime? = if (isHoje) {
+            contextoJornada
+                ?.let { calcularPrevisaoPontosUseCase(pontos, it) }
+                ?.let { it.proximosShifts.lastOrNull()?.horaSaida ?: it.saidaShiftAtual }
+        } else {
+            null
+        }
+        val aindaNaoChegouNaSaidaPrevista =
+            previsaoHoraSaidaFinal != null && LocalTime.now() < previsaoHoraSaidaFinal
+
         if (
-            !jornadaEmAndamentoHoje &&
             resumo.saldoDiaMinutos < 0 &&
             config != null &&
             config.comentarioObrigatorioHoraExtra &&
-            kotlin.math.abs(resumo.saldoDiaMinutos) >= 3 * config.limiteHoraExtraSemComentario
+            kotlin.math.abs(resumo.saldoDiaMinutos) >= 3 * config.limiteHoraExtraSemComentario &&
+            !aindaNaoChegouNaSaidaPrevista
         ) {
             inconsistencias.add(InconsistenciaDetectada(Inconsistencia.SALDO_NEGATIVO))
         }

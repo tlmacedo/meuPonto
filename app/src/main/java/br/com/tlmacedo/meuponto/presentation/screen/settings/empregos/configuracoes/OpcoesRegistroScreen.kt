@@ -356,7 +356,7 @@ private fun OpcoesRegistroContent(
                     Column(modifier = Modifier.padding(top = 8.dp)) {
                         SwitchOption(
                             title = "Obrigatório em Hora Extra",
-                            description = "Exigir justificativa quando houver hora extra ou débito de saldo acima do limite",
+                            description = "Exigir justificativa quando houver hora extra acima do limite",
                             checked = uiState.comentarioObrigatorioHoraExtra,
                             onCheckedChange = {
                                 onAction(
@@ -374,12 +374,12 @@ private fun OpcoesRegistroContent(
                                     .padding(top = 12.dp, start = 8.dp)
                             ) {
                                 Text(
-                                    text = "Tempo permitido de hora extra ou débito sem justificativa (minutos)",
+                                    text = "Tempo permitido de hora extra sem justificativa (minutos)",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "O comentário será obrigatório se a hora extra do dia for maior que o valor selecionado, ou se o débito do dia ultrapassar 3x esse valor.",
+                                    text = "O comentário será obrigatório se a hora extra do dia for maior que o valor selecionado. Um débito de saldo acima de 3x esse valor, ao final do dia, gera uma pendência informativa de \"Débito de horas\" — sem bloquear o registro.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(bottom = 8.dp)

@@ -12,6 +12,7 @@ import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import io.mockk.coEvery
@@ -58,7 +59,8 @@ class ValidarIntegridadeDiaUseCaseTest {
         useCase = ValidarIntegridadeDiaUseCase(
             obterResumoDia = obterResumoDia,
             configuracaoEmpregoRepository = configuracaoEmpregoRepository,
-            pontoRepository = pontoRepository
+            pontoRepository = pontoRepository,
+            calcularPrevisaoPontosUseCase = CalcularPrevisaoPontosUseCase()
         )
     }
 
@@ -420,6 +422,94 @@ class ValidarIntegridadeDiaUseCaseTest {
                 }
             )
         }
+
+    @Test
+    fun `saldo negativo hoje nao deve gerar debito de horas enquanto ainda ha retorno previsto no dia`() =
+        runTest {
+            val hoje = LocalDate.now()
+            // Capturado no início do teste: a jornada e o intervalo mínimo são
+            // propositalmente minúsculos (32min / 1min) para que a previsão de
+            // retorno fique só ~3min à frente deste instante — o suficiente
+            // para a comparação com LocalTime.now() dentro do use case
+            // permanecer "ainda não chegou" até a asserção rodar (milissegundos
+            // depois), sem arriscar virar a meia-noite e embrulhar o LocalTime.
+            val agora = LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
+            val pontos = listOf(
+                pontoEm(hoje, agora.minusMinutes(30)),
+                pontoEm(hoje, agora)
+            )
+
+            coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns
+                    ConfiguracaoEmprego(
+                        empregoId = empregoId,
+                        comentarioObrigatorioHoraExtra = true,
+                        limiteHoraExtraSemComentario = 10
+                    )
+
+            coEvery { obterResumoDia(empregoId, hoje) } returns resumo(
+                data = hoje,
+                pontos = pontos,
+                jornadaMinutos = 32,
+                saldoMinutos = -500,
+                intervaloPrevistoMinutos = 1
+            )
+
+            val resultado = useCase(empregoId, hoje)
+
+            assertTrue(
+                "Ainda há retorno previsto hoje (saiu para o almoço) — não deve gerar Débito de horas ainda.",
+                resultado == null ||
+                        resultado.inconsistencias.none {
+                            it.inconsistencia == Inconsistencia.SALDO_NEGATIVO
+                        }
+            )
+        }
+
+    @Test
+    fun `saldo negativo hoje deve gerar debito de horas quando o dia ja foi considerado encerrado`() =
+        runTest {
+            val hoje = LocalDate.now()
+            // Intervalo principal (12:00-13:00) já cumpre o mínimo de 60min
+            // configurado no helper `resumo`, então após a saída final o app
+            // não prevê mais nenhum turno/retorno hoje — independente do
+            // horário real em que o teste roda.
+            val pontos = listOf(
+                pontoEm(hoje, LocalTime.of(8, 0)),
+                pontoEm(hoje, LocalTime.of(12, 0)),
+                pontoEm(hoje, LocalTime.of(13, 0)),
+                pontoEm(hoje, LocalTime.of(15, 0))
+            )
+
+            coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns
+                    ConfiguracaoEmprego(
+                        empregoId = empregoId,
+                        comentarioObrigatorioHoraExtra = true,
+                        limiteHoraExtraSemComentario = 10
+                    )
+
+            coEvery { obterResumoDia(empregoId, hoje) } returns resumo(
+                data = hoje,
+                pontos = pontos,
+                jornadaMinutos = 480,
+                saldoMinutos = -120
+            )
+
+            val resultado = useCase(empregoId, hoje)
+
+            assertNotNull(resultado)
+            assertTrue(
+                "Dia já encerrado (sem mais previsão) e débito acima do limiar — deve gerar Débito de horas.",
+                resultado!!.inconsistencias.any {
+                    it.inconsistencia == Inconsistencia.SALDO_NEGATIVO
+                }
+            )
+        }
+
+    private fun pontoEm(data: LocalDate, hora: LocalTime): Ponto = Ponto(
+        empregoId = empregoId,
+        dataHora = LocalDateTime.of(data, hora),
+        horaConsiderada = hora
+    )
 
     private fun ponto(
         data: LocalDate,
