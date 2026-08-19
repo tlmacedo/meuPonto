@@ -199,6 +199,16 @@ import java.util.Locale
 private val HOME_PAGER_EPOCH: LocalDate = LocalDate.of(2000, 1, 1)
 private const val HOME_PAGER_PAGE_COUNT = 135_000
 
+// Espaçamento entre os cards da Home (TopBar -> card de data -> resumo -> demais cards).
+// Próprio da Home — não usa o AdaptiveInfo.cardSpacing compartilhado com outras telas
+// (Configurações, Backup etc.) porque aqui o pedido foi por um respiro bem mais compacto.
+private val HomeCardSpacing = 8.dp
+
+// Espaçamento específico do card de data: TopBar -> card de data -> resumo. Menor que o
+// HomeCardSpacing e aplicado simetricamente (mesmo valor para cima e para baixo do card),
+// vindo de uma única fonte para não somar paddings diferentes de cada lado.
+private val HomeDateCardSpacing = 2.dp
+
 @Composable
 private fun rememberHoraAtualSegundoASegundo(): LocalTime {
     var horaAtual by remember { mutableStateOf(LocalTime.now()) }
@@ -1908,9 +1918,9 @@ internal fun HomeContent(
                 .fillMaxWidth()
                 .padding(
                     start = adaptive.screenHorizontalPadding,
-                    top = 0.dp,
+                    top = HomeDateCardSpacing,
                     end = adaptive.screenHorizontalPadding,
-                    bottom = 2.dp
+                    bottom = HomeDateCardSpacing
                 )
         ) {
             ThemedOutlinedSurface(
@@ -2084,11 +2094,13 @@ internal fun HomeContent(
                 .weight(1f),
             contentPadding = PaddingValues(
                 start = adaptive.screenHorizontalPadding,
-                top = 4.dp,
+                // Sem espaço extra aqui: o gap até o card de resumo já vem do bottom do
+                // card de data (HomeDateCardSpacing), não some com este top.
+                top = 0.dp,
                 end = adaptive.screenHorizontalPadding,
                 bottom = 96.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing)
+            verticalArrangement = Arrangement.spacedBy(HomeCardSpacing)
         ) {
             if (!uiState.manterResumoBotaoRegistroFixos) {
                 item(key = "home_resumo_botao_rolavel") {
@@ -2096,7 +2108,6 @@ internal fun HomeContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp)
                     ) {
                         ResumoCard(
                             resumoDia = uiState.resumoDia,

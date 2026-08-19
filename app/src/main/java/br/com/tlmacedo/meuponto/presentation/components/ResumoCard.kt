@@ -131,6 +131,13 @@ fun ResumoCard(
         formatarSaldo(bancoTotalMinutos)
     }
 
+    val isMinimizado = estilo == EstiloResumoDia.MINIMIZADO
+    val horizontalPadding = when {
+        adaptive.isVeryLargeFont -> 14.dp
+        theme.isPremium -> 18.dp
+        else -> 16.dp
+    }
+
     ThemedCard(
         modifier = modifier
             .fillMaxWidth()
@@ -142,13 +149,19 @@ fun ResumoCard(
                     animationSpec = tween(durationMillis = 240)
                 )
                 .padding(
-                    when {
-                        adaptive.isVeryLargeFont -> 14.dp
-                        theme.isPremium -> 18.dp
-                        else -> 16.dp
-                    }
+                    horizontal = horizontalPadding,
+                    // MINIMIZADO: card deve ficar com a menor altura possível (só alfinete,
+                    // seta e barra de progresso) — respiro vertical bem menor que os outros
+                    // estilos, sem cortar o alfinete (32dp) nem a seta de expandir (22dp).
+                    vertical = if (isMinimizado) 4.dp else horizontalPadding
                 ),
-            verticalArrangement = Arrangement.spacedBy(if (adaptive.isLargeFont) 12.dp else 14.dp)
+            verticalArrangement = Arrangement.spacedBy(
+                when {
+                    isMinimizado -> 4.dp
+                    adaptive.isLargeFont -> 12.dp
+                    else -> 14.dp
+                }
+            )
         ) {
             ResumoHeader(
                 resumoDia = resumoDia,
@@ -161,6 +174,10 @@ fun ResumoCard(
                 onToggleResumoBotaoRegistroFixo = onToggleResumoBotaoRegistroFixo
             )
 
+            // MINIMIZADO não exibe nenhuma métrica — pular o AnimatedContent inteiro (em vez
+            // de deixá-lo vazio) evita que o espaçamento entre itens do Column conte um gap
+            // extra para um conteúdo que não desenha nada.
+            if (!isMinimizado) {
             AnimatedContent(
                 targetState = estilo,
                 transitionSpec = {
@@ -212,7 +229,7 @@ fun ResumoCard(
                         }
                     )
                 }
-                // MINIMIZADO: nenhuma métrica é exibida, só a barra de progresso abaixo.
+            }
             }
 
             // Barra de progresso única com escala de horas

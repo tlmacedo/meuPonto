@@ -146,8 +146,14 @@ object MeuPontoDestinations {
     const val SOBRE = "sobre"
     const val AJUDA = "ajuda"
     const val ATUALIZACAO_SOFTWARE = "atualizacao_software"
+    const val HISTORICO_ALTERACOES = "historico_alteracoes"
+    const val ARG_RECURSO_ID = "recursoId"
+    const val GUIA_RECURSOS = "guia_recursos?recursoId={$ARG_RECURSO_ID}"
 
     // ===== Funções auxiliares =====
+
+    fun guiaRecursos(recursoId: String? = null) =
+        if (recursoId != null) "guia_recursos?recursoId=$recursoId" else "guia_recursos"
 
     fun homeComData(data: String) = "home?data=$data"
     fun graficosComData(data: String) = "$GRAFICOS_BASE?data=$data"

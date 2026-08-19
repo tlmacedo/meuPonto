@@ -43,6 +43,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.jornada.JornadaScre
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.SettingsMainScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchDestination
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.AjudaScreen
+import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.GuiaRecursosScreen
+import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.HistoricoAlteracoesScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.SobreScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.update.AtualizacaoSoftwareScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.EditarVersaoScreen
@@ -372,6 +374,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToAjuda = {
                 navController.navigate(MeuPontoDestinations.AJUDA)
+            },
+            onNavigateToHistoricoAlteracoes = {
+                navController.navigate(MeuPontoDestinations.HISTORICO_ALTERACOES)
             },
             onNavigateToLixeira = {
                 navController.navigate(MeuPontoDestinations.LIXEIRA)
@@ -924,7 +929,37 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     composable(MeuPontoDestinations.AJUDA) {
         AjudaScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToGuiaRecursos = {
+                navController.navigate(MeuPontoDestinations.guiaRecursos())
+            }
+        )
+    }
+
+    composable(MeuPontoDestinations.HISTORICO_ALTERACOES) {
+        HistoricoAlteracoesScreen(
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToGuiaRecurso = { recursoId ->
+                navController.navigate(MeuPontoDestinations.guiaRecursos(recursoId))
+            }
+        )
+    }
+
+    composable(
+        route = MeuPontoDestinations.GUIA_RECURSOS,
+        arguments = listOf(
+            navArgument(MeuPontoDestinations.ARG_RECURSO_ID) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) { backStackEntry ->
+        GuiaRecursosScreen(
+            onNavigateBack = { navController.popBackStack() },
+            recursoIdParaDestacar = backStackEntry.arguments?.getString(
+                MeuPontoDestinations.ARG_RECURSO_ID
+            )
         )
     }
 

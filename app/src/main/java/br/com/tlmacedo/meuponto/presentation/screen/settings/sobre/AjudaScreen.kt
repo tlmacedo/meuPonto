@@ -50,6 +50,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 @Composable
 fun AjudaScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToGuiaRecursos: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SobreViewModel = hiltViewModel()
 ) {
@@ -135,9 +136,9 @@ fun AjudaScreen(
 
             SupportItem(
                 icon = Icons.Outlined.PlayCircle,
-                title = "Tutoriais em Vídeo",
-                subtitle = "Assista como configurar e usar o app",
-                onClick = { /* Link para vídeos */ }
+                title = "Guia de Recursos",
+                subtitle = "Veja como usar cada funcionalidade, passo a passo",
+                onClick = onNavigateToGuiaRecursos
             )
 
             SupportItem(

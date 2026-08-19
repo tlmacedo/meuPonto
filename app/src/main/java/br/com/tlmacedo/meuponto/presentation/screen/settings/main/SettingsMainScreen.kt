@@ -34,9 +34,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.EventNote
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -48,6 +50,7 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RestartAlt
@@ -124,6 +127,7 @@ fun SettingsMainScreen(
     onNavigateToSobre: () -> Unit,
     onNavigateToAtualizacaoSoftware: () -> Unit,
     onNavigateToAjuda: () -> Unit,
+    onNavigateToHistoricoAlteracoes: () -> Unit,
     onNavigateToLixeira: () -> Unit,
     onNavigateToAuditoria: () -> Unit,
     onNavigateToPendencias: () -> Unit,
@@ -176,6 +180,7 @@ fun SettingsMainScreen(
         onNavigateToSobre = onNavigateToSobre,
         onNavigateToAtualizacaoSoftware = onNavigateToAtualizacaoSoftware,
         onNavigateToAjuda = onNavigateToAjuda,
+        onNavigateToHistoricoAlteracoes = onNavigateToHistoricoAlteracoes,
         onNavigateToLixeira = onNavigateToLixeira,
         onNavigateToAuditoria = onNavigateToAuditoria,
         onNavigateToPendencias = onNavigateToPendencias,
@@ -219,6 +224,7 @@ fun SettingsMainContent(
     onNavigateToSobre: () -> Unit,
     onNavigateToAtualizacaoSoftware: () -> Unit,
     onNavigateToAjuda: () -> Unit,
+    onNavigateToHistoricoAlteracoes: () -> Unit,
     onNavigateToLixeira: () -> Unit,
     onNavigateToAuditoria: () -> Unit,
     onNavigateToPendencias: () -> Unit,
@@ -280,6 +286,7 @@ fun SettingsMainContent(
         onNavigateToAtualizacaoSoftware = onNavigateToAtualizacaoSoftware,
         onNavigateToAjuda = onNavigateToAjuda,
         onNavigateToSobre = onNavigateToSobre,
+        onNavigateToHistoricoAlteracoes = onNavigateToHistoricoAlteracoes,
         onNavigateToSearchTarget = onNavigateToSettingsSearchTarget,
     )
 
@@ -570,16 +577,28 @@ fun SettingsMainContent(
                             onClick = onNavigateToChamados
                         )
                         SettingsNavigationItem(
+                            title = "Ajuda",
+                            subtitle = "Perguntas frequentes, guia de recursos e contato",
+                            icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                            onClick = onNavigateToAjuda
+                        )
+                        SettingsNavigationItem(
                             title = "Atualização de software",
                             subtitle = "Confira se há nova versão disponível",
                             icon = Icons.Outlined.SystemUpdate,
                             onClick = onNavigateToAtualizacaoSoftware
                         )
                         SettingsNavigationItem(
-                            title = "Sobre o App",
+                            title = "Informações do App",
                             subtitle = "Versão, desenvolvedor e contato",
-                            icon = Icons.Outlined.Info,
+                            icon = Icons.Outlined.Apps,
                             onClick = onNavigateToSobre
+                        )
+                        SettingsNavigationItem(
+                            title = "Histórico de alterações",
+                            subtitle = "Novidades e correções por versão",
+                            icon = Icons.Outlined.NewReleases,
+                            onClick = onNavigateToHistoricoAlteracoes
                         )
                     }
                 }
@@ -994,6 +1013,7 @@ private fun buildSettingsSearchResults(
     onNavigateToAtualizacaoSoftware: () -> Unit,
     onNavigateToAjuda: () -> Unit,
     onNavigateToSobre: () -> Unit,
+    onNavigateToHistoricoAlteracoes: () -> Unit,
     onNavigateToSearchTarget: (SettingsSearchDestination, String) -> Unit,
 ): List<SettingsSearchResult> = buildList {
     empregoAtualId?.let { id ->
@@ -1564,9 +1584,9 @@ private fun buildSettingsSearchResults(
             listOf("faq", "duvida", "dúvida", "pergunta", "frequente")
         ),
         Triple(
-            "Tutoriais em Vídeo",
-            "Vídeos explicando as principais funcionalidades",
-            listOf("tutorial", "video", "vídeo", "como usar")
+            "Guia de Recursos",
+            "Exemplos visuais de como usar cada funcionalidade",
+            listOf("tutorial", "guia", "como usar", "exemplo", "passo a passo")
         ),
         Triple(
             "Manual do Usuário",
@@ -1612,6 +1632,33 @@ private fun buildSettingsSearchResults(
                 icon = Icons.Outlined.Info,
                 keywords = keywords,
                 onClick = onNavigateToSobre
+            )
+        )
+    }
+    listOf(
+        Triple(
+            "Histórico de alterações",
+            "Novidades e correções de cada versão do app",
+            listOf(
+                "novidades",
+                "changelog",
+                "versão",
+                "versao",
+                "atualização",
+                "atualizacao",
+                "release"
+            )
+        ),
+    ).forEach { (title, subtitle, keywords) ->
+        add(
+            SettingsSearchResult(
+                title = title,
+                subtitle = subtitle,
+                group = "Sobre",
+                screen = "Histórico de alterações",
+                icon = Icons.Outlined.History,
+                keywords = keywords,
+                onClick = onNavigateToHistoricoAlteracoes
             )
         )
     }
