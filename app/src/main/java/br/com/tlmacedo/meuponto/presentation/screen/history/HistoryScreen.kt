@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -145,6 +146,7 @@ import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
@@ -326,27 +328,23 @@ fun HistoryContent(
                 logo = uiState.logoEmprego,
                 showBackButton = true,
                 onBackClick = onNavigateBack,
-                actions = {
-                    IconButton(onClick = onToggleVisualizacao) {
-                        Icon(
-                            imageVector = if (uiState.visualizacaoCalendario) Icons.AutoMirrored.Filled.List else Icons.Default.ViewModule,
-                            contentDescription = if (uiState.visualizacaoCalendario) "Ver Lista" else "Ver Calendário"
+                overflowActions = buildList {
+                    add(
+                        TopBarOverflowAction(
+                            label = if (uiState.visualizacaoCalendario) "Ver Lista" else "Ver Calendário",
+                            icon = if (uiState.visualizacaoCalendario) Icons.AutoMirrored.Filled.List else Icons.Default.ViewModule,
+                            onClick = onToggleVisualizacao
                         )
-                    }
+                    )
                     if (uiState.hasRegistros) {
-                        IconButton(onClick = onExportar, enabled = !uiState.isExporting) {
-                            if (uiState.isExporting) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    strokeWidth = 2.dp
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Share,
-                                    contentDescription = "Exportar CSV"
-                                )
-                            }
-                        }
+                        add(
+                            TopBarOverflowAction(
+                                label = "Exportar CSV",
+                                icon = Icons.Default.Share,
+                                onClick = onExportar,
+                                enabled = !uiState.isExporting
+                            )
+                        )
                     }
                 }
             )
@@ -2656,19 +2654,18 @@ private fun DiaCard(
             .clickable { onToggleExpansao() }
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(verticalAlignment = Alignment.Top, modifier = Modifier.weight(1f)) {
+            val adaptive = LocalAdaptiveInfo.current
+            val ladoEsquerdo: @Composable (Modifier) -> Unit = { mod ->
+                Row(verticalAlignment = Alignment.Top, modifier = mod) {
                     Text(infoDia.emoji, style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
                             resumo.data.format(DateFormatters.DATA),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             buildString {
@@ -2682,21 +2679,30 @@ private fun DiaCard(
                                 }
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         infoDia.descricaoCurta?.let {
                             Text(
                                 it,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Medium,
-                                color = statusColor
+                                color = statusColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
+            }
 
+            val ladoDireito: @Composable (Alignment.Horizontal) -> Unit = { alinhamento ->
                 Row(verticalAlignment = Alignment.Top) {
-                    Column(horizontalAlignment = Alignment.End) {
+                    Column(
+                        horizontalAlignment = alinhamento,
+                        modifier = Modifier.widthIn(max = 160.dp)
+                    ) {
                         if (infoDia.pontos.isNotEmpty()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (infoDia.isAutoFilled) {
@@ -2721,7 +2727,9 @@ private fun DiaCard(
                                     },
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = statusColor
+                                    color = statusColor,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                             Text(
@@ -2731,7 +2739,9 @@ private fun DiaCard(
                                     "${infoDia.intervalos.size} turno(s)"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         } else {
                             val textoSemRegistro = textoHistoricoSemRegistro(infoDia)
@@ -2739,7 +2749,9 @@ private fun DiaCard(
                                 Text(
                                     textoSemRegistro,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -2753,6 +2765,23 @@ private fun DiaCard(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
+                }
+            }
+
+            if (adaptive.isLargeFont) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    ladoEsquerdo(Modifier.fillMaxWidth())
+                    Spacer(modifier = Modifier.height(6.dp))
+                    ladoDireito(Alignment.Start)
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ladoEsquerdo(Modifier.weight(1f))
+                    ladoDireito(Alignment.End)
                 }
             }
 

@@ -68,8 +68,9 @@ fun DatePickerField(
     OutlinedTextField(
         value = selectedDate.formatarCurto(),
         onValueChange = {},
-        label = { Text(label) },
+        label = { Text(label, maxLines = 1) },
         readOnly = true,
+        singleLine = true,
         enabled = enabled,
         modifier = modifier.then(
             if (enabled) Modifier.clickable { mostrarDialog = true } else Modifier
@@ -128,8 +129,9 @@ fun DropdownField(
         OutlinedTextField(
             value = selectedOption,
             onValueChange = {},
-            label = { Text(label) },
+            label = { Text(label, maxLines = 1) },
             readOnly = true,
+            singleLine = true,
             enabled = enabled,
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandido && enabled)

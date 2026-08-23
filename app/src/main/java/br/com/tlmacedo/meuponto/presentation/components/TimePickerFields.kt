@@ -111,8 +111,9 @@ private fun PickerFieldShell(
         onValueChange = {},
         readOnly = true,
         enabled = false,
-        label = { Text(label) },
-        placeholder = { Text(placeholder) },
+        singleLine = true,
+        label = { Text(label, maxLines = 1) },
+        placeholder = { Text(placeholder, maxLines = 1) },
         trailingIcon = {
             if (onClear != null) {
                 IconButton(onClick = onClear) {

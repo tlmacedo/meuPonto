@@ -493,13 +493,14 @@ fun EdicaoModal(
                         value = if (motivoSelecionado == MotivoEdicao.NENHUM) "" else motivoSelecionado.descricao,
                         onValueChange = {},
                         readOnly = true,
+                        singleLine = true,
                         label = if (expandedDropdown || motivoSelecionado != MotivoEdicao.NENHUM) {
-                            { Text("Motivo *") }
+                            { Text("Motivo *", maxLines = 1) }
                         } else {
                             null
                         },
                         placeholder = if (!expandedDropdown && motivoSelecionado == MotivoEdicao.NENHUM) {
-                            { Text("Motivo *") }
+                            { Text("Motivo *", maxLines = 1) }
                         } else {
                             null
                         },

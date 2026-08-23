@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -260,12 +261,8 @@ private fun HorarioDiaCard(
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-            // Cabeçalho: Nome do dia + Switch
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            val adaptive = LocalAdaptiveInfo.current
+            val nomeDia: @Composable () -> Unit = {
                 Text(
                     text = horario.diaSemana.descricao,
                     style = MaterialTheme.typography.titleMedium,
@@ -274,9 +271,12 @@ private fun HorarioDiaCard(
                         MaterialTheme.colorScheme.onSurface
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-
+            }
+            val acoesDia: @Composable () -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (horario.ativo) {
                         IconButton(
@@ -299,6 +299,30 @@ private fun HorarioDiaCard(
                 }
             }
 
+            // Cabeçalho: Nome do dia + ações — empilha em fonte muito grande
+            // para não espremer o nome do dia contra o ícone de copiar/switch.
+            if (adaptive.isVeryLargeFont) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    nomeDia()
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        acoesDia()
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    nomeDia()
+                    acoesDia()
+                }
+            }
+
             // Conteúdo quando ativo
             if (horario.ativo) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -318,7 +342,9 @@ private fun HorarioDiaCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Carga: ${horario.cargaHorariaFormatada}",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
 
                     Spacer(modifier = Modifier.width(16.dp))
@@ -326,7 +352,9 @@ private fun HorarioDiaCard(
                     Text(
                         text = "Intervalo mín: ${horario.intervaloMinimoFormatado}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 

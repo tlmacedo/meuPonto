@@ -53,6 +53,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerField
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
 /**
  * Tela de edição de ponto existente.
@@ -144,13 +145,14 @@ fun EditPontoScreen(
             return@ThemedScaffold
         }
 
+        val adaptive = LocalAdaptiveInfo.current
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing)
         ) {
 
             // ================================================================

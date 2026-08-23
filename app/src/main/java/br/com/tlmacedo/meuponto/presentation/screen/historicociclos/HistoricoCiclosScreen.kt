@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -58,6 +59,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.Info
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -317,29 +319,46 @@ private fun CicloCard(
                     Text(emoji, style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        val adaptive = LocalAdaptiveInfo.current
+                        val tituloCiclo: @Composable () -> Unit = {
                             Text(
                                 text = if (ciclo.isCicloAtual) "Ciclo Atual" else "Ciclo Fechado",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = corStatus
+                                color = corStatus,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            if (ciclo.isCicloAtual) {
-                                Spacer(Modifier.width(8.dp))
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = Info.copy(alpha = 0.2f)
-                                ) {
-                                    Text(
-                                        text = "EM ANDAMENTO",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Info,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(
-                                            horizontal = 6.dp,
-                                            vertical = 2.dp
-                                        )
+                        }
+                        val chipEmAndamento: @Composable () -> Unit = {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = Info.copy(alpha = 0.2f)
+                            ) {
+                                Text(
+                                    text = "EM ANDAMENTO",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Info,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(
+                                        horizontal = 6.dp,
+                                        vertical = 2.dp
                                     )
+                                )
+                            }
+                        }
+                        if (ciclo.isCicloAtual && adaptive.isLargeFont) {
+                            tituloCiclo()
+                            Spacer(Modifier.height(4.dp))
+                            chipEmAndamento()
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                tituloCiclo()
+                                if (ciclo.isCicloAtual) {
+                                    Spacer(Modifier.width(8.dp))
+                                    chipEmAndamento()
                                 }
                             }
                         }
@@ -387,13 +406,17 @@ private fun CicloCard(
                             text = ciclo.saldoAtualFormatado,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = corValor
+                            color = corValor,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     Text(
                         text = if (ciclo.isCicloAtual) "saldo atual" else "saldo final",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
                     )
 
                     Spacer(Modifier.height(8.dp))

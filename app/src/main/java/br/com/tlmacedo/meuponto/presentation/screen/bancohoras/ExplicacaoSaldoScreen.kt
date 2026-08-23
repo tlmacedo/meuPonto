@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -201,20 +203,26 @@ private fun ExplicacaoDiaRow(dia: ExplicacaoDiaUI) {
                 Text(
                     text = dia.data.format(FMT_DATA),
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (ehHoje) FontWeight.Bold else FontWeight.Normal
+                    fontWeight = if (ehHoje) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 if (ehHoje) {
                     Spacer(Modifier.width(4.dp))
                     Text("• hoje",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary)
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
+                    )
                 }
             }
             Text(
                 text = dia.motivo
                     ?: dia.data.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("pt", "BR")),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -226,12 +234,16 @@ private fun ExplicacaoDiaRow(dia: ExplicacaoDiaUI) {
                 Text(
                     text = formatarMinutos(dia.minutosTrabalhados),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 Text(
                     text = "de ${formatarMinutos(dia.minutosPrevistos)}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -245,7 +257,9 @@ private fun ExplicacaoDiaRow(dia: ExplicacaoDiaUI) {
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = if (dia.isFuturo) MaterialTheme.colorScheme.onSurfaceVariant else corSaldo,
-            modifier = Modifier.width(72.dp),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.widthIn(min = 72.dp),
             textAlign = TextAlign.End
         )
     }
