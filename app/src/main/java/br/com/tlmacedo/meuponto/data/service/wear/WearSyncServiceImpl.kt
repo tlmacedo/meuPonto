@@ -16,15 +16,27 @@ class WearSyncServiceImpl @Inject constructor(
     private val dataClient by lazy { Wearable.getDataClient(context) }
 
     override suspend fun syncPontoStatus(
+        data: String,
+        trabalhado: String,
+        saldoDia: String,
         saldoAtual: String,
         ultimoPonto: String?,
-        emExpediente: Boolean
+        ultimoTipo: String?,
+        emExpediente: Boolean,
+        precisaAbrirApp: Boolean,
+        motivoBloqueio: String?
     ) {
         try {
             val request = PutDataMapRequest.create(WearSyncConstants.PATH_PONTO_STATUS).apply {
+                dataMap.putString(WearSyncConstants.KEY_DATA, data)
+                dataMap.putString(WearSyncConstants.KEY_TRABALHADO, trabalhado)
+                dataMap.putString(WearSyncConstants.KEY_SALDO_DIA, saldoDia)
                 dataMap.putString(WearSyncConstants.KEY_SALDO_ATUAL, saldoAtual)
                 dataMap.putString(WearSyncConstants.KEY_ULTIMO_PONTO, ultimoPonto ?: "")
+                dataMap.putString(WearSyncConstants.KEY_ULTIMO_TIPO, ultimoTipo ?: "")
                 dataMap.putBoolean(WearSyncConstants.KEY_EM_EXPEDIENTE, emExpediente)
+                dataMap.putBoolean(WearSyncConstants.KEY_PRECISA_ABRIR_APP, precisaAbrirApp)
+                dataMap.putString(WearSyncConstants.KEY_MOTIVO_BLOQUEIO, motivoBloqueio ?: "")
                 // Força o trigger do onDataChanged no relógio adicionando um timestamp
                 dataMap.putLong("timestamp", System.currentTimeMillis())
             }

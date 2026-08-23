@@ -25,6 +25,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalculoResumoVisualDiaUseCa
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoMensalUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.CalcularSaldoSemanalUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.wear.SyncPontoStatusWithWearUseCase
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.LogoImageStorage
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
@@ -60,7 +61,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
     private val obterContextoJornadaDiaUseCase: ObterContextoJornadaDiaUseCase,
     private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase,
     private val calcularContagemRegressivaPreFeriasUseCase: CalcularContagemRegressivaPreFeriasUseCase,
-    private val logoImageStorage: LogoImageStorage
+    private val logoImageStorage: LogoImageStorage,
+    private val syncPontoStatusWithWearUseCase: SyncPontoStatusWithWearUseCase
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
@@ -325,7 +327,25 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 }
             }
 
-            if (possuiWidgetInstalado) WidgetUpdateScheduler.scheduleNextMinute(applicationContext)
+            /*
+             * CHM-20260823: reaproveita o mesmo ciclo minuto a minuto do
+             * widget para manter Trabalhado/Saldo/Banco do relógio "ao
+             * vivo" — sem isso, o relógio só atualizava no instante de um
+             * registro de ponto e ficava com o "Trabalhado" parado depois
+             * disso, mesmo com o turno em aberto.
+             */
+            try {
+                syncPontoStatusWithWearUseCase()
+            } catch (e: Exception) {
+                Timber.e(e, "WidgetUpdateWorker: erro ao sincronizar com o Wear OS")
+            }
+
+            // Continua reagendando de minuto em minuto enquanto houver widget
+            // instalado OU um turno em aberto (para o relógio continuar
+            // recebendo atualizações mesmo sem nenhum widget na tela).
+            if (possuiWidgetInstalado || temTurnoAberto) {
+                WidgetUpdateScheduler.scheduleNextMinute(applicationContext)
+            }
             Timber.d("WidgetUpdateWorker: concluído — $horasHojeText / $saldoDiaText / $saldoTotalText / semana: $saldoSemanaText / mês: $saldoMesText | regs: $reg1 $reg2 $reg3 $reg4")
             Result.success()
 
