@@ -47,6 +47,7 @@ class MainActivity : FragmentActivity() {
             val tema by viewModel.tema.collectAsState()
             val corDinamica by viewModel.corDinamica.collectAsState()
             val conditionalSplashState by viewModel.conditionalSplashState.collectAsState()
+            val perguntaRegistroRapidoWidget by viewModel.perguntaRegistroRapidoWidget.collectAsState()
             val systemDark = isSystemInDarkTheme()
             val useDarkSystemBars = when (tema) {
                 "dark", "dark_premium", "darkula", "amoled_dark",
@@ -127,6 +128,49 @@ class MainActivity : FragmentActivity() {
                             }
                         )
                     }
+
+                    if (perguntaRegistroRapidoWidget != null) {
+                        AlertDialog(
+                            onDismissRequest = {
+                                /*
+                                 * Precisa de uma escolha explícita: a resposta
+                                 * fica salva por widget e não pergunta de novo.
+                                 */
+                            },
+                            title = {
+                                Text("Ativar registro rápido para este widget?")
+                            },
+                            text = {
+                                Text(
+                                    "Seu emprego exige NSR e/ou foto do comprovante para " +
+                                            "registrar o ponto, mas isso não dá pra fazer com " +
+                                            "um único toque no widget.\n\n" +
+                                            "Se ativar o registro rápido, este widget específico " +
+                                            "vai registrar direto, sem pedir NSR nem foto. Os " +
+                                            "outros registros feitos pelo app continuam exigindo " +
+                                            "normalmente."
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        viewModel.onRegistroRapidoWidgetRespondido(true)
+                                    }
+                                ) {
+                                    Text("Ativar registro rápido")
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(
+                                    onClick = {
+                                        viewModel.onRegistroRapidoWidgetRespondido(false)
+                                    }
+                                ) {
+                                    Text("Manter abrindo o app")
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -145,6 +189,21 @@ class MainActivity : FragmentActivity() {
                 val ausenciaId = intent.getLongExtra(EXTRA_AUSENCIA_ID, -1L)
                 if (ausenciaId > 0L) {
                     viewModel.onWidgetEditarAusencia(ausenciaId)
+                }
+            }
+            ACTION_CONFIRMAR_REGISTRO_RAPIDO_WIDGET -> {
+                val appWidgetId = intent.getIntExtra(EXTRA_APPWIDGET_ID, -1)
+                val empregoId = intent.getLongExtra(EXTRA_EMPREGO_ID, -1L)
+                if (appWidgetId != -1 && empregoId > 0L) {
+                    viewModel.onWidgetPerguntarRegistroRapido(
+                        appWidgetId = appWidgetId,
+                        empregoId = empregoId,
+                        latitude = intent.getDoubleExtra(EXTRA_LATITUDE, Double.NaN)
+                            .takeIf { !it.isNaN() },
+                        longitude = intent.getDoubleExtra(EXTRA_LONGITUDE, Double.NaN)
+                            .takeIf { !it.isNaN() },
+                        endereco = intent.getStringExtra(EXTRA_ENDERECO)
+                    )
                 }
             }
             Intent.ACTION_SEND -> intent.respostaChamadoUri()
@@ -179,5 +238,12 @@ class MainActivity : FragmentActivity() {
         const val ACTION_REGISTRAR_PONTO = "br.com.tlmacedo.meuponto.ACTION_REGISTRAR_PONTO"
         const val ACTION_EDITAR_AUSENCIA = "br.com.tlmacedo.meuponto.ACTION_EDITAR_AUSENCIA"
         const val EXTRA_AUSENCIA_ID = "br.com.tlmacedo.meuponto.EXTRA_AUSENCIA_ID"
+        const val ACTION_CONFIRMAR_REGISTRO_RAPIDO_WIDGET =
+            "br.com.tlmacedo.meuponto.ACTION_CONFIRMAR_REGISTRO_RAPIDO_WIDGET"
+        const val EXTRA_APPWIDGET_ID = "br.com.tlmacedo.meuponto.EXTRA_APPWIDGET_ID"
+        const val EXTRA_EMPREGO_ID = "br.com.tlmacedo.meuponto.EXTRA_EMPREGO_ID"
+        const val EXTRA_LATITUDE = "br.com.tlmacedo.meuponto.EXTRA_LATITUDE"
+        const val EXTRA_LONGITUDE = "br.com.tlmacedo.meuponto.EXTRA_LONGITUDE"
+        const val EXTRA_ENDERECO = "br.com.tlmacedo.meuponto.EXTRA_ENDERECO"
     }
 }

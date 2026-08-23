@@ -1,6 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation
 
+import android.content.Context
 import android.net.Uri
+import android.widget.Toast
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
@@ -12,10 +16,14 @@ import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.RemoteSplashRepository
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ImportarRespostaChamadoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashResolver
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashUiState
+import br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidget
+import br.com.tlmacedo.meuponto.presentation.widget.WidgetUpdateWorker
 import br.com.tlmacedo.meuponto.util.device.DeviceSerialProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +57,8 @@ class MainViewModel @Inject constructor(
     private val remoteSplashRepository: RemoteSplashRepository,
     private val deviceSerialProvider: DeviceSerialProvider,
     private val authRepository: AuthRepository,
+    private val registrarPontoUseCase: RegistrarPontoUseCase,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val _temImportacaoPendente = MutableStateFlow(false)
@@ -203,6 +213,95 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { _widgetEditarAusencia.emit(ausenciaId) }
     }
 
+    /*
+     * CHM-20260822-D8EEE0D0: pergunta feita apenas na primeira vez em que o
+     * widget 1x1 precisaria pular NSR/foto obrigatórios para registrar num
+     * único toque. A resposta é salva por instância de widget (GlanceId),
+     * então cada widget lembra a própria escolha.
+     */
+    private val _perguntaRegistroRapidoWidget =
+        MutableStateFlow<PerguntaRegistroRapidoWidget?>(null)
+    val perguntaRegistroRapidoWidget: StateFlow<PerguntaRegistroRapidoWidget?> =
+        _perguntaRegistroRapidoWidget.asStateFlow()
+
+    fun onWidgetPerguntarRegistroRapido(
+        appWidgetId: Int,
+        empregoId: Long,
+        latitude: Double?,
+        longitude: Double?,
+        endereco: String?
+    ) {
+        _perguntaRegistroRapidoWidget.value = PerguntaRegistroRapidoWidget(
+            appWidgetId = appWidgetId,
+            empregoId = empregoId,
+            latitude = latitude,
+            longitude = longitude,
+            endereco = endereco
+        )
+    }
+
+    fun onRegistroRapidoWidgetRespondido(aceitou: Boolean) {
+        val pergunta = _perguntaRegistroRapidoWidget.value ?: return
+        _perguntaRegistroRapidoWidget.value = null
+
+        viewModelScope.launch {
+            val glanceId = runCatching {
+                GlanceAppWidgetManager(context).getGlanceIdBy(pergunta.appWidgetId)
+            }.getOrNull()
+
+            if (glanceId != null) {
+                updateAppWidgetState(context, glanceId) { estado ->
+                    estado[MeuPontoWidget.Keys.KEY_REGISTRO_RAPIDO_HABILITADO] = aceitou
+                }
+            } else {
+                Timber.w(
+                    "evento=widget_registro_rapido_glance_id_nao_resolvido appWidgetId=%d",
+                    pergunta.appWidgetId
+                )
+            }
+
+            if (!aceitou) {
+                Timber.i(
+                    "evento=widget_registro_rapido_recusado empregoId=%d",
+                    pergunta.empregoId
+                )
+                // Recusou pular NSR/foto: o toque original ainda deve virar
+                // um registro, só que pelo fluxo guiado normal do modal.
+                onWidgetRegistrarPonto()
+                return@launch
+            }
+
+            Timber.i(
+                "evento=widget_registro_rapido_ativado empregoId=%d",
+                pergunta.empregoId
+            )
+            val resultado = registrarPontoUseCase(
+                RegistrarPontoUseCase.Parametros(
+                    empregoId = pergunta.empregoId,
+                    latitude = pergunta.latitude,
+                    longitude = pergunta.longitude,
+                    endereco = pergunta.endereco
+                )
+            )
+            when (resultado) {
+                is RegistrarPontoUseCase.Resultado.Sucesso -> {
+                    Toast.makeText(context, resultado.mensagem, Toast.LENGTH_SHORT).show()
+                    WidgetUpdateWorker.scheduleNow(context)
+                }
+
+                else -> {
+                    Timber.w(
+                        "evento=widget_registro_rapido_falha_apos_aceite empregoId=%d motivo=%s",
+                        pergunta.empregoId, resultado::class.simpleName
+                    )
+                    // Situação inesperada (ex.: limite de pontos atingido):
+                    // não perde o toque, cai para o fluxo guiado do modal.
+                    onWidgetRegistrarPonto()
+                }
+            }
+        }
+    }
+
     fun onRespostaChamadoRecebida(uri: Uri) {
         /*
          * Importação externa de retorno de chamado deve entrar direto no fluxo
@@ -323,4 +422,12 @@ data class AlertaUpdateChamados(
 data class RespostaChamadoExterna(
     val chamadoId: Long,
     val uri: Uri
+)
+
+data class PerguntaRegistroRapidoWidget(
+    val appWidgetId: Int,
+    val empregoId: Long,
+    val latitude: Double?,
+    val longitude: Double?,
+    val endereco: String?
 )

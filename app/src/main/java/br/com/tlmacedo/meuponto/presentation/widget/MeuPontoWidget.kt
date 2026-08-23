@@ -29,6 +29,7 @@ import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -302,6 +303,10 @@ class MeuPontoWidget : GlanceAppWidget() {
         val KEY_FUNDO_COR_FIM = intPreferencesKey("fundo_cor_fim")
         val KEY_FONTE_AJUSTE = intPreferencesKey("fonte_ajuste")
         val KEY_CONFIGURADO_UMA_VEZ = booleanPreferencesKey("configurado_uma_vez")
+
+        // CHM-20260822-D8EEE0D0: ausente = nunca perguntado, true = ativado,
+        // false = recusado (não perguntar de novo para este widget).
+        val KEY_REGISTRO_RAPIDO_HABILITADO = booleanPreferencesKey("registro_rapido_habilitado")
         val KEY_HORAS_HOJE = stringPreferencesKey("horas_hoje")
         val KEY_SALDO_DIA = stringPreferencesKey("saldo_dia")
         val KEY_SALDO_DIA_NEG = stringPreferencesKey("saldo_dia_negativo")
@@ -987,17 +992,15 @@ class MeuPontoWidgetRegistroPonto : GlanceAppWidget() {
         get() = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val registrarIntent = Intent(context, MainActivity::class.java).apply {
-            action = "br.com.tlmacedo.meuponto.ACTION_REGISTRAR_PONTO"
-            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
         provideContent {
             GlanceTheme {
                 Box(
                     modifier = GlanceModifier
                         .fillMaxSize()
                         .background(GlanceTheme.colors.widgetBackground)
-                        .clickable(actionStartActivity(registrarIntent)),
+                        // CHM-20260822-D8EEE0D0: registra direto em segundo plano,
+                        // sem abrir o app (ver WidgetRegistrarPontoActionCallback).
+                        .clickable(actionRunCallback<WidgetRegistrarPontoActionCallback>()),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
