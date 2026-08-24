@@ -65,12 +65,24 @@ fun CleanOutlinedTextField(
         enabled = enabled,
         readOnly = readOnly,
         label = if (showFloatingLabel) {
-            { Text(fieldLabel) }
+            {
+                Text(
+                    fieldLabel,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
         } else {
             null
         },
         placeholder = if (showPlaceholder) {
-            { Text(placeholderText) }
+            {
+                Text(
+                    placeholderText,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
         } else {
             null
         },
@@ -146,7 +158,8 @@ fun OutlinedDatePicker(
         value = value?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) ?: "",
         onValueChange = {},
         readOnly = true,
-        label = { Text(label) },
+        singleLine = true,
+        label = { Text(label, maxLines = 1) },
         trailingIcon = {
             IconButton(onClick = { showPicker = true }) {
                 Icon(Icons.Default.CalendarMonth, contentDescription = "Selecionar data")

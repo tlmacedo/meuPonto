@@ -5,10 +5,13 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.horarios
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -290,6 +293,7 @@ fun EditarHorarioDialog(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CopiarHorarioDialog(
     diaOrigem: DiaSemana,
@@ -304,7 +308,11 @@ fun CopiarHorarioDialog(
         onDismissRequest = onDismiss,
         title = { Text("Copiar ${diaOrigem.descricao}") },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(
                     text = "Selecione os dias para copiar as configurações:",
                     style = MaterialTheme.typography.bodyMedium
@@ -334,19 +342,24 @@ fun CopiarHorarioDialog(
                         }
                     }
                 Spacer(Modifier.height(8.dp))
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     TextButton(onClick = {
                         diasSelecionados.clear()
                         diasSelecionados.addAll(diasDisponiveis.filter { it != diaOrigem && it.isDiaUtil })
-                    }) { Text("Dias úteis") }
+                    }) { Text("Dias úteis", maxLines = 1) }
                     TextButton(onClick = {
                         diasSelecionados.clear()
                         diasSelecionados.addAll(diasDisponiveis.filter { it != diaOrigem })
-                    }) { Text("Todos") }
-                    TextButton(onClick = { diasSelecionados.clear() }) { Text("Limpar") }
+                    }) { Text("Todos", maxLines = 1) }
+                    TextButton(onClick = { diasSelecionados.clear() }) {
+                        Text(
+                            "Limpar",
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         },

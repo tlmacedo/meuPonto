@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +56,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
@@ -129,6 +131,7 @@ import br.com.tlmacedo.meuponto.domain.util.calcularCargaMinutos
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.components.CicloBancoSlider
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
+import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
@@ -136,6 +139,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
 import kotlinx.coroutines.flow.collectLatest
@@ -307,7 +311,7 @@ private fun OnboardingContent(
                 canContinue = when (currentPage) {
                     1 -> uiState.nomeUsuario.isNotBlank()
                     2 -> uiState.nomeEmprego.isNotBlank()
-                    3 -> uiState.horarios.any { it.ativo }
+                    5 -> uiState.horarios.any { it.ativo }
                     9 -> uiState.consentimentoLgpdAceito
                     else -> true
                 },
@@ -362,16 +366,7 @@ private fun OnboardingContent(
                     viewModel::onDataTerminoTrabalhoChange
                 )
 
-                3 -> VigenciaHorariosPage(
-                    uiState,
-                    viewModel::onVersaoDescricaoChange,
-                    viewModel::onDataInicioVersaoChange,
-                    viewModel::onDataFimVersaoChange,
-                    viewModel::onHorarioDiaChange,
-                    viewModel::onHorarioDiaToggle
-                )
-
-                4 -> CargaHorariaPage(
+                3 -> CargaHorariaPage(
                     uiState,
                     viewModel::onCargaHorariaDiariaChange,
                     viewModel::onAcrescimoDiasPontesChange,
@@ -379,12 +374,21 @@ private fun OnboardingContent(
                     viewModel::onTurnoMaximoChange
                 )
 
-                5 -> IntervalosToleranciasPage(
+                4 -> IntervalosToleranciasPage(
                     uiState,
                     viewModel::onIntervaloMinimoAlmocoChange,
                     viewModel::onIntervaloMinimoDescansoChange,
                     viewModel::onIntervaloMinimoInterjornadaChange,
                     viewModel::onToleranciaRetornoIntervaloChange
+                )
+
+                5 -> VigenciaHorariosPage(
+                    uiState,
+                    viewModel::onVersaoDescricaoChange,
+                    viewModel::onDataInicioVersaoChange,
+                    viewModel::onDataFimVersaoChange,
+                    viewModel::onHorarioDiaChange,
+                    viewModel::onHorarioDiaToggle
                 )
 
                 6 -> FechamentoBancoPage(
@@ -555,108 +559,44 @@ private fun OnboardingImportBackupCard(
 @Composable
 private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int, onBack: () -> Unit) {
     val stepCount = totalPages - 1
-    Column(
+    val adaptive = LocalAdaptiveInfo.current
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 22.dp, vertical = 12.dp)
+            .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        Spacer(Modifier.width(16.dp))
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .height(40.dp)
+                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            "Configuração inicial",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(Modifier.width(8.dp))
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
         ) {
-//            Icon(
-//                Icons.AutoMirrored.Filled.ArrowBack,
-//                contentDescription = null,
-//                tint = MaterialTheme.colorScheme.onSurface,
-//                modifier = Modifier
-//                    .size(24.dp)
-//                    .clickable(onClick = onBack)
-//            )
-            Spacer(Modifier.width(16.dp))
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(40.dp)
-                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-            )
-            Spacer(Modifier.width(16.dp))
             Text(
-                "Configuração inicial",
-                style = MaterialTheme.typography.titleMedium,
+                "$currentPage de $stepCount",
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
             )
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
-            ) {
-                Text(
-                    "$currentPage de $stepCount",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                )
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            repeat(stepCount) { index ->
-                val step = index + 1
-                val completed = step < currentPage
-                val selected = step == currentPage
-                val accent = when {
-                    completed || selected -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-                }
-                Box(
-                    modifier = Modifier
-                        .size(if (selected) 34.dp else 28.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (completed || selected) {
-                                Brush.linearGradient(
-                                    listOf(MaterialTheme.colorScheme.primary, Color(0xFF2563EB))
-                                )
-                            } else {
-                                Brush.linearGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)
-                                    )
-                                )
-                            }
-                        )
-                        .border(1.dp, accent.copy(alpha = 0.7f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (completed) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    } else {
-                        Text(
-                            step.toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                if (index < stepCount - 1) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(2.dp)
-                            .background(accent.copy(alpha = if (completed) 0.95f else 0.35f))
-                    )
-                }
-            }
         }
     }
 }
@@ -676,67 +616,39 @@ private fun OnboardingBottomBar(
         isLastPage -> "Finalizar"
         else -> "Próximo"
     }
+    val adaptive = LocalAdaptiveInfo.current
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 22.dp, vertical = 14.dp)
+            .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 14.dp)
     ) {
-        if (currentPage > 0) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+        val backButton: @Composable () -> Unit = {
+            Button(
+                onClick = onBack,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                shape = RoundedCornerShape(18.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+                modifier = if (adaptive.isLargeFont) Modifier.fillMaxWidth() else Modifier
             ) {
-                repeat(totalPages - 1) { index ->
-                    val selected = index + 1 == currentPage
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .size(width = if (selected) 26.dp else 8.dp, height = 8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-                            )
-                    )
-                }
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "Voltar",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
             }
-            Spacer(Modifier.height(16.dp))
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (currentPage > 0) {
-                Button(
-                    onClick = onBack,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    shape = RoundedCornerShape(18.dp),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-                    modifier = Modifier.height(64.dp)
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        "Voltar",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            } else {
-                Spacer(Modifier.width(1.dp))
-            }
-
+        val nextButton: @Composable () -> Unit = {
             Button(
                 onClick = onNext,
                 enabled = canContinue,
@@ -748,14 +660,14 @@ private fun OnboardingBottomBar(
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
                     disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
-                modifier = Modifier
-                    .height(64.dp)
-                    .then(if (currentPage == 0) Modifier.fillMaxWidth() else Modifier)
+                modifier = if (currentPage == 0 || adaptive.isLargeFont) Modifier.fillMaxWidth() else Modifier
             ) {
                 Text(
                     buttonLabel,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.width(12.dp))
                 Icon(
@@ -763,6 +675,29 @@ private fun OnboardingBottomBar(
                     contentDescription = null,
                     modifier = Modifier.size(24.dp)
                 )
+            }
+        }
+
+        if (adaptive.isLargeFont && currentPage > 0) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                nextButton()
+                backButton()
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (currentPage > 0) {
+                    backButton()
+                } else {
+                    Spacer(Modifier.width(1.dp))
+                }
+                nextButton()
             }
         }
     }
@@ -775,33 +710,59 @@ private fun OnboardingHero(
     subtitle: String,
     modifier: Modifier = Modifier
 ) {
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        OnboardingIconTile(icon = icon, size = 92.dp, iconSize = 48.dp)
-        Spacer(Modifier.width(20.dp))
-        Column(Modifier.weight(1f)) {
+    val adaptive = LocalAdaptiveInfo.current
+    val titleStyle =
+        if (adaptive.isLargeFont) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium
+    if (adaptive.isLargeFont) {
+        Column(modifier = modifier.fillMaxWidth()) {
+            OnboardingIconTile(icon = icon, size = 92.dp, iconSize = 48.dp)
+            Spacer(Modifier.height(12.dp))
             Text(
                 title,
-                style = MaterialTheme.typography.headlineMedium,
+                style = titleStyle,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    } else {
+        Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            OnboardingIconTile(icon = icon, size = 92.dp, iconSize = 48.dp)
+            Spacer(Modifier.width(20.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = titleStyle,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
+    val adaptive = LocalAdaptiveInfo.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 18.dp),
+            .padding(
+                horizontal = adaptive.screenHorizontalPadding,
+                vertical = adaptive.screenVerticalPadding
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content
     )
@@ -813,6 +774,7 @@ private fun OnboardingGlassCard(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     Column(
         modifier = modifier
             .shadow(
@@ -831,7 +793,7 @@ private fun OnboardingGlassCard(
                 RoundedCornerShape(28.dp)
             )
             .border(1.dp, accentColor.copy(alpha = 0.32f), RoundedCornerShape(28.dp))
-            .padding(18.dp),
+            .padding(adaptive.cardPadding),
         content = content
     )
 }
@@ -844,10 +806,15 @@ private fun OnboardingIconTile(
     size: Dp = 56.dp,
     iconSize: Dp = 28.dp
 ) {
+    val adaptive = LocalAdaptiveInfo.current
+    val scaledSize =
+        if (adaptive.isLargeFont) size * 0.78f else if (adaptive.isLargeFont) size * 0.88f else size
+    val scaledIconSize =
+        if (adaptive.isLargeFont) iconSize * 0.78f else if (adaptive.isLargeFont) iconSize * 0.88f else iconSize
     Box(
         modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(size / 4))
+            .size(scaledSize)
+            .clip(RoundedCornerShape(scaledSize / 4))
             .background(
                 Brush.radialGradient(
                     listOf(
@@ -857,10 +824,10 @@ private fun OnboardingIconTile(
                     )
                 )
             )
-            .border(1.dp, tint.copy(alpha = 0.28f), RoundedCornerShape(size / 4)),
+            .border(1.dp, tint.copy(alpha = 0.28f), RoundedCornerShape(scaledSize / 4)),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = tint)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(scaledIconSize), tint = tint)
     }
 }
 
@@ -919,7 +886,7 @@ private fun OnboardingAdvancedSection(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Column(Modifier.padding(LocalAdaptiveInfo.current.cardPadding)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1453,6 +1420,21 @@ private fun VigenciaHorariosPage(
         )
     }
 
+    var horarioParaCopiar by remember { mutableStateOf<OnboardingHorarioDia?>(null) }
+    horarioParaCopiar?.let { origem ->
+        CopiarHorarioOnboardingDialog(
+            diaOrigem = origem.diaSemana,
+            diasDisponiveis = DiaSemana.TODOS_ORDENADOS,
+            onConfirmar = { diasDestino ->
+                diasDestino.forEach { dia ->
+                    onHorarioChange(origem.copy(diaSemana = dia))
+                }
+                horarioParaCopiar = null
+            },
+            onDismiss = { horarioParaCopiar = null }
+        )
+    }
+
     PageColumn {
         OnboardingHero(
             Icons.Default.Schedule,
@@ -1483,23 +1465,43 @@ private fun VigenciaHorariosPage(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(Modifier.weight(1f)) {
+            if (LocalAdaptiveInfo.current.isLargeFont) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     OutlinedDatePicker(
                         value = uiState.dataInicioVersao,
                         onValueChange = onDataInicioChange,
-                        label = "Data início"
+                        label = "Data início",
+                        modifier = Modifier.fillMaxWidth()
                     )
-                }
-                Box(Modifier.weight(1f)) {
                     OutlinedDatePicker(
                         value = uiState.dataFimVersao,
                         onValueChange = onDataFimChange,
-                        label = "Data fim"
+                        label = "Data fim",
+                        modifier = Modifier.fillMaxWidth()
                     )
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        OutlinedDatePicker(
+                            value = uiState.dataInicioVersao,
+                            onValueChange = onDataInicioChange,
+                            label = "Data início"
+                        )
+                    }
+                    Box(Modifier.weight(1f)) {
+                        OutlinedDatePicker(
+                            value = uiState.dataFimVersao,
+                            onValueChange = onDataFimChange,
+                            label = "Data fim"
+                        )
+                    }
                 }
             }
         }
@@ -1551,7 +1553,8 @@ private fun VigenciaHorariosPage(
                 HorarioDiaRow(
                     horario = horario,
                     onClick = { if (horario.ativo) horarioEmEdicao = horario },
-                    onToggle = { onHorarioToggle(horario.diaSemana, it) }
+                    onToggle = { onHorarioToggle(horario.diaSemana, it) },
+                    onCopiarClick = { horarioParaCopiar = horario }
                 )
                 if (index != uiState.horarios.lastIndex) HorizontalDivider(
                     Modifier.padding(vertical = 10.dp),
@@ -1811,7 +1814,8 @@ private fun EditarHorarioDialog(
 private fun HorarioDiaRow(
     horario: OnboardingHorarioDia,
     onClick: () -> Unit,
-    onToggle: (Boolean) -> Unit
+    onToggle: (Boolean) -> Unit,
+    onCopiarClick: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -1822,10 +1826,8 @@ private fun HorarioDiaRow(
             .fillMaxWidth()
             .clickable(enabled = horario.ativo, onClick = onClick)
     ) {
-        Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        val adaptive = LocalAdaptiveInfo.current
+        val avatarAndText: @Composable RowScope.() -> Unit = {
             Box(
                 modifier = Modifier
                     .size(44.dp)
@@ -1845,7 +1847,9 @@ private fun HorarioDiaRow(
                 Text(
                     horario.diaSemana.descricao,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     "${formatarMinutos(horario.cargaHorariaMinutos)} • ${horario.resumo}",
@@ -1855,9 +1859,135 @@ private fun HorarioDiaRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+        val copiarEToggle: @Composable RowScope.() -> Unit = {
+            if (horario.ativo) {
+                IconButton(
+                    onClick = onCopiarClick,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ContentCopy,
+                        contentDescription = "Copiar para outros dias",
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Spacer(Modifier.width(4.dp))
+            }
             Switch(checked = horario.ativo, onCheckedChange = onToggle)
         }
+        if (adaptive.isLargeFont) {
+            Column(
+                Modifier.padding(
+                    horizontal = adaptive.cardPadding,
+                    vertical = adaptive.cardPadding
+                )
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, content = avatarAndText)
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = copiarEToggle
+                )
+            }
+        } else {
+            Row(
+                Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                avatarAndText()
+                copiarEToggle()
+            }
+        }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CopiarHorarioOnboardingDialog(
+    diaOrigem: DiaSemana,
+    diasDisponiveis: List<DiaSemana>,
+    onConfirmar: (List<DiaSemana>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val diasSelecionados = remember { mutableStateListOf<DiaSemana>() }
+
+    ThemedAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Copiar ${diaOrigem.descricao}") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = "Selecione os dias para copiar os horários:",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(16.dp))
+                diasDisponiveis
+                    .filter { it != diaOrigem }
+                    .forEach { dia ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    if (dia in diasSelecionados) diasSelecionados.remove(dia)
+                                    else diasSelecionados.add(dia)
+                                }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = dia in diasSelecionados,
+                                onCheckedChange = { checked ->
+                                    if (checked) diasSelecionados.add(dia) else diasSelecionados.remove(
+                                        dia
+                                    )
+                                }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(dia.descricao)
+                        }
+                    }
+                Spacer(Modifier.height(8.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TextButton(onClick = {
+                        diasSelecionados.clear()
+                        diasSelecionados.addAll(diasDisponiveis.filter { it != diaOrigem && it.isDiaUtil })
+                    }) { Text("Dias úteis", maxLines = 1) }
+                    TextButton(onClick = {
+                        diasSelecionados.clear()
+                        diasSelecionados.addAll(diasDisponiveis.filter { it != diaOrigem })
+                    }) { Text("Todos", maxLines = 1) }
+                    TextButton(onClick = { diasSelecionados.clear() }) {
+                        Text(
+                            "Limpar",
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirmar(diasSelecionados.toList()) },
+                enabled = diasSelecionados.isNotEmpty()
+            ) {
+                Text("Copiar (${diasSelecionados.size})")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }
 
 @Composable
@@ -2220,35 +2350,31 @@ private fun SaldoInicialStepperField(
 
         OnboardingGlassCard(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                modifier = Modifier.fillMaxWidth()
             ) {
-                SaldoInicialStepperSegment(
-                    label = "Horas",
-                    value = uiState.saldoInicialHoras,
-                    suffix = "h",
-                    onMinus = { onHorasChange((uiState.saldoInicialHoras - 1).coerceAtLeast(0)) },
-                    onPlus = { onHorasChange((uiState.saldoInicialHoras + 1).coerceAtMost(999)) },
-                    modifier = Modifier.weight(1f)
-                )
-
-                Text(
-                    text = ":",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-
-                SaldoInicialStepperSegment(
-                    label = "Minutos",
-                    value = uiState.saldoInicialMinutos,
-                    suffix = "min",
-                    onMinus = { onMinutosChange((uiState.saldoInicialMinutos - 1).coerceAtLeast(0)) },
-                    onPlus = { onMinutosChange((uiState.saldoInicialMinutos + 1).coerceAtMost(59)) },
-                    modifier = Modifier.weight(1f)
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Horas", style = MaterialTheme.typography.labelSmall)
+                    NumberPicker(
+                        value = uiState.saldoInicialHoras,
+                        onValueChange = { onHorasChange(it.coerceIn(0, 999)) },
+                        range = 0..999,
+                        modifier = Modifier.width(72.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(":", style = MaterialTheme.typography.titleLarge)
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Minutos", style = MaterialTheme.typography.labelSmall)
+                    NumberPicker(
+                        value = uiState.saldoInicialMinutos,
+                        onValueChange = { onMinutosChange(it.coerceIn(0, 59)) },
+                        range = 0..59,
+                        modifier = Modifier.width(72.dp)
+                    )
+                }
             }
 
             if (uiState.temSaldoInicial) {
@@ -2267,74 +2393,6 @@ private fun SaldoInicialStepperField(
         }
     }
 }
-
-@Composable
-private fun SaldoInicialStepperSegment(
-    label: String,
-    value: Int,
-    suffix: String,
-    onMinus: () -> Unit,
-    onPlus: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(Modifier.height(6.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            OutlinedButton(
-                onClick = onMinus,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                modifier = Modifier.widthIn(min = 44.dp)
-            ) {
-                Text("‹")
-            }
-
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                tonalElevation = 2.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .widthIn(min = 82.dp)
-            ) {
-                Text(
-                    text = "%02d".format(value),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                )
-            }
-
-            OutlinedButton(
-                onClick = onPlus,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                modifier = Modifier.widthIn(min = 44.dp)
-            ) {
-                Text("›")
-            }
-        }
-
-        Text(
-            text = suffix,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
 
 @Composable
 private fun OpcoesRegistroPage(
@@ -2825,6 +2883,7 @@ private fun ToggleItem(
     onCheckedChange: (Boolean) -> Unit,
     info: Pair<String, String>? = null
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     Surface(
         onClick = { onCheckedChange(!checked) },
         shape = RoundedCornerShape(18.dp),
@@ -2839,10 +2898,7 @@ private fun ToggleItem(
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        val iconAndText: @Composable RowScope.() -> Unit = {
             OnboardingIconTile(
                 icon = icon,
                 tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2868,7 +2924,28 @@ private fun ToggleItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
+        }
+        if (adaptive.isLargeFont) {
+            Column(
+                Modifier.padding(
+                    horizontal = adaptive.cardPadding,
+                    vertical = adaptive.cardPadding
+                )
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, content = iconAndText)
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Switch(checked = checked, onCheckedChange = onCheckedChange)
+                }
+            }
+        } else {
+            Row(
+                Modifier.padding(horizontal = adaptive.cardPadding, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                iconAndText()
+                Switch(checked = checked, onCheckedChange = onCheckedChange)
+            }
         }
     }
 }

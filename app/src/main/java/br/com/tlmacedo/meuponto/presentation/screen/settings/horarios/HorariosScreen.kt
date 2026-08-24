@@ -301,7 +301,7 @@ private fun HorarioDiaCard(
 
             // Cabeçalho: Nome do dia + ações — empilha em fonte muito grande
             // para não espremer o nome do dia contra o ícone de copiar/switch.
-            if (adaptive.isVeryLargeFont) {
+            if (adaptive.isLargeFont) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     nomeDia()
                     Spacer(modifier = Modifier.height(6.dp))
