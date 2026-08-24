@@ -38,6 +38,50 @@ data class GuiaRecurso(
 object GuiaRecursosData {
     val recursos: List<GuiaRecurso> = listOf(
         GuiaRecurso(
+            id = "widget_registro_rapido",
+            titulo = "Registro rápido pelo widget",
+            descricao = "Marque o ponto instantaneamente direto da tela inicial do celular, " +
+                    "sem precisar abrir o app.",
+            passos = listOf(
+                GuiaPasso(
+                    imagem = R.drawable.guia_widget_registro_menu,
+                    legenda = "Toque e segure uma área vazia da tela inicial do celular e " +
+                            "escolha \"Widgets\"."
+                ),
+                GuiaPasso(
+                    imagem = R.drawable.guia_widget_registro_home,
+                    legenda = "Adicione o widget \"Registro de ponto\" (1x1) do Meu Ponto — ele " +
+                            "fica pronto na tela inicial, ao lado dos seus outros apps."
+                ),
+                GuiaPasso(
+                    imagem = R.drawable.guia_widget_registro_confirmado,
+                    legenda = "Um toque no widget já registra o ponto na hora. Se seu emprego " +
+                            "exigir foto ou NSR, o app confirma com você na primeira vez antes " +
+                            "de continuar."
+                )
+            )
+        ),
+        GuiaRecurso(
+            id = "wearos_registro_ponto",
+            titulo = "Registrar ponto pelo relógio (Wear OS)",
+            descricao = "Acompanhe horas trabalhadas, saldo do dia e banco de horas e registre " +
+                    "o ponto direto do seu relógio Wear OS.",
+            passos = listOf(
+                GuiaPasso(
+                    imagem = R.drawable.guia_wearos_tela_inicial,
+                    legenda = "Abra o Meu Ponto no relógio para ver horas trabalhadas, saldo do " +
+                            "dia e banco de horas atualizados em tempo real, com o botão de " +
+                            "registro logo abaixo."
+                ),
+                GuiaPasso(
+                    imagem = R.drawable.guia_wearos_registrado,
+                    legenda = "Toque no botão para registrar — o relógio mostra o horário do " +
+                            "registro e muda o botão para a próxima ação (Entrada vira Saída, " +
+                            "e assim por diante)."
+                )
+            )
+        ),
+        GuiaRecurso(
             id = "aparencia_turnos",
             titulo = "Aparência dos turnos: linha do tempo ou blocos",
             descricao = "Escolha como os registros de entrada e saída do dia são exibidos na tela inicial.",

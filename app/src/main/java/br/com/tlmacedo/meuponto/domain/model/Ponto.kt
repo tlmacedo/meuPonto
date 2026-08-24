@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/Ponto.kt
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.model.auditoria.OrigemRegistro
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -59,6 +60,7 @@ data class Ponto(
     val nsrAutoFilled: Boolean = false,
     val horaAutoFilled: Boolean = false,
     val dataAutoFilled: Boolean = false,
+    val origemRegistro: OrigemRegistro = OrigemRegistro.MANUAL,
     val criadoEm: LocalDateTime = LocalDateTime.now(),
     val atualizadoEm: LocalDateTime = LocalDateTime.now(),
     // === Soft Delete ===

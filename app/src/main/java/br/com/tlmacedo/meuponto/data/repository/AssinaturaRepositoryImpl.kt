@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.model.assinatura.AssinaturaTestOverrideRe
 import br.com.tlmacedo.meuponto.domain.model.assinatura.AssinaturaUsuario
 import br.com.tlmacedo.meuponto.domain.model.assinatura.OrigemAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.PlanoAssinatura
+import br.com.tlmacedo.meuponto.domain.model.assinatura.PremiumPromocionalResolver
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ProdutoAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ResultadoCompraAssinatura
 import br.com.tlmacedo.meuponto.domain.repository.AssinaturaRepository
@@ -20,6 +21,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -47,12 +49,16 @@ class AssinaturaRepositoryImpl @Inject constructor(
     }
 
     override fun observarAssinatura(): Flow<AssinaturaUsuario> {
+        val comPremiumPromocional = localDataSource.observar().map { assinaturaReal ->
+            PremiumPromocionalResolver.resolver(assinaturaReal, BuildConfig.VERSION_NAME)
+        }
+
         if (!BuildConfig.ASSINATURA_TEST_OVERRIDE_ENABLED) {
-            return localDataSource.observar()
+            return comPremiumPromocional
         }
 
         return combine(
-            localDataSource.observar(),
+            comPremiumPromocional,
             testOverrideDataSource.observarPlanoOverride()
         ) { assinaturaReal, planoOverride ->
             AssinaturaTestOverrideResolver.resolver(

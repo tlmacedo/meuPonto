@@ -251,7 +251,12 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
             }
 
             if (config.habilitarLocalizacao && config.latitude != null && config.longitude != null) {
-                pontos.forEach { ponto ->
+                /*
+                 * Registro rápido (widget 1x1 / relógio Wear OS) roda em segundo plano,
+                 * sem tempo hábil para obter um fix de GPS confiável — por isso não deve
+                 * gerar pendência de geofencing, mesmo sem coordenada capturada.
+                 */
+                pontos.filterNot { it.origemRegistro.isRegistroRapido }.forEach { ponto ->
                     if (ponto.latitude == null || ponto.longitude == null) {
                         inconsistencias.add(
                             InconsistenciaDetectada(

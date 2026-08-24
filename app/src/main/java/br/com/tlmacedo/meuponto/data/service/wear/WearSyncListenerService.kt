@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.data.service.wear
 
+import br.com.tlmacedo.meuponto.domain.model.auditoria.OrigemRegistro
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoSemUiUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.wear.SyncPontoStatusWithWearUseCase
 import com.google.android.gms.wearable.MessageEvent
@@ -42,7 +43,10 @@ class WearSyncListenerService : WearableListenerService() {
                      * silêncio.
                      */
                     when (val resultado =
-                        registrarPontoSemUiUseCase(registroRapidoHabilitado = false)) {
+                        registrarPontoSemUiUseCase(
+                            registroRapidoHabilitado = false,
+                            origem = OrigemRegistro.WEAR
+                        )) {
                         is RegistrarPontoSemUiUseCase.Resultado.Sucesso -> {
                             Timber.i(
                                 "evento=wear_registro_ponto_sucesso pontoId=%d",

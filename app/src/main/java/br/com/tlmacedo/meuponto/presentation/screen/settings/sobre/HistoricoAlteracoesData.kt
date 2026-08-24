@@ -37,6 +37,32 @@ data class VersaoHistorico(
 object HistoricoAlteracoesData {
     val versoes: List<VersaoHistorico> = listOf(
         VersaoHistorico(
+            versionName = "1.2.33",
+            data = "23/08/2026",
+            notas = listOf(
+                NotaVersao(
+                    texto = "Novo: registro rápido pelo widget da tela inicial — marque o " +
+                            "ponto instantaneamente sem abrir o app, com confirmação na " +
+                            "primeira vez quando seu emprego exige foto ou NSR.",
+                    guiaRecursoId = "widget_registro_rapido"
+                ),
+                NotaVersao(
+                    texto = "Novo: suporte a Wear OS — registre o ponto e acompanhe horas " +
+                            "trabalhadas, saldo do dia e banco de horas direto do relógio.",
+                    guiaRecursoId = "wearos_registro_ponto"
+                ),
+                NotaVersao(
+                    "Melhoria: configuração inicial agora permite copiar os horários de um dia " +
+                            "da semana para os demais dias."
+                ),
+                NotaVersao(
+                    "Melhoria: telas de configuração inicial e de horários mais resistentes a " +
+                            "fontes e zoom grandes, sem textos cortados ou sobrepostos."
+                ),
+                NotaVersao("Correção: espaçamento do card de data na tela inicial ajustado.")
+            )
+        ),
+        VersaoHistorico(
             versionName = "1.2.32",
             data = "18/08/2026",
             notas = listOf(

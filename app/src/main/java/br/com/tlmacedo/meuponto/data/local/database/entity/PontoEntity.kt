@@ -8,6 +8,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.auditoria.OrigemRegistro
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -95,6 +96,8 @@ data class PontoEntity(
     val horaAutoFilled: Boolean = false,
     @ColumnInfo(name = "data_auto_filled", defaultValue = "0")
     val dataAutoFilled: Boolean = false,
+    @ColumnInfo(name = "origem_registro", defaultValue = "'MANUAL'")
+    val origemRegistro: String = "MANUAL",
     val criadoEm: LocalDateTime = LocalDateTime.now(),
     val atualizadoEm: LocalDateTime = LocalDateTime.now(),
 
@@ -135,6 +138,8 @@ fun PontoEntity.toDomain(): Ponto = Ponto(
     nsrAutoFilled = nsrAutoFilled,
     horaAutoFilled = horaAutoFilled,
     dataAutoFilled = dataAutoFilled,
+    origemRegistro = runCatching { OrigemRegistro.valueOf(origemRegistro) }
+        .getOrDefault(OrigemRegistro.MANUAL),
     criadoEm = criadoEm,
     atualizadoEm = atualizadoEm,
     isDeleted = isDeleted,
@@ -165,6 +170,7 @@ fun Ponto.toEntity(): PontoEntity = PontoEntity(
     nsrAutoFilled = nsrAutoFilled,
     horaAutoFilled = horaAutoFilled,
     dataAutoFilled = dataAutoFilled,
+    origemRegistro = origemRegistro.name,
     criadoEm = criadoEm,
     atualizadoEm = atualizadoEm,
     isDeleted = isDeleted,

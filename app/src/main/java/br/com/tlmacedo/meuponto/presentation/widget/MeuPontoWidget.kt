@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -665,16 +666,38 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                      * de "não sobrepor / não ultrapassar" não depende da precisão da
                      * estimativa, só a decisão de QUANDO usar o fallback depende.
                      */
-                    val larguraCharDp = 7f
-                    fun larguraEstimadaTexto(texto: String) = (texto.length * larguraCharDp).dp
+                    /*
+                     * CHM-20260819-F867170C: a estimativa antiga usava um único
+                     * larguraCharDp (7f) para qualquer rótulo, mas o rótulo com
+                     * ehAtual=true é sempre Bold e 11sp (RotuloBarra) contra Normal
+                     * e 10sp do outro — negrito em fonte maior renderiza visivelmente
+                     * mais largo por caractere. Estimativa única subestimava a
+                     * largura do rótulo "atual" (que também é o mais comprido, por
+                     * concatenar hora + " - " + porcentagem), fazendo
+                     * innerSemEspacoProprio/colisaoComOuter não disparar no caso mais
+                     * comum (início do dia, progresso baixo) e deixando o rótulo cair
+                     * no caminho proporcional sem espaço — sobrepondo o "0h" e sendo
+                     * cortado pela restrição de largura da Box. Diferenciar por
+                     * negrito/tamanho e somar uma margem de segurança fixa (variação
+                     * de densidade/fonte do launcher) enviesa a decisão para o
+                     * fallback seguro (Row ancorado) sempre que houver dúvida.
+                     */
+                    val larguraCharDpNormal = 7f
+                    val larguraCharDpAtual = 8.5f
+                    val margemSegurancaTexto = 4.dp
+                    fun larguraEstimadaTexto(texto: String, ehAtual: Boolean): Dp {
+                        val charDp = if (ehAtual) larguraCharDpAtual else larguraCharDpNormal
+                        return (texto.length * charDp).dp + margemSegurancaTexto
+                    }
                     val gapEntreMarcadores = 6.dp
 
                     val atualEhOuter = minutosTrabalhados >= minutosJornada
                     val textoOuter = if (atualEhOuter) textoAtual else textoJornada
                     val textoInner = if (atualEhOuter) textoJornada else textoAtual
                     val fracaoInner = if (atualEhOuter) fracaoJornada else fracaoAtual
-                    val larguraOuter = larguraEstimadaTexto(textoOuter)
-                    val larguraInner = larguraEstimadaTexto(textoInner)
+                    val trabalhadoEhInner = !atualEhOuter
+                    val larguraOuter = larguraEstimadaTexto(textoOuter, atualEhOuter)
+                    val larguraInner = larguraEstimadaTexto(textoInner, trabalhadoEhInner)
                     val posMaximaInner = (totalWidth - larguraOuter - gapEntreMarcadores)
                         .coerceAtLeast(0.dp)
                     val posNaturalInner = totalWidth * fracaoInner
@@ -692,7 +715,6 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                             posNaturalInner > posMaximaInner
                     val innerSemEspacoProprio = minutosJornada > 0 && minutosTrabalhados > 0 &&
                             larguraInner > posNaturalInner
-                    val trabalhadoEhInner = !atualEhOuter
                     val innerAncoradoEsquerda = !colisaoComOuter && innerSemEspacoProprio
 
                     if (diaEspecial != null) {

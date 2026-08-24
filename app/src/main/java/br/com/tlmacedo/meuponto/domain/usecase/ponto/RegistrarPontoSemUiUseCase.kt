@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Localizacao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.auditoria.OrigemRegistro
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
@@ -69,8 +70,14 @@ class RegistrarPontoSemUiUseCase @Inject constructor(
      * como o widget — resulta em [Resultado.PrecisaConfirmarRegistroRapido]),
      * `true` = já consentiu pular NSR/foto, `false` = recusou ou o canal não
      * tem como perguntar (ex.: relógio).
+     * @param origem canal que originou o registro rápido — usado para não gerar
+     * pendência de geofencing quando a coordenada não foi capturada a tempo
+     * (comum nesse fluxo, que roda em segundo plano sem UI).
      */
-    suspend operator fun invoke(registroRapidoHabilitado: Boolean?): Resultado {
+    suspend operator fun invoke(
+        registroRapidoHabilitado: Boolean?,
+        origem: OrigemRegistro = OrigemRegistro.WIDGET
+    ): Resultado {
         val empregoId = preferenciasRepository.obterEmpregoAtivoId()
             ?: return Resultado.PrecisaAbrirApp(Motivo.SEM_EMPREGO_ATIVO)
 
@@ -100,15 +107,20 @@ class RegistrarPontoSemUiUseCase @Inject constructor(
             }
         }
 
-        return registrar(empregoId, localizacao)
+        return registrar(empregoId, localizacao, origem)
     }
 
-    private suspend fun registrar(empregoId: Long, localizacao: Localizacao?): Resultado {
+    private suspend fun registrar(
+        empregoId: Long,
+        localizacao: Localizacao?,
+        origem: OrigemRegistro
+    ): Resultado {
         val parametros = RegistrarPontoUseCase.Parametros(
             empregoId = empregoId,
             latitude = localizacao?.latitude,
             longitude = localizacao?.longitude,
-            endereco = localizacao?.endereco
+            endereco = localizacao?.endereco,
+            origemRegistro = origem
         )
 
         return when (val resultado = registrarPontoUseCase(parametros)) {

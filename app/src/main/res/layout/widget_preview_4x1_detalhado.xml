@@ -13,7 +13,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:singleLine="true"
-        android:text="SIDIA · Resumo detalhado"
+        android:ellipsize="end"
+        android:text="Seu emprego · Resumo detalhado"
         android:textColor="#FFFFFF"
         android:textSize="13sp"
         android:textStyle="bold" />

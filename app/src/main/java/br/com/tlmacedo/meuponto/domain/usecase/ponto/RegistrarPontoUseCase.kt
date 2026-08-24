@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.PontoConstants
+import br.com.tlmacedo.meuponto.domain.model.auditoria.OrigemRegistro
 import br.com.tlmacedo.meuponto.domain.model.proximoPontoDescricao
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
@@ -63,7 +64,8 @@ class RegistrarPontoUseCase @Inject constructor(
         val endereco: String? = null,
         val nsrAutoFilled: Boolean = false,
         val horaAutoFilled: Boolean = false,
-        val dataAutoFilled: Boolean = false
+        val dataAutoFilled: Boolean = false,
+        val origemRegistro: OrigemRegistro = OrigemRegistro.MANUAL
     )
 
     suspend operator fun invoke(parametros: Parametros = Parametros()): Resultado {
@@ -163,6 +165,7 @@ class RegistrarPontoUseCase @Inject constructor(
                 nsrAutoFilled = parametros.nsrAutoFilled,
                 horaAutoFilled = parametros.horaAutoFilled,
                 dataAutoFilled = parametros.dataAutoFilled,
+                origemRegistro = parametros.origemRegistro,
                 criadoEm = agora,
                 atualizadoEm = agora
             )
