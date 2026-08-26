@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+     CHM-20260823: ícone real do app (mesma imagem usada como
+     icone_meu_ponto no módulo :app), como foreground colorido do
+     adaptive icon (mostrado quando o sistema NÃO aplica tema/monocromia).
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="38%"
+    android:insetTop="38%"
+    android:insetRight="38%"
+    android:insetBottom="38%">
+    <bitmap
+        android:src="@drawable/icone_meu_ponto"
+        android:gravity="center" />
+</inset>

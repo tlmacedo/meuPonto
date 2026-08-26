@@ -51,6 +51,15 @@ TECH_ITEMS=()
 OTHER_ITEMS=()
 DOC_ITEMS=()
 
+# Mesmos grupos acima, mas só para commits que tocaram o módulo :wear
+# (ver collect_wear_release_notes).
+WEAR_COMMITS_ANALYZED=0
+WEAR_FEATURE_ITEMS=()
+WEAR_FIX_ITEMS=()
+WEAR_TECH_ITEMS=()
+WEAR_OTHER_ITEMS=()
+WEAR_DOC_ITEMS=()
+
 read_gradle_string_value() {
     local key="$1"
     local file="${2:-$BUILD_GRADLE}"
@@ -278,6 +287,75 @@ collect_release_notes() {
     fi
 }
 
+# Mesma categorização de add_commit_to_release_notes, só que alimentando os
+# arrays WEAR_* em vez dos arrays do app.
+add_commit_to_wear_release_notes() {
+    local subject="$1"
+    local subject_lower
+    local item
+
+    subject_lower="$(printf '%s' "$subject" | tr '[:upper:]' '[:lower:]')"
+    item="$(humanize_commit_subject "$subject")"
+
+    if [[ -z "$item" ]]; then
+        return
+    fi
+
+    case "$subject_lower" in
+        feat:*|feat\(*|feature:*|feature\(*)
+            WEAR_FEATURE_ITEMS+=("$item")
+            ;;
+        fix:*|fix\(*|bugfix:*|bugfix\(*)
+            WEAR_FIX_ITEMS+=("$item")
+            ;;
+        perf:*|perf\(*|refactor:*|refactor\(*|build:*|build\(*|chore:*|chore\(*|ci:*|ci\(*|test:*|test\(*)
+            WEAR_TECH_ITEMS+=("$item")
+            ;;
+        docs:*|docs\(*)
+            WEAR_DOC_ITEMS+=("$item")
+            ;;
+        *)
+            WEAR_OTHER_ITEMS+=("$item")
+            ;;
+    esac
+}
+
+# Mesma lógica de collect_release_notes, mas restrita aos commits que
+# tocaram arquivos dentro de wear/ — o wear tem seu próprio ciclo de
+# versão (ver pergunta de versionCode do wear), então não faz sentido
+# repetir no relatório dele tudo que mudou só no app.
+collect_wear_release_notes() {
+    WEAR_FEATURE_ITEMS=()
+    WEAR_FIX_ITEMS=()
+    WEAR_TECH_ITEMS=()
+    WEAR_OTHER_ITEMS=()
+    WEAR_DOC_ITEMS=()
+    WEAR_COMMITS_ANALYZED=0
+
+    if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        return
+    fi
+
+    local range_arg="HEAD"
+    if [[ -n "$RELEASE_NOTES_BASE_EFFECTIVE" ]]; then
+        range_arg="$RELEASE_NOTES_BASE_EFFECTIVE..HEAD"
+    fi
+
+    while IFS= read -r subject; do
+        [[ -z "$subject" ]] && continue
+        WEAR_COMMITS_ANALYZED=$((WEAR_COMMITS_ANALYZED + 1))
+        add_commit_to_wear_release_notes "$subject"
+    done < <(git log --no-merges --pretty=format:'%s' "$range_arg" -- wear 2>/dev/null || true)
+
+    if [[ ${#WEAR_FEATURE_ITEMS[@]} -eq 0 && ${#WEAR_FIX_ITEMS[@]} -eq 0 && ${#WEAR_TECH_ITEMS[@]} -eq 0 ]]; then
+        if [[ ${#WEAR_OTHER_ITEMS[@]} -gt 0 ]]; then
+            WEAR_TECH_ITEMS=("${WEAR_OTHER_ITEMS[@]}")
+        elif [[ ${#WEAR_DOC_ITEMS[@]} -gt 0 ]]; then
+            WEAR_TECH_ITEMS=("${WEAR_DOC_ITEMS[@]}")
+        fi
+    fi
+}
+
 print_release_notes_group() {
     local title="$1"
     local max_items="$2"
@@ -415,6 +493,51 @@ Esta versão é destinada a testes internos.
 EOF
 }
 
+# Mesma estrutura de print_play_console_release_notes, mas usa a versão e
+# os grupos de commits do wear. Quando nenhum commit tocou wear/ no range
+# analisado, avisa isso em vez de inventar um texto genérico de mudanças.
+print_play_console_release_notes_wear() {
+    cat <<EOF
+<pt-BR>
+Versão $NEW_WEAR_VERSION_NAME ($NEW_WEAR_VERSION_CODE) do Meu Ponto (Wear OS).
+
+Inclui:
+EOF
+
+    if [[ $WEAR_COMMITS_ANALYZED -eq 0 ]]; then
+        cat <<EOF
+- Nenhuma mudança específica do módulo wear neste ciclo (apenas alinhamento
+  de versão com o app).
+EOF
+    elif [[ ${#WEAR_FEATURE_ITEMS[@]} -eq 0 && ${#WEAR_FIX_ITEMS[@]} -eq 0 && ${#WEAR_TECH_ITEMS[@]} -eq 0 ]]; then
+        cat <<EOF
+- Melhorias gerais de estabilidade e desempenho no relógio.
+EOF
+    else
+        PLAY_CONSOLE_BULLETS_PRINTED=0
+        if [[ ${#WEAR_FEATURE_ITEMS[@]} -gt 0 ]]; then
+            print_release_notes_group "Melhorias" 4 "${WEAR_FEATURE_ITEMS[@]}"
+        fi
+        if [[ ${#WEAR_FIX_ITEMS[@]} -gt 0 ]]; then
+            print_release_notes_group "Correções" 4 "${WEAR_FIX_ITEMS[@]}"
+        fi
+        if [[ ${#WEAR_TECH_ITEMS[@]} -gt 0 ]]; then
+            print_release_notes_group "Estabilidade e manutenção" 3 "${WEAR_TECH_ITEMS[@]}"
+        fi
+        if [[ $PLAY_CONSOLE_BULLETS_PRINTED -eq 0 ]]; then
+            cat <<EOF
+- Melhorias gerais de estabilidade e desempenho no relógio.
+EOF
+        fi
+    fi
+
+    cat <<EOF
+
+Esta versão é destinada a testes internos.
+</pt-BR>
+EOF
+}
+
 print_internal_release_notes_group() {
     local title="$1"
     shift
@@ -510,6 +633,7 @@ if [[ "$NOTES_ONLY" == "true" ]]; then
     NEW_ADS="$CURRENT_ADS"
     detect_release_notes_base
     collect_release_notes
+    collect_wear_release_notes
 else
 # 1. Pergunta sobre o Version Code
 SUGGESTED_VERSION_CODE=$((CURRENT_VERSION_CODE + 1))
@@ -564,6 +688,7 @@ if [[ -n "$CUSTOM_RELEASE_NOTES_BASE" ]]; then
     fi
 fi
 collect_release_notes
+collect_wear_release_notes
 
 echo ""
 echo "------------------------------------------------------------"
@@ -688,10 +813,13 @@ echo "   Data da geração: $(date '+%Y-%m-%d %H:%M:%S %Z')"
 echo "   Propaganda: $([[ "$NEW_ADS" == "true" ]] && echo "HABILITADA" || echo "DESABILITADA")"
 echo "   Alterações não commitadas: $(git_has_uncommitted_changes)"
 echo ""
-echo "4. NOTAS DA VERSÃO:"
+echo "4. NOTAS DA VERSÃO (CELULAR):"
 print_play_console_release_notes
 echo ""
-echo "5. RESUMO INTERNO DOS COMMITS:"
+echo "4b. NOTAS DA VERSÃO (WEAR):"
+print_play_console_release_notes_wear
+echo ""
+echo "5. RESUMO INTERNO DOS COMMITS (CELULAR):"
 echo "   Base usada: $RELEASE_NOTES_BASE_LABEL"
 echo "   Range: $RELEASE_NOTES_RANGE_LABEL"
 echo "   Commits analisados: $COMMITS_ANALYZED"
@@ -722,6 +850,40 @@ if [[ ${#OTHER_ITEMS[@]} -gt 0 || ${#DOC_ITEMS[@]} -gt 0 ]]; then
         REVIEW_ONLY_ITEMS+=("${DOC_ITEMS[@]}")
     fi
     print_internal_release_notes_group "   Outros commits considerados apenas para revisão:" "${REVIEW_ONLY_ITEMS[@]}"
+fi
+
+echo ""
+echo "5b. RESUMO INTERNO DOS COMMITS (WEAR):"
+echo "   Base usada: $RELEASE_NOTES_BASE_LABEL (filtrado por commits em wear/)"
+echo "   Range: $RELEASE_NOTES_RANGE_LABEL"
+echo "   Commits analisados: $WEAR_COMMITS_ANALYZED"
+if [[ ${#WEAR_FEATURE_ITEMS[@]} -eq 0 ]]; then
+    print_internal_release_notes_group "   Melhorias e novidades:"
+else
+    print_internal_release_notes_group "   Melhorias e novidades:" "${WEAR_FEATURE_ITEMS[@]}"
+fi
+
+if [[ ${#WEAR_FIX_ITEMS[@]} -eq 0 ]]; then
+    print_internal_release_notes_group "   Correções:"
+else
+    print_internal_release_notes_group "   Correções:" "${WEAR_FIX_ITEMS[@]}"
+fi
+
+if [[ ${#WEAR_TECH_ITEMS[@]} -eq 0 ]]; then
+    print_internal_release_notes_group "   Estabilidade e manutenção:"
+else
+    print_internal_release_notes_group "   Estabilidade e manutenção:" "${WEAR_TECH_ITEMS[@]}"
+fi
+
+if [[ ${#WEAR_OTHER_ITEMS[@]} -gt 0 || ${#WEAR_DOC_ITEMS[@]} -gt 0 ]]; then
+    WEAR_REVIEW_ONLY_ITEMS=()
+    if [[ ${#WEAR_OTHER_ITEMS[@]} -gt 0 ]]; then
+        WEAR_REVIEW_ONLY_ITEMS+=("${WEAR_OTHER_ITEMS[@]}")
+    fi
+    if [[ ${#WEAR_DOC_ITEMS[@]} -gt 0 ]]; then
+        WEAR_REVIEW_ONLY_ITEMS+=("${WEAR_DOC_ITEMS[@]}")
+    fi
+    print_internal_release_notes_group "   Outros commits considerados apenas para revisão:" "${WEAR_REVIEW_ONLY_ITEMS[@]}"
 fi
 echo "----------------------------------------------------------------------"
 echo "🚀 PRÓXIMOS PASSOS NO PLAY CONSOLE:"

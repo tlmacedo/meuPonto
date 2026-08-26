@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+     CHM-20260823: silhueta simples (anel + check) usada quando o sistema
+     aplica "ícones temáticos" (Wear OS/One UI Watch recolore o app com a
+     cor do sistema usando esta forma como máscara). Sem uma monochrome
+     própria, o sistema tentava gerar uma automaticamente a partir do
+     bitmap colorido do ícone real — que é majoritariamente branco/prata —
+     e o resultado ficava um círculo genérico quase sem forma reconhecível.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7"
+        android:pathData="M54,20 A34,34 0 1 1 53.9,20 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M38,55 L49,66 L72,41" />
+</vector>
