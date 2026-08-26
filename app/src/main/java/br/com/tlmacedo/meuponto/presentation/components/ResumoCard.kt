@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
@@ -280,7 +281,7 @@ private fun ExpandedMetricCardsRow(
     val adaptive = LocalAdaptiveInfo.current
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val spacing = if (adaptive.isLargeFont) 10.dp else 12.dp
-        val forceStack = adaptive.isVeryLargeFont && maxWidth < 430.dp
+        val forceStack = maxWidth < 340.dp || (adaptive.isVeryLargeFont && maxWidth < 430.dp)
         if (forceStack) {
             Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
                 MetricMiniCard(
@@ -354,6 +355,7 @@ private fun MetricMiniCard(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
         Text(

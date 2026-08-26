@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -1519,25 +1520,33 @@ private fun PausaTimelineCard(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        PausaValorColuna(
-                            titulo = "Real",
-                            valor = textoReal,
-                            color = corPausa.copy(alpha = 0.82f),
-                            riscado = true
-                        )
+                        // Em telas estreitas, os valores cedem espaço antes do chip
+                        // de tolerância, para que o chip nunca fique espremido.
+                        Row(
+                            modifier = Modifier.weight(1f, fill = false),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PausaValorColuna(
+                                titulo = "Real",
+                                valor = textoReal,
+                                color = corPausa.copy(alpha = 0.82f),
+                                riscado = true
+                            )
 
-                        VerticalDivider(
-                            modifier = Modifier.height(34.dp),
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
-                        )
+                            VerticalDivider(
+                                modifier = Modifier.height(34.dp),
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                            )
 
-                        PausaValorColuna(
-                            titulo = "Considerado",
-                            valor = textoConsiderado,
-                            color = corPausa,
-                            riscado = false
-                        )
+                            PausaValorColuna(
+                                titulo = "Considerado",
+                                valor = textoConsiderado,
+                                color = corPausa,
+                                riscado = false
+                            )
+                        }
 
                         Spacer(modifier = Modifier.weight(1f))
 
@@ -1547,11 +1556,13 @@ private fun PausaTimelineCard(
                             border = BorderStroke(1.dp, corPausa.copy(alpha = 0.18f))
                         ) {
                             Text(
-                                text = "tolerância\naplicada",
+                                text = "tolerância aplicada",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 color = corPausa,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                             )
                         }
