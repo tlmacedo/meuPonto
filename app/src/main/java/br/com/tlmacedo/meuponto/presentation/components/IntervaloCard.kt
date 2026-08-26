@@ -356,6 +356,8 @@ private fun TurnoNumeroBadge(numero: Int) {
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )
     }
@@ -387,7 +389,9 @@ private fun StatusTurnoBadge(concluido: Boolean) {
                 text = texto,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = cor
+                color = cor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -434,7 +438,9 @@ private fun DuracaoTurnoBlocoBox(
             text = "Duração do turno",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -453,12 +459,16 @@ private fun DuracaoTurnoBlocoBox(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Black,
                     color = cor,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = textoRodape,
                     style = MaterialTheme.typography.labelSmall,
-                    color = cor.copy(alpha = 0.82f)
+                    color = cor.copy(alpha = 0.82f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -879,7 +889,13 @@ private fun PausaBlocoCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
+            // Em telas estreitas (ex.: tela de capa do Galaxy Z Fold), os badges
+            // cedem espaço ao invés de reivindicar sua largura intrínseca
+            // completa — senão a coluna de título/valores é espremida a quase
+            // zero e o texto quebra letra a letra. Mesmo padrão de
+            // PausaTimelineCard (linha ~1523).
             Column(
+                modifier = Modifier.weight(1f, fill = false),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -1604,7 +1620,9 @@ private fun PausaValorColuna(
         Text(
             text = titulo,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
 
         Text(
@@ -1612,7 +1630,9 @@ private fun PausaValorColuna(
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Black,
             color = color,
-            textDecoration = if (riscado) TextDecoration.LineThrough else null
+            textDecoration = if (riscado) TextDecoration.LineThrough else null,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -1634,14 +1654,18 @@ private fun HoraRegistroLinha(
                     text = horaReal,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f),
-                    textDecoration = TextDecoration.LineThrough
+                    textDecoration = TextDecoration.LineThrough,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 Text(
                     text = horaConsiderada,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
-                    color = corDestaque
+                    color = corDestaque,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         } else {
@@ -1649,7 +1673,9 @@ private fun HoraRegistroLinha(
                 text = horaReal,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
