@@ -37,6 +37,27 @@ data class VersaoHistorico(
 object HistoricoAlteracoesData {
     val versoes: List<VersaoHistorico> = listOf(
         VersaoHistorico(
+            versionName = "1.2.35",
+            data = "25/08/2026",
+            notas = listOf(
+                NotaVersao(
+                    "Correção: cartões de intervalo não quebram mais o layout nem cortam " +
+                            "texto em telas estreitas (como capas de dobráveis)."
+                )
+            )
+        ),
+        VersaoHistorico(
+            versionName = "1.2.34",
+            data = "23/08/2026",
+            notas = listOf(
+                NotaVersao(
+                    "Novo: recursos Premium liberados gratuitamente para todos os usuários " +
+                            "durante toda a série 1.2.x."
+                ),
+                NotaVersao("Melhoria: ajustes de fonte e espaçamento nos widgets, evitando textos sobrepostos ou cortados.")
+            )
+        ),
+        VersaoHistorico(
             versionName = "1.2.33",
             data = "23/08/2026",
             notas = listOf(

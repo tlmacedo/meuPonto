@@ -17,8 +17,10 @@ PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT"
 
 BUILD_GRADLE="app/build.gradle.kts"
+WEAR_BUILD_GRADLE="wear/build.gradle.kts"
 DATABASE_FILE="app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/MeuPontoDatabase.kt"
 BUNDLE_PATH="app/build/outputs/bundle/release/app-release.aab"
+WEAR_BUNDLE_PATH="wear/build/outputs/bundle/release/wear-release.aab"
 NOTES_ONLY=false
 
 if [[ "${1:-}" == "--notes-only" || "${1:-}" == "-n" ]]; then
@@ -51,16 +53,18 @@ DOC_ITEMS=()
 
 read_gradle_string_value() {
     local key="$1"
+    local file="${2:-$BUILD_GRADLE}"
 
-    grep -E "^[[:space:]]*$key[[:space:]]*=" "$BUILD_GRADLE" \
+    grep -E "^[[:space:]]*$key[[:space:]]*=" "$file" \
         | head -n 1 \
         | sed -E 's/^[[:space:]]*[^=]+=[[:space:]]*"([^"]+)".*/\1/'
 }
 
 read_gradle_number_value() {
     local key="$1"
+    local file="${2:-$BUILD_GRADLE}"
 
-    grep -E "^[[:space:]]*$key[[:space:]]*=" "$BUILD_GRADLE" \
+    grep -E "^[[:space:]]*$key[[:space:]]*=" "$file" \
         | head -n 1 \
         | sed -E 's/^[[:space:]]*[^=]+=[[:space:]]*([0-9]+).*/\1/'
 }
@@ -428,8 +432,10 @@ print_internal_release_notes_group() {
 }
 
 bundle_size_label() {
-    if [[ -f "$BUNDLE_PATH" ]]; then
-        ls -lh "$BUNDLE_PATH" | awk '{ print $5 }'
+    local path="$1"
+
+    if [[ -f "$path" ]]; then
+        ls -lh "$path" | awk '{ print $5 }'
     else
         echo "não gerado"
     fi
@@ -445,6 +451,11 @@ if [[ ! -f "$BUILD_GRADLE" ]]; then
     exit 1
 fi
 
+if [[ ! -f "$WEAR_BUILD_GRADLE" ]]; then
+    echo "❌ Arquivo não encontrado: $WEAR_BUILD_GRADLE"
+    exit 1
+fi
+
 echo "🔍 Lendo configuração atual em $BUILD_GRADLE..."
 
 # Extrai somente linhas no formato:
@@ -456,6 +467,12 @@ CURRENT_VERSION_CODE="$(read_gradle_number_value "versionCode")"
 CURRENT_VERSION_NAME="$(read_gradle_string_value "versionName")"
 APPLICATION_ID="$(extract_application_id)"
 ROOM_DATABASE_VERSION="$(extract_room_database_version)"
+
+# O wear segue exatamente o mesmo versionCode/versionName do app — Play
+# Console exige assinatura igual entre os dois artefatos, e manter os
+# números de versão sincronizados evita confusão entre phone e wear.
+CURRENT_WEAR_VERSION_CODE="$(read_gradle_number_value "versionCode" "$WEAR_BUILD_GRADLE")"
+CURRENT_WEAR_VERSION_NAME="$(read_gradle_string_value "versionName" "$WEAR_BUILD_GRADLE")"
 
 # Pega o valor da propaganda apenas no defaultConfig (geralmente o primeiro que aparece)
 CURRENT_ADS="$(
@@ -477,6 +494,8 @@ echo "------------------------------------------------------------"
 echo "version               = \"$CURRENT_VERSION\""
 echo "versionCode           = $CURRENT_VERSION_CODE"
 echo "versionName           = \"$CURRENT_VERSION_NAME\""
+echo "versionCode (wear)    = ${CURRENT_WEAR_VERSION_CODE:-não encontrado}"
+echo "versionName (wear)    = \"${CURRENT_WEAR_VERSION_NAME:-não encontrado}\""
 echo "Propaganda habilitada = \"$CURRENT_ADS\""
 echo "applicationId         = \"${APPLICATION_ID:-não encontrado}\""
 echo "Banco Room            = versão ${ROOM_DATABASE_VERSION:-não encontrada}"
@@ -532,6 +551,8 @@ echo "------------------------------------------------------------"
 echo "version               = \"$CURRENT_VERSION\""
 echo "versionCode           = $NEW_VERSION_CODE"
 echo "versionName           = \"$NEW_VERSION_NAME\""
+echo "versionCode (wear)    = $NEW_VERSION_CODE"
+echo "versionName (wear)    = \"$NEW_VERSION_NAME\""
 echo "Propaganda habilitada = \"$NEW_ADS\""
 echo "Base das notas        = $RELEASE_NOTES_BASE_LABEL"
 echo "Commits analisados    = $COMMITS_ANALYZED"
@@ -548,7 +569,11 @@ fi
 BACKUP_FILE="backup-build-release-$(date +%Y%m%d-%H%M%S).gradle.kts"
 cp "$BUILD_GRADLE" "$BACKUP_FILE"
 
+WEAR_BACKUP_FILE="backup-build-release-wear-$(date +%Y%m%d-%H%M%S).gradle.kts"
+cp "$WEAR_BUILD_GRADLE" "$WEAR_BACKUP_FILE"
+
 echo "💾 Backup criado: $BACKUP_FILE"
+echo "💾 Backup criado (wear): $WEAR_BACKUP_FILE"
 echo "📝 Atualizando $BUILD_GRADLE..."
 
 # Atualiza versionCode e versionName
@@ -562,16 +587,26 @@ sed -i '' -E "1,/PROPAGANDA_HABILITADA/ s/(PROPAGANDA_HABILITADA\", \")[^\"]+(\"
 echo "✅ Arquivo atualizado."
 echo ""
 
+echo "📝 Atualizando $WEAR_BUILD_GRADLE (mesmo versionCode/versionName do app)..."
+
+# O wear usa exatamente o mesmo versionCode/versionName do app — necessário
+# para manter as duas versões alinhadas no Play Console.
+sed -i '' -E "s/^([[:space:]]*versionCode[[:space:]]*=[[:space:]]*)[0-9]+/\1$NEW_VERSION_CODE/" "$WEAR_BUILD_GRADLE"
+sed -i '' -E "s/^([[:space:]]*versionName[[:space:]]*=[[:space:]]*)\"[^\"]+\"/\1\"$NEW_VERSION_NAME\"/" "$WEAR_BUILD_GRADLE"
+
+echo "✅ Arquivo atualizado (wear)."
+echo ""
+
 echo "🔐 Verificando configurações de assinatura..."
 if [[ ! -f "secrets.properties" ]]; then
     echo "⚠️  AVISO: secrets.properties não encontrado!"
 fi
 
-echo "⏳ Limpando e gerando o App Bundle de Release (:app:bundleRelease)..."
-./gradlew clean :app:bundleRelease --stacktrace
+echo "⏳ Limpando e gerando os App Bundles de Release (:app:bundleRelease e :wear:bundleRelease)..."
+./gradlew clean :app:bundleRelease :wear:bundleRelease --stacktrace
 
 echo ""
-echo "📦 Verificando arquivo gerado..."
+echo "📦 Verificando arquivo gerado (celular)..."
 
 if [[ ! -f "$BUNDLE_PATH" ]]; then
     echo "❌ Erro: o arquivo .aab não foi encontrado em $BUNDLE_PATH"
@@ -582,6 +617,17 @@ echo "✅ Release Bundle gerado com sucesso!"
 ls -lh "$BUNDLE_PATH"
 
 echo ""
+echo "📦 Verificando arquivo gerado (Wear OS)..."
+
+if [[ ! -f "$WEAR_BUNDLE_PATH" ]]; then
+    echo "❌ Erro: o arquivo .aab do Wear OS não foi encontrado em $WEAR_BUNDLE_PATH"
+    exit 1
+fi
+
+echo "✅ Release Bundle do Wear OS gerado com sucesso!"
+ls -lh "$WEAR_BUNDLE_PATH"
+
+echo ""
 echo "🌐 Publicando versão no backend de suporte (Desktop/Configurações)..."
 publicar_versao_no_backend "$NEW_VERSION_NAME" "$NEW_VERSION_CODE"
 fi
@@ -590,14 +636,22 @@ echo ""
 echo "----------------------------------------------------------------------"
 echo "📝 INFORMAÇÕES PARA GOOGLE PLAY CONSOLE"
 echo "----------------------------------------------------------------------"
-echo "1. ARQUIVO PARA UPLOAD:"
+echo "1. ARQUIVOS PARA UPLOAD:"
+echo "   Celular (phone):"
 if [[ "$NOTES_ONLY" == "true" ]]; then
-    echo "   $([[ -f "$BUNDLE_PATH" ]] && echo "$(pwd)/$BUNDLE_PATH" || echo "não gerado no modo --notes-only")"
+    echo "     $([[ -f "$BUNDLE_PATH" ]] && echo "$(pwd)/$BUNDLE_PATH" || echo "não gerado no modo --notes-only")"
 else
-    echo "   $(pwd)/$BUNDLE_PATH"
+    echo "     $(pwd)/$BUNDLE_PATH"
 fi
+echo "     Tamanho do AAB: $(bundle_size_label "$BUNDLE_PATH")"
 echo ""
-echo "   Tamanho do AAB: $(bundle_size_label)"
+echo "   Wear OS (relógio):"
+if [[ "$NOTES_ONLY" == "true" ]]; then
+    echo "     $([[ -f "$WEAR_BUNDLE_PATH" ]] && echo "$(pwd)/$WEAR_BUNDLE_PATH" || echo "não gerado no modo --notes-only")"
+else
+    echo "     $(pwd)/$WEAR_BUNDLE_PATH"
+fi
+echo "     Tamanho do AAB: $(bundle_size_label "$WEAR_BUNDLE_PATH")"
 echo ""
 echo "2. NOME DA VERSÃO:"
 echo "   $NEW_VERSION_NAME (build $NEW_VERSION_CODE)"
@@ -648,7 +702,9 @@ if [[ ${#OTHER_ITEMS[@]} -gt 0 || ${#DOC_ITEMS[@]} -gt 0 ]]; then
 fi
 echo "----------------------------------------------------------------------"
 echo "🚀 PRÓXIMOS PASSOS NO PLAY CONSOLE:"
-echo "1. Arraste o arquivo .aab para a área 'Pacotes de apps'."
+echo "1. Arraste os dois arquivos .aab (celular e Wear OS) para a área 'Pacotes de"
+echo "   apps' da mesma versão — o Play Console detecta o bundle do Wear OS"
+echo "   automaticamente pela feature 'android.hardware.type.watch'."
 echo "2. Preencha o Nome e Notas da versão conforme acima."
 echo "3. Clique em 'Salvar' e depois em 'Revisar versão'."
 echo "----------------------------------------------------------------------"
