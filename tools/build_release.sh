@@ -505,6 +505,8 @@ echo ""
 if [[ "$NOTES_ONLY" == "true" ]]; then
     NEW_VERSION_CODE="$CURRENT_VERSION_CODE"
     NEW_VERSION_NAME="$CURRENT_VERSION_NAME"
+    NEW_WEAR_VERSION_CODE="$CURRENT_WEAR_VERSION_CODE"
+    NEW_WEAR_VERSION_NAME="$CURRENT_WEAR_VERSION_NAME"
     NEW_ADS="$CURRENT_ADS"
     detect_release_notes_base
     collect_release_notes
@@ -520,6 +522,25 @@ if ! [[ "$NEW_VERSION_CODE" =~ ^[0-9]+$ ]]; then
 fi
 
 NEW_VERSION_NAME="${CURRENT_VERSION}.${NEW_VERSION_CODE}"
+
+# 1b. Pergunta sobre o Version Code do wear — sugerido com base no
+# versionCode anterior do PRÓPRIO wear (não no do app), já que o wear tem
+# seu próprio histórico de versões.
+WEAR_VERSION_BASE="$(printf '%s' "$CURRENT_WEAR_VERSION_NAME" | sed -E 's/\.[0-9]+$//')"
+if [[ -z "$WEAR_VERSION_BASE" || "$WEAR_VERSION_BASE" == "$CURRENT_WEAR_VERSION_NAME" ]]; then
+    WEAR_VERSION_BASE="$CURRENT_WEAR_VERSION_NAME"
+fi
+
+SUGGESTED_WEAR_VERSION_CODE=$((CURRENT_WEAR_VERSION_CODE + 1))
+read -r -p "Informe o novo versionCode do wear [Sugerido: $SUGGESTED_WEAR_VERSION_CODE]: " NEW_WEAR_VERSION_CODE
+NEW_WEAR_VERSION_CODE="${NEW_WEAR_VERSION_CODE:-$SUGGESTED_WEAR_VERSION_CODE}"
+
+if ! [[ "$NEW_WEAR_VERSION_CODE" =~ ^[0-9]+$ ]]; then
+    echo "❌ versionCode do wear inválido: $NEW_WEAR_VERSION_CODE"
+    exit 1
+fi
+
+NEW_WEAR_VERSION_NAME="${WEAR_VERSION_BASE}.${NEW_WEAR_VERSION_CODE}"
 
 # 2. Pergunta sobre Propaganda
 read -r -p "Habilitar propaganda (AdMob)? [Y/n]: " ADS_CHOICE
@@ -551,8 +572,8 @@ echo "------------------------------------------------------------"
 echo "version               = \"$CURRENT_VERSION\""
 echo "versionCode           = $NEW_VERSION_CODE"
 echo "versionName           = \"$NEW_VERSION_NAME\""
-echo "versionCode (wear)    = $NEW_VERSION_CODE"
-echo "versionName (wear)    = \"$NEW_VERSION_NAME\""
+echo "versionCode (wear)    = $NEW_WEAR_VERSION_CODE"
+echo "versionName (wear)    = \"$NEW_WEAR_VERSION_NAME\""
 echo "Propaganda habilitada = \"$NEW_ADS\""
 echo "Base das notas        = $RELEASE_NOTES_BASE_LABEL"
 echo "Commits analisados    = $COMMITS_ANALYZED"
@@ -587,12 +608,13 @@ sed -i '' -E "1,/PROPAGANDA_HABILITADA/ s/(PROPAGANDA_HABILITADA\", \")[^\"]+(\"
 echo "✅ Arquivo atualizado."
 echo ""
 
-echo "📝 Atualizando $WEAR_BUILD_GRADLE (mesmo versionCode/versionName do app)..."
+echo "📝 Atualizando $WEAR_BUILD_GRADLE..."
 
-# O wear usa exatamente o mesmo versionCode/versionName do app — necessário
-# para manter as duas versões alinhadas no Play Console.
-sed -i '' -E "s/^([[:space:]]*versionCode[[:space:]]*=[[:space:]]*)[0-9]+/\1$NEW_VERSION_CODE/" "$WEAR_BUILD_GRADLE"
-sed -i '' -E "s/^([[:space:]]*versionName[[:space:]]*=[[:space:]]*)\"[^\"]+\"/\1\"$NEW_VERSION_NAME\"/" "$WEAR_BUILD_GRADLE"
+# versionCode/versionName do wear seguem o próprio histórico do wear
+# (perguntado e sugerido acima com base no versionCode anterior do wear),
+# não o versionCode/versionName do app.
+sed -i '' -E "s/^([[:space:]]*versionCode[[:space:]]*=[[:space:]]*)[0-9]+/\1$NEW_WEAR_VERSION_CODE/" "$WEAR_BUILD_GRADLE"
+sed -i '' -E "s/^([[:space:]]*versionName[[:space:]]*=[[:space:]]*)\"[^\"]+\"/\1\"$NEW_WEAR_VERSION_NAME\"/" "$WEAR_BUILD_GRADLE"
 
 echo "✅ Arquivo atualizado (wear)."
 echo ""
@@ -654,7 +676,8 @@ fi
 echo "     Tamanho do AAB: $(bundle_size_label "$WEAR_BUNDLE_PATH")"
 echo ""
 echo "2. NOME DA VERSÃO:"
-echo "   $NEW_VERSION_NAME (build $NEW_VERSION_CODE)"
+echo "   Celular: $NEW_VERSION_NAME (build $NEW_VERSION_CODE)"
+echo "   Wear OS: $NEW_WEAR_VERSION_NAME (build $NEW_WEAR_VERSION_CODE)"
 echo ""
 echo "3. IDENTIFICAÇÃO DA RELEASE:"
 echo "   Pacote: ${APPLICATION_ID:-não encontrado}"
