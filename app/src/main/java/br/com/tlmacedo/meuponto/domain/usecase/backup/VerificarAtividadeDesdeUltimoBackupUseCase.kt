@@ -12,8 +12,9 @@ enum class TipoBackupDestino {
 }
 
 /**
- * Verifica se houve atividade relevante (registro de ponto criado/editado/excluído,
- * ou edição/justificativa) desde o último backup bem-sucedido de um destino específico.
+ * Verifica se houve atividade relevante (registro de ponto, edição/justificativa,
+ * ausência, ajuste de saldo ou fechamento de período) desde o último backup
+ * bem-sucedido de um destino específico.
  */
 class VerificarAtividadeDesdeUltimoBackupUseCase @Inject constructor(
     private val pontoDao: PontoDao,
@@ -31,7 +32,7 @@ class VerificarAtividadeDesdeUltimoBackupUseCase @Inject constructor(
         }
 
         val ultimaAtualizacaoPonto = pontoDao.buscarUltimaAtualizacao() ?: 0L
-        val ultimoLogPonto = auditLogDao.buscarLogMaisRecenteDePontos()
+        val ultimoLogPonto = auditLogDao.buscarLogMaisRecenteRelevanteParaBackup()
         val ultimaAtualizacaoAuditoria = ultimoLogPonto
             ?.criadoEm
             ?.atZone(ZoneId.systemDefault())

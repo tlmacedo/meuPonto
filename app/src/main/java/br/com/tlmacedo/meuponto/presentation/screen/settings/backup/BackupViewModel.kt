@@ -879,7 +879,9 @@ class BackupViewModel @Inject constructor(
             workManager.enqueueUniqueWork(
                 GoogleDriveBackupWorker.WORK_NAME_MANUAL,
                 ExistingWorkPolicy.KEEP,
-                OneTimeWorkRequestBuilder<GoogleDriveBackupWorker>().build()
+                OneTimeWorkRequestBuilder<GoogleDriveBackupWorker>()
+                    .setInputData(workDataOf(GoogleDriveBackupWorker.INPUT_FORCAR to true))
+                    .build()
             )
             /*
              * Observa pelo NOME do work, não pelo id da requisição que acabamos de montar:
@@ -1005,7 +1007,9 @@ class BackupViewModel @Inject constructor(
             workManager.enqueueUniqueWork(
                 DropboxBackupWorker.WORK_NAME_MANUAL,
                 ExistingWorkPolicy.KEEP,
-                OneTimeWorkRequestBuilder<DropboxBackupWorker>().build()
+                OneTimeWorkRequestBuilder<DropboxBackupWorker>()
+                    .setInputData(workDataOf(DropboxBackupWorker.INPUT_FORCAR to true))
+                    .build()
             )
             val resultado =
                 workManager.getWorkInfosForUniqueWorkFlow(DropboxBackupWorker.WORK_NAME_MANUAL)
@@ -1084,7 +1088,9 @@ class BackupViewModel @Inject constructor(
             workManager.enqueueUniqueWork(
                 OneDriveBackupWorker.WORK_NAME_MANUAL,
                 ExistingWorkPolicy.KEEP,
-                OneTimeWorkRequestBuilder<OneDriveBackupWorker>().build()
+                OneTimeWorkRequestBuilder<OneDriveBackupWorker>()
+                    .setInputData(workDataOf(OneDriveBackupWorker.INPUT_FORCAR to true))
+                    .build()
             )
             val resultado =
                 workManager.getWorkInfosForUniqueWorkFlow(OneDriveBackupWorker.WORK_NAME_MANUAL)

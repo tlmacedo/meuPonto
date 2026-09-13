@@ -32,6 +32,25 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
             "evento=google_drive_backup_worker_inicio tentativa=%d",
             runAttemptCount
         )
+
+        val forcarBackup = inputData.getBoolean(INPUT_FORCAR, false)
+        if (!forcarBackup) {
+            val deveExecutar = try {
+                verificarAtividadeDesdeUltimoBackupUseCase(TipoBackupDestino.GOOGLE_DRIVE)
+            } catch (e: Exception) {
+                Timber.w(
+                    e,
+                    "evento=google_drive_backup_worker_verificacao_atividade_falhou_prosseguindo motivo=%s",
+                    e.message
+                )
+                true
+            }
+            if (!deveExecutar) {
+                Timber.i("evento=google_drive_backup_worker_pulado_sem_atividade")
+                return Result.success()
+            }
+        }
+
         runCatching { setForeground(criarForegroundInfo()) }
             .onFailure {
                 Timber.w(
@@ -69,22 +88,6 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
      */
     private suspend fun executarBackup(): Result {
         return try {
-            val deveExecutar = try {
-                verificarAtividadeDesdeUltimoBackupUseCase(TipoBackupDestino.GOOGLE_DRIVE)
-            } catch (e: Exception) {
-                Timber.w(
-                    e,
-                    "evento=google_drive_backup_worker_verificacao_atividade_falhou_prosseguindo motivo=%s",
-                    e.message
-                )
-                true
-            }
-
-            if (!deveExecutar) {
-                Timber.i("evento=google_drive_backup_worker_pulado_sem_atividade")
-                return Result.success()
-            }
-
             if (!googleDriveBackupRepository.isUsuarioAutenticado()) {
                 Timber.w(
                     "evento=google_drive_backup_worker_nao_autenticado tentativa=%d",
@@ -155,6 +158,7 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
     companion object {
         const val WORK_NAME = "GoogleDriveBackupWorker"
         const val WORK_NAME_MANUAL = "GoogleDriveBackupWorker_manual"
+        const val INPUT_FORCAR = "forcar_backup"
         private val syncMutex = Mutex()
     }
 }

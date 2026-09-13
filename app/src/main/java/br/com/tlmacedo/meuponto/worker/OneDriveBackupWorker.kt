@@ -32,6 +32,25 @@ class OneDriveBackupWorker @AssistedInject constructor(
             "evento=onedrive_backup_worker_inicio tentativa=%d",
             runAttemptCount
         )
+
+        val forcarBackup = inputData.getBoolean(INPUT_FORCAR, false)
+        if (!forcarBackup) {
+            val deveExecutar = try {
+                verificarAtividadeDesdeUltimoBackupUseCase(TipoBackupDestino.ONE_DRIVE)
+            } catch (e: Exception) {
+                Timber.w(
+                    e,
+                    "evento=onedrive_backup_worker_verificacao_atividade_falhou_prosseguindo motivo=%s",
+                    e.message
+                )
+                true
+            }
+            if (!deveExecutar) {
+                Timber.i("evento=onedrive_backup_worker_pulado_sem_atividade")
+                return Result.success()
+            }
+        }
+
         runCatching { setForeground(criarForegroundInfo()) }
             .onFailure {
                 Timber.w(
@@ -65,22 +84,6 @@ class OneDriveBackupWorker @AssistedInject constructor(
      */
     private suspend fun executarBackup(): Result {
         return try {
-            val deveExecutar = try {
-                verificarAtividadeDesdeUltimoBackupUseCase(TipoBackupDestino.ONE_DRIVE)
-            } catch (e: Exception) {
-                Timber.w(
-                    e,
-                    "evento=onedrive_backup_worker_verificacao_atividade_falhou_prosseguindo motivo=%s",
-                    e.message
-                )
-                true
-            }
-
-            if (!deveExecutar) {
-                Timber.i("evento=onedrive_backup_worker_pulado_sem_atividade")
-                return Result.success()
-            }
-
             if (!oneDriveBackupRepository.isUsuarioAutenticado()) {
                 Timber.w(
                     "evento=onedrive_backup_worker_nao_autenticado tentativa=%d",
@@ -151,6 +154,7 @@ class OneDriveBackupWorker @AssistedInject constructor(
     companion object {
         const val WORK_NAME = "OneDriveBackupWorker"
         const val WORK_NAME_MANUAL = "OneDriveBackupWorker_manual"
+        const val INPUT_FORCAR = "forcar_backup"
         private val syncMutex = Mutex()
     }
 }

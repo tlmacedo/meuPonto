@@ -45,7 +45,7 @@ class VerificarAtividadeDesdeUltimoBackupUseCaseTest {
     fun `sem atividade em ponto ou auditoria apos o ultimo backup deve retornar false`() = runTest {
         every { preferenciasGlobaisDataStore.preferenciasGlobais } returns flowOf(prefsComUltimoBackupLocal(1_000L))
         coEvery { pontoDao.buscarUltimaAtualizacao() } returns 500L
-        coEvery { auditLogDao.buscarLogMaisRecenteDePontos() } returns null
+        coEvery { auditLogDao.buscarLogMaisRecenteRelevanteParaBackup() } returns null
 
         val resultado = useCase(TipoBackupDestino.LOCAL)
 
@@ -56,7 +56,7 @@ class VerificarAtividadeDesdeUltimoBackupUseCaseTest {
     fun `ponto atualizado apos o ultimo backup deve retornar true`() = runTest {
         every { preferenciasGlobaisDataStore.preferenciasGlobais } returns flowOf(prefsComUltimoBackupLocal(1_000L))
         coEvery { pontoDao.buscarUltimaAtualizacao() } returns 2_000L
-        coEvery { auditLogDao.buscarLogMaisRecenteDePontos() } returns null
+        coEvery { auditLogDao.buscarLogMaisRecenteRelevanteParaBackup() } returns null
 
         val resultado = useCase(TipoBackupDestino.LOCAL)
 
@@ -68,7 +68,7 @@ class VerificarAtividadeDesdeUltimoBackupUseCaseTest {
         every { preferenciasGlobaisDataStore.preferenciasGlobais } returns flowOf(prefsComUltimoBackupLocal(1_000L))
         coEvery { pontoDao.buscarUltimaAtualizacao() } returns 500L
         val criadoEmDepoisDoBackup = LocalDateTime.now()
-        coEvery { auditLogDao.buscarLogMaisRecenteDePontos() } returns AuditLogEntity(
+        coEvery { auditLogDao.buscarLogMaisRecenteRelevanteParaBackup() } returns AuditLogEntity(
             id = 1L,
             entidade = "pontos",
             entidadeId = 42L,
@@ -97,7 +97,7 @@ class VerificarAtividadeDesdeUltimoBackupUseCaseTest {
         )
         every { preferenciasGlobaisDataStore.preferenciasGlobais } returns flowOf(prefs)
         coEvery { pontoDao.buscarUltimaAtualizacao() } returns 250L
-        coEvery { auditLogDao.buscarLogMaisRecenteDePontos() } returns null
+        coEvery { auditLogDao.buscarLogMaisRecenteRelevanteParaBackup() } returns null
 
         assertTrue(useCase(TipoBackupDestino.LOCAL))
         assertTrue(useCase(TipoBackupDestino.GOOGLE_DRIVE))
