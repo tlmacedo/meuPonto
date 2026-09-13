@@ -9,6 +9,8 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
+import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificarAtividadeDesdeUltimoBackupUseCase
 import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker.Companion.syncMutex
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -21,7 +23,8 @@ class OneDriveBackupWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val oneDriveBackupRepository: OneDriveBackupRepository,
-    private val sistemaNotificacaoService: SistemaNotificacaoService
+    private val sistemaNotificacaoService: SistemaNotificacaoService,
+    private val verificarAtividadeDesdeUltimoBackupUseCase: VerificarAtividadeDesdeUltimoBackupUseCase
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -62,6 +65,22 @@ class OneDriveBackupWorker @AssistedInject constructor(
      */
     private suspend fun executarBackup(): Result {
         return try {
+            val deveExecutar = try {
+                verificarAtividadeDesdeUltimoBackupUseCase(TipoBackupDestino.ONE_DRIVE)
+            } catch (e: Exception) {
+                Timber.w(
+                    e,
+                    "evento=onedrive_backup_worker_verificacao_atividade_falhou_prosseguindo motivo=%s",
+                    e.message
+                )
+                true
+            }
+
+            if (!deveExecutar) {
+                Timber.i("evento=onedrive_backup_worker_pulado_sem_atividade")
+                return Result.success()
+            }
+
             if (!oneDriveBackupRepository.isUsuarioAutenticado()) {
                 Timber.w(
                     "evento=onedrive_backup_worker_nao_autenticado tentativa=%d",
