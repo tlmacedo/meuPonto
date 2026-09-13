@@ -36,7 +36,10 @@ class ListarDiasComHoraExtraUseCase @Inject constructor(
         val resumoPeriodo = obterResumoPeriodoCompletoUseCase(empregoId, dataInicio, dataFim)
 
         return resumoPeriodo.resumos
-            .filter { it.saldoDiaMinutos >= configuracao.limiteHoraExtraSemComentario }
+            // Garante que apenas dias com saldo positivo sejam considerados hora extra,
+            // evitando que o limite padrão (0) marque dias de saldo zero (folgas, feriados,
+            // dias perfeitamente batidos) como falsa hora extra.
+            .filter { it.saldoDiaMinutos > 0 && it.saldoDiaMinutos >= configuracao.limiteHoraExtraSemComentario }
             .map { resumoDia ->
                 val observacoes = resumoDia.pontos.mapNotNull { ponto ->
                     ponto.observacao?.takeIf { it.isNotBlank() }

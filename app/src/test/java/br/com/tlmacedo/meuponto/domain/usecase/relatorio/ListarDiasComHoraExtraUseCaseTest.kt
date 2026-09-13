@@ -79,6 +79,19 @@ class ListarDiasComHoraExtraUseCaseTest {
     }
 
     @Test
+    fun `dia com saldo zero e limite zero nao deve aparecer na lista`() = runTest {
+        // Decisão do product owner: saldo zero (folgas, feriados, dias perfeitamente
+        // batidos) nunca deve ser considerado hora extra, mesmo com o limite padrão em 0.
+        coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns configuracao(limite = 0)
+        val dia = resumoDia(data = LocalDate.of(2026, 9, 1), saldo = 0)
+        coEvery { obterResumoPeriodoCompletoUseCase(empregoId, dataInicio, dataFim) } returns resumoPeriodo(listOf(dia))
+
+        val resultado = useCase(empregoId, dataInicio, dataFim)
+
+        assertTrue(resultado.isEmpty())
+    }
+
+    @Test
     fun `dia sem nenhuma observacao deve exibir Sem justificativa`() = runTest {
         coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns configuracao(limite = 60)
         val dia = resumoDia(

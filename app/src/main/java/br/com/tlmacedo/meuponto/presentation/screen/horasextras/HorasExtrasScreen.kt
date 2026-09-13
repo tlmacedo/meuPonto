@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import kotlinx.coroutines.launch
@@ -99,6 +100,13 @@ fun HorasExtrasScreen(
             }
 
             when {
+                uiState.dataInicio == null || uiState.dataFim == null -> {
+                    Text(
+                        text = "Selecione a data inicial e a data final para gerar o relatório.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
                 uiState.isLoading -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
@@ -126,7 +134,7 @@ fun HorasExtrasScreen(
                                         style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
-                                        text = "Hora extra: ${dia.saldoMinutos / 60}h${dia.saldoMinutos % 60}min",
+                                        text = "Hora extra: ${dia.saldoMinutos.minutosParaHoraMinuto()}",
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                     Text(

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
@@ -46,6 +47,9 @@ class HorasExtrasViewModel @Inject constructor(
     private val _eventos = MutableSharedFlow<HorasExtrasEvent>()
     val eventos: SharedFlow<HorasExtrasEvent> = _eventos.asSharedFlow()
 
+    // Referência à busca em andamento, para cancelar buscas antigas quando uma nova é iniciada.
+    private var buscaJob: Job? = null
+
     fun onAction(action: HorasExtrasAction) {
         when (action) {
             is HorasExtrasAction.AlterarDataInicio -> {
@@ -75,7 +79,8 @@ class HorasExtrasViewModel @Inject constructor(
             return
         }
 
-        viewModelScope.launch {
+        buscaJob?.cancel()
+        buscaJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, mensagemErro = null) }
 
             when (val resultado = obterEmpregoAtivoUseCase()) {
