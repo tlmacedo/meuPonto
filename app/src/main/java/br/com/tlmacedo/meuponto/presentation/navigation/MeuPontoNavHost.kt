@@ -22,6 +22,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.graficos.GraficosRoute
 import br.com.tlmacedo.meuponto.presentation.screen.historicociclos.HistoricoCiclosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeScreen
+import br.com.tlmacedo.meuponto.presentation.screen.horasextras.HorasExtrasScreen
 import br.com.tlmacedo.meuponto.presentation.screen.lixeira.LixeiraScreen
 import br.com.tlmacedo.meuponto.presentation.screen.pendencias.PendenciasScreen
 import br.com.tlmacedo.meuponto.presentation.screen.relatorios.RelatoriosScreen
@@ -392,6 +393,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToGraficos = {
                 navController.navigate(MeuPontoDestinations.GRAFICOS_BASE)
+            },
+            onNavigateToHorasExtras = {
+                navController.navigate(MeuPontoDestinations.HORAS_EXTRAS)
             },
             onNavigateToComprovantes = {
                 navController.navigate(MeuPontoDestinations.COMPROVANTES_MANAGER)
@@ -1005,6 +1009,11 @@ fun NavGraphBuilder.meuPontoNavGraph(
     // ===== RELATÓRIOS =====
     composable(MeuPontoDestinations.RELATORIOS) {
         RelatoriosScreen(onNavigateBack = { navController.popBackStack() })
+    }
+
+    // ===== HORAS EXTRAS =====
+    composable(MeuPontoDestinations.HORAS_EXTRAS) {
+        HorasExtrasScreen(onNavigateBack = { navController.popBackStack() })
     }
 
     // ===== BANCO DE HORAS — EXPLICAÇÃO E CALCULADORA =====

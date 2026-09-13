@@ -54,6 +54,7 @@ import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Storage
@@ -133,6 +134,7 @@ fun SettingsMainScreen(
     onNavigateToPendencias: () -> Unit,
     onNavigateToRelatorios: () -> Unit,
     onNavigateToGraficos: () -> Unit,
+    onNavigateToHorasExtras: () -> Unit = {},
     onNavigateToComprovantes: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToOpcoesRegistroSearchTarget: (Long, String) -> Unit,
@@ -186,6 +188,7 @@ fun SettingsMainScreen(
         onNavigateToPendencias = onNavigateToPendencias,
         onNavigateToRelatorios = onNavigateToRelatorios,
         onNavigateToGraficos = onNavigateToGraficos,
+        onNavigateToHorasExtras = onNavigateToHorasExtras,
         onNavigateToComprovantes = onNavigateToComprovantes,
         onNavigateToOpcoesRegistro = onNavigateToOpcoesRegistro,
         onNavigateToOpcoesRegistroSearchTarget = onNavigateToOpcoesRegistroSearchTarget,
@@ -230,6 +233,7 @@ fun SettingsMainContent(
     onNavigateToPendencias: () -> Unit,
     onNavigateToRelatorios: () -> Unit,
     onNavigateToGraficos: () -> Unit,
+    onNavigateToHorasExtras: () -> Unit = {},
     onNavigateToComprovantes: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToOpcoesRegistroSearchTarget: (Long, String) -> Unit,
@@ -274,6 +278,7 @@ fun SettingsMainContent(
         onNavigateToRelatorios = onNavigateToRelatorios,
         onNavigateToGraficos = onNavigateToGraficos,
         onNavigateToPendencias = onNavigateToPendencias,
+        onNavigateToHorasExtras = onNavigateToHorasExtras,
         onNavigateToAparencia = onNavigateToAparencia,
         onNavigateToNotificacoes = onNavigateToNotificacoes,
         onNavigateToPrivacidade = onNavigateToPrivacidade,
@@ -485,6 +490,12 @@ fun SettingsMainContent(
                             subtitle = "Saúde e inconsistências do ponto",
                             icon = Icons.Outlined.Notifications,
                             onClick = onNavigateToPendencias
+                        )
+                        SettingsNavigationItem(
+                            title = "Horas Extras",
+                            subtitle = "Dias com hora extra e justificativas por período",
+                            icon = Icons.Outlined.Schedule,
+                            onClick = onNavigateToHorasExtras
                         )
                     }
                 }
@@ -1001,6 +1012,7 @@ private fun buildSettingsSearchResults(
     onNavigateToRelatorios: () -> Unit,
     onNavigateToGraficos: () -> Unit,
     onNavigateToPendencias: () -> Unit,
+    onNavigateToHorasExtras: () -> Unit,
     onNavigateToAparencia: () -> Unit,
     onNavigateToNotificacoes: () -> Unit,
     onNavigateToPrivacidade: () -> Unit,
@@ -1246,6 +1258,16 @@ private fun buildSettingsSearchResults(
             icon = Icons.Outlined.Notifications,
             keywords = listOf("pendência", "pendencia", "inconsistência", "inconsistencia", "erro"),
             onClick = onNavigateToPendencias
+        )
+    )
+    add(
+        SettingsSearchResult(
+            title = "Horas Extras",
+            subtitle = "Dias com hora extra e justificativas por período",
+            group = "Relatórios",
+            icon = Icons.Outlined.Schedule,
+            keywords = listOf("hora extra", "horas extras", "justificativa", "período", "periodo"),
+            onClick = onNavigateToHorasExtras
         )
     )
 
