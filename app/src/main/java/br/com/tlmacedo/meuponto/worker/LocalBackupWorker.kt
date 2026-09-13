@@ -5,6 +5,8 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
+import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificarAtividadeDesdeUltimoBackupUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import timber.log.Timber
@@ -19,7 +21,8 @@ import timber.log.Timber
 class LocalBackupWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val backupRepository: BackupRepository
+    private val backupRepository: BackupRepository,
+    private val verificarAtividadeDesdeUltimoBackupUseCase: VerificarAtividadeDesdeUltimoBackupUseCase
 ) : CoroutineWorker(context, params) {
 
     companion object {
@@ -32,6 +35,22 @@ class LocalBackupWorker @AssistedInject constructor(
                 "worker_backup_local_inicio tentativa=%d",
                 runAttemptCount
             )
+
+            val deveExecutar = try {
+                verificarAtividadeDesdeUltimoBackupUseCase(TipoBackupDestino.LOCAL)
+            } catch (e: Exception) {
+                Timber.tag("MeuPontoBackup").w(
+                    e,
+                    "worker_backup_local_verificacao_atividade_falhou_prosseguindo motivo=%s",
+                    e.message
+                )
+                true
+            }
+
+            if (!deveExecutar) {
+                Timber.tag("MeuPontoBackup").i("worker_backup_local_pulado_sem_atividade")
+                return Result.success()
+            }
 
             val res = backupRepository.realizarBackupLocal()
 
