@@ -142,4 +142,104 @@ class PontoDaoTest {
         val lista = pontoDao.observarPorEmprego(empregoId).first()
         assertEquals(1, lista.size)
     }
+
+    @Test
+    fun buscarUltimaAtualizacaoTablaVazia() = runBlocking {
+        // Dado que a tabela está vazia
+        val ultimaAtualizacao = pontoDao.buscarUltimaAtualizacao()
+
+        // Então deve retornar null
+        assertNull(ultimaAtualizacao)
+    }
+
+    @Test
+    fun buscarUltimaAtualizacaoComUmPonto() = runBlocking {
+        val agora = LocalDateTime.now()
+        val ponto = PontoEntity(
+            empregoId = empregoId,
+            dataHora = agora,
+            data = agora.toLocalDate(),
+            hora = agora.toLocalTime(),
+            horaConsiderada = agora.toLocalTime(),
+            updatedAt = 1000L
+        )
+
+        pontoDao.inserir(ponto)
+
+        val ultimaAtualizacao = pontoDao.buscarUltimaAtualizacao()
+
+        assertNotNull(ultimaAtualizacao)
+        assertEquals(1000L, ultimaAtualizacao)
+    }
+
+    @Test
+    fun buscarUltimaAtualizacaoRetornaMaximo() = runBlocking {
+        val agora = LocalDateTime.now()
+        val ponto1 = PontoEntity(
+            empregoId = empregoId,
+            dataHora = agora,
+            data = agora.toLocalDate(),
+            hora = agora.toLocalTime(),
+            horaConsiderada = agora.toLocalTime(),
+            updatedAt = 1000L
+        )
+        val ponto2 = PontoEntity(
+            empregoId = empregoId,
+            dataHora = agora,
+            data = agora.toLocalDate(),
+            hora = agora.toLocalTime(),
+            horaConsiderada = agora.toLocalTime(),
+            updatedAt = 5000L
+        )
+        val ponto3 = PontoEntity(
+            empregoId = empregoId,
+            dataHora = agora,
+            data = agora.toLocalDate(),
+            hora = agora.toLocalTime(),
+            horaConsiderada = agora.toLocalTime(),
+            updatedAt = 3000L
+        )
+
+        pontoDao.inserir(ponto1)
+        pontoDao.inserir(ponto2)
+        pontoDao.inserir(ponto3)
+
+        val ultimaAtualizacao = pontoDao.buscarUltimaAtualizacao()
+
+        assertNotNull(ultimaAtualizacao)
+        assertEquals(5000L, ultimaAtualizacao)
+    }
+
+    @Test
+    fun buscarUltimaAtualizacaoIncluindoSoftDeletedos() = runBlocking {
+        val agora = LocalDateTime.now()
+        val ponto1 = PontoEntity(
+            empregoId = empregoId,
+            dataHora = agora,
+            data = agora.toLocalDate(),
+            hora = agora.toLocalTime(),
+            horaConsiderada = agora.toLocalTime(),
+            updatedAt = 1000L
+        )
+        val ponto2 = PontoEntity(
+            empregoId = empregoId,
+            dataHora = agora,
+            data = agora.toLocalDate(),
+            hora = agora.toLocalTime(),
+            horaConsiderada = agora.toLocalTime(),
+            updatedAt = 5000L
+        )
+
+        val id1 = pontoDao.inserir(ponto1)
+        pontoDao.inserir(ponto2)
+
+        // Soft delete o ponto com a primeira timestamp
+        pontoDao.softDelete(id1, 1000L)
+
+        // Deve retornar 5000L (considerando também soft-deletados)
+        val ultimaAtualizacao = pontoDao.buscarUltimaAtualizacao()
+
+        assertNotNull(ultimaAtualizacao)
+        assertEquals(5000L, ultimaAtualizacao)
+    }
 }

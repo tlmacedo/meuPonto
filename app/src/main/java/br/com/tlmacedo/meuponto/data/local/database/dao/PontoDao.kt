@@ -62,6 +62,9 @@ interface PontoDao {
     @Query("SELECT MIN(data) FROM pontos WHERE empregoId = :empregoId AND is_deleted = 0")
     suspend fun buscarPrimeiraData(empregoId: Long): LocalDate?
 
+    @Query("SELECT MAX(updated_at) FROM pontos")
+    suspend fun buscarUltimaAtualizacao(): Long?
+
     // === Consultas por Data ===
 
     @Query("SELECT * FROM pontos WHERE data = :data AND is_deleted = 0 ORDER BY dataHora ASC")
