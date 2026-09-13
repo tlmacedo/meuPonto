@@ -68,6 +68,9 @@ interface AuditLogDao {
     @Query("SELECT * FROM audit_logs WHERE entidade = :entidade AND entidade_id = :entidadeId ORDER BY criado_em DESC")
     suspend fun buscarPorEntidade(entidade: String, entidadeId: Long): List<AuditLogEntity>
 
+    @Query("SELECT * FROM audit_logs WHERE LOWER(entidade) IN ('pontos', 'ponto') ORDER BY criado_em DESC LIMIT 1")
+    suspend fun buscarLogMaisRecenteDePontos(): AuditLogEntity?
+
     // ========================================================================
     // Operações de Contagem
     // ========================================================================
