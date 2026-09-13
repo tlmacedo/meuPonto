@@ -9,6 +9,8 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
+import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificarAtividadeDesdeUltimoBackupUseCase
 import br.com.tlmacedo.meuponto.worker.GoogleDriveBackupWorker.Companion.syncMutex
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -21,7 +23,8 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val googleDriveBackupRepository: GoogleDriveBackupRepository,
-    private val sistemaNotificacaoService: SistemaNotificacaoService
+    private val sistemaNotificacaoService: SistemaNotificacaoService,
+    private val verificarAtividadeDesdeUltimoBackupUseCase: VerificarAtividadeDesdeUltimoBackupUseCase
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -66,6 +69,22 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
      */
     private suspend fun executarBackup(): Result {
         return try {
+            val deveExecutar = try {
+                verificarAtividadeDesdeUltimoBackupUseCase(TipoBackupDestino.GOOGLE_DRIVE)
+            } catch (e: Exception) {
+                Timber.w(
+                    e,
+                    "evento=google_drive_backup_worker_verificacao_atividade_falhou_prosseguindo motivo=%s",
+                    e.message
+                )
+                true
+            }
+
+            if (!deveExecutar) {
+                Timber.i("evento=google_drive_backup_worker_pulado_sem_atividade")
+                return Result.success()
+            }
+
             if (!googleDriveBackupRepository.isUsuarioAutenticado()) {
                 Timber.w(
                     "evento=google_drive_backup_worker_nao_autenticado tentativa=%d",
