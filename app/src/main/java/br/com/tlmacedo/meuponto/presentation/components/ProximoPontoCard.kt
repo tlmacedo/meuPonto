@@ -43,28 +43,64 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
+import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
+import br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
+import br.com.tlmacedo.meuponto.presentation.theme.LocalVisualStyle
+import br.com.tlmacedo.meuponto.presentation.theme.PainelCaixa
+import br.com.tlmacedo.meuponto.presentation.theme.PainelCaixaClara
+import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfim
+import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfimApagado
+import br.com.tlmacedo.meuponto.presentation.theme.PainelVerde
+import br.com.tlmacedo.meuponto.presentation.theme.PainelVermelho
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /**
- * Card compacto que exibe o próximo ponto a ser registrado e a hora atual.
+ * Card que exibe o próximo ponto a ser registrado e a hora atual, e funciona
+ * como a ação principal de bater ponto. O visual muda com [LocalVisualStyle]:
+ * Material 3 Moderno por padrão, ou Painel de Embarque quando selecionado em
+ * Aparência.
  *
  * @param proximo Informações do próximo ponto (tipo, descrição, índice)
  * @param horaAtual Hora atual para exibição no relógio
  * @param onClick Ação ao clicar no card
  * @param habilitado Se o card está ativo para clique
  * @param modifier Modificador de layout
- *
- * @author Thiago
- * @since 12.0.0
  */
 @Composable
 fun ProximoPontoCard(
+    proximo: ProximoPonto,
+    horaAtual: LocalTime,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true
+) {
+    when (LocalVisualStyle.current) {
+        AppVisualStyle.PAINEL_AEROPORTO -> ProximoPontoCardPainel(
+            proximo, horaAtual, onClick, modifier, habilitado
+        )
+
+        AppVisualStyle.EXTRATO_BANCARIO -> ProximoPontoCardExtrato(
+            proximo, horaAtual, onClick, modifier, habilitado
+        )
+
+        AppVisualStyle.CARTEIRA_TRABALHO -> ProximoPontoCardCtps(
+            proximo, horaAtual, onClick, modifier, habilitado
+        )
+
+        AppVisualStyle.MATERIAL3 -> ProximoPontoCardMaterial3(
+            proximo, horaAtual, onClick, modifier, habilitado
+        )
+    }
+}
+
+@Composable
+private fun ProximoPontoCardMaterial3(
     proximo: ProximoPonto,
     horaAtual: LocalTime,
     onClick: () -> Unit,
@@ -78,8 +114,6 @@ fun ProximoPontoCard(
     val premium = LocalPremiumTokens.current
     val shape = RoundedCornerShape(if (theme.isPremium) 24.dp else 14.dp)
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
-    // O valor é atualizado pela Home a cada segundo.
-    // Este componente apenas formata o horário recebido.
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -182,7 +216,6 @@ fun ProximoPontoCard(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // ── Estado: normal (entrada / saída) ──
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
@@ -235,6 +268,273 @@ fun ProximoPontoCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ProximoPontoCardPainel(
+    proximo: ProximoPonto,
+    horaAtual: LocalTime,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true
+) {
+    val isEntrada = proximo.isEntrada
+    val corSinal = if (isEntrada) PainelVerde else PainelVermelho
+    val adaptive = LocalAdaptiveInfo.current
+    val shape = RoundedCornerShape(6.dp)
+    val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
+    val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && habilitado) 0.98f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "scale"
+    )
+
+    // Elevação por tonalidade Material (painel ativo = superfície mais clara),
+    // sem sombra solta — o mundo visual do painel não usa blur decorativo.
+    val painelFundo = if (habilitado) PainelCaixaClara else PainelCaixa
+    val corConteudo = if (habilitado) corSinal else PainelMarfimApagado
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .scale(scale)
+            .clip(shape)
+            .background(painelFundo)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = habilitado,
+                onClick = onClick
+            )
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = if (adaptive.isShortHeight) 12.dp else 16.dp
+                )
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(corConteudo.copy(alpha = 0.16f))
+                ) {
+                    Icon(
+                        imageVector = icone,
+                        contentDescription = null,
+                        tint = corConteudo,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Column {
+                    Text(
+                        text = "PRÓXIMA BATIDA",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = PainelMarfimApagado,
+                        letterSpacing = 1.2.sp,
+                        maxLines = 1
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Registrar ${proximo.descricao}".uppercase(),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (habilitado) PainelMarfim else PainelMarfimApagado,
+                        maxLines = if (adaptive.isLargeFont) 2 else 1
+                    )
+                    if (!habilitado) {
+                        Text(
+                            text = "Indisponível",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PainelMarfimApagado,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                }
+            }
+
+            SplitFlapRow(
+                text = horaAtual.format(formatadorHora),
+                charWidth = if (adaptive.isLargeFont) 12.dp else 14.dp,
+                charHeight = if (adaptive.isLargeFont) 20.dp else 24.dp,
+                gap = 1.5.dp,
+                textColor = if (habilitado) PainelMarfim else PainelMarfimApagado,
+                background = painelFundo
+            )
+        }
+    }
+}
+
+/** Extrato Bancário: a ação de bater ponto como um novo lançamento no extrato. */
+@Composable
+private fun ProximoPontoCardExtrato(
+    proximo: ProximoPonto,
+    horaAtual: LocalTime,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true
+) {
+    val isEntrada = proximo.isEntrada
+    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
+    val papel = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelClaro
+    val tinta = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaClaro
+    val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaClaro
+    val linha = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoLinhaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoLinhaClaro
+    val corSinal = if (isEntrada) {
+        if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoVerdeCedulaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoVerdeCedula
+    } else {
+        if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoVermelhoEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoVermelho
+    }
+    val adaptive = LocalAdaptiveInfo.current
+    val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
+    val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
+    val corConteudo = if (habilitado) tinta else tintaApagada
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(papel)
+            .clickable(enabled = habilitado, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = if (adaptive.isShortHeight) 12.dp else 16.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = icone,
+                    contentDescription = null,
+                    tint = corSinal,
+                    modifier = Modifier.size(18.dp)
+                )
+                Column {
+                    Text(
+                        text = "PRÓXIMO LANÇAMENTO",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tintaApagada,
+                        letterSpacing = 1.sp
+                    )
+                    Text(
+                        text = "Registrar ${proximo.descricao}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = corConteudo
+                    )
+                }
+            }
+            Text(
+                text = horaAtual.format(formatadorHora),
+                style = MaterialTheme.typography.titleMedium,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = corSinal
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        br.com.tlmacedo.meuponto.presentation.components.painel.LinhaPontilhada(color = linha)
+    }
+}
+
+/** Carteira de Trabalho: a ação de bater ponto como carimbar uma página da CTPS. */
+@Composable
+private fun ProximoPontoCardCtps(
+    proximo: ProximoPonto,
+    horaAtual: LocalTime,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true
+) {
+    val isEntrada = proximo.isEntrada
+    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
+    val kraft = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftClaro
+    val tintaCaneta = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaCanetaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaCanetaClaro
+    val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaClaro
+    val carimbo = if (isEntrada) {
+        if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVerdeEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVerde
+    } else {
+        if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVermelhoEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVermelho
+    }
+    val adaptive = LocalAdaptiveInfo.current
+    val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
+    val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(kraft)
+            .border(1.dp, tintaApagada.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
+            .clickable(enabled = habilitado, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = if (adaptive.isShortHeight) 12.dp else 16.dp)
+    ) {
+        Text(
+            text = "CAMPO: PRÓXIMA BATIDA",
+            style = MaterialTheme.typography.labelSmall,
+            color = tintaApagada,
+            letterSpacing = 1.sp
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, carimbo.copy(alpha = if (habilitado) 0.8f else 0.3f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = icone,
+                        contentDescription = null,
+                        tint = if (habilitado) carimbo else tintaApagada,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+                Text(
+                    text = "Registrar ${proximo.descricao}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (habilitado) tintaCaneta else tintaApagada
+                )
+            }
+            Text(
+                text = horaAtual.format(formatadorHora),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (habilitado) tintaCaneta else tintaApagada
+            )
         }
     }
 }

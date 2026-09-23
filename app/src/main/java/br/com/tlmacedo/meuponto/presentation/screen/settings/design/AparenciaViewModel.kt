@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.preferencias.ObterPreferenciasGlo
 import br.com.tlmacedo.meuponto.domain.usecase.preferencias.SalvarPreferenciasGlobaisUseCase
 import br.com.tlmacedo.meuponto.presentation.components.EstiloVisualizacaoTurno
 import br.com.tlmacedo.meuponto.presentation.theme.AppTheme
+import br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +36,8 @@ data class AparenciaUiState(
     val isSavingApelido: Boolean = false,
     val exibirTelaSplash: Boolean = true,
     val temaExpandido: Boolean = false,
-    val estiloVisualizacaoTurnoSelecionado: String = EstiloVisualizacaoTurno.TIMELINE.key
+    val estiloVisualizacaoTurnoSelecionado: String = EstiloVisualizacaoTurno.TIMELINE.key,
+    val estiloVisualSelecionado: String = AppVisualStyle.MATERIAL3.key
 )
 
 sealed interface AparenciaAction {
@@ -44,6 +46,7 @@ sealed interface AparenciaAction {
     data object ConfirmarPrevia : AparenciaAction
     data object CancelarPrevia : AparenciaAction
     data class SelecionarEstiloVisualizacaoTurno(val estilo: String) : AparenciaAction
+    data class SelecionarEstiloVisual(val estilo: String) : AparenciaAction
     data class ToggleCorDinamica(val ativo: Boolean) : AparenciaAction
     data class ToggleExibirTelaSplash(val exibir: Boolean) : AparenciaAction
     data object ToggleTemaExpandido : AparenciaAction
@@ -74,6 +77,7 @@ class AparenciaViewModel @Inject constructor(
 
     init {
         observarTema()
+        observarEstiloVisual()
         observarEstiloVisualizacaoTurno()
         observarCorDinamica()
         carregarEmpregoAtivo()
@@ -90,6 +94,8 @@ class AparenciaViewModel @Inject constructor(
             AparenciaAction.CancelarPrevia -> _uiState.update { it.copy(temaEmPrevia = null) }
             is AparenciaAction.SelecionarEstiloVisualizacaoTurno ->
                 selecionarEstiloVisualizacaoTurno(action.estilo)
+
+            is AparenciaAction.SelecionarEstiloVisual -> selecionarEstiloVisual(action.estilo)
 
             is AparenciaAction.ToggleCorDinamica -> viewModelScope.launch {
                 preferenciasRepository.definirCorDinamica(action.ativo)
@@ -215,6 +221,25 @@ class AparenciaViewModel @Inject constructor(
                         )
                     }
                 }
+        }
+    }
+
+    private fun observarEstiloVisual() {
+        viewModelScope.launch {
+            preferenciasRepository.observarEstiloVisual()
+                .collectLatest { estilo ->
+                    _uiState.update { it.copy(estiloVisualSelecionado = estilo) }
+                }
+        }
+    }
+
+    private fun selecionarEstiloVisual(estilo: String) {
+        viewModelScope.launch {
+            val visualStyle = AppVisualStyle.fromKey(estilo)
+            preferenciasRepository.definirEstiloVisual(visualStyle.key)
+            _eventos.emit(
+                AparenciaEvent.MostrarMensagem("Visual do app alterado para ${visualStyle.titulo}")
+            )
         }
     }
 

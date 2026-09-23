@@ -198,6 +198,28 @@ interface PreferenciasRepository {
     fun observarTema(): Flow<String>
 
     /**
+     * Obtém o estilo visual do app — a "pele"/linguagem visual dos componentes,
+     * independente do tema claro/escuro (ex.: "material3", "painel_aeroporto").
+     *
+     * @return Estilo visual configurado
+     */
+    suspend fun obterEstiloVisual(): String
+
+    /**
+     * Define o estilo visual do app.
+     *
+     * @param estilo Estilo visual a ser aplicado
+     */
+    suspend fun definirEstiloVisual(estilo: String)
+
+    /**
+     * Observa o estilo visual de forma reativa.
+     *
+     * @return Flow que emite o estilo visual sempre que houver mudanças
+     */
+    fun observarEstiloVisual(): Flow<String>
+
+    /**
      * Obtém o estilo de visualização dos turnos na Home (linha do tempo, blocos).
      *
      * @return Estilo configurado ("timeline", "blocos")

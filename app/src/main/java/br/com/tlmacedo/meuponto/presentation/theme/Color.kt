@@ -11,37 +11,43 @@ val DefaultSecondary = Color(0xFF625B71)
 val DefaultTertiary = Color(0xFF7D5260)
 
 // ============================================================================
-// Cores Primárias - Tema Sidia (Baseadas na Logo)
+// Cores Primárias — Material 3 Moderno (visual padrão do MeuPonto)
+//
+// Nomes legados (SidiaBlue etc.) preservados por compatibilidade de código.
+// Este é o acento único do app no visual padrão: um azul confiante, sem
+// metáfora decorativa — a cor vive na hierarquia, não em um tema.
+// O visual "Painel de Embarque" (opcional, em Aparência) usa sua própria
+// paleta em PainelCaixa/PainelAmbar/etc., mais abaixo neste arquivo.
 // ============================================================================
-val SidiaBlue = Color(0xFF007BFF)      // Azul Principal (Primary Blue)
-val SidiaGreen = Color(0xFF28A745)     // Verde Destaque (Accent Green)
-val SidiaNavy = Color(0xFF343A40)      // Cinza Escuro (Dark Gray) - Base Colors
-val SidiaMediumGray = Color(0xFF6C757D) // Cinza Médio (Medium Gray)
-val SidiaLightGray = Color(0xFFF8F9FA) // Cinza Claro (Light Gray)
+val SidiaBlue = Color(0xFF3059E3)      // Azul principal (ação primária, modo claro)
+val SidiaGreen = Color(0xFF0F9D74)     // Verde (sucesso/saldo positivo)
+val SidiaNavy = Color(0xFF181C25)      // Texto principal sobre superfícies claras
+val SidiaMediumGray = Color(0xFF5B6472) // Cinza neutro (rótulos secundários)
+val SidiaLightGray = Color(0xFFF7F8FA) // Fundo neutro claro
 
-// Cores de Apoio Sidia
-val SidiaDarkBlue = Color(0xFF0056B3)
-val SidiaSoftGreen = Color(0xFFD4EDDA)
-val SidiaDarkGreen = Color(0xFF155724)
+// Cores de Apoio
+val SidiaDarkBlue = Color(0xFF1B2E73)      // Azul escuro (on-container)
+val SidiaSoftGreen = Color(0xFFDCF3EA)     // Verde suave (container)
+val SidiaDarkGreen = Color(0xFF0B4A38)     // Verde escuro (on-container)
 
 val Primary = SidiaBlue
 val OnPrimary = Color.White
 val Secondary = SidiaGreen
-val OnSecondary = Color.Black // Verde neon pede texto preto para contraste
+val OnSecondary = Color.White
 
 // ============================================================================
 // Cores de Superfície
 // ============================================================================
-val Surface = Color(0xFFFAFAFA)
-val SurfaceVariant = Color(0xFFE6F0FD) // Azul muito claro Sidia para variantes
-val OnSurface = Color(0xFF001C46)      // Usar Navy para textos em superfície
-val OnSurfaceVariant = Color(0xFF0056B3) // Usar Sidia Blue para variantes de texto
+val Surface = Color(0xFFFFFFFF)
+val SurfaceVariant = Color(0xFFEEF1F5)
+val OnSurface = SidiaNavy
+val OnSurfaceVariant = Color(0xFF5B6472)
 
 // ============================================================================
 // Cores de Background
 // ============================================================================
-val Background = Color(0xFFF8FAFC)
-val OnBackground = Color(0xFF0F172A)
+val Background = SidiaLightGray
+val OnBackground = SidiaNavy
 
 // ============================================================================
 // Cores Semânticas - Status
@@ -96,16 +102,16 @@ val SaidaColor = Color(0xFFEF4444)        // Vermelho para saída
 val SaidaBg = Color(0xFFFEE2E2)           // Fundo vermelho claro
 
 // ============================================================================
-// Cores do Tema Escuro - Sidia Dark
+// Cores do Tema Escuro — Material 3 Moderno
 // ============================================================================
-val DarkPrimary = Color(0xFF4D88FF)    // Azul Sidia suavizado para Dark Mode
-val DarkSecondary = Color(0xFF5DF25D)  // Verde Sidia vibrante para Dark Mode
-val DarkSurface = Color(0xFF0F172A)    // Fundo Slate escuro
-val DarkSurfaceVariant = Color(0xFF1E293B)
-val DarkBackground = Color(0xFF020617)
-val DarkOnSurface = Color(0xFFF8FAFC)
-val DarkOnSurfaceVariant = Color(0xFF94A3B8)
-val DarkOnBackground = Color(0xFFF1F5F9)
+val DarkPrimary = Color(0xFF7C94FF)    // Azul claro sobre fundo escuro
+val DarkSecondary = Color(0xFF34D399)  // Verde vivo para Dark Mode
+val DarkSurface = Color(0xFF171B24)
+val DarkSurfaceVariant = Color(0xFF232834)
+val DarkBackground = Color(0xFF10131A)
+val DarkOnSurface = Color(0xFFF0F2F5)
+val DarkOnSurfaceVariant = Color(0xFF9AA3B2)
+val DarkOnBackground = Color(0xFFF0F2F5)
 
 // Cores de Ponto - Tema Escuro (mais vibrantes)
 val DarkEntradaColor = Color(0xFF34D399)   // Verde mais vibrante
@@ -167,3 +173,67 @@ val SidiaPremiumOrange = Color(0xFFF59E0B)
 // 🌈 Gradiente base (para usar nos componentes)
 val SidiaPremiumGradientStart = Color(0xFF0B1F3A)
 val SidiaPremiumGradientEnd = Color(0xFF050B18)
+
+// ============================================================================
+// Painel de Embarque — tokens do componente split-flap
+//
+// Independentes de tema claro/escuro: o painel é sempre a caixa escura do
+// instrumento físico, para que a "linha de partida" continue reconhecível
+// em qualquer modo. Usados por SplitFlapBoard e correlatos.
+// ============================================================================
+val PainelCaixa = Color(0xFF1C1E1F)         // Carcaça do painel (fundo do flap)
+val PainelCaixaClara = Color(0xFF26282A)    // Painel mais próximo da câmera (linha ativa)
+val PainelCostura = Color(0xFF3A3D40)       // Linha fina entre as réguas/flaps
+val PainelMarfim = Color(0xFFF2E8D5)        // Caractere do flap (texto sobre a caixa)
+val PainelMarfimApagado = Color(0xFF8A8577) // Caractere inativo/histórico
+val PainelAmbar = Color(0xFFF0A93B)         // Sinalização/realce do painel
+val PainelAmbarProfundo = Color(0xFFB36B12) // Âmbar para uso sobre fundos claros
+
+// Verde/vermelho-sinal calibrados para textos sobre o fundo sempre-escuro do
+// painel (contraste ≥4.5:1 em PainelCaixa, independente do tema claro/escuro
+// do app) — mesmos valores de DarkEntradaColor/DarkSaidaColor, com nome que
+// deixa clara a razão de uso.
+val PainelVerde = DarkEntradaColor
+val PainelVermelho = DarkSaidaColor
+
+// ============================================================================
+// Extrato Bancário — tokens do visual opcional "recibo"
+//
+// Adaptam claro/escuro (ao contrário do Painel): papel/tinta em modo claro,
+// "extrato à luz de tela" em modo escuro. Números em monoespaçada do sistema.
+// ============================================================================
+val ExtratoPapelClaro = Color(0xFFFAF8F3)       // Papel térmico
+val ExtratoTintaClaro = Color(0xFF1A1A1A)       // Tinta densa
+val ExtratoTintaApagadaClaro = Color(0xFF6B6558) // Tinta secundária/carimbo apagado
+val ExtratoLinhaClaro = Color(0xFFD8D2C2)       // Linha pontilhada do recibo
+
+val ExtratoPapelEscuro = Color(0xFF1B1A17)
+val ExtratoTintaEscuro = Color(0xFFEDE9DD)
+val ExtratoTintaApagadaEscuro = Color(0xFF9C9585)
+val ExtratoLinhaEscuro = Color(0xFF3A382F)
+
+val ExtratoVerdeCedula = Color(0xFF1B7A3D)      // Saldo positivo (modo claro)
+val ExtratoVerdeCedulaEscuro = Color(0xFF3FBE68)
+val ExtratoVermelho = Color(0xFFB02E2E)         // Saldo negativo (modo claro)
+val ExtratoVermelhoEscuro = Color(0xFFE5675F)
+
+// ============================================================================
+// Carteira de Trabalho (CTPS) — tokens do visual opcional "documento oficial"
+//
+// Papel kraft/creme, tinta de caneta azul, carimbos vermelho/verde só para
+// status. Adaptam claro/escuro.
+// ============================================================================
+val CtpsKraftClaro = Color(0xFFF1E9D8)
+val CtpsTintaCanetaClaro = Color(0xFF234B76)
+val CtpsTintaApagadaClaro = Color(0xFF7A6F58)
+val CtpsLinhaClaro = Color(0xFFD9CBA9)
+
+val CtpsKraftEscuro = Color(0xFF221D16)
+val CtpsTintaCanetaEscuro = Color(0xFFA9C6EA)
+val CtpsTintaApagadaEscuro = Color(0xFFA79A7E)
+val CtpsLinhaEscuro = Color(0xFF433A29)
+
+val CtpsCarimboVerde = Color(0xFF2E7D4F)
+val CtpsCarimboVerdeEscuro = Color(0xFF4FBE85)
+val CtpsCarimboVermelho = Color(0xFFB23A2E)
+val CtpsCarimboVermelhoEscuro = Color(0xFFE07A6B)

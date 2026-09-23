@@ -59,10 +59,18 @@ import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
+import br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
+import br.com.tlmacedo.meuponto.presentation.theme.LocalVisualStyle
+import br.com.tlmacedo.meuponto.presentation.theme.PainelAmbar
+import br.com.tlmacedo.meuponto.presentation.theme.PainelCaixa
+import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfimApagado
+import br.com.tlmacedo.meuponto.presentation.theme.PainelVerde
+import br.com.tlmacedo.meuponto.presentation.theme.PainelVermelho
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -93,6 +101,7 @@ fun ResumoCard(
 ) {
     val theme = LocalAppThemeController.current
     val adaptive = LocalAdaptiveInfo.current
+    val isPainel = LocalVisualStyle.current == AppVisualStyle.PAINEL_AEROPORTO
 
     val minutosTrabalhados =
         horasTrabalhadasCalculadasMinutos ?: resumoDia.horasTrabalhadasComAndamentoMinutos
@@ -207,9 +216,9 @@ fun ResumoCard(
                         },
                         bancoValue = bancoDisplayValue,
                         bancoColor = when {
-                            bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
-                            bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
-                            else -> MaterialTheme.colorScheme.primary
+                            bancoTotalMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.purple
+                            bancoTotalMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
+                            else -> if (isPainel) PainelAmbar else MaterialTheme.colorScheme.primary
                         }
                     )
                 } else if (estiloAtual == EstiloResumoDia.COMPACTO) {
@@ -224,9 +233,9 @@ fun ResumoCard(
                             else -> MaterialTheme.colorScheme.primary
                         },
                         corBanco = when {
-                            bancoTotalMinutos > 0 -> MaterialTheme.appColors.purple
-                            bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
-                            else -> MaterialTheme.colorScheme.primary
+                            bancoTotalMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.purple
+                            bancoTotalMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
+                            else -> if (isPainel) PainelAmbar else MaterialTheme.colorScheme.primary
                         }
                     )
                 }
@@ -334,6 +343,22 @@ private fun MetricMiniCard(
     color: Color,
     modifier: Modifier = Modifier
 ) {
+    when (LocalVisualStyle.current) {
+        AppVisualStyle.PAINEL_AEROPORTO -> MetricMiniCardPainel(title, value, icon, color, modifier)
+        AppVisualStyle.EXTRATO_BANCARIO -> MetricMiniCardExtrato(title, value, icon, color, modifier)
+        AppVisualStyle.CARTEIRA_TRABALHO -> MetricMiniCardCtps(title, value, icon, color, modifier)
+        AppVisualStyle.MATERIAL3 -> MetricMiniCardMaterial3(title, value, icon, color, modifier)
+    }
+}
+
+@Composable
+private fun MetricMiniCardMaterial3(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
     val shape = RoundedCornerShape(14.dp)
     Column(
         modifier = modifier
@@ -369,7 +394,152 @@ private fun MetricMiniCard(
 }
 
 @Composable
+private fun MetricMiniCardPainel(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(6.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(PainelCaixa)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(13.dp)
+            )
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = PainelMarfimApagado,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                letterSpacing = 0.8.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val charW = (maxWidth / value.length.coerceAtLeast(1)).coerceIn(11.dp, 18.dp)
+            SplitFlapRow(
+                text = value,
+                charWidth = charW,
+                charHeight = charW * 1.5f,
+                gap = 1.dp,
+                textColor = color,
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MetricMiniCardExtrato(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
+    val papel = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelClaro
+    val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaClaro
+    val shape = RoundedCornerShape(4.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(papel)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = tintaApagada,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            letterSpacing = 0.6.sp,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun MetricMiniCardCtps(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
+    val kraft = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftClaro
+    val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaClaro
+    val shape = RoundedCornerShape(4.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(kraft)
+            .border(1.dp, tintaApagada.copy(alpha = 0.3f), shape)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = tintaApagada,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            letterSpacing = 0.6.sp,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
 private fun CompactMetricLine(
+    label: String,
+    value: String,
+    color: Color
+) {
+    when (LocalVisualStyle.current) {
+        AppVisualStyle.PAINEL_AEROPORTO -> CompactMetricLinePainel(label, value, color)
+        AppVisualStyle.EXTRATO_BANCARIO -> CompactMetricLineExtrato(label, value, color)
+        AppVisualStyle.CARTEIRA_TRABALHO -> CompactMetricLineCtps(label, value, color)
+        AppVisualStyle.MATERIAL3 -> CompactMetricLineMaterial3(label, value, color)
+    }
+}
+
+@Composable
+private fun CompactMetricLineMaterial3(
     label: String,
     value: String,
     color: Color
@@ -392,6 +562,105 @@ private fun CompactMetricLine(
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun CompactMetricLinePainel(
+    label: String,
+    value: String,
+    color: Color
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(PainelCaixa)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = PainelMarfimApagado,
+            letterSpacing = 0.8.sp
+        )
+        SplitFlapRow(
+            text = value,
+            charWidth = 12.dp,
+            charHeight = 18.dp,
+            gap = 1.dp,
+            textColor = color
+        )
+    }
+}
+
+@Composable
+private fun CompactMetricLineExtrato(
+    label: String,
+    value: String,
+    color: Color
+) {
+    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
+    val papel = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelClaro
+    val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaClaro
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(papel)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = tintaApagada,
+            letterSpacing = 0.6.sp
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            color = color
+        )
+    }
+}
+
+@Composable
+private fun CompactMetricLineCtps(
+    label: String,
+    value: String,
+    color: Color
+) {
+    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
+    val kraft = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftClaro
+    val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaClaro
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(kraft)
+            .border(1.dp, tintaApagada.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = tintaApagada,
+            letterSpacing = 0.6.sp
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = color
         )
     }
 }

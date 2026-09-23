@@ -45,6 +45,7 @@ class MainActivity : FragmentActivity() {
         handleIntent(intent)
         setContent {
             val tema by viewModel.tema.collectAsState()
+            val estiloVisual by viewModel.estiloVisual.collectAsState()
             val corDinamica by viewModel.corDinamica.collectAsState()
             val conditionalSplashState by viewModel.conditionalSplashState.collectAsState()
             val perguntaRegistroRapidoWidget by viewModel.perguntaRegistroRapidoWidget.collectAsState()
@@ -60,6 +61,7 @@ class MainActivity : FragmentActivity() {
 
             MeuPontoTheme(
                 temaForcado = tema,
+                estiloVisualForcado = estiloVisual,
                 dynamicColor = corDinamica && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             ) {
                 SideEffect {

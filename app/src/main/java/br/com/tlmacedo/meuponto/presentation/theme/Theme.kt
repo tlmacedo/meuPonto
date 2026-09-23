@@ -3,7 +3,6 @@ package br.com.tlmacedo.meuponto.presentation.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -12,55 +11,53 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 
+// Claro — Material 3 Moderno: neutros frios, um único acento azul confiante.
 private val SidiaLightColorScheme = lightColorScheme(
     primary = SidiaBlue,
     onPrimary = Color.White,
-    primaryContainer = SidiaBlue.copy(alpha = 0.08f),
+    primaryContainer = Color(0xFFE4EAFF),
     onPrimaryContainer = SidiaDarkBlue,
     secondary = SidiaGreen,
     onSecondary = Color.White,
-    secondaryContainer = SidiaGreen.copy(alpha = 0.1f),
+    secondaryContainer = SidiaSoftGreen,
     onSecondaryContainer = SidiaDarkGreen,
     tertiary = SidiaMediumGray,
     onTertiary = Color.White,
-    background = Color(0xFFF8FAFF),
-    onBackground = SidiaNavy,
-    surface = Color.White,
-    onSurface = SidiaNavy,
-    surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = SidiaMediumGray,
+    background = Background,
+    onBackground = OnBackground,
+    surface = Surface,
+    onSurface = OnSurface,
+    surfaceVariant = SurfaceVariant,
+    onSurfaceVariant = OnSurfaceVariant,
     error = Error,
     onError = OnError,
-    outline = SidiaMediumGray.copy(alpha = 0.5f),
-    outlineVariant = SidiaMediumGray.copy(alpha = 0.2f)
+    outline = Color(0xFFC6CCD6),
+    outlineVariant = Color(0xFFE0E4EA)
 )
 
+// Escuro — Material 3 Moderno: neutros frios profundos, mesmo acento azul.
 private val SidiaDarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
-    onPrimary = Color.White,
-    primaryContainer = DarkPrimary.copy(alpha = 0.15f),
-    onPrimaryContainer = DarkPrimary,
+    onPrimary = Color(0xFF0F1830),
+    primaryContainer = Color(0xFF243768),
+    onPrimaryContainer = Color(0xFFDCE3FF),
     secondary = DarkSecondary,
-    onSecondary = Color.Black,
-    secondaryContainer = DarkSecondary.copy(alpha = 0.15f),
-    onSecondaryContainer = DarkSecondary,
+    onSecondary = Color(0xFF00321F),
+    secondaryContainer = Color(0xFF064E3B),
+    onSecondaryContainer = Color(0xFFD1FAE5),
     tertiary = DarkOnSurfaceVariant,
     onTertiary = Color.Black,
-    background = Color(0xFF020617),
-    onBackground = Color(0xFFF1F5F9),
-    surface = Color(0xFF0B1120),
-    onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = Color(0xFF1E293B),
-    onSurfaceVariant = Color(0xFF94A3B8),
+    background = DarkBackground,
+    onBackground = DarkOnBackground,
+    surface = DarkSurface,
+    onSurface = DarkOnSurface,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkOnSurfaceVariant,
     error = DarkError,
     onError = Color.White,
-    outline = Color(0xFF334155),
-    outlineVariant = Color(0xFF1E293B)
+    outline = Color(0xFF3A4150),
+    outlineVariant = Color(0xFF232834)
 )
 
 private val SidiaPremiumLightColorScheme = lightColorScheme(
@@ -204,86 +201,12 @@ private val AmoledDarkColorScheme = darkColorScheme(
     inversePrimary = Color(0xFF1E40AF)
 )
 
-private val AppTypography = Typography(
-    headlineLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 40.sp
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 36.sp
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 32.sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
-        lineHeight = 24.sp
-    ),
-    titleSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
-    ),
-    bodySmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
-    ),
-    labelMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp
-    )
-)
-
 @Composable
 fun MeuPontoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     temaForcado: String = "system",
+    estiloVisualForcado: String = "material3",
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -329,7 +252,8 @@ fun MeuPontoTheme(
 
     CompositionLocalProvider(
         LocalPremiumTokens provides premiumTokens,
-        LocalAppThemeController provides themeController
+        LocalAppThemeController provides themeController,
+        LocalVisualStyle provides AppVisualStyle.fromKey(estiloVisualForcado)
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
