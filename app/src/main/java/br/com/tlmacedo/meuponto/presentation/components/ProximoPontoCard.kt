@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -39,16 +40,16 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
 import br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle
-import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.BotaoEntradaFundo
 import br.com.tlmacedo.meuponto.presentation.theme.BotaoSaidaFundo
+import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
@@ -136,8 +137,8 @@ private fun ProximoPontoCardMaterial3(
         isEntrada -> BotaoEntradaFundo
         else -> BotaoSaidaFundo
     }
-
     val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
+
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         shape = shape,
@@ -156,6 +157,7 @@ private fun ProximoPontoCardMaterial3(
                 shape = shape
             )
             .clickable(
+                role = Role.Button,
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = habilitado,
@@ -243,7 +245,7 @@ private fun ProximoPontoCardPainel(
     val isEntrada = proximo.isEntrada
     val corSinal = if (isEntrada) PainelVerde else PainelVermelho
     val adaptive = LocalAdaptiveInfo.current
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(8.dp)
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
 
@@ -270,26 +272,18 @@ private fun ProximoPontoCardPainel(
             .clip(shape)
             .background(painelFundo)
             .clickable(
+                role = Role.Button,
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = habilitado,
                 onClick = onClick
             )
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = if (adaptive.isShortHeight) 12.dp else 16.dp
-                )
-        ) {
+        val esquerda: @Composable (Modifier) -> Unit = { mEsq ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f)
+                modifier = mEsq
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -331,15 +325,41 @@ private fun ProximoPontoCardPainel(
                     }
                 }
             }
-
+        }
+        val relogio: @Composable () -> Unit = {
             SplitFlapRow(
                 text = horaAtual.format(formatadorHora),
-                charWidth = if (adaptive.isLargeFont) 12.dp else 14.dp,
-                charHeight = if (adaptive.isLargeFont) 20.dp else 24.dp,
+                charWidth = 14.dp,
+                charHeight = 24.dp,
                 gap = 1.5.dp,
                 textColor = if (habilitado) PainelMarfim else PainelMarfimApagado,
-                background = painelFundo
+                background = PainelCaixa
             )
+        }
+        val paddingCard = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = 16.dp,
+                vertical = if (adaptive.isShortHeight) 12.dp else 16.dp
+            )
+        if (adaptive.isLargeFont) {
+            // Fonte grande: rótulo em cima, relógio embaixo — nada disputa a mesma linha.
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = paddingCard
+            ) {
+                esquerda(Modifier.fillMaxWidth())
+                relogio()
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = paddingCard
+            ) {
+                esquerda(Modifier.weight(1f))
+                relogio()
+            }
         }
     }
 }
@@ -372,9 +392,9 @@ private fun ProximoPontoCardExtrato(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(papel)
-            .clickable(enabled = habilitado, onClick = onClick)
+            .clickable(enabled = habilitado, onClick = onClick, role = Role.Button)
             .padding(horizontal = 16.dp, vertical = if (adaptive.isShortHeight) 12.dp else 16.dp)
     ) {
         Row(
@@ -384,7 +404,8 @@ private fun ProximoPontoCardExtrato(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f, fill = false)
             ) {
                 Icon(
                     imageVector = icone,
@@ -412,7 +433,10 @@ private fun ProximoPontoCardExtrato(
                 style = MaterialTheme.typography.titleMedium,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
-                color = corSinal
+                color = corSinal,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(start = 8.dp)
             )
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -446,10 +470,10 @@ private fun ProximoPontoCardCtps(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(kraft)
-            .border(1.dp, tintaApagada.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
-            .clickable(enabled = habilitado, onClick = onClick)
+            .border(1.dp, tintaApagada.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            .clickable(enabled = habilitado, onClick = onClick, role = Role.Button)
             .padding(horizontal = 16.dp, vertical = if (adaptive.isShortHeight) 12.dp else 16.dp)
     ) {
         Text(
@@ -466,7 +490,8 @@ private fun ProximoPontoCardCtps(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f, fill = false)
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -493,7 +518,10 @@ private fun ProximoPontoCardCtps(
                 text = horaAtual.format(formatadorHora),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = if (habilitado) tintaCaneta else tintaApagada
+                color = if (habilitado) tintaCaneta else tintaApagada,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(start = 8.dp)
             )
         }
     }

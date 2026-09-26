@@ -1,7 +1,11 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/theme/Color.kt
 package br.com.tlmacedo.meuponto.presentation.theme
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 // ============================================================================
 // Cores Padrão (Default Material)
@@ -101,14 +105,14 @@ val EntradaBg = Color(0xFFD1FAE5)         // Fundo verde claro
 val SaidaColor = Color(0xFFEF4444)        // Vermelho para saída
 val SaidaBg = Color(0xFFFEE2E2)           // Fundo vermelho claro
 
-// ============================================================================
-// Cores do Tema Escuro — Material 3 Moderno
-// ============================================================================
-val DarkPrimary = Color(0xFF7C94FF)    // Azul claro sobre fundo escuro
 // Botão de bater ponto: fundos sólidos escuros o bastante para texto branco (contraste ≥ 4:1)
 val BotaoEntradaFundo = Color(0xFF0D8A64)
 val BotaoSaidaFundo = Color(0xFFD23B3B)
 
+// ============================================================================
+// Cores do Tema Escuro — Material 3 Moderno
+// ============================================================================
+val DarkPrimary = Color(0xFF7C94FF)    // Azul claro sobre fundo escuro
 val DarkSecondary = Color(0xFF34D399)  // Verde vivo para Dark Mode
 val DarkSurface = Color(0xFF171B24)
 val DarkSurfaceVariant = Color(0xFF232834)
@@ -179,65 +183,86 @@ val SidiaPremiumGradientStart = Color(0xFF0B1F3A)
 val SidiaPremiumGradientEnd = Color(0xFF050B18)
 
 // ============================================================================
-// Painel de Embarque — tokens do componente split-flap
+// Painel de Embarque — paleta do componente split-flap
 //
-// Independentes de tema claro/escuro: o painel é sempre a caixa escura do
-// instrumento físico, para que a "linha de partida" continue reconhecível
-// em qualquer modo. Usados por SplitFlapBoard e correlatos.
+// Acompanha o tema claro/escuro: a "caixa" do instrumento é uma superfície tonal
+// do próprio tema (nunca um bloco preto fixo), o azulejo de cada régua um degrau
+// acima, e texto/sinalização usam cores calibradas para contraste ≥4.5:1 sobre elas.
 // ============================================================================
-val PainelCaixa = Color(0xFF1C1E1F)         // Carcaça do painel (fundo do flap)
-val PainelCaixaClara = Color(0xFF26282A)    // Painel mais próximo da câmera (linha ativa)
-val PainelCostura = Color(0xFF3A3D40)       // Linha fina entre as réguas/flaps
-val PainelMarfim = Color(0xFFF2E8D5)        // Caractere do flap (texto sobre a caixa)
-val PainelMarfimApagado = Color(0xFF8A8577) // Caractere inativo/histórico
-val PainelAmbar = Color(0xFFF0A93B)         // Sinalização/realce do painel
+val PainelCaixa: Color
+    @Composable @ReadOnlyComposable
+    get() = MaterialTheme.colorScheme.surfaceVariant
+
+val PainelCaixaClara: Color
+    @Composable @ReadOnlyComposable
+    get() = if (isDarkSurface) {
+        lerp(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface, 0.07f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
+val PainelCostura: Color
+    @Composable @ReadOnlyComposable
+    get() = MaterialTheme.colorScheme.outline
+
+val PainelMarfim: Color
+    @Composable @ReadOnlyComposable
+    get() = MaterialTheme.colorScheme.onSurface
+
+val PainelMarfimApagado: Color
+    @Composable @ReadOnlyComposable
+    get() = MaterialTheme.colorScheme.onSurfaceVariant
+
+val PainelAmbar: Color
+    @Composable @ReadOnlyComposable
+    get() = if (isDarkSurface) Color(0xFFFBBF24) else Color(0xFF9A5B0A)
+
 val PainelAmbarProfundo = Color(0xFFB36B12) // Âmbar para uso sobre fundos claros
 
-// Verde/vermelho-sinal calibrados para textos sobre o fundo sempre-escuro do
-// painel (contraste ≥4.5:1 em PainelCaixa, independente do tema claro/escuro
-// do app) — mesmos valores de DarkEntradaColor/DarkSaidaColor, com nome que
-// deixa clara a razão de uso.
-val PainelVerde = DarkEntradaColor
-val PainelVermelho = DarkSaidaColor
+val PainelVerde: Color
+    @Composable @ReadOnlyComposable
+    get() = if (isDarkSurface) DarkEntradaColor else Color(0xFF0B7A57)
+
+val PainelVermelho: Color
+    @Composable @ReadOnlyComposable
+    get() = if (isDarkSurface) DarkSaidaColor else Color(0xFFC62828)
 
 // ============================================================================
-// Extrato Bancário — tokens do visual opcional "recibo"
+// Extrato Bancário e Carteira de Trabalho (CTPS) — visuais opcionais
 //
-// Adaptam claro/escuro (ao contrário do Painel): papel/tinta em modo claro,
-// "extrato à luz de tela" em modo escuro. Números em monoespaçada do sistema.
+// Herdam as superfícies do tema claro/escuro (nada de papel creme fixo): o caráter
+// vem dos numerais monoespaçados, das linhas pontilhadas e dos carimbos. Os pares
+// Claro/Escuro existem por compatibilidade e resolvem o mesmo papel do tema.
 // ============================================================================
-val ExtratoPapelClaro = Color(0xFFFAF8F3)       // Papel térmico
-val ExtratoTintaClaro = Color(0xFF1A1A1A)       // Tinta densa
-val ExtratoTintaApagadaClaro = Color(0xFF6B6558) // Tinta secundária/carimbo apagado
-val ExtratoLinhaClaro = Color(0xFFD8D2C2)       // Linha pontilhada do recibo
+private inline val tema: androidx.compose.material3.ColorScheme
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme
 
-val ExtratoPapelEscuro = Color(0xFF1B1A17)
-val ExtratoTintaEscuro = Color(0xFFEDE9DD)
-val ExtratoTintaApagadaEscuro = Color(0xFF9C9585)
-val ExtratoLinhaEscuro = Color(0xFF3A382F)
+val ExtratoPapelClaro: Color @Composable @ReadOnlyComposable get() = tema.surface
+val ExtratoTintaClaro: Color @Composable @ReadOnlyComposable get() = tema.onSurface
+val ExtratoTintaApagadaClaro: Color @Composable @ReadOnlyComposable get() = tema.onSurfaceVariant
+val ExtratoLinhaClaro: Color @Composable @ReadOnlyComposable get() = tema.outlineVariant
 
-val ExtratoVerdeCedula = Color(0xFF1B7A3D)      // Saldo positivo (modo claro)
-val ExtratoVerdeCedulaEscuro = Color(0xFF3FBE68)
-val ExtratoVermelho = Color(0xFFB02E2E)         // Saldo negativo (modo claro)
-val ExtratoVermelhoEscuro = Color(0xFFE5675F)
+val ExtratoPapelEscuro: Color @Composable @ReadOnlyComposable get() = tema.surface
+val ExtratoTintaEscuro: Color @Composable @ReadOnlyComposable get() = tema.onSurface
+val ExtratoTintaApagadaEscuro: Color @Composable @ReadOnlyComposable get() = tema.onSurfaceVariant
+val ExtratoLinhaEscuro: Color @Composable @ReadOnlyComposable get() = tema.outlineVariant
 
-// ============================================================================
-// Carteira de Trabalho (CTPS) — tokens do visual opcional "documento oficial"
-//
-// Papel kraft/creme, tinta de caneta azul, carimbos vermelho/verde só para
-// status. Adaptam claro/escuro.
-// ============================================================================
-val CtpsKraftClaro = Color(0xFFF1E9D8)
-val CtpsTintaCanetaClaro = Color(0xFF234B76)
-val CtpsTintaApagadaClaro = Color(0xFF7A6F58)
-val CtpsLinhaClaro = Color(0xFFD9CBA9)
+val ExtratoVerdeCedula: Color @Composable @ReadOnlyComposable get() = Color(0xFF0B7A57)
+val ExtratoVerdeCedulaEscuro: Color @Composable @ReadOnlyComposable get() = DarkEntradaColor
+val ExtratoVermelho: Color @Composable @ReadOnlyComposable get() = Color(0xFFC62828)
+val ExtratoVermelhoEscuro: Color @Composable @ReadOnlyComposable get() = DarkSaidaColor
 
-val CtpsKraftEscuro = Color(0xFF221D16)
-val CtpsTintaCanetaEscuro = Color(0xFFA9C6EA)
-val CtpsTintaApagadaEscuro = Color(0xFFA79A7E)
-val CtpsLinhaEscuro = Color(0xFF433A29)
+val CtpsKraftClaro: Color @Composable @ReadOnlyComposable get() = tema.surfaceVariant
+val CtpsTintaCanetaClaro: Color @Composable @ReadOnlyComposable get() = tema.primary
+val CtpsTintaApagadaClaro: Color @Composable @ReadOnlyComposable get() = tema.onSurfaceVariant
+val CtpsLinhaClaro: Color @Composable @ReadOnlyComposable get() = tema.outlineVariant
 
-val CtpsCarimboVerde = Color(0xFF2E7D4F)
-val CtpsCarimboVerdeEscuro = Color(0xFF4FBE85)
-val CtpsCarimboVermelho = Color(0xFFB23A2E)
-val CtpsCarimboVermelhoEscuro = Color(0xFFE07A6B)
+val CtpsKraftEscuro: Color @Composable @ReadOnlyComposable get() = tema.surfaceVariant
+val CtpsTintaCanetaEscuro: Color @Composable @ReadOnlyComposable get() = tema.primary
+val CtpsTintaApagadaEscuro: Color @Composable @ReadOnlyComposable get() = tema.onSurfaceVariant
+val CtpsLinhaEscuro: Color @Composable @ReadOnlyComposable get() = tema.outlineVariant
+
+val CtpsCarimboVerde: Color @Composable @ReadOnlyComposable get() = Color(0xFF0B7A57)
+val CtpsCarimboVerdeEscuro: Color @Composable @ReadOnlyComposable get() = DarkEntradaColor
+val CtpsCarimboVermelho: Color @Composable @ReadOnlyComposable get() = Color(0xFFC62828)
+val CtpsCarimboVermelhoEscuro: Color @Composable @ReadOnlyComposable get() = DarkSaidaColor

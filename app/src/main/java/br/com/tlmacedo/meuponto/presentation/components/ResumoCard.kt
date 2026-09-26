@@ -68,6 +68,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 import br.com.tlmacedo.meuponto.presentation.theme.LocalVisualStyle
 import br.com.tlmacedo.meuponto.presentation.theme.PainelAmbar
 import br.com.tlmacedo.meuponto.presentation.theme.PainelCaixa
+import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfim
 import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfimApagado
 import br.com.tlmacedo.meuponto.presentation.theme.PainelVerde
 import br.com.tlmacedo.meuponto.presentation.theme.PainelVermelho
@@ -202,7 +203,7 @@ fun ResumoCard(
                         workedTitle = if (temAbono) "Total computado" else status.tituloTrabalhado,
                         workedValue = workedDisplayValue,
                         workedIcon = status.iconeTrabalhado,
-                        workedColor = status.corTrabalhado,
+                        workedColor = if (isPainel) PainelMarfim else status.corTrabalhado,
                         saldoValue = saldoDisplayValue,
                         saldoIcon = when {
                             saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
@@ -210,9 +211,9 @@ fun ResumoCard(
                             else -> Icons.Default.TrendingFlat
                         },
                         saldoColor = when {
-                            saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
-                            saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
-                            else -> MaterialTheme.colorScheme.primary
+                            saldoDiaMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.positive
+                            saldoDiaMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
+                            else -> if (isPainel) PainelMarfim else MaterialTheme.colorScheme.primary
                         },
                         bancoValue = bancoDisplayValue,
                         bancoColor = when {
@@ -226,11 +227,11 @@ fun ResumoCard(
                         workedValue = workedDisplayValue,
                         saldoValue = saldoDisplayValue,
                         bancoValue = bancoDisplayValue,
-                        corTrabalhado = status.corTrabalhado,
+                        corTrabalhado = if (isPainel) PainelMarfim else status.corTrabalhado,
                         corSaldo = when {
-                            saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
-                            saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
-                            else -> MaterialTheme.colorScheme.primary
+                            saldoDiaMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.positive
+                            saldoDiaMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
+                            else -> if (isPainel) PainelMarfim else MaterialTheme.colorScheme.primary
                         },
                         corBanco = when {
                             bancoTotalMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.purple
