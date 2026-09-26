@@ -122,8 +122,6 @@ fun RootNavGraph(
                 )
             }
 
-            authNavGraph(navController = navController)
-
             meuPontoNavGraph(
                 navController = navController,
                 sharedTransitionScope = this@SharedTransitionLayout

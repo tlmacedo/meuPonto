@@ -697,8 +697,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
         br.com.tlmacedo.meuponto.presentation.screen.settings.design.PrivacidadeScreen(
             initialSearchTarget = backStackEntry.arguments?.getString(MeuPontoDestinations.ARG_SEARCH_TARGET),
             onNavigateBack = { navController.popBackStack() },
+            // Conta excluída = app zerado (banco, preferências e arquivos): volta ao primeiro uso.
             onContaExcluida = {
-                navController.navigate(AuthDestinations.ROUTE) {
+                navController.navigate(MeuPontoDestinations.ONBOARDING) {
                     popUpTo(0) { inclusive = true }
                 }
             }
