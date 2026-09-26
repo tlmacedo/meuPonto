@@ -51,6 +51,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
@@ -137,6 +138,8 @@ fun SettingsMainScreen(
     onNavigateToRelatorios: () -> Unit,
     onNavigateToGraficos: () -> Unit,
     onNavigateToHorasExtras: () -> Unit = {},
+    onNavigateToExplicacaoSaldo: () -> Unit = {},
+    onNavigateToCalculadoraSalario: () -> Unit = {},
     onNavigateToComprovantes: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToOpcoesRegistroSearchTarget: (Long, String) -> Unit,
@@ -191,6 +194,8 @@ fun SettingsMainScreen(
         onNavigateToRelatorios = onNavigateToRelatorios,
         onNavigateToGraficos = onNavigateToGraficos,
         onNavigateToHorasExtras = onNavigateToHorasExtras,
+        onNavigateToExplicacaoSaldo = onNavigateToExplicacaoSaldo,
+        onNavigateToCalculadoraSalario = onNavigateToCalculadoraSalario,
         onNavigateToComprovantes = onNavigateToComprovantes,
         onNavigateToOpcoesRegistro = onNavigateToOpcoesRegistro,
         onNavigateToOpcoesRegistroSearchTarget = onNavigateToOpcoesRegistroSearchTarget,
@@ -236,6 +241,8 @@ fun SettingsMainContent(
     onNavigateToRelatorios: () -> Unit,
     onNavigateToGraficos: () -> Unit,
     onNavigateToHorasExtras: () -> Unit = {},
+    onNavigateToExplicacaoSaldo: () -> Unit = {},
+    onNavigateToCalculadoraSalario: () -> Unit = {},
     onNavigateToComprovantes: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToOpcoesRegistroSearchTarget: (Long, String) -> Unit,
@@ -281,6 +288,8 @@ fun SettingsMainContent(
         onNavigateToGraficos = onNavigateToGraficos,
         onNavigateToPendencias = onNavigateToPendencias,
         onNavigateToHorasExtras = onNavigateToHorasExtras,
+        onNavigateToExplicacaoSaldo = onNavigateToExplicacaoSaldo,
+        onNavigateToCalculadoraSalario = onNavigateToCalculadoraSalario,
         onNavigateToAparencia = onNavigateToAparencia,
         onNavigateToNotificacoes = onNavigateToNotificacoes,
         onNavigateToPrivacidade = onNavigateToPrivacidade,
@@ -498,6 +507,18 @@ fun SettingsMainContent(
                             subtitle = "Dias com hora extra e justificativas por período",
                             icon = Icons.Outlined.Schedule,
                             onClick = onNavigateToHorasExtras
+                        )
+                        SettingsNavigationItem(
+                            title = "Como o saldo foi calculado",
+                            subtitle = "Dia a dia de como o saldo do banco de horas foi formado",
+                            icon = Icons.Outlined.Info,
+                            onClick = onNavigateToExplicacaoSaldo
+                        )
+                        SettingsNavigationItem(
+                            title = "Calculadora de Salário",
+                            subtitle = "Valor da hora, da hora extra e do banco de horas em R$",
+                            icon = Icons.Outlined.Calculate,
+                            onClick = onNavigateToCalculadoraSalario
                         )
                     }
                 }
@@ -1015,6 +1036,8 @@ private fun buildSettingsSearchResults(
     onNavigateToGraficos: () -> Unit,
     onNavigateToPendencias: () -> Unit,
     onNavigateToHorasExtras: () -> Unit,
+    onNavigateToExplicacaoSaldo: () -> Unit,
+    onNavigateToCalculadoraSalario: () -> Unit,
     onNavigateToAparencia: () -> Unit,
     onNavigateToNotificacoes: () -> Unit,
     onNavigateToPrivacidade: () -> Unit,
@@ -1270,6 +1293,26 @@ private fun buildSettingsSearchResults(
             icon = Icons.Outlined.Schedule,
             keywords = listOf("hora extra", "horas extras", "justificativa", "período", "periodo"),
             onClick = onNavigateToHorasExtras
+        )
+    )
+    add(
+        SettingsSearchResult(
+            title = "Como o saldo foi calculado",
+            subtitle = "Dia a dia de como o saldo do banco de horas foi formado",
+            group = "Relatórios",
+            icon = Icons.Outlined.Info,
+            keywords = listOf("saldo", "banco de horas", "cálculo", "calculo", "explicação", "explicacao", "como foi calculado"),
+            onClick = onNavigateToExplicacaoSaldo
+        )
+    )
+    add(
+        SettingsSearchResult(
+            title = "Calculadora de Salário",
+            subtitle = "Valor da hora, da hora extra e do banco de horas em R$",
+            group = "Relatórios",
+            icon = Icons.Outlined.Calculate,
+            keywords = listOf("salário", "salario", "valor da hora", "hora extra", "calculadora", "reais"),
+            onClick = onNavigateToCalculadoraSalario
         )
     )
 

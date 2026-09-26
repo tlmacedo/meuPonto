@@ -397,6 +397,12 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToHorasExtras = {
                 navController.navigate(MeuPontoDestinations.HORAS_EXTRAS)
             },
+            onNavigateToExplicacaoSaldo = {
+                navController.navigate(MeuPontoDestinations.EXPLICACAO_SALDO)
+            },
+            onNavigateToCalculadoraSalario = {
+                navController.navigate(MeuPontoDestinations.CALCULADORA_SALARIO)
+            },
             onNavigateToComprovantes = {
                 navController.navigate(MeuPontoDestinations.COMPROVANTES_MANAGER)
             },
