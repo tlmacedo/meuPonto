@@ -113,7 +113,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -176,6 +175,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSear
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
@@ -1511,11 +1511,13 @@ private fun JustificativaInfoCard(
         label = "justificativaInfoCardArrowRotation"
     )
 
-    val corAmarelaFundo = Color(0xFF3A2F00)
-    val corAmarelaBorda = Color(0xFFFFC107)
-    val corAmarelaBloco = Color(0xFFFFF3CD)
-    val corTextoEscuro = Color(0xFF2B2200)
-    val corTextoClaro = Color(0xFFFFF8E1)
+    val avisoCores = MaterialTheme.appColors
+    val corAmarelaFundo = avisoCores.warningContainer
+    val corAmarelaBorda = avisoCores.warningAccent
+    val corAmarelaBloco = avisoCores.warningBlock
+    val corTextoEscuro = avisoCores.onWarningBlock
+    val corTextoClaro = avisoCores.onWarningContainer
+    val corTextoSuave = avisoCores.onWarningContainerVariant
     val motivoCompacto = informacoesPendencia
         ?.takeIf { it.isNotBlank() }
         ?: "Pendência justificada neste dia."
@@ -1580,7 +1582,7 @@ private fun JustificativaInfoCard(
                         Text(
                             text = "Toque para recolher",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFFFECB3),
+                            color = corTextoSuave,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1612,7 +1614,7 @@ private fun JustificativaInfoCard(
                     Text(
                         text = motivoCompacto,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFFFECB3),
+                        color = corTextoSuave,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
