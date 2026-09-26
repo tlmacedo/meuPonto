@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.onboarding
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
@@ -50,7 +52,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Comment
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
@@ -102,18 +103,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -308,8 +305,7 @@ private fun OnboardingContent(
             ) {
                 OnboardingProgressHeader(
                     currentPage = currentPage,
-                    totalPages = TOTAL_PAGES,
-                    onBack = { scope.launch { pagerState.animateScrollToPage(currentPage - 1) } }
+                    totalPages = TOTAL_PAGES
                 )
 
             }
@@ -494,80 +490,7 @@ private fun OnboardingImportBackupTopButton(
 
 
 @Composable
-private fun OnboardingImportBackupSection(
-    uiState: OnboardingUiState,
-    onImportarBackup: () -> Unit
-) {
-    AnimatedVisibility(
-        visible = true,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically()
-    ) {
-        OnboardingImportBackupCard(
-            isImportando = uiState.isImportandoBackup,
-            onImportarBackup = onImportarBackup
-        )
-    }
-}
-
-@Composable
-private fun OnboardingImportBackupCard(
-    isImportando: Boolean,
-    onImportarBackup: () -> Unit
-) {
-    OnboardingGlassCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = !isImportando, onClick = onImportarBackup, role = Role.Button)
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            OnboardingIconTile(
-                icon = Icons.Default.Restore,
-                tint = MaterialTheme.colorScheme.primary,
-                size = 58.dp,
-                iconSize = 30.dp
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "Importar backup do Meu Ponto",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Text(
-                    text = "Restaure um arquivo local e pule a configuração inicial.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (isImportando) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.4.dp
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Importar backup",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int, onBack: () -> Unit) {
+private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int) {
     val stepCount = totalPages - 1
     val adaptive = LocalAdaptiveInfo.current
     Row(
@@ -576,14 +499,6 @@ private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int, onBack: 
             .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(Modifier.width(16.dp))
-        Box(
-            modifier = Modifier
-                .width(1.dp)
-                .height(40.dp)
-                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-        )
-        Spacer(Modifier.width(16.dp))
         Text(
             "Configuração inicial",
             style = MaterialTheme.typography.titleMedium,
@@ -1019,7 +934,7 @@ private fun WelcomePage() {
                 Icons.Default.Schedule to "Jornadas",
                 Icons.Default.AccountBalance to "Banco",
                 Icons.Default.Lock to "Privacidade"
-            ).forEachIndexed { index, (icon, label) ->
+            ).forEachIndexed { index, (_, label) ->
                 Surface(
                     shape = RoundedCornerShape(999.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
@@ -1038,14 +953,7 @@ private fun WelcomePage() {
                             fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(Modifier.width(5.dp))
-                        Icon(
-                            icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f)
-                        )
-                        Spacer(Modifier.width(5.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             label,
                             style = MaterialTheme.typography.labelSmall,
@@ -1067,9 +975,9 @@ private fun WelcomeFeatureItem(icon: ImageVector, title: String, description: St
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 86.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1103,13 +1011,6 @@ private fun WelcomeFeatureItem(icon: ImageVector, title: String, description: St
                     overflow = TextOverflow.Ellipsis
                 )
             }
-
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f),
-                modifier = Modifier.size(24.dp)
-            )
         }
     }
 }
@@ -1428,12 +1329,6 @@ private fun VigenciaHorariosPage(
                 label = { Text("Descrição da versão") },
                 placeholder = { Text("Ex: Contrato atual") },
                 singleLine = true,
-                trailingIcon = {
-                    InfoTooltipIcon(
-                        "Descrição da versão",
-                        "Nome para identificar este conjunto de horários. Útil para diferenciar versões quando você alterar a jornada no futuro."
-                    )
-                },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
@@ -1979,11 +1874,7 @@ private fun CargaHorariaPage(
         Spacer(Modifier.height(24.dp))
         SectionCard(
             Icons.Default.Schedule,
-            "Jornada de trabalho (tempo entre Entrada e Saída)",
-            info = Pair(
-                "Parâmetros da jornada",
-                "Estes valores definem a duração esperada e os tetos da sua jornada diária. São usados nos cálculos de saldo e nas alertas do app."
-            )
+            "Jornada de trabalho"
         ) {
             SliderComInfo(
                 label = "Jornada diária",
@@ -2008,7 +1899,7 @@ private fun CargaHorariaPage(
         Spacer(Modifier.height(16.dp))
         OnboardingAdvancedSection(
             title = "Limites avançados",
-            subtitle = "Ajuste tetos, turno contínuo e acréscimo de dias ponte."
+            subtitle = "Ajuste o teto diário e o turno contínuo."
         ) {
             SliderComInfo(
                 label = "Jornada máxima diária",
@@ -2050,11 +1941,7 @@ private fun IntervalosToleranciasPage(
         Spacer(Modifier.height(24.dp))
         SectionCard(
             Icons.Default.AccessTime,
-            "Intervalos e tolerância",
-            info = Pair(
-                "O que são intervalos mínimos",
-                "Tempo mínimo que cada pausa deve ter para ser considerada regular. Pausas abaixo do mínimo serão sinalizadas no relatório."
-            )
+            "Intervalos e tolerância"
         ) {
             SliderComInfo(
                 label = "Intervalo mínimo almoço",
@@ -2199,7 +2086,7 @@ private fun FechamentoBancoPage(
             "Banco de horas",
             info = Pair(
                 "O que é banco de horas",
-                "Controla créditos e débitos de horas. Horas extras viram créditos; saídas antecipadas geram débitos. O saldo acumulado pode ser compensado com folgas."
+                "Controla créditos e débitos de horas. Horas extras viram créditos; saídas antecipadas geram débitos. O saldo acumulado pode ser compensado com folgas ou pagamentos."
             )
         ) {
             ToggleItem(
@@ -2207,11 +2094,7 @@ private fun FechamentoBancoPage(
                 "Habilitar banco de horas",
                 "Controla créditos, débitos e saldo acumulado.",
                 uiState.bancoHorasHabilitado,
-                onBancoHorasChange,
-                info = Pair(
-                    "Banco de horas",
-                    "Controla créditos e débitos de horas. Horas extras viram créditos; saídas antecipadas geram débitos. O saldo acumulado pode ser compensado com folgas ou pagamentos."
-                )
+                onBancoHorasChange
             )
             AnimatedVisibility(
                 uiState.bancoHorasHabilitado,
