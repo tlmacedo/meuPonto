@@ -137,7 +137,7 @@ fun ExclusaoModal(
                     maxLines = 4,
                     isError = motivo.isNotEmpty() && !motivoValido,
                     supportingText = {
-                        Text("${motivo.length}/5 caracteres mínimos")
+                        Text("Mínimo de 5 caracteres (${motivo.length}/5)")
                     },
                     enabled = !isDeleting
                 )

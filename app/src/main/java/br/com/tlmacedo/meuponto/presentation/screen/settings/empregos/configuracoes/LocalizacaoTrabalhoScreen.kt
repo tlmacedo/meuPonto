@@ -431,7 +431,7 @@ private fun PermissaoLocalizacaoBanner(
                 )
             }
             TextButton(onClick = onSolicitarPermissao) {
-                Text("Permitir")
+                Text("Permitir localização")
             }
         }
     }

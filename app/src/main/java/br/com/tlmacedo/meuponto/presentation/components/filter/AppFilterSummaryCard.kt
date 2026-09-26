@@ -110,7 +110,7 @@ fun AppFilterSummaryCard(
                 }
             ) {
                 Text(
-                    text = if (temFiltrosAtivos) "$activeFiltersCount" else "Ver",
+                    text = if (temFiltrosAtivos) "$activeFiltersCount" else "Filtrar",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (temFiltrosAtivos) {

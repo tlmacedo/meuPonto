@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/pendencias/PendenciasScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.pendencias
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -328,13 +329,13 @@ private fun mensagemSaudePonto(
      */
     val resumoPendencias = when {
         abertas > 0 && justificadas > 0 ->
-            "${pluralizarPendencia(abertas)} aberta(s) · ${pluralizarPendencia(justificadas)} justificada(s)"
+            "${pluralizar(abertas, "pendência aberta", "pendências abertas")} · ${pluralizar(justificadas, "justificada", "justificadas")}"
 
         abertas > 0 ->
-            "${pluralizarPendencia(abertas)} aberta(s)"
+            pluralizar(abertas, "pendência aberta", "pendências abertas")
 
         justificadas > 0 ->
-            "${pluralizarPendencia(justificadas)} justificada(s)"
+            pluralizar(justificadas, "pendência justificada", "pendências justificadas")
 
         else -> null
     }
@@ -356,9 +357,6 @@ private fun mensagemSaudePonto(
             "Atenção: Sincronize seu backup na nuvem."
     }
 }
-
-private fun pluralizarPendencia(quantidade: Int): String =
-    "$quantidade ${if (quantidade == 1) "pendência" else "pendências"}"
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -394,7 +392,7 @@ private fun JustificativaBottomSheet(
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "Dia ${dialogo.pendencia.data.format(DATE_FORMATTER)} · ${dialogo.pendencia.inconsistencias.size} inconsistência(s)",
+                text = "Dia ${dialogo.pendencia.data.format(DATE_FORMATTER)} · ${pluralizar(dialogo.pendencia.inconsistencias.size, "inconsistência", "inconsistências")}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

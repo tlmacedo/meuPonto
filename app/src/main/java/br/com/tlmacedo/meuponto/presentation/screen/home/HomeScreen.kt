@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -973,7 +974,7 @@ private fun HomeDaySearchContent(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${state.results.size} resultado(s) para “${query.trim()}”",
+                            text = "${pluralizar(state.results.size, "resultado", "resultados")} para “${query.trim()}”",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1251,7 +1252,7 @@ private fun InconsistenciaBottomSheet(
             }
 
             Text(
-                text = "${pendencia.inconsistencias.size} inconsistência(s) detectada(s) hoje",
+                text = "${pluralizar(pendencia.inconsistencias.size, "inconsistência detectada", "inconsistências detectadas")} hoje",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

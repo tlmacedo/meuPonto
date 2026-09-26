@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/main/SettingsMainScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.main
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -1875,7 +1876,7 @@ private fun SettingsSearchResultsSection(
             subtitle = if (rankedResults.isEmpty()) {
                 "Não encontrei configurações para “${query.trim()}”."
             } else {
-                "${rankedResults.size} resultado(s) para “${query.trim()}”."
+                "${pluralizar(rankedResults.size, "resultado", "resultados")} para “${query.trim()}”."
             }
         )
 

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -299,7 +300,7 @@ private fun EmpregoSettingsDetailContent(
                         title = "Cargos e Salários",
                         subtitle = buildString {
                             if (uiState.totalCargos > 0) {
-                                append("${uiState.totalCargos} cargo(s) registrado(s)")
+                                append(pluralizar(uiState.totalCargos, "cargo registrado", "cargos registrados"))
                                 uiState.cargoAtual?.let { append(" • Atual: $it") }
                             } else {
                                 append("Histórico de funções, salários e dissídios")
@@ -362,7 +363,7 @@ private fun EmpregoSettingsDetailContent(
                         icon = Icons.Default.History,
                         title = "Versões de Jornada",
                         subtitle = buildString {
-                            append("${uiState.totalVersoes} versão(ões)")
+                            append(pluralizar(uiState.totalVersoes, "versão", "versões"))
                             uiState.versaoVigenteDescricao?.let {
                                 append(" • Vigente: $it")
                             }

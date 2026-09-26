@@ -511,7 +511,7 @@ fun LocationPickerDialog(
                             TextButton(
                                 onClick = { locationPermissions.launchMultiplePermissionRequest() }
                             ) {
-                                Text("Permitir")
+                                Text("Permitir localização")
                             }
                         }
                     }

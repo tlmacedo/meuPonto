@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -791,8 +792,9 @@ private fun SyncDiagnosticsPanel(
     val (label, color) = when (diagnostics.resultado) {
         "ONLINE" -> "Sincronizado" to MaterialTheme.colorScheme.primary
         "OFFLINE" -> "Offline" to MaterialTheme.colorScheme.tertiary
-        else -> "Pendente" to MaterialTheme.colorScheme.tertiary
+        else -> (if (pending > 0) "Pendente" else "Sem pendências") to MaterialTheme.colorScheme.tertiary
     }
+    val mostrarDetalhes = pending > 0 || diagnostics.ultimoErro != null || diagnostics.resultado == "OFFLINE"
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -807,11 +809,12 @@ private fun SyncDiagnosticsPanel(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Sync: $label", fontWeight = FontWeight.Bold, color = color)
-                Text("$pending pendente(s)", style = MaterialTheme.typography.labelMedium)
+                Text("Sincronização: $label", fontWeight = FontWeight.Bold, color = color)
+                Text(pluralizar(pending, "pendente", "pendentes"), style = MaterialTheme.typography.labelMedium)
             }
+            if (mostrarDetalhes) {
             Text(
-                "Backend: ${endpoint.ifBlank { "não configurado" }}",
+                "Servidor: ${endpoint.ifBlank { "não configurado" }}",
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -830,6 +833,7 @@ private fun SyncDiagnosticsPanel(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
             }
         }
     }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.navigation
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.BorderStroke
@@ -272,7 +273,7 @@ private fun ChamadosIntegradosNaVersaoDialog(
 
                         if (chamados.size > 5) {
                             Text(
-                                text = "E mais ${chamados.size - 5} chamado(s).",
+                                text = "E mais ${pluralizar(chamados.size - 5, "chamado", "chamados")}.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

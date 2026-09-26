@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/validacao/ValidarHorarioPontoUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.validacao
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
@@ -54,7 +55,7 @@ class ValidarHorarioPontoUseCase @Inject constructor() {
         return if (diferencaMinutos > TOLERANCIA_FUTURO_MINUTOS) {
             InconsistenciaDetectada(
                 inconsistencia = Inconsistencia.REGISTRO_NO_FUTURO,
-                detalhes = "Registro ${diferencaMinutos} minuto(s) no futuro"
+                detalhes = "Registro ${pluralizar(diferencaMinutos, "minuto", "minutos")} no futuro"
             )
         } else null
     }
@@ -67,7 +68,7 @@ class ValidarHorarioPontoUseCase @Inject constructor() {
         return if (diasAtras > DIAS_RETROATIVO_ALERTA) {
             InconsistenciaDetectada(
                 inconsistencia = Inconsistencia.REGISTRO_RETROATIVO,
-                detalhes = "Registro de $diasAtras dia(s) atrás"
+                detalhes = "Registro de ${pluralizar(diasAtras, "dia", "dias")} atrás"
             )
         } else null
     }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.importacao
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import br.com.tlmacedo.meuponto.domain.model.importacao.AnaliseImportacaoPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.ConflitoAnalisePontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.EventoEspecialPF
@@ -53,7 +54,7 @@ class AnalisarImportacaoPontoFacilUseCase @Inject constructor() {
                     PendenciaAnalisePontoFacil(
                         data = dia.data,
                         tipo = TipoPendenciaAnalisePontoFacil.BATIDA_IMPAR,
-                        descricao = "Dia com ${dia.batidas.size} batida(s). Verifique se falta uma entrada ou saída.",
+                        descricao = "Dia com ${pluralizar(dia.batidas.size, "batida", "batidas")}. Verifique se falta uma entrada ou saída.",
                     )
                 )
             }

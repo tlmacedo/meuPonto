@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/horarios/HorariosViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.horarios
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -194,7 +195,7 @@ class HorariosViewModel @Inject constructor(
                     }
                 horariosParaAtualizar.forEach { horarioDiaSemanaRepository.atualizar(it) }
                 _uiState.update { it.copy(isSaving = false, mostrarDialogCopiar = false, diaSelecionadoParaCopiar = null) }
-                _eventos.emit(HorariosEvent.MostrarMensagem("Configurações copiadas para ${diasDestino.size} dia(s)"))
+                _eventos.emit(HorariosEvent.MostrarMensagem("Configurações copiadas para ${pluralizar(diasDestino.size, "dia", "dias")}"))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao copiar horários")
                 _uiState.update { it.copy(isSaving = false) }

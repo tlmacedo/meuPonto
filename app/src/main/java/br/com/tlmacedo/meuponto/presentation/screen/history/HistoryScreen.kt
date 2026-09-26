@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
 //import androidx.compose.ui.layout.positionInParent
+import br.com.tlmacedo.meuponto.util.pluralizar
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
@@ -624,7 +625,7 @@ private fun HistoryFilterSummaryCard(
     val filtrosDescricao = when {
         filtrosSelecionados.isEmpty() -> "Refine a lista por status, ausências e exceções."
         filtrosSelecionados.size == 1 -> filtrosSelecionados.first().label
-        else -> "${filtrosSelecionados.first().label} + ${filtrosSelecionados.size - 1} filtro(s)"
+        else -> "${filtrosSelecionados.first().label} + ${pluralizar(filtrosSelecionados.size - 1, "filtro", "filtros")}"
     }
 
     AppFilterSummaryCard(
@@ -1317,7 +1318,7 @@ private fun ResumoPeriodoMasonryGrid(
                         Icon(
                             imageVector = Icons.Default.DragHandle,
                             contentDescription = "Arrastar card",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 0.9f else 0.42f),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 0.9f else 0.26f),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -1736,7 +1737,7 @@ private fun EventosSaldoBancoCard(
 
             if (restantes > 0) {
                 Text(
-                    text = "+$restantes evento(s) de saldo no período",
+                    text = "+${pluralizar(restantes, "evento", "eventos")} de saldo no período",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold
@@ -2718,7 +2719,7 @@ private fun DiaCard(
                                 if (infoDia.temDeclaracaoAbonada) {
                                     infoDia.labelComAusenciaParcial
                                 } else {
-                                    "${infoDia.intervalos.size} turno(s)"
+                                    pluralizar(infoDia.intervalos.size, "turno", "turnos")
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

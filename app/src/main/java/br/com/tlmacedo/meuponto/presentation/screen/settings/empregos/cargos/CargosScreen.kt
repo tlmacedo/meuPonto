@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -277,7 +278,7 @@ private fun ResumoCargoHeader(
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(
-                    text = "$totalCargos cargo(s) registrado(s)",
+                    text = pluralizar(totalCargos, "cargo registrado", "cargos registrados"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -441,7 +442,7 @@ private fun CargoCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "${ajustes.size} ajuste(s)/dissídio(s)",
+                        text = pluralizar(ajustes.size, "ajuste/dissídio", "ajustes/dissídios"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.tertiary,
                         fontWeight = FontWeight.Medium,

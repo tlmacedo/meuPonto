@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -2244,7 +2245,7 @@ private fun formatarPreviaAusencia(
                 ausencia.dataInicio,
                 ausencia.dataFim
             ) + 1
-            "${ausencia.dataInicio.format(fmt)} a ${ausencia.dataFim.format(fmt)} • ${dias} dia(s)"
+            "${ausencia.dataInicio.format(fmt)} a ${ausencia.dataFim.format(fmt)} • ${pluralizar(dias, "dia", "dias")}"
         }
 
         else -> ausencia.dataInicio.format(fmt)

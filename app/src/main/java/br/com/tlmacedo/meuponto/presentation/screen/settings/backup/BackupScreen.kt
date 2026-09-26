@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -1677,7 +1678,7 @@ private fun BackupsLocaisResumoSection(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${backups.size} backup(s) • ${tamanhoTotal.formatarTamanho()} no total",
+                        text = "${pluralizar(backups.size, "backup", "backups")} • ${tamanhoTotal.formatarTamanho()} no total",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -1815,7 +1816,7 @@ private fun BackupsLocaisModal(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "${backups.size} backup(s) • ${
+                    text = "${pluralizar(backups.size, "backup", "backups")} • ${
                         backups.sumOf { it.tamanho }.formatarTamanho()
                     } no total",
                     style = MaterialTheme.typography.bodySmall,
@@ -2410,19 +2411,19 @@ private fun BackupStatsReaisSection(
             )
             BackupDetalheItem(
                 titulo = "Comprovantes no pacote",
-                valor = "${detalhes.quantidadeComprovantes} arquivo(s) • ${detalhes.tamanhoComprovantes.formatarTamanho()}"
+                valor = "${pluralizar(detalhes.quantidadeComprovantes, "arquivo", "arquivos")} • ${detalhes.tamanhoComprovantes.formatarTamanho()}"
             )
             BackupDetalheItem(
                 titulo = "Logos no pacote",
-                valor = "${detalhes.quantidadeLogos} arquivo(s) • ${detalhes.tamanhoLogos.formatarTamanho()}"
+                valor = "${pluralizar(detalhes.quantidadeLogos, "arquivo", "arquivos")} • ${detalhes.tamanhoLogos.formatarTamanho()}"
             )
             BackupDetalheItem(
                 titulo = "Chamados no pacote",
-                valor = "${detalhes.quantidadeChamados} arquivo(s) • ${detalhes.tamanhoChamados.formatarTamanho()}"
+                valor = "${pluralizar(detalhes.quantidadeChamados, "arquivo", "arquivos")} • ${detalhes.tamanhoChamados.formatarTamanho()}"
             )
             BackupDetalheItem(
                 titulo = "Preferências/DataStore",
-                valor = "${detalhes.quantidadeDatastore} arquivo(s)"
+                valor = pluralizar(detalhes.quantidadeDatastore, "arquivo", "arquivos")
             )
             BackupDetalheItem(
                 titulo = "Tabelas lidas",

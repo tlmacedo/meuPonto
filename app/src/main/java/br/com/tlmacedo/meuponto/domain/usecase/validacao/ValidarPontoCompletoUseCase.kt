@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/validacao/ValidarPontoCompletoUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.validacao
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
@@ -92,7 +93,7 @@ class ValidarPontoCompletoUseCase @Inject constructor(
                 inconsistencias = todasInconsistencias,
                 pontoValidado = ponto,
                 mensagens = if (todasInconsistencias.isNotEmpty()) {
-                    listOf("Registro válido com ${todasInconsistencias.size} alerta(s)")
+                    listOf("Registro válido com ${pluralizar(todasInconsistencias.size, "alerta", "alertas")}")
                 } else {
                     listOf("Registro válido")
                 }

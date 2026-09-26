@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/feriados/lista/FeriadosListScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.lista
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -299,7 +300,7 @@ fun FeriadosListContent(
                 val filtrosDescricao = when {
                     !temFiltrosAtivos -> "Refine por tipo e ano"
                     uiState.filtroTipos.size == 1 -> uiState.filtroTipos.first().descricao
-                    uiState.filtroTipos.isNotEmpty() -> "${uiState.filtroTipos.first().descricao} + ${uiState.filtroTipos.size - 1} tipo(s)"
+                    uiState.filtroTipos.isNotEmpty() -> "${uiState.filtroTipos.first().descricao} + ${pluralizar(uiState.filtroTipos.size - 1, "tipo", "tipos")}"
                     uiState.filtroAnos.size == 1 ->
                         "Ano ${uiState.filtroAnos.first()}"
 
@@ -422,7 +423,7 @@ fun FeriadosListContent(
                         // Header com contagem
                         item {
                             Text(
-                                text = "${uiState.totalFeriadosFiltrados} feriado(s)",
+                                text = pluralizar(uiState.totalFeriadosFiltrados, "feriado", "feriados"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(bottom = 8.dp)

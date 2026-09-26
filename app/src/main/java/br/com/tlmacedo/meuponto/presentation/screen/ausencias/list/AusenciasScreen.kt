@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/ausencias/AusenciasScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.list
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -209,7 +210,7 @@ fun AusenciasScreen(
                     val filtrosDescricao = when {
                         !uiState.temFiltrosAtivos -> "Refine por tipo e ano"
                         uiState.filtroTipos.size == 1 -> uiState.filtroTipos.first().descricao
-                        uiState.filtroTipos.isNotEmpty() -> "${uiState.filtroTipos.first().descricao} + ${uiState.filtroTipos.size - 1} tipo(s)"
+                        uiState.filtroTipos.isNotEmpty() -> "${uiState.filtroTipos.first().descricao} + ${pluralizar(uiState.filtroTipos.size - 1, "tipo", "tipos")}"
                         uiState.filtroAno != null -> "Ano ${uiState.filtroAno}"
                         else -> "Filtros ativos"
                     }

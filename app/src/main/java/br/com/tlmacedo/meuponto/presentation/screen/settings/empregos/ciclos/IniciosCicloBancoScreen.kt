@@ -334,7 +334,7 @@ private fun InicioCicloItem(
                     if (isAtual) {
                         AssistChip(
                             onClick = {},
-                            label = { Text("Datas decrescentes") }
+                            label = { Text("Ciclo atual") }
                         )
                     }
 

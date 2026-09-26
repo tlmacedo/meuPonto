@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/relatorio/GerarEspelhoPontoPdfUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -278,7 +279,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
 
         if (eventos.size > eventosVisiveis.size) {
             canvas.drawText(
-                "+${eventos.size - eventosVisiveis.size} evento(s) de saldo no período",
+                "+${pluralizar(eventos.size - eventosVisiveis.size, "evento", "eventos")} de saldo no período",
                 36f,
                 y,
                 paints.headerMuted

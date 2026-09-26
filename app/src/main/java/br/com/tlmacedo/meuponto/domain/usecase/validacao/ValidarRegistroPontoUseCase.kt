@@ -1,6 +1,7 @@
 // Arquivo: ValidarRegistroPontoUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.validacao
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.PontoConstants
 import br.com.tlmacedo.meuponto.domain.model.proximoPontoIsEntrada
@@ -43,7 +44,7 @@ class ValidarRegistroPontoUseCase @Inject constructor() {
             val diferenca = Duration.between(ponto.dataHora, novaDataHora).abs()
             if (diferenca.toMinutes() < intervaloMinimoMinutos) {
                 return ResultadoValidacao.Invalido(
-                    "Intervalo mínimo de $intervaloMinimoMinutos minuto(s) entre registros"
+                    "Intervalo mínimo de ${pluralizar(intervaloMinimoMinutos, "minuto", "minutos")} entre registros"
                 )
             }
         }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -469,7 +470,7 @@ private fun VersoesResumoHeader(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "$totalVersoes versão(ões) cadastradas",
+                text = pluralizar(totalVersoes, "versão cadastrada", "versões cadastradas"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
@@ -490,7 +491,7 @@ private fun SelectionTopBar(
     onClose: () -> Unit
 ) {
     TopAppBar(
-        title = { Text("$count selecionada(s)") },
+        title = { Text(pluralizar(count, "selecionada", "selecionadas")) },
         navigationIcon = {
             IconButton(onClick = onClose) {
                 Icon(Icons.Default.Close, contentDescription = "Limpar seleção")

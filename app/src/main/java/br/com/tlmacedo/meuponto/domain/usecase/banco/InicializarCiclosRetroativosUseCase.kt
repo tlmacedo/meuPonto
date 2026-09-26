@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/banco/InicializarCiclosRetroativosUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.banco
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
@@ -130,7 +131,7 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
 
         return Resultado.Sucesso(
             ciclosCriados = fechamentosCriados.size,
-            mensagem = "Criados ${fechamentosCriados.size} ciclo(s) retroativo(s)"
+            mensagem = "Criados ${pluralizar(fechamentosCriados.size, "ciclo retroativo", "ciclos retroativos")}"
         )
     }
 

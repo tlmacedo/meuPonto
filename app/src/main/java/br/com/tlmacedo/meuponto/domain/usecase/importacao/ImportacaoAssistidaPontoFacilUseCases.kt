@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.importacao
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.EventoBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -360,7 +361,7 @@ internal object ImportacaoAssistidaPontoFacilEngine {
             pendencias += PendenciaImportacaoAssistidaPontoFacil(
                 data = dia.data,
                 tipo = TipoPendenciaImportacaoAssistida.BATIDA_IMPAR,
-                descricao = "Dia com ${dia.batidas.size} batida(s). Verifique se falta uma entrada ou saída.",
+                descricao = "Dia com ${pluralizar(dia.batidas.size, "batida", "batidas")}. Verifique se falta uma entrada ou saída.",
             )
         }
 

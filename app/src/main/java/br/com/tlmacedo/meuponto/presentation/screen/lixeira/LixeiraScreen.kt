@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/lixeira/LixeiraScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.lixeira
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -109,7 +110,7 @@ fun LixeiraScreen(
                 }
 
                 is LixeiraUiEvent.ItensRestaurados -> {
-                    snackbarHostState.showSnackbar("${evento.quantidade} registro(s) restaurado(s) com sucesso.")
+                    snackbarHostState.showSnackbar("${pluralizar(evento.quantidade, "registro restaurado", "registros restaurados")} com sucesso.")
                 }
 
                 is LixeiraUiEvent.ItemExcluido -> {
@@ -117,7 +118,7 @@ fun LixeiraScreen(
                 }
 
                 is LixeiraUiEvent.ItensExcluidos -> {
-                    snackbarHostState.showSnackbar("${evento.quantidade} registro(s) excluído(s) permanentemente.")
+                    snackbarHostState.showSnackbar("${pluralizar(evento.quantidade, "registro excluído", "registros excluídos")} permanentemente.")
                 }
 
                 is LixeiraUiEvent.LixeiraEsvaziada -> {
@@ -329,7 +330,7 @@ private fun SelectionTopBar(
 ) {
     TopAppBar(
         title = {
-            Text("$quantidadeSelecionados selecionado(s)")
+            Text(pluralizar(quantidadeSelecionados, "selecionado", "selecionados"))
         },
         navigationIcon = {
             IconButton(onClick = onFechar) {
@@ -729,7 +730,7 @@ private fun AvisoExpiracaoCard(quantidade: Int) {
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
                 Text(
-                    text = "$quantidade item(ns) expira(m) em até 7 dias",
+                    text = if (quantidade == 1) "1 item expira em até 7 dias" else "$quantidade itens expiram em até 7 dias",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
@@ -919,7 +920,7 @@ private fun ConfirmacaoEsvaziarDialog(
         title = { Text("Esvaziar lixeira?") },
         text = {
             Column {
-                Text("Todos os $quantidade item(ns) serão excluídos permanentemente.")
+                Text(if (quantidade == 1) "O item será excluído permanentemente." else "Todos os $quantidade itens serão excluídos permanentemente.")
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Esta ação não pode ser desfeita!",

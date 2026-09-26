@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/importacao/ImportarPontoFacilUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.importacao
 
+import br.com.tlmacedo.meuponto.util.pluralizar
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -142,7 +143,7 @@ class ImportarPontoFacilUseCase @Inject constructor(
             pendencias.add(
                 PendenciaImportacao(
                     data = dia.data,
-                    descricao = "Dia com ${dia.batidas.size} batida(s) — número ímpar. Verifique se falta uma entrada ou saída.",
+                    descricao = "Dia com ${pluralizar(dia.batidas.size, "batida", "batidas")} — número ímpar. Verifique se falta uma entrada ou saída.",
                     tipo = TipoPendenciaImportacao.BATIDA_IMPAR,
                 )
             )

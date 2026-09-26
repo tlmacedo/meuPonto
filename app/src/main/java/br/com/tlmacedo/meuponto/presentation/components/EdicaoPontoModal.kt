@@ -566,7 +566,7 @@ fun EdicaoModal(
                         maxLines = 4,
                         isError = detalhes.isNotEmpty() && detalhes.trim().length < 5,
                         supportingText = {
-                            Text("${detalhes.length}/5 caracteres mínimos")
+                            Text("Mínimo de 5 caracteres (${detalhes.length}/5)")
                         },
                         enabled = !isSaving
                     )
