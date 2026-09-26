@@ -77,8 +77,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:theme="@style/Theme.MeuPonto.Starting"
-            android:screenOrientation="portrait"
-            android:resizeableActivity="false">
+            android:resizeableActivity="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -175,8 +175,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.search.HomeDaySearchVie
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
-import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
+import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
@@ -846,7 +846,7 @@ private fun HomeDaySearchTopBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 16.dp),
-        shape = RoundedCornerShape(32.dp)
+        shape = RoundedCornerShape(28.dp)
     ) {
         Row(
             modifier = Modifier
@@ -1000,7 +1000,7 @@ private fun HomeDaySearchMessage(
 ) {
     ThemedOutlinedSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp)
+        shape = RoundedCornerShape(28.dp)
     ) {
         Column(
             modifier = Modifier.padding(24.dp),
@@ -1714,12 +1714,12 @@ private fun JustificativaInfoCard(
                                         .fillMaxWidth()
                                         .background(
                                             color = corAmarelaBloco,
-                                            shape = RoundedCornerShape(14.dp)
+                                            shape = RoundedCornerShape(16.dp)
                                         )
                                         .border(
                                             width = 1.dp,
                                             color = corAmarelaBorda,
-                                            shape = RoundedCornerShape(14.dp)
+                                            shape = RoundedCornerShape(16.dp)
                                         )
                                         .padding(12.dp)
                                 ) {
@@ -1759,14 +1759,16 @@ internal fun HomeContent(
     onNavigateToPendencias: () -> Unit,
 ) {
     val adaptive = LocalAdaptiveInfo.current
+    // Em paisagem de telefone o resumo fixo ocuparia a tela inteira e esconderia a lista: aí ele rola junto.
+    val resumoBotaoFixos = uiState.manterResumoBotaoRegistroFixos && !adaptive.isCompactHeight
     val listState = rememberLazyListState()
     val deveExibirFabRegistroCompacto by remember(
-        uiState.manterResumoBotaoRegistroFixos,
+        resumoBotaoFixos,
         uiState.podeRegistrarPonto,
         listState
     ) {
         derivedStateOf {
-            !uiState.manterResumoBotaoRegistroFixos &&
+            !resumoBotaoFixos &&
                     uiState.podeRegistrarPonto &&
                     (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 240)
         }
@@ -1818,7 +1820,7 @@ internal fun HomeContent(
     // Keys da LazyColumn, na mesma ordem/condições em que os itens são de fato emitidos
     // abaixo — usada só para localizar o índice do item a destacar após a busca.
     val itemKeysEmOrdem = remember(
-        uiState.manterResumoBotaoRegistroFixos,
+        resumoBotaoFixos,
         uiState.feriasCountdown,
         uiState.feriadosDoDia,
         uiState.ausenciasDoDia,
@@ -1832,7 +1834,7 @@ internal fun HomeContent(
         uiState.previsaoPontos
     ) {
         buildList {
-            if (!uiState.manterResumoBotaoRegistroFixos) add("home_resumo_botao_rolavel")
+            if (!resumoBotaoFixos) add("home_resumo_botao_rolavel")
             if (uiState.feriasCountdown != null) add("ferias_countdown")
             if (uiState.feriadosDoDia.isNotEmpty()) add("feriados")
             uiState.ausenciasDoDia.forEach { add("ausencia-${it.id}") }
@@ -2027,7 +2029,7 @@ internal fun HomeContent(
         }
 
         // Apenas resumo e botão obedecem o modo fixo/desafixado
-        if (uiState.manterResumoBotaoRegistroFixos) {
+        if (resumoBotaoFixos) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
@@ -2105,13 +2107,9 @@ internal fun HomeContent(
             ),
             verticalArrangement = Arrangement.spacedBy(HomeCardSpacing)
         ) {
-            if (!uiState.manterResumoBotaoRegistroFixos) {
+            if (!resumoBotaoFixos) {
                 item(key = "home_resumo_botao_rolavel") {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                    ) {
+                    val resumo: @Composable (Modifier) -> Unit = { m ->
                         ResumoCard(
                             resumoDia = uiState.resumoDia,
                             bancoHoras = uiState.bancoHoras,
@@ -2137,9 +2135,10 @@ internal fun HomeContent(
                                     )
                                 )
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = m
                         )
-
+                    }
+                    val botaoRegistro: @Composable (Modifier) -> Unit = { m ->
                         ProximoPontoCard(
                             uiState.proximoTipo,
                             rememberHoraAtualSegundoASegundo(),
@@ -2148,9 +2147,28 @@ internal fun HomeContent(
                                     uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = m,
                             habilitado = uiState.podeRegistrarPonto
                         )
+                    }
+                    if (adaptive.isCompactHeight && adaptive.screenWidthDp >= 560) {
+                        // Paisagem: resumo e botão de bater ponto lado a lado, o botão fica visível sem rolar.
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            resumo(Modifier.weight(1f))
+                            botaoRegistro(Modifier.weight(1f))
+                        }
+                    } else {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            resumo(Modifier.fillMaxWidth())
+                            botaoRegistro(Modifier.fillMaxWidth())
+                        }
                     }
                 }
             }
@@ -2530,7 +2548,7 @@ private fun SpeedDialItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ThemedOutlinedSurface(shape = RoundedCornerShape(10.dp)) {
+        ThemedOutlinedSurface(shape = RoundedCornerShape(12.dp)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
@@ -2651,7 +2669,7 @@ private fun EventosSaldoDiaCard(
 
     androidx.compose.material3.Surface(
         modifier = modifier.padding(vertical = 8.dp),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f),
         border = BorderStroke(
             width = 1.dp,
@@ -2671,7 +2689,7 @@ private fun EventosSaldoDiaCard(
                         .size(46.dp)
                         .background(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(16.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {

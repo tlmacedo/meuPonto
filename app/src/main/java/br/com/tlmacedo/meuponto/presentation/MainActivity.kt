@@ -8,7 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -17,7 +19,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
@@ -85,7 +89,15 @@ class MainActivity : FragmentActivity() {
                         state = conditionalSplashState,
                         onSplashFinished = viewModel::onConditionalSplashFinished
                     ) {
-                        RootNavGraph(viewModel = viewModel)
+                        // Em janelas largas (tablet, dobrável, paisagem) o conteúdo não estica: fica centralizado
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            Box(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+                                RootNavGraph(viewModel = viewModel)
+                            }
+                        }
                     }
 
                     if (conditionalSplashState.showPreferenceDialog) {

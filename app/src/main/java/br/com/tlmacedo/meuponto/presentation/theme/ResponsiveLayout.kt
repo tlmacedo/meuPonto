@@ -34,6 +34,7 @@ data class AdaptiveInfo(
     val isLargeFont: Boolean = fontScale >= 1.3f
     val isVeryLargeFont: Boolean = fontScale >= 1.6f
     val isHugeFont: Boolean = fontScale >= 2.0f
+    val isCompactHeight: Boolean = heightClass == WindowHeightSizeClass.Compact
     val isCompactLayout: Boolean = isCompactWidth || isShortHeight
     val isStackedLayout: Boolean = isCompactWidth || isLargeFont
     val isSingleColumnLayout: Boolean = isCompactWidth || isVeryLargeFont
