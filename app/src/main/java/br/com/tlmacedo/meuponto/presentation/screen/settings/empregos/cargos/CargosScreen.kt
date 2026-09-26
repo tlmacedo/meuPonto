@@ -136,6 +136,8 @@ internal fun CargosContent(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = { onAction(CargosAction.NovoCargo) },
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
                 text = { Text("Novo Cargo") }

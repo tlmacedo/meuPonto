@@ -145,6 +145,8 @@ fun VersoesJornadaContent(
         floatingActionButton = {
             if (!uiState.isLoading && !uiState.modoSelecao) {
                 ExtendedFloatingActionButton(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                     onClick = { onAction(VersoesJornadaAction.CriarNovaVersao) },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text("Nova Versão") }

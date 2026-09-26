@@ -140,6 +140,8 @@ private fun AjusteSaldoEmpregoContent(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = { onAction(AjusteSaldoEmpregoAction.NovoAjuste) },
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
                 text = { Text("Novo Ajuste") },

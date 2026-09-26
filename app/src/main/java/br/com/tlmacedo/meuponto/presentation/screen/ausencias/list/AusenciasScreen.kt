@@ -191,6 +191,8 @@ fun AusenciasScreen(
             floatingActionButton = {
                 ExtendedFloatingActionButton(
                     onClick = { viewModel.onAction(AusenciasAction.NovaAusencia) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.ausencia_adicionar)) }
                 )

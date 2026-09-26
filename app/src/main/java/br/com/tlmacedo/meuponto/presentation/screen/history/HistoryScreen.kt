@@ -352,7 +352,11 @@ fun HistoryContent(
         },
         floatingActionButton = {
             Box {
-                FloatingActionButton(onClick = { showFabMenu = true }) {
+                FloatingActionButton(
+                    onClick = { showFabMenu = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
                     Icon(Icons.Default.Add, contentDescription = "Adicionar")
                 }
                 DropdownMenu(
