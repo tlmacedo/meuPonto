@@ -518,7 +518,7 @@ private fun PendenciasTabRow(
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(end = if (contador > 0) 8.dp else 0.dp)
+                            modifier = Modifier.padding(end = if (contador > 0) 16.dp else 0.dp)
                         )
                     }
                 }
@@ -580,13 +580,6 @@ private fun PendenciaCard(
                     .padding(start = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .width(4.dp)
-                        .height(96.dp)
-                        .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
-                        .background(animatedBorderColor)
-                )
                 Spacer(Modifier.width(12.dp))
                 Box(
                     modifier = Modifier

@@ -319,11 +319,13 @@ private fun InicioCicloItem(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
+                        modifier = Modifier.align(Alignment.CenterVertically),
                         text = ciclo.data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
