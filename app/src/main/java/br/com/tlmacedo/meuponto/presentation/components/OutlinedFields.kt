@@ -55,9 +55,8 @@ fun CleanOutlinedTextField(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val fieldLabel = if (required) "$label *" else label
-    val showFloatingLabel = isFocused || value.isNotEmpty()
-    val showPlaceholder = value.isEmpty() && !isFocused
-    val placeholderText = placeholder ?: fieldLabel
+    // Rótulo sempre visível (repousa dentro do campo e sobe ao focar); o exemplo só aparece com foco.
+    val showPlaceholder = value.isEmpty() && isFocused && placeholder != null
 
     OutlinedTextField(
         value = value,
@@ -65,21 +64,17 @@ fun CleanOutlinedTextField(
         modifier = modifier,
         enabled = enabled,
         readOnly = readOnly,
-        label = if (showFloatingLabel) {
-            {
-                Text(
-                    fieldLabel,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-            }
-        } else {
-            null
+        label = {
+            Text(
+                fieldLabel,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
         },
         placeholder = if (showPlaceholder) {
             {
                 Text(
-                    placeholderText,
+                    placeholder.orEmpty(),
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
