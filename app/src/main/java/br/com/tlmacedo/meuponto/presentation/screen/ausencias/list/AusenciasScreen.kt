@@ -279,7 +279,7 @@ fun AusenciasScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 80.dp)
                         ) {
-                            itemsIndexed(months) { _, month ->
+                            itemsIndexed(months, key = { _, month -> month.monthValue }) { _, month ->
                                 val locale = Locale.forLanguageTag("pt-BR")
                                 val formatter =
                                     DateTimeFormatter.ofPattern("MMMM 'de' yyyy", locale)

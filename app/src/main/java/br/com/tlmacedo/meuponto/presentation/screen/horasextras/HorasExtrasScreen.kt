@@ -126,7 +126,7 @@ fun HorasExtrasScreen(
 
                 else -> {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(uiState.dias) { dia ->
+                        items(uiState.dias, key = { it.data.toString() }) { dia ->
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(

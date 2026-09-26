@@ -253,7 +253,7 @@ fun VersoesJornadaContent(
                             )
                         }
 
-                        items(historicas) { versao ->
+                        items(historicas, key = { it.id }) { versao ->
                             VersaoJornadaModernCard(
                                 versao = versao,
                                 isVigente = false,

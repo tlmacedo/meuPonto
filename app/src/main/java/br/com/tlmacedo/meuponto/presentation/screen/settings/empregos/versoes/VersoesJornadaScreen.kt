@@ -146,7 +146,7 @@ private fun VersoesJornadaList(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = modifier.fillMaxSize()
         ) {
-            items(uiState.versoes) { versao ->
+            items(uiState.versoes, key = { it.id }) { versao ->
                 VersaoJornadaCard(versao = versao)
             }
         }
