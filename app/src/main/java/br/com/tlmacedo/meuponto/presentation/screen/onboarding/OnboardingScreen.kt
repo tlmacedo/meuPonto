@@ -587,7 +587,7 @@ private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int, onBack: 
         )
         Spacer(Modifier.width(8.dp))
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
         ) {
@@ -632,7 +632,7 @@ private fun OnboardingBottomBar(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
                 modifier = if (adaptive.isLargeFont) Modifier.fillMaxWidth() else Modifier
             ) {
@@ -846,7 +846,7 @@ private fun OnboardingAdvancedSection(
     var expanded by remember { mutableStateOf(initiallyExpanded) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
     ) {
@@ -892,7 +892,7 @@ private fun OnboardingAdvancedSection(
 @Composable
 private fun ValueChip(text: String, color: Color = MaterialTheme.colorScheme.primary) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = color.copy(alpha = 0.14f),
         border = BorderStroke(1.dp, color.copy(alpha = 0.22f))
     ) {
@@ -1059,7 +1059,7 @@ private fun WelcomeFeatureItem(icon: ImageVector, title: String, description: St
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 86.dp),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f))
     ) {
@@ -1221,7 +1221,7 @@ private fun JobSetupPage(
                 Box(
                     modifier = Modifier
                         .size(78.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .clickable(role = Role.Button) {
                             logoPicker.launch(
@@ -1501,7 +1501,7 @@ private fun VigenciaHorariosPage(
                         )
                     }
                 },
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.primary
@@ -1745,7 +1745,7 @@ private fun EditarHorarioDialog(
                         carga = calcularCargaMinutos(pontos.toList())
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(
                         1.dp,
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
@@ -1782,7 +1782,7 @@ private fun HorarioDiaRow(
     onCopiarClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = if (horario.ativo) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.46f)
         else MaterialTheme.colorScheme.surface.copy(alpha = 0.24f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
@@ -2571,13 +2571,13 @@ private fun CloudProviderSelectionCard(
     onClick: () -> Unit
 ) {
     val borderModifier = if (isSelected) {
-        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
+        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
     } else {
         Modifier
     }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = if (isSelected)
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
         else
@@ -2709,7 +2709,7 @@ private fun PrivacidadePage(
         Spacer(Modifier.height(18.dp))
         Surface(
             onClick = { onConsentimentoChange(!consentimentoAceito) },
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             color = if (consentimentoAceito) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -2850,7 +2850,7 @@ private fun ToggleItem(
     val adaptive = LocalAdaptiveInfo.current
     Surface(
         onClick = { onCheckedChange(!checked) },
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
         else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f),
         border = BorderStroke(

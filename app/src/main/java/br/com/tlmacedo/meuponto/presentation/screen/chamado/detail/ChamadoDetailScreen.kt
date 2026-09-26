@@ -1355,7 +1355,7 @@ fun ImportacaoConfirmacaoDialog(
                             color = getStatusColor(previa.novoStatus)
                         )
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
                         ) {
                             Column(
@@ -1394,7 +1394,7 @@ fun ImportacaoConfirmacaoDialog(
                         )
                         previa.proximaAcao?.takeIf { it.isNotBlank() }?.let {
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
                             ) {
                                 Column(
@@ -1734,7 +1734,7 @@ private fun ChamadoAttachmentCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(170.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
                 ) {
                     LocalImage(
@@ -1752,7 +1752,7 @@ private fun ChamadoAttachmentCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
                 ) {
                     Box(

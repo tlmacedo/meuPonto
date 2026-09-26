@@ -552,7 +552,7 @@ private fun FeriasContent(
             // Chip: Sequência (ex: 1º período)
             metadata?.let {
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = contentColor.copy(alpha = 0.2f)
                 ) {
                     Text(
@@ -931,7 +931,7 @@ private fun DefaultAusenciaContent(
     ) {
         // Chip com período
         Surface(
-            shape = RoundedCornerShape(6.dp),
+            shape = RoundedCornerShape(8.dp),
             color = contentColor.copy(alpha = 0.12f)
         ) {
             Row(
@@ -957,7 +957,7 @@ private fun DefaultAusenciaContent(
         // Quantidade de dias (se for período)
         if (ausencia.isPeriodo) {
             Surface(
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = contentColor.copy(alpha = 0.12f)
             ) {
                 Text(
@@ -1007,7 +1007,7 @@ private fun InfoChip(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(8.dp),
         color = contentColor.copy(alpha = 0.12f),
         modifier = modifier
     ) {
@@ -1045,7 +1045,7 @@ private fun AusenciaStatusBadge(
     val texto = if (isJustificada) "Justificada" else "Injustificada"
 
     Surface(
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(8.dp),
         color = contentColor.copy(alpha = 0.1f),
         modifier = modifier
     ) {

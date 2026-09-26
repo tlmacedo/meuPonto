@@ -840,7 +840,7 @@ fun BackupScreen(
                 ) {
                     ThemedOutlinedSurface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(28.dp),
                         accentColor = MaterialTheme.colorScheme.primary
                     ) {
                         Column(
@@ -857,7 +857,7 @@ fun BackupScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp),
-                                shape = RoundedCornerShape(25.dp)
+                                shape = RoundedCornerShape(28.dp)
                             ) {
                                 Icon(Icons.Outlined.FileOpen, null)
                                 Spacer(Modifier.width(8.dp))
@@ -1017,7 +1017,7 @@ fun BackupScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp),
-                                shape = RoundedCornerShape(26.dp)
+                                shape = RoundedCornerShape(28.dp)
                             ) {
                                 Icon(Icons.Outlined.DeleteSweep, null)
                                 Spacer(Modifier.width(8.dp))
@@ -1497,7 +1497,7 @@ private fun ArquivoLocalSection(
 ) {
     ThemedOutlinedSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(28.dp),
         accentColor = MaterialTheme.colorScheme.primary
     ) {
         Column(
@@ -1563,7 +1563,7 @@ private fun ArquivoLocalSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(26.dp)
+                shape = RoundedCornerShape(28.dp)
             ) {
                 if (isProcessando && operacaoAtual == "exportar") {
                     CircularProgressIndicator(
@@ -1588,7 +1588,7 @@ private fun ArquivoLocalSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(26.dp)
+                shape = RoundedCornerShape(28.dp)
             ) {
                 if (isProcessando && operacaoAtual == "importar") {
                     CircularProgressIndicator(
@@ -1722,7 +1722,7 @@ private fun BackupsLocaisResumoSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f),
                 border = BorderStroke(
                     1.dp,
@@ -1737,7 +1737,7 @@ private fun BackupsLocaisResumoSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
                     ) {
                         Box(
@@ -1824,7 +1824,7 @@ private fun BackupsLocaisModal(
 
                 ThemedOutlinedSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = RoundedCornerShape(20.dp)
                 ) {
                     LazyColumn(
                         modifier = Modifier
@@ -2210,7 +2210,7 @@ private fun BackupLocalDetalhesDialog(
                 item {
                     ThemedOutlinedSurface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp)
+                        shape = RoundedCornerShape(20.dp)
                     ) {
                         Column(
                             modifier = Modifier
@@ -2236,7 +2236,7 @@ private fun BackupLocalDetalhesDialog(
                         detalhes == null -> {
                             ThemedOutlinedSurface(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp)
+                                shape = RoundedCornerShape(20.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(14.dp),
@@ -2259,7 +2259,7 @@ private fun BackupLocalDetalhesDialog(
                         detalhes?.erro != null -> {
                             ThemedOutlinedSurface(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 accentColor = MaterialTheme.colorScheme.error
                             ) {
                                 Column(
@@ -2355,7 +2355,7 @@ private fun BackupStatsReaisSection(
 ) {
     ThemedOutlinedSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(20.dp)
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -3196,7 +3196,7 @@ private fun EstatisticaItem(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
         border = BorderStroke(
             1.dp,

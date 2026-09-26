@@ -252,7 +252,7 @@ private fun PlanoCard(
     enabled: Boolean,
     onComprar: () -> Unit
 ) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(28.dp)
 
     ThemedSectionSurface(
         modifier = Modifier

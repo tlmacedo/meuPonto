@@ -874,7 +874,7 @@ private fun AcaoJustificativaPendencia(
 private fun StatusChip(status: StatusDiaPonto, cor: Color) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(cor.copy(alpha = 0.15f))
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {

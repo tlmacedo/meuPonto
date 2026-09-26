@@ -790,7 +790,7 @@ private fun RegistrarModalActions(
                     .weight(1f)
                     .height(52.dp),
                 enabled = enabled,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.72f))
             ) {
                 Text("Cancelar", fontWeight = FontWeight.Bold)
@@ -802,7 +802,7 @@ private fun RegistrarModalActions(
                     .weight(1f)
                     .height(52.dp),
                 enabled = confirmEnabled,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = accentColor,
                     contentColor = confirmContentColor,
@@ -828,7 +828,7 @@ private fun RegistrarModalActions(
                     .fillMaxWidth()
                     .height(52.dp),
                 enabled = confirmEnabled,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = accentColor,
                     contentColor = confirmContentColor,
@@ -852,7 +852,7 @@ private fun RegistrarModalActions(
                     .fillMaxWidth()
                     .height(52.dp),
                 enabled = enabled,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.72f))
             ) {
                 Text("Cancelar", fontWeight = FontWeight.Bold)

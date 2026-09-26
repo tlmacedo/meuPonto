@@ -202,7 +202,7 @@ fun GraficoPrincipalCard(
 
     ElevatedCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
@@ -377,7 +377,7 @@ private fun EmptyGrafico() {
             .height(260.dp)
             .background(
                 color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(22.dp)
+                shape = RoundedCornerShape(20.dp)
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -846,7 +846,7 @@ private fun GraficoRodape(
     ) {
         pontoSelecionado?.let {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Row(

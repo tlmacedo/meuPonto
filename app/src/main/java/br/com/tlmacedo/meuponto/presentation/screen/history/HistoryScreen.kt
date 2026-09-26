@@ -1687,7 +1687,7 @@ private fun EventosSaldoBancoCard(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
         border = BorderStroke(
             width = 1.dp,
@@ -1969,7 +1969,7 @@ private fun ResumoPrincipalItemV2(
                         .padding(top = 2.dp)
                         .background(
                             color = iconColor.copy(alpha = 0.15f),
-                            shape = RoundedCornerShape(6.dp)
+                            shape = RoundedCornerShape(8.dp)
                         )
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
@@ -2127,10 +2127,10 @@ fun ProgressoMeta(
 
                                         Box(
                                             modifier = Modifier
-                                                .shadow(4.dp, RoundedCornerShape(6.dp))
+                                                .shadow(4.dp, RoundedCornerShape(8.dp))
                                                 .background(
                                                     color = cor,
-                                                    shape = RoundedCornerShape(6.dp)
+                                                    shape = RoundedCornerShape(8.dp)
                                                 )
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
@@ -3065,7 +3065,7 @@ private fun DeclaracoesSection(
                 }
                 if (minutosAlemJornada > 0) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
                     ) {
                         Text(

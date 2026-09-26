@@ -413,7 +413,7 @@ private fun ChamadoSearchTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 16.dp),
-        shape = RoundedCornerShape(32.dp),
+        shape = RoundedCornerShape(28.dp),
     ) {
         Row(
             modifier = Modifier
@@ -720,7 +720,7 @@ private fun SupportSearchAndFilterHeader(
             Surface(
                 onClick = onOpenFilters,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 border = BorderStroke(
@@ -1123,7 +1123,7 @@ private fun EmptySupportState(
         verticalArrangement = Arrangement.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ) {

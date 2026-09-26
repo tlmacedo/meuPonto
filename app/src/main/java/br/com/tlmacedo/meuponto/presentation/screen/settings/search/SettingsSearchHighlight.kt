@@ -27,5 +27,5 @@ fun rememberSearchTargetHighlight(target: String?): String? {
 }
 
 fun Modifier.searchTargetHighlight(active: Boolean, color: Color): Modifier = composed {
-    if (active) border(2.dp, color, RoundedCornerShape(24.dp)) else this
+    if (active) border(2.dp, color, RoundedCornerShape(28.dp)) else this
 }

@@ -74,11 +74,11 @@ fun RegistrarPontoButton(
         colors = CardDefaults.cardColors(
             containerColor = corPrincipal
         ),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            .shadow(4.dp, RoundedCornerShape(14.dp))
+            .shadow(4.dp, RoundedCornerShape(16.dp))
             .clickable(
                 role = Role.Button,
                 interactionSource = interactionSource,
@@ -146,11 +146,11 @@ fun RegistrarPontoManualButton(
         colors = CardDefaults.cardColors(
             containerColor = corPrincipal
         ),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            .shadow(4.dp, RoundedCornerShape(14.dp))
+            .shadow(4.dp, RoundedCornerShape(16.dp))
             .clickable(
                 role = Role.Button,
                 interactionSource = interactionSource,

@@ -361,7 +361,7 @@ private fun MetricMiniCardMaterial3(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
             .clip(shape)
@@ -403,7 +403,7 @@ private fun MetricMiniCardPainel(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(8.dp)
     Column(
         modifier = modifier
             .clip(shape)
@@ -457,7 +457,7 @@ private fun MetricMiniCardExtrato(
     val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
     val papel = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelClaro
     val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaClaro
-    val shape = RoundedCornerShape(4.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
             .clip(shape)
@@ -497,7 +497,7 @@ private fun MetricMiniCardCtps(
     val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
     val kraft = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftClaro
     val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaClaro
-    val shape = RoundedCornerShape(4.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
             .clip(shape)
@@ -577,7 +577,7 @@ private fun CompactMetricLinePainel(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(PainelCaixa)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -611,7 +611,7 @@ private fun CompactMetricLineExtrato(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(papel)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -645,9 +645,9 @@ private fun CompactMetricLineCtps(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(kraft)
-            .border(1.dp, tintaApagada.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
+            .border(1.dp, tintaApagada.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -775,7 +775,7 @@ private fun ResumoProgressBar(
                     .fillMaxWidth()
                     .height(8.dp)
                     .align(Alignment.Center)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
             )
 
@@ -785,7 +785,7 @@ private fun ResumoProgressBar(
                     .fillMaxWidth()
                     .height(8.dp)
                     .align(Alignment.Center)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(16.dp))
             ) {
                 if (minutosTrabalhadosNormal > 0) {
                     Box(

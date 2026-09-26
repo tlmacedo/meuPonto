@@ -334,7 +334,7 @@ private fun PontoItemPainel(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(PainelCaixa)
     ) {
         SwipeablePontoRow(
@@ -545,7 +545,7 @@ private fun PontoItemExtrato(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(papel)
     ) {
         SwipeablePontoRow(
@@ -665,9 +665,9 @@ private fun PontoItemCtps(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(kraft)
-            .border(1.dp, tintaApagada.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
+            .border(1.dp, tintaApagada.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
     ) {
         SwipeablePontoRow(
             ponto = ponto,

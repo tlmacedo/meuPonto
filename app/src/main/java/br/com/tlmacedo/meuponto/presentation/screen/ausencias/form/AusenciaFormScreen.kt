@@ -744,7 +744,7 @@ fun AusenciaFormScreen(
                                 OutlinedButton(
                                     onClick = { viewModel.onAction(AusenciaFormAction.AbrirCamera) },
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(16.dp)
                                 ) {
                                     Icon(Icons.Default.CameraAlt, null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
@@ -753,7 +753,7 @@ fun AusenciaFormScreen(
                                 OutlinedButton(
                                     onClick = { viewModel.onAction(AusenciaFormAction.AbrirGaleria) },
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(16.dp)
                                 ) {
                                     Icon(Icons.Default.Image, null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
@@ -882,7 +882,7 @@ fun AusenciaFormScreen(
                             viewModel.onAction(AusenciaFormAction.AbrirCamera)
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(16.dp)
                     ) {
                         Icon(Icons.Default.CameraAlt, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -894,7 +894,7 @@ fun AusenciaFormScreen(
                             viewModel.onAction(AusenciaFormAction.AbrirGaleria)
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(16.dp)
                     ) {
                         Icon(Icons.Default.Image, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -1086,7 +1086,7 @@ private fun DateTimeButton(
     FilledTonalButton(
         onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = 56.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
         )
@@ -1141,9 +1141,9 @@ private fun AbonoAutoToggle(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(containerColor)
-            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(16.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically

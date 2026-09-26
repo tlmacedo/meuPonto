@@ -1707,7 +1707,7 @@ private fun SettingsSearchTopBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 16.dp),
-        shape = RoundedCornerShape(32.dp)
+        shape = RoundedCornerShape(28.dp)
     ) {
         Row(
             modifier = Modifier
@@ -2021,7 +2021,7 @@ private fun SettingsSearchEmptyState(
 ) {
     ThemedOutlinedSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp)
+        shape = RoundedCornerShape(28.dp)
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
