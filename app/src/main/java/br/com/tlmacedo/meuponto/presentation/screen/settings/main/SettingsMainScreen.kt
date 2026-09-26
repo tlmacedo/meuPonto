@@ -427,6 +427,12 @@ fun SettingsMainContent(
                                 onClick = { showTrocarEmpregoSheet = true }
                             )
                         }
+                        SettingsNavigationItem(
+                            title = "Calculadora de Salário",
+                            subtitle = "Valor da hora, da hora extra e do banco de horas em R$",
+                            icon = Icons.Outlined.Calculate,
+                            onClick = onNavigateToCalculadoraSalario
+                        )
                     }
                 }
             }
@@ -513,12 +519,6 @@ fun SettingsMainContent(
                             subtitle = "Dia a dia de como o saldo do banco de horas foi formado",
                             icon = Icons.Outlined.Info,
                             onClick = onNavigateToExplicacaoSaldo
-                        )
-                        SettingsNavigationItem(
-                            title = "Calculadora de Salário",
-                            subtitle = "Valor da hora, da hora extra e do banco de horas em R$",
-                            icon = Icons.Outlined.Calculate,
-                            onClick = onNavigateToCalculadoraSalario
                         )
                     }
                 }
@@ -1309,9 +1309,9 @@ private fun buildSettingsSearchResults(
         SettingsSearchResult(
             title = "Calculadora de Salário",
             subtitle = "Valor da hora, da hora extra e do banco de horas em R$",
-            group = "Relatórios",
+            group = "Gestão de Empregos",
             icon = Icons.Outlined.Calculate,
-            keywords = listOf("salário", "salario", "valor da hora", "hora extra", "calculadora", "reais"),
+            keywords = listOf("salário", "salario", "valor da hora", "hora extra", "calculadora", "reais", "emprego"),
             onClick = onNavigateToCalculadoraSalario
         )
     )
