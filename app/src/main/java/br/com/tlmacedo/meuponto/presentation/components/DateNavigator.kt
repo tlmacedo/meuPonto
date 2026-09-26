@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,7 +71,7 @@ fun DateNavigator(
             IconButton(
                 onClick = onDiaAnterior,
                 enabled = podeNavegarAnterior,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -94,7 +95,7 @@ fun DateNavigator(
                 label = "date_animation",
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { onSelecionarData() }
+                    .clickable(role = Role.Button) { onSelecionarData() }
             ) { (dataLonga, dataCurta) ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -126,7 +127,7 @@ fun DateNavigator(
             IconButton(
                 onClick = onProximoDia,
                 enabled = podeNavegarProximo,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,

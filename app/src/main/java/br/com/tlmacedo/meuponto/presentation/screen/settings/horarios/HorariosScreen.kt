@@ -3,6 +3,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.horarios
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -249,7 +250,7 @@ private fun HorarioDiaCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = horario.ativo) { onClick() },
+            .clickable(enabled = horario.ativo, role = Role.Button) { onClick() },
         colors = CardDefaults.cardColors(
             containerColor = if (horario.ativo) {
                 MaterialTheme.colorScheme.surfaceContainerLow

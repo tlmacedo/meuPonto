@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,7 +74,7 @@ fun DatePickerField(
         singleLine = true,
         enabled = enabled,
         modifier = modifier.then(
-            if (enabled) Modifier.clickable { mostrarDialog = true } else Modifier
+            if (enabled) Modifier.clickable(role = Role.Button) { mostrarDialog = true } else Modifier
         )
     )
 

@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -165,7 +166,7 @@ fun OutlinedDatePicker(
                 Icon(Icons.Default.CalendarMonth, contentDescription = "Selecionar data")
             }
         },
-        modifier = modifier.clickable { showPicker = true },
+        modifier = modifier.clickable(role = Role.Button) { showPicker = true },
         colors = OutlinedTextFieldDefaults.colors()
     )
 }

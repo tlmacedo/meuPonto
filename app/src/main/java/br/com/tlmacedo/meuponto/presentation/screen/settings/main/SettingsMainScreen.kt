@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -873,7 +874,7 @@ private fun CollapsibleSettingsSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.medium)
-                    .clickable { onToggle() }
+                    .clickable(role = Role.Button) { onToggle() }
                     .padding(vertical = 12.dp, horizontal = 4.dp)
             ) {
                 Icon(
@@ -1937,8 +1938,8 @@ private fun SettingsSearchResultRow(
     ThemedOutlinedSurface(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { result.onClick() },
-        shape = RoundedCornerShape(22.dp)
+            .clickable(role = Role.Button) { result.onClick() },
+        shape = RoundedCornerShape(20.dp)
     ) {
         Row(
             modifier = Modifier
@@ -2065,7 +2066,7 @@ private fun SettingsSearchEmptyState(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onClear)
+                    .clickable(onClick = onClear, role = Role.Button)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }

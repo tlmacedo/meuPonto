@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -79,6 +80,7 @@ fun RegistrarPontoButton(
             .scale(scale)
             .shadow(4.dp, RoundedCornerShape(14.dp))
             .clickable(
+                role = Role.Button,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
@@ -150,6 +152,7 @@ fun RegistrarPontoManualButton(
             .scale(scale)
             .shadow(4.dp, RoundedCornerShape(14.dp))
             .clickable(
+                role = Role.Button,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick

@@ -24,6 +24,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -1043,7 +1044,7 @@ private fun HomeDaySearchResultRow(
     ThemedOutlinedSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick, role = Role.Button),
         shape = RoundedCornerShape(20.dp),
         accentColor = MaterialTheme.colorScheme.primary
     ) {
@@ -1094,7 +1095,7 @@ private fun FeriasCountdownHomeCard(
 
     ThemedOutlinedSurface(
         modifier = modifier
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
             .animateContentSize(),
         shape = RoundedCornerShape(28.dp),
         accentColor = MaterialTheme.colorScheme.primary
@@ -1537,7 +1538,7 @@ private fun JustificativaInfoCard(
                 .animateContentSize(
                     animationSpec = animacaoCardSpec
                 )
-                .clickable { expandidoState.value = !expandido }
+                .clickable(role = Role.Button) { expandidoState.value = !expandido }
                 .padding(
                     horizontal = 14.dp,
                     vertical = if (expandido) 14.dp else 10.dp
@@ -1736,7 +1737,7 @@ private fun JustificativaInfoCard(
                         style = MaterialTheme.typography.labelLarge,
                         color = corAmarelaBorda,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable { onClick() }
+                        modifier = Modifier.clickable(role = Role.Button) { onClick() }
                     )
                 }
             }

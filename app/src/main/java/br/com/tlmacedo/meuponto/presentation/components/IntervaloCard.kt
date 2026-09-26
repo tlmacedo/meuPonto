@@ -6,6 +6,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -510,6 +512,9 @@ private fun RegistroBlocoColuna(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
+            // Faixa própria para o menu ⋮ (alvo de toque de 48dp), sem sobrepor o rótulo em nenhuma fonte.
+            Spacer(modifier = Modifier.height(28.dp))
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -598,9 +603,9 @@ private fun RegistroBlocoColuna(
             onExcluir = onExcluir,
             onVerFoto = onVerFoto,
             onVerLocalizacao = onVerLocalizacao,
-            modifier = Modifier.align(
-                if (alinhamentoFinal) Alignment.TopEnd else Alignment.TopStart
-            )
+            modifier = Modifier
+                .align(if (alinhamentoFinal) Alignment.TopEnd else Alignment.TopStart)
+                .offset(y = (-6).dp)
         )
     }
 
@@ -649,8 +654,7 @@ private fun MenuRegistroBlocoBotao(
 ) {
     Box(modifier = modifier) {
         IconButton(
-            onClick = { onExpandedChange(true) },
-            modifier = Modifier.size(24.dp)
+            onClick = { onExpandedChange(true) }
         ) {
             Icon(
                 imageVector = Icons.Default.MoreVert,
@@ -720,7 +724,7 @@ private fun IndicadorIconeBloco(
         border = BorderStroke(1.dp, tint.copy(alpha = 0.24f)),
         modifier = Modifier
             .size(30.dp)
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -1099,8 +1103,7 @@ private fun TimelineRegistroComMenu(
 
                 Box {
                     IconButton(
-                        onClick = { menuAberto = true },
-                        modifier = Modifier.size(36.dp)
+                        onClick = { menuAberto = true }
                     ) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
@@ -1481,7 +1484,7 @@ private fun PausaTimelineCard(
             modifier = Modifier
                 .weight(1f)
                 .padding(top = 8.dp, bottom = 12.dp),
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
             border = BorderStroke(1.dp, corPausa.copy(alpha = 0.26f))
         ) {
@@ -1735,7 +1738,7 @@ private fun RegistroIndicadores(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
                 modifier = Modifier
                     .size(30.dp)
-                    .clickable(onClick = onVerFoto)
+                    .clickable(onClick = onVerFoto, role = Role.Button)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -1755,7 +1758,7 @@ private fun RegistroIndicadores(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.24f)),
                 modifier = Modifier
                     .size(30.dp)
-                    .clickable(onClick = onVerLocalizacao)
+                    .clickable(onClick = onVerLocalizacao, role = Role.Button)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -1829,7 +1832,7 @@ private fun IntervaloAbertoTimelineCard(
             modifier = Modifier
                 .weight(1f)
                 .padding(top = 8.dp, bottom = 12.dp),
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.09f),
             border = BorderStroke(1.3.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
         ) {

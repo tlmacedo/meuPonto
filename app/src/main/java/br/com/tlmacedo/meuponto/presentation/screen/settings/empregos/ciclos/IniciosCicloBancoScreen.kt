@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ciclos
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -301,7 +302,7 @@ private fun InicioCicloItem(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

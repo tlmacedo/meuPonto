@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
@@ -132,7 +133,7 @@ private fun PickerFieldShell(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (enabled) Modifier.clickable(onClick = onClick) else Modifier
+                if (enabled) Modifier.clickable(onClick = onClick, role = Role.Button) else Modifier
             ),
         colors = pickerFieldColors(),
     )

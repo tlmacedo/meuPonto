@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.editar
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -183,6 +184,7 @@ fun EditarFeriadoContent(
                 title = uiState.screenTitle,
                 subtitle = uiState.empregoApelido.uppercase(),
                 logo = uiState.empregoLogo,
+                showBackButton = true,
                 onBackClick = onNavigateBack,
                 actions = {
                     if (uiState.isEditing) {
@@ -724,7 +726,7 @@ private fun DataEspecificaSelector(
         },
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onShowDatePicker)
+            .clickable(onClick = onShowDatePicker, role = Role.Button)
     )
 }
 
@@ -833,7 +835,7 @@ private fun EmpregoSelector(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onShowSelector)
+            .clickable(onClick = onShowSelector, role = Role.Button)
     ) {
         Row(
             modifier = Modifier
@@ -893,7 +895,7 @@ private fun EmpregoSelectorDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
-                                .clickable { onEmpregoSelected(emprego) }
+                                .clickable(role = Role.Button) { onEmpregoSelected(emprego) }
                         ) {
                             Row(
                                 modifier = Modifier

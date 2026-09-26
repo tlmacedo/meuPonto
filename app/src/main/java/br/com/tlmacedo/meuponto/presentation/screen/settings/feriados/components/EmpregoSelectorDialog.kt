@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -71,7 +72,7 @@ fun EmpregoSelectorDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onEmpregoSelected(emprego) }
+                                .clickable(role = Role.Button) { onEmpregoSelected(emprego) }
                                 .padding(vertical = 12.dp, horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

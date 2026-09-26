@@ -17,6 +17,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -510,7 +511,7 @@ private fun OnboardingImportBackupCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = !isImportando, onClick = onImportarBackup)
+                .clickable(enabled = !isImportando, onClick = onImportarBackup, role = Role.Button)
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -853,7 +854,7 @@ private fun OnboardingAdvancedSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { expanded = !expanded },
+                    .clickable(role = Role.Button) { expanded = !expanded },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
@@ -1222,7 +1223,7 @@ private fun JobSetupPage(
                         .size(78.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             logoPicker.launch(
                                 PickVisualMediaRequest(
                                     ActivityResultContracts.PickVisualMedia.ImageOnly
@@ -1787,7 +1788,7 @@ private fun HorarioDiaRow(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = horario.ativo, onClick = onClick)
+            .clickable(enabled = horario.ativo, onClick = onClick, role = Role.Button)
     ) {
         val adaptive = LocalAdaptiveInfo.current
         val avatarAndText: @Composable RowScope.() -> Unit = {
@@ -1898,7 +1899,7 @@ private fun CopiarHorarioOnboardingDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     if (dia in diasSelecionados) diasSelecionados.remove(dia)
                                     else diasSelecionados.add(dia)
                                 }
@@ -2950,7 +2951,7 @@ private fun RadioRow(text: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick, role = Role.Button),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(selected = selected, onClick = onClick)

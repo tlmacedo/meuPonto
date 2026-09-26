@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -998,7 +999,7 @@ private fun ResumoHeader(
             modifier = Modifier
                 .padding(top = 4.dp)
                 .size(22.dp)
-                .clickable { onToggle() }
+                .clickable(role = Role.Button) { onToggle() }
         )
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -681,7 +682,7 @@ fun AusenciaFormScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(200.dp)
-                                            .clickable {
+                                            .clickable(role = Role.Button) {
                                                 viewModel.onAction(AusenciaFormAction.AbrirImagemFullScreen)
                                             },
                                         contentScale = ContentScale.Crop

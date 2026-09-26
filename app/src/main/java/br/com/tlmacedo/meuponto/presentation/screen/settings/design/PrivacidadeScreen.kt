@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -182,7 +183,7 @@ fun PrivacidadeScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(enabled = !uiState.isExportando) {
+                            .clickable(enabled = !uiState.isExportando, role = Role.Button) {
                                 exportarLauncher.launch("meuponto_dados.json")
                             }
                     ) {
@@ -222,7 +223,7 @@ fun PrivacidadeScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(enabled = !uiState.isExcluindo) {
+                            .clickable(enabled = !uiState.isExcluindo, role = Role.Button) {
                                 viewModel.abrirDialogExclusao()
                             }
                     ) {

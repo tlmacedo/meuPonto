@@ -20,6 +20,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -562,7 +563,7 @@ private fun PeriodoSelectorDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onToggle(periodo) }
+                            .clickable(role = Role.Button) { onToggle(periodo) }
                             .padding(vertical = 8.dp)
                     ) {
                         Checkbox(checked = isSelected, onCheckedChange = { onToggle(periodo) })
@@ -705,7 +706,7 @@ private fun FiltroAtivoIndicator(
                     contentDescription = null,
                     modifier = Modifier
                         .size(16.dp)
-                        .clickable { onLimparFiltro() },
+                        .clickable(role = Role.Button) { onLimparFiltro() },
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.width(8.dp))
@@ -771,7 +772,7 @@ private fun MonthNavigator(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { onShowSelector() }
+                    .clickable(role = Role.Button) { onShowSelector() }
                     .padding(horizontal = 4.dp, vertical = 4.dp)
             ) {
                 Icon(
@@ -1883,7 +1884,7 @@ private fun ResumoPrincipalItemV2(
     val surfaceModifier = if (onClick != null) {
         modifier
             .defaultMinSize(0.dp, DEFAULT_MIN_SIZE)
-            .clickable { onClick() }
+            .clickable(role = Role.Button) { onClick() }
     } else {
         modifier
             .defaultMinSize(0.dp, DEFAULT_MIN_SIZE)
@@ -2077,7 +2078,7 @@ fun ProgressoMeta(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(35.dp)
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         tipo = TipoProgresso.CIRCULAR
                                     }
@@ -2165,7 +2166,7 @@ fun ProgressoMeta(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(55.dp)
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     tipo = TipoProgresso.LINEAR
                                 }
@@ -2482,7 +2483,7 @@ private fun ResumoPeriodoConfigDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { toggleItem(item) }
+                                .clickable(role = Role.Button) { toggleItem(item) }
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -2628,7 +2629,7 @@ private fun DiaCard(
         shape = RoundedCornerShape(12.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onToggleExpansao() }
+            .clickable(role = Role.Button) { onToggleExpansao() }
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             val adaptive = LocalAdaptiveInfo.current

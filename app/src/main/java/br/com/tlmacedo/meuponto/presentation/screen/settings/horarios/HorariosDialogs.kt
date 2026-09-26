@@ -3,6 +3,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.horarios
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -324,7 +325,7 @@ fun CopiarHorarioDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     if (dia in diasSelecionados) diasSelecionados.remove(dia)
                                     else diasSelecionados.add(dia)
                                 }

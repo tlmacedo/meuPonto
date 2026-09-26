@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,7 +47,7 @@ fun PremiumLockComposable(
                 modifier = Modifier
                     .matchParentSize()
                     .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f))
-                    .clickable(onClick = onNavigateToAssinatura),
+                    .clickable(onClick = onNavigateToAssinatura, role = Role.Button),
                 contentAlignment = Alignment.Center
             ) {
                 PremiumBadge()

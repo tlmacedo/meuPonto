@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -354,6 +355,7 @@ private fun TimeSegmentField(
                 shape = RoundedCornerShape(20.dp)
             )
             .clickable(
+                role = Role.Button,
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -437,6 +439,7 @@ private fun TimeSegmentField(
                         .fillMaxWidth()
                         .height(68.dp)
                         .clickable(
+                            role = Role.Button,
                             enabled = enabled,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null

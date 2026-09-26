@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -136,7 +137,7 @@ fun FeriadoBanner(
                 .fillMaxWidth()
                 .then(
                     if (temMultiplos) {
-                        Modifier.clickable { expanded = !expanded }
+                        Modifier.clickable(role = Role.Button) { expanded = !expanded }
                     } else {
                         Modifier
                     }

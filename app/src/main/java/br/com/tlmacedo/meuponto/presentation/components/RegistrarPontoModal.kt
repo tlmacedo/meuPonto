@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -420,9 +421,9 @@ private fun RegistrarTimeHeroCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(enabled = enabled, onClick = onClick, role = Role.Button),
+        shape = RoundedCornerShape(28.dp),
         color = containerColor,
         contentColor = contentColor,
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.52f))
@@ -922,7 +923,7 @@ private fun ModalIconAction(
         modifier = Modifier
             .size(38.dp)
             .clip(CircleShape)
-            .clickable(enabled) { onClick() }
+            .clickable(enabled = enabled, role = Role.Button) { onClick() }
     ) {
         Icon(
             imageVector = icon,

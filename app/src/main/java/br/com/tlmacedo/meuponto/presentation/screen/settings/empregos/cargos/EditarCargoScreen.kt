@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -328,7 +329,7 @@ private fun EditarCargoForm(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onAction(EditarCargoAction.AbrirDataInicioPicker) }
+                            .clickable(role = Role.Button) { onAction(EditarCargoAction.AbrirDataInicioPicker) }
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -380,7 +381,7 @@ private fun EditarCargoForm(
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onAction(EditarCargoAction.AbrirDataFimPicker) }
+                                    .clickable(role = Role.Button) { onAction(EditarCargoAction.AbrirDataFimPicker) }
                             )
                         }
                     }
@@ -531,7 +532,7 @@ private fun AjusteFormCard(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onAlterarData() }
+                    .clickable(role = Role.Button) { onAlterarData() }
             )
 
             Spacer(modifier = Modifier.height(8.dp))

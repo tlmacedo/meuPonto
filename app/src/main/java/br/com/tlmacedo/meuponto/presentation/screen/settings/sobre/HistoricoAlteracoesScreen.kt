@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.sobre
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -146,7 +147,7 @@ private fun NotaVersaoRow(
             .fillMaxWidth()
             .let { base ->
                 if (temGuia) {
-                    base.clickable { onNavigateToGuiaRecurso(nota.guiaRecursoId!!) }
+                    base.clickable(role = Role.Button) { onNavigateToGuiaRecurso(nota.guiaRecursoId!!) }
                 } else {
                     base
                 }

@@ -9,6 +9,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -260,7 +261,7 @@ internal fun EditarEmpregoContent(
                             .size(80.dp)
                             .clip(MaterialTheme.shapes.medium)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 logoPickerLauncher.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
@@ -374,7 +375,7 @@ internal fun EditarEmpregoContent(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clickable { onSetShowInicioTrabalhoPicker(true) }
+                                .clickable(role = Role.Button) { onSetShowInicioTrabalhoPicker(true) }
                         )
 
                         OutlinedTextField(
@@ -393,7 +394,7 @@ internal fun EditarEmpregoContent(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clickable { onSetShowTerminoTrabalhoPicker(true) }
+                                .clickable(role = Role.Button) { onSetShowTerminoTrabalhoPicker(true) }
                         )
                     }
 
@@ -770,7 +771,7 @@ private fun FormSection(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onToggle() }
+                    .clickable(role = Role.Button) { onToggle() }
                     .padding(16.dp)
             ) {
                 Icon(

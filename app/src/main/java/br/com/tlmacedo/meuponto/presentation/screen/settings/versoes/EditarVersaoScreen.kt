@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -481,7 +482,7 @@ private fun EditarVersaoForm(
                         )
                     },
                     colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                    modifier = Modifier.clickable { onAction(EditarVersaoAction.ConfigurarHorarios) }
+                    modifier = Modifier.clickable(role = Role.Button) { onAction(EditarVersaoAction.ConfigurarHorarios) }
                 )
             }
         }
@@ -665,7 +666,7 @@ private fun EditarVersaoForm(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { showSaldoInicialPicker = true }
+                                .clickable(role = Role.Button) { showSaldoInicialPicker = true }
                         )
 
                         Text(
@@ -789,7 +790,7 @@ private fun ConfiguracaoSection(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onToggle() }
+                    .clickable(role = Role.Button) { onToggle() }
             ) {
                 Icon(
                     imageVector = icon,
@@ -864,7 +865,7 @@ private fun SwitchListItem(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .clickable(role = Role.Checkbox) { onCheckedChange(!checked) }
             .padding(vertical = 4.dp)
     ) {
         Text(

@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -606,8 +607,8 @@ private fun ChamadoSearchResultCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onItemClick(chamado.id) },
-        shape = RoundedCornerShape(18.dp),
+            .clickable(role = Role.Button) { onItemClick(chamado.id) },
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
     ) {
@@ -1071,7 +1072,7 @@ private fun ChamadoDatePickerField(
     Surface(
         modifier = modifier
             .height(64.dp)
-            .clickable { showPicker = true },
+            .clickable(role = Role.Button) { showPicker = true },
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
@@ -1160,7 +1161,7 @@ private fun EmptySupportState(
             shape = RoundedCornerShape(999.dp),
             color = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.clickable(onClick = onAddClick)
+            modifier = Modifier.clickable(onClick = onAddClick, role = Role.Button)
         ) {
             Text(
                 text = "Abrir chamado",

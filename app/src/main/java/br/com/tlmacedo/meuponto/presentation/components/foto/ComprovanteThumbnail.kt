@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.components.foto
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,7 +65,7 @@ fun ComprovanteThumbnail(
             .clip(RoundedCornerShape(8.dp))
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(onClick = onClick)
+                    Modifier.clickable(onClick = onClick, role = Role.Button)
                 } else {
                     Modifier
                 }

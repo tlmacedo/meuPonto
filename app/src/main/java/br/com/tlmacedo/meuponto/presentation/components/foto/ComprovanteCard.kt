@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.components.foto
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,7 +74,7 @@ fun ComprovanteCard(
                         .fillMaxWidth()
                         .aspectRatio(16f / 9f)
                         .clip(MaterialTheme.shapes.medium)
-                        .clickable(onClick = onViewClick)
+                        .clickable(onClick = onViewClick, role = Role.Button)
                 ) {
                     AsyncImage(
                         model = ImageRequest.Builder(LocalContext.current)
@@ -155,7 +156,7 @@ fun ComprovanteCard(
                     .aspectRatio(16f / 9f)
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable(onClick = onAddClick),
+                    .clickable(onClick = onAddClick, role = Role.Button),
                 contentAlignment = Alignment.Center
             ) {
                 Column(

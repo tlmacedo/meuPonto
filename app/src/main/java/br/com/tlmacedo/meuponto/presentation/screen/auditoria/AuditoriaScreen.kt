@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -563,7 +564,7 @@ private fun AuditLogItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick, role = Role.Button),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ),
@@ -809,7 +810,7 @@ private fun DateFilterButton(
                     contentDescription = "Limpar",
                     modifier = Modifier
                         .size(16.dp)
-                        .clickable { onClear() }
+                        .clickable(role = Role.Button) { onClear() }
                 )
             }
         } else null,

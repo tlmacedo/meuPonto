@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -575,7 +576,7 @@ private fun PendenciaCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onDiaClick)
+                    .clickable(onClick = onDiaClick, role = Role.Button)
                     .padding(start = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -631,7 +632,7 @@ private fun PendenciaCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .size(24.dp)
-                        .clickable(onClick = onToggleExpand)
+                        .clickable(onClick = onToggleExpand, role = Role.Button)
                         .padding(4.dp)
                 )
                 Spacer(Modifier.width(8.dp))
@@ -845,8 +846,8 @@ private fun AcaoJustificativaPendencia(
 ) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .clickable(onClick = onJustificar)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onJustificar, role = Role.Button)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)

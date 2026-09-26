@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -237,7 +238,7 @@ fun EdicaoModal(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable(!isSaving) { mostrarTimePicker = true }
+                        .clickable(enabled = !isSaving, role = Role.Button) { mostrarTimePicker = true }
                         .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -323,7 +324,7 @@ fun EdicaoModal(
                                     .padding(8.dp)
                                     .size(32.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .clickable { onRemoverFoto() },
+                                    .clickable(role = Role.Button) { onRemoverFoto() },
                             ) {
                                 Icon(
                                     Icons.Default.Delete,
@@ -341,7 +342,7 @@ fun EdicaoModal(
                                     .padding(top = 8.dp, end = 88.dp)
                                     .size(32.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .clickable(!isProcessingOcr) { onCapturarFoto() },
+                                    .clickable(enabled = !isProcessingOcr, role = Role.Button) { onCapturarFoto() },
                             ) {
                                 Icon(
                                     Icons.Default.AddAPhoto,
@@ -359,7 +360,7 @@ fun EdicaoModal(
                                     .padding(top = 8.dp, end = 48.dp)
                                     .size(32.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .clickable(!isProcessingOcr) { onReprocessarOcr() },
+                                    .clickable(enabled = !isProcessingOcr, role = Role.Button) { onReprocessarOcr() },
                             ) {
                                 Icon(
                                     Icons.Default.Refresh,

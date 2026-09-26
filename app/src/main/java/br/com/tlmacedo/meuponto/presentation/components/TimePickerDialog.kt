@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -507,6 +508,7 @@ private fun TimeDialogIcon(
             .then(
                 if (clicavel) {
                     Modifier.clickable(
+                        role = Role.Button,
                         onClickLabel = "Usar hora atual",
                         onClick = onClick
                     )
@@ -533,7 +535,7 @@ private fun TimeSideButton(
 ) {
     IconButton(
         onClick = onClick,
-        modifier = Modifier.size(40.dp),
+        modifier = Modifier.size(48.dp),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.70f),
             contentColor = MaterialTheme.colorScheme.primary

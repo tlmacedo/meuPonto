@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1716,8 +1717,8 @@ private fun ChamadoAttachmentCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = info.exists, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+            .clickable(enabled = info.exists, onClick = onClick, role = Role.Button),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,

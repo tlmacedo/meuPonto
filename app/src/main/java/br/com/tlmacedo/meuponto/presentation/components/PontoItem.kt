@@ -263,7 +263,7 @@ private fun PontoItemMaterial3(
                     if (ponto.temLocalizacao) {
                         IconButton(
                             onClick = { onVerLocalizacao(ponto) },
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.LocationOn,
@@ -276,7 +276,7 @@ private fun PontoItemMaterial3(
                     if (ponto.temFotoComprovante) {
                         IconButton(
                             onClick = { onVerFoto(ponto) },
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Photo,
@@ -288,7 +288,7 @@ private fun PontoItemMaterial3(
                     }
                     IconButton(
                         onClick = { onEditar(ponto) },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
@@ -299,7 +299,7 @@ private fun PontoItemMaterial3(
                     }
                     IconButton(
                         onClick = { onExcluir(ponto) },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
@@ -466,7 +466,7 @@ private fun PontoItemPainel(
                     if (ponto.temLocalizacao) {
                         IconButton(
                             onClick = { onVerLocalizacao(ponto) },
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.LocationOn,
@@ -479,7 +479,7 @@ private fun PontoItemPainel(
                     if (ponto.temFotoComprovante) {
                         IconButton(
                             onClick = { onVerFoto(ponto) },
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Photo,
@@ -491,7 +491,7 @@ private fun PontoItemPainel(
                     }
                     IconButton(
                         onClick = { onEditar(ponto) },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
@@ -502,7 +502,7 @@ private fun PontoItemPainel(
                     }
                     IconButton(
                         onClick = { onExcluir(ponto) },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
@@ -617,19 +617,19 @@ private fun PontoItemExtrato(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (ponto.temLocalizacao) {
-                        IconButton(onClick = { onVerLocalizacao(ponto) }, modifier = Modifier.size(32.dp)) {
+                        IconButton(onClick = { onVerLocalizacao(ponto) }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.LocationOn, "Ver localização", tint = tintaApagada, modifier = Modifier.size(16.dp))
                         }
                     }
                     if (ponto.temFotoComprovante) {
-                        IconButton(onClick = { onVerFoto(ponto) }, modifier = Modifier.size(32.dp)) {
+                        IconButton(onClick = { onVerFoto(ponto) }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.Photo, "Ver comprovante", tint = tintaApagada, modifier = Modifier.size(16.dp))
                         }
                     }
-                    IconButton(onClick = { onEditar(ponto) }, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = { onEditar(ponto) }, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Edit, "Editar", tint = tintaApagada, modifier = Modifier.size(16.dp))
                     }
-                    IconButton(onClick = { onExcluir(ponto) }, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = { onExcluir(ponto) }, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Delete, "Excluir", tint = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoVermelhoEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoVermelho, modifier = Modifier.size(16.dp))
                     }
                 }
@@ -749,19 +749,19 @@ private fun PontoItemCtps(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (ponto.temLocalizacao) {
-                        IconButton(onClick = { onVerLocalizacao(ponto) }, modifier = Modifier.size(36.dp)) {
+                        IconButton(onClick = { onVerLocalizacao(ponto) }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.LocationOn, "Ver localização", tint = tintaApagada, modifier = Modifier.size(18.dp))
                         }
                     }
                     if (ponto.temFotoComprovante) {
-                        IconButton(onClick = { onVerFoto(ponto) }, modifier = Modifier.size(36.dp)) {
+                        IconButton(onClick = { onVerFoto(ponto) }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.Photo, "Ver comprovante", tint = tintaApagada, modifier = Modifier.size(18.dp))
                         }
                     }
-                    IconButton(onClick = { onEditar(ponto) }, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = { onEditar(ponto) }, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Edit, "Editar", tint = tintaCaneta, modifier = Modifier.size(18.dp))
                     }
-                    IconButton(onClick = { onExcluir(ponto) }, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = { onExcluir(ponto) }, modifier = Modifier.size(48.dp)) {
                         Icon(
                             Icons.Default.Delete,
                             "Excluir",

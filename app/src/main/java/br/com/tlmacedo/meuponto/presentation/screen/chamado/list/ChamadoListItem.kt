@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +67,7 @@ fun ChamadoListItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 7.dp)
-            .clickable { onItemClick(chamado.id) },
+            .clickable(role = Role.Button) { onItemClick(chamado.id) },
         shape = shape,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         border = BorderStroke(

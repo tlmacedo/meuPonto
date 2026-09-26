@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.main.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -137,7 +138,7 @@ fun TrocarEmpregoBottomSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         onDismiss()
                         onGerenciarEmpregos()
                     }
@@ -174,7 +175,7 @@ private fun EmpregoSelectionItem(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
         // Ícone de seleção
