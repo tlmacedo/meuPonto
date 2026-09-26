@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.update
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -120,10 +121,6 @@ fun AtualizacaoSoftwareScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            SoftwareVersionHalo(
-                modifier = Modifier.align(Alignment.Center)
-            )
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -242,7 +239,7 @@ private fun UpdateCheckInlineStatus(
     Surface(
         modifier = modifier.then(
             if (updateAvailable) {
-                Modifier.clickable(onClick = onOpenUpdate)
+                Modifier.clickable(onClick = onOpenUpdate, role = Role.Button)
             } else {
                 Modifier
             }
@@ -305,30 +302,3 @@ private fun UpdateCheckInlineStatus(
         }
     }
 }
-
-@Composable
-private fun SoftwareVersionHalo(
-    modifier: Modifier = Modifier
-) {
-    val primary = MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
-    val tertiary = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f)
-    val surface = MaterialTheme.colorScheme.surface.copy(alpha = 0.0f)
-
-    Box(
-        modifier = modifier
-            .size(320.dp)
-            .blur(42.dp)
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(primary, tertiary, surface),
-                    radius = size.minDimension * 0.58f
-                ),
-                radius = size.minDimension * 0.45f,
-                center = center
-            )
-        }
-    }
-}
-

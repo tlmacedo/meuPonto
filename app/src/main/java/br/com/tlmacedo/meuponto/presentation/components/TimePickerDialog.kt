@@ -215,18 +215,7 @@ private fun TimePickerDialogContent(
             shape = RoundedCornerShape(28.dp),
             accentColor = MaterialTheme.colorScheme.primary
         ) {
-            Box(
-                modifier = Modifier
-                    .background(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                                Color.Transparent
-                            ),
-                            radius = 640f
-                        )
-                    )
-            ) {
+            Box {
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier

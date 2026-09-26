@@ -105,6 +105,10 @@ val SaidaBg = Color(0xFFFEE2E2)           // Fundo vermelho claro
 // Cores do Tema Escuro — Material 3 Moderno
 // ============================================================================
 val DarkPrimary = Color(0xFF7C94FF)    // Azul claro sobre fundo escuro
+// Botão de bater ponto: fundos sólidos escuros o bastante para texto branco (contraste ≥ 4:1)
+val BotaoEntradaFundo = Color(0xFF0D8A64)
+val BotaoSaidaFundo = Color(0xFFD23B3B)
+
 val DarkSecondary = Color(0xFF34D399)  // Verde vivo para Dark Mode
 val DarkSurface = Color(0xFF171B24)
 val DarkSurfaceVariant = Color(0xFF232834)

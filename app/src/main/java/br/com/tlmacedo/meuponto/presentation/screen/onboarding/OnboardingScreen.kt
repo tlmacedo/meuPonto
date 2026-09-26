@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.onboarding
 
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import android.Manifest
 import android.net.Uri
 import android.os.Build
@@ -775,27 +776,9 @@ private fun OnboardingGlassCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val adaptive = LocalAdaptiveInfo.current
-    Column(
-        modifier = modifier
-            .shadow(
-                elevation = 18.dp,
-                shape = RoundedCornerShape(28.dp),
-                ambientColor = accentColor.copy(alpha = 0.18f),
-                spotColor = accentColor.copy(alpha = 0.24f)
-            )
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.surface,
-                        MaterialTheme.colorScheme.surfaceVariant
-                    )
-                ),
-                RoundedCornerShape(28.dp)
-            )
-            .border(1.dp, accentColor.copy(alpha = 0.32f), RoundedCornerShape(28.dp))
-            .padding(adaptive.cardPadding),
-        content = content
-    )
+    ThemedCard(modifier = modifier) {
+        Column(modifier = Modifier.padding(adaptive.cardPadding), content = content)
+    }
 }
 
 @Composable
@@ -807,28 +790,8 @@ private fun OnboardingIconTile(
     iconSize: Dp = 28.dp
 ) {
     val adaptive = LocalAdaptiveInfo.current
-    val scaledSize =
-        if (adaptive.isLargeFont) size * 0.78f else if (adaptive.isLargeFont) size * 0.88f else size
-    val scaledIconSize =
-        if (adaptive.isLargeFont) iconSize * 0.78f else if (adaptive.isLargeFont) iconSize * 0.88f else iconSize
-    Box(
-        modifier = modifier
-            .size(scaledSize)
-            .clip(RoundedCornerShape(scaledSize / 4))
-            .background(
-                Brush.radialGradient(
-                    listOf(
-                        tint.copy(alpha = 0.44f),
-                        tint.copy(alpha = 0.12f),
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
-                    )
-                )
-            )
-            .border(1.dp, tint.copy(alpha = 0.28f), RoundedCornerShape(scaledSize / 4)),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(scaledIconSize), tint = tint)
-    }
+    val fator = if (adaptive.isLargeFont) 0.78f else 1f
+    ThemedIconTile(icon = icon, modifier = modifier, tint = tint, size = size * fator, iconSize = iconSize * fator)
 }
 
 @Composable

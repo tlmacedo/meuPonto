@@ -1129,49 +1129,10 @@ private fun PremiumGlowIcon(
     size: Int,
     iconSize: Int
 ) {
-    val theme = LocalAppThemeController.current
-    val tokens = LocalPremiumTokens.current
-
-    val backgroundBrush = when {
-        theme.isPremium -> Brush.radialGradient(
-            colors = listOf(
-                color.copy(alpha = 0.34f),
-                color.copy(alpha = 0.16f),
-                Color.Transparent
-            )
-        )
-
-        theme.isDarkula -> Brush.radialGradient(
-            colors = listOf(
-                color.copy(alpha = 0.26f),
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-            )
-        )
-
-        else -> Brush.radialGradient(
-            colors = listOf(
-                color.copy(alpha = 0.18f),
-                color.copy(alpha = 0.10f)
-            )
-        )
-    }
-
     Box(
         modifier = Modifier
             .size(size.dp)
-            .then(
-                if (theme.isPremium) {
-                    Modifier.shadow(
-                        elevation = 12.dp,
-                        shape = CircleShape,
-                        ambientColor = color.copy(alpha = 0.18f),
-                        spotColor = tokens.primaryGlow.copy(alpha = 0.22f)
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .background(backgroundBrush, CircleShape),
+            .background(color.copy(alpha = 0.14f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Icon(

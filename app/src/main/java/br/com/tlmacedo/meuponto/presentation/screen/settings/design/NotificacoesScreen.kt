@@ -12,6 +12,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -848,8 +849,9 @@ private fun PermissionWarningCard(
                 text = actionLabel,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onAction)
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                modifier = Modifier.clickable(onClick = onAction, role = Role.Button)
             )
         }
     }
@@ -885,16 +887,7 @@ private fun IconBadge(
         modifier = Modifier
             .size(44.dp)
             .clip(CircleShape)
-            .background(
-                Brush.radialGradient(
-                    listOf(
-                        tint.copy(alpha = 0.28f),
-                        tint.copy(alpha = 0.12f),
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f)
-                    )
-                )
-            )
-            .border(1.dp, tint.copy(alpha = 0.18f), CircleShape),
+            .background(tint.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
         Icon(

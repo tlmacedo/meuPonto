@@ -53,6 +53,7 @@ fun NumberPicker(
 
     val itemHeight = 40.dp
     val height = itemHeight * visibleItems
+    val corLinha = MaterialTheme.colorScheme.outlineVariant
 
     val items = remember(range) { range.toList() }
 
@@ -80,13 +81,13 @@ fun NumberPicker(
                     drawContent()
                     // Linhas separadoras
                     drawLine(
-                        color = Color.Gray.copy(alpha = 0.3f),
+                        color = corLinha,
                         start = androidx.compose.ui.geometry.Offset(0f, 0f),
                         end = androidx.compose.ui.geometry.Offset(size.width, 0f),
                         strokeWidth = 1.dp.toPx()
                     )
                     drawLine(
-                        color = Color.Gray.copy(alpha = 0.3f),
+                        color = corLinha,
                         start = androidx.compose.ui.geometry.Offset(0f, size.height),
                         end = androidx.compose.ui.geometry.Offset(size.width, size.height),
                         strokeWidth = 1.dp.toPx()

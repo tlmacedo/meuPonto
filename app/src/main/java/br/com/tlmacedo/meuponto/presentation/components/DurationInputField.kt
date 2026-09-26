@@ -168,12 +168,6 @@ fun DurationInputField(
                     .weight(1f)
                     .height(60.dp)
                     .padding(horizontal = 10.dp)
-                    .shadow(
-                        elevation = if (isFocused) 4.dp else 0.dp,
-                        shape = RoundedCornerShape(16.dp),
-                        ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                        spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                    )
                     .border(borderWidth, borderColor, RoundedCornerShape(16.dp))
             ) {
                 BasicTextField(
@@ -401,19 +395,8 @@ private fun RepeatableIconButton(
     Box(
         modifier = Modifier
             .size(52.dp)
-            .shadow(
-                elevation, CircleShape,
-                ambientColor = containerColor.copy(alpha = 0.3f),
-                spotColor = containerColor.copy(alpha = 0.4f)
-            )
             .background(
-                brush = Brush.radialGradient(
-                    listOf(
-                        if (enabled) containerColor else containerColor.copy(alpha = 0.3f),
-                        if (enabled) containerColor.copy(alpha = 0.85f)
-                        else containerColor.copy(alpha = 0.2f)
-                    )
-                ),
+                color = if (enabled) containerColor else containerColor.copy(alpha = 0.3f),
                 shape = CircleShape
             )
             .then(

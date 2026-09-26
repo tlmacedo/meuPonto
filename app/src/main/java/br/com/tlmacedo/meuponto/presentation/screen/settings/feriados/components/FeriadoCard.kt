@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.component
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,22 +71,14 @@ fun FeriadoCard(
     var showMenu by remember { mutableStateOf(false) }
 
     val cardAlpha = if (feriado.ativo) 1f else 0.6f
-    val backgroundColor by animateColorAsState(
-        targetValue = when (feriado.tipo) {
-            TipoFeriado.PONTE -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.3f)
-            TipoFeriado.NACIONAL -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-            else -> MaterialTheme.colorScheme.surface
-        },
-        label = "cardBackground"
-    )
-
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
             .alpha(cardAlpha),
-        colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier

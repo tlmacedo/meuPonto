@@ -1292,10 +1292,8 @@ private fun ResumoPeriodoMasonryGrid(
                         .height(alturaCard)
                         .zIndex(if (isDragging) 2f else 0f)
                         .shadow(
-                            elevation = if (isDragging) 14.dp else 0.dp,
-                            shape = RoundedCornerShape(18.dp),
-                            ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                            elevation = if (isDragging) 8.dp else 0.dp,
+                            shape = RoundedCornerShape(20.dp)
                         )
                         .scale(scale)
                 ) {
@@ -1826,15 +1824,13 @@ private fun SaldoCardInfo(
     val adaptive = LocalAdaptiveInfo.current
     val theme = LocalAppThemeController.current
     val premium = LocalPremiumTokens.current
-    val isLightPremium = theme.themeKey == "light_premium"
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = if (isLightPremium) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
-            if (isLightPremium) premium.cardBorder.copy(alpha = 0.75f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
+            MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
@@ -1884,7 +1880,6 @@ private fun ResumoPrincipalItemV2(
     val adaptive = LocalAdaptiveInfo.current
     val theme = LocalAppThemeController.current
     val premium = LocalPremiumTokens.current
-    val isLightPremium = theme.themeKey == "light_premium"
     val surfaceModifier = if (onClick != null) {
         modifier
             .defaultMinSize(0.dp, DEFAULT_MIN_SIZE)
@@ -1897,13 +1892,12 @@ private fun ResumoPrincipalItemV2(
     Surface(
         modifier = surfaceModifier,
         shape = RoundedCornerShape(16.dp),
-        color = if (isLightPremium) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
-        shadowElevation = if (isLightPremium) 3.dp else 1.dp,
+        shadowElevation = 1.dp,
         border = BorderStroke(
             1.dp,
-            if (isLightPremium) premium.cardBorder.copy(alpha = 0.75f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
+            MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
@@ -1915,12 +1909,7 @@ private fun ResumoPrincipalItemV2(
                 modifier = Modifier
                     .size(42.dp)
                     .background(
-                        brush = Brush.radialGradient(
-                            listOf(
-                                iconColor.copy(alpha = 0.18f),
-                                iconColor.copy(alpha = 0.08f)
-                            )
-                        ),
+                        color = iconColor.copy(alpha = 0.14f),
                         shape = CircleShape
                     )
                     .border(
@@ -2022,7 +2011,6 @@ fun ProgressoMeta(
     val adaptive = LocalAdaptiveInfo.current
     val theme = LocalAppThemeController.current
     val premium = LocalPremiumTokens.current
-    val isLightPremium = theme.themeKey == "light_premium"
 
     var tipo by remember { mutableStateOf(tipoInicial) }
     var larguraPx by remember { mutableStateOf(0f) }
@@ -2048,13 +2036,12 @@ fun ProgressoMeta(
         modifier = modifier
             .defaultMinSize(minHeight = DEFAULT_MIN_SIZE),
         shape = RoundedCornerShape(16.dp),
-        color = if (isLightPremium) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
-        shadowElevation = if (isLightPremium) 3.dp else 1.dp,
+        shadowElevation = 1.dp,
         border = BorderStroke(
             1.dp,
-            if (isLightPremium) premium.cardBorder.copy(alpha = 0.75f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (adaptive.isCompactWidth) 0.65f else 0.5f)
+            MaterialTheme.colorScheme.outlineVariant
         )
     ) {
 
@@ -2113,14 +2100,7 @@ fun ProgressoMeta(
                                             .fillMaxHeight()
                                             .fillMaxWidth(animatedProgress)
                                             .clip(RoundedCornerShape(50))
-                                            .background(
-                                                Brush.horizontalGradient(
-                                                    listOf(
-                                                        cor.copy(alpha = 0.9f),
-                                                        cor.copy(alpha = 0.5f)
-                                                    )
-                                                )
-                                            )
+                                            .background(cor)
                                     )
                                 }
 
@@ -2279,14 +2259,12 @@ private fun ResumoSecundarioItem(
     val adaptive = LocalAdaptiveInfo.current
     val theme = LocalAppThemeController.current
     val premium = LocalPremiumTokens.current
-    val isLightPremium = theme.themeKey == "light_premium"
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (isLightPremium) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
-            if (isLightPremium) premium.cardBorder.copy(alpha = 0.58f)
-            else color.copy(alpha = if (adaptive.isCompactWidth) 0.42f else 0.34f)
+            MaterialTheme.colorScheme.outlineVariant
         ),
         modifier = modifier
     ) {

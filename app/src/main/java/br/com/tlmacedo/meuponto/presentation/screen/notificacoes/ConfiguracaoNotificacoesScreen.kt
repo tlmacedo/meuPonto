@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.notificacoes
 
+import androidx.compose.ui.graphics.SolidColor
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -244,14 +247,8 @@ private fun NotificacoesProgressHeader(
                         .size(if (selected) 34.dp else 28.dp)
                         .clip(CircleShape)
                         .background(
-                            if (completed || selected) Brush.linearGradient(
-                                listOf(MaterialTheme.colorScheme.primary, Color(0xFF2563EB))
-                            ) else Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)
-                                )
-                            )
+                            if (completed || selected) SolidColor(MaterialTheme.colorScheme.primary)
+                            else SolidColor(MaterialTheme.colorScheme.surfaceVariant)
                         )
                         .border(1.dp, accent.copy(alpha = 0.7f), CircleShape),
                     contentAlignment = Alignment.Center
@@ -614,22 +611,9 @@ private fun NotificacoesGlassCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val tokens = LocalPremiumTokens.current
-    val accentColor = MaterialTheme.colorScheme.primary
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 18.dp,
-                shape = RoundedCornerShape(28.dp),
-                ambientColor = accentColor.copy(alpha = 0.18f),
-                spotColor = accentColor.copy(alpha = 0.24f)
-            )
-            .background(tokens.cardBrush, RoundedCornerShape(28.dp))
-            .border(1.dp, accentColor.copy(alpha = 0.32f), RoundedCornerShape(28.dp))
-            .padding(18.dp),
-        content = content
-    )
+    ThemedCard(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(18.dp), content = content)
+    }
 }
 
 @Composable
@@ -639,24 +623,7 @@ private fun NotificacoesIconTile(
     size: androidx.compose.ui.unit.Dp = 46.dp,
     iconSize: androidx.compose.ui.unit.Dp = 24.dp
 ) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(RoundedCornerShape(size / 4))
-            .background(
-                Brush.radialGradient(
-                    listOf(
-                        tint.copy(alpha = 0.44f),
-                        tint.copy(alpha = 0.12f),
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
-                    )
-                )
-            )
-            .border(1.dp, tint.copy(alpha = 0.28f), RoundedCornerShape(size / 4)),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, null, Modifier.size(iconSize), tint = tint)
-    }
+    ThemedIconTile(icon = icon, tint = tint, size = size, iconSize = iconSize)
 }
 
 @Composable

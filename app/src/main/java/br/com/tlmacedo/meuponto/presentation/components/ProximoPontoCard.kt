@@ -40,12 +40,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
 import br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
+import br.com.tlmacedo.meuponto.presentation.theme.BotaoEntradaFundo
+import br.com.tlmacedo.meuponto.presentation.theme.BotaoSaidaFundo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
@@ -112,7 +115,7 @@ private fun ProximoPontoCardMaterial3(
     val theme = LocalAppThemeController.current
     val adaptive = LocalAdaptiveInfo.current
     val premium = LocalPremiumTokens.current
-    val shape = RoundedCornerShape(if (theme.isPremium) 24.dp else 14.dp)
+    val shape = RoundedCornerShape(20.dp)
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
 
@@ -127,51 +130,14 @@ private fun ProximoPontoCardMaterial3(
         label = "scale"
     )
 
-    val gradientBrush = when {
-        !habilitado -> Brush.linearGradient(
-            colors = listOf(
-                MaterialTheme.colorScheme.surfaceVariant,
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-            )
-        )
-
-        theme.isPremium -> Brush.linearGradient(
-            colors = listOf(
-                corPrincipal.copy(alpha = 0.98f),
-                corPrincipal.copy(alpha = 0.72f),
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.52f)
-            )
-        )
-
-        theme.isDarkula -> Brush.linearGradient(
-            colors = listOf(
-                corPrincipal.copy(alpha = 0.78f),
-                MaterialTheme.colorScheme.surfaceVariant
-            )
-        )
-
-        else -> Brush.linearGradient(
-            colors = listOf(
-                corPrincipal,
-                corPrincipal.copy(alpha = 0.82f)
-            )
-        )
+    // Ação principal em cor sólida: verde para entrada, vermelho para saída (texto branco, contraste ≥ 4:1).
+    val fundoBotao = when {
+        !habilitado -> MaterialTheme.colorScheme.surfaceVariant
+        isEntrada -> BotaoEntradaFundo
+        else -> BotaoSaidaFundo
     }
 
-    val borderColor = when {
-        !habilitado -> MaterialTheme.colorScheme.outlineVariant
-        theme.isPremium -> corPrincipal.copy(alpha = 0.62f)
-        theme.isDarkula -> MaterialTheme.colorScheme.outline
-        else -> Color.Transparent
-    }
-
-    val shadowElevation = when {
-        !habilitado -> 0.dp
-        theme.isPremium -> 18.dp
-        theme.isDarkula -> 4.dp
-        else -> 4.dp
-    }
-
+    val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         shape = shape,
@@ -180,15 +146,13 @@ private fun ProximoPontoCardMaterial3(
             .fillMaxWidth()
             .scale(scale)
             .shadow(
-                elevation = shadowElevation,
-                shape = shape,
-                ambientColor = if (theme.isPremium) premium.primaryGlow.copy(alpha = 0.25f) else Color.Transparent,
-                spotColor = if (theme.isPremium) corPrincipal.copy(alpha = 0.35f) else Color.Transparent
+                elevation = if (!habilitado || darkSurface) 0.dp else 2.dp,
+                shape = shape
             )
             .clip(shape)
             .border(
-                width = if (theme.isPremium || theme.isDarkula || !habilitado) 1.dp else 0.dp,
-                color = borderColor,
+                width = if (!habilitado) 1.dp else 0.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = shape
             )
             .clickable(
@@ -201,14 +165,10 @@ private fun ProximoPontoCardMaterial3(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(gradientBrush)
+                .background(fundoBotao)
                 .padding(
                     horizontal = if (adaptive.isLargeFont) 14.dp else 16.dp,
-                    vertical = when {
-                        adaptive.isShortHeight -> 9.dp
-                        theme.isPremium -> 12.dp
-                        else -> 10.dp
-                    }
+                    vertical = if (adaptive.isShortHeight) 9.dp else 12.dp
                 )
         ) {
             Column(
@@ -226,12 +186,12 @@ private fun ProximoPontoCardMaterial3(
                         modifier = Modifier
                             .size(22.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f))
+                            .background(Color.White.copy(alpha = 0.2f))
                     ) {
                         Icon(
                             imageVector = icone,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            tint = Color.White,
                             modifier = Modifier.size(13.dp)
                         )
                     }
@@ -240,7 +200,7 @@ private fun ProximoPontoCardMaterial3(
                         text = "Registrar ${proximo.descricao}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = Color.White,
                         maxLines = if (adaptive.isLargeFont) 2 else 1
                     )
                 }
@@ -255,7 +215,7 @@ private fun ProximoPontoCardMaterial3(
                         MaterialTheme.typography.headlineSmall
                     },
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = Color.White,
                     letterSpacing = 0.5.sp
                 )
 
@@ -263,7 +223,7 @@ private fun ProximoPontoCardMaterial3(
                     Text(
                         text = "Indisponível",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f),
+                        color = Color.White.copy(alpha = 0.7f),
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
