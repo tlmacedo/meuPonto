@@ -212,7 +212,8 @@ fun LocationPickerDialog(
                             cameraPositionState = cameraPositionState,
                             properties = MapProperties(
                                 isMyLocationEnabled = locationPermissions.allPermissionsGranted,
-                                mapType = MapType.NORMAL
+                                mapType = MapType.NORMAL,
+                                mapStyleOptions = rememberEstiloMapa()
                             ),
                             uiSettings = MapUiSettings(
                                 zoomControlsEnabled = false,

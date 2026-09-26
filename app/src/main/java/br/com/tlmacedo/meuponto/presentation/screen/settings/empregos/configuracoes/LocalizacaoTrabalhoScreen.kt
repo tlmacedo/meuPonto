@@ -256,7 +256,8 @@ private fun LocalizacaoTrabalhoContent(
                 cameraPositionState = cameraPositionState,
                 properties = MapProperties(
                     mapType = MapType.NORMAL,
-                    isMyLocationEnabled = locationPermissions.allPermissionsGranted
+                    isMyLocationEnabled = locationPermissions.allPermissionsGranted,
+                    mapStyleOptions = br.com.tlmacedo.meuponto.presentation.components.rememberEstiloMapa()
                 ),
                 uiSettings = uiSettings,
                 onMapLoaded = {
