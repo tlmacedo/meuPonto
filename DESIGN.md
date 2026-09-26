@@ -43,9 +43,10 @@ typography:
     fontWeight: 500
     lineHeight: "20sp"
 rounded:
-  sm: "6dp"
-  md: "14dp"
-  lg: "24dp"
+  sm: "8dp"
+  md: "12dp"
+  lg: "20dp"
+  xl: "28dp"
 spacing:
   sm: "8dp"
   md: "16dp"
@@ -59,7 +60,7 @@ components:
   card:
     backgroundColor: "{colors.neutral-surface}"
     textColor: "{colors.neutral-text}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     padding: "16dp"
 ---
 
@@ -126,14 +127,18 @@ Compose com `ResponsiveLayout`/`LocalAdaptiveInfo` próprios do projeto: padding
 
 ## Elevation & Depth
 
-Elevação por tonalidade Material (Material 3 puro): superfícies mais "próximas" usam um tom de superfície ligeiramente mais claro, não sombra. Cards usam `CardDefaults.cardElevation` padrão do Material 3 (sombra sutil, 2dp) apenas quando fazem sentido sobre o fundo.
+Profundidade por **degraus tonais de superfície** e **borda fina de 1dp**, nunca por brilho: superfícies sólidas (`surface`, `surfaceContainer*`), sombra neutra e suave (1–2dp) só nos temas claros, nenhuma sombra nos escuros. Todos os temas (Claro, Escuro, Claro/Escuro Premium, Darkula, AMOLED) definem os papéis `surfaceContainerLowest…Highest`, `errorContainer` e `tertiaryContainer` para que qualquer componente Material padrão caia na mesma paleta.
+
+Os temas Premium mantêm identidade por tons azul-marinho (escuro) ou azul-gelo (claro) e uma vinheta vertical quase imperceptível no fundo (poucos pontos de luminosidade); cards e ícones são sólidos.
 
 ### Named Rules
-**A Regra da Sombra Contida.** Sombras existem apenas em `Card`/`Button` do Material 3 com seus valores padrão; nenhum componente usa `Modifier.shadow` customizado com cor artificial no visual padrão.
+**A Regra da Superfície Sólida.** Nenhum card, tile de ícone, botão de ação ou barra usa degradê, `radialGradient` decorativo ou sombra colorida (`ambientColor`/`spotColor`). Degradê só existe em gráficos de área e na vinheta do fundo Premium.
+**A Regra do Tom Neutro.** `surfaceTint` é igual ao `surface` em todos os temas (nenhum diálogo ou superfície elevada ganha matiz azul); diálogos e folhas usam `surfaceContainerHigh`. Os papéis `primaryContainer` e `secondaryContainer` dos temas escuros são discretos (azul e verde de baixa saturação) para que blocos de destaque não virem faixas de cor sólida. Mapas seguem o tema (estilo noturno em tema escuro).
+**A Regra da Sombra Contida.** Sombras existem apenas neutras, ≤2dp, e nunca em tema escuro.
 
 ## Shapes
 
-Cantos arredondados generosos e consistentes: 14dp para cards de conteúdo, 24dp para o botão de ação primária (FAB/botão grande), 6dp para elementos compactos (chips, badges). Nenhum recorte anguloso ou `clip-path` decorativo.
+Escala única de cantos, definida em `Shapes` do `MaterialTheme` e aplicada em todas as telas: **4 · 8 · 12 · 16 · 20 · 28 · pílula**. Cards e superfícies principais 20dp; tiles e cartões internos 16dp; chips e campos 12dp; folhas e diálogos 28dp. Não introduzir novos raios fora dessa escala.
 
 ## Components
 
@@ -159,6 +164,9 @@ Cantos arredondados generosos e consistentes: 14dp para cards de conteúdo, 24dp
 - **Do** verificar qualquer novo componente numérico crítico (saldo, contador, horário) em fonte grande do sistema antes de considerar pronto.
 
 ### Don't:
+- **Don't** usar degradê, brilho ou sombra colorida em cards, botões ou barras (ver A Regra da Superfície Sólida).
+- **Don't** definir raios fora da escala 4·8·12·16·20·28·pílula.
+- **Don't** usar uma cor de borda diferente por tile (o acento vive no ícone e no valor, a borda é sempre neutra).
 - **Don't** introduzir uma segunda face de exibição customizada no visual padrão (Material 3 Moderno) — isso é exclusivo do visual opcional Painel de Embarque.
 - **Don't** usar roxo (`appColors.purple`) fora do contexto legado em que já existia antes desta rodada; não é um token do sistema atual.
 - **Don't** adicionar uma borda colorida de 1px+ em cards/list items como decoração — se um componente precisa de um indicador de status, use cor no ícone/texto, não uma barra lateral.
@@ -171,18 +179,18 @@ Este NÃO é um segundo DESIGN.md — é uma pele opcional aplicada componente a
 
 **Thesis:** bater ponto como um painel de partidas de aeroporto/rodoviária — dígitos que "viram" mecanicamente (`SplitFlapChar`/`SplitFlapRow` em `presentation/components/painel/SplitFlap.kt`), sobre a caixa escura do instrumento físico, com âmbar como cor de sinalização.
 
-**Paleta própria (fixa, independente de tema claro/escuro):**
-- `PainelCaixa` (#1C1E1F) / `PainelCaixaClara` (#26282A): fundo do "instrumento".
-- `PainelMarfim` (#F2E8D5) / `PainelMarfimApagado` (#8A8577): texto sobre a caixa.
-- `PainelAmbar` (#F0A93B): sinalização, divergências.
+**Paleta (acompanha o tema claro/escuro; não há mais caixa preta fixa):**
+- `PainelCaixa` / `PainelCaixaClara`: superfícies tonais do tema (caixa do instrumento e azulejo de cada régua).
+- `PainelMarfim` / `PainelMarfimApagado`: `onSurface` / `onSurfaceVariant` do tema.
+- `PainelAmbar`: sinalização e divergências (âmbar claro no escuro, âmbar profundo no claro).
 - `PainelVerde` / `PainelVermelho`: entrada/saída, calibrados para contraste ≥4.5:1 sobre `PainelCaixa` (ver `Color.kt`).
 
 **Tipografia própria:** família Archivo variável, self-hosted (`res/font/archivo_variable.ttf`, `PainelFontFamily`/`PainelDigitFontFamily` em `Type.kt`), usada apenas dentro dos componentes acima — nunca na `Typography` global do `MaterialTheme`.
 
 **Limitações conhecidas (não resolvidas nesta rodada, documentadas para a próxima):**
-- Os dígitos `SplitFlapChar` usam dimensões fixas em dp e não escalam com a configuração de fonte grande do sistema — aceitável porque este visual é opt-in, mas deve ser corrigido antes de qualquer consideração de torná-lo padrão novamente.
+- (Resolvido) `SplitFlapRow` agora escala as réguas com a fonte do sistema (até 2x), limitado pela largura disponível, e é lido pelo leitor de tela como um único texto. Ainda não foi verificado em dispositivo com fonte grande.
 - `ProximoPontoCard` no visual Painel mostra o relógio corrente (HH:mm:ss), não o horário previsto da próxima batida — uma simplificação da ideia original, não uma previsão real.
-- Métricas de "Trabalhado"/"Banco" no `ResumoCard` renderizam cada caractere (incluindo "h"/"min") como uma régua separada, o que fica visualmente denso; uma iteração futura pode reformatar para menos caracteres animados.
+- (Resolvido) No `SplitFlapRow`, só dígitos, sinal e ":" são réguas; as unidades "h" e "min" são texto pequeno ao lado. As réguas usam azulejo `PainelCaixaClara` sobre a caixa e as métricas do Resumo seguem o vocabulário fechado (marfim, verde-sinal, vermelho-sinal, âmbar).
 
 ### Named Rule
 **A Regra do Vocabulário Fechado.** Dentro do visual Painel de Embarque, apenas âmbar/marfim/verde-sinal/vermelho-sinal são cores válidas — nenhuma cor herdada do tema (ex. roxo) deve vazar para dentro de um componente estilizado como painel.
