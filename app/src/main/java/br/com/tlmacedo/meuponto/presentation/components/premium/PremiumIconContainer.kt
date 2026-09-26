@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -27,14 +26,7 @@ fun PremiumIconContainer(
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(
-                        color.copy(alpha = 0.25f),
-                        Color.Transparent
-                    )
-                )
-            ),
+            .background(color.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
         Icon(

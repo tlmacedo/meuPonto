@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.theme
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 
 data class PremiumThemeTokens(
     val backgroundBrush: Brush,
@@ -18,76 +19,42 @@ data class PremiumThemeTokens(
     val purpleGlow: Color
 )
 
+// Premium: superfícies sólidas em degraus tonais, borda fina no lugar de brilho.
+// O fundo tem só uma vinheta quase imperceptível (variação de poucos pontos de luminosidade).
 val DarkPremiumTokens = PremiumThemeTokens(
-    backgroundBrush = Brush.radialGradient(
+    backgroundBrush = Brush.verticalGradient(
         colors = listOf(
-            Color(0xFF102A55),
-            Color(0xFF06162E),
-            Color(0xFF020814)
-        ),
-        radius = 1200f
-    ),
-    cardBrush = Brush.linearGradient(
-        colors = listOf(
-            Color(0x99204273),
-            Color(0x6610223F),
-            Color(0x99081224)
+            Color(0xFF0F1622),
+            Color(0xFF0A0F19)
         )
     ),
-    elevatedCardBrush = Brush.linearGradient(
-        colors = listOf(
-            Color(0xAA173863),
-            Color(0x8810223F)
-        )
-    ),
-    iconContainerBrush = Brush.radialGradient(
-        colors = listOf(
-            Color(0x663B82F6),
-            Color(0x221E40AF)
-        )
-    ),
-    cardBorder = Color(0x664F7DCC),
-    primaryGlow = Color(0xFF3B82F6),
-    successGlow = Color(0xFF22C55E),
-    dangerGlow = Color(0xFFFF4D67),
-    warningGlow = Color(0xFFF59E0B),
-    purpleGlow = Color(0xFFA855F7)
+    cardBrush = SolidColor(Color(0xFF131B2A)),
+    elevatedCardBrush = SolidColor(Color(0xFF19233A)),
+    iconContainerBrush = SolidColor(Color(0xFF1C2742)),
+    cardBorder = Color(0xFF243049),
+    primaryGlow = Color(0xFF7C94FF),
+    successGlow = Color(0xFF34D399),
+    dangerGlow = Color(0xFFF87171),
+    warningGlow = Color(0xFFFBBF24),
+    purpleGlow = Color(0xFFB794F6)
 )
 
 val LightPremiumTokens = PremiumThemeTokens(
-    backgroundBrush = Brush.radialGradient(
+    backgroundBrush = Brush.verticalGradient(
         colors = listOf(
-            Color(0xFFFFFFFF),
-            Color(0xFFF7FBFF),
-            Color(0xFFEDF5FF)
-        ),
-        radius = 1600f
-    ),
-    cardBrush = Brush.linearGradient(
-        colors = listOf(
-            Color(0xFFFFFFFF),
-            Color(0xFFF9FCFF),
-            Color(0xFFF1F7FF)
+            Color(0xFFF8FAFD),
+            Color(0xFFF3F6FA)
         )
     ),
-    elevatedCardBrush = Brush.linearGradient(
-        colors = listOf(
-            Color(0xFFFFFFFF),
-            Color(0xFFF3F9FF)
-        )
-    ),
-    iconContainerBrush = Brush.radialGradient(
-        colors = listOf(
-            Color(0x403B82F6),
-            Color(0x08FFFFFF)
-        )
-    ),
-    cardBorder = Color(0x4D8AAEFF),
-    primaryGlow = Color(0xFF2563EB),
-    successGlow = Color(0xFF16A34A),
-    dangerGlow = Color(0xFFE11D48),
+    cardBrush = SolidColor(Color(0xFFFFFFFF)),
+    elevatedCardBrush = SolidColor(Color(0xFFFFFFFF)),
+    iconContainerBrush = SolidColor(Color(0xFFE9EEFF)),
+    cardBorder = Color(0xFFE1E7F0),
+    primaryGlow = Color(0xFF3059E3),
+    successGlow = Color(0xFF0F9D74),
+    dangerGlow = Color(0xFFDC3545),
     warningGlow = Color(0xFFD97706),
-    purpleGlow = Color(0xFF9333EA)
+    purpleGlow = Color(0xFF7C3AED)
 )
 
 val LocalPremiumTokens = staticCompositionLocalOf {

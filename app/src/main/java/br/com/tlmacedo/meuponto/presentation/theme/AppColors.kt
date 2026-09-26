@@ -1,7 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/theme/AppColors.kt
 package br.com.tlmacedo.meuponto.presentation.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -24,6 +23,12 @@ data class AppColors(
     val indigo: Color,
     val indigoContainer: Color,
     val amber: Color,
+    val warningContainer: Color,
+    val onWarningContainer: Color,
+    val onWarningContainerVariant: Color,
+    val warningAccent: Color,
+    val warningBlock: Color,
+    val onWarningBlock: Color,
 )
 
 val lightAppColors = AppColors(
@@ -38,6 +43,12 @@ val lightAppColors = AppColors(
     indigo = Color(0xFF3949AB),
     indigoContainer = Color(0xFFE8EAF6),
     amber = Color(0xFFFF9800),
+    warningContainer = Color(0xFFFFF3CD),
+    onWarningContainer = Color(0xFF2B2200),
+    onWarningContainerVariant = Color(0xFF5C4A00),
+    warningAccent = Color(0xFF8A5A00),
+    warningBlock = Color(0xFFFFFFFF),
+    onWarningBlock = Color(0xFF2B2200),
 )
 
 val darkAppColors = AppColors(
@@ -52,9 +63,15 @@ val darkAppColors = AppColors(
     indigo = Color(0xFF7986CB),
     indigoContainer = Color(0xFF1A237E),
     amber = Color(0xFFFFB74D),
+    warningContainer = Color(0xFF3A2F00),
+    onWarningContainer = Color(0xFFFFF8E1),
+    onWarningContainerVariant = Color(0xFFFFECB3),
+    warningAccent = Color(0xFFFFC107),
+    warningBlock = Color(0xFFFFF3CD),
+    onWarningBlock = Color(0xFF2B2200),
 )
 
 val MaterialTheme.appColors: AppColors
     @Composable
     @ReadOnlyComposable
-    get() = if (isSystemInDarkTheme()) darkAppColors else lightAppColors
+    get() = if (isDarkSurface) darkAppColors else lightAppColors

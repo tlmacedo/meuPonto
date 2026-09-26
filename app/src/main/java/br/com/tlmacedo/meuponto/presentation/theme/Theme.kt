@@ -2,7 +2,9 @@ package br.com.tlmacedo.meuponto.presentation.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -11,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
 // Claro — Material 3 Moderno: neutros frios, um único acento azul confiante.
 private val SidiaLightColorScheme = lightColorScheme(
@@ -30,7 +33,17 @@ private val SidiaLightColorScheme = lightColorScheme(
     onSurface = OnSurface,
     surfaceVariant = SurfaceVariant,
     onSurfaceVariant = OnSurfaceVariant,
+    surfaceTint = Color(0xFFFFFFFF),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFDFDFE),
+    surfaceContainer = Color(0xFFFAFBFC),
+    surfaceContainerHigh = Color(0xFFF5F7FA),
+    surfaceContainerHighest = Color(0xFFEFF2F6),
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFE6EAF0),
     error = Error,
+    errorContainer = Color(0xFFFCE4E6),
+    onErrorContainer = Color(0xFF6B0F1A),
     onError = OnError,
     outline = Color(0xFFC6CCD6),
     outlineVariant = Color(0xFFE0E4EA)
@@ -40,11 +53,11 @@ private val SidiaLightColorScheme = lightColorScheme(
 private val SidiaDarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
     onPrimary = Color(0xFF0F1830),
-    primaryContainer = Color(0xFF243768),
+    primaryContainer = Color(0xFF1F2C50),
     onPrimaryContainer = Color(0xFFDCE3FF),
     secondary = DarkSecondary,
     onSecondary = Color(0xFF00321F),
-    secondaryContainer = Color(0xFF064E3B),
+    secondaryContainer = Color(0xFF10352C),
     onSecondaryContainer = Color(0xFFD1FAE5),
     tertiary = DarkOnSurfaceVariant,
     onTertiary = Color.Black,
@@ -54,73 +67,103 @@ private val SidiaDarkColorScheme = darkColorScheme(
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
+    surfaceTint = Color(0xFF171B24),
+    surfaceContainerLowest = Color(0xFF13161E),
+    surfaceContainerLow = Color(0xFF151920),
+    surfaceContainer = Color(0xFF171B24),
+    surfaceContainerHigh = Color(0xFF1B202B),
+    surfaceContainerHighest = Color(0xFF202632),
+    surfaceBright = Color(0xFF262C3A),
+    surfaceDim = Color(0xFF10131A),
     error = DarkError,
+    errorContainer = Color(0xFF4A1F27),
+    onErrorContainer = Color(0xFFFFD9DC),
     onError = Color.White,
     outline = Color(0xFF3A4150),
     outlineVariant = Color(0xFF232834)
 )
 
 private val SidiaPremiumLightColorScheme = lightColorScheme(
-    primary = Color(0xFF1F5FD9),
+    primary = SidiaBlue,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE8F1FF),
-    onPrimaryContainer = Color(0xFF082F66),
+    primaryContainer = Color(0xFFE4EAFF),
+    onPrimaryContainer = SidiaDarkBlue,
 
-    secondary = Color(0xFF148A43),
+    secondary = SidiaGreen,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDCFCE7),
-    onSecondaryContainer = Color(0xFF052E16),
+    secondaryContainer = SidiaSoftGreen,
+    onSecondaryContainer = SidiaDarkGreen,
 
-    tertiary = Color(0xFF7D3FD1),
+    tertiary = Color(0xFF6D4BC7),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFF3E8FF),
-    onTertiaryContainer = Color(0xFF3B0764),
+    tertiaryContainer = Color(0xFFE9EDF7),
+    onTertiaryContainer = Color(0xFF1F2A44),
 
-    background = Color(0xFFF3F8FF),
-    onBackground = Color(0xFF0F172A),
+    background = Color(0xFFF6F8FC),
+    onBackground = Color(0xFF151A24),
 
-    surface = Color(0xFFFCFEFF),
-    onSurface = Color(0xFF0F172A),
+    surface = Color.White,
+    onSurface = Color(0xFF151A24),
 
-    surfaceVariant = Color(0xFFF1F6FF),
-    onSurfaceVariant = Color(0xFF475569),
+    surfaceVariant = Color(0xFFECF0F6),
+    onSurfaceVariant = Color(0xFF576070),
 
-    outline = Color(0xFF91AED9),
-    outlineVariant = Color(0x4D7AA0D9),
+    outline = Color(0xFFC3CBD8),
+    outlineVariant = Color(0xFFE1E7F0),
 
-    error = Color(0xFFE11D48),
+    surfaceTint = Color(0xFFFFFFFF),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFCFDFF),
+    surfaceContainer = Color(0xFFF9FBFD),
+    surfaceContainerHigh = Color(0xFFF4F7FB),
+    surfaceContainerHighest = Color(0xFFEEF2F7),
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFE4E9F1),
+    error = Error,
+    errorContainer = Color(0xFFFCE4E6),
+    onErrorContainer = Color(0xFF6B0F1A),
     onError = Color.White
 )
 
 private val SidiaPremiumDarkColorScheme = darkColorScheme(
-    primary = Color(0xFF3B82F6),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF0F2F66),
-    onPrimaryContainer = Color(0xFFDCEAFF),
+    primary = DarkPrimary,
+    onPrimary = Color(0xFF0F1830),
+    primaryContainer = Color(0xFF1F2C50),
+    onPrimaryContainer = Color(0xFFDCE3FF),
 
-    secondary = Color(0xFF22C55E),
-    onSecondary = Color(0xFF052E16),
-    secondaryContainer = Color(0xFF064E3B),
+    secondary = DarkSecondary,
+    onSecondary = Color(0xFF00321F),
+    secondaryContainer = Color(0xFF10352C),
     onSecondaryContainer = Color(0xFFD1FAE5),
 
-    tertiary = Color(0xFFA855F7),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFF4C1D95),
-    onTertiaryContainer = Color(0xFFF3E8FF),
+    tertiary = Color(0xFFB794F6),
+    onTertiary = Color(0xFF241046),
+    tertiaryContainer = Color(0xFF232C45),
+    onTertiaryContainer = Color(0xFFE1E6F5),
 
-    background = Color(0xFF020814),
-    onBackground = Color(0xFFEAF2FF),
+    background = Color(0xFF0A0F19),
+    onBackground = Color(0xFFEDF1F7),
 
-    surface = Color(0xFF0B1A33),
-    onSurface = Color(0xFFF8FAFC),
+    surface = Color(0xFF131B2A),
+    onSurface = Color(0xFFEDF1F7),
 
-    surfaceVariant = Color(0xFF102A55),
-    onSurfaceVariant = Color(0xFFB6C8E6),
+    surfaceVariant = Color(0xFF1B2538),
+    onSurfaceVariant = Color(0xFF9FAABB),
 
-    outline = Color(0xFF4F7DCC),
-    outlineVariant = Color(0x663B82F6),
+    outline = Color(0xFF3B4862),
+    outlineVariant = Color(0xFF243049),
 
-    error = Color(0xFFFF4D67),
+    surfaceTint = Color(0xFF131B2A),
+    surfaceContainerLowest = Color(0xFF0E1420),
+    surfaceContainerLow = Color(0xFF111826),
+    surfaceContainer = Color(0xFF131B2A),
+    surfaceContainerHigh = Color(0xFF161F31),
+    surfaceContainerHighest = Color(0xFF1A2437),
+    surfaceBright = Color(0xFF202B41),
+    surfaceDim = Color(0xFF0A0F19),
+    error = DarkError,
+    errorContainer = Color(0xFF4A1F27),
+    onErrorContainer = Color(0xFFFFD9DC),
     onError = Color.White
 )
 
@@ -154,7 +197,17 @@ private val DarkulaColorScheme = darkColorScheme(
     surfaceVariant = Color(0xFF3C3F41),
     onSurfaceVariant = Color(0xFFBBBBBB),
 
+    surfaceTint = Color(0xFF313335),
+    surfaceContainerLowest = Color(0xFF2E2E2E),
+    surfaceContainerLow = Color(0xFF303132),
+    surfaceContainer = Color(0xFF313335),
+    surfaceContainerHigh = Color(0xFF36383A),
+    surfaceContainerHighest = Color(0xFF3C3F41),
+    surfaceBright = Color(0xFF44474A),
+    surfaceDim = Color(0xFF2B2B2B),
     error = Color(0xFFBC3F3C),
+    errorContainer = Color(0xFF4A2422),
+    onErrorContainer = Color(0xFFFFD9D6),
     onError = Color.White,
 
     outline = Color(0xFF606366),
@@ -190,7 +243,17 @@ private val AmoledDarkColorScheme = darkColorScheme(
     surfaceVariant = Color(0xFF1A1A1A),
     onSurfaceVariant = Color(0xFF9CA3AF),
 
+    surfaceTint = Color(0xFF0D0D0D),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF060606),
+    surfaceContainer = Color(0xFF0D0D0D),
+    surfaceContainerHigh = Color(0xFF141414),
+    surfaceContainerHighest = Color(0xFF1A1A1A),
+    surfaceBright = Color(0xFF222222),
+    surfaceDim = Color(0xFF000000),
     error = Color(0xFFF87171),
+    errorContainer = Color(0xFF3D1A20),
+    onErrorContainer = Color(0xFFFFD9DC),
     onError = Color(0xFF3B0000),
 
     outline = Color(0xFF374151),
@@ -199,6 +262,15 @@ private val AmoledDarkColorScheme = darkColorScheme(
     inverseSurface = Color(0xFFE8EDF2),
     inverseOnSurface = Color(0xFF0D0D0D),
     inversePrimary = Color(0xFF1E40AF)
+)
+
+// Escala única de cantos: cards e superfícies padrão do Material usam 20dp em todo o app.
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
@@ -258,6 +330,7 @@ fun MeuPontoTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = AppTypography,
+            shapes = AppShapes,
         ) {
             ProvideAdaptiveInfo(content = content)
         }

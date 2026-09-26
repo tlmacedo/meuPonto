@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -73,7 +75,8 @@ fun ThemedSectionSurface(
 ) {
     val theme = LocalAppThemeController.current
     val premium = LocalPremiumTokens.current
-    val shape = RoundedCornerShape(if (theme.isPremium) 28.dp else 20.dp)
+    val shape = RoundedCornerShape(20.dp)
+    val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
     val borderColor = when {
         selected -> accentColor.copy(alpha = 0.45f)
         theme.isPremium -> premium.cardBorder
@@ -85,10 +88,8 @@ fun ThemedSectionSurface(
         Box(
             modifier = modifier
                 .shadow(
-                    elevation = if (selected) 20.dp else 14.dp,
-                    shape = shape,
-                    ambientColor = accentColor.copy(alpha = if (selected) 0.24f else 0.14f),
-                    spotColor = accentColor.copy(alpha = if (selected) 0.30f else 0.18f)
+                    elevation = if (darkSurface) 0.dp else if (selected) 3.dp else 1.dp,
+                    shape = shape
                 )
                 .background(
                     brush = if (selected) premium.elevatedCardBrush else premium.cardBrush,
@@ -96,7 +97,7 @@ fun ThemedSectionSurface(
                 )
                 .border(1.dp, borderColor, shape)
                 .clip(shape)
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick, role = Role.Button) else Modifier),
             content = content
         )
     } else {
@@ -135,7 +136,7 @@ fun ThemedTopBarSurface(
     val premium = LocalPremiumTokens.current
     val adaptive = LocalAdaptiveInfo.current
     val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
-    val shape = RoundedCornerShape(if (theme.isPremium) 22.dp else 18.dp)
+    val shape = RoundedCornerShape(20.dp)
     val borderColor = when {
         theme.isPremium -> premium.cardBorder
         darkSurface -> MaterialTheme.colorScheme.outline.copy(alpha = 0.58f)
@@ -149,32 +150,9 @@ fun ThemedTopBarSurface(
                 horizontal = if (adaptive.isCompactWidth) 12.dp else 16.dp,
                 vertical = if (adaptive.isShortHeight) 6.dp else 8.dp
             )
-            .shadow(
-                elevation = if (darkSurface) 0.dp else 10.dp,
-                shape = shape,
-                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-            )
+            .shadow(elevation = if (darkSurface) 0.dp else 2.dp, shape = shape)
             .background(
-                brush = if (theme.isPremium) {
-                    premium.cardBrush
-                } else {
-                    if (darkSurface) {
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f)
-                            )
-                        )
-                    } else {
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.surface,
-                                MaterialTheme.colorScheme.surface
-                            )
-                        )
-                    }
-                },
+                brush = if (theme.isPremium) premium.cardBrush else SolidColor(MaterialTheme.colorScheme.surface),
                 shape = shape
             )
             .border(1.dp, borderColor, shape)
@@ -192,7 +170,7 @@ fun ThemedBottomBarSurface(
     val premium = LocalPremiumTokens.current
     val adaptive = LocalAdaptiveInfo.current
     val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
-    val shape = RoundedCornerShape(if (theme.isPremium) 22.dp else 18.dp)
+    val shape = RoundedCornerShape(20.dp)
 
     Box(
         modifier = modifier
@@ -201,32 +179,9 @@ fun ThemedBottomBarSurface(
                 horizontal = if (adaptive.isCompactWidth) 12.dp else 16.dp,
                 vertical = if (adaptive.isShortHeight) 6.dp else 8.dp
             )
-            .shadow(
-                elevation = if (darkSurface) 0.dp else 10.dp,
-                shape = shape,
-                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-            )
+            .shadow(elevation = if (darkSurface) 0.dp else 2.dp, shape = shape)
             .background(
-                brush = if (theme.isPremium) {
-                    premium.cardBrush
-                } else {
-                    if (darkSurface) {
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.16f)
-                            )
-                        )
-                    } else {
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.surface,
-                                MaterialTheme.colorScheme.surface
-                            )
-                        )
-                    }
-                },
+                brush = if (theme.isPremium) premium.cardBrush else SolidColor(MaterialTheme.colorScheme.surface),
                 shape = shape
             )
             .border(
@@ -247,7 +202,7 @@ fun ThemedOutlinedSurface(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
-    shape: RoundedCornerShape = RoundedCornerShape(18.dp),
+    shape: RoundedCornerShape = RoundedCornerShape(20.dp),
     content: @Composable BoxScope.() -> Unit
 ) {
     val theme = LocalAppThemeController.current
@@ -257,37 +212,24 @@ fun ThemedOutlinedSurface(
     val borderColor = when {
         selected -> accentColor.copy(alpha = 0.52f)
         theme.isPremium -> premium.cardBorder
-        else -> MaterialTheme.colorScheme.outline.copy(alpha = if (darkSurface) 0.46f else 0.18f)
+        else -> MaterialTheme.colorScheme.outline.copy(alpha = if (darkSurface) 0.5f else 0.18f)
     }
 
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
             .background(
-                brush = if (theme.isPremium && MaterialTheme.colorScheme.background.luminance() >= 0.35f) {
+                brush = if (theme.isPremium) {
                     if (selected) premium.elevatedCardBrush else premium.cardBrush
                 } else {
-                    if (darkSurface) {
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.surface,
-                                MaterialTheme.colorScheme.surfaceVariant
-                            )
-                        )
-                    } else {
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.surface,
-                                MaterialTheme.colorScheme.surface
-                            )
-                        )
-                    }
+                    SolidColor(MaterialTheme.colorScheme.surface)
                 },
                 shape = shape
             )
             .border(1.dp, borderColor, shape)
             .clip(shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick, role = Role.Button) else Modifier),
+        contentAlignment = Alignment.CenterStart,
         content = content
     )
 }
@@ -321,6 +263,7 @@ fun ThemedStatusChip(
         modifier = modifier
             .then(
                 if (onClick != null) Modifier.clickable(
+                    role = Role.Button,
                     enabled = enabled,
                     onClick = onClick
                 ) else Modifier
@@ -412,23 +355,12 @@ fun ThemedIconTile(
         iconSize
     }
     val shape = RoundedCornerShape(resolvedSize / 4)
-    val brush = if (theme.isPremium) {
-        premium.iconContainerBrush
-    } else {
-        Brush.radialGradient(
-            colors = listOf(
-                tint.copy(alpha = 0.18f),
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            )
-        )
-    }
 
     Box(
         modifier = modifier
             .size(resolvedSize)
             .clip(shape)
-            .background(brush)
-            .border(1.dp, tint.copy(alpha = 0.26f), shape),
+            .background(tint.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
         Icon(

@@ -6,10 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 
@@ -32,16 +30,10 @@ fun ThemedCard(
     content: @Composable BoxScope.() -> Unit
 ) {
     val tokens = LocalPremiumTokens.current
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(20.dp)
 
     Box(
         modifier = modifier
-            .shadow(
-                elevation = 18.dp,
-                shape = shape,
-                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-            )
             .background(tokens.cardBrush, shape)
             .border(1.dp, tokens.cardBorder, shape),
         content = content
