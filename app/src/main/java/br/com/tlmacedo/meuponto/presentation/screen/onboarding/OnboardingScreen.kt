@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.onboarding
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import android.Manifest
 import android.net.Uri
@@ -193,9 +195,9 @@ private fun OnboardingContent(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val mainViewModel: MainViewModel = hiltViewModel(context as FragmentActivity)
-    var dropboxCodeVerifier by remember { mutableStateOf("") }
-    var oneDriveCodeVerifier by remember { mutableStateOf("") }
-    var googleDriveCodeVerifier by remember { mutableStateOf("") }
+    var dropboxCodeVerifier by rememberSaveable { mutableStateOf("") }
+    var oneDriveCodeVerifier by rememberSaveable { mutableStateOf("") }
+    var googleDriveCodeVerifier by rememberSaveable { mutableStateOf("") }
 
     val importarBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -262,6 +264,12 @@ private fun OnboardingContent(
     }
 
     val currentPage = pagerState.currentPage
+
+    // Voltar do sistema recua uma página; só na primeira página o app sai.
+    BackHandler(enabled = currentPage > 0) {
+        scope.launch { pagerState.animateScrollToPage(currentPage - 1) }
+    }
+
     ThemedScaffold(
         topBar = {
             AnimatedVisibility(
@@ -658,7 +666,7 @@ private fun OnboardingBottomBar(
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = Color.White,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
                     disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
