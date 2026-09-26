@@ -750,7 +750,6 @@ private fun ResumoProgressBar(
                         text = "Trabalhado ${formatarMinutos(minutosComputados)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 10.sp
                     )
                     Text(
                         text = "$porcentagemJornada% da jornada",
@@ -864,7 +863,6 @@ private fun ResumoProgressBar(
                     text = "0h",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    fontSize = 9.sp
                 )
 
                 // Marcadores intermediários (a cada hora ou 2h se for muito longo)
@@ -874,7 +872,6 @@ private fun ResumoProgressBar(
                         text = "${hora}h",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        fontSize = 9.sp,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -885,7 +882,6 @@ private fun ResumoProgressBar(
                     ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    fontSize = 9.sp
                 )
             }
         }

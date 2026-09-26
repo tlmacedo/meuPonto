@@ -1957,7 +1957,7 @@ private fun ResumoPrincipalItemV2(
                 Text(
                     sublabel,
                     color = iconColor,
-                    fontSize = 10.sp,
+                    fontSize = MaterialTheme.typography.labelSmall.fontSize,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -1975,7 +1975,7 @@ private fun ResumoPrincipalItemV2(
                     Text(
                         it,
                         color = iconColor,
-                        fontSize = 9.sp
+                        fontSize = MaterialTheme.typography.labelSmall.fontSize
                     )
                 }
             }
@@ -1984,7 +1984,7 @@ private fun ResumoPrincipalItemV2(
                 Text(
                     it,
                     color = iconColor,
-                    fontSize = 8.sp
+                    fontSize = MaterialTheme.typography.labelSmall.fontSize
                 )
             }
         }
@@ -2136,7 +2136,7 @@ fun ProgressoMeta(
                                             Text(
                                                 percentualTexto,
                                                 color = Color.White,
-                                                fontSize = 10.sp,
+                                                fontSize = MaterialTheme.typography.labelSmall.fontSize,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         }
@@ -2601,7 +2601,6 @@ private fun ResumoPrincipalItem(
                 it,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                fontSize = 10.sp,
                 maxLines = 1,
                 textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis

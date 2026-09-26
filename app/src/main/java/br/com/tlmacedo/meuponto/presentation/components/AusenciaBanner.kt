@@ -639,7 +639,6 @@ private fun SaldoItem(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = contentColor.copy(alpha = 0.7f),
-                fontSize = 10.sp
             )
             Text(
                 text = valor,
@@ -1066,7 +1065,6 @@ private fun AusenciaStatusBadge(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Medium,
                 color = contentColor,
-                fontSize = 10.sp
             )
         }
     }

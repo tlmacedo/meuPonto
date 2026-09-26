@@ -12,7 +12,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,15 +22,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.presentation.theme.PainelCaixa
 import br.com.tlmacedo.meuponto.presentation.theme.PainelCaixaClara
@@ -47,10 +54,12 @@ fun SplitFlapChar(
     modifier: Modifier = Modifier,
     width: Dp = 20.dp,
     height: Dp = 28.dp,
-    fontSize: TextUnit = (height.value * 0.6f).sp,
+    fontSize: TextUnit = TextUnit.Unspecified,
     textColor: Color = PainelMarfim,
-    background: Color = PainelCaixa
+    background: Color = PainelCaixaClara
 ) {
+    // Sem tamanho explícito, a fonte acompanha a altura da régua (dp -> sp), sem escalar duas vezes.
+    val tamanhoFonte = if (fontSize.isSpecified) fontSize else with(LocalDensity.current) { (height * 0.72f).toSp() }
     Box(
         modifier = modifier
             .width(width)
@@ -74,7 +83,7 @@ fun SplitFlapChar(
                 style = TextStyle(
                     fontFamily = PainelDigitFontFamily,
                     fontWeight = FontWeight.Black,
-                    fontSize = fontSize
+                    fontSize = tamanhoFonte
                 ),
                 color = textColor
             )
@@ -85,14 +94,28 @@ fun SplitFlapChar(
                 .height(1.dp)
                 .width(width)
                 .align(Alignment.Center)
-                .background(PainelCostura.copy(alpha = 0.55f))
+                .background(PainelCostura.copy(alpha = 0.3f))
         )
     }
 }
 
+/** Trecho de uma linha do painel: dígitos viram réguas, letras (unidades) viram texto pequeno. */
+private enum class TipoTrecho { REGUA, UNIDADE, ESPACO }
+
+private fun tipoDoCaractere(c: Char) = when {
+    c.isLetter() -> TipoTrecho.UNIDADE
+    c == ' ' -> TipoTrecho.ESPACO
+    else -> TipoTrecho.REGUA
+}
+
 /**
- * Uma linha inteira do painel: cada caractere de [text] é uma régua independente.
+ * Uma linha inteira do painel: cada dígito, sinal ou ":" de [text] é uma régua independente;
+ * unidades como "h" e "min" ficam como texto pequeno ao lado, para não virarem réguas soltas.
  * Usada para horários e saldos — a marca registrada do mundo visual do MeuPonto.
+ *
+ * As réguas crescem junto com a escala de fonte do sistema (até 2x), mas nunca além
+ * da largura disponível: se não couber, a linha inteira encolhe proporcionalmente.
+ * Para leitores de tela a linha é um único texto, não um dígito por régua.
  */
 @Composable
 fun SplitFlapRow(
@@ -100,24 +123,80 @@ fun SplitFlapRow(
     modifier: Modifier = Modifier,
     charWidth: Dp = 18.dp,
     charHeight: Dp = 26.dp,
-    fontSize: TextUnit = (charHeight.value * 0.6f).sp,
     gap: Dp = 2.dp,
     textColor: Color = PainelMarfim,
-    background: Color = PainelCaixa
+    background: Color = PainelCaixaClara
 ) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(gap)
+    val density = LocalDensity.current
+    // Mede a escala real de 16sp (inclui a escala não linear do Android 14+).
+    val escalaFonte = remember(density) {
+        with(density) { (16.sp.toDp().value / 16f).coerceIn(1f, 2f) }
+    }
+    val trechos = remember(text) {
+        buildList {
+            var i = 0
+            while (i < text.length) {
+                val tipo = tipoDoCaractere(text[i])
+                var j = i + 1
+                if (tipo == TipoTrecho.UNIDADE) {
+                    while (j < text.length && tipoDoCaractere(text[j]) == TipoTrecho.UNIDADE) j++
+                }
+                add(tipo to text.substring(i, j))
+                i = j
+            }
+        }
+    }
+    val larguraEspaco = charWidth * 0.4f
+    val larguraUnidade = { n: Int -> charWidth * (0.55f * n) }
+    val larguraRegua = { c: Char -> if (c == ':') charWidth * 0.55f else charWidth }
+
+    BoxWithConstraints(
+        modifier = modifier.clearAndSetSemantics { contentDescription = text }
     ) {
-        text.forEach { c ->
-            SplitFlapChar(
-                char = c,
-                width = if (c == ':') charWidth * 0.55f else charWidth,
-                height = charHeight,
-                fontSize = fontSize,
-                textColor = textColor,
-                background = background
-            )
+        var larguraNatural = 0.dp
+        trechos.forEach { (tipo, t) ->
+            larguraNatural += when (tipo) {
+                TipoTrecho.REGUA -> t.fold(0.dp) { acc, c -> acc + larguraRegua(c) } + gap * (t.length - 1)
+                TipoTrecho.UNIDADE -> larguraUnidade(t.length)
+                TipoTrecho.ESPACO -> larguraEspaco
+            }
+        }
+        larguraNatural += gap * (trechos.size - 1).coerceAtLeast(0)
+        val escala = if (constraints.hasBoundedWidth && larguraNatural > 0.dp) {
+            minOf(escalaFonte, maxWidth / larguraNatural).coerceAtLeast(0.6f)
+        } else {
+            escalaFonte
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(gap * escala),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            trechos.forEach { (tipo, t) ->
+                when (tipo) {
+                    TipoTrecho.REGUA -> Row(horizontalArrangement = Arrangement.spacedBy(gap * escala)) {
+                        t.forEach { c ->
+                            SplitFlapChar(
+                                char = c,
+                                width = larguraRegua(c) * escala,
+                                height = charHeight * escala,
+                                textColor = textColor,
+                                background = background
+                            )
+                        }
+                    }
+                    TipoTrecho.ESPACO -> Spacer(modifier = Modifier.width(larguraEspaco * escala))
+                    TipoTrecho.UNIDADE -> Text(
+                        text = t,
+                        style = TextStyle(
+                            fontFamily = PainelDigitFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = with(density) { (charHeight * escala * 0.5f).toSp() }
+                        ),
+                        color = textColor.copy(alpha = 0.75f),
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
@@ -134,7 +213,7 @@ fun PainelBox(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(if (ativo) PainelCaixaClara else PainelCaixa)
             .padding(1.dp)
     ) {

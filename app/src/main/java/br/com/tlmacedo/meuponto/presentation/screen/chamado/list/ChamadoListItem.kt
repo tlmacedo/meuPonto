@@ -144,7 +144,7 @@ fun ChamadoListItem(
                             "Atualizado em ${chamado.atualizadoEm.format(formatter)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.76f),
-                    fontSize = 11.sp
+                    fontSize = MaterialTheme.typography.labelSmall.fontSize
                 )
 
                 SyncStatusLabel(
@@ -196,7 +196,6 @@ private fun ChamadoAttachmentSummaryChip(chamado: Chamado) {
                 }",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 10.sp,
                 maxLines = 1
             )
         }
@@ -257,7 +256,6 @@ fun SyncStatusLabel(
         text = texto,
         style = MaterialTheme.typography.labelSmall,
         color = cor,
-        fontSize = 10.sp,
         maxLines = 1
     )
 }
@@ -292,7 +290,6 @@ private fun ChamadoStatusHeader(chamado: Chamado, color: Color) {
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = color,
-                    fontSize = 10.sp,
                     lineHeight = 13.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -352,7 +349,6 @@ private fun ChamadoMetricasResumo(chamado: Chamado) {
                 Text(
                     text = formatarDuracaoMetricaChamado(valorMillis),
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -374,7 +370,6 @@ fun StatusChip(status: StatusChamado, color: Color) {
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = color,
-            fontSize = 10.sp,
             maxLines = 1
         )
     }
@@ -396,7 +391,6 @@ private fun PriorityChip(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = color,
-            fontSize = 10.sp,
             maxLines = 1
         )
     }
