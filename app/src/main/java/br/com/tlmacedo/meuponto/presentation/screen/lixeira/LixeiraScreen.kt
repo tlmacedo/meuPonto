@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/lixeira/LixeiraScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.lixeira
 
+import br.com.tlmacedo.meuponto.presentation.components.SelectionTopAppBar
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -328,7 +329,7 @@ private fun SelectionTopBar(
     onExcluirSelecionados: () -> Unit,
     onFechar: () -> Unit
 ) {
-    TopAppBar(
+    SelectionTopAppBar(
         title = {
             Text(pluralizar(quantidadeSelecionados, "selecionado", "selecionados"))
         },
@@ -380,10 +381,7 @@ private fun SelectionTopBar(
                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 )
             }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
+        }
     )
 }
 

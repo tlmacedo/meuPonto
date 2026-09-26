@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes
 
+import br.com.tlmacedo.meuponto.presentation.components.SelectionTopAppBar
+import br.com.tlmacedo.meuponto.util.pluralizar
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -146,8 +148,8 @@ fun ComprovantesScreen(
     ThemedScaffold(
         topBar = {
             if (uiState.isSelectionMode) {
-                TopAppBar(
-                    title = { Text("${uiState.selectedIds.size} selecionados") },
+                SelectionTopAppBar(
+                    title = { Text(pluralizar(uiState.selectedIds.size, "selecionado", "selecionados")) },
                     navigationIcon = {
                         IconButton(onClick = { viewModel.onAction(ComprovantesAction.LimparSelecao) }) {
                             Icon(Icons.Default.Close, contentDescription = "Limpar seleção")

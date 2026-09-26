@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.presentation.components.SelectionTopAppBar
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -490,7 +491,7 @@ private fun SelectionTopBar(
     onComparar: () -> Unit,
     onClose: () -> Unit
 ) {
-    TopAppBar(
+    SelectionTopAppBar(
         title = { Text(pluralizar(count, "selecionada", "selecionadas")) },
         navigationIcon = {
             IconButton(onClick = onClose) {
@@ -503,13 +504,7 @@ private fun SelectionTopBar(
                     Icon(Icons.AutoMirrored.Filled.CompareArrows, contentDescription = "Comparar")
                 }
             }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            titleContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            navigationIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            actionIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer
-        )
+        }
     )
 }
 
