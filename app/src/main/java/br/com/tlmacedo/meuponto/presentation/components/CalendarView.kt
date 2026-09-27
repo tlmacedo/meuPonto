@@ -189,6 +189,8 @@ fun CalendarView(
                                                     it.tipo == TipoAusencia.Falta.Justificada ||
                                                             it.tipo == TipoAusencia.Falta.Injustificada
                                                 }
+
+                                            FiltroHistorico.QUALQUER_AUSENCIA -> dia.temAusencia
                                         }
                                     }
                                 } ?: false

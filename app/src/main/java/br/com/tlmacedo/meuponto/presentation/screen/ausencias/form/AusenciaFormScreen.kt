@@ -800,7 +800,7 @@ fun AusenciaFormScreen(
                     if (uiState.isSalvando) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = MaterialTheme.colorScheme.onSecondary,
                             strokeWidth = 2.dp
                         )
                         Spacer(Modifier.width(8.dp))

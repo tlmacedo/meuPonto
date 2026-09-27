@@ -125,6 +125,8 @@ class PreferenciasRepositoryImpl @Inject constructor(
             stringPreferencesKey("historico_resumo_periodo_ordem")
         val HISTORICO_VISUALIZACAO_CALENDARIO =
             booleanPreferencesKey("historico_visualizacao_calendario")
+        val CALENDARIO_GERAL_VISUALIZACAO_LISTA =
+            booleanPreferencesKey("calendario_geral_visualizacao_lista")
         val DICA_ARRASTAR_RESUMO_VISTA = booleanPreferencesKey("dica_arrastar_resumo_vista")
         val APELIDO_USUARIO = stringPreferencesKey("apelido_usuario")
     }
@@ -207,6 +209,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
             "BANCO_HORAS"
         )
         const val HISTORICO_VISUALIZACAO_CALENDARIO = true
+        const val CALENDARIO_GERAL_VISUALIZACAO_LISTA = false
     }
 
     // ========================================================================
@@ -720,6 +723,23 @@ class PreferenciasRepositoryImpl @Inject constructor(
         context.dataStore.data.map { preferences ->
             preferences[PreferencesKeys.HISTORICO_VISUALIZACAO_CALENDARIO]
                 ?: Defaults.HISTORICO_VISUALIZACAO_CALENDARIO
+        }
+
+    override suspend fun isCalendarioGeralVisualizacaoLista(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.CALENDARIO_GERAL_VISUALIZACAO_LISTA]
+            ?: Defaults.CALENDARIO_GERAL_VISUALIZACAO_LISTA
+    }
+
+    override suspend fun definirCalendarioGeralVisualizacaoLista(lista: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.CALENDARIO_GERAL_VISUALIZACAO_LISTA] = lista
+        }
+    }
+
+    override fun observarCalendarioGeralVisualizacaoLista(): Flow<Boolean> =
+        context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.CALENDARIO_GERAL_VISUALIZACAO_LISTA]
+                ?: Defaults.CALENDARIO_GERAL_VISUALIZACAO_LISTA
         }
 
     override suspend fun isDicaArrastarResumoVista(): Boolean =

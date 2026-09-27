@@ -70,15 +70,14 @@ import java.util.Locale
 fun AusenciaCard(
     ausencia: Ausencia,
     onEditar: () -> Unit,
-    onExcluir: () -> Unit,
+    // null oculta o item "Excluir ausência" do menu (ex.: tela Calendário, sem exclusão direta)
+    onExcluir: (() -> Unit)? = null,
     onVisualizarImagem: (() -> Unit)? = null,
     onAdicionarImagem: (() -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
-
-    if (ausencia.ativo) 1f else 0.6f
 
     ThemedCard(
         modifier = modifier
@@ -315,7 +314,7 @@ fun AusenciaCard(
             Box {
                 IconButton(
                     onClick = { showMenu = true },
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
@@ -374,25 +373,27 @@ fun AusenciaCard(
                         }
                     )
 
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = "Excluir ausência",
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        onClick = {
-                            showMenu = false
-                            onExcluir()
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    )
+                    if (onExcluir != null) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = "Excluir ausência",
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            },
+                            onClick = {
+                                showMenu = false
+                                onExcluir()
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }
