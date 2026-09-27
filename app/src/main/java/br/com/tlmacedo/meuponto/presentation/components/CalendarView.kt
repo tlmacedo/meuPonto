@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.ui.graphics.compositeOver
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -257,35 +258,28 @@ private fun CalendarDay(
     val finalMuted = if (!isCurrentMonth) true else if (highlightOnlySpecials) false else isMuted
     val contentAlpha = if (!isCurrentMonth) 0.15f else if (finalMuted) 0.3f else 1f
 
-    val baseAlpha = if (finalMuted) 0.05f else 0.15f
-    val highlightedAlpha = if (isSpecial) 0.25f else baseAlpha
-
+    // Degraus tonais (sem sombra): o dia é uma superfície mais clara que o fundo da grade;
+    // fim de semana e dias esmaecidos ficam rebaixados. Destaques são compostos sobre a base opaca.
+    val cores = MaterialTheme.colorScheme
+    val base = cores.surfaceContainerHigh
+    val rebaixado = cores.surfaceContainerLow
+    val fimDeSemana = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
     val backgroundColor = when {
         !isCurrentMonth -> Color.Transparent
-
-        isToday && !highlightOnlySpecials ->
-            MaterialTheme.colorScheme.primary.copy(alpha = baseAlpha)
-
-        infoDia?.temFeriado == true ->
-            PurpleFeriado.copy(alpha = highlightedAlpha)
-
+        finalMuted -> rebaixado
+        isToday && !highlightOnlySpecials -> cores.primary.copy(alpha = 0.24f).compositeOver(base)
+        infoDia?.temFeriado == true -> PurpleFeriado.copy(alpha = 0.32f).compositeOver(base)
         infoDia?.ausenciaPrincipal != null ->
-            getAbsenceColor(infoDia.ausenciaPrincipal!!).copy(alpha = highlightedAlpha)
-
-        (date.dayOfWeek == DayOfWeek.SATURDAY ||
-                date.dayOfWeek == DayOfWeek.SUNDAY) &&
-                !highlightOnlySpecials ->
-            MaterialTheme.colorScheme.error.copy(alpha = if (finalMuted) 0.02f else 0.05f)
-
-        else ->
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (finalMuted) 0.1f else 0.3f)
+            getAbsenceColor(infoDia.ausenciaPrincipal!!).copy(alpha = 0.30f).compositeOver(base)
+        fimDeSemana && !highlightOnlySpecials -> cores.error.copy(alpha = 0.07f).compositeOver(rebaixado)
+        else -> base
     }
 
     val forma = RoundedCornerShape(10.dp)
     val hoje = isToday && isCurrentMonth && !finalMuted && !highlightOnlySpecials
     val corBorda = when {
         hoje -> MaterialTheme.colorScheme.primary
-        isCurrentMonth -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (finalMuted) 0.35f else 0.85f)
+        isCurrentMonth -> MaterialTheme.colorScheme.outline.copy(alpha = if (finalMuted) 0.22f else 0.42f)
         else -> Color.Transparent
     }
 
