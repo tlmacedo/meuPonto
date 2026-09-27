@@ -94,7 +94,7 @@ fun CalendarView(
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                 )
             }
         }
@@ -131,17 +131,17 @@ fun CalendarView(
             list
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             calendarDays.chunked(7).forEach { week ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     week.forEach { dayData ->
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .aspectRatio(1f)
+                                .aspectRatio(0.8f)
                         ) {
                             val info = dayData.info
 
@@ -222,6 +222,8 @@ fun CalendarView(
         if (showLegend) {
             Spacer(modifier = Modifier.height(16.dp))
             CalendarLegend()
+            // Respiro para o botão flutuante não cobrir a legenda ao rolar até o fim.
+            Spacer(modifier = Modifier.height(72.dp))
         }
     }
 }
@@ -279,13 +281,15 @@ private fun CalendarDay(
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (finalMuted) 0.1f else 0.3f)
     }
 
-    val borderColor =
-        if (isToday && !finalMuted && !highlightOnlySpecials) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            Color.Transparent
-        }
+    val forma = RoundedCornerShape(10.dp)
+    val hoje = isToday && isCurrentMonth && !finalMuted && !highlightOnlySpecials
+    val corBorda = when {
+        hoje -> MaterialTheme.colorScheme.primary
+        isCurrentMonth -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (finalMuted) 0.35f else 0.85f)
+        else -> Color.Transparent
+    }
 
+    // Grade densa: limita a escala de fonte para o conteúdo nunca vazar da célula.
     val densidade = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
@@ -293,101 +297,81 @@ private fun CalendarDay(
             densidade.fontScale.coerceAtMost(1.15f)
         )
     ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(12.dp))
-            .background(backgroundColor)
-            .border(
-                width = if (isToday && isCurrentMonth && !finalMuted && !highlightOnlySpecials) 1.dp else 0.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(12.dp)
-            )
-            .clickable(enabled = isCurrentMonth, onClick = onClick, role = Role.Button)
-            .padding(4.dp)
-            .alpha(contentAlpha)
-    ) {
-        Text(
-            text = date.dayOfMonth.toString(),
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = 12.sp,
-            fontWeight = if (isToday && isCurrentMonth) FontWeight.ExtraBold else FontWeight.Normal,
-            color = if (isCurrentMonth) {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
-            } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
-            },
-            modifier = Modifier.align(Alignment.TopStart)
-        )
-
-        if (isCurrentMonth) {
-            infoDia?.let { info ->
-                if (!highlightOnlySpecials || isSpecial) {
-                    Text(
-                        text = info.emoji,
-                        fontSize = 10.sp,
-                        modifier = Modifier.align(Alignment.TopEnd)
-                    )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(forma)
+                .background(backgroundColor)
+                .border(if (hoje) 2.dp else 1.dp, corBorda, forma)
+                .clickable(enabled = isCurrentMonth, onClick = onClick, role = Role.Button)
+                .padding(horizontal = 4.dp, vertical = 3.dp)
+                .alpha(contentAlpha),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            // Faixa do topo: número do dia à esquerda, marcador de status à direita, sem se sobrepor ao conteúdo.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = date.dayOfMonth.toString(),
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = if (isToday && isCurrentMonth) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isCurrentMonth) 0.9f else 0.3f),
+                    modifier = Modifier.weight(1f)
+                )
+                if (isCurrentMonth && infoDia != null && (!highlightOnlySpecials || isSpecial)) {
+                    Text(text = infoDia.emoji, fontSize = 11.sp, lineHeight = 14.sp)
                 }
             }
-        }
 
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (isCurrentMonth && infoDia != null) {
-                if (!highlightOnlySpecials || isSpecial) {
+            if (isCurrentMonth && infoDia != null && (!highlightOnlySpecials || isSpecial)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     when {
                         infoDia.pontos.isNotEmpty() && !highlightOnlySpecials -> {
                             Text(
                                 text = infoDia.resumoDia.horasTrabalhadasFormatadas,
                                 style = MaterialTheme.typography.labelSmall.tabular(),
                                 fontSize = 11.sp,
+                                lineHeight = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = getStatusColor(infoDia.statusDia)
+                                color = getStatusColor(infoDia.statusDia),
+                                maxLines = 1
                             )
-
                             if (infoDia.resumoDia.saldoDiaMinutos != 0) {
                                 Text(
                                     text = infoDia.resumoDia.saldoDiaFormatado,
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.tabular(),
                                     fontSize = 9.sp,
-                                    color = if (infoDia.resumoDia.saldoDiaMinutos > 0) Success else Error
+                                    lineHeight = 11.sp,
+                                    color = if (infoDia.resumoDia.saldoDiaMinutos > 0) Success else Error,
+                                    maxLines = 1
                                 )
                             }
                         }
 
                         infoDia.ausenciaPrincipal != null -> {
                             val principal = infoDia.ausenciaPrincipal!!
-
                             Text(
                                 text = principal.tipo.descricao,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 9.sp,
                                 textAlign = TextAlign.Center,
                                 lineHeight = 10.sp,
-                                fontWeight = if (highlightOnlySpecials) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = FontWeight.SemiBold,
                                 color = getAbsenceColor(principal),
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
-
-                            if (!principal.observacao.isNullOrBlank()) {
-                                Text(
-                                    text = principal.observacao,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 8.sp,
-                                    textAlign = TextAlign.Center,
-                                    lineHeight = 9.sp,
-                                    color = getAbsenceColor(principal).copy(alpha = 0.7f),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
                         }
 
                         infoDia.temFeriado -> {
@@ -397,7 +381,7 @@ private fun CalendarDay(
                                 fontSize = 9.sp,
                                 textAlign = TextAlign.Center,
                                 lineHeight = 10.sp,
-                                fontWeight = if (highlightOnlySpecials) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = FontWeight.SemiBold,
                                 color = PurpleFeriado,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
@@ -409,14 +393,14 @@ private fun CalendarDay(
                                 text = "Descanso",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 9.sp,
-                                color = PurpleFeriado.copy(alpha = 0.85f)
+                                color = PurpleFeriado.copy(alpha = 0.9f),
+                                maxLines = 1
                             )
                         }
                     }
                 }
             }
         }
-    }
     }
 }
 
