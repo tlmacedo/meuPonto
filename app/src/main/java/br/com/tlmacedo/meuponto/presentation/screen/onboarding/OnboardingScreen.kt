@@ -915,14 +915,14 @@ private fun WelcomePage() {
             WelcomeFeatureItem(
                 Icons.Default.CloudUpload,
                 "Backup opcional na nuvem",
-                "Conecte Google Drive, Dropbox ou OneDrive durante a configuração"
+                "Conecte Google Drive, Dropbox ou OneDrive quando quiser"
             )
         }
 
         Spacer(Modifier.height(18.dp))
 
         Text(
-            "O que você vai configurar:",
+            "Só 3 passos para começar:",
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -937,10 +937,8 @@ private fun WelcomePage() {
             modifier = Modifier.fillMaxWidth()
         ) {
             listOf(
-                Icons.Default.Person to "Perfil",
-                Icons.Default.Business to "Emprego atual",
-                Icons.Default.Schedule to "Jornadas",
-                Icons.Default.AccountBalance to "Banco",
+                Icons.Default.Person to "Você e seu emprego",
+                Icons.Default.Schedule to "Sua jornada",
                 Icons.Default.Lock to "Privacidade"
             ).forEachIndexed { index, (_, label) ->
                 Surface(
@@ -1170,44 +1168,22 @@ private fun VoceEEmpregoPage(
                 )
             }
             Spacer(Modifier.height(4.dp))
-            if (LocalAdaptiveInfo.current.isLargeFont) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedDatePicker(
+                    value = uiState.dataAdmissao,
+                    onValueChange = onDataAdmissaoChange,
+                    label = "Data início",
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedDatePicker(
-                        value = uiState.dataAdmissao,
-                        onValueChange = onDataAdmissaoChange,
-                        label = "Data início",
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedDatePicker(
-                        value = uiState.dataTerminoTrabalho,
-                        onValueChange = onDataTerminoChange,
-                        label = "Data término",
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            } else {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                )
+                OutlinedDatePicker(
+                    value = uiState.dataTerminoTrabalho,
+                    onValueChange = onDataTerminoChange,
+                    label = "Data término",
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(Modifier.weight(1f)) {
-                        OutlinedDatePicker(
-                            value = uiState.dataAdmissao,
-                            onValueChange = onDataAdmissaoChange,
-                            label = "Data início"
-                        )
-                    }
-                    Box(Modifier.weight(1f)) {
-                        OutlinedDatePicker(
-                            value = uiState.dataTerminoTrabalho,
-                            onValueChange = onDataTerminoChange,
-                            label = "Data término"
-                        )
-                    }
-                }
+                )
             }
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
@@ -1445,44 +1421,22 @@ private fun SuaJornadaPage(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
-            if (LocalAdaptiveInfo.current.isLargeFont) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedDatePicker(
-                        value = uiState.dataInicioVersao,
-                        onValueChange = onDataInicioChange,
-                        label = "Data início",
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedDatePicker(
-                        value = uiState.dataFimVersao,
-                        onValueChange = onDataFimChange,
-                        label = "Data fim",
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            } else {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedDatePicker(
+                    value = uiState.dataInicioVersao,
+                    onValueChange = onDataInicioChange,
+                    label = "Data início",
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(Modifier.weight(1f)) {
-                        OutlinedDatePicker(
-                            value = uiState.dataInicioVersao,
-                            onValueChange = onDataInicioChange,
-                            label = "Data início"
-                        )
-                    }
-                    Box(Modifier.weight(1f)) {
-                        OutlinedDatePicker(
-                            value = uiState.dataFimVersao,
-                            onValueChange = onDataFimChange,
-                            label = "Data fim"
-                        )
-                    }
-                }
+                )
+                OutlinedDatePicker(
+                    value = uiState.dataFimVersao,
+                    onValueChange = onDataFimChange,
+                    label = "Data fim",
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }
