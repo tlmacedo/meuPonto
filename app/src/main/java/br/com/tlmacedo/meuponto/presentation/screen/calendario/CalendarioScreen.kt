@@ -32,7 +32,10 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -216,15 +219,26 @@ private fun CalendarioModoGrade(
     onDateClick: (LocalDate) -> Unit
 ) {
     val listState = rememberLazyListState()
-    val proximoDoFim by remember {
-        derivedStateOf {
-            val ultimoVisivel = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            ultimoVisivel >= uiState.mesesCarregados.size - 2
-        }
-    }
+    val carregarMesAnteriorAtual by rememberUpdatedState(onCarregarMesAnterior)
     val noTopo by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
 
-    LaunchedEffect(proximoDoFim) { if (proximoDoFim) onCarregarMesAnterior() }
+    /*
+     * Paginação para trás: lê apenas estado "vivo" do LazyListState (total de itens
+     * e último índice visível), sem capturar o uiState da primeira composição.
+     * O total de itens faz parte da chave emitida: a cada mês anexado ao fim da
+     * lista o par muda e, se o usuário ainda estiver perto do fim, dispara nova
+     * carga — sem limite superior, até existirem ao menos 2 meses além do visível.
+     */
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val layoutInfo = listState.layoutInfo
+            val total = layoutInfo.totalItemsCount
+            val ultimoVisivel = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            total to (total > 0 && ultimoVisivel >= total - 2)
+        }
+            .distinctUntilChanged()
+            .collect { (_, pertoDoFim) -> if (pertoDoFim) carregarMesAnteriorAtual() }
+    }
     LaunchedEffect(noTopo) { if (noTopo) onCarregarProximoMes() }
 
     val filtros = uiState.camadasAtivas.paraFiltrosHistorico()

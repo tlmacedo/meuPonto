@@ -14,6 +14,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.history.MontarDiasHistoricoUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -108,6 +109,9 @@ class CalendarioViewModel @Inject constructor(
                         )
                     }
                 }
+            } catch (e: CancellationException) {
+                // Cancelamento é esperado a cada paginação (carregarJob?.cancel()); não é erro
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar calendário")
                 _uiState.update { it.copy(isLoading = false, errorMessage = e.message) }
