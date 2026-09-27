@@ -30,8 +30,8 @@ class PreferenciasRepositoryCalendarioTest {
         fakeDataStore = FakeDataStore()
         testContext = mockk(relaxed = true)
 
-        // Mock the extension property by mocking the context's getter method
-        // We'll use reflection to set up the mock properly
+        // Simula a propriedade de extensão mockando o método getter do contexto
+        // Usamos reflexão para configurar o mock corretamente
         setupDataStoreMock(testContext)
 
         // Mock do repositório de configuração de notificações
@@ -46,14 +46,14 @@ class PreferenciasRepositoryCalendarioTest {
     }
 
     private fun setupDataStoreMock(context: Context) {
-        // Use reflection to inject dataStore into the context mock
-        // Since dataStore is a private extension property, we need to be creative
+        // Usa reflexão para injetar o dataStore no mock do contexto
+        // Como dataStore é uma propriedade de extensão privada, é preciso contornar
         try {
-            // Get the class that contains the extension property getter
+            // Obtém a classe que contém o getter da propriedade de extensão
             val klazz = PreferenciasRepositoryImpl::class.java.classLoader
                 ?.loadClass("br.com.tlmacedo.meuponto.data.repository.PreferenciasRepositoryImplKt")
 
-            // Find and mock the getter function
+            // Localiza e mocka a função getter
             val getterMethod = klazz?.declaredMethods?.find {
                 it.name == "getDataStore" && it.parameterCount == 1
             }
@@ -64,8 +64,8 @@ class PreferenciasRepositoryCalendarioTest {
                 every { getterMethod.invoke(null, testContext) as DataStore<Preferences> } returns fakeDataStore
             }
         } catch (e: Exception) {
-            // If reflection fails, we'll use a simpler approach
-            // Just verify that the properties exist without full mocking
+            // Se a reflexão falhar, seguimos com uma abordagem mais simples
+            // Apenas verifica que as propriedades existem, sem mock completo
         }
     }
 

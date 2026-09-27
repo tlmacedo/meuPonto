@@ -94,13 +94,11 @@ object MeuPontoDestinations {
     const val EDITAR_CARGO_EMPREGO = "emprego/{$ARG_EMPREGO_ID}/cargos/{$ARG_CARGO_ID}"
 
     // Feriados
-    const val FERIADOS = "feriados"
     const val NOVO_FERIADO_BASE = "novo_feriado"
     const val NOVO_FERIADO = "novo_feriado?data={$ARG_DATA}"
     const val EDITAR_FERIADO = "editar_feriado/{$ARG_FERIADO_ID}"
 
     // Ausências (globais)
-    const val AUSENCIAS = "ausencias"
     const val NOVA_AUSENCIA_BASE = "nova_ausencia"
     const val NOVA_AUSENCIA = "nova_ausencia?tipo={$ARG_TIPO}&data={$ARG_DATA}"
     const val EDITAR_AUSENCIA = "editar_ausencia/{$ARG_AUSENCIA_ID}"
@@ -160,7 +158,6 @@ object MeuPontoDestinations {
     fun homeComData(data: String) = "home?data=$data"
     fun graficosComData(data: String) = "$GRAFICOS_BASE?data=$data"
     fun editPonto(pontoId: Long) = "edit_ponto/$pontoId"
-    fun historicoComFiltro(filtro: String) = "history?filtro=$filtro"
     fun editarEmprego(empregoId: Long) = "editar_emprego/$empregoId"
     fun editarFeriado(feriadoId: Long) = "editar_feriado/$feriadoId"
     fun novoFeriado(data: String? = null) =
