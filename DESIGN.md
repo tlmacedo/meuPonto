@@ -121,6 +121,8 @@ Paleta restrita: neutros frios (cinza-azulado) como base, um único azul confian
 ### Named Rules
 **A Regra da Fonte do Sistema.** Nenhum valor numérico crítico (saldo, horário, contador) é renderizado em um componente de tamanho fixo em dp — sempre `Text` com `MaterialTheme.typography`, para herdar a escala de fonte do sistema.
 
+**A Regra do Numeral Fixo.** Horários, durações e saldos que mudam ao vivo ou se alinham em colunas usam `TextStyle.tabular()` (numerais de largura fixa), para o valor não "dançar" a cada segundo. Rótulos de métrica usam o nome completo ("Banco de horas"), nunca a forma ambígua "Banco".
+
 ## Layout
 
 Compose com `ResponsiveLayout`/`LocalAdaptiveInfo` próprios do projeto: padding horizontal de tela, breakpoints de fonte grande (`isLargeFont`, `isVeryLargeFont`) e layout empilhado (`isStackedLayout`) já existentes são reaproveitados por todos os componentes — nenhum componente novo ignora essas flags. Navegação: barra de navegação Material padrão em largura compacta; regra de navegação adaptativa para tablets já existente no projeto não foi alterada nesta rodada.

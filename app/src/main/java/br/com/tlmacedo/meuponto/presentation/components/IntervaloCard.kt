@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.material.icons.filled.DinnerDining
 import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.DirectionsRun
@@ -885,46 +886,73 @@ private fun PausaBlocoCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    PausaIconeSelo(icone = iconePausa, descricao = tituloPausa, cor = corPausa)
-                    RotuloBadge(texto = tituloPausa, cor = corPausa)
-                }
+                RotuloBadge(texto = "Intervalo", cor = corPausa)
                 if (intervalo.toleranciaAplicada) {
                     StatusBadge(texto = "Tolerância aplicada", icone = Icons.Default.CheckCircle, cor = EntradaColor)
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            val real: @Composable (Modifier) -> Unit = { m ->
                 PausaValorBloco(
                     titulo = "Real",
                     valor = textoReal,
                     corTitulo = MaterialTheme.colorScheme.onSurfaceVariant,
                     corValor = if (ajustado) MaterialTheme.colorScheme.onSurfaceVariant else corPausa,
                     riscado = ajustado,
-                    modifier = Modifier.weight(1f)
+                    modifier = m
                 )
-                Box(
-                    Modifier
-                        .fillMaxHeight()
-                        .width(1.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                )
+            }
+            val considerado: @Composable (Modifier) -> Unit = { m ->
                 PausaValorBloco(
                     titulo = "Considerado",
                     valor = textoConsiderado,
                     corTitulo = corPausa,
                     corValor = corPausa,
                     riscado = false,
-                    modifier = Modifier.weight(1f)
+                    modifier = m
                 )
+            }
+            val tipo: @Composable (Modifier) -> Unit = { m ->
+                Column(
+                    modifier = m,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    PausaIconeSelo(icone = iconePausa, descricao = tituloPausa, cor = corPausa)
+                    Text(
+                        text = tituloPausa,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = corPausa,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (LocalAdaptiveInfo.current.isLargeFont) {
+                // Fonte grande: o tipo vai para cima e Real/Considerado dividem a largura inteira.
+                tipo(Modifier.fillMaxWidth())
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    real(Modifier.weight(1f))
+                    considerado(Modifier.weight(1f))
+                }
+            } else {
+                // Centro do card, como a "Duração do turno": ícone e nome do tipo de pausa.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    real(Modifier.weight(1f))
+                    tipo(
+                        Modifier
+                            .padding(horizontal = 10.dp)
+                            .align(Alignment.CenterVertically)
+                    )
+                    considerado(Modifier.weight(1f))
+                }
             }
         }
     }
@@ -937,14 +965,14 @@ private fun PausaIconeSelo(icone: ImageVector, descricao: String, cor: Color) {
         shape = CircleShape,
         color = cor.copy(alpha = 0.14f),
         border = BorderStroke(1.dp, cor.copy(alpha = 0.34f)),
-        modifier = Modifier.size(40.dp)
+        modifier = Modifier.size(48.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icone,
                 contentDescription = descricao,
                 tint = cor,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(26.dp)
             )
         }
     }
@@ -974,7 +1002,7 @@ private fun PausaValorBloco(
         )
         Text(
             text = normalizarTempoHomeHHMM(valor),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.tabular(),
             fontWeight = FontWeight.Black,
             color = corValor,
             textDecoration = if (riscado) TextDecoration.LineThrough else null,
@@ -1699,7 +1727,7 @@ private fun HoraRegistroLinha(
 
                 Text(
                     text = horaConsiderada,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmall.tabular(),
                     fontWeight = FontWeight.Black,
                     color = corDestaque,
                     maxLines = 1,
@@ -1709,7 +1737,7 @@ private fun HoraRegistroLinha(
         } else {
             Text(
                 text = horaReal,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmall.tabular(),
                 fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,

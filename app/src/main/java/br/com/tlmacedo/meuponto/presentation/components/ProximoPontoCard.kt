@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ProximoPontoCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -79,26 +80,27 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun ProximoPontoCard(
     proximo: ProximoPonto,
-    horaAtual: LocalTime,
+    horaAtual: () -> LocalTime,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     habilitado: Boolean = true
 ) {
+    val hora = horaAtual()
     when (LocalVisualStyle.current) {
         AppVisualStyle.PAINEL_AEROPORTO -> ProximoPontoCardPainel(
-            proximo, horaAtual, onClick, modifier, habilitado
+            proximo, hora, onClick, modifier, habilitado
         )
 
         AppVisualStyle.EXTRATO_BANCARIO -> ProximoPontoCardExtrato(
-            proximo, horaAtual, onClick, modifier, habilitado
+            proximo, hora, onClick, modifier, habilitado
         )
 
         AppVisualStyle.CARTEIRA_TRABALHO -> ProximoPontoCardCtps(
-            proximo, horaAtual, onClick, modifier, habilitado
+            proximo, hora, onClick, modifier, habilitado
         )
 
         AppVisualStyle.MATERIAL3 -> ProximoPontoCardMaterial3(
-            proximo, horaAtual, onClick, modifier, habilitado
+            proximo, hora, onClick, modifier, habilitado
         )
     }
 }
@@ -212,9 +214,9 @@ private fun ProximoPontoCardMaterial3(
                 Text(
                     text = horaAtual.format(formatadorHora),
                     style = if (adaptive.isLargeFont) {
-                        MaterialTheme.typography.titleLarge
+                        MaterialTheme.typography.titleLarge.tabular()
                     } else {
-                        MaterialTheme.typography.headlineSmall
+                        MaterialTheme.typography.headlineSmall.tabular()
                     },
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White,

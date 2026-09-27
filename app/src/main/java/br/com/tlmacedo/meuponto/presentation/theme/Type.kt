@@ -154,3 +154,6 @@ val AppTypography = Typography(
         letterSpacing = 0.5.sp
     )
 )
+
+/** Numerais de largura fixa: horários e saldos não "dançam" quando os dígitos mudam. */
+fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")

@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ResumoCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
@@ -267,13 +268,88 @@ private fun CompactMetricRow(
     corSaldo: Color,
     corBanco: Color
 ) {
+    val adaptive = LocalAdaptiveInfo.current
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // Lado a lado é a leitura padrão; fonte muito grande ou área estreita voltam para linhas.
+        val empilhar = adaptive.isLargeFont || maxWidth < 300.dp
+        if (empilhar) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CompactMetricLine("Trabalhado", workedValue, corTrabalhado)
+                CompactMetricLine("Saldo", saldoValue, corSaldo)
+                CompactMetricLine("Banco de horas", bancoValue, corBanco)
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CompactMetricCell("Trabalhado", workedValue, corTrabalhado, Modifier.weight(1f))
+                CompactMetricCell("Saldo", saldoValue, corSaldo, Modifier.weight(1f))
+                CompactMetricCell("Banco de horas", bancoValue, corBanco, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Uma métrica do resumo em coluna: rótulo acima, valor abaixo; acompanha o visual escolhido. */
+@Composable
+private fun CompactMetricCell(
+    label: String,
+    value: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    val estilo = LocalVisualStyle.current
+    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
+    val fundo: Color?
+    val borda: Color?
+    val corRotulo: Color
+    when (estilo) {
+        AppVisualStyle.PAINEL_AEROPORTO -> { fundo = PainelCaixa; borda = null; corRotulo = PainelMarfimApagado }
+        AppVisualStyle.EXTRATO_BANCARIO -> {
+            fundo = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelClaro
+            borda = null
+            corRotulo = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaClaro
+        }
+        AppVisualStyle.CARTEIRA_TRABALHO -> {
+            corRotulo = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaClaro
+            fundo = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftClaro
+            borda = corRotulo.copy(alpha = 0.3f)
+        }
+        AppVisualStyle.MATERIAL3 -> { fundo = null; borda = null; corRotulo = MaterialTheme.colorScheme.onSurfaceVariant }
+    }
+    val forma = RoundedCornerShape(16.dp)
+    val painel = estilo != AppVisualStyle.MATERIAL3
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = modifier
+            .then(if (fundo != null) Modifier.clip(forma).background(fundo) else Modifier)
+            .then(if (borda != null) Modifier.border(1.dp, borda, forma) else Modifier)
+            .padding(horizontal = 6.dp, vertical = if (painel) 8.dp else 0.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        CompactMetricLine("Trabalhado", workedValue, corTrabalhado)
-        CompactMetricLine("Saldo", saldoValue, corSaldo)
-        CompactMetricLine("Banco", bancoValue, corBanco)
+        Text(
+            text = if (painel) label.substringBefore(" de ").uppercase() else label,
+            style = MaterialTheme.typography.labelSmall,
+            color = corRotulo,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (estilo == AppVisualStyle.PAINEL_AEROPORTO) {
+            SplitFlapRow(text = value, charWidth = 11.dp, charHeight = 17.dp, gap = 1.dp, textColor = color)
+        } else {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium.tabular(),
+                fontFamily = if (estilo == AppVisualStyle.EXTRATO_BANCARIO) androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                fontWeight = FontWeight.ExtraBold,
+                color = color,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -943,9 +1019,9 @@ private fun ResumoHeader(
                             Icons.Outlined.PushPin
                         },
                         contentDescription = if (isResumoBotaoRegistroFixo) {
-                            "Resumo e botão fixados. Toque para desafixar."
+                            "Resumo e botão de registro fixados. Toque para soltar."
                         } else {
-                            "Fixar resumo e botão."
+                            "Fixar resumo e botão de registro no topo."
                         },
                         tint = if (isResumoBotaoRegistroFixo) {
                             MaterialTheme.colorScheme.primary

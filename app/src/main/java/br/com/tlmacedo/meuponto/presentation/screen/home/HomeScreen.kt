@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import androidx.compose.runtime.State
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import br.com.tlmacedo.meuponto.util.pluralizar
@@ -213,21 +214,15 @@ private val HomeCardSpacing = 8.dp
 // vindo de uma única fonte para não somar paddings diferentes de cada lado.
 private val HomeDateCardSpacing = 0.dp
 
+/** Relógio de 1 segundo alinhado à virada do segundo; devolve State para só recompor quem lê. */
 @Composable
-private fun rememberHoraAtualSegundoASegundo(): LocalTime {
-    var horaAtual by remember { mutableStateOf(LocalTime.now()) }
-
-    LaunchedEffect(Unit) {
+private fun rememberHoraAtualSegundoASegundo(): State<LocalTime> =
+    produceState(initialValue = LocalTime.now()) {
         while (true) {
-            horaAtual = LocalTime.now()
-            delay(1_000)
+            value = LocalTime.now()
+            delay(1_000 - (System.currentTimeMillis() % 1_000))
         }
     }
-
-    return horaAtual
-}
-
-
 
 /**
  * Tela principal do aplicativo Meu Ponto.
@@ -237,20 +232,6 @@ private fun rememberHoraAtualSegundoASegundo(): LocalTime {
  * @since 2.0.0
  * @updated 12.1.0 - Refatoração Screen/Content e Integração OCR
  */
-
-@Composable
-private fun LocalTime.now(): LocalTime {
-    var horaAtual by remember { mutableStateOf(LocalTime.now()) }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            horaAtual = LocalTime.now()
-            delay(1_000)
-        }
-    }
-
-    return horaAtual
-}
 
 @Composable
 fun HomeScreen(
@@ -2064,7 +2045,6 @@ internal fun HomeContent(
                 ResumoCard(
                     resumoDia = uiState.resumoDia,
                     bancoHoras = uiState.bancoHoras,
-                    horaAtual = rememberHoraAtualSegundoASegundo(),
                     versaoJornada = uiState.versaoJornadaAtual,
                     horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
                     tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos ?: 0,
@@ -2087,9 +2067,10 @@ internal fun HomeContent(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
+                val horaAtualState = rememberHoraAtualSegundoASegundo()
                 ProximoPontoCard(
                     uiState.proximoTipo,
-                    rememberHoraAtualSegundoASegundo(),
+                    { horaAtualState.value },
                     {
                         when {
                             uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
@@ -2133,8 +2114,7 @@ internal fun HomeContent(
                         ResumoCard(
                             resumoDia = uiState.resumoDia,
                             bancoHoras = uiState.bancoHoras,
-                            horaAtual = rememberHoraAtualSegundoASegundo(),
-                            versaoJornada = uiState.versaoJornadaAtual,
+                                    versaoJornada = uiState.versaoJornadaAtual,
                             horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
                             tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos
                                 ?: 0,
@@ -2159,9 +2139,10 @@ internal fun HomeContent(
                         )
                     }
                     val botaoRegistro: @Composable (Modifier) -> Unit = { m ->
+                        val horaAtualState = rememberHoraAtualSegundoASegundo()
                         ProximoPontoCard(
                             uiState.proximoTipo,
-                            rememberHoraAtualSegundoASegundo(),
+                            { horaAtualState.value },
                             {
                                 when {
                                     uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
