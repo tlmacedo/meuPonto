@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import br.com.tlmacedo.meuponto.util.pluralizar
 import android.Manifest
 import androidx.activity.compose.BackHandler
@@ -1442,6 +1444,22 @@ private fun HomeDialogs(
         }
     }
 
+    // Vibração curta de confirmação quando o registro é salvo e o modal fecha.
+    val haptic = LocalHapticFeedback.current
+    val modalAberto = uiState.registrarPontoModal != null
+    val salvandoRegistro = uiState.registrarPontoModal?.isSaving == true
+    var registroEmSalvamento by remember { mutableStateOf(false) }
+    LaunchedEffect(modalAberto, salvandoRegistro) {
+        when {
+            salvandoRegistro -> registroEmSalvamento = true
+            !modalAberto && registroEmSalvamento -> {
+                registroEmSalvamento = false
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            }
+            modalAberto -> registroEmSalvamento = false
+        }
+    }
+
     uiState.registrarPontoModal?.let { modal ->
         RegistrarPontoModal(
             state = modal,
@@ -1450,6 +1468,7 @@ private fun HomeDialogs(
             tipoNsr = uiState.tipoNsr,
             fotoHabilitada = uiState.fotoHabilitada,
             fotoObrigatoria = uiState.fotoObrigatoria,
+            ocrHabilitado = uiState.configuracaoEmprego?.fotoRegistrarPontoOcr == true,
             configLocalizacaoHabilitada = uiState.localizacaoHabilitada,
             comentarioHabilitado = uiState.configuracaoEmprego?.comentarioHabilitado == true,
             comentarioObrigatorio = modal.isObservacaoObrigatoria,

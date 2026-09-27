@@ -354,7 +354,7 @@ private fun CicloCard(
                                 )
                             }
                         }
-                        if (ciclo.isCicloAtual && adaptive.isLargeFont) {
+                        if (ciclo.isCicloAtual) {
                             tituloCiclo()
                             Spacer(Modifier.height(4.dp))
                             chipEmAndamento()

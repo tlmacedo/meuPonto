@@ -5,6 +5,7 @@ package br.com.tlmacedo.meuponto.presentation.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
+import br.com.tlmacedo.meuponto.presentation.components.ocr.VarreduraOcr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -374,26 +375,7 @@ fun EdicaoModal(
                             }
 
                             if (isProcessingOcr) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(32.dp),
-                                            color = corPrincipal
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = "Analisando comprovante...",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = corPrincipal,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
+                                VarreduraOcr(accentColor = corPrincipal, modifier = Modifier.fillMaxSize())
                             }
                         }
                     } else {

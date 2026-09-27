@@ -1320,6 +1320,7 @@ class HomeViewModel @Inject constructor(
                 registrarPontoModal = state.registrarPontoModal?.copy(
                     fotoUri = uri,
                     fotoOrigem = origem,
+                    ocrFalhou = false,
                     isProcessingOcr = uri != null && state.configuracaoEmprego?.fotoRegistrarPontoOcr == true
                 ),
                 showFotoSourceDialog = false
@@ -1485,7 +1486,8 @@ class HomeViewModel @Inject constructor(
                     _uiState.update { state ->
                         state.copy(
                             registrarPontoModal = state.registrarPontoModal?.copy(
-                                isProcessingOcr = false
+                                isProcessingOcr = false,
+                                ocrFalhou = true
                             )
                         )
                     }

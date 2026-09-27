@@ -4,7 +4,31 @@ package br.com.tlmacedo.meuponto.presentation.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.ui.semantics.Role
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import br.com.tlmacedo.meuponto.presentation.components.ocr.VarreduraOcr
+import br.com.tlmacedo.meuponto.presentation.components.painel.PainelBox
+import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,6 +111,7 @@ fun RegistrarPontoModal(
     tipoNsr: TipoNsr,
     fotoHabilitada: Boolean,
     fotoObrigatoria: Boolean,
+    ocrHabilitado: Boolean,
     configLocalizacaoHabilitada: Boolean,
     comentarioHabilitado: Boolean,
     comentarioObrigatorio: Boolean,
@@ -112,6 +137,8 @@ fun RegistrarPontoModal(
         if (proximoTipo.isEntrada) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
     val temDadosLocalizacao =
         state.latitude != null || state.longitude != null || state.isCapturingLocation || state.erroLocalizacao != null
+
+    val gap = if (adaptive.isShortHeight) 8.dp else 12.dp
 
     val podeConfirmar = !state.isSaving && !state.isProcessingOcr &&
             (!fotoObrigatoria || state.fotoUri != null) &&
@@ -176,7 +203,7 @@ fun RegistrarPontoModal(
                 onClick = onAbrirTimePicker
             )
 
-            Spacer(modifier = Modifier.height(if (adaptive.isShortHeight) 8.dp else 12.dp))
+            Spacer(modifier = Modifier.height(gap))
 
             DiaSeguinteRegistroCard(
                 checked = state.isDiaSeguinte,
@@ -185,7 +212,7 @@ fun RegistrarPontoModal(
                 onCheckedChange = onDiaSeguinteChange
             )
 
-            Spacer(modifier = Modifier.height(if (adaptive.isShortHeight) 8.dp else 12.dp))
+            Spacer(modifier = Modifier.height(gap))
 
             if (fotoHabilitada) {
 //                RegistrarModalSectionHeader(
@@ -194,18 +221,19 @@ fun RegistrarPontoModal(
 //                    color = corPrincipal
 //                )
 
-                Spacer(modifier = Modifier.height(10.dp))
-
                 RegistrarPhotoPickerCard(
                     fotoUri = state.fotoUri,
                     isProcessingOcr = state.isProcessingOcr,
+                    ocrFalhou = state.ocrFalhou,
+                    ocrHabilitado = ocrHabilitado,
+                    nsrHabilitado = nsrHabilitado,
                     accentColor = corPrincipal,
                     onCapturarFoto = onCapturarFoto,
                     onReprocessarOcr = onReprocessarOcr,
                     onRemoverFoto = onRemoverFoto
                 )
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(gap))
             }
 
             if (nsrHabilitado) {
@@ -235,7 +263,7 @@ fun RegistrarPontoModal(
                         }
                     } else null
                 )
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(gap))
             }
 
             if (comentarioHabilitado) {
@@ -256,7 +284,7 @@ fun RegistrarPontoModal(
                         )
                     }
                 )
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(gap))
             }
 
             if (configLocalizacaoHabilitada || temDadosLocalizacao) {
@@ -459,17 +487,16 @@ private fun RegistrarTimeHeroCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Text(
-                    text = hora,
-                    style = when {
-                        adaptive.isVeryLargeFont -> MaterialTheme.typography.headlineLarge
-                        adaptive.isLargeFont -> MaterialTheme.typography.displaySmall
-                        else -> MaterialTheme.typography.displayLarge
-                    },
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.width(14.dp))
+                PainelBox(modifier = Modifier.weight(1f, fill = false)) {
+                    SplitFlapRow(
+                        text = hora,
+                        charWidth = if (adaptive.isLargeFont) 30.dp else 38.dp,
+                        charHeight = if (adaptive.isLargeFont) 46.dp else 60.dp,
+                        gap = 4.dp,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface,
@@ -506,7 +533,11 @@ private fun RegistrarTimeHeroCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            if (ocrSucesso) {
+            AnimatedVisibility(
+                visible = ocrSucesso,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
                 val corConfianca = when {
                     confianca > 0.8f -> MaterialTheme.appColors.positive
                     confianca > 0.5f -> MaterialTheme.appColors.amber
@@ -542,6 +573,9 @@ private fun RegistrarTimeHeroCard(
 private fun RegistrarPhotoPickerCard(
     fotoUri: android.net.Uri?,
     isProcessingOcr: Boolean,
+    ocrFalhou: Boolean,
+    ocrHabilitado: Boolean,
+    nsrHabilitado: Boolean,
     accentColor: Color,
     onCapturarFoto: () -> Unit,
     onReprocessarOcr: () -> Unit,
@@ -577,27 +611,36 @@ private fun RegistrarPhotoPickerCard(
                     )
 
                     if (isProcessingOcr) {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(32.dp),
-                                    color = accentColor
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "Analisando comprovante...",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = accentColor,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
+                        VarreduraOcr(accentColor = accentColor, modifier = Modifier.fillMaxSize())
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = ocrFalhou && !isProcessingOcr,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(top = 10.dp)
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.appColors.warningContainer)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.appColors.onWarningContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "Não deu para ler a foto. Confira os campos e digite se precisar, ou tente outra foto mais nítida.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.appColors.onWarningContainer
+                        )
                     }
                 }
 
@@ -639,7 +682,7 @@ private fun RegistrarPhotoPickerCard(
             onClick = onCapturarFoto,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(118.dp),
+                .heightIn(min = 118.dp),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.outlinedCardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -647,7 +690,9 @@ private fun RegistrarPhotoPickerCard(
             border = BorderStroke(width = 1.dp, color = accentColor.copy(alpha = 0.50f))
         ) {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -665,9 +710,14 @@ private fun RegistrarPhotoPickerCard(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Toque para adicionar",
+                    text = if (ocrHabilitado) {
+                        "Lemos o horário${if (nsrHabilitado) " e o NSR" else ""} da foto para você"
+                    } else {
+                        "Toque para adicionar"
+                    },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
             }
         }
@@ -921,14 +971,14 @@ private fun ModalIconAction(
         contentColor = if (enabled) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
         shape = CircleShape,
         modifier = Modifier
-            .size(38.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button) { onClick() }
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            modifier = Modifier.padding(9.dp)
+            modifier = Modifier.padding(12.dp)
         )
     }
 }

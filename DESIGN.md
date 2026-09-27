@@ -125,6 +125,16 @@ Paleta restrita: neutros frios (cinza-azulado) como base, um único azul confian
 
 Compose com `ResponsiveLayout`/`LocalAdaptiveInfo` próprios do projeto: padding horizontal de tela, breakpoints de fonte grande (`isLargeFont`, `isVeryLargeFont`) e layout empilhado (`isStackedLayout`) já existentes são reaproveitados por todos os componentes — nenhum componente novo ignora essas flags. Navegação: barra de navegação Material padrão em largura compacta; regra de navegação adaptativa para tablets já existente no projeto não foi alterada nesta rodada.
 
+## Motion & Leitura por OCR
+
+O movimento explica estado; não decora. A assinatura do app é o painel de partidas (`SplitFlapRow`): todo horário que muda por ação do usuário ou por leitura de foto "vira" dígito a dígito.
+
+- **Leitura do comprovante:** enquanto o OCR roda, `VarreduraOcr` (linha sólida de 2dp varrendo a foto + selo "Lendo o comprovante…") substitui o spinner; ao terminar, o horário vira no painel e o NSR ganha o ícone de "extraído". Se a leitura falha, o aviso aparece dentro do cartão da foto (nunca só em snackbar, que fica atrás do diálogo).
+- **Copy honesta:** só diz "Lemos o horário e o NSR da foto" quando o OCR está habilitado para o emprego.
+- **Animações desligadas:** `rememberAnimacoesDesligadas()` (Configurações do Android) transforma efeitos contínuos e sequências com `delay` em estado estático. Animações do Compose já respeitam a escala.
+- **Confirmação:** vibração `Confirm` quando um ponto é salvo; nada de celebração visual em ação de rotina.
+- **Ritmo vertical dos modais:** um único espaçamento entre blocos (12dp; 8dp em altura curta). Alvos de toque de ícone com 48dp.
+
 ## Elevation & Depth
 
 Profundidade por **degraus tonais de superfície** e **borda fina de 1dp**, nunca por brilho: superfícies sólidas (`surface`, `surfaceContainer*`), sombra neutra e suave (1–2dp) só nos temas claros, nenhuma sombra nos escuros. Todos os temas (Claro, Escuro, Claro/Escuro Premium, Darkula, AMOLED) definem os papéis `surfaceContainerLowest…Highest`, `errorContainer` e `tertiaryContainer` para que qualquer componente Material padrão caia na mesma paleta.

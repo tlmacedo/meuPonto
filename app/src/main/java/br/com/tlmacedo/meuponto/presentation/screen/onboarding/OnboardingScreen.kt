@@ -13,10 +13,10 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
-import android.provider.Settings
 import kotlinx.coroutines.delay
 import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
 import br.com.tlmacedo.meuponto.presentation.components.painel.PainelBox
+import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.rotate
@@ -902,18 +902,10 @@ private fun ValueChip(text: String, color: Color = MaterialTheme.colorScheme.pri
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun animacoesDesligadas(): Boolean {
-    val contexto = LocalContext.current
-    return remember {
-        Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    }
-}
-
 /** Painel de partidas com a hora real do aparelho: os dígitos "viram" da esquerda para a direita. */
 @Composable
 private fun RelogioBoasVindas() {
-    val reduzido = animacoesDesligadas()
+    val reduzido = rememberAnimacoesDesligadas()
     var horaAtual by remember { mutableStateOf(LocalTime.now().format(FORMATO_HORA)) }
     var exibida by remember { mutableStateOf(if (reduzido) horaAtual else "00:00") }
 
