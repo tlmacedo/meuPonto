@@ -6,6 +6,7 @@ import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
@@ -220,8 +221,38 @@ data class InfoDiaHistorico(
     val tipoAusencia: TipoAusencia?
         get() = resumoCompleto.tipoAusencia
 
-    val statusDia
-        get() = resumoCompleto.resumoDia.statusDia
+    /**
+     * Status do dia. O [ResumoDia] legado só enxerga 4 marcações fixas (entrada, saída almoço,
+     * volta, saída) e zera as horas de dias com 2 ou 3 pontos; por isso os status baseados em
+     * saldo (positivo, negativo, neutro) são recalculados a partir do [ResumoDiaCompleto], a mesma
+     * fonte usada pela lista. Os demais (folga, ausência, sem registro…) continuam vindo do legado.
+     */
+    val statusDia: StatusDiaResumo
+        get() {
+            val legado = resumoCompleto.resumoDia.statusDia
+            return when (legado) {
+                StatusDiaResumo.POSITIVO,
+                StatusDiaResumo.NEGATIVO,
+                StatusDiaResumo.NEUTRO -> when {
+                    saldoDiaMinutos > 0 -> StatusDiaResumo.POSITIVO
+                    saldoDiaMinutos < 0 -> StatusDiaResumo.NEGATIVO
+                    else -> StatusDiaResumo.NEUTRO
+                }
+
+                else -> legado
+            }
+        }
+
+    /** Horas trabalhadas do dia no formato curto do calendário ("5h19"), da mesma fonte da lista. */
+    val horasTrabalhadasFormatadas: String
+        get() = formatarHoraCurta(horasTrabalhadasMinutos)
+
+    /** Saldo do dia com sinal ("+0h07", "-2h53"), da mesma fonte da lista. */
+    val saldoDiaFormatado: String
+        get() = (if (saldoDiaMinutos >= 0) "+" else "-") + formatarHoraCurta(kotlin.math.abs(saldoDiaMinutos))
+
+    private fun formatarHoraCurta(minutos: Int): String =
+        "${minutos / 60}h${(minutos % 60).toString().padStart(2, '0')}"
 
     val temProblemas: Boolean
         get() = resumoCompleto.temProblemas

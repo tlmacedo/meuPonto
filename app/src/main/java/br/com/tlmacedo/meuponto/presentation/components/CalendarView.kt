@@ -333,7 +333,7 @@ private fun CalendarDay(
                     when {
                         infoDia.pontos.isNotEmpty() && !highlightOnlySpecials -> {
                             Text(
-                                text = infoDia.resumoDia.horasTrabalhadasFormatadas,
+                                text = infoDia.horasTrabalhadasFormatadas,
                                 style = MaterialTheme.typography.labelSmall.tabular(),
                                 fontSize = 11.sp,
                                 lineHeight = 13.sp,
@@ -341,13 +341,13 @@ private fun CalendarDay(
                                 color = getStatusColor(infoDia.statusDia),
                                 maxLines = 1
                             )
-                            if (infoDia.resumoDia.saldoDiaMinutos != 0) {
+                            if (infoDia.saldoDiaMinutos != 0) {
                                 Text(
-                                    text = infoDia.resumoDia.saldoDiaFormatado,
+                                    text = infoDia.saldoDiaFormatado,
                                     style = MaterialTheme.typography.labelSmall.tabular(),
                                     fontSize = 9.sp,
                                     lineHeight = 11.sp,
-                                    color = if (infoDia.resumoDia.saldoDiaMinutos > 0) Success else Error,
+                                    color = if (infoDia.saldoDiaMinutos > 0) Success else Error,
                                     maxLines = 1
                                 )
                             }
