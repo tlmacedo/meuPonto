@@ -813,7 +813,22 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     composable(MeuPontoDestinations.CALENDARIO_BASE) {
         br.com.tlmacedo.meuponto.presentation.screen.calendario.CalendarioScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToDia = { data ->
+                navController.navigate(MeuPontoDestinations.homeComData(data.toString()))
+            },
+            onNovoFeriado = { data ->
+                navController.navigate(MeuPontoDestinations.novoFeriado(data = data.toString()))
+            },
+            onNovaAusencia = { data ->
+                navController.navigate(MeuPontoDestinations.novaAusencia(data = data.toString()))
+            },
+            onEditarFeriado = { feriadoId ->
+                navController.navigate(MeuPontoDestinations.editarFeriado(feriadoId))
+            },
+            onEditarAusencia = { ausenciaId ->
+                navController.navigate(MeuPontoDestinations.editarAusencia(ausenciaId))
+            }
         )
     }
 
