@@ -1,6 +1,5 @@
 package br.com.tlmacedo.meuponto.presentation.screen.onboarding
 
-import android.accounts.AccountManager
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -84,8 +83,6 @@ data class OnboardingUiState(
     val nomeUsuario: String = "",
     val emailUsuario: String = "",
     val apelidoUsuario: String = "",
-    val nomeDetectado: String? = null,
-    val emailDetectado: String? = null,
 
     val nomeEmprego: String = "",
     val apelidoEmprego: String = "",
@@ -252,34 +249,6 @@ class OnboardingViewModel @Inject constructor(
                     isOneDriveAutenticado = !prefs.oneDriveAccessToken.isNullOrBlank() || !prefs.oneDriveRefreshToken.isNullOrBlank()
                 )
             }
-        }
-    }
-
-    fun detectarUsuarioDispositivo(context: Context) {
-        try {
-            val accounts = AccountManager.get(context).getAccountsByType("com.google")
-            val email = accounts.firstOrNull()?.name ?: return
-            val nome = email.substringBefore("@")
-                .split(".", "-", "_")
-                .joinToString(" ") { part -> part.replaceFirstChar { it.uppercaseChar() } }
-            _uiState.update {
-                it.copy(
-                    nomeDetectado = nome,
-                    emailDetectado = email,
-                    nomeUsuario = if (it.nomeUsuario.isBlank()) nome else it.nomeUsuario,
-                    emailUsuario = if (it.emailUsuario.isBlank()) email else it.emailUsuario
-                )
-            }
-        } catch (_: Exception) {
-        }
-    }
-
-    fun usarNomeDetectado() {
-        _uiState.update {
-            it.copy(
-                nomeUsuario = it.nomeDetectado ?: it.nomeUsuario,
-                emailUsuario = it.emailDetectado ?: it.emailUsuario
-            )
         }
     }
 

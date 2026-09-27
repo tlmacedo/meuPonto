@@ -361,8 +361,6 @@ private fun OnboardingContent(
                     viewModel::onNomeUsuarioChange,
                     viewModel::onApelidoUsuarioChange,
                     viewModel::onEmailUsuarioChange,
-                    viewModel::usarNomeDetectado,
-                    viewModel::detectarUsuarioDispositivo,
                     viewModel::onNomeEmpregoChange,
                     viewModel::onApelidoEmpregoChange,
                     viewModel::onEnderecoEmpregoChange,
@@ -1027,8 +1025,6 @@ private fun VoceEEmpregoPage(
     onNomeChange: (String) -> Unit,
     onApelidoChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
-    onUsarNomeDetectado: () -> Unit,
-    onDetectarUsuario: (android.content.Context) -> Unit,
     onNomeEmpregoChange: (String) -> Unit,
     onApelidoEmpregoChange: (String) -> Unit,
     onEnderecoChange: (String) -> Unit,
@@ -1036,8 +1032,6 @@ private fun VoceEEmpregoPage(
     onDataAdmissaoChange: (LocalDate?) -> Unit,
     onDataTerminoChange: (LocalDate?) -> Unit
 ) {
-    val context = LocalContext.current
-    LaunchedEffect(Unit) { onDetectarUsuario(context) }
     val logoPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             onLogoChange(uri?.toString())
@@ -1049,21 +1043,6 @@ private fun VoceEEmpregoPage(
             "Só o essencial para começar. O resto você ajusta quando quiser."
         )
         Spacer(Modifier.height(24.dp))
-        AnimatedVisibility(uiState.nomeDetectado != null) {
-            Column {
-                InfoCard(
-                    icon = Icons.Default.Check,
-                    title = "Conta encontrada no dispositivo",
-                    subtitle = listOfNotNull(
-                        uiState.nomeDetectado,
-                        uiState.emailDetectado
-                    ).joinToString("\n"),
-                    action = "Usar ${uiState.nomeDetectado}",
-                    onAction = onUsarNomeDetectado
-                )
-                Spacer(Modifier.height(12.dp))
-            }
-        }
         OutlinedTextField(
             value = uiState.nomeUsuario,
             onValueChange = onNomeChange,
@@ -1099,7 +1078,7 @@ private fun VoceEEmpregoPage(
             OutlinedTextField(
                 value = uiState.apelidoUsuario,
                 onValueChange = onApelidoChange,
-                label = { Text("Como quer ser chamado") },
+                label = { Text("Apelido") },
                 placeholder = { Text("Ex: João") },
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Default.Person, null) },
@@ -1125,7 +1104,7 @@ private fun VoceEEmpregoPage(
                 trailingIcon = {
                     InfoTooltipIcon(
                         "E-mail",
-                        "Usado para identificar sua conta localmente. Não é compartilhado com terceiros."
+                        "Fica apenas neste aparelho, para identificar o seu perfil no app."
                     )
                 },
                 keyboardOptions = KeyboardOptions(
@@ -2417,7 +2396,7 @@ private fun CloudSyncPage(
             onHabilitadoChange,
             info = Pair(
                 "Backup automático",
-                "O app enviará uma cópia criptografada dos seus dados para a nuvem escolhida após cada atualização importante. Acontece silenciosamente em segundo plano."
+                "O app enviará uma cópia dos seus dados para a nuvem escolhida após cada atualização importante. Acontece em segundo plano."
             )
         )
         AnimatedVisibility(
@@ -2633,7 +2612,7 @@ private fun PrivacidadePage(
                 Checkbox(checked = consentimentoAceito, onCheckedChange = onConsentimentoChange)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Li e concordo com a Política de Privacidade do Meu Ponto",
+                    "Li e concordo com o tratamento dos dados descrito acima",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (consentimentoAceito) FontWeight.Bold else FontWeight.Normal
                 )
@@ -2668,14 +2647,13 @@ private fun InfoTooltipIcon(infoTitle: String, infoMessage: String) {
         )
     }
     IconButton(
-        onClick = { showDialog = true },
-        modifier = Modifier.size(32.dp)
+        onClick = { showDialog = true }
     ) {
         Icon(
             Icons.Default.Info,
             contentDescription = "Mais informações sobre $infoTitle",
             modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -2704,7 +2682,8 @@ private fun SliderComInfo(
                 Text(
                     label,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 InfoTooltipIcon(infoTitle, infoMessage)
             }
