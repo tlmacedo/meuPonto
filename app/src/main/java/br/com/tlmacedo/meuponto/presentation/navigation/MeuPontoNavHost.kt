@@ -37,7 +37,6 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configurac
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes.OpcoesRegistroScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar.EditarEmpregoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.editar.EditarFeriadoScreen
-import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.lista.FeriadosListScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.global.GlobalSettingsScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.horarios.HorariosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.jornada.JornadaScreen
@@ -244,30 +243,6 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     // ===== AUSÊNCIAS =====
 
-    composable(MeuPontoDestinations.AUSENCIAS) {
-        AusenciasScreen(
-            onVoltar = { navController.popBackStack() },
-            onNovaAusencia = {
-                navController.navigate(MeuPontoDestinations.NOVA_AUSENCIA_BASE)
-            },
-            onNovaAusenciaComData = { data ->
-                navController.navigate(MeuPontoDestinations.novaAusencia(data = data))
-            },
-            onEditarAusencia = { ausenciaId ->
-                navController.navigate(
-                    MeuPontoDestinations.editarAusencia(ausenciaId)
-                )
-            },
-            onNavigateToDia = { data ->
-                navController.navigate(
-                    MeuPontoDestinations.homeComData(data.toString())
-                ) {
-                    launchSingleTop = true
-                }
-            }
-        )
-    }
-
     composable(
         route = MeuPontoDestinations.NOVA_AUSENCIA,
         arguments = listOf(
@@ -341,19 +316,11 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToEmpregoSearchTarget = { empregoId, target ->
                 navController.navigate(MeuPontoDestinations.empregoSettings(empregoId, target))
             },
-            onNavigateToAusencias = { empregoId ->
-                navController.navigate(MeuPontoDestinations.ausenciasEmprego(empregoId))
-            },
             onNavigateToIniciosCiclo = { empregoId ->
                 navController.navigate(MeuPontoDestinations.iniciosCiclo(empregoId))
             },
-            onNavigateToCalendario = {
-                navController.navigate(MeuPontoDestinations.FERIADOS)
-            },
-            onNavigateToHistoryCalendar = {
-                navController.navigate(
-                    MeuPontoDestinations.historicoComFiltro(br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico.CALENDARIO.name)
-                )
+            onNavigateToCalendarioGeral = {
+                navController.navigate(MeuPontoDestinations.CALENDARIO_BASE)
             },
             onNavigateToAparencia = {
                 navController.navigate(MeuPontoDestinations.APARENCIA)
@@ -842,29 +809,11 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     }
 
-    // ===== FERIADOS =====
+    // ===== CALENDÁRIO (unificado: feriados + ausências + grade) =====
 
-    composable(MeuPontoDestinations.FERIADOS) {
-        FeriadosListScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToEditar = { feriadoId ->
-                navController.navigate(MeuPontoDestinations.editarFeriado(feriadoId))
-            },
-            onNavigateToNovo = {
-                navController.navigate(MeuPontoDestinations.NOVO_FERIADO_BASE)
-            },
-            onNavigateToNovoComData = { data ->
-                navController.navigate(
-                    MeuPontoDestinations.novoFeriado(data = data)
-                )
-            },
-            onNavigateToDia = { data ->
-                navController.navigate(
-                    MeuPontoDestinations.homeComData(data.toString())
-                ) {
-                    launchSingleTop = true
-                }
-            }
+    composable(MeuPontoDestinations.CALENDARIO_BASE) {
+        br.com.tlmacedo.meuponto.presentation.screen.calendario.CalendarioScreen(
+            onNavigateBack = { navController.popBackStack() }
         )
     }
 

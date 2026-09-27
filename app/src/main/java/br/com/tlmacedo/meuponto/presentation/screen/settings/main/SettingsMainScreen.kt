@@ -120,10 +120,8 @@ fun SettingsMainScreen(
     onNavigateToGerenciarEmpregos: () -> Unit,
     onNavigateToEmpregoSettings: (Long) -> Unit,
     onNavigateToEmpregoSearchTarget: (Long, String) -> Unit,
-    onNavigateToAusencias: (Long) -> Unit,
     onNavigateToIniciosCiclo: (Long) -> Unit,
-    onNavigateToCalendario: () -> Unit,
-    onNavigateToHistoryCalendar: () -> Unit,
+    onNavigateToCalendarioGeral: () -> Unit,
     onNavigateToAparencia: () -> Unit,
     onNavigateToNotificacoes: () -> Unit,
     onNavigateToPrivacidade: () -> Unit,
@@ -177,10 +175,8 @@ fun SettingsMainScreen(
         onNavigateToGerenciarEmpregos = onNavigateToGerenciarEmpregos,
         onNavigateToEmpregoSettings = onNavigateToEmpregoSettings,
         onNavigateToEmpregoSearchTarget = onNavigateToEmpregoSearchTarget,
-        onNavigateToAusencias = onNavigateToAusencias,
         onNavigateToIniciosCiclo = onNavigateToIniciosCiclo,
-        onNavigateToCalendario = onNavigateToCalendario,
-        onNavigateToHistoryCalendar = onNavigateToHistoryCalendar,
+        onNavigateToCalendarioGeral = onNavigateToCalendarioGeral,
         onNavigateToAparencia = onNavigateToAparencia,
         onNavigateToNotificacoes = onNavigateToNotificacoes,
         onNavigateToPrivacidade = onNavigateToPrivacidade,
@@ -225,10 +221,8 @@ fun SettingsMainContent(
     onNavigateToGerenciarEmpregos: () -> Unit,
     onNavigateToEmpregoSettings: (Long) -> Unit,
     onNavigateToEmpregoSearchTarget: (Long, String) -> Unit,
-    onNavigateToAusencias: (Long) -> Unit,
     onNavigateToIniciosCiclo: (Long) -> Unit,
-    onNavigateToCalendario: () -> Unit,
-    onNavigateToHistoryCalendar: () -> Unit,
+    onNavigateToCalendarioGeral: () -> Unit,
     onNavigateToAparencia: () -> Unit,
     onNavigateToNotificacoes: () -> Unit,
     onNavigateToPrivacidade: () -> Unit,
@@ -283,9 +277,7 @@ fun SettingsMainContent(
         onNavigateToOpcoesRegistroSearchTarget = { target ->
             uiState.empregoAtualId?.let { onNavigateToOpcoesRegistroSearchTarget(it, target) }
         },
-        onNavigateToHistoryCalendar = onNavigateToHistoryCalendar,
-        onNavigateToCalendario = onNavigateToCalendario,
-        onNavigateToAusencias = onNavigateToAusencias,
+        onNavigateToCalendarioGeral = onNavigateToCalendarioGeral,
         onNavigateToIniciosCiclo = onNavigateToIniciosCiclo,
         onNavigateToRelatorios = onNavigateToRelatorios,
         onNavigateToGraficos = onNavigateToGraficos,
@@ -450,34 +442,17 @@ fun SettingsMainContent(
                 ) {
                     SettingsItemsLayout {
                         SettingsNavigationItem(
-                            title = "Visualizar Calendário",
-                            subtitle = "Consulte os registros em visão mensal",
-                            icon = Icons.Outlined.CalendarMonth,
-                            onClick = onNavigateToHistoryCalendar
-                        )
-                        SettingsNavigationItem(
                             title = "Histórico",
                             subtitle = "Resumo do período, filtros e dias registrados",
                             icon = Icons.Outlined.History,
                             onClick = onNavigateToHistorico
                         )
                         SettingsNavigationItem(
-                            title = "Feriados",
-                            subtitle = "Nacionais, Estaduais e Municipais",
-                            icon = Icons.AutoMirrored.Outlined.EventNote,
-                            onClick = onNavigateToCalendario
+                            title = "Calendário",
+                            subtitle = "Feriados, ausências e dias letivos em um só lugar",
+                            icon = Icons.Outlined.CalendarMonth,
+                            onClick = onNavigateToCalendarioGeral
                         )
-                        SettingsNavigationItem(
-                            title = "Ausências",
-                            subtitle = "Cadastre e acompanhe faltas e afastamentos",
-                            icon = Icons.Outlined.Add,
-                            onClick = {
-                                uiState.empregoAtualId?.let {
-                                    onNavigateToAusencias(it)
-                                }
-                            }
-                        )
-
                         SettingsNavigationItem(
                             title = "Eventos de saldo",
                             subtitle = "Veja saldos iniciais, ajustes e reinícios do banco",
@@ -1038,9 +1013,7 @@ private fun buildSettingsSearchResults(
     onNavigateToEmpregoSearchTarget: (String) -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToOpcoesRegistroSearchTarget: (String) -> Unit,
-    onNavigateToHistoryCalendar: () -> Unit,
-    onNavigateToCalendario: () -> Unit,
-    onNavigateToAusencias: (Long) -> Unit,
+    onNavigateToCalendarioGeral: () -> Unit,
     onNavigateToIniciosCiclo: (Long) -> Unit,
     onNavigateToRelatorios: () -> Unit,
     onNavigateToGraficos: () -> Unit,
@@ -1201,16 +1174,6 @@ private fun buildSettingsSearchResults(
         ).forEach(::add)
         add(
             SettingsSearchResult(
-                title = "Ausências",
-                subtitle = "Cadastre e acompanhe faltas e afastamentos",
-                group = "Calendário",
-                icon = Icons.Outlined.Add,
-                keywords = listOf("falta", "afastamento", "ferias", "férias", "abono"),
-                onClick = { onNavigateToAusencias(id) }
-            )
-        )
-        add(
-            SettingsSearchResult(
                 title = "Eventos de saldo",
                 subtitle = "Veja saldos iniciais, ajustes e reinícios do banco",
                 group = "Calendário",
@@ -1244,27 +1207,6 @@ private fun buildSettingsSearchResults(
             )
         )
     }
-
-    add(
-        SettingsSearchResult(
-            title = "Visualizar Calendário",
-            subtitle = "Consulte os registros em visão mensal",
-            group = "Calendário",
-            icon = Icons.Outlined.CalendarMonth,
-            keywords = listOf("histórico", "historico", "mês", "mes", "dia"),
-            onClick = onNavigateToHistoryCalendar
-        )
-    )
-    add(
-        SettingsSearchResult(
-            title = "Feriados",
-            subtitle = "Nacionais, Estaduais e Municipais",
-            group = "Calendário",
-            icon = Icons.AutoMirrored.Outlined.EventNote,
-            keywords = listOf("calendário", "calendario", "municipal", "estadual", "nacional"),
-            onClick = onNavigateToCalendario
-        )
-    )
 
     add(
         SettingsSearchResult(
@@ -1314,6 +1256,19 @@ private fun buildSettingsSearchResults(
             icon = Icons.Outlined.History,
             keywords = listOf("histórico", "historico", "calendário", "calendario", "dias", "registros", "período", "periodo"),
             onClick = onNavigateToHistorico
+        )
+    )
+    add(
+        SettingsSearchResult(
+            title = "Calendário",
+            subtitle = "Feriados, ausências e dias letivos em um só lugar",
+            group = "Calendário",
+            icon = Icons.Outlined.CalendarMonth,
+            keywords = listOf(
+                "feriado", "feriados", "ausência", "ausencia", "falta",
+                "afastamento", "férias", "ferias", "abono", "calendário", "calendario"
+            ),
+            onClick = onNavigateToCalendarioGeral
         )
     )
     add(
