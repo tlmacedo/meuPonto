@@ -150,7 +150,9 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 
-private const val TOTAL_PAGES = 10
+private const val TOTAL_PAGES = 7
+private const val PAGINA_PRIVACIDADE = 3
+private const val ETAPAS_OBRIGATORIAS = 3
 private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
 
 private fun formatarMinutos(minutos: Int): String {
@@ -205,7 +207,21 @@ private fun OnboardingContent(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
-        scope.launch { pagerState.animateScrollToPage(9) }
+        viewModel.concluirOnboarding()
+    }
+
+    // Permissões são pedidas só ao concluir e só para o que ficou habilitado.
+    val concluir = {
+        val perms = mutableListOf<String>()
+        if (uiState.localizacaoHabilitada) {
+            perms.add(Manifest.permission.ACCESS_FINE_LOCATION)
+            perms.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (perms.isEmpty()) viewModel.concluirOnboarding()
+        else permissionLauncher.launch(perms.toTypedArray())
     }
 
     LaunchedEffect(Unit) {
@@ -303,40 +319,27 @@ private fun OnboardingContent(
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically()
             ) {
-                OnboardingProgressHeader(
-                    currentPage = currentPage,
-                    totalPages = TOTAL_PAGES
-                )
-
+                OnboardingProgressHeader(currentPage = currentPage)
             }
         },
         bottomBar = {
             OnboardingBottomBar(
                 currentPage = currentPage,
-                totalPages = TOTAL_PAGES,
                 canContinue = when (currentPage) {
-                    1 -> uiState.nomeUsuario.isNotBlank()
-                    2 -> uiState.nomeEmprego.isNotBlank()
-                    5 -> uiState.horarios.any { it.ativo }
-                    9 -> uiState.consentimentoLgpdAceito
+                    1 -> uiState.nomeUsuario.isNotBlank() && uiState.nomeEmprego.isNotBlank()
+                    2 -> uiState.horarios.any { it.ativo }
+                    PAGINA_PRIVACIDADE -> uiState.consentimentoLgpdAceito
                     else -> true
                 },
                 onNext = {
                     when (currentPage) {
-                        in 0..7 -> scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
-                        8 -> {
-                            val perms = mutableListOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                            )
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                perms.add(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                            permissionLauncher.launch(perms.toTypedArray())
-                        }
-
-                        9 -> viewModel.concluirOnboarding()
+                        PAGINA_PRIVACIDADE, TOTAL_PAGES - 1 -> concluir()
+                        else -> scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
                     }
+                },
+                onSecondary = {
+                    if (currentPage == TOTAL_PAGES - 1) concluir()
+                    else scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
                 },
                 onBack = { scope.launch { pagerState.animateScrollToPage(currentPage - 1) } }
             )
@@ -353,17 +356,13 @@ private fun OnboardingContent(
             when (page) {
                 0 -> WelcomePage()
 
-                1 -> UserProfilePage(
+                1 -> VoceEEmpregoPage(
                     uiState,
                     viewModel::onNomeUsuarioChange,
                     viewModel::onApelidoUsuarioChange,
                     viewModel::onEmailUsuarioChange,
                     viewModel::usarNomeDetectado,
-                    viewModel::detectarUsuarioDispositivo
-                )
-
-                2 -> JobSetupPage(
-                    uiState,
+                    viewModel::detectarUsuarioDispositivo,
                     viewModel::onNomeEmpregoChange,
                     viewModel::onApelidoEmpregoChange,
                     viewModel::onEnderecoEmpregoChange,
@@ -372,32 +371,29 @@ private fun OnboardingContent(
                     viewModel::onDataTerminoTrabalhoChange
                 )
 
-                3 -> CargaHorariaPage(
+                2 -> SuaJornadaPage(
                     uiState,
+                    viewModel::onVersaoDescricaoChange,
+                    viewModel::onDataInicioVersaoChange,
+                    viewModel::onDataFimVersaoChange,
+                    viewModel::onHorarioDiaChange,
+                    viewModel::onHorarioDiaToggle,
                     viewModel::onCargaHorariaDiariaChange,
                     viewModel::onAcrescimoDiasPontesChange,
                     viewModel::onJornadaMaximaDiariaChange,
-                    viewModel::onTurnoMaximoChange
-                )
-
-                4 -> IntervalosToleranciasPage(
-                    uiState,
+                    viewModel::onTurnoMaximoChange,
                     viewModel::onIntervaloMinimoAlmocoChange,
                     viewModel::onIntervaloMinimoDescansoChange,
                     viewModel::onIntervaloMinimoInterjornadaChange,
                     viewModel::onToleranciaRetornoIntervaloChange
                 )
 
-                5 -> VigenciaHorariosPage(
-                    uiState,
-                    viewModel::onVersaoDescricaoChange,
-                    viewModel::onDataInicioVersaoChange,
-                    viewModel::onDataFimVersaoChange,
-                    viewModel::onHorarioDiaChange,
-                    viewModel::onHorarioDiaToggle
+                PAGINA_PRIVACIDADE -> PrivacidadePage(
+                    uiState.consentimentoLgpdAceito,
+                    viewModel::onConsentimentoLgpdAceito
                 )
 
-                6 -> FechamentoBancoPage(
+                4 -> FechamentoBancoPage(
                     uiState,
                     viewModel::onDiaFechamentoRHChange,
                     viewModel::onPrimeiroDiaSemanaChange,
@@ -412,7 +408,7 @@ private fun OnboardingContent(
                     viewModel::onSaldoInicialIsCreditoChange
                 )
 
-                7 -> OpcoesRegistroPage(
+                5 -> OpcoesRegistroPage(
                     uiState,
                     viewModel::onNsrHabilitadoChange,
                     viewModel::onTipoNsrChange,
@@ -425,16 +421,11 @@ private fun OnboardingContent(
                     viewModel::onExigeJustificativaChange
                 )
 
-                8 -> CloudSyncPage(
+                6 -> CloudSyncPage(
                     uiState,
                     viewModel::onBackupNuvemHabilitadoChange,
                     viewModel::onProvedorSelecionadoChange,
                     viewModel::autenticarProvedor
-                )
-
-                9 -> PrivacidadePage(
-                    uiState.consentimentoLgpdAceito,
-                    viewModel::onConsentimentoLgpdAceito
                 )
             }
         }
@@ -490,8 +481,8 @@ private fun OnboardingImportBackupTopButton(
 
 
 @Composable
-private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int) {
-    val stepCount = totalPages - 1
+private fun OnboardingProgressHeader(currentPage: Int) {
+    val opcional = currentPage > PAGINA_PRIVACIDADE
     val adaptive = LocalAdaptiveInfo.current
     Row(
         modifier = Modifier
@@ -500,7 +491,7 @@ private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            "Configuração inicial",
+            if (opcional) "Ajustes opcionais" else "Configuração inicial",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -515,7 +506,7 @@ private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int) {
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
         ) {
             Text(
-                "$currentPage de $stepCount",
+                if (opcional) "Opcional" else "$currentPage de $ETAPAS_OBRIGATORIAS",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -529,17 +520,20 @@ private fun OnboardingProgressHeader(currentPage: Int, totalPages: Int) {
 @Composable
 private fun OnboardingBottomBar(
     currentPage: Int,
-    totalPages: Int,
     canContinue: Boolean,
     onNext: () -> Unit,
+    onSecondary: () -> Unit,
     onBack: () -> Unit
 ) {
-    val isLastPage = currentPage == totalPages - 1
-    val buttonLabel = when {
-        currentPage == 0 -> "Começar configuração"
-        currentPage == 8 -> "Permissões e privacidade"
-        isLastPage -> "Finalizar"
+    val buttonLabel = when (currentPage) {
+        0 -> "Começar configuração"
+        PAGINA_PRIVACIDADE, TOTAL_PAGES - 1 -> "Concluir"
         else -> "Próximo"
+    }
+    val secondaryLabel = when (currentPage) {
+        PAGINA_PRIVACIDADE -> "Ajustar mais detalhes (opcional)"
+        in PAGINA_PRIVACIDADE + 1 until TOTAL_PAGES -> "Pular por enquanto"
+        else -> null
     }
     val adaptive = LocalAdaptiveInfo.current
 
@@ -548,6 +542,20 @@ private fun OnboardingBottomBar(
             .fillMaxWidth()
             .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 14.dp)
     ) {
+        if (secondaryLabel != null) {
+            TextButton(
+                onClick = onSecondary,
+                enabled = canContinue,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text(
+                    secondaryLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+        }
         val backButton: @Composable () -> Unit = {
             Button(
                 onClick = onBack,
@@ -1016,40 +1024,52 @@ private fun WelcomeFeatureItem(icon: ImageVector, title: String, description: St
 }
 
 @Composable
-private fun UserProfilePage(
+private fun VoceEEmpregoPage(
     uiState: OnboardingUiState,
     onNomeChange: (String) -> Unit,
     onApelidoChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onUsarNomeDetectado: () -> Unit,
-    onDetectarUsuario: (android.content.Context) -> Unit
+    onDetectarUsuario: (android.content.Context) -> Unit,
+    onNomeEmpregoChange: (String) -> Unit,
+    onApelidoEmpregoChange: (String) -> Unit,
+    onEnderecoChange: (String) -> Unit,
+    onLogoChange: (String?) -> Unit,
+    onDataAdmissaoChange: (LocalDate?) -> Unit,
+    onDataTerminoChange: (LocalDate?) -> Unit
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { onDetectarUsuario(context) }
+    val logoPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            onLogoChange(uri?.toString())
+        }
     PageColumn {
         OnboardingHero(
             Icons.Default.Person,
-            "Olá! Vamos nos conhecer?",
-            "Suas informações aparecerão nos relatórios e no perfil do app."
+            "Você e seu emprego",
+            "Só o essencial para começar. O resto você ajusta quando quiser."
         )
         Spacer(Modifier.height(24.dp))
         AnimatedVisibility(uiState.nomeDetectado != null) {
-            InfoCard(
-                icon = Icons.Default.Check,
-                title = "Conta encontrada no dispositivo",
-                subtitle = listOfNotNull(
-                    uiState.nomeDetectado,
-                    uiState.emailDetectado
-                ).joinToString("\n"),
-                action = "Usar ${uiState.nomeDetectado}",
-                onAction = onUsarNomeDetectado
-            )
+            Column {
+                InfoCard(
+                    icon = Icons.Default.Check,
+                    title = "Conta encontrada no dispositivo",
+                    subtitle = listOfNotNull(
+                        uiState.nomeDetectado,
+                        uiState.emailDetectado
+                    ).joinToString("\n"),
+                    action = "Usar ${uiState.nomeDetectado}",
+                    onAction = onUsarNomeDetectado
+                )
+                Spacer(Modifier.height(12.dp))
+            }
         }
-        Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = uiState.nomeUsuario,
             onValueChange = onNomeChange,
-            label = { Text("Seu nome completo *") },
+            label = { Text("Seu nome *") },
             placeholder = { Text("Ex: João Silva") },
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.Person, null) },
@@ -1061,76 +1081,149 @@ private fun UserProfilePage(
         )
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
-            value = uiState.apelidoUsuario,
-            onValueChange = onApelidoChange,
-            label = { Text("Como quer ser chamado") },
-            placeholder = { Text("Ex: João") },
+            value = uiState.nomeEmprego,
+            onValueChange = onNomeEmpregoChange,
+            label = { Text("Nome da empresa *") },
+            placeholder = { Text("Ex: Empresa ABC") },
             singleLine = true,
-            leadingIcon = { Icon(Icons.Default.Person, null) },
-            trailingIcon = {
-                InfoTooltipIcon(
-                    "Apelido",
-                    "Aparece nas saudações e notificações. Pode ser seu primeiro nome ou como preferir ser chamado."
-                )
-            },
+            leadingIcon = { Icon(Icons.Default.Business, null) },
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Next
+                imeAction = ImeAction.Done
             ),
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = uiState.emailUsuario,
-            onValueChange = onEmailChange,
-            label = { Text("E-mail") },
-            placeholder = { Text("Ex: joao@gmail.com") },
-            singleLine = true,
-            trailingIcon = {
-                InfoTooltipIcon(
-                    "E-mail",
-                    "Usado para identificar sua conta localmente. Não é compartilhado com terceiros."
+        Spacer(Modifier.height(16.dp))
+        OnboardingAdvancedSection(
+            title = "Mais detalhes",
+            subtitle = "Apelido, e-mail, logotipo, datas do contrato e endereço."
+        ) {
+            OutlinedTextField(
+                value = uiState.apelidoUsuario,
+                onValueChange = onApelidoChange,
+                label = { Text("Como quer ser chamado") },
+                placeholder = { Text("Ex: João") },
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Default.Person, null) },
+                trailingIcon = {
+                    InfoTooltipIcon(
+                        "Apelido",
+                        "Aparece nas saudações e notificações. Pode ser seu primeiro nome ou como preferir ser chamado."
+                    )
+                },
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Words,
+                    imeAction = ImeAction.Next
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = uiState.emailUsuario,
+                onValueChange = onEmailChange,
+                label = { Text("E-mail") },
+                placeholder = { Text("Ex: joao@gmail.com") },
+                singleLine = true,
+                trailingIcon = {
+                    InfoTooltipIcon(
+                        "E-mail",
+                        "Usado para identificar sua conta localmente. Não é compartilhado com terceiros."
+                    )
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = uiState.apelidoEmprego,
+                onValueChange = onApelidoEmpregoChange,
+                label = { Text("Apelido do emprego") },
+                placeholder = { Text("Ex: Trabalho principal") },
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Default.Business, null) },
+                trailingIcon = {
+                    InfoTooltipIcon(
+                        "Apelido do emprego",
+                        "Um nome curto para identificar este emprego. Útil se você tiver mais de um emprego cadastrado no futuro."
+                    )
+                },
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Words,
+                    imeAction = ImeAction.Next
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Datas do contrato",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
                 )
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Next
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-@Composable
-private fun JobSetupPage(
-    uiState: OnboardingUiState,
-    onNomeChange: (String) -> Unit,
-    onApelidoChange: (String) -> Unit,
-    onEnderecoChange: (String) -> Unit,
-    onLogoChange: (String?) -> Unit,
-    onDataAdmissaoChange: (LocalDate?) -> Unit,
-    onDataTerminoChange: (LocalDate?) -> Unit
-) {
-    val logoPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            onLogoChange(uri?.toString())
-        }
-    PageColumn {
-        OnboardingHero(
-            Icons.Default.Business,
-            "Informações básicas",
-            "Informe os dados do emprego que será configurado agora."
-        )
-        Spacer(Modifier.height(24.dp))
-        ThemedCard(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+                InfoTooltipIcon(
+                    "Datas do contrato",
+                    "Datas de início e fim do contrato. A data de início define a primeira competência nos relatórios."
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            if (LocalAdaptiveInfo.current.isLargeFont) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedDatePicker(
+                        value = uiState.dataAdmissao,
+                        onValueChange = onDataAdmissaoChange,
+                        label = "Data início",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedDatePicker(
+                        value = uiState.dataTerminoTrabalho,
+                        onValueChange = onDataTerminoChange,
+                        label = "Data término",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        OutlinedDatePicker(
+                            value = uiState.dataAdmissao,
+                            onValueChange = onDataAdmissaoChange,
+                            label = "Data início"
+                        )
+                    }
+                    Box(Modifier.weight(1f)) {
+                        OutlinedDatePicker(
+                            value = uiState.dataTerminoTrabalho,
+                            onValueChange = onDataTerminoChange,
+                            label = "Data término"
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = uiState.enderecoEmprego,
+                onValueChange = onEnderecoChange,
+                label = { Text("Endereço") },
+                placeholder = { Text("Ex: Avenida Darcy Vargas, 654") },
+                leadingIcon = { Icon(Icons.Default.LocationOn, null) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(78.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .clickable(role = Role.Button) {
                             logoPicker.launch(
@@ -1150,23 +1243,10 @@ private fun JobSetupPage(
                         )
                     } else {
                         Icon(
-                            Icons.Default.Business,
-                            null,
-                            modifier = Modifier.size(36.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.18f)),
-                        contentAlignment = Alignment.BottomEnd
-                    ) {
-                        Icon(
                             Icons.Default.Add,
                             contentDescription = "Selecionar logo",
-                            tint = Color.White,
-                            modifier = Modifier.padding(5.dp)
+                            modifier = Modifier.size(28.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -1178,7 +1258,7 @@ private fun JobSetupPage(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "Toque para selecionar uma imagem da galeria.",
+                        "Toque para escolher uma imagem da galeria.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1191,95 +1271,25 @@ private fun JobSetupPage(
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        OutlinedTextField(
-            value = uiState.nomeEmprego,
-            onValueChange = onNomeChange,
-            label = { Text("Nome da empresa *") },
-            placeholder = { Text("Ex: Empresa ABC") },
-            singleLine = true,
-            leadingIcon = { Icon(Icons.Default.Business, null) },
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Next
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = uiState.apelidoEmprego,
-            onValueChange = onApelidoChange,
-            label = { Text("Apelido") },
-            placeholder = { Text("Ex: Trabalho principal") },
-            singleLine = true,
-            leadingIcon = { Icon(Icons.Default.Business, null) },
-            trailingIcon = {
-                InfoTooltipIcon(
-                    "Apelido do emprego",
-                    "Um nome curto para identificar este emprego. Útil se você tiver mais de um emprego cadastrado no futuro."
-                )
-            },
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Next
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(12.dp))
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Datas do contrato",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-                InfoTooltipIcon(
-                    "Datas do contrato",
-                    "Datas de início e fim do contrato. A data de início define a primeira competência nos relatórios."
-                )
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(Modifier.weight(1f)) {
-                    OutlinedDatePicker(
-                        value = uiState.dataAdmissao,
-                        onValueChange = onDataAdmissaoChange,
-                        label = "Data início"
-                    )
-                }
-                Box(Modifier.weight(1f)) {
-                    OutlinedDatePicker(
-                        value = uiState.dataTerminoTrabalho,
-                        onValueChange = onDataTerminoChange,
-                        label = "Data término"
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = uiState.enderecoEmprego,
-            onValueChange = onEnderecoChange,
-            label = { Text("Endereço") },
-            placeholder = { Text("Ex: Avenida Darcy Vargas, 654") },
-            leadingIcon = { Icon(Icons.Default.LocationOn, null) },
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }
 
 @Composable
-private fun VigenciaHorariosPage(
+private fun SuaJornadaPage(
     uiState: OnboardingUiState,
     onDescricaoChange: (String) -> Unit,
     onDataInicioChange: (LocalDate?) -> Unit,
     onDataFimChange: (LocalDate?) -> Unit,
     onHorarioChange: (OnboardingHorarioDia) -> Unit,
-    onHorarioToggle: (DiaSemana, Boolean) -> Unit
+    onHorarioToggle: (DiaSemana, Boolean) -> Unit,
+    onCargaChange: (Int) -> Unit,
+    onAcrescimoChange: (Int) -> Unit,
+    onJornadaMaximaChange: (Int) -> Unit,
+    onTurnoMaximoChange: (Int) -> Unit,
+    onIntervaloAlmocoChange: (Int) -> Unit,
+    onIntervaloDescansoChange: (Int) -> Unit,
+    onInterjornadaChange: (Int) -> Unit,
+    onToleranciaRetornoChange: (Int) -> Unit
 ) {
     var horarioEmEdicao by remember { mutableStateOf<OnboardingHorarioDia?>(null) }
     if (horarioEmEdicao != null) {
@@ -1311,17 +1321,114 @@ private fun VigenciaHorariosPage(
     PageColumn {
         OnboardingHero(
             Icons.Default.Schedule,
-            "Versionamento de jornada e horários",
-            "Defina quando esta jornada começa e quais dias fazem parte da sua escala."
+            "Sua jornada",
+            "Confirme a escala padrão ou ajuste os dias e horários."
         )
         Spacer(Modifier.height(24.dp))
-        SectionCard(
-            Icons.Default.CalendarMonth,
-            "Identificação da versão de jornada",
-            info = Pair(
-                "Versão da jornada",
-                "Identifica esta configuração de jornada. Quando você precisar alterar horários no futuro, uma nova versão será criada — esse nome ajuda a distinguir os períodos."
+        ThemedCard(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(LocalAdaptiveInfo.current.cardPadding)) {
+                Text(
+                    "Escala que será usada",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    resumoEscala(uiState.horarios),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Jornada de ${formatarMinutos(uiState.cargaHorariaDiaria)} por dia. Tudo isso pode ser alterado depois em Editar Emprego.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        OnboardingAdvancedSection(
+            title = "Ajustar dias e horários",
+            subtitle = "Escolha os dias de trabalho e os horários de cada um."
+        ) {
+            OutlinedButton(
+                onClick = {
+                    DiaSemana.TODOS_ORDENADOS.forEach { dia ->
+                        val ativo = dia in DiaSemana.DIAS_UTEIS
+                        onHorarioChange(
+                            OnboardingHorarioDia(
+                                diaSemana = dia,
+                                ativo = ativo,
+                                cargaHorariaMinutos = if (ativo) 480 else 0,
+                                pontosHorarios = if (ativo) {
+                                    listOf(
+                                        LocalTime.of(8, 0),
+                                        LocalTime.of(12, 0),
+                                        LocalTime.of(13, 0),
+                                        LocalTime.of(17, 0)
+                                    )
+                                } else {
+                                    emptyList()
+                                }
+                            )
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.primary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Restaurar Seg–Sex, 08:00–17:00", fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(14.dp))
+            uiState.horarios.forEachIndexed { index, horario ->
+                HorarioDiaRow(
+                    horario = horario,
+                    onClick = { if (horario.ativo) horarioEmEdicao = horario },
+                    onToggle = { onHorarioToggle(horario.diaSemana, it) },
+                    onCopiarClick = { horarioParaCopiar = horario }
+                )
+                if (index != uiState.horarios.lastIndex) HorizontalDivider(
+                    Modifier.padding(vertical = 10.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        OnboardingAdvancedSection(
+            title = "Carga horária e limites",
+            subtitle = "Jornada diária, teto e turno contínuo."
+        ) {
+            CargaHorariaConteudo(
+                uiState,
+                onCargaChange,
+                onAcrescimoChange,
+                onJornadaMaximaChange,
+                onTurnoMaximoChange
             )
+        }
+        Spacer(Modifier.height(12.dp))
+        OnboardingAdvancedSection(
+            title = "Intervalos e tolerâncias",
+            subtitle = "Almoço, descanso, interjornada e margem de atraso."
+        ) {
+            IntervalosConteudo(
+                uiState,
+                onIntervaloAlmocoChange,
+                onIntervaloDescansoChange,
+                onInterjornadaChange,
+                onToleranciaRetornoChange
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        OnboardingAdvancedSection(
+            title = "Identificação e vigência",
+            subtitle = "Nome e datas desta versão da jornada."
         ) {
             OutlinedTextField(
                 value = uiState.versaoDescricao,
@@ -1329,6 +1436,12 @@ private fun VigenciaHorariosPage(
                 label = { Text("Descrição da versão") },
                 placeholder = { Text("Ex: Contrato atual") },
                 singleLine = true,
+                trailingIcon = {
+                    InfoTooltipIcon(
+                        "Versão da jornada",
+                        "Identifica esta configuração de jornada. Quando você precisar alterar horários no futuro, uma nova versão será criada — esse nome ajuda a distinguir os períodos."
+                    )
+                },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
@@ -1372,64 +1485,23 @@ private fun VigenciaHorariosPage(
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        SectionCard(
-            Icons.Default.Timer,
-            "Escala e horários padrão",
-            info = Pair(
-                "Escala de trabalho",
-                "Defina quais dias fazem parte da sua jornada. Toque em um dia ativo para ajustar os horários de entrada, intervalos e saída individualmente."
-            )
-        ) {
-            OutlinedButton(
-                onClick = {
-                    DiaSemana.TODOS_ORDENADOS.forEach { dia ->
-                        val ativo = dia in DiaSemana.DIAS_UTEIS
-                        onHorarioChange(
-                            OnboardingHorarioDia(
-                                diaSemana = dia,
-                                ativo = ativo,
-                                cargaHorariaMinutos = if (ativo) 480 else 0,
-                                pontosHorarios = if (ativo) {
-                                    listOf(
-                                        LocalTime.of(8, 0),
-                                        LocalTime.of(12, 0),
-                                        LocalTime.of(13, 0),
-                                        LocalTime.of(17, 0)
-                                    )
-                                } else {
-                                    emptyList()
-                                }
-                            )
-                        )
-                    }
-                },
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.primary
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Horários rápidos", fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(14.dp))
-            uiState.horarios.forEachIndexed { index, horario ->
-                HorarioDiaRow(
-                    horario = horario,
-                    onClick = { if (horario.ativo) horarioEmEdicao = horario },
-                    onToggle = { onHorarioToggle(horario.diaSemana, it) },
-                    onCopiarClick = { horarioParaCopiar = horario }
-                )
-                if (index != uiState.horarios.lastIndex) HorizontalDivider(
-                    Modifier.padding(vertical = 10.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-            }
-        }
     }
+}
+
+private fun resumoEscala(horarios: List<OnboardingHorarioDia>): String {
+    val ativos = horarios.filter { it.ativo }
+    if (ativos.isEmpty()) return "Nenhum dia de trabalho selecionado"
+    val primeiro = ativos.first().diaSemana.descricaoCurta
+    val ultimo = ativos.last().diaSemana.descricaoCurta
+    val dias = when {
+        ativos.size == 1 -> primeiro
+        ativos.size == ativos.last().diaSemana.ordinal - ativos.first().diaSemana.ordinal + 1 ->
+            "$primeiro–$ultimo"
+        else -> ativos.joinToString(", ") { it.diaSemana.descricaoCurta }
+    }
+    val padroes = ativos.map { it.resumo }.distinct()
+    val horas = if (padroes.size == 1) padroes.first() else "horários variados"
+    return "$dias · $horas"
 }
 
 @Composable
@@ -1858,20 +1930,14 @@ private fun CopiarHorarioOnboardingDialog(
 }
 
 @Composable
-private fun CargaHorariaPage(
+private fun CargaHorariaConteudo(
     uiState: OnboardingUiState,
     onCargaChange: (Int) -> Unit,
     onAcrescimoChange: (Int) -> Unit,
     onJornadaMaximaChange: (Int) -> Unit,
     onTurnoMaximoChange: (Int) -> Unit
 ) {
-    PageColumn {
-        OnboardingHero(
-            Icons.Default.Schedule,
-            "Carga horária",
-            "Defina os limites de duração da sua jornada diária."
-        )
-        Spacer(Modifier.height(24.dp))
+    Column {
         SectionCard(
             Icons.Default.Schedule,
             "Jornada de trabalho"
@@ -1925,20 +1991,14 @@ private fun CargaHorariaPage(
 }
 
 @Composable
-private fun IntervalosToleranciasPage(
+private fun IntervalosConteudo(
     uiState: OnboardingUiState,
     onIntervaloAlmocoChange: (Int) -> Unit,
     onIntervaloDescansoChange: (Int) -> Unit,
     onInterjornadaChange: (Int) -> Unit,
     onToleranciaRetornoChange: (Int) -> Unit
 ) {
-    PageColumn {
-        OnboardingHero(
-            Icons.Default.AccessTime,
-            "Intervalos e tolerâncias",
-            "Configure os tempos de pausa e as margens de flexibilidade aceitas nos cálculos."
-        )
-        Spacer(Modifier.height(24.dp))
+    Column {
         SectionCard(
             Icons.Default.AccessTime,
             "Intervalos e tolerância"
@@ -2006,7 +2066,7 @@ private fun FechamentoBancoPage(
         OnboardingHero(
             Icons.Default.AccountBalance,
             "Fechamento e banco",
-            "Configure como o saldo será exibido e quando o ciclo recomeça."
+            "Opcional. Configure o fechamento do mês e, se tiver, o banco de horas e o saldo inicial."
         )
         Spacer(Modifier.height(24.dp))
         SectionCard(
@@ -2266,7 +2326,7 @@ private fun OpcoesRegistroPage(
         OnboardingHero(
             Icons.Default.Settings,
             "Opções de registro",
-            "Personalize o que será capturado ao bater ponto."
+            "Opcional. Escolha o que será capturado ao bater ponto."
         )
         Spacer(Modifier.height(24.dp))
         OnboardingAdvancedSection(
@@ -2392,7 +2452,7 @@ private fun CloudSyncPage(
         OnboardingHero(
             Icons.Default.CloudUpload,
             "Backup na nuvem",
-            "Conecte um serviço agora se quiser deixar o backup automático pronto."
+            "Opcional. Conecte um serviço agora ou faça isso depois em Backups e Dados."
         )
         Spacer(Modifier.height(24.dp))
         ToggleItem(
@@ -2577,7 +2637,7 @@ private fun PrivacidadePage(
         OnboardingHero(
             Icons.Default.Lock,
             "Quase pronto!",
-            "Revise como o Meu Ponto trata seus dados antes de começar."
+            "Revise como o Meu Ponto trata seus dados. Depois é só concluir."
         )
         Spacer(Modifier.height(24.dp))
         SectionCard(Icons.Default.Lock, "Dados que podem ser tratados") {
@@ -2593,6 +2653,14 @@ private fun PrivacidadePage(
         SectionCard(Icons.Default.Info, "O Meu Ponto") {
             Text(
                 "é uma ferramenta de controle pessoal e conferência. Não substitui o sistema oficial de ponto da empresa e não possui valor legal como registro empregatício oficial.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        SectionCard(Icons.Default.Info, "Permissões") {
+            Text(
+                "Ao concluir, o Android pode pedir acesso à localização (para registrar o local do ponto) e às notificações (lembretes). Você pode negar e usar o app normalmente.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
