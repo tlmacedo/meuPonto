@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
+import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
@@ -64,6 +65,13 @@ fun CalendarView(
     filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     showLegend: Boolean = false,
     highlightOnlySpecials: Boolean = false,
+    /**
+     * Quando true, mostra o emoji e o rótulo específicos do tipo do feriado
+     * (nacional, estadual, municipal, ponto facultativo, ponte) em vez do
+     * emoji genérico de feriado. Usado pela tela Calendário; o Histórico
+     * mantém o padrão (false) e seu visual não muda.
+     */
+    mostrarTipoFeriado: Boolean = false,
     onDateClick: (LocalDate) -> Unit = {}
 ) {
     val firstDayOfMonth = yearMonth.atDay(1)
@@ -214,6 +222,7 @@ fun CalendarView(
                                 isCurrentMonth = dayData is CalendarDayData.CurrentMonth,
                                 highlightOnlySpecials = highlightOnlySpecials,
                                 isSpecial = shouldHighlight,
+                                mostrarTipoFeriado = mostrarTipoFeriado,
                                 onClick = { onDateClick(dayData.date) }
                             )
                         }
@@ -224,7 +233,7 @@ fun CalendarView(
 
         if (showLegend) {
             Spacer(modifier = Modifier.height(16.dp))
-            CalendarLegend()
+            CalendarLegend(mostrarTipoFeriado = mostrarTipoFeriado)
             // Respiro para o botão flutuante não cobrir a legenda ao rolar até o fim.
             Spacer(modifier = Modifier.height(72.dp))
         }
@@ -254,6 +263,7 @@ private fun CalendarDay(
     isCurrentMonth: Boolean,
     highlightOnlySpecials: Boolean,
     isSpecial: Boolean,
+    mostrarTipoFeriado: Boolean = false,
     onClick: () -> Unit
 ) {
     val isToday = date == LocalDate.now()
@@ -320,7 +330,12 @@ private fun CalendarDay(
                     modifier = Modifier.weight(1f)
                 )
                 if (isCurrentMonth && infoDia != null && (!highlightOnlySpecials || isSpecial)) {
-                    Text(text = infoDia.emoji, fontSize = 11.sp, lineHeight = 14.sp)
+                    val emojiExibido = if (mostrarTipoFeriado && infoDia.feriado != null) {
+                        infoDia.feriado!!.tipo.emoji
+                    } else {
+                        infoDia.emoji
+                    }
+                    Text(text = emojiExibido, fontSize = 11.sp, lineHeight = 14.sp)
                 }
             }
 
@@ -382,6 +397,20 @@ private fun CalendarDay(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            if (mostrarTipoFeriado) {
+                                infoDia.feriado?.tipo?.let { tipo ->
+                                    Text(
+                                        text = tipo.descricao,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 7.sp,
+                                        textAlign = TextAlign.Center,
+                                        lineHeight = 8.sp,
+                                        color = PurpleFeriado.copy(alpha = 0.75f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
 
                         infoDia.isDescanso && !highlightOnlySpecials -> {
@@ -402,11 +431,23 @@ private fun CalendarDay(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CalendarLegend() {
+fun CalendarLegend(mostrarTipoFeriado: Boolean = false) {
+    val itemFeriado = if (mostrarTipoFeriado) {
+        listOf(
+            LegendItem("Nacional", TipoFeriado.NACIONAL.emoji, PurpleFeriado),
+            LegendItem("Estadual", TipoFeriado.ESTADUAL.emoji, PurpleFeriado),
+            LegendItem("Municipal", TipoFeriado.MUNICIPAL.emoji, PurpleFeriado),
+            LegendItem("Facultativo", TipoFeriado.FACULTATIVO.emoji, PurpleFeriado),
+            LegendItem("Ponte", TipoFeriado.PONTE.emoji, PurpleFeriado)
+        )
+    } else {
+        listOf(LegendItem("Feriado", "🎉", PurpleFeriado))
+    }
+
     val items = listOf(
         LegendItem("Completo", "✅", Success),
-        LegendItem("Férias", "🏖️", Info),
-        LegendItem("Feriado", "🎉", PurpleFeriado),
+        LegendItem("Férias", "🏖️", Info)
+    ) + itemFeriado + listOf(
         LegendItem("Descanso", "🛋️", PurpleFeriado),
         LegendItem("Falta", "❌", Error),
         LegendItem("F. Justificada", "📝", Warning)

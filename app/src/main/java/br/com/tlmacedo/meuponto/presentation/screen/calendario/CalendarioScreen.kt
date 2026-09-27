@@ -287,6 +287,7 @@ private fun CalendarioModoGrade(
                 diasHistorico = uiState.diasHistorico,
                 filtrosAtivos = filtros,
                 showLegend = false,
+                mostrarTipoFeriado = true,
                 onDateClick = onDateClick,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -297,7 +298,7 @@ private fun CalendarioModoGrade(
 
         item {
             Spacer(Modifier.height(16.dp))
-            CalendarLegend()
+            CalendarLegend(mostrarTipoFeriado = true)
         }
     }
 }
