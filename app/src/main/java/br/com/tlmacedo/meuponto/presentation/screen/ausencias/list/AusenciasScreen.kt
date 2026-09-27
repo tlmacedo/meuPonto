@@ -448,7 +448,7 @@ private fun YearNavigator(
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         RoundedCornerShape(8.dp)
                     )
-                    .size(40.dp)
+                    .size(48.dp)
             ) {
                 Icon(Icons.Default.ChevronLeft, "Anterior")
             }
@@ -479,7 +479,7 @@ private fun YearNavigator(
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         RoundedCornerShape(8.dp)
                     )
-                    .size(40.dp)
+                    .size(48.dp)
             ) {
                 Icon(
                     Icons.Default.ChevronRight,

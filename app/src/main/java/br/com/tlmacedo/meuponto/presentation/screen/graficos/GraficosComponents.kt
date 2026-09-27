@@ -227,7 +227,7 @@ fun GraficoPrincipalCard(
                 Text(
                     text = ponto?.data?.format(
                         DateTimeFormatter.ofPattern(
-                            "EEE, dd MMM. yyyy",
+                            "EEE, dd MMM yyyy",
                             Locale.forLanguageTag("pt-BR")
                         )
                     ) ?: "--",
@@ -424,6 +424,7 @@ private fun MeuPontoLineChart(
     modifier: Modifier = Modifier
 ) {
     val colors = chartColors()
+    val fundoCartao = MaterialTheme.colorScheme.surfaceContainer
 
     Box(modifier = modifier) {
         Canvas(
@@ -824,8 +825,18 @@ private fun MeuPontoLineChart(
                     }
                     canvas.nativeCanvas.drawText(label, xPos, y, paint)
                 }
-                // Reference
+                // Reference — fundo opaco para o rótulo nunca ficar riscado pela linha de dados
+                // quando o último valor da série coincide com a referência (ex.: saldo em 0h00).
                 referenceLabelInfo?.let { (label, x, y) ->
+                    val largura = refLabelPaint.measureText(label)
+                    val metrics = refLabelPaint.fontMetrics
+                    canvas.nativeCanvas.drawRect(
+                        x - largura - 3.dp.toPx(),
+                        y + metrics.ascent - 2.dp.toPx(),
+                        x + 3.dp.toPx(),
+                        y + metrics.descent + 2.dp.toPx(),
+                        Paint().apply { color = fundoCartao.toArgb() }
+                    )
                     canvas.nativeCanvas.drawText(label, x, y, refLabelPaint)
                 }
             }

@@ -78,8 +78,6 @@ fun AusenciaCard(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
-    if (ausencia.ativo) 1f else 0.6f
-
     ThemedCard(
         modifier = modifier
             .fillMaxWidth()
@@ -315,7 +313,7 @@ fun AusenciaCard(
             Box {
                 IconButton(
                     onClick = { showMenu = true },
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
