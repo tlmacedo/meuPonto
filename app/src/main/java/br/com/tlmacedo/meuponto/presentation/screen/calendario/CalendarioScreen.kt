@@ -4,7 +4,9 @@ package br.com.tlmacedo.meuponto.presentation.screen.calendario
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -39,20 +41,21 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
 import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.ImportarFeriadosDialog
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.LocalDate
-import java.time.format.TextStyle
-import java.util.Locale
 
 /**
  * Traduz as camadas selecionadas na tela unificada de Calendário para o
@@ -244,15 +247,16 @@ private fun CalendarioModoGrade(
     onDateClick: (LocalDate) -> Unit
 ) {
     val listState = rememberLazyListState()
-    val carregarMesAnteriorAtual by rememberUpdatedState(onCarregarMesAnterior)
+    val carregarProximoMesAtual by rememberUpdatedState(onCarregarProximoMes)
     val noTopo by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
 
     /*
-     * Paginação para trás: lê apenas estado "vivo" do LazyListState (total de itens
-     * e último índice visível), sem capturar o uiState da primeira composição.
-     * O total de itens faz parte da chave emitida: a cada mês anexado ao fim da
-     * lista o par muda e, se o usuário ainda estiver perto do fim, dispara nova
-     * carga — sem limite superior, até existirem ao menos 2 meses além do visível.
+     * Meses vão do mais antigo (topo) ao mais recente/futuro (fundo), igual ao
+     * calendário do Histórico. Por isso os gatilhos de paginação são invertidos
+     * em relação à ordem: chegar perto do fim da lista carrega meses seguintes
+     * (lê apenas estado "vivo" do LazyListState — total de itens e último índice
+     * visível — sem capturar o uiState da primeira composição), e chegar ao topo
+     * carrega meses anteriores.
      */
     LaunchedEffect(listState) {
         snapshotFlow {
@@ -262,27 +266,38 @@ private fun CalendarioModoGrade(
             total to (total > 0 && ultimoVisivel >= total - 2)
         }
             .distinctUntilChanged()
-            .collect { (_, pertoDoFim) -> if (pertoDoFim) carregarMesAnteriorAtual() }
+            .collect { (_, pertoDoFim) -> if (pertoDoFim) carregarProximoMesAtual() }
     }
-    LaunchedEffect(noTopo) { if (noTopo) onCarregarProximoMes() }
+    LaunchedEffect(noTopo) { if (noTopo) onCarregarMesAnterior() }
 
     val filtros = uiState.camadasAtivas.paraFiltrosHistorico()
+    val mesFormatter = remember { DateFormatters.MES_ANO }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
         itemsIndexed(uiState.mesesCarregados, key = { _, mes -> mes.toString() }) { _, mes ->
             Text(
-                text = mes.month.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("pt-BR"))
-                    .replaceFirstChar { it.uppercase() } + " ${mes.year}",
+                text = mes.atDay(1).format(mesFormatter).replaceFirstChar { it.uppercase() },
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Black,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
             )
             CalendarView(
                 yearMonth = mes,
                 diasHistorico = uiState.diasHistorico,
                 filtrosAtivos = filtros,
+                showLegend = false,
                 onDateClick = onDateClick,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
             )
+            Spacer(Modifier.height(24.dp))
+        }
+
+        item {
+            Spacer(Modifier.height(16.dp))
+            CalendarLegend()
         }
     }
 }
