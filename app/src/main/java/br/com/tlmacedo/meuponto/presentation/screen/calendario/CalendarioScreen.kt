@@ -59,13 +59,8 @@ private fun Set<CamadaCalendario>.paraFiltrosHistorico(): Set<FiltroHistorico> {
     val filtros = mutableSetOf<FiltroHistorico>()
     if (contains(CamadaCalendario.DIAS_LETIVOS)) filtros += FiltroHistorico.UTEIS
     if (contains(CamadaCalendario.FERIADOS)) filtros += FiltroHistorico.FERIADOS
-    if (contains(CamadaCalendario.AUSENCIAS)) {
-        filtros += FiltroHistorico.FERIAS
-        filtros += FiltroHistorico.FOLGAS
-        filtros += FiltroHistorico.DAY_OFF
-        filtros += FiltroHistorico.ATESTADOS
-        filtros += FiltroHistorico.FALTAS
-    }
+    // "Ausências" mostra todo tipo de ausência, sem discriminar subtipo (spec)
+    if (contains(CamadaCalendario.AUSENCIAS)) filtros += FiltroHistorico.QUALQUER_AUSENCIA
     return filtros
 }
 

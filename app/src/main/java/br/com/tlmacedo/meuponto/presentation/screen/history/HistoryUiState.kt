@@ -45,6 +45,9 @@ enum class FiltroHistorico(
     DECLARACOES("Declarações", "📄", true),
     FALTAS("Faltas", "❌", true),
 
+    // Qualquer ausência, sem discriminar subtipo (usado pelo chip "Ausências" do Calendário)
+    QUALQUER_AUSENCIA("Ausências", "📋", true),
+
     // Modos de visualização (mantidos para compatibilidade se usados como filtro)
     LISTA("Lista", "📝"),
     CALENDARIO("Calendário", "📅");
@@ -629,6 +632,7 @@ data class HistoryUiState(
                         FiltroHistorico.ATESTADOS -> dia.resumoCompleto.isAtestado
                         FiltroHistorico.DECLARACOES -> dia.resumoCompleto.temDeclaracao
                         FiltroHistorico.FALTAS -> dia.resumoCompleto.isFalta
+                        FiltroHistorico.QUALQUER_AUSENCIA -> dia.temAusencia
                         FiltroHistorico.LISTA,
                         FiltroHistorico.CALENDARIO -> true
                     }
