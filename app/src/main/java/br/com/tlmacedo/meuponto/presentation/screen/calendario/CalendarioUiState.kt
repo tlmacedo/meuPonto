@@ -31,10 +31,13 @@ data class CalendarioUiState(
     /** Mensagem transitória (snackbar) de resultado de importação/atualização. */
     val mensagem: String? = null
 ) {
-    /** Meses carregados, do mais recente/futuro (topo) ao mais antigo (fundo). */
+    /**
+     * Meses carregados, do mais antigo (topo) ao mais recente/futuro (fundo) —
+     * mesma ordem cronológica ascendente usada pelo calendário do Histórico.
+     */
     val mesesCarregados: List<YearMonth>
-        get() = generateSequence(mesMaisRecenteCarregado) { it.minusMonths(1) }
-            .takeWhile { it >= mesMaisAntigoCarregado }
+        get() = generateSequence(mesMaisAntigoCarregado) { it.plusMonths(1) }
+            .takeWhile { it <= mesMaisRecenteCarregado }
             .toList()
 
     val podeAvancarMes: Boolean
