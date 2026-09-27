@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -23,6 +24,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -35,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +48,8 @@ import br.com.tlmacedo.meuponto.presentation.components.CalendarView
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
 import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
+import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components.ImportarFeriadosDialog
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -80,8 +84,26 @@ fun CalendarioScreen(
     var showFabMenu by remember { mutableStateOf(false) }
     var diaComEscolha by remember { mutableStateOf<LocalDate?>(null) }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState.mensagem) {
+        uiState.mensagem?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.limparMensagem()
+        }
+    }
+
+    if (uiState.mostrarDialogoImportacao || uiState.importacaoEmAndamento) {
+        ImportarFeriadosDialog(
+            isLoading = uiState.importacaoEmAndamento,
+            onConfirmar = viewModel::importarFeriadosNacionais,
+            onDismiss = viewModel::fecharDialogoImportacao
+        )
+    }
+
     val itensDoDia: (LocalDate) -> Pair<Feriado?, List<Ausencia>> = { data ->
-        val feriado = uiState.feriados.firstOrNull { it.getDataParaAno(data.year) == data }
+        // Só feriados ativos contam no toque da grade (inativos não aparecem nela)
+        val feriado = uiState.feriados.firstOrNull { it.ativo && it.getDataParaAno(data.year) == data }
         val ausenciasDoDia = uiState.ausencias.filter { data in it.dataInicio..it.dataFim }
         feriado to ausenciasDoDia
     }
@@ -111,6 +133,12 @@ fun CalendarioScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = viewModel::abrirDialogoImportacao) {
+                        Icon(
+                            imageVector = Icons.Default.CloudDownload,
+                            contentDescription = "Importar feriados"
+                        )
+                    }
                     IconButton(onClick = { viewModel.alternarVisualizacao() }) {
                         Icon(
                             if (uiState.visualizacaoLista) Icons.Default.ViewModule else Icons.AutoMirrored.Filled.List,
@@ -120,6 +148,7 @@ fun CalendarioScreen(
                 }
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             Box {
                 FloatingActionButton(
@@ -163,7 +192,8 @@ fun CalendarioScreen(
                 CalendarioModoLista(
                     uiState = uiState,
                     onEditarFeriado = onEditarFeriado,
-                    onEditarAusencia = onEditarAusencia
+                    onEditarAusencia = onEditarAusencia,
+                    onToggleFeriadoAtivo = viewModel::toggleFeriadoAtivo
                 )
             } else {
                 CalendarioModoGrade(

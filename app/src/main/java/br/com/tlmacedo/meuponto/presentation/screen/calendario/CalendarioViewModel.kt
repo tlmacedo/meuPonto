@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.calendario
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -11,6 +12,7 @@ import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.feriado.ImportarFeriadosNacionaisUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.history.MontarDiasHistoricoUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,7 +36,8 @@ class CalendarioViewModel @Inject constructor(
     private val feriadoRepository: FeriadoRepository,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val montarDiasHistoricoUseCase: MontarDiasHistoricoUseCase,
-    private val preferenciasRepository: PreferenciasRepository
+    private val preferenciasRepository: PreferenciasRepository,
+    private val importarFeriadosNacionaisUseCase: ImportarFeriadosNacionaisUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CalendarioUiState())
@@ -83,7 +86,9 @@ class CalendarioViewModel @Inject constructor(
                 combine(
                     pontoRepository.observarPorEmpregoEPeriodo(empregoId, dataInicio, dataFim),
                     ausenciaRepository.observarAtivasPorEmprego(empregoId),
-                    feriadoRepository.observarTodosAtivos(),
+                    // Todos (inclusive inativos): o modo lista precisa deles para reativação.
+                    // MontarDiasHistoricoUseCase já descarta inativos ao montar a grade.
+                    feriadoRepository.observarTodos(),
                     ajusteSaldoRepository.observarPorEmprego(empregoId)
                 ) { pontos, ausencias, feriados, ajustes ->
                     montarDiasHistoricoUseCase(
@@ -151,6 +156,62 @@ class CalendarioViewModel @Inject constructor(
         if (!estado.podeAvancarMes) return
         _uiState.update { it.copy(mesMaisRecenteCarregado = it.mesMaisRecenteCarregado.plusMonths(1)) }
         recarregarComEstadoAtual()
+    }
+
+    fun abrirDialogoImportacao() {
+        _uiState.update { it.copy(mostrarDialogoImportacao = true) }
+    }
+
+    fun fecharDialogoImportacao() {
+        _uiState.update { it.copy(mostrarDialogoImportacao = false) }
+    }
+
+    fun limparMensagem() {
+        _uiState.update { it.copy(mensagem = null) }
+    }
+
+    /**
+     * Importa os feriados nacionais (Brasil API) — mesmo comportamento da antiga
+     * tela de Feriados (força reimportação; duplicatas são ignoradas pelo use case).
+     * A lista/grade se atualiza sozinha via observarTodos().
+     */
+    fun importarFeriadosNacionais() {
+        if (_uiState.value.importacaoEmAndamento) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(importacaoEmAndamento = true) }
+            val mensagem = when (val resultado = importarFeriadosNacionaisUseCase(forcarReimportacao = true)) {
+                is ImportarFeriadosNacionaisUseCase.Resultado.Sucesso ->
+                    if (resultado.feriadosImportados > 0) {
+                        "${resultado.feriadosImportados} feriados importados"
+                    } else {
+                        "Nenhum novo feriado para importar"
+                    }
+
+                is ImportarFeriadosNacionaisUseCase.Resultado.Erro -> resultado.mensagem
+                ImportarFeriadosNacionaisUseCase.Resultado.SemConexao -> "Sem conexão com a internet"
+            }
+            _uiState.update {
+                it.copy(
+                    importacaoEmAndamento = false,
+                    mostrarDialogoImportacao = false,
+                    mensagem = mensagem
+                )
+            }
+        }
+    }
+
+    /** Ativa/desativa um feriado (mesmo padrão do antigo FeriadosListViewModel.toggleAtivo). */
+    fun toggleFeriadoAtivo(feriado: Feriado) {
+        viewModelScope.launch {
+            try {
+                feriadoRepository.atualizar(feriado.copy(ativo = !feriado.ativo))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao atualizar feriado")
+                _uiState.update { it.copy(mensagem = "Erro ao atualizar: ${e.message}") }
+            }
+        }
     }
 
     /**

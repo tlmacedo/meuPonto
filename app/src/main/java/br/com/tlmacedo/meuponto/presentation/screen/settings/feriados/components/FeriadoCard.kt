@@ -63,7 +63,8 @@ import java.util.Locale
 fun FeriadoCard(
     feriado: Feriado,
     onEditar: () -> Unit,
-    onExcluir: () -> Unit,
+    // null oculta o item "Excluir" do menu (ex.: tela Calendário, sem exclusão direta)
+    onExcluir: (() -> Unit)? = null,
     onToggleAtivo: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -181,25 +182,27 @@ fun FeriadoCard(
                             )
                         }
                     )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                "Excluir",
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        onClick = {
-                            showMenu = false
-                            onExcluir()
-                        },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.Delete,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    )
+                    if (onExcluir != null) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    "Excluir",
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            },
+                            onClick = {
+                                showMenu = false
+                                onExcluir()
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }

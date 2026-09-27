@@ -23,8 +23,13 @@ data class CalendarioUiState(
     val mesMaisAntigoCarregado: YearMonth = YearMonth.now(),
     val mesMaisRecenteCarregado: YearMonth = YearMonth.now(),
     val diasHistorico: List<InfoDiaHistorico> = emptyList(),
+    /** Todos os feriados, inclusive inativos (para permitir reativação no modo lista). */
     val feriados: List<Feriado> = emptyList(),
-    val ausencias: List<Ausencia> = emptyList()
+    val ausencias: List<Ausencia> = emptyList(),
+    val mostrarDialogoImportacao: Boolean = false,
+    val importacaoEmAndamento: Boolean = false,
+    /** Mensagem transitória (snackbar) de resultado de importação/atualização. */
+    val mensagem: String? = null
 ) {
     /** Meses carregados, do mais recente/futuro (topo) ao mais antigo (fundo). */
     val mesesCarregados: List<YearMonth>

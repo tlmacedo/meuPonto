@@ -70,7 +70,8 @@ import java.util.Locale
 fun AusenciaCard(
     ausencia: Ausencia,
     onEditar: () -> Unit,
-    onExcluir: () -> Unit,
+    // null oculta o item "Excluir ausência" do menu (ex.: tela Calendário, sem exclusão direta)
+    onExcluir: (() -> Unit)? = null,
     onVisualizarImagem: (() -> Unit)? = null,
     onAdicionarImagem: (() -> Unit)? = null,
     onClick: () -> Unit,
@@ -372,25 +373,27 @@ fun AusenciaCard(
                         }
                     )
 
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = "Excluir ausência",
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        onClick = {
-                            showMenu = false
-                            onExcluir()
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    )
+                    if (onExcluir != null) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = "Excluir ausência",
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            },
+                            onClick = {
+                                showMenu = false
+                                onExcluir()
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }

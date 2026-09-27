@@ -1,6 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.calendario
 
 import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -8,8 +10,10 @@ import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.feriado.ImportarFeriadosNacionaisUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.history.MontarDiasHistoricoUseCase
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -21,9 +25,11 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.MonthDay
 import java.time.YearMonth
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -38,6 +44,7 @@ class CalendarioViewModelTest {
     private val ajusteSaldoRepository = mockk<AjusteSaldoRepository>(relaxed = true)
     private val montarDiasHistoricoUseCase = mockk<MontarDiasHistoricoUseCase>(relaxed = true)
     private val preferenciasRepository = mockk<PreferenciasRepository>(relaxed = true)
+    private val importarFeriadosNacionaisUseCase = mockk<ImportarFeriadosNacionaisUseCase>(relaxed = true)
 
     private lateinit var viewModel: CalendarioViewModel
 
@@ -53,7 +60,7 @@ class CalendarioViewModelTest {
         coEvery { preferenciasRepository.isCalendarioGeralVisualizacaoLista() } returns false
         every { pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) } returns flowOf(emptyList())
         every { ausenciaRepository.observarAtivasPorEmprego(any()) } returns flowOf(emptyList())
-        every { feriadoRepository.observarTodosAtivos() } returns flowOf(emptyList())
+        every { feriadoRepository.observarTodos() } returns flowOf(emptyList())
         every { ajusteSaldoRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
 
         viewModel = CalendarioViewModel(
@@ -64,7 +71,8 @@ class CalendarioViewModelTest {
             feriadoRepository,
             ajusteSaldoRepository,
             montarDiasHistoricoUseCase,
-            preferenciasRepository
+            preferenciasRepository,
+            importarFeriadosNacionaisUseCase
         )
         testDispatcher.scheduler.advanceUntilIdle()
     }
@@ -133,11 +141,58 @@ class CalendarioViewModelTest {
             feriadoRepository,
             ajusteSaldoRepository,
             montarDiasHistoricoUseCase,
-            preferenciasRepository
+            preferenciasRepository,
+            importarFeriadosNacionaisUseCase
         )
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(vmSemEmprego.uiState.value.diasHistorico.isEmpty())
         assertEquals(false, vmSemEmprego.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `toggleFeriadoAtivo reativa feriado inativo via repositorio`() {
+        val feriado = Feriado(
+            id = 7L,
+            nome = "Feriado Teste",
+            tipo = TipoFeriado.NACIONAL,
+            diaMes = MonthDay.of(11, 15),
+            ativo = false
+        )
+
+        viewModel.toggleFeriadoAtivo(feriado)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { feriadoRepository.atualizar(feriado.copy(ativo = true)) }
+    }
+
+    @Test
+    fun `importarFeriadosNacionais publica mensagem de sucesso e encerra carregamento`() {
+        coEvery { importarFeriadosNacionaisUseCase(forcarReimportacao = true) } returns
+            ImportarFeriadosNacionaisUseCase.Resultado.Sucesso(
+                feriadosImportados = 3,
+                feriadosIgnorados = 0,
+                anos = listOf(2026)
+            )
+        viewModel.abrirDialogoImportacao()
+
+        viewModel.importarFeriadosNacionais()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val estado = viewModel.uiState.value
+        assertEquals("3 feriados importados", estado.mensagem)
+        assertFalse(estado.importacaoEmAndamento)
+        assertFalse(estado.mostrarDialogoImportacao)
+    }
+
+    @Test
+    fun `importarFeriadosNacionais sem conexao informa o usuario`() {
+        coEvery { importarFeriadosNacionaisUseCase(forcarReimportacao = true) } returns
+            ImportarFeriadosNacionaisUseCase.Resultado.SemConexao
+
+        viewModel.importarFeriadosNacionais()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Sem conexão com a internet", viewModel.uiState.value.mensagem)
     }
 }

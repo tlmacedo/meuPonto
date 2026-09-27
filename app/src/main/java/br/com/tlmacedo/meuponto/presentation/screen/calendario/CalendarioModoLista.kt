@@ -30,8 +30,8 @@ private sealed class ItemCalendarioLista {
 
 /**
  * Modo lista da tela Calendário unificada: reaproveita [FeriadoCard] e [AusenciaCard]
- * já existentes, filtrando pelas camadas ativas em [uiState] e ordenando por data
- * (mais recente primeiro).
+ * já existentes, filtrando pelas camadas ativas em [uiState] e pelo período dos
+ * meses carregados, ordenando por data (mais recente primeiro).
  *
  * @author Thiago
  * @since 1.3.0
@@ -41,6 +41,7 @@ fun CalendarioModoLista(
     uiState: CalendarioUiState,
     onEditarFeriado: (Long) -> Unit,
     onEditarAusencia: (Long) -> Unit,
+    onToggleFeriadoAtivo: (Feriado) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val mostrarFeriados = uiState.camadasAtivas.contains(CamadaCalendario.TODOS) ||
@@ -48,18 +49,34 @@ fun CalendarioModoLista(
     val mostrarAusencias = uiState.camadasAtivas.contains(CamadaCalendario.TODOS) ||
         uiState.camadasAtivas.contains(CamadaCalendario.AUSENCIAS)
 
+    // Período visível = meses carregados (mesma janela usada pela grade)
+    val dataInicioVisivel = uiState.mesMaisAntigoCarregado.atDay(1)
+    val dataFimVisivel = uiState.mesMaisRecenteCarregado.atEndOfMonth()
+
     val itens = buildList {
         if (mostrarFeriados) {
+            /*
+             * Mesma expansão de MontarDiasHistoricoUseCase: cada feriado é projetado
+             * em todos os anos do período. Inativos também entram (esmaecidos pelo
+             * FeriadoCard) para que possam ser reativados daqui.
+             */
+            val anosNoPeriodo = dataInicioVisivel.year..dataFimVisivel.year
             uiState.feriados.forEach { feriado ->
-                feriado.getDataParaAno(LocalDate.now().year)?.let { data ->
-                    add(ItemCalendarioLista.DeFeriado(feriado, data))
+                for (ano in anosNoPeriodo) {
+                    feriado.getDataParaAno(ano)?.let { data ->
+                        if (data in dataInicioVisivel..dataFimVisivel) {
+                            add(ItemCalendarioLista.DeFeriado(feriado, data))
+                        }
+                    }
                 }
             }
         }
         if (mostrarAusencias) {
-            uiState.ausencias.forEach { ausencia ->
-                add(ItemCalendarioLista.DeAusencia(ausencia, ausencia.dataInicio))
-            }
+            uiState.ausencias
+                .filter { it.dataInicio <= dataFimVisivel && it.dataFim >= dataInicioVisivel }
+                .forEach { ausencia ->
+                    add(ItemCalendarioLista.DeAusencia(ausencia, ausencia.dataInicio))
+                }
         }
     }.sortedByDescending { it.data }
 
@@ -88,23 +105,23 @@ fun CalendarioModoLista(
     ) {
         items(itens, key = {
             when (it) {
-                is ItemCalendarioLista.DeFeriado -> "feriado_${it.feriado.id}"
+                // Um feriado anual pode aparecer uma vez por ano do período: a data entra na chave
+                is ItemCalendarioLista.DeFeriado -> "feriado_${it.feriado.id}_${it.data}"
                 is ItemCalendarioLista.DeAusencia -> "ausencia_${it.ausencia.id}"
             }
         }) { item ->
+            // Sem onExcluir: exclusão direta não faz parte desta tela (menu oculta o item)
             when (item) {
                 is ItemCalendarioLista.DeFeriado -> FeriadoCard(
                     feriado = item.feriado,
                     onEditar = { onEditarFeriado(item.feriado.id) },
-                    onExcluir = {},
-                    onToggleAtivo = {},
+                    onToggleAtivo = { onToggleFeriadoAtivo(item.feriado) },
                     onClick = { onEditarFeriado(item.feriado.id) }
                 )
 
                 is ItemCalendarioLista.DeAusencia -> AusenciaCard(
                     ausencia = item.ausencia,
                     onEditar = { onEditarAusencia(item.ausencia.id) },
-                    onExcluir = {},
                     onClick = { onEditarAusencia(item.ausencia.id) }
                 )
             }
