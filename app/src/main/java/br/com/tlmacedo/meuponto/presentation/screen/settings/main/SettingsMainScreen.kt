@@ -139,6 +139,7 @@ fun SettingsMainScreen(
     onNavigateToGraficos: () -> Unit,
     onNavigateToHorasExtras: () -> Unit = {},
     onNavigateToExplicacaoSaldo: () -> Unit = {},
+    onNavigateToHistorico: () -> Unit = {},
     onNavigateToCalculadoraSalario: () -> Unit = {},
     onNavigateToComprovantes: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
@@ -195,6 +196,7 @@ fun SettingsMainScreen(
         onNavigateToGraficos = onNavigateToGraficos,
         onNavigateToHorasExtras = onNavigateToHorasExtras,
         onNavigateToExplicacaoSaldo = onNavigateToExplicacaoSaldo,
+        onNavigateToHistorico = onNavigateToHistorico,
         onNavigateToCalculadoraSalario = onNavigateToCalculadoraSalario,
         onNavigateToComprovantes = onNavigateToComprovantes,
         onNavigateToOpcoesRegistro = onNavigateToOpcoesRegistro,
@@ -242,6 +244,7 @@ fun SettingsMainContent(
     onNavigateToGraficos: () -> Unit,
     onNavigateToHorasExtras: () -> Unit = {},
     onNavigateToExplicacaoSaldo: () -> Unit = {},
+    onNavigateToHistorico: () -> Unit = {},
     onNavigateToCalculadoraSalario: () -> Unit = {},
     onNavigateToComprovantes: () -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
@@ -289,6 +292,7 @@ fun SettingsMainContent(
         onNavigateToPendencias = onNavigateToPendencias,
         onNavigateToHorasExtras = onNavigateToHorasExtras,
         onNavigateToExplicacaoSaldo = onNavigateToExplicacaoSaldo,
+        onNavigateToHistorico = onNavigateToHistorico,
         onNavigateToCalculadoraSalario = onNavigateToCalculadoraSalario,
         onNavigateToAparencia = onNavigateToAparencia,
         onNavigateToNotificacoes = onNavigateToNotificacoes,
@@ -450,6 +454,12 @@ fun SettingsMainContent(
                             subtitle = "Consulte os registros em visão mensal",
                             icon = Icons.Outlined.CalendarMonth,
                             onClick = onNavigateToHistoryCalendar
+                        )
+                        SettingsNavigationItem(
+                            title = "Histórico",
+                            subtitle = "Resumo do período, filtros e dias registrados",
+                            icon = Icons.Outlined.History,
+                            onClick = onNavigateToHistorico
                         )
                         SettingsNavigationItem(
                             title = "Feriados",
@@ -1037,6 +1047,7 @@ private fun buildSettingsSearchResults(
     onNavigateToPendencias: () -> Unit,
     onNavigateToHorasExtras: () -> Unit,
     onNavigateToExplicacaoSaldo: () -> Unit,
+    onNavigateToHistorico: () -> Unit,
     onNavigateToCalculadoraSalario: () -> Unit,
     onNavigateToAparencia: () -> Unit,
     onNavigateToNotificacoes: () -> Unit,
@@ -1293,6 +1304,16 @@ private fun buildSettingsSearchResults(
             icon = Icons.Outlined.Schedule,
             keywords = listOf("hora extra", "horas extras", "justificativa", "período", "periodo"),
             onClick = onNavigateToHorasExtras
+        )
+    )
+    add(
+        SettingsSearchResult(
+            title = "Histórico",
+            subtitle = "Resumo do período, filtros e dias registrados",
+            group = "Calendário",
+            icon = Icons.Outlined.History,
+            keywords = listOf("histórico", "historico", "calendário", "calendario", "dias", "registros", "período", "periodo"),
+            onClick = onNavigateToHistorico
         )
     )
     add(

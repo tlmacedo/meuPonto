@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -285,6 +286,13 @@ private fun CalendarDay(
             Color.Transparent
         }
 
+    val densidade = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
+            densidade.density,
+            densidade.fontScale.coerceAtMost(1.15f)
+        )
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -302,10 +310,10 @@ private fun CalendarDay(
         Text(
             text = date.dayOfMonth.toString(),
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = if (isToday && isCurrentMonth) FontWeight.ExtraBold else FontWeight.Normal,
             color = if (isCurrentMonth) {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
             } else {
                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
             },
@@ -337,8 +345,8 @@ private fun CalendarDay(
                         infoDia.pontos.isNotEmpty() && !highlightOnlySpecials -> {
                             Text(
                                 text = infoDia.resumoDia.horasTrabalhadasFormatadas,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 9.sp,
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = getStatusColor(infoDia.statusDia)
                             )
@@ -347,7 +355,7 @@ private fun CalendarDay(
                                 Text(
                                     text = infoDia.resumoDia.saldoDiaFormatado,
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 7.sp,
+                                    fontSize = 9.sp,
                                     color = if (infoDia.resumoDia.saldoDiaMinutos > 0) Success else Error
                                 )
                             }
@@ -359,9 +367,9 @@ private fun CalendarDay(
                             Text(
                                 text = principal.tipo.descricao,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 7.sp,
+                                fontSize = 9.sp,
                                 textAlign = TextAlign.Center,
-                                lineHeight = 8.sp,
+                                lineHeight = 10.sp,
                                 fontWeight = if (highlightOnlySpecials) FontWeight.Bold else FontWeight.Normal,
                                 color = getAbsenceColor(principal),
                                 maxLines = 1,
@@ -372,9 +380,9 @@ private fun CalendarDay(
                                 Text(
                                     text = principal.observacao,
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 6.sp,
+                                    fontSize = 8.sp,
                                     textAlign = TextAlign.Center,
-                                    lineHeight = 7.sp,
+                                    lineHeight = 9.sp,
                                     color = getAbsenceColor(principal).copy(alpha = 0.7f),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
@@ -386,9 +394,9 @@ private fun CalendarDay(
                             Text(
                                 text = infoDia.feriado?.nome ?: "Feriado",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 7.sp,
+                                fontSize = 9.sp,
                                 textAlign = TextAlign.Center,
-                                lineHeight = 8.sp,
+                                lineHeight = 10.sp,
                                 fontWeight = if (highlightOnlySpecials) FontWeight.Bold else FontWeight.Normal,
                                 color = PurpleFeriado,
                                 maxLines = 2,
@@ -400,14 +408,15 @@ private fun CalendarDay(
                             Text(
                                 text = "Descanso",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 8.sp,
-                                color = PurpleFeriado.copy(alpha = 0.7f)
+                                fontSize = 9.sp,
+                                color = PurpleFeriado.copy(alpha = 0.85f)
                             )
                         }
                     }
                 }
             }
         }
+    }
     }
 }
 
@@ -438,7 +447,7 @@ fun CalendarLegend() {
                 Text(
                     text = item.label,
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

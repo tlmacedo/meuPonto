@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/relatorios/RelatoriosScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.relatorios
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -280,7 +282,7 @@ fun RelatoriosScreen(
                     )
                     Spacer(Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Espelho de Ponto (PDF)", style = MaterialTheme.typography.titleSmall)
+                        Text("Espelho de Ponto (PDF)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
                             "Inclui real, considerado, abono, total considerado e saldo.",
                             style = MaterialTheme.typography.bodySmall
@@ -320,7 +322,7 @@ fun RelatoriosScreen(
                     )
                     Spacer(Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Exportar CSV", style = MaterialTheme.typography.titleSmall)
+                        Text("Exportar CSV", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
                             "Ideal para conferir a contabilidade no Excel ou Planilhas Google.",
                             style = MaterialTheme.typography.bodySmall
@@ -346,17 +348,19 @@ private fun TipoRelatorioCard(
     icon: @Composable () -> Unit,
     onClick: () -> Unit
 ) {
-    val border = if (selecionado) {
-        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    }
-
-    val colors = if (selecionado) {
-        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    } else {
-        CardDefaults.cardColors()
-    }
+    // A seleção troca de cor com transição curta, sem salto entre os dois cartões.
+    val corBorda by animateColorAsState(
+        if (selecionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        animationSpec = tween(200),
+        label = "bordaTipoRelatorio"
+    )
+    val corFundo by animateColorAsState(
+        if (selecionado) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+        animationSpec = tween(200),
+        label = "fundoTipoRelatorio"
+    )
+    val border = BorderStroke(if (selecionado) 2.dp else 1.dp, corBorda)
+    val colors = CardDefaults.cardColors(containerColor = corFundo)
 
     Card(
         modifier = modifier,

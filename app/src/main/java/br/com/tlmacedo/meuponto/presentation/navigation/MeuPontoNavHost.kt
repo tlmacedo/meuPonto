@@ -400,6 +400,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToExplicacaoSaldo = {
                 navController.navigate(MeuPontoDestinations.EXPLICACAO_SALDO)
             },
+            onNavigateToHistorico = {
+                navController.navigate(MeuPontoDestinations.HISTORY_BASE)
+            },
             onNavigateToCalculadoraSalario = {
                 navController.navigate(MeuPontoDestinations.CALCULADORA_SALARIO)
             },

@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
 //import androidx.compose.ui.layout.positionInParent
+import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import br.com.tlmacedo.meuponto.util.pluralizar
 import android.content.Intent
 import android.net.Uri
@@ -1011,7 +1012,7 @@ private fun ResumoMes(
                         if (ResumoPeriodoCardItem.SALDO_INICIAL in itensSaldo) {
                             SaldoCardInfo(
                                 modifier = Modifier.weight(1f),
-                                label = "SALDO INICIAL",
+                                label = "Saldo inicial",
                                 valor = saldoInicialPeriodo,
                                 icon = Icons.Default.AccountBalanceWallet,
                                 color = saldoColor(1)
@@ -1020,7 +1021,7 @@ private fun ResumoMes(
                         if (ResumoPeriodoCardItem.BANCO_HORAS in itensSaldo) {
                             SaldoCardInfo(
                                 modifier = Modifier.weight(1f),
-                                label = "BANCO DE HORAS",
+                                label = "Banco de horas",
                                 valor = saldoAcumuladoTotal,
                                 icon = Icons.Default.AccountBalance,
                                 color = saldoColor(saldoAcumuladoTotal)
@@ -1143,7 +1144,7 @@ private fun ResumoMes(
                                 ResumoPeriodoCardItem.SALDO_INICIAL -> {
                                     SaldoCardInfo(
                                         modifier = modifierCard,
-                                        label = "SALDO INICIAL",
+                                        label = "Saldo inicial",
                                         valor = saldoInicialPeriodo,
                                         icon = Icons.Default.AccountBalanceWallet,
                                         color = saldoColor(1)
@@ -1153,7 +1154,7 @@ private fun ResumoMes(
                                 ResumoPeriodoCardItem.BANCO_HORAS -> {
                                     SaldoCardInfo(
                                         modifier = modifierCard,
-                                        label = "BANCO DE HORAS",
+                                        label = "Banco de horas",
                                         valor = saldoAcumuladoTotal,
                                         icon = Icons.Default.AccountBalance,
                                         color = saldoColor(saldoAcumuladoTotal)
@@ -1185,10 +1186,11 @@ private fun ResumoPeriodoMasonryGrid(
 
     if (itensOrdenadosBase.isEmpty()) return
 
-    val unidadeAltura = 52.dp
-    val espacamento = 8.dp
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
+    // A altura das células cresce com a fonte do sistema, para o texto dos cartões nunca ser cortado.
+    val unidadeAltura = 52.dp * density.fontScale.coerceIn(1f, 1.5f)
+    val espacamento = 8.dp
 
     var itensOrdenados by remember(itensOrdenadosBase) { mutableStateOf(itensOrdenadosBase) }
     val lazyGridState = rememberLazyStaggeredGridState()
@@ -1312,14 +1314,15 @@ private fun ResumoPeriodoMasonryGrid(
                         interactionSource = interactionSource,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(8.dp)
+                            .padding(2.dp)
+                            .size(32.dp)
                             .then(handleModifier)
                     ) {
                         Icon(
                             imageVector = Icons.Default.DragHandle,
                             contentDescription = "Arrastar card",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 0.9f else 0.26f),
-                            modifier = Modifier.size(18.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 0.9f else 0.3f),
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -1840,7 +1843,8 @@ private fun SaldoCardInfo(
         )
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.Start
         ) {
             Row(
@@ -1857,7 +1861,9 @@ private fun SaldoCardInfo(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
@@ -1908,7 +1914,8 @@ private fun ResumoPrincipalItemV2(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 10.dp)
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxSize().padding(vertical = 12.dp, horizontal = 10.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -2276,7 +2283,8 @@ private fun ResumoSecundarioItem(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp)
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxSize().padding(vertical = 10.dp, horizontal = 6.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -2307,7 +2315,7 @@ private fun ResumoSecundarioItem(
             Spacer(Modifier.height(4.dp))
             Text(
                 valor,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleMedium.tabular(),
                 fontWeight = FontWeight.Black,
                 color = color,
                 maxLines = 1,

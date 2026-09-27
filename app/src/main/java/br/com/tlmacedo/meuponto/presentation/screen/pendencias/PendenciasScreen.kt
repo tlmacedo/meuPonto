@@ -672,7 +672,7 @@ private fun PendenciaResumoRecolhido(
             text = motivoPrincipal,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
 
