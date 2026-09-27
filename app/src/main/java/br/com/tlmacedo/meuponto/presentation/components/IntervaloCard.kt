@@ -1,6 +1,12 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.material.icons.filled.DinnerDining
+import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.DirectionsRun
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.BorderStroke
@@ -300,7 +306,7 @@ private fun IntervaloCardBloco(
                             null
                         },
                         nsr = if (mostrarNsr) intervalo.entrada.nsr else null,
-                        alinhamentoFinal = false,
+                        menuNoFinal = false,
                         onEditar = onEditar,
                         onExcluir = onExcluir,
                         onVerFoto = onVerFoto,
@@ -323,7 +329,7 @@ private fun IntervaloCardBloco(
                             horaReal = intervalo.formatarHoraSaida() ?: "--:--",
                             horaConsiderada = null,
                             nsr = if (mostrarNsr) intervalo.saida.nsr else null,
-                            alinhamentoFinal = true,
+                            menuNoFinal = true,
                             onEditar = onEditar,
                             onExcluir = onExcluir,
                             onVerFoto = onVerFoto,
@@ -348,29 +354,54 @@ private fun IntervaloCardBloco(
 
 @Composable
 private fun TurnoNumeroBadge(numero: Int) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
-    ) {
-        Text(
-            text = "Turno $numero",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-        )
-    }
+    RotuloBadge(texto = "Turno $numero", cor = MaterialTheme.colorScheme.primary)
 }
 
 @Composable
 private fun StatusTurnoBadge(concluido: Boolean) {
-    val cor = if (concluido) EntradaColor else Warning
-    val texto = if (concluido) "Concluído" else "Em andamento"
-    val icone = if (concluido) Icons.Default.CheckCircle else Icons.Default.Timer
+    StatusBadge(
+        texto = if (concluido) "Concluído" else "Em andamento",
+        icone = if (concluido) Icons.Default.CheckCircle else Icons.Default.Timer,
+        cor = if (concluido) EntradaColor else Warning
+    )
+}
 
+/** Pílula de identificação do card ("Turno 1", "Almoço"): mesmo desenho para turnos e intervalos. */
+@Composable
+private fun RotuloBadge(texto: String, cor: Color, icone: ImageVector? = null) {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = cor.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, cor.copy(alpha = 0.30f))
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            if (icone != null) {
+                Icon(
+                    imageVector = icone,
+                    contentDescription = null,
+                    tint = cor,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            Text(
+                text = texto,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = cor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/** Pílula de status do card ("Concluído", "Tolerância aplicada"). */
+@Composable
+private fun StatusBadge(texto: String, icone: ImageVector, cor: Color) {
     Surface(
         shape = RoundedCornerShape(999.dp),
         color = cor.copy(alpha = 0.12f),
@@ -487,7 +518,7 @@ private fun RegistroBlocoColuna(
     horaReal: String,
     horaConsiderada: String?,
     nsr: String?,
-    alinhamentoFinal: Boolean,
+    menuNoFinal: Boolean,
     onEditar: (Ponto) -> Unit,
     onExcluir: (Ponto) -> Unit,
     onVerFoto: (Ponto) -> Unit,
@@ -512,21 +543,53 @@ private fun RegistroBlocoColuna(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            // Faixa própria para o menu ⋮ (alvo de toque de 48dp), sem sobrepor o rótulo em nenhuma fonte.
-            Spacer(modifier = Modifier.height(28.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 20.dp),
-                contentAlignment = Alignment.Center
-            ) {
+            // Rótulo e menu ⋮ na mesma linha. Em fonte grande a coluna não comporta os dois:
+            // o menu ganha uma linha própria acima, para o rótulo nunca ser cortado.
+            val menu: @Composable () -> Unit = {
+                MenuRegistroBlocoBotao(
+                    expanded = menuAberto,
+                    onExpandedChange = { menuAberto = it },
+                    ponto = ponto,
+                    onEditar = onEditar,
+                    onExcluir = onExcluir,
+                    onVerFoto = onVerFoto,
+                    onVerLocalizacao = onVerLocalizacao
+                )
+            }
+            if (LocalAdaptiveInfo.current.isLargeFont) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(36.dp),
+                    contentAlignment = Alignment.Center
+                ) { menu() }
                 Text(
                     text = tipo.label,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = tipo.color
+                    color = tipo.color,
+                    maxLines = 1
                 )
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 36.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Entrada: menu à esquerda do rótulo. Saída: menu à direita (lado externo de cada coluna).
+                    if (!menuNoFinal) menu()
+                    Text(
+                        text = tipo.label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = tipo.color,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (menuNoFinal) menu()
+                }
             }
 
             Box(
@@ -595,18 +658,6 @@ private fun RegistroBlocoColuna(
             }
         }
 
-        MenuRegistroBlocoBotao(
-            expanded = menuAberto,
-            onExpandedChange = { menuAberto = it },
-            ponto = ponto,
-            onEditar = onEditar,
-            onExcluir = onExcluir,
-            onVerFoto = onVerFoto,
-            onVerLocalizacao = onVerLocalizacao,
-            modifier = Modifier
-                .align(if (alinhamentoFinal) Alignment.TopEnd else Alignment.TopStart)
-                .offset(y = (-6).dp)
-        )
     }
 
     if (observacaoVisivel) {
@@ -654,13 +705,14 @@ private fun MenuRegistroBlocoBotao(
 ) {
     Box(modifier = modifier) {
         IconButton(
-            onClick = { onExpandedChange(true) }
+            onClick = { onExpandedChange(true) },
+            modifier = Modifier.size(36.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.MoreVert,
                 contentDescription = "Opções do ponto",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
 
@@ -794,6 +846,7 @@ private fun SaidaAguardandoBlocoColuna(
  * Card de pausa (Almoço/Café/etc.) usado no estilo "Blocos": ícone compacto,
  * colunas Real/Considerado sempre visíveis e badges de status à direita.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PausaBlocoCard(
     intervalo: IntervaloPonto
@@ -803,148 +856,130 @@ private fun PausaBlocoCard(
     val textoConsiderado = intervalo.formatarPausaConsideradaCompacta() ?: textoReal
 
     val (tituloPausa, iconePausa, corPausa) = when (tipoPausa) {
-        TipoPausa.ALMOCO -> Triple(
-            "Almoço",
-            Icons.Default.Restaurant,
-            MaterialTheme.colorScheme.tertiary
-        )
-
+        TipoPausa.ALMOCO -> Triple("Almoço", Icons.Default.Restaurant, MaterialTheme.colorScheme.tertiary)
         TipoPausa.CAFE -> Triple("Café", Icons.Default.Coffee, MaterialTheme.colorScheme.secondary)
-        TipoPausa.SAIDA_RAPIDA -> Triple(
-            "Saída rápida",
-            Icons.Default.DirectionsWalk,
-            MaterialTheme.colorScheme.primary
-        )
-
-        TipoPausa.SAIDA_COM_RETORNO -> Triple(
-            "Saída com retorno",
-            Icons.Default.DirectionsWalk,
-            MaterialTheme.colorScheme.primary
-        )
-
-        TipoPausa.LANCHE -> Triple(
-            "Lanche",
-            Icons.Default.Coffee,
-            MaterialTheme.colorScheme.secondary
-        )
-
-        TipoPausa.JANTAR -> Triple(
-            "Jantar",
-            Icons.Default.Restaurant,
-            MaterialTheme.colorScheme.tertiary
-        )
+        TipoPausa.SAIDA_RAPIDA -> Triple("Saída rápida", Icons.Default.DirectionsRun, MaterialTheme.colorScheme.primary)
+        TipoPausa.SAIDA_COM_RETORNO -> Triple("Saída com retorno", Icons.Default.DirectionsWalk, MaterialTheme.colorScheme.primary)
+        TipoPausa.LANCHE -> Triple("Lanche", Icons.Default.Fastfood, MaterialTheme.colorScheme.secondary)
+        TipoPausa.JANTAR -> Triple("Jantar", Icons.Default.DinnerDining, MaterialTheme.colorScheme.tertiary)
     }
+    val ajustado = textoConsiderado != textoReal
 
+    // Mesma estrutura do card de turno: pílula de nome + status no cabeçalho, valores em colunas.
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, corPausa.copy(alpha = 0.26f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         tonalElevation = 1.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = corPausa.copy(alpha = 0.14f),
-                modifier = Modifier.size(40.dp)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = iconePausa,
-                        contentDescription = tituloPausa,
-                        tint = corPausa,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = tituloPausa,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = corPausa
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    PausaValorColuna(
-                        titulo = "Real",
-                        valor = textoReal,
-                        color = corPausa.copy(alpha = 0.82f),
-                        riscado = textoConsiderado != textoReal
-                    )
-                    PausaValorColuna(
-                        titulo = "Considerado",
-                        valor = textoConsiderado,
-                        color = corPausa,
-                        riscado = false
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            // Em telas estreitas (ex.: tela de capa do Galaxy Z Fold), os badges
-            // cedem espaço ao invés de reivindicar sua largura intrínseca
-            // completa — senão a coluna de título/valores é espremida a quase
-            // zero e o texto quebra letra a letra. Mesmo padrão de
-            // PausaTimelineCard (linha ~1523).
-            Column(
-                modifier = Modifier.weight(1f, fill = false),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = corPausa.copy(alpha = 0.10f),
-                    border = BorderStroke(1.dp, corPausa.copy(alpha = 0.18f))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = "Intervalo",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = corPausa,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
+                    PausaIconeSelo(icone = iconePausa, descricao = tituloPausa, cor = corPausa)
+                    RotuloBadge(texto = tituloPausa, cor = corPausa)
                 }
-
                 if (intervalo.toleranciaAplicada) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = EntradaColor.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, EntradaColor.copy(alpha = 0.24f))
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = EntradaColor,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Text(
-                                text = "Tolerância aplicada",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = EntradaColor
-                            )
-                        }
-                    }
+                    StatusBadge(texto = "Tolerância aplicada", icone = Icons.Default.CheckCircle, cor = EntradaColor)
                 }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PausaValorBloco(
+                    titulo = "Real",
+                    valor = textoReal,
+                    corTitulo = MaterialTheme.colorScheme.onSurfaceVariant,
+                    corValor = if (ajustado) MaterialTheme.colorScheme.onSurfaceVariant else corPausa,
+                    riscado = ajustado,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    Modifier
+                        .fillMaxHeight()
+                        .width(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+                PausaValorBloco(
+                    titulo = "Considerado",
+                    valor = textoConsiderado,
+                    corTitulo = corPausa,
+                    corValor = corPausa,
+                    riscado = false,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
+    }
+}
+
+/** Selo circular com o ícone do tipo de pausa (almoço, café, saída rápida…). */
+@Composable
+private fun PausaIconeSelo(icone: ImageVector, descricao: String, cor: Color) {
+    Surface(
+        shape = CircleShape,
+        color = cor.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, cor.copy(alpha = 0.34f)),
+        modifier = Modifier.size(40.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icone,
+                contentDescription = descricao,
+                tint = cor,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PausaValorBloco(
+    titulo: String,
+    valor: String,
+    corTitulo: Color,
+    corValor: Color,
+    riscado: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = corTitulo,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = normalizarTempoHomeHHMM(valor),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Black,
+            color = corValor,
+            textDecoration = if (riscado) TextDecoration.LineThrough else null,
+            maxLines = 1
+        )
     }
 }
 
@@ -1703,10 +1738,13 @@ private fun NsrLinha(
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Text(
-            text = "# $nsr",
+            text = "#\u00A0$nsr",
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
         )
 
         if (ocr) {
