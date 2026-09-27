@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ResumoCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.foundation.layout.IntrinsicSize
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -268,88 +269,13 @@ private fun CompactMetricRow(
     corSaldo: Color,
     corBanco: Color
 ) {
-    val adaptive = LocalAdaptiveInfo.current
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        // Lado a lado é a leitura padrão; fonte muito grande ou área estreita voltam para linhas.
-        val empilhar = adaptive.isLargeFont || maxWidth < 300.dp
-        if (empilhar) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CompactMetricLine("Trabalhado", workedValue, corTrabalhado)
-                CompactMetricLine("Saldo", saldoValue, corSaldo)
-                CompactMetricLine("Banco de horas", bancoValue, corBanco)
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CompactMetricCell("Trabalhado", workedValue, corTrabalhado, Modifier.weight(1f))
-                CompactMetricCell("Saldo", saldoValue, corSaldo, Modifier.weight(1f))
-                CompactMetricCell("Banco de horas", bancoValue, corBanco, Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-/** Uma métrica do resumo em coluna: rótulo acima, valor abaixo; acompanha o visual escolhido. */
-@Composable
-private fun CompactMetricCell(
-    label: String,
-    value: String,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    val estilo = LocalVisualStyle.current
-    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
-    val fundo: Color?
-    val borda: Color?
-    val corRotulo: Color
-    when (estilo) {
-        AppVisualStyle.PAINEL_AEROPORTO -> { fundo = PainelCaixa; borda = null; corRotulo = PainelMarfimApagado }
-        AppVisualStyle.EXTRATO_BANCARIO -> {
-            fundo = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelClaro
-            borda = null
-            corRotulo = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaClaro
-        }
-        AppVisualStyle.CARTEIRA_TRABALHO -> {
-            corRotulo = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaClaro
-            fundo = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftClaro
-            borda = corRotulo.copy(alpha = 0.3f)
-        }
-        AppVisualStyle.MATERIAL3 -> { fundo = null; borda = null; corRotulo = MaterialTheme.colorScheme.onSurfaceVariant }
-    }
-    val forma = RoundedCornerShape(16.dp)
-    val painel = estilo != AppVisualStyle.MATERIAL3
     Column(
-        modifier = modifier
-            .then(if (fundo != null) Modifier.clip(forma).background(fundo) else Modifier)
-            .then(if (borda != null) Modifier.border(1.dp, borda, forma) else Modifier)
-            .padding(horizontal = 6.dp, vertical = if (painel) 8.dp else 0.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = if (painel) label.substringBefore(" de ").uppercase() else label,
-            style = MaterialTheme.typography.labelSmall,
-            color = corRotulo,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (estilo == AppVisualStyle.PAINEL_AEROPORTO) {
-            SplitFlapRow(text = value, charWidth = 11.dp, charHeight = 17.dp, gap = 1.dp, textColor = color)
-        } else {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium.tabular(),
-                fontFamily = if (estilo == AppVisualStyle.EXTRATO_BANCARIO) androidx.compose.ui.text.font.FontFamily.Monospace else null,
-                fontWeight = FontWeight.ExtraBold,
-                color = color,
-                maxLines = 1
-            )
-        }
+        CompactMetricLine("Trabalhado", workedValue, corTrabalhado)
+        CompactMetricLine("Saldo", saldoValue, corSaldo)
+        CompactMetricLine("Banco", bancoValue, corBanco)
     }
 }
 
@@ -367,8 +293,9 @@ private fun ExpandedMetricCardsRow(
 ) {
     val adaptive = LocalAdaptiveInfo.current
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val spacing = if (adaptive.isLargeFont) 10.dp else 12.dp
-        val forceStack = maxWidth < 340.dp || (adaptive.isVeryLargeFont && maxWidth < 430.dp)
+        // Três cartões lado a lado sempre que couberem; só empilha com fonte grande ou área muito estreita.
+        val spacing = if (adaptive.isLargeFont) 10.dp else 8.dp
+        val forceStack = adaptive.isLargeFont || maxWidth < 250.dp
         if (forceStack) {
             Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
                 MetricMiniCard(
@@ -389,24 +316,31 @@ private fun ExpandedMetricCardsRow(
             }
         } else {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(spacing),
                 verticalAlignment = Alignment.Top
             ) {
+                // fillMaxHeight: os três cartões têm a mesma altura mesmo quando um rótulo quebra em duas linhas.
                 MetricMiniCard(
                     workedTitle,
                     workedValue,
                     workedIcon,
                     workedColor,
-                    Modifier.weight(1f)
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 )
-                MetricMiniCard("Saldo", saldoValue, saldoIcon, saldoColor, Modifier.weight(1f))
+                MetricMiniCard("Saldo", saldoValue, saldoIcon, saldoColor, Modifier.weight(1f).fillMaxHeight())
                 MetricMiniCard(
-                    "Banco",
+                    "Banco de horas",
                     bancoValue,
                     Icons.Default.AccountBalance,
                     bancoColor,
-                    Modifier.weight(1f)
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 )
             }
         }
@@ -443,7 +377,7 @@ private fun MetricMiniCardMaterial3(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.14f), shape)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
+            .padding(horizontal = 6.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -461,12 +395,15 @@ private fun MetricMiniCardMaterial3(
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
+        // Empurra o valor para a base: os três valores ficam alinhados mesmo com rótulos de 1 ou 2 linhas.
+        Spacer(Modifier.weight(1f, fill = true))
         Text(
             text = value,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmall.tabular(),
             color = color,
             fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 1
         )
     }
 }

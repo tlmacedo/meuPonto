@@ -121,7 +121,7 @@ Paleta restrita: neutros frios (cinza-azulado) como base, um único azul confian
 ### Named Rules
 **A Regra da Fonte do Sistema.** Nenhum valor numérico crítico (saldo, horário, contador) é renderizado em um componente de tamanho fixo em dp — sempre `Text` com `MaterialTheme.typography`, para herdar a escala de fonte do sistema.
 
-**A Regra do Numeral Fixo.** Horários, durações e saldos que mudam ao vivo ou se alinham em colunas usam `TextStyle.tabular()` (numerais de largura fixa), para o valor não "dançar" a cada segundo. Rótulos de métrica usam o nome completo ("Banco de horas"), nunca a forma ambígua "Banco".
+**A Regra do Numeral Fixo.** Horários, durações e saldos que mudam ao vivo ou se alinham em colunas usam `TextStyle.tabular()` (numerais de largura fixa), para o valor não "dançar" a cada segundo. No Resumo do Dia, os modos são: minimizado (só a barra com marcadores), resumido (linhas empilhadas, rótulo curto "Banco") e expandido (três cartões lado a lado, de mesma altura, com valores alinhados na base; rótulo "Banco de horas"). Só com fonte grande ou área estreita o expandido empilha.
 
 ## Layout
 
