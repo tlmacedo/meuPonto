@@ -38,7 +38,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,6 +80,15 @@ data class OnboardingHorarioDia(
 
 private fun horariosPadrao(): List<OnboardingHorarioDia> =
     DiaSemana.TODOS_ORDENADOS.map { OnboardingHorarioDia(diaSemana = it) }
+
+private const val LIMITE_NOME = 80
+private const val LIMITE_APELIDO = 40
+private const val LIMITE_EMAIL = 100
+private const val LIMITE_ENDERECO = 150
+private const val LIMITE_DESCRICAO = 60
+private val REGEX_EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$")
+
+private fun emailValido(email: String) = REGEX_EMAIL.matches(email.trim())
 
 data class OnboardingUiState(
     val nomeUsuario: String = "",
@@ -143,8 +154,12 @@ data class OnboardingUiState(
 
     val consentimentoLgpdAceito: Boolean = false,
     val isImportandoBackup: Boolean = false,
-    val isConcluido: Boolean = false
+    val isConcluido: Boolean = false,
+    val isSalvando: Boolean = false
 ) {
+    val emailInvalido: Boolean
+        get() = emailUsuario.isNotBlank() && !emailValido(emailUsuario)
+
     val diasTrabalho: Set<DiaSemana>
         get() = horarios.filter { it.ativo }.map { it.diaSemana }.toSet()
 
@@ -252,30 +267,66 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    fun onNomeUsuarioChange(nome: String) = _uiState.update { it.copy(nomeUsuario = nome) }
-    fun onEmailUsuarioChange(email: String) = _uiState.update { it.copy(emailUsuario = email) }
-    fun onApelidoUsuarioChange(apelido: String) =
-        _uiState.update { it.copy(apelidoUsuario = apelido) }
+    fun onNomeUsuarioChange(nome: String) =
+        _uiState.update { it.copy(nomeUsuario = nome.take(LIMITE_NOME)) }
 
-    fun onNomeEmpregoChange(nome: String) = _uiState.update { it.copy(nomeEmprego = nome) }
+    fun onEmailUsuarioChange(email: String) =
+        _uiState.update { it.copy(emailUsuario = email.take(LIMITE_EMAIL)) }
+
+    fun onApelidoUsuarioChange(apelido: String) =
+        _uiState.update { it.copy(apelidoUsuario = apelido.take(LIMITE_APELIDO)) }
+
+    fun onNomeEmpregoChange(nome: String) =
+        _uiState.update { it.copy(nomeEmprego = nome.take(LIMITE_NOME)) }
+
     fun onApelidoEmpregoChange(apelido: String) =
-        _uiState.update { it.copy(apelidoEmprego = apelido) }
+        _uiState.update { it.copy(apelidoEmprego = apelido.take(LIMITE_APELIDO)) }
 
     fun onEnderecoEmpregoChange(endereco: String) =
-        _uiState.update { it.copy(enderecoEmprego = endereco) }
+        _uiState.update { it.copy(enderecoEmprego = endereco.take(LIMITE_ENDERECO)) }
 
     fun onLogoEmpregoChange(logo: String?) = _uiState.update { it.copy(logoEmprego = logo) }
-    fun onDataAdmissaoChange(data: LocalDate?) = _uiState.update { it.copy(dataAdmissao = data) }
-    fun onDataTerminoTrabalhoChange(data: LocalDate?) =
+    fun onDataAdmissaoChange(data: LocalDate?) = _uiState.update {
+        val termino = it.dataTerminoTrabalho
+        it.copy(
+            dataAdmissao = data,
+            dataTerminoTrabalho = if (data != null && termino != null && termino.isBefore(data)) null else termino
+        )
+    }
+
+    fun onDataTerminoTrabalhoChange(data: LocalDate?) {
+        val inicio = _uiState.value.dataAdmissao
+        if (data != null && inicio != null && data.isBefore(inicio)) {
+            avisar("A data de término não pode ser anterior à data de início.")
+            return
+        }
         _uiState.update { it.copy(dataTerminoTrabalho = data) }
+    }
 
     fun onVersaoDescricaoChange(descricao: String) =
-        _uiState.update { it.copy(versaoDescricao = descricao) }
+        _uiState.update { it.copy(versaoDescricao = descricao.take(LIMITE_DESCRICAO)) }
 
-    fun onDataInicioVersaoChange(data: LocalDate?) =
-        _uiState.update { it.copy(dataInicioVersao = data ?: it.dataInicioVersao) }
+    fun onDataInicioVersaoChange(data: LocalDate?) = _uiState.update {
+        val inicio = data ?: it.dataInicioVersao
+        val fim = it.dataFimVersao
+        it.copy(
+            dataInicioVersao = inicio,
+            dataFimVersao = if (fim != null && fim.isBefore(inicio)) null else fim
+        )
+    }
 
-    fun onDataFimVersaoChange(data: LocalDate?) = _uiState.update { it.copy(dataFimVersao = data) }
+    fun onDataFimVersaoChange(data: LocalDate?) {
+        val inicio = _uiState.value.dataInicioVersao
+        if (data != null && data.isBefore(inicio)) {
+            avisar("A data final não pode ser anterior à data inicial.")
+            return
+        }
+        _uiState.update { it.copy(dataFimVersao = data) }
+    }
+
+    private fun avisar(mensagem: String) {
+        viewModelScope.launch { _eventos.emit(OnboardingEvent.MostrarMensagem(mensagem)) }
+    }
 
     fun onHorarioDiaChange(horario: OnboardingHorarioDia) {
         _uiState.update { state ->
@@ -662,123 +713,138 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun concluirOnboarding() {
+        // Toques repetidos (ou o retorno do diálogo de permissões) não podem criar o emprego duas vezes.
+        if (_uiState.getAndUpdate { it.copy(isSalvando = true) }.isSalvando) return
         viewModelScope.launch {
-            val state = _uiState.value
-            val emailFinal = state.emailUsuario.ifBlank {
-                "${state.nomeUsuario.trim().lowercase().replace(" ", ".")}@meuponto.local"
-            }
-            val agora = LocalDateTime.now()
-            val apelido = state.apelidoUsuario.ifBlank { state.nomeUsuario.trim() }
+            var empregoCriadoId: Long? = null
+            try {
+                val state = _uiState.value
+                val emailFinal = state.emailUsuario.takeIf { emailValido(it) }?.trim()
+                    ?: "${state.nomeUsuario.trim().lowercase().replace(Regex("\\s+"), ".")}@meuponto.local"
+                val agora = LocalDateTime.now()
+                val apelido = state.apelidoUsuario.ifBlank { state.nomeUsuario.trim() }
 
-            authRepository.register(
-                nome = state.nomeUsuario.trim(),
-                email = emailFinal,
-                senha = UUID.randomUUID().toString(),
-                apelido = apelido
-            )
-
-            preferenciasRepository.definirUltimoEmailLogado(emailFinal)
-            preferenciasRepository.definirLembrarMe(true)
-            preferenciasRepository.definirApelidoUsuario(apelido)
-
-            val novoEmprego = EmpregoEntity(
-                nome = state.nomeEmprego.trim(),
-                apelido = state.apelidoEmprego.ifBlank { state.nomeEmprego }.trim(),
-                endereco = state.enderecoEmprego.ifBlank { null },
-                dataInicioTrabalho = state.dataAdmissao,
-                dataTerminoTrabalho = state.dataTerminoTrabalho,
-                logo = state.logoEmprego,
-                criadoEm = agora,
-                atualizadoEm = agora
-            )
-            val empregoId = empregoDao.inserir(novoEmprego)
-
-            // Saldo inicial de banco de horas:
-            // cria um evento SALDO_INICIAL no primeiro dia da vigência da versão.
-            if (state.bancoHorasHabilitado && state.temSaldoInicial) {
-                definirSaldoInicialUseCase(
-                    empregoId = empregoId,
-                    minutos = state.saldoInicialMinutosTotal,
-                    dataInicioCiclo = state.dataInicioVersao
+                authRepository.register(
+                    nome = state.nomeUsuario.trim(),
+                    email = emailFinal,
+                    senha = UUID.randomUUID().toString(),
+                    apelido = apelido
                 )
-            }
 
-            configuracaoEmpregoDao.inserir(
-                ConfiguracaoEmpregoEntity(
-                    empregoId = empregoId,
-                    habilitarNsr = state.nsrHabilitado,
-                    tipoNsr = state.tipoNsr,
-                    habilitarLocalizacao = state.localizacaoHabilitada,
-                    localizacaoAutomatica = state.localizacaoAutomatica,
-                    raioGeofencing = state.raioGeofencing,
-                    fotoHabilitada = state.fotoHabilitada,
-                    fotoObrigatoria = state.fotoObrigatoria,
-                    fotoBackupNuvemHabilitado = state.backupNuvemHabilitado,
-                    comentarioHabilitado = state.comentarioHabilitado,
+                preferenciasRepository.definirUltimoEmailLogado(emailFinal)
+                preferenciasRepository.definirLembrarMe(true)
+                preferenciasRepository.definirApelidoUsuario(apelido)
+
+                val novoEmprego = EmpregoEntity(
+                    nome = state.nomeEmprego.trim(),
+                    apelido = state.apelidoEmprego.ifBlank { state.nomeEmprego }.trim(),
+                    endereco = state.enderecoEmprego.ifBlank { null },
+                    dataInicioTrabalho = state.dataAdmissao,
+                    dataTerminoTrabalho = state.dataTerminoTrabalho,
+                    logo = state.logoEmprego,
                     criadoEm = agora,
                     atualizadoEm = agora
                 )
-            )
+                val empregoId = empregoDao.inserir(novoEmprego)
+                empregoCriadoId = empregoId
 
-            val diasAtivos = state.horarios.filter { it.ativo }
-            val cargaSemanal = diasAtivos.sumOf { it.cargaHorariaMinutos }
-            val versaoId = versaoJornadaDao.inserir(
-                VersaoJornadaEntity(
-                    empregoId = empregoId,
-                    dataInicio = state.dataInicioVersao,
-                    dataFim = state.dataFimVersao,
-                    descricao = state.versaoDescricao.ifBlank { "Jornada Inicial" },
-                    vigente = true,
-                    cargaHorariaDiariaMinutos = state.cargaHorariaDiaria,
-                    cargaHorariaSemanalMinutos = cargaSemanal,
-                    acrescimoMinutosDiasPontes = state.acrescimoMinutosDiasPontes,
-                    jornadaMaximaDiariaMinutos = state.jornadaMaximaDiariaMinutos,
-                    intervaloMinimoInterjornadaMinutos = state.intervaloMinimoInterjornadaMinutos,
-                    turnoMaximoMinutos = state.turnoMaximoMinutos,
-                    intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
-                    intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
-                    toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
-                    primeiroDiaSemana = state.primeiroDiaSemana,
-                    diaInicioFechamentoRH = state.diaFechamentoRH,
-                    zerarSaldoPeriodoRH = state.zerarSaldoPeriodoRH,
-                    ocultarSaldoTotal = state.ocultarSaldoTotal,
-                    bancoHorasHabilitado = state.bancoHorasHabilitado,
-                    periodoBancoDias = state.periodoBancoDias,
-                    periodoBancoSemanas = state.periodoBancoSemanas,
-                    periodoBancoMeses = state.periodoBancoMeses,
-                    periodoBancoAnos = state.periodoBancoAnos,
-                    dataInicioCicloBancoAtual = state.dataInicioCicloBancoAtual,
-                    habilitarSugestaoAjuste = state.habilitarSugestaoAjuste,
-                    exigeJustificativaInconsistencia = state.exigeJustificativaInconsistencia,
-                    criadoEm = agora,
-                    atualizadoEm = agora
-                )
-            )
-
-            state.horarios.forEach { horario ->
-                horarioDiaSemanaDao.inserir(
-                    HorarioDiaSemanaEntity(
+                // Saldo inicial de banco de horas:
+                // cria um evento SALDO_INICIAL no primeiro dia da vigência da versão.
+                if (state.bancoHorasHabilitado && state.temSaldoInicial) {
+                    definirSaldoInicialUseCase(
                         empregoId = empregoId,
-                        versaoJornadaId = versaoId,
-                        diaSemana = horario.diaSemana,
-                        ativo = horario.ativo,
-                        cargaHorariaMinutos = if (horario.ativo) horario.cargaHorariaMinutos else 0,
-                        entradaIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(0) else null,
-                        saidaIntervaloIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(1) else null,
-                        voltaIntervaloIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(2) else null,
-                        saidaIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(3) else null,
-                        pontosHorariosJson = if (horario.ativo) serializePontosHorarios(horario.pontosHorarios) else null,
+                        minutos = state.saldoInicialMinutosTotal,
+                        dataInicioCiclo = state.dataInicioVersao
+                    )
+                }
+
+                configuracaoEmpregoDao.inserir(
+                    ConfiguracaoEmpregoEntity(
+                        empregoId = empregoId,
+                        habilitarNsr = state.nsrHabilitado,
+                        tipoNsr = state.tipoNsr,
+                        habilitarLocalizacao = state.localizacaoHabilitada,
+                        localizacaoAutomatica = state.localizacaoAutomatica,
+                        raioGeofencing = state.raioGeofencing,
+                        fotoHabilitada = state.fotoHabilitada,
+                        fotoObrigatoria = state.fotoObrigatoria,
+                        fotoBackupNuvemHabilitado = state.backupNuvemHabilitado,
+                        comentarioHabilitado = state.comentarioHabilitado,
                         criadoEm = agora,
                         atualizadoEm = agora
                     )
                 )
-            }
 
-            preferenciasRepository.definirEmpregoAtivoId(empregoId)
-            persistirPreferenciasGlobaisDoOnboarding(state)
-            configurarBackupInicial(state)
-            preferenciasRepository.marcarOnboardingConcluido()
-            _uiState.update { it.copy(isConcluido = true) }
+                val diasAtivos = state.horarios.filter { it.ativo }
+                val cargaSemanal = diasAtivos.sumOf { it.cargaHorariaMinutos }
+                val versaoId = versaoJornadaDao.inserir(
+                    VersaoJornadaEntity(
+                        empregoId = empregoId,
+                        dataInicio = state.dataInicioVersao,
+                        dataFim = state.dataFimVersao,
+                        descricao = state.versaoDescricao.ifBlank { "Jornada Inicial" },
+                        vigente = true,
+                        cargaHorariaDiariaMinutos = state.cargaHorariaDiaria,
+                        cargaHorariaSemanalMinutos = cargaSemanal,
+                        acrescimoMinutosDiasPontes = state.acrescimoMinutosDiasPontes,
+                        jornadaMaximaDiariaMinutos = state.jornadaMaximaDiariaMinutos,
+                        intervaloMinimoInterjornadaMinutos = state.intervaloMinimoInterjornadaMinutos,
+                        turnoMaximoMinutos = state.turnoMaximoMinutos,
+                        intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
+                        intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
+                        toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
+                        primeiroDiaSemana = state.primeiroDiaSemana,
+                        diaInicioFechamentoRH = state.diaFechamentoRH,
+                        zerarSaldoPeriodoRH = state.zerarSaldoPeriodoRH,
+                        ocultarSaldoTotal = state.ocultarSaldoTotal,
+                        bancoHorasHabilitado = state.bancoHorasHabilitado,
+                        periodoBancoDias = state.periodoBancoDias,
+                        periodoBancoSemanas = state.periodoBancoSemanas,
+                        periodoBancoMeses = state.periodoBancoMeses,
+                        periodoBancoAnos = state.periodoBancoAnos,
+                        dataInicioCicloBancoAtual = state.dataInicioCicloBancoAtual,
+                        habilitarSugestaoAjuste = state.habilitarSugestaoAjuste,
+                        exigeJustificativaInconsistencia = state.exigeJustificativaInconsistencia,
+                        criadoEm = agora,
+                        atualizadoEm = agora
+                    )
+                )
+
+                state.horarios.forEach { horario ->
+                    horarioDiaSemanaDao.inserir(
+                        HorarioDiaSemanaEntity(
+                            empregoId = empregoId,
+                            versaoJornadaId = versaoId,
+                            diaSemana = horario.diaSemana,
+                            ativo = horario.ativo,
+                            cargaHorariaMinutos = if (horario.ativo) horario.cargaHorariaMinutos else 0,
+                            entradaIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(0) else null,
+                            saidaIntervaloIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(1) else null,
+                            voltaIntervaloIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(2) else null,
+                            saidaIdeal = if (horario.ativo) horario.pontosHorarios.getOrNull(3) else null,
+                            pontosHorariosJson = if (horario.ativo) serializePontosHorarios(horario.pontosHorarios) else null,
+                            criadoEm = agora,
+                            atualizadoEm = agora
+                        )
+                    )
+                }
+
+                preferenciasRepository.definirEmpregoAtivoId(empregoId)
+                persistirPreferenciasGlobaisDoOnboarding(state)
+                configurarBackupInicial(state)
+                preferenciasRepository.marcarOnboardingConcluido()
+                _uiState.update { it.copy(isConcluido = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Falha ao concluir o onboarding")
+                // Desfaz o emprego parcial para que uma nova tentativa não gere duplicidade.
+                empregoCriadoId?.let { runCatching { empregoDao.excluirPorId(it) } }
+                _uiState.update { it.copy(isSalvando = false) }
+                _eventos.emit(
+                    OnboardingEvent.MostrarMensagem("Não foi possível concluir a configuração. Tente novamente.")
+                )
+            }
         }
     }
 

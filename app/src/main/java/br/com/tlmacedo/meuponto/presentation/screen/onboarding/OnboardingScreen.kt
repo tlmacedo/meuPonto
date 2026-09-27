@@ -13,6 +13,19 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
+import android.provider.Settings
+import kotlinx.coroutines.delay
+import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
+import br.com.tlmacedo.meuponto.presentation.components.painel.PainelBox
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -212,16 +225,18 @@ private fun OnboardingContent(
 
     // Permissões são pedidas só ao concluir e só para o que ficou habilitado.
     val concluir = {
-        val perms = mutableListOf<String>()
-        if (uiState.localizacaoHabilitada) {
-            perms.add(Manifest.permission.ACCESS_FINE_LOCATION)
-            perms.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (!uiState.isSalvando) {
+            val perms = mutableListOf<String>()
+            if (uiState.localizacaoHabilitada) {
+                perms.add(Manifest.permission.ACCESS_FINE_LOCATION)
+                perms.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                perms.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            if (perms.isEmpty()) viewModel.concluirOnboarding()
+            else permissionLauncher.launch(perms.toTypedArray())
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            perms.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        if (perms.isEmpty()) viewModel.concluirOnboarding()
-        else permissionLauncher.launch(perms.toTypedArray())
     }
 
     LaunchedEffect(Unit) {
@@ -280,7 +295,7 @@ private fun OnboardingContent(
 
     // Voltar do sistema recua uma página; só na primeira página o app sai.
     BackHandler(enabled = currentPage > 0) {
-        scope.launch { pagerState.animateScrollToPage(currentPage - 1) }
+        if (!uiState.isSalvando) scope.launch { pagerState.animateScrollToPage(currentPage - 1) }
     }
 
     ThemedScaffold(
@@ -325,6 +340,7 @@ private fun OnboardingContent(
         bottomBar = {
             OnboardingBottomBar(
                 currentPage = currentPage,
+                salvando = uiState.isSalvando,
                 canContinue = when (currentPage) {
                     1 -> uiState.nomeUsuario.isNotBlank() && uiState.nomeEmprego.isNotBlank()
                     2 -> uiState.horarios.any { it.ativo }
@@ -482,35 +498,62 @@ private fun OnboardingImportBackupTopButton(
 private fun OnboardingProgressHeader(currentPage: Int) {
     val opcional = currentPage > PAGINA_PRIVACIDADE
     val adaptive = LocalAdaptiveInfo.current
-    Row(
+    val cores = MaterialTheme.colorScheme
+    val corEtapa by animateColorAsState(
+        if (opcional) cores.secondary else cores.primary,
+        animationSpec = tween(300),
+        label = "corEtapa"
+    )
+    val descricao = if (opcional) "Ajustes opcionais" else "Etapa $currentPage de $ETAPAS_OBRIGATORIAS"
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 12.dp)
+            .clearAndSetSemantics { contentDescription = "Configuração inicial. $descricao" }
     ) {
-        Text(
-            if (opcional) "Ajustes opcionais" else "Configuração inicial",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        Spacer(Modifier.width(8.dp))
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (opcional) "Opcional" else "$currentPage de $ETAPAS_OBRIGATORIAS",
-                style = MaterialTheme.typography.titleSmall,
+                if (opcional) "Ajustes opcionais" else "Configuração inicial",
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = cores.onSurface,
                 maxLines = 1,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(Modifier.width(8.dp))
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = if (opcional) cores.secondaryContainer else cores.surfaceVariant.copy(alpha = 0.72f),
+                border = BorderStroke(1.dp, cores.outline.copy(alpha = 0.22f))
+            ) {
+                Text(
+                    if (opcional) "Opcional" else "$currentPage de $ETAPAS_OBRIGATORIAS",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (opcional) cores.onSecondaryContainer else cores.onSurface,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            repeat(ETAPAS_OBRIGATORIAS) { indice ->
+                val preenchida = opcional || indice < currentPage
+                val cor by animateColorAsState(
+                    if (preenchida) corEtapa else cores.outlineVariant,
+                    animationSpec = tween(300),
+                    label = "segmento$indice"
+                )
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(cor)
+                )
+            }
         }
     }
 }
@@ -518,6 +561,7 @@ private fun OnboardingProgressHeader(currentPage: Int) {
 @Composable
 private fun OnboardingBottomBar(
     currentPage: Int,
+    salvando: Boolean,
     canContinue: Boolean,
     onNext: () -> Unit,
     onSecondary: () -> Unit,
@@ -543,7 +587,7 @@ private fun OnboardingBottomBar(
         if (secondaryLabel != null) {
             TextButton(
                 onClick = onSecondary,
-                enabled = canContinue,
+                enabled = canContinue && !salvando,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
                 Text(
@@ -557,6 +601,7 @@ private fun OnboardingBottomBar(
         val backButton: @Composable () -> Unit = {
             Button(
                 onClick = onBack,
+                enabled = !salvando,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
                     contentColor = MaterialTheme.colorScheme.onSurface
@@ -582,7 +627,7 @@ private fun OnboardingBottomBar(
         val nextButton: @Composable () -> Unit = {
             Button(
                 onClick = onNext,
-                enabled = canContinue,
+                enabled = canContinue && !salvando,
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -593,19 +638,33 @@ private fun OnboardingBottomBar(
                 ),
                 modifier = if (currentPage == 0 || adaptive.isLargeFont) Modifier.fillMaxWidth() else Modifier
             ) {
-                Text(
-                    buttonLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                AnimatedContent(
+                    targetState = if (salvando) "Concluindo…" else buttonLabel,
+                    transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) },
+                    label = "rotuloBotao"
+                ) { texto ->
+                    Text(
+                        texto,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Spacer(Modifier.width(12.dp))
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp)
-                )
+                if (salvando) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        strokeWidth = 2.5.dp,
+                        color = MaterialTheme.colorScheme.onSecondary
+                    )
+                } else {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
         }
 
@@ -639,14 +698,15 @@ private fun OnboardingHero(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.primary
 ) {
     val adaptive = LocalAdaptiveInfo.current
     val titleStyle =
         if (adaptive.isLargeFont) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium
     if (adaptive.isLargeFont) {
         Column(modifier = modifier.fillMaxWidth()) {
-            OnboardingIconTile(icon = icon, size = 92.dp, iconSize = 48.dp)
+            OnboardingIconTile(icon = icon, tint = tint, size = 92.dp, iconSize = 48.dp)
             Spacer(Modifier.height(12.dp))
             Text(
                 title,
@@ -663,7 +723,7 @@ private fun OnboardingHero(
         }
     } else {
         Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            OnboardingIconTile(icon = icon, size = 92.dp, iconSize = 48.dp)
+            OnboardingIconTile(icon = icon, tint = tint, size = 92.dp, iconSize = 48.dp)
             Spacer(Modifier.width(20.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -798,9 +858,15 @@ private fun OnboardingAdvancedSection(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                val giro by animateFloatAsState(
+                    if (expanded) 180f else 0f,
+                    animationSpec = tween(200),
+                    label = "giroSeta"
+                )
                 Icon(
-                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
+                    Icons.Default.ExpandMore,
+                    contentDescription = if (expanded) "Recolher" else "Expandir",
+                    modifier = Modifier.rotate(giro),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -837,15 +903,60 @@ private fun ValueChip(text: String, color: Color = MaterialTheme.colorScheme.pri
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+private fun animacoesDesligadas(): Boolean {
+    val contexto = LocalContext.current
+    return remember {
+        Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+}
+
+/** Painel de partidas com a hora real do aparelho: os dígitos "viram" da esquerda para a direita. */
+@Composable
+private fun RelogioBoasVindas() {
+    val reduzido = animacoesDesligadas()
+    var horaAtual by remember { mutableStateOf(LocalTime.now().format(FORMATO_HORA)) }
+    var exibida by remember { mutableStateOf(if (reduzido) horaAtual else "00:00") }
+
+    LaunchedEffect(horaAtual) {
+        if (reduzido) {
+            exibida = horaAtual
+        } else {
+            val alvo = horaAtual
+            val chars = exibida.toCharArray()
+            alvo.forEachIndexed { i, c ->
+                if (chars[i] != c) {
+                    chars[i] = c
+                    exibida = String(chars)
+                    delay(140)
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(15_000)
+            val agora = LocalTime.now().format(FORMATO_HORA)
+            if (agora != horaAtual) horaAtual = agora
+        }
+    }
+
+    PainelBox {
+        SplitFlapRow(
+            text = exibida,
+            charWidth = 30.dp,
+            charHeight = 46.dp,
+            gap = 3.dp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+        )
+    }
+}
+
+@Composable
 private fun WelcomePage() {
     PageColumn {
         Spacer(Modifier.height(4.dp))
 
-        OnboardingIconTile(
-            icon = Icons.Default.Timer,
-            size = 92.dp,
-            iconSize = 50.dp
-        )
+        RelogioBoasVindas()
 
         Spacer(Modifier.height(14.dp))
 
@@ -1101,6 +1212,10 @@ private fun VoceEEmpregoPage(
                 label = { Text("E-mail") },
                 placeholder = { Text("Ex: joao@gmail.com") },
                 singleLine = true,
+                isError = uiState.emailInvalido,
+                supportingText = if (uiState.emailInvalido) {
+                    { Text("Formato inválido. Este e-mail será ignorado.") }
+                } else null,
                 trailingIcon = {
                     InfoTooltipIcon(
                         "E-mail",
@@ -1295,7 +1410,7 @@ private fun SuaJornadaPage(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Jornada de ${formatarMinutos(uiState.cargaHorariaDiaria)} por dia. Tudo isso pode ser alterado depois em Editar Emprego.",
+                    "Jornada de ${formatarMinutos(uiState.cargaHorariaDiaria)} por dia, ${formatarMinutos(uiState.horarios.filter { it.ativo }.sumOf { it.cargaHorariaMinutos })} por semana. Tudo isso pode ser alterado depois em Editar Emprego.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1999,7 +2114,8 @@ private fun FechamentoBancoPage(
         OnboardingHero(
             Icons.Default.AccountBalance,
             "Fechamento e banco",
-            "Opcional. Configure o fechamento do mês e, se tiver, o banco de horas e o saldo inicial."
+            "Opcional. Configure o fechamento do mês e, se tiver, o banco de horas e o saldo inicial.",
+            tint = MaterialTheme.colorScheme.secondary
         )
         Spacer(Modifier.height(24.dp))
         SectionCard(
@@ -2259,7 +2375,8 @@ private fun OpcoesRegistroPage(
         OnboardingHero(
             Icons.Default.Settings,
             "Opções de registro",
-            "Opcional. Escolha o que será capturado ao bater ponto."
+            "Opcional. Escolha o que será capturado ao bater ponto.",
+            tint = MaterialTheme.colorScheme.secondary
         )
         Spacer(Modifier.height(24.dp))
         OnboardingAdvancedSection(
@@ -2385,7 +2502,8 @@ private fun CloudSyncPage(
         OnboardingHero(
             Icons.Default.CloudUpload,
             "Backup na nuvem",
-            "Opcional. Conecte um serviço agora ou faça isso depois em Backups e Dados."
+            "Opcional. Conecte um serviço agora ou faça isso depois em Backups e Dados.",
+            tint = MaterialTheme.colorScheme.secondary
         )
         Spacer(Modifier.height(24.dp))
         ToggleItem(
@@ -2599,18 +2717,29 @@ private fun PrivacidadePage(
             )
         }
         Spacer(Modifier.height(18.dp))
+        val corConsentimento by animateColorAsState(
+            if (consentimentoAceito) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+            animationSpec = tween(200),
+            label = "corConsentimento"
+        )
         Surface(
-            onClick = { onConsentimentoChange(!consentimentoAceito) },
             shape = RoundedCornerShape(16.dp),
-            color = if (consentimentoAceito) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth()
+            color = corConsentimento,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .toggleable(
+                    value = consentimentoAceito,
+                    role = Role.Checkbox,
+                    onValueChange = onConsentimentoChange
+                )
         ) {
             Row(
                 Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Checkbox(checked = consentimentoAceito, onCheckedChange = onConsentimentoChange)
-                Spacer(Modifier.width(8.dp))
+                Checkbox(checked = consentimentoAceito, onCheckedChange = null)
+                Spacer(Modifier.width(12.dp))
                 Text(
                     "Li e concordo com o tratamento dos dados descrito acima",
                     style = MaterialTheme.typography.bodyMedium,
