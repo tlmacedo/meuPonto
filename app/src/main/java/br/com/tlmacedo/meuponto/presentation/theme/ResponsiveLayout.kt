@@ -18,6 +18,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/**
+ * Tipo de conteúdo de uma tela, usado para escolher a largura máxima legível
+ * em janelas largas (tablet, dobrável, paisagem).
+ */
+enum class TipoConteudo { Formulario, Lista, Painel }
+
 @Immutable
 data class AdaptiveInfo(
     val widthClass: WindowWidthSizeClass,
@@ -95,6 +101,21 @@ data class AdaptiveInfo(
             isMediumWidth -> 520.dp
             else -> 460.dp
         }
+
+    /** Número de colunas de conteúdo: 1 em tela estreita ou fonte muito grande. */
+    val columns: Int
+        get() = when {
+            isVeryLargeFont || isCompactWidth -> 1
+            isMediumWidth -> 2
+            else -> 3
+        }
+
+    /** Largura máxima do conteúdo, centralizado, conforme o tipo de tela. */
+    fun contentMaxWidth(tipo: TipoConteudo): Dp = when (tipo) {
+        TipoConteudo.Formulario -> 560.dp
+        TipoConteudo.Lista -> 720.dp
+        TipoConteudo.Painel -> 1200.dp
+    }
 }
 
 val LocalAdaptiveInfo = compositionLocalOf {
