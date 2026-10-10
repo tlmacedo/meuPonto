@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 
 // Claro — Material 3 Moderno: neutros frios, um único acento azul confiante.
 private val SidiaLightColorScheme = lightColorScheme(
@@ -266,11 +265,11 @@ private val AmoledDarkColorScheme = darkColorScheme(
 
 // Escala única de cantos: cards e superfícies padrão do Material usam 20dp em todo o app.
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(MeuPontoTokens.Raio.Pequeno),
+    small = RoundedCornerShape(MeuPontoTokens.Raio.Medio),
+    medium = RoundedCornerShape(MeuPontoTokens.Raio.Card),
+    large = RoundedCornerShape(MeuPontoTokens.Raio.Card),
+    extraLarge = RoundedCornerShape(MeuPontoTokens.Raio.Folha)
 )
 
 @Composable
