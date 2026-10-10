@@ -4,7 +4,6 @@ package br.com.tlmacedo.meuponto.presentation.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,10 +13,11 @@ import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 
 /**
- * Casca padrão de tela. Envolve o [ThemedScaffold] (insets, fundo, banner) e resolve
- * padding horizontal/vertical e largura máxima do conteúdo a partir do [AdaptiveInfo].
- * O conteúdo fica centralizado e limitado a `contentMaxWidth(tipo)` em janelas largas;
- * a barra superior continua ocupando toda a largura.
+ * Casca padrão de tela. Envolve o [ThemedScaffold], que já fornece insets (safeDrawing),
+ * fundo, banner e o padding horizontal/vertical vindo do [AdaptiveInfo]. Por isso este
+ * componente NÃO aplica padding próprio: apenas centraliza o conteúdo e limita sua
+ * largura a `contentMaxWidth(tipo)` em janelas largas.
+ * A barra superior continua ocupando toda a largura.
  */
 @Composable
 fun TelaAdaptativa(
@@ -36,21 +36,15 @@ fun TelaAdaptativa(
         snackbarHost = snackbarHost,
         floatingActionButton = floatingActionButton,
         showAdBanner = showAdBanner
-    ) { paddingValues ->
+    ) { _ ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter
         ) {
             Box(
                 modifier = Modifier
                     .widthIn(max = adaptive.contentMaxWidth(tipo))
-                    .fillMaxSize()
-                    .padding(
-                        horizontal = adaptive.screenHorizontalPadding,
-                        vertical = adaptive.screenVerticalPadding
-                    ),
+                    .fillMaxSize(),
                 content = conteudo
             )
         }
