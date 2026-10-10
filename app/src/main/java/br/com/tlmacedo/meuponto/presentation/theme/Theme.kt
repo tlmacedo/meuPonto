@@ -14,7 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-// Claro — Material 3 Moderno: neutros frios, um único acento azul confiante.
+// Claro — Material 3 Expressive próprio: neutros frios, um único acento azul confiante.
 private val SidiaLightColorScheme = lightColorScheme(
     primary = SidiaBlue,
     onPrimary = Color.White,
@@ -48,7 +48,7 @@ private val SidiaLightColorScheme = lightColorScheme(
     outlineVariant = Color(0xFFE0E4EA)
 )
 
-// Escuro — Material 3 Moderno: neutros frios profundos, mesmo acento azul.
+// Escuro — Material 3 Expressive próprio: neutros frios profundos, mesmo acento azul.
 private val SidiaDarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
     onPrimary = Color(0xFF0F1830),

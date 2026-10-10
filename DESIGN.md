@@ -142,8 +142,8 @@ O movimento liga causa e efeito: mostra de onde veio e para onde foi, e nunca de
 - **Três springs** (`MotionSpecs`): `Rapido` (amortecimento 0.9 / rigidez 1500), `Padrao` (0.85 / 400) e `Expressivo` (0.75 / 300).
 - **Entrada escalonada:** 40ms de atraso por item, e só os 8 primeiros animam.
 - **Feedback de toque:** o item pressionado encolhe a 97%.
-- **Três perfis de navegação** (`Transicoes`, aplicados no único `NavHost`): *Hierárquico* (a tela entra deslizando 30% da largura com fade; a anterior recua em paralaxe de −15%), *Modal* (sobe 25% com spring expressivo; o fundo recua a alfa 0.6; rotas de criação/edição: `CHAMADO_CREATE`, `EDIT_PONTO`, `NOVA_AUSENCIA`, `EDITAR_AUSENCIA`, `NOVO_FERIADO`, `EDITAR_FERIADO` e `EDITAR_EMPREGO`) e *Instantâneo* (cross-fade de 150ms; usado de Onboarding para Home).
-- **Voltar preditivo:** o voltar que acompanha o gesto depende do Navigation Compose 2.9+ (o projeto está na 2.8.5).
+- **Três perfis de navegação** (`Transicoes`, aplicados no único `NavHost`): *Hierárquico* (a tela entra deslizando 30% da largura com fade; a anterior recua em paralaxe de −15%), *Modal* (sobe 25% com spring expressivo; o fundo recua a alfa 0.6; rotas modais: `CHAMADO_CREATE`, `EDIT_PONTO`, `NOVA_AUSENCIA`, `EDITAR_AUSENCIA`, `NOVO_FERIADO`, `EDITAR_FERIADO` e `EDITAR_EMPREGO`) e *Instantâneo* (cross-fade de 150ms; usado de Onboarding para Home).
+- **Voltar preditivo:** no API 34+ o gesto de voltar do sistema já conduz as transições de saída Hierárquica e Modal (o `NavHost` do Navigation Compose 2.8.5 usa `PredictiveBackHandler` com `seekTo`, e o manifesto liga `android:enableOnBackInvokedCallback`). Ainda falta verificar em aparelho: iniciar, cancelar e confirmar o gesto.
 - **Shared elements:** nenhum está ativo hoje; um candidato (chamado → detalhe, onda 4) depende do aval do usuário sobre a fluidez.
 - **Animações desligadas:** `rememberAnimacoesDesligadas()` (Configurações do Android) faz toda animação virar estado final imediato — as transições de navegação viram troca instantânea, e efeitos contínuos e sequências com `delay` ficam estáticos.
 
