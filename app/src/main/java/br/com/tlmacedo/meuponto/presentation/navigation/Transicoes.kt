@@ -75,7 +75,9 @@ object Transicoes {
         perfil == PerfilTransicao.Hierarquico ->
             slideInHorizontally(MotionSpecs.padrao<IntOffset>()) { -(it * FRACAO_PARALAXE).toInt() } +
                     fadeIn(MotionSpecs.padrao())
-        perfil == PerfilTransicao.Modal -> fadeIn(MotionSpecs.padrao())
+        // Simétrico à saída para a frente: a tela de baixo saiu até ALFA_FUNDO_MODAL, então volta dele (não de 0).
+        perfil == PerfilTransicao.Modal ->
+            fadeIn(MotionSpecs.padrao(), initialAlpha = ALFA_FUNDO_MODAL)
         else -> fadeIn(fadeCurto())
     }
 

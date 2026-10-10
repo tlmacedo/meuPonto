@@ -50,7 +50,7 @@ class TransicoesTest {
 
     @Test
     fun `com animacoes desligadas todo perfil vira troca instantanea`() {
-        PerfilTransicao.values().forEach { perfil ->
+        PerfilTransicao.entries.forEach { perfil ->
             assertThat(Transicoes.entrar(perfil, desligado = true)).isEqualTo(EnterTransition.None)
             assertThat(Transicoes.sair(perfil, desligado = true)).isEqualTo(ExitTransition.None)
             assertThat(Transicoes.entrarAoVoltar(perfil, desligado = true)).isEqualTo(EnterTransition.None)
@@ -59,9 +59,18 @@ class TransicoesTest {
     }
 
     @Test
+    fun `voltar ao onboarding e instantaneo`() {
+        assertThat(RegrasTransicao.aoVoltar(saindo = MeuPontoDestinations.HOME, voltando = MeuPontoDestinations.ONBOARDING))
+            .isEqualTo(PerfilTransicao.Instantaneo)
+    }
+
+    @Test
     fun `com animacoes ligadas os perfis animam`() {
-        PerfilTransicao.values().forEach { perfil ->
+        PerfilTransicao.entries.forEach { perfil ->
             assertThat(Transicoes.entrar(perfil, desligado = false)).isNotEqualTo(EnterTransition.None)
+            assertThat(Transicoes.sair(perfil, desligado = false)).isNotEqualTo(ExitTransition.None)
+            assertThat(Transicoes.entrarAoVoltar(perfil, desligado = false)).isNotEqualTo(EnterTransition.None)
+            assertThat(Transicoes.sairAoVoltar(perfil, desligado = false)).isNotEqualTo(ExitTransition.None)
         }
     }
 }
