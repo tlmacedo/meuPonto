@@ -37,6 +37,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
+import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.screen.onboarding.OnboardingScreen
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateAlertUiState
@@ -107,10 +108,28 @@ fun RootNavGraph(
         }
     }
 
+    val animacoesDesligadas = rememberAnimacoesDesligadas()
+
     SharedTransitionLayout {
         NavHost(
             navController = navController,
-            startDestination = if (isPrimeiraExecucao) MeuPontoDestinations.ONBOARDING else MeuPontoDestinations.HOME_BASE
+            startDestination = if (isPrimeiraExecucao) MeuPontoDestinations.ONBOARDING else MeuPontoDestinations.HOME_BASE,
+            enterTransition = {
+                val perfil = RegrasTransicao.paraFrente(initialState.destination.route, targetState.destination.route)
+                Transicoes.entrar(perfil, animacoesDesligadas)
+            },
+            exitTransition = {
+                val perfil = RegrasTransicao.paraFrente(initialState.destination.route, targetState.destination.route)
+                Transicoes.sair(perfil, animacoesDesligadas)
+            },
+            popEnterTransition = {
+                val perfil = RegrasTransicao.aoVoltar(initialState.destination.route, targetState.destination.route)
+                Transicoes.entrarAoVoltar(perfil, animacoesDesligadas)
+            },
+            popExitTransition = {
+                val perfil = RegrasTransicao.aoVoltar(initialState.destination.route, targetState.destination.route)
+                Transicoes.sairAoVoltar(perfil, animacoesDesligadas)
+            }
         ) {
             composable(MeuPontoDestinations.ONBOARDING) {
                 OnboardingScreen(

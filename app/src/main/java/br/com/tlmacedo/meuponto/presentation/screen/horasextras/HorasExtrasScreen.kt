@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,8 +30,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
+import br.com.tlmacedo.meuponto.presentation.components.entradaEscalonada
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveRowOrColumn
+import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
+import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
@@ -63,7 +67,8 @@ fun HorasExtrasScreen(
         }
     }
 
-    ThemedScaffold(
+    TelaAdaptativa(
+        tipo = TipoConteudo.Lista,
         topBar = {
             MeuPontoTopBar(
                 title = "Horas Extras",
@@ -72,32 +77,37 @@ fun HorasExtrasScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { paddingValues ->
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { mostrarSeletorDataInicio = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "De: " + (uiState.dataInicio?.format(FORMATO_DATA) ?: "Selecionar data inicial")
+            AdaptiveRowOrColumn(
+                rowContent = {
+                    SeletorData(
+                        rotulo = "De: " + (uiState.dataInicio?.format(FORMATO_DATA) ?: "Selecionar data inicial"),
+                        modifier = Modifier.weight(1f),
+                        onClick = { mostrarSeletorDataInicio = true }
+                    )
+                    SeletorData(
+                        rotulo = "Até: " + (uiState.dataFim?.format(FORMATO_DATA) ?: "Selecionar data final"),
+                        modifier = Modifier.weight(1f),
+                        onClick = { mostrarSeletorDataFim = true }
+                    )
+                },
+                columnContent = {
+                    SeletorData(
+                        rotulo = "De: " + (uiState.dataInicio?.format(FORMATO_DATA) ?: "Selecionar data inicial"),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { mostrarSeletorDataInicio = true }
+                    )
+                    SeletorData(
+                        rotulo = "Até: " + (uiState.dataFim?.format(FORMATO_DATA) ?: "Selecionar data final"),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { mostrarSeletorDataFim = true }
                     )
                 }
-                OutlinedButton(
-                    onClick = { mostrarSeletorDataFim = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Até: " + (uiState.dataFim?.format(FORMATO_DATA) ?: "Selecionar data final")
-                    )
-                }
-            }
+            )
 
             when {
                 uiState.dataInicio == null || uiState.dataFim == null -> {
@@ -125,9 +135,9 @@ fun HorasExtrasScreen(
                 }
 
                 else -> {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(uiState.dias, key = { it.data.toString() }) { dia ->
-                            Card(modifier = Modifier.fillMaxWidth()) {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())) {
+                        itemsIndexed(uiState.dias, key = { _, dia -> dia.data.toString() }) { indice, dia ->
+                            Card(modifier = Modifier.fillMaxWidth().entradaEscalonada(indice)) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(
                                         text = dia.data.format(FORMATO_DATA),
@@ -185,4 +195,10 @@ fun HorasExtrasScreen(
             confirmEnabled = confirmarHabilitado
         )
     }
+}
+
+/** Botão de seleção de data usado no filtro de período. */
+@Composable
+private fun SeletorData(rotulo: String, modifier: Modifier, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = modifier) { Text(text = rotulo) }
 }

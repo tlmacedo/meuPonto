@@ -1,6 +1,6 @@
 ---
 name: MeuPonto
-description: Registro de ponto e banco de horas para trabalhadores CLT — visual padrão Material 3, com um visual alternativo opcional (Painel de Embarque) selecionável pelo usuário.
+description: Registro de ponto e banco de horas para trabalhadores CLT — Material 3 Expressive próprio, com visual alternativo opcional (Painel de Embarque).
 colors:
   primary: "#3059E3"
   primary-container: "#E4EAFF"
@@ -70,7 +70,7 @@ components:
 
 **Creative North Star: "O relatório que qualquer um entende de relance"**
 
-MeuPonto é um app Android nativo (Jetpack Compose + Material 3) para registro de ponto e cálculo de banco de horas sob regras CLT. O visual padrão — **Material 3 Moderno** — não usa metáfora decorativa: a confiança do produto vem da hierarquia tipográfica clara, do contraste correto em qualquer tamanho de fonte, e de um único acento de marca (azul) usado com moderação. Isso foi uma decisão explícita do usuário/product owner após uma primeira rodada explorar um visual "painel de embarque de aeroporto" (dígitos mecânicos animados) que se mostrou pouco legível em zoom/fonte grande — a lição carrega como restrição de acessibilidade, não só de gosto.
+MeuPonto é um app Android nativo (Jetpack Compose + Material 3) para registro de ponto e cálculo de banco de horas sob regras CLT. O visual padrão — **Material 3 Expressive próprio** — não usa metáfora decorativa: a confiança do produto vem da hierarquia tipográfica clara, do contraste correto em qualquer tamanho de fonte, e de um único acento de marca (azul) usado com moderação. Isso foi uma decisão explícita do usuário/product owner após uma primeira rodada explorar um visual "painel de embarque de aeroporto" (dígitos mecânicos animados) que se mostrou pouco legível em zoom/fonte grande — a lição carrega como restrição de acessibilidade, não só de gosto.
 
 O app também suporta um **segundo visual opcional**, selecionável em Configurações → Aparência → "Visual do app": **Painel de Embarque**. Ele não é um sistema de design paralelo completo — é uma pele aplicada a um pequeno conjunto de componentes da tela Home (resumo do dia, ação de bater ponto, lista de batidas), atrás de uma `CompositionLocal` (`LocalVisualStyle`) que cada componente consulta para escolher entre a renderização padrão e a alternativa. Ver a seção **Visual alternativo: Painel de Embarque** no final deste documento.
 
@@ -79,6 +79,7 @@ O app também suporta um **segundo visual opcional**, selecionável em Configura
 - Tipografia 100% do sistema (Roboto/Material Type Scale) no visual padrão — nenhuma face customizada, nenhum componente de largura fixa que quebre com fonte grande.
 - Verde/vermelho reservados exclusivamente para o significado semântico de entrada/saída e saldo positivo/negativo.
 - Claro e escuro são esquemas de cor completos e testados, não um "escuro = inverter cores".
+- Movimento orientado a continuidade: cada animação liga causa e efeito (de onde veio, para onde foi).
 - **Visual e tema são eixos independentes**: o usuário escolhe claro/escuro E qual "pele" de componente quer, separadamente.
 
 ## Colors
@@ -125,32 +126,46 @@ Paleta restrita: neutros frios (cinza-azulado) como base, um único azul confian
 
 ## Layout
 
-Compose com `ResponsiveLayout`/`LocalAdaptiveInfo` próprios do projeto: padding horizontal de tela, breakpoints de fonte grande (`isLargeFont`, `isVeryLargeFont`) e layout empilhado (`isStackedLayout`) já existentes são reaproveitados por todos os componentes — nenhum componente novo ignora essas flags. Navegação: barra de navegação Material padrão em largura compacta; regra de navegação adaptativa para tablets já existente no projeto não foi alterada nesta rodada.
+Compose com `ResponsiveLayout`/`LocalAdaptiveInfo` próprios do projeto: padding de tela, breakpoints de fonte grande (`isLargeFont`, `isVeryLargeFont`) e layout empilhado (`isStackedLayout`) são reaproveitados por todos os componentes — nenhum componente novo ignora essas flags.
+
+- **`TelaAdaptativa`:** envolve o `ThemedScaffold`. O padding horizontal/vertical de `AdaptiveInfo` e os insets já vêm do `ThemedScaffold`; a `TelaAdaptativa` só acrescenta o conteúdo centralizado com largura máxima `contentMaxWidth(TipoConteudo)`: Formulário 560dp, Lista 720dp, Painel 1200dp.
+- **Colunas (`AdaptiveInfo.columns`):** 1 (largura compacta, ou fonte ≥ 1.6×), 2 (largura média) e 3 (largura expandida).
+- **`PainelListaDetalhe`:** dois painéis (lista e detalhe) a partir de 840dp, desde que a fonte não seja ≥ 1.6×; caso contrário, os painéis ficam empilhados.
+- **Teto global de 840dp:** o limite em `MainActivity` permanece até a onda 5 do roadmap, quando todas as telas usarem `TelaAdaptativa`; nesse momento ele sai.
+
+Navegação: sem barra inferior em uso hoje; a navegação parte da Home por callbacks e as telas usam `MeuPontoTopBar` (ver **Navigation** em Components).
 
 ## Motion & Leitura por OCR
 
-O movimento explica estado; não decora. A assinatura do app é o painel de partidas (`SplitFlapRow`): todo horário que muda por ação do usuário ou por leitura de foto "vira" dígito a dígito.
+O movimento liga causa e efeito: mostra de onde veio e para onde foi, e nunca decora. A assinatura do app é o painel de partidas (`SplitFlapRow`): todo horário que muda por ação do usuário ou por leitura de foto "vira" dígito a dígito.
+
+- **Três springs** (`MotionSpecs`): `Rapido` (amortecimento 0.9 / rigidez 1500), `Padrao` (0.85 / 400) e `Expressivo` (0.75 / 300).
+- **Entrada escalonada:** 40ms de atraso por item, e só os 8 primeiros animam.
+- **Feedback de toque:** o item pressionado encolhe a 97%.
+- **Três perfis de navegação** (`Transicoes`, aplicados no único `NavHost`): *Hierárquico* (a tela entra deslizando 30% da largura com fade; a anterior recua em paralaxe de −15%), *Modal* (sobe 25% com spring expressivo; o fundo recua a alfa 0.6; rotas modais: `CHAMADO_CREATE`, `EDIT_PONTO`, `NOVA_AUSENCIA`, `EDITAR_AUSENCIA`, `NOVO_FERIADO`, `EDITAR_FERIADO` e `EDITAR_EMPREGO`) e *Instantâneo* (cross-fade de 150ms; usado de Onboarding para Home).
+- **Voltar preditivo:** no API 34+ o gesto de voltar do sistema já conduz as transições de saída Hierárquica e Modal (o `NavHost` do Navigation Compose 2.8.5 usa `PredictiveBackHandler` com `seekTo`, e o manifesto liga `android:enableOnBackInvokedCallback`). Ainda falta verificar em aparelho: iniciar, cancelar e confirmar o gesto.
+- **Shared elements:** nenhum está ativo hoje; um candidato (chamado → detalhe, onda 4) depende do aval do usuário sobre a fluidez.
+- **Animações desligadas:** `rememberAnimacoesDesligadas()` (Configurações do Android) faz toda animação virar estado final imediato — as transições de navegação viram troca instantânea, e efeitos contínuos e sequências com `delay` ficam estáticos.
 
 - **Leitura do comprovante:** enquanto o OCR roda, `VarreduraOcr` (linha sólida de 2dp varrendo a foto + selo "Lendo o comprovante…") substitui o spinner; ao terminar, o horário vira no painel e o NSR ganha o ícone de "extraído". Se a leitura falha, o aviso aparece dentro do cartão da foto (nunca só em snackbar, que fica atrás do diálogo).
 - **Copy honesta:** só diz "Lemos o horário e o NSR da foto" quando o OCR está habilitado para o emprego.
-- **Animações desligadas:** `rememberAnimacoesDesligadas()` (Configurações do Android) transforma efeitos contínuos e sequências com `delay` em estado estático. Animações do Compose já respeitam a escala.
 - **Confirmação:** vibração `Confirm` quando um ponto é salvo; nada de celebração visual em ação de rotina.
 - **Ritmo vertical dos modais:** um único espaçamento entre blocos (12dp; 8dp em altura curta). Alvos de toque de ícone com 48dp.
 
 ## Elevation & Depth
 
-Profundidade por **degraus tonais de superfície** e **borda fina de 1dp**, nunca por brilho: superfícies sólidas (`surface`, `surfaceContainer*`), sombra neutra e suave (1–2dp) só nos temas claros, nenhuma sombra nos escuros. Todos os temas (Claro, Escuro, Claro/Escuro Premium, Darkula, AMOLED) definem os papéis `surfaceContainerLowest…Highest`, `errorContainer` e `tertiaryContainer` para que qualquer componente Material padrão caia na mesma paleta.
+Profundidade por **degraus tonais de superfície** e **borda fina de 1dp**, nunca por brilho: superfícies em camadas (`surface`, `surfaceContainer*`), sombra neutra e suave (1–2dp) só nos temas claros, nenhuma sombra nos escuros. Todos os temas (Claro, Escuro, Claro/Escuro Premium, Darkula, AMOLED) definem os papéis `surfaceContainerLowest…Highest`, `errorContainer` e `tertiaryContainer` para que qualquer componente Material padrão caia na mesma paleta.
 
 Os temas Premium mantêm identidade por tons azul-marinho (escuro) ou azul-gelo (claro) e uma vinheta vertical quase imperceptível no fundo (poucos pontos de luminosidade); cards e ícones são sólidos.
 
 ### Named Rules
-**A Regra da Superfície Sólida.** Nenhum card, tile de ícone, botão de ação ou barra usa degradê, `radialGradient` decorativo ou sombra colorida (`ambientColor`/`spotColor`). Degradê só existe em gráficos de área e na vinheta do fundo Premium.
+**A Regra da Profundidade Tonal.** São permitidas superfícies em camadas (`surfaceContainer*`) e formas que se transformam (o raio e o tamanho de uma superfície mudam para ligar causa e efeito). Continuam proibidos degradê decorativo (`radialGradient` incluso) e sombra colorida (`ambientColor`/`spotColor`) em cards, tiles de ícone, botões de ação e barras. Degradê só existe em gráficos de área e na vinheta do fundo Premium.
 **A Regra do Tom Neutro.** `surfaceTint` é igual ao `surface` em todos os temas (nenhum diálogo ou superfície elevada ganha matiz azul); diálogos e folhas usam `surfaceContainerHigh`. Os papéis `primaryContainer` e `secondaryContainer` dos temas escuros são discretos (azul e verde de baixa saturação) para que blocos de destaque não virem faixas de cor sólida. Mapas seguem o tema (estilo noturno em tema escuro).
 **A Regra da Sombra Contida.** Sombras existem apenas neutras, ≤2dp, e nunca em tema escuro.
 
 ## Shapes
 
-Escala única de cantos, definida em `Shapes` do `MaterialTheme` e aplicada em todas as telas: **4 · 8 · 12 · 16 · 20 · 28 · pílula**. Cards e superfícies principais 20dp; tiles e cartões internos 16dp; chips e campos 12dp; folhas e diálogos 28dp. Não introduzir novos raios fora dessa escala.
+Escala única de cantos, definida em `Shapes` do `MaterialTheme` e aplicada em todas as telas: **4 · 8 · 12 · 16 · 20 · 28 · pílula**. Cards e superfícies principais 20dp; tiles e cartões internos 16dp; chips e campos 12dp; folhas e diálogos 28dp. Não introduzir novos raios fora dessa escala. Fonte única: `MeuPontoTokens.Raio` (pílula = `CircleShape`); `tools/check_tokens.sh` barra cor/raio fixos novos (`Color(0x…)` e `RoundedCornerShape(N.dp)` fora do tema, com catraca em `tools/tokens_allowlist.txt`).
 
 ## Components
 
@@ -166,7 +181,13 @@ Escala única de cantos, definida em `Shapes` do `MaterialTheme` e aplicada em t
 - **Border:** 1dp `outline` a 14% de opacidade quando a superfície precisa de borda para separar de outro card claro.
 
 ### Navigation
-- Barra/top bar Material 3 padrão do projeto (`MeuPontoTopBar`, `MeuPontoBottomBar`) — não alterada nesta rodada.
+- Sem barra inferior em uso hoje: `MeuPontoBottomBar`/`BottomNavItem` existem no código mas estão sem uso. A navegação parte da Home por callbacks; a top bar é `MeuPontoTopBar`.
+- Transições entre telas: ver os três perfis de navegação na seção **Motion & Leitura por OCR**.
+
+### Divergências conhecidas (a resolver na Onda 1 — Home)
+Pontos em que as descrições de componentes acima divergem das regras do documento; serão acertados quando a Home for migrada.
+- **Ação de bater ponto:** descrita com gradiente sutil de duas paradas, enquanto A Regra da Profundidade Tonal e os Don'ts proíbem degradê decorativo em botões.
+- **Raios de Buttons (24dp) e Cards (14dp):** fora da escala 4·8·12·16·20·28·pílula, que a seção Shapes define como única.
 
 ## Do's and Don'ts
 
@@ -174,12 +195,14 @@ Escala única de cantos, definida em `Shapes` do `MaterialTheme` e aplicada em t
 - **Do** usar sempre `MaterialTheme.colorScheme.*` e `MaterialTheme.typography.*` em vez de valores fixos, para herdar tema e escala de fonte corretamente.
 - **Do** manter verde/vermelho reservados ao significado de entrada/saída e saldo positivo/negativo — nunca usar como decoração.
 - **Do** verificar qualquer novo componente numérico crítico (saldo, contador, horário) em fonte grande do sistema antes de considerar pronto.
+- **Do** testar toda tela em fonte 2.0×, tablet retrato/paisagem e com animações do sistema desligadas.
 
 ### Don't:
-- **Don't** usar degradê, brilho ou sombra colorida em cards, botões ou barras (ver A Regra da Superfície Sólida).
+- **Don't** usar degradê, brilho ou sombra colorida em cards, botões ou barras (ver A Regra da Profundidade Tonal).
+- **Don't** animar sem causa e efeito, ou deixar animação contínua ornamental.
 - **Don't** definir raios fora da escala 4·8·12·16·20·28·pílula.
 - **Don't** usar uma cor de borda diferente por tile (o acento vive no ícone e no valor, a borda é sempre neutra).
-- **Don't** introduzir uma segunda face de exibição customizada no visual padrão (Material 3 Moderno) — isso é exclusivo do visual opcional Painel de Embarque.
+- **Don't** introduzir uma segunda face de exibição customizada no visual padrão (Material 3 Expressive próprio) — isso é exclusivo do visual opcional Painel de Embarque.
 - **Don't** usar roxo (`appColors.purple`) fora do contexto legado em que já existia antes desta rodada; não é um token do sistema atual.
 - **Don't** adicionar uma borda colorida de 1px+ em cards/list items como decoração — se um componente precisa de um indicador de status, use cor no ícone/texto, não uma barra lateral.
 
@@ -187,7 +210,7 @@ Escala única de cantos, definida em `Shapes` do `MaterialTheme` e aplicada em t
 
 ## Visual alternativo: Painel de Embarque
 
-Este NÃO é um segundo DESIGN.md — é uma pele opcional aplicada componente a componente, atrás de `LocalVisualStyle` (`br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle`). Hoje cobre: `ResumoCard` (métricas do dia), `ProximoPontoCard` (ação de bater ponto) e `PontoItem` (linha de uma batida registrada) — todos em `presentation/components/`. As demais telas do app sempre usam o visual Material 3 Moderno, independentemente da escolha do usuário.
+Este NÃO é um segundo DESIGN.md — é uma pele opcional aplicada componente a componente, atrás de `LocalVisualStyle` (`br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle`). Hoje cobre: `ResumoCard` (métricas do dia), `ProximoPontoCard` (ação de bater ponto) e `PontoItem` (linha de uma batida registrada) — todos em `presentation/components/`. As demais telas do app sempre usam o visual Material 3 Expressive próprio, independentemente da escolha do usuário.
 
 **Thesis:** bater ponto como um painel de partidas de aeroporto/rodoviária — dígitos que "viram" mecanicamente (`SplitFlapChar`/`SplitFlapRow` em `presentation/components/painel/SplitFlap.kt`), sobre a caixa escura do instrumento físico, com âmbar como cor de sinalização.
 
