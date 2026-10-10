@@ -14,10 +14,11 @@ BASE="app/src/main/java/br/com/tlmacedo/meuponto/presentation"
 ALLOW="tools/tokens_allowlist.txt"
 PADRAO='Color\(0x|RoundedCornerShape\([0-9]+\.dp'
 
-# Saída: "caminho/relativo.kt:quantidade", ignorando /theme/ e arquivos sem ocorrência
+# Saída: "caminho/relativo.kt:quantidade", ignorando só o pacote theme/ de topo
+# (components/theme/ é consumido pelas telas e continua sob a catraca) e arquivos sem ocorrência
 contar() {
   { grep -rEc "$PADRAO" "$BASE" --include='*.kt' || true; } \
-    | { grep -v '/theme/' || true; } \
+    | awk -v b="$BASE/theme/" 'index($0, b) != 1' \
     | { grep -v ':0$' || true; } \
     | sed "s#^$BASE/##" | sort
 }
@@ -38,7 +39,7 @@ fi
 falhou=0
 while IFS=: read -r arquivo n; do
   [ -z "$arquivo" ] && continue
-  limite="$(awk -F: -v a="$arquivo" '$1==a {print $2}' "$ALLOW")"
+  limite="$(awk -F: -v a="$arquivo" '$1==a {print $2; exit}' "$ALLOW")"
   limite="${limite:-0}"
   if [ "$n" -gt "$limite" ]; then
     echo "FALHA: $arquivo tem $n cor/raio fixo (limite $limite). Use MaterialTheme.colorScheme / MeuPontoTokens." >&2

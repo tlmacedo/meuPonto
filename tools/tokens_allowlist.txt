@@ -28,6 +28,9 @@ components/painel/SplitFlap.kt:2
 components/premium/PremiumSurfaces.kt:1
 components/settings/StatusChip.kt:1
 components/swipe/SwipeablePontoRow.kt:2
+components/theme/ThemedCard.kt:1
+components/theme/ThemedDialogs.kt:1
+components/theme/ThemedSurfaces.kt:5
 navigation/RootNavGraph.kt:3
 screen/assinatura/AssinaturaScreen.kt:2
 screen/ausencias/components/TipoAusenciaSelector.kt:1

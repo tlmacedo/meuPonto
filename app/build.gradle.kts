@@ -414,3 +414,15 @@ dependencies {
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.truth)
 }
+
+// Catraca de design system: barra novas cores e raios fixos fora do tema.
+// Ligada só ao `check` (não a build/assemble/test) para não travar o trabalho local.
+val checkTokens by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Barra novas cores e raios fixos fora de presentation/theme (tools/check_tokens.sh)."
+    commandLine("bash", rootProject.file("tools/check_tokens.sh").absolutePath)
+}
+
+tasks.named("check") {
+    dependsOn(checkTokens)
+}
