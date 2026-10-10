@@ -39,19 +39,21 @@ object MotionTokens {
 /**
  * Três personalidades de spring do app (Material 3 1.3.1 não tem `MotionScheme`).
  * Troque os valores aqui para ajustar o movimento do app inteiro.
+ * Em specs de [androidx.compose.ui.unit.IntOffset] passe `IntOffset.VisibilityThreshold`;
+ * sem o limiar a cauda da mola corre até 0,01 px e alonga a transição.
  */
 object MotionSpecs {
     /** Toque e mudança de estado: curto, seco. */
-    fun <T> rapido(): SpringSpec<T> =
-        spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium)
+    fun <T> rapido(visibilityThreshold: T? = null): SpringSpec<T> =
+        spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium, visibilityThreshold = visibilityThreshold)
 
     /** Conteúdo entrando e saindo. */
-    fun <T> padrao(): SpringSpec<T> =
-        spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+    fun <T> padrao(visibilityThreshold: T? = null): SpringSpec<T> =
+        spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = visibilityThreshold)
 
     /** Entrada de tela e formas que se transformam: um leve overshoot. */
-    fun <T> expressivo(): SpringSpec<T> =
-        spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = 300f)
+    fun <T> expressivo(visibilityThreshold: T? = null): SpringSpec<T> =
+        spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = 300f, visibilityThreshold = visibilityThreshold)
 
     /** Com "Remover animações" ativo o spec vira troca instantânea. */
     fun <T> respeitando(desligado: Boolean, spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> =

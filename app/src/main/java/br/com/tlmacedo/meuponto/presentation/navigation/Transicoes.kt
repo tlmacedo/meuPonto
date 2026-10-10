@@ -10,6 +10,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntOffset
 import br.com.tlmacedo.meuponto.presentation.components.MotionSpecs
 
@@ -52,10 +53,10 @@ object Transicoes {
     fun entrar(perfil: PerfilTransicao, desligado: Boolean): EnterTransition = when {
         desligado -> EnterTransition.None
         perfil == PerfilTransicao.Hierarquico ->
-            slideInHorizontally(MotionSpecs.padrao<IntOffset>()) { (it * FRACAO_ENTRADA).toInt() } +
+            slideInHorizontally(MotionSpecs.padrao(IntOffset.VisibilityThreshold)) { (it * FRACAO_ENTRADA).toInt() } +
                     fadeIn(MotionSpecs.padrao())
         perfil == PerfilTransicao.Modal ->
-            slideInVertically(MotionSpecs.expressivo<IntOffset>()) { (it * FRACAO_MODAL).toInt() } +
+            slideInVertically(MotionSpecs.expressivo(IntOffset.VisibilityThreshold)) { (it * FRACAO_MODAL).toInt() } +
                     fadeIn(MotionSpecs.padrao())
         else -> fadeIn(fadeCurto())
     }
@@ -63,7 +64,7 @@ object Transicoes {
     fun sair(perfil: PerfilTransicao, desligado: Boolean): ExitTransition = when {
         desligado -> ExitTransition.None
         perfil == PerfilTransicao.Hierarquico ->
-            slideOutHorizontally(MotionSpecs.padrao<IntOffset>()) { -(it * FRACAO_PARALAXE).toInt() } +
+            slideOutHorizontally(MotionSpecs.padrao(IntOffset.VisibilityThreshold)) { -(it * FRACAO_PARALAXE).toInt() } +
                     fadeOut(MotionSpecs.padrao())
         perfil == PerfilTransicao.Modal ->
             fadeOut(MotionSpecs.padrao(), targetAlpha = ALFA_FUNDO_MODAL)
@@ -73,7 +74,7 @@ object Transicoes {
     fun entrarAoVoltar(perfil: PerfilTransicao, desligado: Boolean): EnterTransition = when {
         desligado -> EnterTransition.None
         perfil == PerfilTransicao.Hierarquico ->
-            slideInHorizontally(MotionSpecs.padrao<IntOffset>()) { -(it * FRACAO_PARALAXE).toInt() } +
+            slideInHorizontally(MotionSpecs.padrao(IntOffset.VisibilityThreshold)) { -(it * FRACAO_PARALAXE).toInt() } +
                     fadeIn(MotionSpecs.padrao())
         // Simétrico à saída para a frente: a tela de baixo saiu até ALFA_FUNDO_MODAL, então volta dele (não de 0).
         perfil == PerfilTransicao.Modal ->
@@ -84,10 +85,10 @@ object Transicoes {
     fun sairAoVoltar(perfil: PerfilTransicao, desligado: Boolean): ExitTransition = when {
         desligado -> ExitTransition.None
         perfil == PerfilTransicao.Hierarquico ->
-            slideOutHorizontally(MotionSpecs.padrao<IntOffset>()) { (it * FRACAO_ENTRADA).toInt() } +
+            slideOutHorizontally(MotionSpecs.padrao(IntOffset.VisibilityThreshold)) { (it * FRACAO_ENTRADA).toInt() } +
                     fadeOut(MotionSpecs.padrao())
         perfil == PerfilTransicao.Modal ->
-            slideOutVertically(MotionSpecs.padrao<IntOffset>()) { (it * FRACAO_MODAL).toInt() } +
+            slideOutVertically(MotionSpecs.padrao(IntOffset.VisibilityThreshold)) { (it * FRACAO_MODAL).toInt() } +
                     fadeOut(MotionSpecs.padrao())
         else -> fadeOut(fadeCurto())
     }

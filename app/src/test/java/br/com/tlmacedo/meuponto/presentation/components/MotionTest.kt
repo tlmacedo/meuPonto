@@ -2,6 +2,8 @@ package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.ui.unit.IntOffset
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -49,5 +51,18 @@ class MotionTest {
         val spec = MotionSpecs.respeitando(false, original)
         assertThat(spec).isInstanceOf(SpringSpec::class.java)
         assertThat(spec).isSameInstanceAs(original)
+    }
+
+    @Test
+    fun `spec de IntOffset carrega o limiar de visibilidade`() {
+        val spec = MotionSpecs.padrao<IntOffset>(IntOffset.VisibilityThreshold)
+        assertThat(spec.visibilityThreshold).isEqualTo(IntOffset.VisibilityThreshold)
+    }
+
+    @Test
+    fun `spec padrao sem limiar continua com os mesmos parametros`() {
+        val spec = MotionSpecs.padrao<Float>()
+        assertThat(spec.visibilityThreshold).isNull()
+        assertThat(spec.dampingRatio).isEqualTo(0.85f)
     }
 }

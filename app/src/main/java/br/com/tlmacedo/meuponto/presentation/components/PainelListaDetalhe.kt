@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
@@ -57,7 +58,7 @@ fun <T : Any> PainelListaDetalhe(
             modifier = modifier.fillMaxSize(),
             transitionSpec = {
                 val abrindo = targetState != null
-                val deslocamento = MotionSpecs.respeitando(desligado, MotionSpecs.padrao<IntOffset>())
+                val deslocamento = MotionSpecs.respeitando(desligado, MotionSpecs.padrao(IntOffset.VisibilityThreshold))
                 val fade = MotionSpecs.respeitando(desligado, MotionSpecs.padrao<Float>())
                 if (abrindo) {
                     (slideInHorizontally(deslocamento) { it / 3 } + fadeIn(fade)) togetherWith
