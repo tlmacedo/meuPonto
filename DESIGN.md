@@ -70,7 +70,7 @@ components:
 
 **Creative North Star: "O relatório que qualquer um entende de relance"**
 
-MeuPonto é um app Android nativo (Jetpack Compose + Material 3) para registro de ponto e cálculo de banco de horas sob regras CLT. O visual padrão — **Material 3 Moderno** — não usa metáfora decorativa: a confiança do produto vem da hierarquia tipográfica clara, do contraste correto em qualquer tamanho de fonte, e de um único acento de marca (azul) usado com moderação. Isso foi uma decisão explícita do usuário/product owner após uma primeira rodada explorar um visual "painel de embarque de aeroporto" (dígitos mecânicos animados) que se mostrou pouco legível em zoom/fonte grande — a lição carrega como restrição de acessibilidade, não só de gosto.
+MeuPonto é um app Android nativo (Jetpack Compose + Material 3) para registro de ponto e cálculo de banco de horas sob regras CLT. O visual padrão — **Material 3 Expressive próprio** — não usa metáfora decorativa: a confiança do produto vem da hierarquia tipográfica clara, do contraste correto em qualquer tamanho de fonte, e de um único acento de marca (azul) usado com moderação. Isso foi uma decisão explícita do usuário/product owner após uma primeira rodada explorar um visual "painel de embarque de aeroporto" (dígitos mecânicos animados) que se mostrou pouco legível em zoom/fonte grande — a lição carrega como restrição de acessibilidade, não só de gosto.
 
 O app também suporta um **segundo visual opcional**, selecionável em Configurações → Aparência → "Visual do app": **Painel de Embarque**. Ele não é um sistema de design paralelo completo — é uma pele aplicada a um pequeno conjunto de componentes da tela Home (resumo do dia, ação de bater ponto, lista de batidas), atrás de uma `CompositionLocal` (`LocalVisualStyle`) que cada componente consulta para escolher entre a renderização padrão e a alternativa. Ver a seção **Visual alternativo: Painel de Embarque** no final deste documento.
 
@@ -133,7 +133,7 @@ Compose com `ResponsiveLayout`/`LocalAdaptiveInfo` próprios do projeto: padding
 - **`PainelListaDetalhe`:** dois painéis (lista e detalhe) a partir de 840dp, desde que a fonte não seja ≥ 1.6×; caso contrário, os painéis ficam empilhados.
 - **Teto global de 840dp:** o limite em `MainActivity` permanece até a onda 5 do roadmap, quando todas as telas usarem `TelaAdaptativa`; nesse momento ele sai.
 
-Navegação: barra de navegação Material padrão (ver **Navigation** em Components).
+Navegação: sem barra inferior em uso hoje; a navegação parte da Home por callbacks e as telas usam `MeuPontoTopBar` (ver **Navigation** em Components).
 
 ## Motion & Leitura por OCR
 
@@ -142,7 +142,7 @@ O movimento liga causa e efeito: mostra de onde veio e para onde foi, e nunca de
 - **Três springs** (`MotionSpecs`): `Rapido` (amortecimento 0.9 / rigidez 1500), `Padrao` (0.85 / 400) e `Expressivo` (0.75 / 300).
 - **Entrada escalonada:** 40ms de atraso por item, e só os 8 primeiros animam.
 - **Feedback de toque:** o item pressionado encolhe a 97%.
-- **Três perfis de navegação** (`Transicoes`, aplicados no único `NavHost`): *Hierárquico* (a tela entra deslizando 30% da largura com fade; a anterior recua em paralaxe de −15%), *Modal* (sobe 25% com spring expressivo; o fundo recua a alfa 0.6; rotas de criação/edição como `CHAMADO_CREATE`, `EDIT_PONTO` e `EDITAR_EMPREGO`) e *Instantâneo* (cross-fade de 150ms; usado de Onboarding para Home).
+- **Três perfis de navegação** (`Transicoes`, aplicados no único `NavHost`): *Hierárquico* (a tela entra deslizando 30% da largura com fade; a anterior recua em paralaxe de −15%), *Modal* (sobe 25% com spring expressivo; o fundo recua a alfa 0.6; rotas de criação/edição: `CHAMADO_CREATE`, `EDIT_PONTO`, `NOVA_AUSENCIA`, `EDITAR_AUSENCIA`, `NOVO_FERIADO`, `EDITAR_FERIADO` e `EDITAR_EMPREGO`) e *Instantâneo* (cross-fade de 150ms; usado de Onboarding para Home).
 - **Voltar preditivo:** o voltar que acompanha o gesto depende do Navigation Compose 2.9+ (o projeto está na 2.8.5).
 - **Shared elements:** nenhum está ativo hoje; um candidato (chamado → detalhe, onda 4) depende do aval do usuário sobre a fluidez.
 - **Animações desligadas:** `rememberAnimacoesDesligadas()` (Configurações do Android) faz toda animação virar estado final imediato — as transições de navegação viram troca instantânea, e efeitos contínuos e sequências com `delay` ficam estáticos.
@@ -181,7 +181,13 @@ Escala única de cantos, definida em `Shapes` do `MaterialTheme` e aplicada em t
 - **Border:** 1dp `outline` a 14% de opacidade quando a superfície precisa de borda para separar de outro card claro.
 
 ### Navigation
-- Barra/top bar Material 3 padrão do projeto (`MeuPontoTopBar`, `MeuPontoBottomBar`) — não alterada nesta rodada.
+- Sem barra inferior em uso hoje: `MeuPontoBottomBar`/`BottomNavItem` existem no código mas estão sem uso. A navegação parte da Home por callbacks; a top bar é `MeuPontoTopBar`.
+- Transições entre telas: ver os três perfis de navegação na seção **Motion & Leitura por OCR**.
+
+### Divergências conhecidas (a resolver na Onda 1 — Home)
+Pontos em que as descrições de componentes acima divergem das regras do documento; serão acertados quando a Home for migrada.
+- **Ação de bater ponto:** descrita com gradiente sutil de duas paradas, enquanto A Regra da Profundidade Tonal e os Don'ts proíbem degradê decorativo em botões.
+- **Raios de Buttons (24dp) e Cards (14dp):** fora da escala 4·8·12·16·20·28·pílula, que a seção Shapes define como única.
 
 ## Do's and Don'ts
 
@@ -196,7 +202,7 @@ Escala única de cantos, definida em `Shapes` do `MaterialTheme` e aplicada em t
 - **Don't** animar sem causa e efeito, ou deixar animação contínua ornamental.
 - **Don't** definir raios fora da escala 4·8·12·16·20·28·pílula.
 - **Don't** usar uma cor de borda diferente por tile (o acento vive no ícone e no valor, a borda é sempre neutra).
-- **Don't** introduzir uma segunda face de exibição customizada no visual padrão (Material 3 Moderno) — isso é exclusivo do visual opcional Painel de Embarque.
+- **Don't** introduzir uma segunda face de exibição customizada no visual padrão (Material 3 Expressive próprio) — isso é exclusivo do visual opcional Painel de Embarque.
 - **Don't** usar roxo (`appColors.purple`) fora do contexto legado em que já existia antes desta rodada; não é um token do sistema atual.
 - **Don't** adicionar uma borda colorida de 1px+ em cards/list items como decoração — se um componente precisa de um indicador de status, use cor no ícone/texto, não uma barra lateral.
 
@@ -204,7 +210,7 @@ Escala única de cantos, definida em `Shapes` do `MaterialTheme` e aplicada em t
 
 ## Visual alternativo: Painel de Embarque
 
-Este NÃO é um segundo DESIGN.md — é uma pele opcional aplicada componente a componente, atrás de `LocalVisualStyle` (`br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle`). Hoje cobre: `ResumoCard` (métricas do dia), `ProximoPontoCard` (ação de bater ponto) e `PontoItem` (linha de uma batida registrada) — todos em `presentation/components/`. As demais telas do app sempre usam o visual Material 3 Moderno, independentemente da escolha do usuário.
+Este NÃO é um segundo DESIGN.md — é uma pele opcional aplicada componente a componente, atrás de `LocalVisualStyle` (`br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle`). Hoje cobre: `ResumoCard` (métricas do dia), `ProximoPontoCard` (ação de bater ponto) e `PontoItem` (linha de uma batida registrada) — todos em `presentation/components/`. As demais telas do app sempre usam o visual Material 3 Expressive próprio, independentemente da escolha do usuário.
 
 **Thesis:** bater ponto como um painel de partidas de aeroporto/rodoviária — dígitos que "viram" mecanicamente (`SplitFlapChar`/`SplitFlapRow` em `presentation/components/painel/SplitFlap.kt`), sobre a caixa escura do instrumento físico, com âmbar como cor de sinalização.
 
