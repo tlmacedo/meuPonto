@@ -21,7 +21,7 @@ object CatalogoMensagensNotificacao {
         turnoMaximo(),
         jornadaMaxima(),
         entreJornadas()
-    ).flatten()
+    ).flatten().comIdETom()
 
     fun porTipo(tipo: TipoNotificacaoPonto): List<ModeloMensagemNotificacao> =
         modelos.filter { it.tipo == tipo }
@@ -1052,6 +1052,23 @@ object CatalogoMensagensNotificacao {
             severidade = SeveridadeNotificacao.ALERTA
         )
     )
+
+    /**
+     * Atribui `id` (`<tipo minúsculo>_<001..>`, pela ordem de declaração) e o tom,
+     * conforme [IdsEngracadosEmbutidos].
+     */
+    private fun List<ModeloMensagemNotificacao>.comIdETom(): List<ModeloMensagemNotificacao> {
+        val contagem = mutableMapOf<TipoNotificacaoPonto, Int>()
+        return map { modelo ->
+            val numero = (contagem[modelo.tipo] ?: 0) + 1
+            contagem[modelo.tipo] = numero
+            val id = "${modelo.tipo.name.lowercase()}_${numero.toString().padStart(3, '0')}"
+            modelo.copy(
+                id = id,
+                tom = if (id in IdsEngracadosEmbutidos) TomMensagem.ENGRACADO else TomMensagem.SERIO
+            )
+        }
+    }
 
     private fun m(
         tipo: TipoNotificacaoPonto,
