@@ -188,4 +188,39 @@ class CatalogoMensagensParserTest {
         val c = ok(catalogo(item(corpo = todas.take(300))))
         assertThat(c.mensagens).hasSize(1)
     }
+
+    @Test
+    fun `schemaVersion presente e invalido rejeita o arquivo e ausente e aceito`() {
+        listOf("\"2\"", "2.5", "0", "-1", "true").forEach { valor ->
+            assertThat(CatalogoMensagensParser.parse(catalogo(item(), schema = valor)))
+                .isInstanceOf(ResultadoParse.Rejeitado::class.java)
+        }
+        val semSchema = """{"items":[${item()}]}"""
+        assertThat(ok(semSchema).mensagens).hasSize(1)
+        assertThat(ok(semSchema).schemaVersion).isEqualTo(1)
+    }
+
+    @Test
+    fun `parse nunca lanca com numeros absurdos ou aninhamento profundo`() {
+        listOf("1e99999999999", "NaN").forEach { valor ->
+            assertThat(CatalogoMensagensParser.parse(catalogo(item(), schema = valor)))
+                .isInstanceOf(ResultadoParse.Rejeitado::class.java)
+        }
+        val fundo = "[".repeat(100_000)
+        assertThat(CatalogoMensagensParser.parse(fundo))
+            .isInstanceOf(ResultadoParse.Rejeitado::class.java)
+    }
+
+    @Test
+    fun `peso nao inteiro ou de tipo errado descarta apenas o item`() {
+        val c = ok(
+            catalogo(
+                item(id = "p_ok"),
+                item(id = "p_frac", extras = ""","peso":1.5"""),
+                item(id = "p_texto", extras = ""","peso":"5""""),
+                item(id = "p_bool", extras = ""","peso":true""")
+            )
+        )
+        assertThat(c.mensagens.map { it.modelo.id }).containsExactly("p_ok")
+    }
 }

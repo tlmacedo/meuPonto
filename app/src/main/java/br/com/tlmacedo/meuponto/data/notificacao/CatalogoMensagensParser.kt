@@ -66,7 +66,17 @@ object CatalogoMensagensParser {
     private val regexVariavel = Regex("\\{([^{}]*)\\}")
     private val regexId = Regex("[A-Za-z0-9_.-]{1,80}")
 
-    fun parse(json: String): ResultadoParse {
+    /** Nunca lança: qualquer falha inesperada vira [ResultadoParse.Rejeitado]. */
+    fun parse(json: String): ResultadoParse =
+        try {
+            parseInterno(json)
+        } catch (e: Exception) {
+            ResultadoParse.Rejeitado("erro inesperado")
+        } catch (e: StackOverflowError) {
+            ResultadoParse.Rejeitado("erro inesperado")
+        }
+
+    private fun parseInterno(json: String): ResultadoParse {
         if (json.toByteArray(Charsets.UTF_8).size > TAMANHO_MAXIMO_BYTES) {
             return ResultadoParse.Rejeitado("arquivo maior que o limite")
         }
@@ -75,7 +85,13 @@ object CatalogoMensagensParser {
         } catch (e: Exception) {
             return ResultadoParse.Rejeitado("JSON inválido")
         }
-        val schema = raiz.inteiro("schemaVersion") ?: 1
+        // Ausente (ou null) equivale a 1; se presente, precisa ser inteiro >= 1.
+        val schema = if (raiz.ausente("schemaVersion")) {
+            1
+        } else {
+            raiz.inteiro("schemaVersion")?.takeIf { it >= 1 }
+                ?: return ResultadoParse.Rejeitado("schemaVersion inválido")
+        }
         if (schema > SCHEMA_SUPORTADO) {
             return ResultadoParse.Rejeitado("schemaVersion $schema maior que o suportado")
         }
@@ -194,7 +210,7 @@ object CatalogoMensagensParser {
     private fun JsonObject.inteiro(nome: String): Int? {
         val e = get(nome) ?: return null
         if (!e.isJsonPrimitive || !e.asJsonPrimitive.isNumber) return null
-        return try { e.asBigDecimal.intValueExact() } catch (ex: ArithmeticException) { null }
+        return try { e.asBigDecimal.intValueExact() } catch (ex: ArithmeticException) { null } catch (ex: NumberFormatException) { null }
     }
 
     private fun JsonObject.booleano(nome: String): Boolean? {
