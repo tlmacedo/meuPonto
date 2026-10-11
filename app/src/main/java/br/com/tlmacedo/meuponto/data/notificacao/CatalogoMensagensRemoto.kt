@@ -46,6 +46,8 @@ class OkHttpCatalogoFetcher(private val client: OkHttpClient) : CatalogoHttpFetc
             .build()
         client.newCall(pedido).execute().use { resposta ->
             when {
+                // Um redirect https -> http não pode ser aceito: o conteúdo viajou sem criptografia.
+                !resposta.request.url.isHttps -> RespostaCatalogo.Falha("redirecionado para HTTP")
                 resposta.code == 304 -> RespostaCatalogo.NaoModificado
                 !resposta.isSuccessful -> RespostaCatalogo.Falha("HTTP ${resposta.code}")
                 else -> {
@@ -123,7 +125,8 @@ class CatalogoMensagensRemoto(
             return ResultadoSincronizacao.DESATIVADO
         }
         diretorio.mkdirs()
-        val temCache = arquivoCatalogo.exists()
+        // Cache só conta se existir e for válido; arquivo corrompido é tratado como ausente (e substituído).
+        val temCache = cacheValido()
         val meta = lerMeta()
         val agoraMs = relogio.millis()
         if (!forcar && temCache && agoraMs - meta.ultimaSincronizacaoMs < SEIS_HORAS_MS) {
@@ -176,6 +179,12 @@ class CatalogoMensagensRemoto(
             mensagens = carregadas
             carregadas
         }
+    }
+
+    private fun cacheValido(): Boolean = try {
+        arquivoCatalogo.exists() && CatalogoMensagensParser.parse(arquivoCatalogo.readText()) is ResultadoParse.Ok
+    } catch (e: Exception) {
+        false
     }
 
     private fun lerMeta(): Meta = try {

@@ -61,4 +61,17 @@ class OkHttpCatalogoFetcherTest {
         assertThat(OkHttpCatalogoFetcher(cliente).buscar("https://x.test/m.json", null))
             .isInstanceOf(RespostaCatalogo.Falha::class.java)
     }
+
+    @Test
+    fun `resposta recebida por http apos redirect e falha`() {
+        val cliente = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            Response.Builder()
+                .request(chain.request().newBuilder().url("http://x.test/m.json").build())
+                .protocol(Protocol.HTTP_1_1).code(200).message("m")
+                .body("{}".toResponseBody("application/json".toMediaType()))
+                .build()
+        }).build()
+        assertThat(OkHttpCatalogoFetcher(cliente).buscar("https://x.test/m.json", null))
+            .isEqualTo(RespostaCatalogo.Falha("redirecionado para HTTP"))
+    }
 }

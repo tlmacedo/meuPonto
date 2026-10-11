@@ -172,4 +172,35 @@ class CatalogoMensagensRemotoTest {
         val c = criar(FetcherFalso(RespostaCatalogo.Falha("x")))
         assertThat(c.candidatas(TipoNotificacaoPonto.SALDO_POSITIVO, TomMensagensNotificacao.MISTURAR)).isEmpty()
     }
+
+    @Test
+    fun `cache corrompido em disco e curado pela proxima sincronizacao sem enviar etag`() = runTest {
+        criar(FetcherFalso(RespostaCatalogo.Corpo(json("Antiga"), "\"v1\""))).sincronizar()
+        val arquivo = File(pasta.root, "notificacoes/mensagens.json")
+        arquivo.writeText("lixo{{{")
+
+        val fetcher = object : CatalogoHttpFetcher {
+            var ultimoEtag: String? = "nunca chamado"
+            override fun buscar(url: String, etag: String?): RespostaCatalogo {
+                ultimoEtag = etag
+                return if (etag != null) RespostaCatalogo.NaoModificado
+                else RespostaCatalogo.Corpo(json("Curada"), "\"v2\"")
+            }
+        }
+        val c = criar(fetcher)
+        assertThat(c.sincronizar()).isEqualTo(ResultadoSincronizacao.ATUALIZADO)
+        assertThat(fetcher.ultimoEtag).isNull()
+        assertThat(titulos(c)).containsExactly("Curada")
+        assertThat(CatalogoMensagensParser.parse(arquivo.readText())).isInstanceOf(ResultadoParse.Ok::class.java)
+    }
+
+    @Test
+    fun `cache corrompido dentro da janela de seis horas nao e considerado fresco`() = runTest {
+        criar(FetcherFalso(RespostaCatalogo.Corpo(json("Antiga"), null))).sincronizar()
+        File(pasta.root, "notificacoes/mensagens.json").writeText("lixo{{{")
+
+        val fetcher = FetcherFalso(RespostaCatalogo.Falha("offline"))
+        assertThat(criar(fetcher).sincronizar()).isEqualTo(ResultadoSincronizacao.FALHA)
+        assertThat(fetcher.chamadas).isEqualTo(1)
+    }
 }
