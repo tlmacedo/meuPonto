@@ -15,6 +15,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.RemoteSplashRepository
+import br.com.tlmacedo.meuponto.domain.repository.SincronizadorCatalogoMensagens
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ImportarRespostaChamadoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashResolver
@@ -58,6 +59,7 @@ class MainViewModel @Inject constructor(
     private val deviceSerialProvider: DeviceSerialProvider,
     private val authRepository: AuthRepository,
     private val registrarPontoUseCase: RegistrarPontoUseCase,
+    private val catalogoMensagens: SincronizadorCatalogoMensagens,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -96,6 +98,13 @@ class MainViewModel @Inject constructor(
              * atual usa somente vídeo remoto que já estava baixado e validado.
              */
             remoteSplashRepository.sincronizarCache()
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            /*
+             * Catálogo de mensagens de notificação: respeita o cache de 6 horas e nunca bloqueia
+             * nem afeta a abertura do app (falhas só vão para o log).
+             */
+            catalogoMensagens.sincronizar()
         }
         avaliarSplashCondicional()
         carregarAlertasUpdateChamados()
