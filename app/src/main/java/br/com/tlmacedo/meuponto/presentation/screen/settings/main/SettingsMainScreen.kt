@@ -1379,6 +1379,11 @@ private fun buildSettingsSearchResults(
             "Alertas de jornada e banco",
             listOf("saldo", "banco", "jornada")
         ),
+        Triple(
+            SettingsSearchTargets.NOTIFICACOES_MENSAGENS,
+            "Estilo das mensagens",
+            listOf("tom", "sério", "serio", "engraçada", "engracada", "humor", "mensagem", "texto")
+        ),
     ).forEach { (target, title, keywords) ->
         add(
             SettingsSearchResult(

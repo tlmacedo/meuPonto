@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoNotificacaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -64,6 +65,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val ALERTA_JORNADA_MAXIMA = booleanPreferencesKey("notif_alerta_jornada_maxima")
         val VIBRACAO_HABILITADA = booleanPreferencesKey("notif_vibracao")
         val SOM_HABILITADO = booleanPreferencesKey("notif_som")
+        val TOM_MENSAGENS_NOTIFICACAO = stringPreferencesKey("notif_tom_mensagens")
 
         // Configuração detalhada de notificações
         val NOTIF_HORA_COMECA_ATIVO = booleanPreferencesKey("notif_hora_comeca_ativo")
@@ -517,6 +519,22 @@ class PreferenciasRepositoryImpl @Inject constructor(
     override fun observarVibracao(): Flow<Boolean> {
         return context.dataStore.data.map { preferences ->
             preferences[PreferencesKeys.VIBRACAO_HABILITADA] ?: Defaults.VIBRACAO_HABILITADA
+        }
+    }
+
+    override suspend fun obterTomMensagensNotificacao(): TomMensagensNotificacao =
+        TomMensagensNotificacao.from(
+            context.dataStore.data.first()[PreferencesKeys.TOM_MENSAGENS_NOTIFICACAO]
+        )
+
+    override fun observarTomMensagensNotificacao(): Flow<TomMensagensNotificacao> =
+        context.dataStore.data.map { preferences ->
+            TomMensagensNotificacao.from(preferences[PreferencesKeys.TOM_MENSAGENS_NOTIFICACAO])
+        }
+
+    override suspend fun definirTomMensagensNotificacao(tom: TomMensagensNotificacao) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TOM_MENSAGENS_NOTIFICACAO] = tom.name
         }
     }
 

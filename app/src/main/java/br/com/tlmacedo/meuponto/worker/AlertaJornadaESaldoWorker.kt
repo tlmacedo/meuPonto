@@ -40,6 +40,7 @@ class AlertaJornadaESaldoWorker @AssistedInject constructor(
             ?: return Result.success()
 
         val config = preferenciasRepository.obterConfiguracaoNotificacoes(empregoId)
+        val tom = preferenciasRepository.obterTomMensagensNotificacao()
         val hoje = LocalDate.now()
         val hojeStr = hoje.toString()
 
@@ -74,7 +75,8 @@ class AlertaJornadaESaldoWorker @AssistedInject constructor(
                     lembreteService.notificarBancoHorasPositivo(
                         selecionarMensagem.selecionarAleatoria(
                             TipoNotificacaoPonto.SALDO_POSITIVO,
-                            variaveis
+                            variaveis,
+                            tom = tom
                         )
                     )
                     preferenciasRepository.definirDataUltimoAlertaSaldoPositivo(hojeStr)

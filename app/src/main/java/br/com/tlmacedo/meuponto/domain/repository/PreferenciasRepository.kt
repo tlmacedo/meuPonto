@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.repository
 
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import kotlinx.coroutines.flow.Flow
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 
 /**
  * Interface do repositório de preferências do usuário.
@@ -286,6 +287,11 @@ interface PreferenciasRepository {
     suspend fun isVibracaoHabilitada(): Boolean
     suspend fun definirVibracao(habilitado: Boolean)
     fun observarVibracao(): Flow<Boolean>
+
+    /** Estilo das mensagens de lembrete (Sérias, Misturar, Engraçadas). Padrão: Misturar. */
+    suspend fun obterTomMensagensNotificacao(): TomMensagensNotificacao
+    fun observarTomMensagensNotificacao(): Flow<TomMensagensNotificacao>
+    suspend fun definirTomMensagensNotificacao(tom: TomMensagensNotificacao)
 
     suspend fun isSomHabilitado(): Boolean
     suspend fun definirSom(habilitado: Boolean)

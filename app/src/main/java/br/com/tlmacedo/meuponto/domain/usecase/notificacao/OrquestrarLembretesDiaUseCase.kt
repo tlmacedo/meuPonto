@@ -100,6 +100,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
         val apelido = preferenciasRepository.obterApelidoUsuario()
             ?.takeIf { it.isNotBlank() }
             ?: "Tudo bem"
+        val tom = preferenciasRepository.obterTomMensagensNotificacao()
         val agora = LocalDateTime.now(clock)
         val notificacoes = mutableListOf<NotificacaoDia>()
         val variaveisBase = variaveisBase(apelido, resumo)
@@ -119,7 +120,8 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             val mensagem = selecionarMensagem.selecionarEstavel(
                 tipo = tipoMensagem,
                 variaveis = variaveisRender,
-                chave = selecionarMensagem.chaveEstavel(data, tipoMensagem, offset)
+                chave = selecionarMensagem.chaveEstavel(data, tipoMensagem, offset),
+                tom = tom
             )
             val status = when {
                 !ativo -> StatusNotificacaoDia.INDISPONIVEL

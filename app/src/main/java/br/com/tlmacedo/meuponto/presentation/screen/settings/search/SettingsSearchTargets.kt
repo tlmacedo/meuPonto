@@ -31,6 +31,7 @@ object SettingsSearchTargets {
     const val NOTIFICACOES_PERMISSOES = "notificacoes_permissoes"
     const val NOTIFICACOES_PONTO = "notificacoes_ponto"
     const val NOTIFICACOES_BANCO = "notificacoes_banco"
+    const val NOTIFICACOES_MENSAGENS = "notificacoes_mensagens"
 
     const val PRIVACIDADE_PROTECAO = "privacidade_protecao"
     const val PRIVACIDADE_CONTEUDO = "privacidade_conteudo"

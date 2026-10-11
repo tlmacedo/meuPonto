@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.notificacao.MensagemNotificacaoRenderizada
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoPonto
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.service.LembreteNotificacaoService
@@ -62,6 +63,7 @@ class AlertaJornadaESaldoWorkerTest {
             jornadaCompletaAtivo = true
         )
         coEvery { preferenciasRepository.obterApelidoUsuario() } returns "Thiago"
+        coEvery { preferenciasRepository.obterTomMensagensNotificacao() } returns TomMensagensNotificacao.MISTURAR
         coEvery { preferenciasRepository.obterDataUltimoAlertaSaldoPositivo() } returns null
         coEvery { empregoRepository.buscarAtivos() } returns emptyList()
         coEvery {
@@ -110,7 +112,8 @@ class AlertaJornadaESaldoWorkerTest {
             selecionarMensagem.selecionarAleatoria(
                 TipoNotificacaoPonto.SALDO_POSITIVO,
                 any(),
-                any()
+                any(),
+                TomMensagensNotificacao.MISTURAR
             )
         } returns mensagem
 

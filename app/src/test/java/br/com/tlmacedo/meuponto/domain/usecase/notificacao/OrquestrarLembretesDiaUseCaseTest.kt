@@ -14,6 +14,7 @@ import br.com.tlmacedo.meuponto.domain.model.notificacao.NotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.StatusNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoPonto
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
@@ -59,6 +60,7 @@ class OrquestrarLembretesDiaUseCaseTest {
         coEvery { preferenciasRepository.isNotificacoesHabilitadas() } returns true
         coEvery { preferenciasRepository.obterEmpregoAtivoId() } returns empregoId
         coEvery { preferenciasRepository.obterApelidoUsuario() } returns "Thiago"
+        coEvery { preferenciasRepository.obterTomMensagensNotificacao() } returns TomMensagensNotificacao.MISTURAR
         coEvery { preferenciasRepository.obterConfiguracaoNotificacoes(empregoId) } returns ConfiguracaoNotificacoes(
             horaComecaAtivo = true,
             horaIntervaloAtivo = true,

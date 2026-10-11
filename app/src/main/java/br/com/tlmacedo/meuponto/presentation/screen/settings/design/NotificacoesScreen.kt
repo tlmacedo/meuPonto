@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,6 +52,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -79,6 +81,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.AntecedenciaNotificacao
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
@@ -119,6 +122,7 @@ fun NotificacoesScreen(
             initialSearchTarget == SettingsSearchTargets.NOTIFICACOES_PERMISSOES -> permissionsIndex
             initialSearchTarget == SettingsSearchTargets.NOTIFICACOES_PONTO -> permissionsIndex + 1
             initialSearchTarget == SettingsSearchTargets.NOTIFICACOES_BANCO -> permissionsIndex + 2
+            initialSearchTarget == SettingsSearchTargets.NOTIFICACOES_MENSAGENS -> permissionsIndex + 3
             else -> null
         }
         index?.let { listState.animateScrollToItem(it) }
@@ -420,6 +424,42 @@ fun NotificacoesScreen(
                             checked = uiState.config.bancoHorasPositivoAtivo && uiState.bancoHorasDisponivel,
                             enabled = uiState.bancoHorasDisponivel,
                             onCheckedChange = viewModel::atualizarSaldoPositivoAtivo
+                        )
+                    }
+                }
+
+                item {
+                    SectionCard(
+                        title = "Estilo das mensagens",
+                        icon = Icons.Default.Notifications,
+                        modifier = Modifier.searchTargetHighlight(
+                            highlightedTarget == SettingsSearchTargets.NOTIFICACOES_MENSAGENS,
+                            MaterialTheme.colorScheme.primary,
+                        ),
+                    ) {
+                        OpcaoTomMensagens(
+                            titulo = "Sérias",
+                            descricao = "Mensagens diretas, sem brincadeiras",
+                            selecionada = uiState.tomMensagens == TomMensagensNotificacao.SERIAS,
+                            onClick = { viewModel.atualizarTomMensagens(TomMensagensNotificacao.SERIAS) }
+                        )
+                        OpcaoTomMensagens(
+                            titulo = "Misturar",
+                            descricao = "Um pouco de cada, como sempre foi",
+                            selecionada = uiState.tomMensagens == TomMensagensNotificacao.MISTURAR,
+                            onClick = { viewModel.atualizarTomMensagens(TomMensagensNotificacao.MISTURAR) }
+                        )
+                        OpcaoTomMensagens(
+                            titulo = "Engraçadas",
+                            descricao = "Mais humor nos lembretes",
+                            selecionada = uiState.tomMensagens == TomMensagensNotificacao.ENGRACADAS,
+                            onClick = { viewModel.atualizarTomMensagens(TomMensagensNotificacao.ENGRACADAS) }
+                        )
+                        Text(
+                            text = "Avisos importantes (atrasos, limites de jornada e saldo negativo) sempre usam texto sério.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp)
                         )
                     }
                 }
@@ -896,5 +936,32 @@ private fun IconBadge(
             tint = tint,
             modifier = Modifier.size(22.dp)
         )
+    }
+}
+
+@Composable
+private fun OpcaoTomMensagens(
+    titulo: String,
+    descricao: String,
+    selecionada: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selecionada, onClick = onClick, role = Role.RadioButton)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selecionada, onClick = null)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(text = titulo, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = descricao,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
