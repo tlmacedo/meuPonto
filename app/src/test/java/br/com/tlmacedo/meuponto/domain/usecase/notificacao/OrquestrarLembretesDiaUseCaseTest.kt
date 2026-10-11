@@ -77,7 +77,7 @@ class OrquestrarLembretesDiaUseCaseTest {
             notificacaoDiaRepository = notificacaoRepository,
             alarmScheduler = alarmScheduler,
             lembreteWorkCanceller = workCanceller,
-            selecionarMensagem = SelecionarMensagemNotificacaoUseCase(),
+            selecionarMensagem = SelecionarMensagemNotificacaoUseCase(br.com.tlmacedo.meuponto.data.notificacao.CatalogoMensagensEmbutidoProvider),
             clock = clock
         )
     }

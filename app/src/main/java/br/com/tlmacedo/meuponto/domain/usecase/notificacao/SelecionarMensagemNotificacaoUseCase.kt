@@ -5,32 +5,32 @@ import br.com.tlmacedo.meuponto.domain.model.notificacao.MensagemNotificacaoRend
 import br.com.tlmacedo.meuponto.domain.model.notificacao.ModeloMensagemNotificacao
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoPonto
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 import br.com.tlmacedo.meuponto.domain.model.notificacao.VariaveisMensagemNotificacao
+import br.com.tlmacedo.meuponto.domain.repository.CatalogoMensagensProvider
 import java.time.LocalDate
 import javax.inject.Inject
-import kotlin.math.absoluteValue
 import kotlin.random.Random
 
-class SelecionarMensagemNotificacaoUseCase @Inject constructor() {
+class SelecionarMensagemNotificacaoUseCase @Inject constructor(
+    private val catalogo: CatalogoMensagensProvider
+) {
 
     fun selecionarAleatoria(
         tipo: TipoNotificacaoPonto,
         variaveis: VariaveisMensagemNotificacao,
-        random: Random = Random.Default
-    ): MensagemNotificacaoRenderizada {
-        val modelos = modelosPorTipo(tipo)
-        return modelos[random.nextInt(modelos.size)].renderizar(variaveis)
-    }
+        random: Random = Random.Default,
+        tom: TomMensagensNotificacao = TomMensagensNotificacao.MISTURAR
+    ): MensagemNotificacaoRenderizada =
+        RegrasEscolhaMensagem.escolherAleatoria(candidatas(tipo, tom), random).renderizar(variaveis)
 
     fun selecionarEstavel(
         tipo: TipoNotificacaoPonto,
         variaveis: VariaveisMensagemNotificacao,
-        chave: String
-    ): MensagemNotificacaoRenderizada {
-        val modelos = modelosPorTipo(tipo)
-        val index = chave.hashCode().absoluteValue % modelos.size
-        return modelos[index].renderizar(variaveis)
-    }
+        chave: String,
+        tom: TomMensagensNotificacao = TomMensagensNotificacao.MISTURAR
+    ): MensagemNotificacaoRenderizada =
+        RegrasEscolhaMensagem.escolherEstavel(candidatas(tipo, tom), chave).renderizar(variaveis)
 
     fun tipoParaLembrete(
         tipo: TipoNotificacaoDia,
@@ -71,9 +71,13 @@ class SelecionarMensagemNotificacaoUseCase @Inject constructor() {
         offsetMinutos: Int
     ): String = "${data}|${tipo.name}|$offsetMinutos"
 
-    private fun modelosPorTipo(tipo: TipoNotificacaoPonto): List<ModeloMensagemNotificacao> =
-        CatalogoMensagensNotificacao.porTipo(tipo).ifEmpty {
-            error("Nenhuma mensagem cadastrada para $tipo")
+    private fun candidatas(
+        tipo: TipoNotificacaoPonto,
+        tom: TomMensagensNotificacao
+    ): List<ModeloMensagemNotificacao> =
+        catalogo.candidatas(tipo, tom).ifEmpty {
+            // Defesa: o contrato do provider é nunca devolver vazio; a reserva embutida tem 8 por tipo.
+            CatalogoMensagensNotificacao.porTipo(tipo)
         }
 
     private fun ModeloMensagemNotificacao.renderizar(
