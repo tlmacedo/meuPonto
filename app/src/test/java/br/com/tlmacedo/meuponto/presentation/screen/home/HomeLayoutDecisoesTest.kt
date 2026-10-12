@@ -1,6 +1,8 @@
 // Arquivo: app/src/test/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeLayoutDecisoesTest.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import androidx.compose.animation.core.SnapSpec
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
@@ -62,5 +64,27 @@ class HomeLayoutDecisoesTest {
         // Paisagem baixa de telefone
         assertThat(resumoEBotaoFixos(preferencia = true, adaptive = info(800, altura = 400))).isFalse()
         assertThat(resumoEBotaoFixos(preferencia = true, adaptive = info(360))).isTrue()
+    }
+
+    @Test
+    fun `troca de dia sem animacoes vira snap`() {
+        assertThat(especTrocaDia<Float>(desligado = true)).isInstanceOf(SnapSpec::class.java)
+    }
+
+    @Test
+    fun `troca de dia com animacoes usa spring`() {
+        assertThat(especTrocaDia<Float>(desligado = false)).isInstanceOf(SpringSpec::class.java)
+    }
+
+    @Test
+    fun `salto curto anima a partir da pagina atual`() {
+        assertThat(paginaDePartidaDoSalto(atual = 100, alvo = 103)).isEqualTo(100)
+        assertThat(paginaDePartidaDoSalto(atual = 100, alvo = 97)).isEqualTo(100)
+    }
+
+    @Test
+    fun `salto longo parte da pagina vizinha do alvo`() {
+        assertThat(paginaDePartidaDoSalto(atual = 100, alvo = 104)).isEqualTo(103)
+        assertThat(paginaDePartidaDoSalto(atual = 100, alvo = 40)).isEqualTo(41)
     }
 }
