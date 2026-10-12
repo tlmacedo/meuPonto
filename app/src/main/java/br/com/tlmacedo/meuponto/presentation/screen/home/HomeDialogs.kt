@@ -1,0 +1,225 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeDialogs.kt
+package br.com.tlmacedo.meuponto.presentation.screen.home
+
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.presentation.components.EdicaoModal
+import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
+import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
+import br.com.tlmacedo.meuponto.presentation.components.LocalizacaoModal
+import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
+import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
+import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
+import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
+import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
+import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
+import java.time.format.DateTimeFormatter
+
+/**
+ * Componente interno para gerenciar todos os diálogos e modais da Home.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeDialogs(
+    uiState: HomeUiState,
+    onAction: (HomeAction) -> Unit,
+    scannerLauncher: ActivityResultLauncher<IntentSenderRequest>,
+    docScanner: DocumentScannerWrapper
+) {
+    LocalContext.current
+    // 1. Date Picker
+    if (uiState.showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = uiState.dataSelecionada.toDatePickerMillis()
+        )
+        ThemedDatePickerDialog(
+            state = datePickerState,
+            onConfirm = {
+                datePickerState.selectedDateMillis?.let {
+                    onAction(HomeAction.SelecionarData(it.toLocalDateFromDatePicker()))
+                }
+                onAction(HomeAction.FecharDatePicker)
+            },
+            onDismiss = { onAction(HomeAction.FecharDatePicker) }
+        )
+    }
+
+    // 2. Fechamento de Ciclo
+    if (uiState.showFechamentoCicloDialog) {
+        (uiState.estadoCiclo as? EstadoCiclo.Pendente)?.let { estadoPendente ->
+            FechamentoCicloDialog(
+                estadoCiclo = estadoPendente,
+                onConfirmar = {
+                    onAction(
+                        HomeAction.ConfirmarFechamentoCiclo(
+                            estadoPendente.ciclo.saldoAtualMinutos.toLong(),
+                            "Fechamento de ciclo"
+                        )
+                    )
+                },
+                onCancelar = { onAction(HomeAction.FecharDialogFechamentoCiclo) }
+            )
+        }
+    }
+
+    // 3. Image Picker ( Launcher Helper )
+    ComprovanteImagePicker(
+        showSourceDialog = uiState.showFotoSourceDialog,
+        onDismissSourceDialog = { onAction(HomeAction.FecharFotoSourceDialog) },
+        cameraUri = uiState.cameraUri,
+        onCameraResult = { success, origem -> if (success) onAction(HomeAction.ConfirmarFotoCamera) },
+        onGalleryResult = { uri, origem ->
+            uri?.let {
+                onAction(
+                    HomeAction.SelecionarFotoComprovante(
+                        it,
+                        origem
+                    )
+                )
+            }
+        },
+        onPermissionDenied = { onAction(HomeAction.MostrarMensagem(it)) },
+        onLaunchCustomCamera = { onAction(HomeAction.AbrirCameraCapture) },
+        docScanner = docScanner,
+        scannerLauncher = scannerLauncher
+    )
+
+    // 4. Modais de Ponto
+    uiState.edicaoModal?.let { modal ->
+        EdicaoModal(
+            ponto = modal.ponto,
+            tipoDescricao = modal.tipoDescricao,
+            isSaving = modal.isSaving,
+            nsrHabilitado = uiState.nsrHabilitado,
+            tipoNsr = uiState.tipoNsr,
+            fotoHabilitada = uiState.fotoHabilitada,
+            fotoUri = modal.fotoUri,
+            fotoPathAbsoluto = modal.fotoPathAbsoluto,
+            fotoRemovida = modal.fotoRemovida,
+            isProcessingOcr = modal.isProcessingOcr,
+            onCapturarFoto = { onAction(HomeAction.AbrirFotoSourceDialog) },
+            onRemoverFoto = { onAction(HomeAction.RemoverFotoEdicaoModal) },
+            onReprocessarOcr = { onAction(HomeAction.ReprocessarOcrEdicaoModal) },
+            onConfirmar = { h, n, m, d, o ->
+                onAction(
+                    HomeAction.SalvarEdicaoModal(
+                        modal.ponto.id, h, n, m, d, o
+                    )
+                )
+            },
+            onDismiss = { onAction(HomeAction.FecharEdicaoModal) }
+        )
+    }
+
+    uiState.exclusaoModal?.let { modal ->
+        ExclusaoModal(
+            ponto = modal.ponto, tipoDescricao = modal.tipoDescricao, isDeleting = modal.isDeleting,
+            onConfirmar = {
+                onAction(
+                    HomeAction.ConfirmarExclusaoModal(
+                        modal.ponto.id,
+                        "Removido pelo usuário"
+                    )
+                )
+            },
+            onDismiss = { onAction(HomeAction.FecharExclusaoModal) }
+        )
+    }
+
+    uiState.localizacaoModal?.let { modal ->
+        LocalizacaoModal(
+            ponto = modal.ponto,
+            tipoDescricao = modal.tipoDescricao,
+            onDismiss = { onAction(HomeAction.FecharLocalizacaoModal) })
+    }
+
+    uiState.fotoModal?.let { modal ->
+        val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
+        val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
+        FotoPontoModal(
+            tipoDescricao = "Comprovante - ${modal.tipoDescricao}",
+            subtitulo = "${modal.ponto.hora.format(timeFormatter)} • ${modal.ponto.dataHora.format(dateFormatter)}",
+            fotoPath = modal.fotoPath,
+            onDismiss = { onAction(HomeAction.FecharFotoModal) },
+            onSalvarFoto = { path -> onAction(HomeAction.SalvarFotoModal(modal.ponto.id, path)) })
+    }
+
+    uiState.ausenciaParaVisualizarAnexo?.let { ausencia ->
+        val path = uiState.ausenciaAnexoPathResolvido
+        if (!path.isNullOrBlank()) {
+            FotoPontoModal(
+                tipoDescricao = ausencia.tipoDescricaoCompleta,
+                fotoPath = path,
+                onDismiss = { onAction(HomeAction.FecharVisualizacaoAnexoAusencia) },
+                onSalvarFoto = { novoPath ->
+                    onAction(
+                        HomeAction.SalvarImagemEditadaAusencia(
+                            ausenciaId = ausencia.id,
+                            path = novoPath
+                        )
+                    )
+                }
+            )
+        }
+    }
+
+    // Vibração curta de confirmação quando o registro é salvo e o modal fecha.
+    val haptic = LocalHapticFeedback.current
+    val modalAberto = uiState.registrarPontoModal != null
+    val salvandoRegistro = uiState.registrarPontoModal?.isSaving == true
+    var registroEmSalvamento by remember { mutableStateOf(false) }
+    LaunchedEffect(modalAberto, salvandoRegistro) {
+        when {
+            salvandoRegistro -> registroEmSalvamento = true
+            !modalAberto && registroEmSalvamento -> {
+                registroEmSalvamento = false
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            }
+            modalAberto -> registroEmSalvamento = false
+        }
+    }
+
+    uiState.registrarPontoModal?.let { modal ->
+        RegistrarPontoModal(
+            state = modal,
+            proximoTipo = uiState.proximoTipo,
+            nsrHabilitado = uiState.nsrHabilitado,
+            tipoNsr = uiState.tipoNsr,
+            fotoHabilitada = uiState.fotoHabilitada,
+            fotoObrigatoria = uiState.fotoObrigatoria,
+            ocrHabilitado = uiState.configuracaoEmprego?.fotoRegistrarPontoOcr == true,
+            configLocalizacaoHabilitada = uiState.localizacaoHabilitada,
+            comentarioHabilitado = uiState.configuracaoEmprego?.comentarioHabilitado == true,
+            comentarioObrigatorio = modal.isObservacaoObrigatoria,
+            onNsrChange = { onAction(HomeAction.AtualizarNsrRegistroModal(it)) },
+            onObservacaoChange = { onAction(HomeAction.AtualizarObservacaoRegistroModal(it)) },
+            onCapturarFoto = { onAction(HomeAction.AbrirFotoSourceDialog) },
+            onRemoverFoto = { onAction(HomeAction.AtualizarFotoRegistroModal(null)) },
+            onReprocessarOcr = { onAction(HomeAction.ReprocessarOcrRegistroModal) },
+            onCapturarLocalizacao = { onAction(HomeAction.CapturarLocalizacaoRegistroModal) },
+            onAbrirTimePicker = { onAction(HomeAction.AbrirTimePickerRegistroModal) },
+            onFecharTimePicker = { onAction(HomeAction.FecharTimePickerRegistroModal) },
+            onHoraSelecionada = { onAction(HomeAction.AtualizarHoraRegistroModal(it)) },
+            onDiaSeguinteChange = { onAction(HomeAction.DefinirDiaSeguinteRegistroModal(it)) },
+            onConfirmar = { onAction(HomeAction.ConfirmarRegistroPontoModal) },
+            onDismiss = { onAction(HomeAction.FecharRegistrarPontoModal) }
+        )
+    }
+
+    // Criação de novo ajuste de saldo a partir do Resumo do Dia
+    if (uiState.mostrarDialogNovoAjusteSaldo) {
+        NovoAjusteSaldoDialog(uiState = uiState, onAction = onAction)
+    }
+}
