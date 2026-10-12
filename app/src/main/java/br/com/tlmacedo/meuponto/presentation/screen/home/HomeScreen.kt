@@ -61,6 +61,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -566,34 +567,54 @@ fun HomeScreen(
                     ) { HOME_PAGER_PAGE_COUNT }
 
                     val animacoesDesligadas = rememberAnimacoesDesligadas()
-                    // Verdadeiro enquanto um salto programático (botão/calendário/busca) está em
-                    // andamento: o coletor de settledPage abaixo ignora as páginas por onde o salto
+                    // Id do salto programático (botão/calendário/busca) em andamento; 0 = nenhum.
+                    // Enquanto != 0, o coletor de settledPage abaixo ignora as páginas por onde o salto
                     // passa, e o arrasto do pager fica desligado (userScrollEnabled) para que um toque
-                    // nessa janela seja clique — ex.: "Próximo" de novo — e não um gesto que o pare.
-                    val saltoProgramatico = remember { mutableStateOf(false) }
+                    // nessa janela seja clique e não um gesto que pare o salto. Cada salto tem id
+                    // próprio: o finally de um salto cancelado só limpa o estado se ainda for o dono,
+                    // então não importa se o dispatcher retoma o salto antigo antes ou depois de
+                    // iniciar o novo (elimina a dependência da ordem FIFO entre os dois).
+                    val saltoProgramatico = remember { mutableIntStateOf(0) }
+                    var ultimoIdSalto by remember { mutableIntStateOf(0) }
 
-                    // Navegação disparada por botão/date picker/busca: anima o carrossel até o dia já
-                    // oficialmente trocado (spring padrão). Salto longo parte da página vizinha do alvo,
-                    // para não varrer dezenas de páginas; com "Remover animações" a troca é instantânea.
+                    // Navegação disparada por botão/date picker/busca: leva o carrossel até o dia já
+                    // oficialmente trocado. "Próximo"/"Anterior" (1 página) é instantâneo, como em
+                    // master — o cabeçalho de data está dentro da página e um toque repetido precisa
+                    // cair no "Próximo" da página nova, não em conteúdo em movimento. Saltos de 2+
+                    // páginas animam (spring padrão; salto longo parte da vizinha do alvo para não
+                    // varrer dezenas de páginas); com "Remover animações" tudo é instantâneo.
                     LaunchedEffect(uiState.dataSelecionada) {
                         val paginaAlvo = dataParaPagina(uiState.dataSelecionada)
-                        if (pagerState.currentPage != paginaAlvo && !pagerState.isScrollInProgress) {
-                            saltoProgramatico.value = true
+                        // Também conta como fora do lugar a mesma página com deslocamento fracionário
+                        // (salto cancelado no meio, ou PagerState restaurado no meio de um salto):
+                        // sem isso o pager ficaria parado entre duas páginas até o usuário arrastar.
+                        val foraDoLugar = pagerState.currentPage != paginaAlvo ||
+                            pagerState.currentPageOffsetFraction != 0f
+                        // Rolagem em curso sem salto nosso = arrasto do usuário: não interfere (quando
+                        // assentar, o coletor abaixo confirma o dia). Salto nosso ainda vivo é substituído
+                        // (o MutatorMutex do pager cancela o anterior).
+                        val arrastoDoUsuario =
+                            pagerState.isScrollInProgress && saltoProgramatico.intValue == 0
+                        if (foraDoLugar && !arrastoDoUsuario) {
+                            val idSalto = ++ultimoIdSalto
+                            saltoProgramatico.intValue = idSalto
                             try {
-                                if (animacoesDesligadas) {
-                                    pagerState.scrollToPage(paginaAlvo)
-                                } else {
-                                    val partida = paginaDePartidaDoSalto(pagerState.currentPage, paginaAlvo)
-                                    if (partida != pagerState.currentPage) pagerState.scrollToPage(partida)
+                                val atual = pagerState.currentPage
+                                if (deveAnimarSalto(atual, paginaAlvo, animacoesDesligadas)) {
+                                    val partida = paginaDePartidaDoSalto(atual, paginaAlvo)
+                                    if (partida != atual) pagerState.scrollToPage(partida)
                                     pagerState.animateScrollToPage(
                                         page = paginaAlvo,
                                         animationSpec = especTrocaDia(desligado = false)
                                     )
+                                } else {
+                                    // Δ ≤ 1 (inclui alinhar a própria página) ou animações desligadas
+                                    pagerState.scrollToPage(paginaAlvo)
                                 }
                             } finally {
-                                // Sempre desliga (conclusão, nova data ou saída da tela): nunca vaza
-                                // ligado. Com nova data, o efeito seguinte religa ao iniciar o salto.
-                                saltoProgramatico.value = false
+                                // Sempre desliga ao terminar/cancelar, mas só se nenhum salto mais
+                                // novo já tiver assumido: nunca vaza ligado nem apaga o do sucessor.
+                                if (saltoProgramatico.intValue == idSalto) saltoProgramatico.intValue = 0
                             }
                         }
                     }
@@ -603,7 +624,13 @@ fun HomeScreen(
                     LaunchedEffect(pagerState) {
                         snapshotFlow { pagerState.settledPage }.collect { paginaAssentada ->
                             // Página intermediária de um salto programático: não é swipe, ignora.
-                            if (saltoProgramatico.value) return@collect
+                            // Quando o salto termina, o finally zera o id antes desta emissão (a
+                            // notificação do snapshot é despachada depois), mas aí a página assentada
+                            // já é a do dia selecionado e o if abaixo não faz nada. Dependência que
+                            // resta da ordem do dispatcher: um salto cancelado por outro mais novo
+                            // pode assentar numa página intermediária; o efeito novo é lançado na
+                            // mesma composição, antes da notificação, e já religou o id ao emitir.
+                            if (saltoProgramatico.intValue != 0) return@collect
                             val dataAlvo = paginaParaData(paginaAssentada)
                             val dataAtual = uiStateAtual.dataSelecionada
                             if (dataAlvo != dataAtual) {
@@ -638,7 +665,7 @@ fun HomeScreen(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize(),
                         // Durante o salto programático o toque é clique, não arrasto (ver acima)
-                        userScrollEnabled = !saltoProgramatico.value,
+                        userScrollEnabled = saltoProgramatico.intValue == 0,
                         key = { it }
                     ) { pagina ->
                         val dataDaPagina = remember(pagina) { paginaParaData(pagina) }
