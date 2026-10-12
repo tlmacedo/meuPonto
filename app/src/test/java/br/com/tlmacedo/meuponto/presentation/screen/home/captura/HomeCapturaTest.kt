@@ -57,12 +57,19 @@ class HomeCapturaTest {
         estilo: String = "material3",
     ) {
         configurar(config)
+        // Com fonte 2x o resumo e o botão fixos ocupam a janela toda e escondem o resto da Home; nessa config
+        // eles rolam junto com a lista, para a captura mostrar o que distingue cada cenário.
+        val estadoCaptura = if (config == HomeConfig.FONTE_GRANDE) {
+            estado.copy(manterResumoBotaoRegistroFixos = false)
+        } else {
+            estado
+        }
         composeRule.setContent {
             MeuPontoTheme(temaForcado = tema, estiloVisualForcado = estilo) {
                 // Surface com o fundo do tema: sem ele a janela do Robolectric aparece clara no tema escuro.
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     HomeContent(
-                        uiState = estado,
+                        uiState = estadoCaptura,
                         onAction = {},
                         onNavigateToFotoVisualizacao = {},
                         verificarDiaEspecialUseCase = null,
