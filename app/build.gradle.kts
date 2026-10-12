@@ -31,6 +31,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
+    alias(libs.plugins.roborazzi)
 }
 
 val secrets = Properties().apply {
@@ -244,6 +245,16 @@ android {
         }
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // Permite ao MockK interceptar java.time (congelar o relógio nas capturas).
+                it.jvmArgs("--add-opens=java.base/java.time=ALL-UNNAMED")
+            }
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -407,6 +418,12 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.arch.core.testing)
     testImplementation(libs.truth)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
 
     androidTestImplementation(libs.hilt.android.testing)
     kspAndroidTest(libs.hilt.android.compiler)
@@ -425,4 +442,9 @@ val checkTokens by tasks.registering(Exec::class) {
 
 tasks.named("check") {
     dependsOn(checkTokens)
+}
+
+// Capturas de tela na JVM (Roborazzi + Robolectric); só gravam/verificam com record/verify ligado.
+roborazzi {
+    outputDir.set(layout.projectDirectory.dir("src/test/snapshots"))
 }
