@@ -78,4 +78,49 @@ class HomeLayoutDecisoesTest {
         assertThat(paginaDePartidaDoSalto(atual = 100, alvo = 104)).isEqualTo(103)
         assertThat(paginaDePartidaDoSalto(atual = 100, alvo = 40)).isEqualTo(41)
     }
+
+    @Test
+    fun `salto longo para tras de 4 paginas parte da vizinha posterior do alvo`() {
+        assertThat(paginaDePartidaDoSalto(atual = 100, alvo = 96)).isEqualTo(97)
+    }
+
+    @Test
+    fun `salto nulo parte da propria pagina atual`() {
+        assertThat(paginaDePartidaDoSalto(atual = 100, alvo = 100)).isEqualTo(100)
+    }
+
+    @Test
+    fun `salto longo ate a primeira pagina parte da pagina 1`() {
+        assertThat(paginaDePartidaDoSalto(atual = 500, alvo = 0)).isEqualTo(1)
+    }
+
+    @Test
+    fun `salto longo ate a ultima pagina parte da penultima`() {
+        val ultima = HOME_PAGER_PAGE_COUNT - 1
+        assertThat(paginaDePartidaDoSalto(atual = 0, alvo = ultima)).isEqualTo(ultima - 1)
+    }
+
+    @Test
+    fun `proximo e anterior (uma pagina) nao animam, como em master`() {
+        assertThat(deveAnimarSalto(paginaAtual = 100, paginaAlvo = 101, desligado = false)).isFalse()
+        assertThat(deveAnimarSalto(paginaAtual = 100, paginaAlvo = 99, desligado = false)).isFalse()
+    }
+
+    @Test
+    fun `mesma pagina nao anima (so alinha)`() {
+        assertThat(deveAnimarSalto(paginaAtual = 100, paginaAlvo = 100, desligado = false)).isFalse()
+    }
+
+    @Test
+    fun `saltos de duas ou mais paginas animam`() {
+        assertThat(deveAnimarSalto(paginaAtual = 100, paginaAlvo = 102, desligado = false)).isTrue()
+        assertThat(deveAnimarSalto(paginaAtual = 100, paginaAlvo = 98, desligado = false)).isTrue()
+        assertThat(deveAnimarSalto(paginaAtual = 100, paginaAlvo = 40, desligado = false)).isTrue()
+    }
+
+    @Test
+    fun `com remover animacoes nenhum salto anima`() {
+        assertThat(deveAnimarSalto(paginaAtual = 100, paginaAlvo = 102, desligado = true)).isFalse()
+        assertThat(deveAnimarSalto(paginaAtual = 100, paginaAlvo = 40, desligado = true)).isFalse()
+    }
 }

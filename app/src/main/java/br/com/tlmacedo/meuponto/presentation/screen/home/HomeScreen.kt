@@ -111,7 +111,6 @@ import java.time.temporal.ChronoUnit
 // e uma janela grande de páginas cobrem qualquer data plausível (~370 anos), evitando índices
 // negativos na conversão dia<->página sem precisar de um pager "infinito" (Int.MAX_VALUE).
 private val HOME_PAGER_EPOCH: LocalDate = LocalDate.of(2000, 1, 1)
-private const val HOME_PAGER_PAGE_COUNT = 135_000
 
 // Espaçamento entre os cards da Home (TopBar -> card de data -> resumo -> demais cards).
 // Próprio da Home — não usa o AdaptiveInfo.cardSpacing compartilhado com outras telas
