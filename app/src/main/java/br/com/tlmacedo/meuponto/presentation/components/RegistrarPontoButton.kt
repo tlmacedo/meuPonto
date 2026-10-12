@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
@@ -76,10 +76,11 @@ fun RegistrarPontoButton(
             containerColor = corPrincipal
         ),
         shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande),
+        // Destaque por borda tonal de 1dp (sem sombra), conforme DESIGN.md
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)),
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            .shadow(4.dp, RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .clickable(
                 role = Role.Button,
                 interactionSource = interactionSource,
@@ -148,10 +149,11 @@ fun RegistrarPontoManualButton(
             containerColor = corPrincipal
         ),
         shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande),
+        // Destaque por borda tonal de 1dp (sem sombra), conforme DESIGN.md
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)),
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            .shadow(4.dp, RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .clickable(
                 role = Role.Button,
                 interactionSource = interactionSource,
