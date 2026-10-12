@@ -170,12 +170,12 @@ Escala única de cantos, definida em `Shapes` do `MaterialTheme` e aplicada em t
 ## Components
 
 ### Buttons
-- **Shape:** 24dp (ação primária de tela cheia), pill/circle para FAB.
+- **Shape:** 16dp (`MeuPontoTokens.Raio.Grande`) nos botões de ação; pill/circle para FAB.
 - **Primary:** fundo `colors.primary`, texto branco, padding 16dp vertical / 24dp horizontal.
-- **Ação de bater ponto:** gradiente sutil de duas paradas na cor do sinal (entrada=verde, saída=vermelho), não um botão Material genérico — é o componente de maior peso visual da tela Home.
+- **Ação de bater ponto:** botão **sólido** na cor do sinal (entrada=verde, saída=vermelho), raio 16dp, **sem sombra** e sem degradê; destaque por superfície tonal e borda de 1dp (`onSurface` a 14%). Não é um botão Material genérico — é o componente de maior peso visual da tela Home.
 
 ### Cards
-- **Corner Style:** 14dp.
+- **Corner Style:** 20dp (`MeuPontoTokens.Raio.Card`).
 - **Background:** `colors.neutral-surface`.
 - **Shadow Strategy:** elevação Material padrão (2dp) ou nenhuma, conforme contraste com o fundo.
 - **Border:** 1dp `outline` a 14% de opacidade quando a superfície precisa de borda para separar de outro card claro.
@@ -183,11 +183,6 @@ Escala única de cantos, definida em `Shapes` do `MaterialTheme` e aplicada em t
 ### Navigation
 - Sem barra inferior em uso hoje: `MeuPontoBottomBar`/`BottomNavItem` existem no código mas estão sem uso. A navegação parte da Home por callbacks; a top bar é `MeuPontoTopBar`.
 - Transições entre telas: ver os três perfis de navegação na seção **Motion & Leitura por OCR**.
-
-### Divergências conhecidas (a resolver na Onda 1 — Home)
-Pontos em que as descrições de componentes acima divergem das regras do documento; serão acertados quando a Home for migrada.
-- **Ação de bater ponto:** descrita com gradiente sutil de duas paradas, enquanto A Regra da Profundidade Tonal e os Don'ts proíbem degradê decorativo em botões.
-- **Raios de Buttons (24dp) e Cards (14dp):** fora da escala 4·8·12·16·20·28·pílula, que a seção Shapes define como única.
 
 ## Do's and Don'ts
 
