@@ -152,9 +152,12 @@ class CatalogoMensagensRemoto(
 
                 is ResultadoParse.Ok -> {
                     parse.catalogo.descartadas.forEach { Timber.tag(TAG).w("descartada: %s", it) }
-                    gravarAtomico(arquivoCatalogo, resposta.json)
-                    gravarMeta(Meta(resposta.etag, agoraMs))
-                    mensagens = parse.catalogo.mensagens
+                    // Mesmo lock da carga do cache: evita que uma leitura antiga sobrescreva a memória nova.
+                    synchronized(this) {
+                        gravarAtomico(arquivoCatalogo, resposta.json)
+                        gravarMeta(Meta(resposta.etag, agoraMs))
+                        mensagens = parse.catalogo.mensagens
+                    }
                     ResultadoSincronizacao.ATUALIZADO
                 }
             }
