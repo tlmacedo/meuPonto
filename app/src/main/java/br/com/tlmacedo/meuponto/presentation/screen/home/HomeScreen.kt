@@ -207,16 +207,16 @@ private const val HOME_PAGER_PAGE_COUNT = 135_000
 // Espaçamento entre os cards da Home (TopBar -> card de data -> resumo -> demais cards).
 // Próprio da Home — não usa o AdaptiveInfo.cardSpacing compartilhado com outras telas
 // (Configurações, Backup etc.) porque aqui o pedido foi por um respiro bem mais compacto.
-private val HomeCardSpacing = 8.dp
+internal val HomeCardSpacing = 8.dp
 
 // Espaçamento específico do card de data: TopBar -> card de data -> resumo. Menor que o
 // HomeCardSpacing e aplicado simetricamente (mesmo valor para cima e para baixo do card),
 // vindo de uma única fonte para não somar paddings diferentes de cada lado.
-private val HomeDateCardSpacing = 0.dp
+internal val HomeDateCardSpacing = 0.dp
 
 /** Relógio de 1 segundo alinhado à virada do segundo; devolve State para só recompor quem lê. */
 @Composable
-private fun rememberHoraAtualSegundoASegundo(): State<LocalTime> =
+internal fun rememberHoraAtualSegundoASegundo(): State<LocalTime> =
     produceState(initialValue = LocalTime.now()) {
         while (true) {
             value = LocalTime.now()
@@ -903,124 +903,13 @@ internal fun HomeContent(
     Column(
         modifier = modifier.fillMaxSize()
     ) {
-        CicloBanner(
-            estadoCiclo = uiState.estadoCiclo,
-            onFecharCiclo = { onAction(HomeAction.AbrirDialogFechamentoCiclo) },
-            onVerHistorico = { onAction(HomeAction.NavegarParaHistoricoCiclos) },
-            onVerGraficos = { onAction(HomeAction.NavegarParaGraficosDoCiclo) }
+        HomeCabecalhoData(
+            uiState = uiState,
+            onAction = onAction,
+            adaptive = adaptive,
+            possuiPontoAutoFilled = possuiPontoAutoFilled,
+            onNavigateToPendencias = onNavigateToPendencias
         )
-
-        // Data do dia sempre fixa abaixo da TopBar
-        Column(
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = adaptive.screenHorizontalPadding,
-                    top = HomeDateCardSpacing,
-                    end = adaptive.screenHorizontalPadding,
-                    bottom = HomeDateCardSpacing
-                )
-        ) {
-            ThemedOutlinedSurface(
-                modifier = Modifier.fillMaxWidth(),
-                accentColor = MaterialTheme.colorScheme.primary
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = { onAction(HomeAction.DiaAnterior) },
-                        enabled = uiState.podeNavegarAnterior,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBackIos,
-                            contentDescription = "Anterior",
-                            modifier = Modifier.size(18.dp),
-                            tint = if (uiState.podeNavegarAnterior) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
-                            }
-                        )
-                    }
-
-                    TextButton(
-                        onClick = { onAction(HomeAction.AbrirDatePicker) },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            Icons.Default.CalendarToday,
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
-                        )
-                        Spacer(Modifier.width(5.dp))
-
-                        Text(
-                            text = uiState.dataFormatada,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(vertical = 2.dp),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
-                        if (possuiPontoAutoFilled) {
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "Extraído do comprovante",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = { onAction(HomeAction.ProximoDia) },
-                        enabled = uiState.podeNavegarProximo,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowForwardIos,
-                            contentDescription = "Próximo",
-                            modifier = Modifier.size(18.dp),
-                            tint = if (uiState.podeNavegarProximo) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outline.copy(0.3f)
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        uiState.justificativaInfoHome?.let { (detectada, justificativa) ->
-            JustificativaInfoCard(
-                tituloPendencia = detectada.inconsistencia.descricao,
-                informacoesPendencia = detectada.detalhes,
-                justificativa = justificativa,
-                onClick = onNavigateToPendencias,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = adaptive.screenHorizontalPadding,
-                        top = 8.dp,
-                        end = adaptive.screenHorizontalPadding,
-                        bottom = 0.dp
-                    )
-            )
-        }
 
         // Apenas resumo e botão obedecem o modo fixo/desafixado
         if (resumoBotaoFixos) {

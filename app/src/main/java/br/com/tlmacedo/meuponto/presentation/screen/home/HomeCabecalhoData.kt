@@ -1,0 +1,165 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeCabecalhoData.kt
+package br.com.tlmacedo.meuponto.presentation.screen.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.CicloBanner
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
+import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
+
+/**
+ * Cabeçalho da Home: banner de ciclo, card de data com navegação entre dias e
+ * card de justificativa da pendência. Extraído de [HomeContent] sem alterar comportamento.
+ */
+@Composable
+internal fun HomeCabecalhoData(
+    uiState: HomeUiState,
+    onAction: (HomeAction) -> Unit,
+    adaptive: AdaptiveInfo,
+    possuiPontoAutoFilled: Boolean,
+    onNavigateToPendencias: () -> Unit,
+) {
+CicloBanner(
+    estadoCiclo = uiState.estadoCiclo,
+    onFecharCiclo = { onAction(HomeAction.AbrirDialogFechamentoCiclo) },
+    onVerHistorico = { onAction(HomeAction.NavegarParaHistoricoCiclos) },
+    onVerGraficos = { onAction(HomeAction.NavegarParaGraficosDoCiclo) }
+)
+
+// Data do dia sempre fixa abaixo da TopBar
+Column(
+    verticalArrangement = Arrangement.spacedBy(2.dp),
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(
+            start = adaptive.screenHorizontalPadding,
+            top = HomeDateCardSpacing,
+            end = adaptive.screenHorizontalPadding,
+            bottom = HomeDateCardSpacing
+        )
+) {
+    ThemedOutlinedSurface(
+        modifier = Modifier.fillMaxWidth(),
+        accentColor = MaterialTheme.colorScheme.primary
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 1.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = { onAction(HomeAction.DiaAnterior) },
+                enabled = uiState.podeNavegarAnterior,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBackIos,
+                    contentDescription = "Anterior",
+                    modifier = Modifier.size(18.dp),
+                    tint = if (uiState.podeNavegarAnterior) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                    }
+                )
+            }
+
+            TextButton(
+                onClick = { onAction(HomeAction.AbrirDatePicker) },
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    Icons.Default.CalendarToday,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
+                )
+                Spacer(Modifier.width(5.dp))
+
+                Text(
+                    text = uiState.dataFormatada,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = 2.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                if (possuiPontoAutoFilled) {
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = "Extraído do comprovante",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = { onAction(HomeAction.ProximoDia) },
+                enabled = uiState.podeNavegarProximo,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForwardIos,
+                    contentDescription = "Próximo",
+                    modifier = Modifier.size(18.dp),
+                    tint = if (uiState.podeNavegarProximo) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outline.copy(0.3f)
+                    }
+                )
+            }
+        }
+    }
+}
+
+uiState.justificativaInfoHome?.let { (detectada, justificativa) ->
+    JustificativaInfoCard(
+        tituloPendencia = detectada.inconsistencia.descricao,
+        informacoesPendencia = detectada.detalhes,
+        justificativa = justificativa,
+        onClick = onNavigateToPendencias,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = adaptive.screenHorizontalPadding,
+                top = 8.dp,
+                end = adaptive.screenHorizontalPadding,
+                bottom = 0.dp
+            )
+    )
+}
+}
