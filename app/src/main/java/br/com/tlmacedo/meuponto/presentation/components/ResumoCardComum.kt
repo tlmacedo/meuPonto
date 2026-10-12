@@ -28,7 +28,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -167,14 +166,7 @@ internal fun ResumoProgressBar(
                         modifier = Modifier
                             .weight(minutosTrabalhadosNormal.toFloat())
                             .fillMaxHeight()
-                            .background(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(
-                                        corProgresso.copy(alpha = 0.85f),
-                                        corProgresso
-                                    )
-                                )
-                            )
+                            .background(corProgresso)
                     )
                 }
 
@@ -183,14 +175,7 @@ internal fun ResumoProgressBar(
                         modifier = Modifier
                             .weight(minutosExtra.toFloat())
                             .fillMaxHeight()
-                            .background(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(
-                                        corSaldoPositivo.copy(alpha = 0.8f),
-                                        corSaldoPositivo
-                                    )
-                                )
-                            )
+                            .background(corSaldoPositivo)
                     )
                 }
 
