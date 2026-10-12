@@ -6,4 +6,6 @@ enum class HomeConfig(val rotulo: String, val qualifiers: String, val fonte: Flo
     FONTE_GRANDE("fonte2x", "w360dp-h1600dp-xxhdpi", 2.0f),
     TABLET_RETRATO("tablet_retrato", "w800dp-h1280dp-xhdpi", 1.0f),
     TABLET_PAISAGEM("tablet_paisagem", "w1280dp-h800dp-xhdpi", 1.0f),
+    // Tela larga (>= 840dp) com fonte 2x: não vira dois painéis, fica em uma coluna.
+    TABLET_PAISAGEM_FONTE_GRANDE("tablet_paisagem_fonte2x", "w1280dp-h800dp-xhdpi", 2.0f),
 }

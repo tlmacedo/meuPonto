@@ -62,7 +62,7 @@ class HomeCapturaTest {
         configurar(config)
         // Com fonte 2x o resumo e o botão fixos ocupam a janela toda e escondem o resto da Home; nessa config
         // eles rolam junto com a lista, para a captura mostrar o que distingue cada cenário.
-        val estadoCaptura = if (config == HomeConfig.FONTE_GRANDE) {
+        val estadoCaptura = if (config == HomeConfig.FONTE_GRANDE || config == HomeConfig.TABLET_PAISAGEM_FONTE_GRANDE) {
             estado.copy(manterResumoBotaoRegistroFixos = false)
         } else {
             estado
@@ -93,6 +93,8 @@ class HomeCapturaTest {
     @Test fun diaNormal_fonte2x() = todas("dia_normal", HomeFixtures.diaNormal(), HomeConfig.FONTE_GRANDE)
     @Test fun diaNormal_tabletRetrato() = todas("dia_normal", HomeFixtures.diaNormal(), HomeConfig.TABLET_RETRATO)
     @Test fun diaNormal_tabletPaisagem() = todas("dia_normal", HomeFixtures.diaNormal(), HomeConfig.TABLET_PAISAGEM)
+
+    @Test fun diaNormal_tabletPaisagemFonte2x() = todas("dia_normal", HomeFixtures.diaNormal(), HomeConfig.TABLET_PAISAGEM_FONTE_GRANDE)
 
     @Test fun diaVazio_telefone() = todas("dia_vazio", HomeFixtures.diaVazio(), HomeConfig.TELEFONE)
     @Test fun diaVazio_fonte2x() = todas("dia_vazio", HomeFixtures.diaVazio(), HomeConfig.FONTE_GRANDE)
