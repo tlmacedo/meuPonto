@@ -4,7 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
@@ -101,6 +102,7 @@ fun ResumoCard(
     }
 
     val isMinimizado = estilo == EstiloResumoDia.MINIMIZADO
+    val desligado = rememberAnimacoesDesligadas()
     val horizontalPadding = when {
         adaptive.isVeryLargeFont -> 14.dp
         theme.isPremium -> 18.dp
@@ -114,8 +116,12 @@ fun ResumoCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // Troca de modo (expandido/resumido/minimizado): altura acompanha com spring padrão
                 .animateContentSize(
-                    animationSpec = tween(durationMillis = 240)
+                    animationSpec = MotionSpecs.respeitando(
+                        desligado,
+                        MotionSpecs.padrao(IntSize.VisibilityThreshold)
+                    )
                 )
                 .padding(
                     horizontal = horizontalPadding,
@@ -150,9 +156,11 @@ fun ResumoCard(
             AnimatedContent(
                 targetState = estilo,
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(durationMillis = 160)) togetherWith
-                            fadeOut(animationSpec = tween(durationMillis = 120)) using
-                            SizeTransform(clip = false)
+                    fadeIn(MotionSpecs.respeitando(desligado, MotionSpecs.rapido())) togetherWith
+                            fadeOut(MotionSpecs.respeitando(desligado, MotionSpecs.rapido())) using
+                            SizeTransform(clip = false) { _, _ ->
+                                MotionSpecs.respeitando(desligado, MotionSpecs.padrao(IntSize.VisibilityThreshold))
+                            }
                 },
                 label = "ResumoCardMetrics"
             ) { estiloAtual ->

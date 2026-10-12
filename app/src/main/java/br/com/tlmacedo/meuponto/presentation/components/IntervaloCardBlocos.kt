@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCardBlocos.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.VisibilityThreshold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.material.icons.filled.DinnerDining
@@ -60,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -92,8 +95,14 @@ internal fun IntervaloCardBloco(
     onVerFoto: (Ponto) -> Unit,
     onVerLocalizacao: (Ponto) -> Unit
 ) {
+    val desligado = rememberAnimacoesDesligadas()
     Column(
-        modifier = modifier.fillMaxWidth(),
+        // Saída registrada / intervalo aberto mudam a altura do turno: cresce com spring padrão
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(
+                MotionSpecs.respeitando(desligado, MotionSpecs.padrao(IntSize.VisibilityThreshold))
+            ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (intervalo.temPausaAntes) {
