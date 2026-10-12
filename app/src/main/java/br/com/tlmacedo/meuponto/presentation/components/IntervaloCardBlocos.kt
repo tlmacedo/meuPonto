@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCardBlocos.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.material.icons.filled.DinnerDining
 import androidx.compose.material.icons.filled.Fastfood
@@ -100,7 +101,7 @@ internal fun IntervaloCardBloco(
         }
 
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             tonalElevation = 1.dp,
@@ -235,7 +236,7 @@ internal fun DuracaoTurnoBlocoBox(
         Spacer(modifier = Modifier.height(6.dp))
 
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande),
             color = cor.copy(alpha = 0.08f),
             border = BorderStroke(1.4.dp, cor.copy(alpha = 0.40f))
         ) {
@@ -623,7 +624,7 @@ internal fun PausaBlocoCard(
 
     // Mesma estrutura do card de turno: pílula de nome + status no cabeçalho, valores em colunas.
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         tonalElevation = 1.dp,
