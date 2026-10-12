@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCardComum.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +70,7 @@ internal fun StatusTurnoBadge(concluido: Boolean) {
 @Composable
 internal fun RotuloBadge(texto: String, cor: Color, icone: ImageVector? = null) {
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = CircleShape,
         color = cor.copy(alpha = 0.12f),
         border = BorderStroke(1.dp, cor.copy(alpha = 0.30f))
     ) {
@@ -102,7 +103,7 @@ internal fun RotuloBadge(texto: String, cor: Color, icone: ImageVector? = null) 
 @Composable
 internal fun StatusBadge(texto: String, icone: ImageVector, cor: Color) {
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = CircleShape,
         color = cor.copy(alpha = 0.12f),
         border = BorderStroke(1.dp, cor.copy(alpha = 0.30f))
     ) {
@@ -313,7 +314,7 @@ internal fun IntervaloAbertoTimelineCard(
             modifier = Modifier
                 .weight(1f)
                 .padding(top = 8.dp, bottom = 12.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.09f),
             border = BorderStroke(1.3.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
         ) {
