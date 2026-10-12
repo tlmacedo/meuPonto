@@ -37,6 +37,24 @@ data class VersaoHistorico(
 object HistoricoAlteracoesData {
     val versoes: List<VersaoHistorico> = listOf(
         VersaoHistorico(
+            versionName = "1.2.38",
+            data = "11/10/2026",
+            notas = listOf(
+                NotaVersao(
+                    "Novo: escolha o estilo das mensagens de notificação (sérias, misturar ou " +
+                            "engraçadas) em Configurações → Notificações. Avisos importantes continuam sempre sérios."
+                ),
+                NotaVersao(
+                    "Melhoria: todas as mensagens das notificações foram reescritas. As sérias " +
+                            "ficaram mais diretas, e as engraçadas ganharam um toque de sarcasmo."
+                ),
+                NotaVersao(
+                    "Melhoria: as mensagens das notificações agora podem ser atualizadas sem " +
+                            "precisar baixar uma nova versão do app."
+                )
+            )
+        ),
+        VersaoHistorico(
             versionName = "1.2.35",
             data = "25/08/2026",
             notas = listOf(

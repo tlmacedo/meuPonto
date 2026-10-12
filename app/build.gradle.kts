@@ -104,6 +104,18 @@ android {
             "SPLASH_MANIFEST_URL",
             secrets("SPLASH_MANIFEST_URL").asBuildConfigString()
         )
+        /*
+         * URL pública do catálogo de mensagens de notificação (meuponto-splash/public/notificacoes/mensagens.json).
+         * Exemplo em secrets.properties:
+         * NOTIFICACOES_MANIFEST_URL=https://meuponto-splash.tl-macedo.workers.dev/notificacoes/mensagens.json
+         *
+         * Se vazio, o recurso fica desativado e o app usa apenas o catálogo embutido.
+         */
+        buildConfigField(
+            "String",
+            "NOTIFICACOES_MANIFEST_URL",
+            secrets("NOTIFICACOES_MANIFEST_URL", "").asBuildConfigString()
+        )
         buildConfigField(
             "String",
             "PLAY_STORE_URL",
@@ -114,8 +126,8 @@ android {
         minSdk = 26
         targetSdk = 36
         version = "1.2"
-        versionCode = 37
-        versionName = "1.2.37"
+        versionCode = 38
+        versionName = "1.2.38"
 
         testInstrumentationRunner = "br.com.tlmacedo.meuponto.HiltTestRunner"
         vectorDrawables {

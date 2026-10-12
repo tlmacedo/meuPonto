@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.service.LembreteAlarmScheduler
@@ -37,7 +38,8 @@ data class NotificacoesUiState(
     val bancoHorasDisponivel: Boolean = false,
     val empregoApelido: String? = null,
     val empregoNome: String? = null,
-    val empregoLogo: String? = null
+    val empregoLogo: String? = null,
+    val tomMensagens: TomMensagensNotificacao = TomMensagensNotificacao.MISTURAR
 )
 
 sealed interface NotificacoesEvent {
@@ -88,6 +90,14 @@ class NotificacoesViewModel @Inject constructor(
     fun alternarVibracao() {
         viewModelScope.launch {
             preferenciasRepository.definirVibracao(!_uiState.value.vibracaoHabilitada)
+        }
+    }
+
+    fun atualizarTomMensagens(tom: TomMensagensNotificacao) {
+        viewModelScope.launch {
+            preferenciasRepository.definirTomMensagensNotificacao(tom)
+            // Os lembretes de hoje já foram agendados com o texto antigo.
+            agendarLembretesUseCase()
         }
     }
 
@@ -219,6 +229,11 @@ class NotificacoesViewModel @Inject constructor(
     }
 
     private fun observarPreferencias() {
+        viewModelScope.launch {
+            preferenciasRepository.observarTomMensagensNotificacao().collect { tom ->
+                _uiState.update { it.copy(tomMensagens = tom) }
+            }
+        }
         viewModelScope.launch {
             combine(
                 preferenciasRepository.observarNotificacoesHabilitadas(),

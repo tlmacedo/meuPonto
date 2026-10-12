@@ -63,7 +63,10 @@ data class ModeloMensagemNotificacao(
     val corpo: String,
     val severidade: SeveridadeNotificacao,
     val acaoPrincipal: AcaoNotificacao,
-    val acaoSecundaria: AcaoNotificacao? = null
+    val acaoSecundaria: AcaoNotificacao? = null,
+    val id: String = "",
+    val tom: TomMensagem = TomMensagem.SERIO,
+    val peso: Int = 1
 )
 
 data class VariaveisMensagemNotificacao(

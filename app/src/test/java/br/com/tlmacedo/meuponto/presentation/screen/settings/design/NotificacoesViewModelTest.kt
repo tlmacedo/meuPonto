@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 import android.app.NotificationManager
 import android.content.Context
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
@@ -121,6 +122,17 @@ class NotificacoesViewModelTest {
 
         assertThat(viewModel.uiState.value.notificacoesHabilitadas).isFalse()
         coVerify(exactly = 1) { preferenciasRepository.definirNotificacoesHabilitadas(false) }
+        coVerify(exactly = 1) { agendarLembretesUseCase.invoke() }
+    }
+
+    @Test
+    fun `trocar o tom das mensagens grava a preferencia e reagenda lembretes`() = runTest {
+        advanceUntilIdle()
+
+        viewModel.atualizarTomMensagens(TomMensagensNotificacao.SERIAS)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { preferenciasRepository.definirTomMensagensNotificacao(TomMensagensNotificacao.SERIAS) }
         coVerify(exactly = 1) { agendarLembretesUseCase.invoke() }
     }
 

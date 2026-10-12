@@ -1,8 +1,10 @@
 package br.com.tlmacedo.meuponto.domain.usecase.notificacao
 
+import br.com.tlmacedo.meuponto.data.notificacao.CatalogoMensagensEmbutidoProvider
 import br.com.tlmacedo.meuponto.domain.model.notificacao.CatalogoMensagensNotificacao
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoPonto
+import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 import br.com.tlmacedo.meuponto.domain.model.notificacao.VariaveisMensagemNotificacao
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -11,7 +13,7 @@ import kotlin.random.Random
 
 class SelecionarMensagemNotificacaoUseCaseTest {
 
-    private val useCase = SelecionarMensagemNotificacaoUseCase()
+    private val useCase = SelecionarMensagemNotificacaoUseCase(CatalogoMensagensEmbutidoProvider)
     private val variaveis = VariaveisMensagemNotificacao(
         nome = "Thiago",
         horarioEntrada = "08:00",
@@ -127,5 +129,31 @@ class SelecionarMensagemNotificacaoUseCaseTest {
             .isEqualTo(TipoNotificacaoPonto.VOLTA_INTERVALO_NO_HORARIO)
         assertThat(useCase.tipoParaLembrete(TipoNotificacaoDia.SAIDA, 5))
             .isEqualTo(TipoNotificacaoPonto.SAIDA_CASA_DEPOIS)
+    }
+
+    @Test
+    fun `modo serias nunca devolve mensagem engracada do catalogo embutido`() {
+        val engracadas = CatalogoMensagensNotificacao.modelos
+            .filter { it.tom == br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagem.ENGRACADO }
+            .map { it.titulo }
+            .toSet()
+        TipoNotificacaoPonto.entries.forEach { tipo ->
+            repeat(30) { i ->
+                val m = useCase.selecionarEstavel(tipo, variaveis, "k$i", TomMensagensNotificacao.SERIAS)
+                assertThat(engracadas.map { t -> t.replace("{nome}", "Thiago") })
+                    .doesNotContain(m.titulo)
+            }
+        }
+    }
+
+    @Test
+    fun `todo tipo continua devolvendo mensagem em qualquer preferencia de tom`() {
+        TomMensagensNotificacao.entries.forEach { tom ->
+            TipoNotificacaoPonto.entries.forEach { tipo ->
+                val m = useCase.selecionarAleatoria(tipo, variaveis, Random(1), tom)
+                assertThat(m.titulo).isNotEmpty()
+                assertThat(m.corpo).isNotEmpty()
+            }
+        }
     }
 }

@@ -21,6 +21,7 @@ import br.com.tlmacedo.meuponto.util.logging.CrashlyticsTree
 import br.com.tlmacedo.meuponto.worker.AlertaJornadaESaldoWorker
 import br.com.tlmacedo.meuponto.worker.BackupScheduler
 import br.com.tlmacedo.meuponto.worker.CheckAppUpdateWorker
+import br.com.tlmacedo.meuponto.worker.SincronizarMensagensWorker
 import br.com.tlmacedo.meuponto.worker.TrashCleanupWorker
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -285,6 +286,23 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
             CheckAppUpdateWorker.WORK_NAME,
             ExistingPeriodicWorkPolicy.KEEP,
             checkAppUpdateRequest
+        )
+
+        val sincronizarMensagensRequest = PeriodicWorkRequestBuilder<SincronizarMensagensWorker>(
+            24,
+            TimeUnit.HOURS
+        )
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .build()
+
+        workManager.enqueueUniquePeriodicWork(
+            SincronizarMensagensWorker.WORK_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            sincronizarMensagensRequest
         )
     }
 }

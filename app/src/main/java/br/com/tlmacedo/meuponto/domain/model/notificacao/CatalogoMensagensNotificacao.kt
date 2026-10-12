@@ -21,7 +21,7 @@ object CatalogoMensagensNotificacao {
         turnoMaximo(),
         jornadaMaxima(),
         entreJornadas()
-    ).flatten()
+    ).flatten().comIdETom()
 
     fun porTipo(tipo: TipoNotificacaoPonto): List<ModeloMensagemNotificacao> =
         modelos.filter { it.tipo == tipo }
@@ -29,53 +29,53 @@ object CatalogoMensagensNotificacao {
     private fun entradaAntes() = listOf(
         m(
             TipoNotificacaoPonto.ENTRADA_ANTES,
-            "Jornada chegando, {nome}",
-            "Sua entrada começa em {minutos}. Entrada prevista às {horarioEntrada}. Já deixa o café no modo turbo.",
+            "{nome}, o expediente está vindo",
+            "Faltam {minutos} para as {horarioEntrada}. Termine o café com dignidade: o ponto não se registra sozinho.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             AcaoNotificacao.ADIAR_LEMBRETE
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_ANTES,
-            "Quase na hora, {nome}",
-            "Faltam {minutos} para registrar a entrada em {empresaApelido}.",
+            "Entrada em {minutos}",
+            "Sua entrada em {empresaApelido} está prevista para as {horarioEntrada}. Registre assim que chegar.",
             AcaoNotificacao.REGISTRAR_ENTRADA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_ANTES,
-            "Preparando para começar",
-            "{nome}, sua entrada está prevista para {horarioEntrada}. Bora deixar o ponto redondinho.",
+            "Seu ponto também acordou cedo",
+            "Ele já está aqui, pontual e sem café, esperando você registrar a entrada às {horarioEntrada}. Faltam {minutos}.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             AcaoNotificacao.VER_JORNADA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_ANTES,
-            "Alerta elegante de entrada",
-            "Daqui a {minutos} começa sua jornada. Nada de deixar o ponto virar suspense.",
-            AcaoNotificacao.REGISTRAR_ENTRADA
-        ),
-        m(
-            TipoNotificacaoPonto.ENTRADA_ANTES,
             "Bom dia, {nome}",
-            "Sua jornada começa às {horarioEntrada}. Quando estiver pronto, registre sua entrada.",
+            "Sua jornada começa às {horarioEntrada}. Quando estiver pronto, registre a entrada.",
             AcaoNotificacao.REGISTRAR_ENTRADA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_ANTES,
-            "Entrada chegando na área",
-            "Faltam {minutos} para começar. Seu resumo do dia será calculado a partir desse registro.",
+            "Contagem regressiva, versão sofrida",
+            "{minutos} para a entrada. Dá tempo de olhar o celular mais uma vez, mas o ponto já está de olho.",
+            AcaoNotificacao.REGISTRAR_ENTRADA
+        ),
+        m(
+            TipoNotificacaoPonto.ENTRADA_ANTES,
+            "Primeiro registro do dia",
+            "Faltam {minutos} para a entrada das {horarioEntrada}. Esse registro abre o cálculo da sua jornada.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_ANTES,
-            "Atenção ao primeiro registro",
-            "{nome}, sua entrada prevista é {horarioEntrada}. Esse registro abre sua jornada de hoje.",
+            "Spoiler: o expediente vai começar",
+            "Às {horarioEntrada}, com ou sem vontade. Faltam {minutos}; chegue e registre a entrada antes que o relógio comece a rir.",
             AcaoNotificacao.REGISTRAR_ENTRADA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_ANTES,
-            "Estamos quase no horário",
-            "Entrada em {minutos}. Um toque agora evita ajuste depois.",
+            "Quase no horário",
+            "Entrada às {horarioEntrada}, em {minutos}. Registrar na hora evita ajustes depois.",
             AcaoNotificacao.REGISTRAR_ENTRADA
         )
     )
@@ -83,52 +83,52 @@ object CatalogoMensagensNotificacao {
     private fun entradaNoHorario() = listOf(
         m(
             TipoNotificacaoPonto.ENTRADA_NO_HORARIO,
-            "Hora de registrar a entrada, {nome}",
-            "Sua jornada começou agora às {horarioEntrada}.",
+            "Hora de registrar a entrada",
+            "{nome}, sua jornada começa agora, às {horarioEntrada}. Registre a entrada.",
             AcaoNotificacao.REGISTRAR_ENTRADA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_NO_HORARIO,
-            "Partiu começar o expediente",
-            "Registre sua entrada para iniciar o cálculo da jornada de hoje.",
+            "É agora. Sem plot twist.",
+            "São {horarioEntrada}, o expediente começou e o ponto continua exatamente onde você o deixou. Um toque e você fica oficialmente presente.",
             AcaoNotificacao.REGISTRAR_ENTRADA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_NO_HORARIO,
             "Seu dia de trabalho começou",
-            "Entrada prevista: {horarioEntrada}. Vamos manter esse ponto bonito.",
+            "Entrada prevista para {horarioEntrada}. Registre para iniciar o cálculo da jornada.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_NO_HORARIO,
-            "É agora, {nome}",
-            "Horário de entrada atingido. Registre o ponto para iniciar sua jornada.",
+            "O ponto não bate sozinho",
+            "Já tentamos esperar sentados. Nada. São {horarioEntrada}: toque para registrar a entrada.",
             AcaoNotificacao.REGISTRAR_ENTRADA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_NO_HORARIO,
-            "Entrada liberada",
-            "Chegou o horário previsto. Pode registrar sua entrada sem drama trabalhista.",
+            "Hora oficial da entrada",
+            "{nome}, registre a entrada agora, às {horarioEntrada}, para manter o cálculo correto.",
             AcaoNotificacao.REGISTRAR_ENTRADA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_NO_HORARIO,
-            "Começando com organização",
-            "Registre sua entrada e acompanhe saldo, intervalo e saída prevista.",
+            "Presença confirmada. Quase.",
+            "Falta só um toque seu. O resto do dia o app calcula; a parte de chegar, infelizmente, continua com você.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             AcaoNotificacao.VER_JORNADA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_NO_HORARIO,
-            "Hora oficial da entrada",
-            "{nome}, registre sua entrada às {horarioEntrada} para manter o cálculo certinho.",
+            "Chegou o grande momento",
+            "Segure a emoção, {nome}: são {horarioEntrada} e o ponto espera o seu toque. Nada de aplausos.",
             AcaoNotificacao.REGISTRAR_ENTRADA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_NO_HORARIO,
-            "Bora trabalhar com ponto certo",
-            "Sua entrada está prevista para agora. Um toque e seguimos o baile.",
+            "É agora, {nome}",
+            "Horário de entrada atingido. Registre o ponto para iniciar sua jornada.",
             AcaoNotificacao.REGISTRAR_ENTRADA
         )
     )
@@ -136,23 +136,23 @@ object CatalogoMensagensNotificacao {
     private fun entradaDepois() = listOf(
         m(
             TipoNotificacaoPonto.ENTRADA_DEPOIS,
-            "Entrada ainda não registrada, {nome}",
-            "O horário previsto era {horarioEntrada}. Registre agora para evitar inconsistência.",
+            "Entrada não registrada, {nome}",
+            "O horário previsto era {horarioEntrada}. Registre agora para evitar inconsistência na jornada.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             AcaoNotificacao.JUSTIFICAR,
             SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_DEPOIS,
-            "Ops, passou do horário",
+            "Passou do horário de entrada",
             "Sua entrada estava prevista para {horarioEntrada}. Ainda dá para registrar e manter o histórico organizado.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_DEPOIS,
-            "Seu ponto está esperando",
-            "Não encontramos a entrada de hoje. Quer registrar agora?",
+            "Não encontramos sua entrada",
+            "Não há registro de entrada hoje. Quer registrar agora?",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             AcaoNotificacao.ADIAR_LEMBRETE,
             SeveridadeNotificacao.ALERTA
@@ -167,30 +167,30 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_DEPOIS,
-            "A jornada ainda não começou no app",
-            "Sem entrada registrada, o cálculo do dia pode ficar incompleto.",
+            "Jornada sem entrada no app",
+            "Sem o registro de entrada, o cálculo do dia fica incompleto. Registre ou justifique.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             AcaoNotificacao.VER_RESUMO_DIA,
             SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_DEPOIS,
-            "Pequeno atraso detectado",
-            "Entrada prevista: {horarioEntrada}. Registro atual pode impactar o saldo do dia.",
+            "Atraso na entrada",
+            "Entrada prevista: {horarioEntrada}. O horário registrado pode alterar o saldo do dia.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_DEPOIS,
-            "Ponto aberto? Ainda não",
-            "{nome}, sua entrada ainda não foi registrada. Melhor resolver antes que vire arqueologia.",
+            "Seu ponto ainda está fechado",
+            "{nome}, sua entrada de hoje ainda não foi registrada. Resolva agora para não acumular ajustes.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.ENTRADA_DEPOIS,
-            "Registro de entrada atrasado",
-            "Se você já começou a trabalhar, registre a entrada para manter sua jornada rastreável.",
+            "Entrada atrasada",
+            "Se você já começou a trabalhar, registre a entrada para manter a jornada rastreável.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             AcaoNotificacao.JUSTIFICAR,
             SeveridadeNotificacao.ALERTA
@@ -200,51 +200,51 @@ object CatalogoMensagensNotificacao {
     private fun saidaIntervaloAntes() = listOf(
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_ANTES,
-            "Intervalo chegando, {nome}",
-            "Faltam {minutos} para sua saída de intervalo prevista às {horarioSaidaIntervalo}.",
+            "Intervalo em {minutos}",
+            "{nome}, sua saída para o intervalo está prevista para as {horarioSaidaIntervalo}.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_ANTES,
-            "Quase hora de pausar",
-            "Seu intervalo começa em {minutos}. O almoço não se registra sozinho, infelizmente.",
+            "O almoço está chegando",
+            "Faltam {minutos}. O estômago já sabe; resta avisar o ponto, que não adivinha.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_ANTES,
             "Pausa programada em breve",
-            "Saída para intervalo prevista: {horarioSaidaIntervalo}. Até aqui você trabalhou {tempoTrabalhado}.",
+            "Saída para o intervalo prevista às {horarioSaidaIntervalo}. Você já trabalhou {tempoTrabalhado}.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_ANTES,
+            "{minutos} para a liberdade condicional",
+            "Seu intervalo começa às {horarioSaidaIntervalo}. Aguente mais um pouco: o prato não vai a lugar nenhum.",
+            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
+        ),
+        m(
+            TipoNotificacaoPonto.SAIDA_INTERVALO_ANTES,
+            "Primeiro turno quase no fim",
+            "Saída para o intervalo prevista às {horarioSaidaIntervalo}. Registre quando sair.",
+            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
+        ),
+        m(
+            TipoNotificacaoPonto.SAIDA_INTERVALO_ANTES,
+            "Fome detectada (por nós)",
+            "Faltam {minutos} para o intervalo. Já são {tempoTrabalhado} de trabalho; café não conta como almoço.",
+            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
+        ),
+        m(
+            TipoNotificacaoPonto.SAIDA_INTERVALO_ANTES,
             "Prepare a pausa",
-            "{nome}, faltam {minutos} para registrar a saída para intervalo.",
+            "{nome}, faltam {minutos} para registrar a saída para o intervalo.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_ANTES,
-            "Intervalo no radar",
-            "Seu primeiro turno está quase concluído. Saída prevista às {horarioSaidaIntervalo}.",
-            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
-        ),
-        m(
-            TipoNotificacaoPonto.SAIDA_INTERVALO_ANTES,
-            "Almoço se aproximando",
-            "Faltam {minutos} para a pausa. Seu ponto agradece a organização.",
-            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
-        ),
-        m(
-            TipoNotificacaoPonto.SAIDA_INTERVALO_ANTES,
-            "Finalizando antes do intervalo",
-            "Quando chegar {horarioSaidaIntervalo}, registre a saída para intervalo.",
-            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
-        ),
-        m(
-            TipoNotificacaoPonto.SAIDA_INTERVALO_ANTES,
-            "Pausa estratégica chegando",
-            "{nome}, em {minutos} começa seu intervalo previsto.",
+            "O relógio e o estômago combinaram",
+            "Em {minutos} começa o intervalo. Só não saia sem registrar: o ponto não aceita \"fui ali e já volto\" como comprovante.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
         )
     )
@@ -253,27 +253,14 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_NO_HORARIO,
             "Hora do intervalo, {nome}",
-            "Registre sua saída para intervalo agora.",
-            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
-        ),
-        m(
-            TipoNotificacaoPonto.SAIDA_INTERVALO_NO_HORARIO,
-            "Pausa merecida",
-            "Seu intervalo começou às {horarioSaidaIntervalo}. Registre a saída e bom descanso.",
+            "Registre a saída para o intervalo agora.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_NO_HORARIO,
             "Almoço autorizado pelo relógio",
-            "Chegou o horário previsto do intervalo. Pode registrar a saída.",
+            "São {horarioSaidaIntervalo}: pode sair. Mas registre antes, porque o ponto tem memória e nenhuma boa vontade.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
-        ),
-        m(
-            TipoNotificacaoPonto.SAIDA_INTERVALO_NO_HORARIO,
-            "Fechando o primeiro turno",
-            "Registre a saída para intervalo para calcular corretamente o tempo trabalhado.",
-            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
-            AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_NO_HORARIO,
@@ -283,20 +270,33 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_NO_HORARIO,
-            "Ponto de intervalo",
-            "Saída prevista agora: {horarioSaidaIntervalo}. Um toque e pausa feita.",
-            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
+            "Fome oficial declarada",
+            "O intervalo começou às {horarioSaidaIntervalo}. Toque no ponto e vá almoçar como uma pessoa civilizada.",
+            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
+            AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_NO_HORARIO,
             "Hora de respirar",
-            "Registre sua saída para intervalo e aproveite a pausa.",
+            "Registre a saída para o intervalo e aproveite a pausa.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_NO_HORARIO,
-            "Intervalo chamando",
-            "O relógio disse: pausa. O app disse: registra primeiro.",
+            "O app liberou você",
+            "Pausa de {tempoIntervalo}. Registre a saída e aproveite: o trabalho espera, ele é paciente e não tem para onde ir.",
+            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
+        ),
+        m(
+            TipoNotificacaoPonto.SAIDA_INTERVALO_NO_HORARIO,
+            "Fechando o primeiro turno",
+            "Registre a saída para o intervalo para calcular corretamente o tempo trabalhado.",
+            AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
+        ),
+        m(
+            TipoNotificacaoPonto.SAIDA_INTERVALO_NO_HORARIO,
+            "Pausa. Registro. Almoço. Nessa ordem.",
+            "A ordem importa, {nome}: primeiro o toque no ponto, depois o prato.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO
         )
     )
@@ -304,8 +304,8 @@ object CatalogoMensagensNotificacao {
     private fun saidaIntervaloDepois() = listOf(
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_DEPOIS,
-            "Intervalo ainda não registrado",
-            "{nome}, sua saída para intervalo estava prevista para {horarioSaidaIntervalo}.",
+            "Saída para o intervalo não registrada",
+            "{nome}, sua saída estava prevista para as {horarioSaidaIntervalo}.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             AcaoNotificacao.JUSTIFICAR,
             SeveridadeNotificacao.ALERTA
@@ -313,14 +313,14 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_DEPOIS,
             "Você ainda está no primeiro turno",
-            "Já passaram {minutos} do horário previsto do intervalo.",
+            "Já passaram {minutos} do horário previsto para o intervalo.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_DEPOIS,
             "Pausa pendente",
-            "Não encontramos sua saída para intervalo. Isso pode afetar o cálculo da jornada.",
+            "Não encontramos a saída para o intervalo. Isso pode afetar o cálculo da jornada.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             AcaoNotificacao.VER_RESUMO_DIA,
             SeveridadeNotificacao.ALERTA
@@ -328,36 +328,36 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_DEPOIS,
             "Intervalo atrasado",
-            "{nome}, registre a saída para intervalo se você já iniciou sua pausa.",
+            "{nome}, se você já iniciou a pausa, registre a saída para o intervalo.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_DEPOIS,
             "Atenção ao intervalo",
-            "O horário previsto era {horarioSaidaIntervalo}. Manter esse registro correto evita inconsistências.",
+            "O horário previsto era {horarioSaidaIntervalo}. Manter o registro correto evita inconsistências.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             AcaoNotificacao.JUSTIFICAR,
             SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_DEPOIS,
-            "Seu intervalo ficou para trás?",
-            "Se você saiu para almoçar, registre a saída para manter o ponto certinho.",
+            "Intervalo sem registro",
+            "Se você saiu para almoçar, registre a saída para manter o ponto correto.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_DEPOIS,
-            "Ponto aguardando pausa",
-            "Sem saída de intervalo registrada, o app entende que você continua trabalhando.",
+            "Ponto aguardando a pausa",
+            "Sem a saída para o intervalo, o app considera que você continua trabalhando.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_INTERVALO_DEPOIS,
-            "Intervalo passou do ponto",
-            "{nome}, o intervalo estava previsto há {minutos}. Melhor registrar antes que o cálculo vire novela.",
+            "Intervalo passou do horário",
+            "{nome}, o intervalo estava previsto há {minutos}. Registre para não distorcer o cálculo do dia.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             severidade = SeveridadeNotificacao.ALERTA
         )
@@ -366,8 +366,14 @@ object CatalogoMensagensNotificacao {
     private fun voltaIntervaloAntes() = listOf(
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_ANTES,
-            "Retorno em breve, {nome}",
-            "Faltam {minutos} para voltar do intervalo às {horarioVoltaIntervalo}.",
+            "Retorno em {minutos}",
+            "{nome}, sua volta do intervalo está prevista para as {horarioVoltaIntervalo}.",
+            AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
+        ),
+        m(
+            TipoNotificacaoPonto.VOLTA_INTERVALO_ANTES,
+            "O intervalo está acabando",
+            "Faltam {minutos} para a volta. Dá tempo de uma última olhada no celular; só uma, a gente sabe como é.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
         ),
         m(
@@ -378,39 +384,33 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_ANTES,
-            "Voltando ao modo trabalho",
-            "Seu retorno está previsto em {minutos}. Respira fundo e salva o ponto.",
+            "Fim da pausa se aproximando",
+            "Seu retorno é às {horarioVoltaIntervalo}. Pode começar a lamentar, mas faça isso a caminho da mesa.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_ANTES,
             "Pausa na reta final",
-            "{nome}, falta pouco para encerrar o intervalo de {tempoIntervalo}.",
-            AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
-        ),
-        m(
-            TipoNotificacaoPonto.VOLTA_INTERVALO_ANTES,
-            "Retorno no radar",
-            "Daqui a {minutos}, registre sua volta para continuar a jornada.",
+            "{nome}, faltam {minutos} para o fim do intervalo de {tempoIntervalo}.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_ANTES,
             "Quase hora de voltar",
-            "Seu retorno previsto é {horarioVoltaIntervalo}. Não deixe o app achando que você fugiu para o café.",
+            "Retorno previsto às {horarioVoltaIntervalo}. Volte e registre, para o app não concluir que você fugiu de vez.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_ANTES,
-            "Intervalo quase completo",
-            "O retorno está chegando. Registro correto evita saldo indevido.",
+            "Preparando o retorno",
+            "Em {minutos} termina seu intervalo previsto. Registre a volta ao chegar.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO,
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_ANTES,
-            "Preparando retorno",
-            "{nome}, em {minutos} termina seu intervalo previsto.",
+            "A soneca pós-almoço pede desculpas",
+            "Seu intervalo termina em {minutos}. O sono depois do almoço é compreensível, mas não é justificativa aceita pelo ponto.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
         )
     )
@@ -419,7 +419,13 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_NO_HORARIO,
             "Hora de voltar, {nome}",
-            "Registre sua volta do intervalo agora.",
+            "Registre a volta do intervalo agora.",
+            AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
+        ),
+        m(
+            TipoNotificacaoPonto.VOLTA_INTERVALO_NO_HORARIO,
+            "Intervalo encerrado. Oficialmente.",
+            "São {horarioVoltaIntervalo}. A parte boa do dia acabou, mas o ponto continua: registre a volta.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
         ),
         m(
@@ -430,27 +436,21 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_NO_HORARIO,
-            "De volta ao expediente",
-            "Um toque para registrar sua volta do intervalo.",
-            AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
-        ),
-        m(
-            TipoNotificacaoPonto.VOLTA_INTERVALO_NO_HORARIO,
-            "Retorno do intervalo",
-            "{nome}, registre sua entrada após o intervalo para seguir o cálculo do dia.",
+            "O app sentiu sua falta",
+            "Ficou aqui, sozinho, olhando para o relógio. Registre a volta do intervalo.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO,
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_NO_HORARIO,
-            "Pausa encerrada",
-            "Chegou o horário previsto de retorno. Bora fechar esse intervalo bonitinho.",
+            "De volta ao expediente",
+            "Toque para registrar sua volta do intervalo e retomar o cálculo da jornada.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_NO_HORARIO,
-            "O app sentiu sua falta",
-            "Registre a volta do intervalo para continuar acompanhando sua jornada.",
+            "A mesa está esperando",
+            "Ela não disse nada, mas está claramente chateada. Registre a volta do intervalo, {nome}.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
         ),
         m(
@@ -461,8 +461,8 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_NO_HORARIO,
-            "Retorno liberado",
-            "Seu intervalo terminou. Agora é registrar e seguir.",
+            "Fim da pausa, começo do problema",
+            "Brincadeira. Mas registre a volta: sem ela, o ponto acha que o almoço virou ano sabático.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO
         )
     )
@@ -470,15 +470,15 @@ object CatalogoMensagensNotificacao {
     private fun voltaIntervaloDepois() = listOf(
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_DEPOIS,
-            "Retorno ainda não registrado",
-            "{nome}, sua volta estava prevista para {horarioVoltaIntervalo}.",
+            "Volta do intervalo não registrada",
+            "{nome}, sua volta estava prevista para as {horarioVoltaIntervalo}.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO,
             AcaoNotificacao.JUSTIFICAR,
             SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_DEPOIS,
-            "Você passou do retorno previsto",
+            "Passou do retorno previsto",
             "Já passaram {minutos} do horário de volta do intervalo.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO,
             severidade = SeveridadeNotificacao.ALERTA
@@ -494,36 +494,36 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_DEPOIS,
             "Atenção à tolerância",
-            "{nome}, você ainda pode estar dentro da tolerância de retorno. Registre para manter tudo certo.",
+            "{nome}, você pode ainda estar dentro da tolerância de retorno. Registre a volta para manter tudo correto.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_DEPOIS,
-            "Intervalo estendido",
-            "Sua volta passou do horário previsto. Isso pode impactar o saldo do dia.",
+            "Intervalo mais longo que o previsto",
+            "Sua volta passou do horário previsto e isso pode afetar o saldo do dia.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO,
             AcaoNotificacao.JUSTIFICAR,
             SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_DEPOIS,
-            "O intervalo já terminou no relógio",
+            "O intervalo já terminou",
             "Se você voltou ao trabalho, registre o retorno agora.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_DEPOIS,
-            "Volta atrasada detectada",
-            "Retorno previsto: {horarioVoltaIntervalo}. Registro atual pode gerar diferença no cálculo.",
+            "Volta atrasada",
+            "Retorno previsto: {horarioVoltaIntervalo}. O horário registrado pode gerar diferença no cálculo.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.VOLTA_INTERVALO_DEPOIS,
-            "O almoço acabou, mas o ponto não sabe",
-            "{nome}, registre a volta para o app parar de imaginar que você ainda está no intervalo.",
+            "Intervalo ainda em aberto",
+            "{nome}, registre a volta para o app não considerar que você continua no intervalo.",
             AcaoNotificacao.REGISTRAR_VOLTA_INTERVALO,
             severidade = SeveridadeNotificacao.ALERTA
         )
@@ -533,26 +533,26 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SAIDA_CASA_ANTES,
             "Reta final, {nome}",
-            "Faltam {minutos} para sua saída prevista às {horarioSaida}.",
+            "Faltam {minutos} para a saída prevista às {horarioSaida}.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_ANTES,
-            "Fim do expediente chegando",
-            "Seu saldo parcial do dia está em {saldoDia}. Saída prevista: {horarioSaida}.",
+            "Resumo parcial do dia",
+            "Saldo até agora: {saldoDia}. O app faz a conta direitinho; falta só você chegar às {horarioSaida} sem desistir.",
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_ANTES,
-            "Quase missão cumprida",
-            "Faltam {minutos} para encerrar a jornada. O sofá já está aquecendo.",
+            "Falta pouco para a liberdade",
+            "{minutos} para encerrar a jornada. O sofá já está esquentando; só falta você fingir produtividade até lá.",
             AcaoNotificacao.REGISTRAR_SAIDA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_ANTES,
             "Últimos minutos",
-            "{nome}, sua saída está prevista para {horarioSaida}. Falta pouco.",
+            "{nome}, sua saída está prevista para as {horarioSaida}. Registre ao encerrar.",
             AcaoNotificacao.REGISTRAR_SAIDA
         ),
         m(
@@ -564,14 +564,14 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_ANTES,
-            "Fechando o dia",
-            "Prepare-se para registrar a saída às {horarioSaida}.",
+            "Contagem regressiva oficial",
+            "Faltam {minutos} para a saída. Olhar o relógio a cada minuto não acelera nada, mas ninguém te julga.",
             AcaoNotificacao.REGISTRAR_SAIDA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_ANTES,
-            "Contagem regressiva",
-            "Faltam {minutos} para encerrar o expediente. Aguente firme, mestre do ponto.",
+            "O fim está próximo (do expediente)",
+            "Aguente firme: faltam {minutos} e você já trabalhou {tempoTrabalhado}. Seu eu do futuro agradece, e o sofá também.",
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
@@ -587,20 +587,20 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SAIDA_CASA_NO_HORARIO,
             "Hora de sair, {nome}",
-            "Sua saída prevista é agora. Registre para fechar a jornada.",
+            "Sua saída prevista é agora, às {horarioSaida}. Registre para fechar a jornada.",
             AcaoNotificacao.REGISTRAR_SAIDA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_NO_HORARIO,
             "Jornada concluída",
-            "Você chegou ao horário previsto de saída: {horarioSaida}.",
+            "Você chegou ao horário previsto de saída. Registre para fechar o dia.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_NO_HORARIO,
-            "Missão do dia cumprida",
-            "Registre sua saída e veja o saldo final do dia.",
+            "Missão cumprida. Sem medalha.",
+            "O app só consegue oferecer um toque e o saldo final do dia. Registre a saída.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.VER_RESUMO_DIA
         ),
@@ -613,7 +613,7 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SAIDA_CASA_NO_HORARIO,
             "Pode baixar as cortinas",
-            "Saída prevista atingida. Registre sua saída para encerrar o dia.",
+            "São {horarioSaida}. Registre a saída antes que apareça um \"só uma coisinha rápida\".",
             AcaoNotificacao.REGISTRAR_SAIDA
         ),
         m(
@@ -626,13 +626,13 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SAIDA_CASA_NO_HORARIO,
             "Ponto final do dia",
-            "Horário de saída: {horarioSaida}. Um toque e pronto.",
+            "Literalmente. São {horarioSaida}: toque no botão e vá viver a vida, {nome}.",
             AcaoNotificacao.REGISTRAR_SAIDA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_NO_HORARIO,
             "Encerramento liberado",
-            "{nome}, registre a saída e acompanhe seu saldo final.",
+            "O expediente acabou, mas o ponto só acredita se você registrar. Desconfiado, porém justo.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.VER_RESUMO_DIA
         )
@@ -641,8 +641,8 @@ object CatalogoMensagensNotificacao {
     private fun saidaCasaDepois() = listOf(
         m(
             TipoNotificacaoPonto.SAIDA_CASA_DEPOIS,
-            "Você passou do horário de saída",
-            "{nome}, sua saída estava prevista para {horarioSaida}. O tempo extra pode impactar o saldo do dia.",
+            "Passou do horário de saída",
+            "{nome}, sua saída estava prevista para as {horarioSaida}. O tempo extra pode impactar o saldo do dia.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.VER_RESUMO_DIA,
             SeveridadeNotificacao.ALERTA
@@ -650,29 +650,29 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SAIDA_CASA_DEPOIS,
             "Jornada ainda aberta",
-            "Já passaram {minutos} da saída prevista. Não esqueça de registrar quando finalizar.",
+            "Já passaram {minutos} da saída prevista. Registre a saída quando finalizar.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_DEPOIS,
-            "Horas extras em andamento",
-            "Sua jornada segue aberta após o horário previsto. Saldo parcial: {saldoDia}.",
+            "Hora extra em andamento",
+            "Sua jornada segue aberta depois do horário previsto. Saldo parcial: {saldoDia}.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.VER_RESUMO_DIA,
             SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_DEPOIS,
-            "O expediente passou do ponto",
-            "Se você já terminou, registre a saída para evitar cálculo exagerado.",
+            "Expediente além do previsto",
+            "Se você já terminou, registre a saída para evitar um cálculo maior que o real.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_DEPOIS,
             "Saída pendente",
-            "{nome}, não encontramos sua saída de hoje. Quer registrar agora?",
+            "{nome}, não encontramos a saída de hoje. Quer registrar agora?",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.JUSTIFICAR,
             SeveridadeNotificacao.ALERTA
@@ -680,7 +680,7 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SAIDA_CASA_DEPOIS,
             "Atenção ao fechamento",
-            "Jornada aberta depois das {horarioSaida}. O app está contando esse tempo.",
+            "A jornada segue aberta depois das {horarioSaida}. O app continua contando esse tempo.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.VER_RESUMO_DIA,
             SeveridadeNotificacao.ALERTA
@@ -688,14 +688,14 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SAIDA_CASA_DEPOIS,
             "Ainda trabalhando?",
-            "Se sim, seguimos contando. Se não, registra a saída antes que o banco de horas fique otimista demais.",
+            "Se sim, seguimos contando. Se não, registre a saída para o banco de horas refletir a realidade.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SAIDA_CASA_DEPOIS,
             "Ponto aberto há mais tempo",
-            "Sua saída prevista passou há {minutos}. Verifique se esqueceu de fechar o dia.",
+            "A saída prevista passou há {minutos}. Verifique se você esqueceu de fechar o dia.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.JUSTIFICAR,
             SeveridadeNotificacao.ALERTA
@@ -713,14 +713,14 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.JORNADA_COMPLETA,
             "Jornada completa",
-            "Seu tempo trabalhado chegou a {tempoTrabalhado}. Agora é só fechar certinho quando sair.",
+            "Seu tempo trabalhado chegou a {tempoTrabalhado}. Registre a saída quando encerrar.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.JORNADA_COMPLETA,
-            "Deu bom no relógio",
-            "Você atingiu a carga prevista do dia. O ponto está feliz, e isso é raro.",
+            "Parabéns, você cumpriu o combinado",
+            "{tempoTrabalhado} trabalhados, como previsto. Ninguém vai te dar medalha, mas o app anotou.",
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
@@ -731,27 +731,27 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.JORNADA_COMPLETA,
-            "Carga horária batida",
-            "Você chegou ao tempo planejado para hoje. Saldo do dia: {saldoDia}.",
+            "O relógio e você agora estão quites",
+            "Carga horária batida, saldo do dia: {saldoDia}. O resto é só gratidão (e talvez uma volta ao sofá).",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.JORNADA_COMPLETA,
-            "Dia fechado no alvo",
-            "Sua jornada prevista foi alcançada. Se terminar agora, o cálculo fica redondinho.",
+            "Carga horária batida",
+            "Você chegou ao tempo planejado para hoje. Se encerrar agora, o cálculo fica correto.",
             AcaoNotificacao.REGISTRAR_SAIDA
         ),
         m(
             TipoNotificacaoPonto.JORNADA_COMPLETA,
-            "Jornada no ponto",
-            "{nome}, você completou o tempo esperado hoje. Belo controle.",
+            "Missão cumprida, versão burocrática",
+            "{tempoTrabalhado} trabalhados. Sem fogos, sem confete: só um saldo de {saldoDia} e a sensação do dever cumprido, {nome}.",
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.JORNADA_COMPLETA,
-            "Missão cumprida",
-            "Carga diária concluída. O resumo do dia já está pronto para consulta.",
+            "Deu bom no relógio",
+            "Você atingiu a carga do dia. O ponto está feliz, e isso é raro de ver.",
             AcaoNotificacao.VER_RESUMO_DIA
         )
     )
@@ -760,7 +760,7 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SALDO_POSITIVO,
             "Saldo positivo, {nome}",
-            "Seu banco está em {saldoBanco}. Hoje você saiu do vermelho.",
+            "Seu banco de horas está em {saldoBanco}.",
             AcaoNotificacao.VER_BANCO_HORAS
         ),
         m(
@@ -771,8 +771,8 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.SALDO_POSITIVO,
-            "Crédito de horas detectado",
-            "Seu tempo extra está sendo considerado no saldo. Total atual: {saldoBanco}.",
+            "O banco finalmente te deve",
+            "Saldo de {saldoBanco}. Uma inversão rara e merecida: dessa vez, o crédito é seu.",
             AcaoNotificacao.VER_BANCO_HORAS
         ),
         m(
@@ -784,25 +784,25 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SALDO_POSITIVO,
             "Placar favorável",
-            "Banco de horas zerado ou positivo: {saldoBanco}. Pequena vitória administrativa.",
+            "Banco de horas em {saldoBanco}. Pequena vitória administrativa, a maior que o expediente permite.",
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.SALDO_POSITIVO,
-            "Saldo subindo",
+            "Saldo em alta",
             "Seu banco de horas ganhou reforço hoje. Saldo atual: {saldoBanco}.",
             AcaoNotificacao.VER_BANCO_HORAS
         ),
         m(
             TipoNotificacaoPonto.SALDO_POSITIVO,
-            "Hora extra registrada",
-            "O tempo além da jornada prevista entrou no cálculo. Saldo: {saldoBanco}.",
+            "Hora extra: o investimento que ninguém pediu",
+            "O banco de horas rende {saldoBanco}. Não paga boleto, mas compra uma folga.",
             AcaoNotificacao.VER_RESUMO_DIA
         ),
         m(
             TipoNotificacaoPonto.SALDO_POSITIVO,
-            "Banco respirando aliviado",
-            "{nome}, você está com saldo de {saldoBanco}.",
+            "{nome}, você está no azul",
+            "Saldo de {saldoBanco}. O banco está tão positivo que quase dá vontade de continuar trabalhando. Quase.",
             AcaoNotificacao.VER_BANCO_HORAS
         )
     )
@@ -811,14 +811,14 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SALDO_NEGATIVO,
             "Saldo negativo, {nome}",
-            "Seu banco está em {saldoBanco}. Vale conferir o resumo para entender o impacto.",
+            "Seu banco de horas está em {saldoBanco}. Confira o resumo para entender o impacto.",
             AcaoNotificacao.VER_RESUMO_DIA,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SALDO_NEGATIVO,
-            "Banco de horas no vermelho",
-            "Você está com saldo negativo de {saldoBanco}. Nada de pânico, só organização.",
+            "Banco de horas negativo",
+            "O saldo atual é de {saldoBanco}. Compense com calma e acompanhe o resumo.",
             AcaoNotificacao.VER_BANCO_HORAS,
             severidade = SeveridadeNotificacao.ALERTA
         ),
@@ -839,15 +839,15 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.SALDO_NEGATIVO,
-            "O banco cobrou a conta",
-            "Seu saldo está em {saldoBanco}. Confira se faltou algum registro.",
+            "Saldo abaixo do previsto",
+            "Seu saldo está em {saldoBanco}. Confira se algum registro ficou faltando.",
             AcaoNotificacao.VER_RESUMO_DIA,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SALDO_NEGATIVO,
-            "Saldo abaixo do previsto",
-            "A jornada atual gerou diferença negativa. Saldo do dia: {saldoDia}.",
+            "Jornada abaixo do previsto",
+            "O dia gerou diferença negativa. Saldo do dia: {saldoDia}.",
             AcaoNotificacao.VER_RESUMO_DIA,
             AcaoNotificacao.JUSTIFICAR,
             SeveridadeNotificacao.ALERTA
@@ -855,14 +855,14 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.SALDO_NEGATIVO,
             "Hora de revisar o ponto",
-            "Seu saldo ficou negativo. Pode haver atraso, saída antecipada ou registro pendente.",
+            "O saldo ficou negativo. Pode haver atraso, saída antecipada ou registro pendente.",
             AcaoNotificacao.VER_RESUMO_DIA,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.SALDO_NEGATIVO,
-            "Pequeno alerta de jornada",
-            "{nome}, o saldo atual está negativo: {saldoBanco}. Melhor acompanhar antes que vire bola de neve.",
+            "Acompanhe seu saldo",
+            "{nome}, o saldo atual está negativo: {saldoBanco}. Quanto antes você conferir, mais fácil é ajustar.",
             AcaoNotificacao.VER_BANCO_HORAS,
             severidade = SeveridadeNotificacao.ALERTA
         )
@@ -872,14 +872,14 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.TURNO_MAXIMO_SEM_INTERVALO_PROXIMO,
             "Intervalo recomendado em breve",
-            "{nome}, você está chegando perto de {limiteTurnoSemIntervalo} sem intervalo.",
+            "{nome}, você está perto de {limiteTurnoSemIntervalo} de trabalho sem intervalo.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             severidade = SeveridadeNotificacao.CRITICA
         ),
         m(
             TipoNotificacaoPonto.TURNO_MAXIMO_SEM_INTERVALO_PROXIMO,
             "Pausa no radar",
-            "Seu turno contínuo já está em {tempoTrabalhado}. Melhor planejar o intervalo.",
+            "Seu turno contínuo já está em {tempoTrabalhado}. Planeje o intervalo.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             AcaoNotificacao.VER_RESUMO_DIA,
             SeveridadeNotificacao.CRITICA
@@ -893,8 +893,8 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.TURNO_MAXIMO_SEM_INTERVALO_PROXIMO,
-            "Seu intervalo está pedindo passagem",
-            "Você está próximo do limite de trabalho contínuo. O app recomenda registrar uma pausa.",
+            "Hora de fazer uma pausa",
+            "Você está perto do limite de trabalho contínuo. Registre a saída para o intervalo.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             severidade = SeveridadeNotificacao.CRITICA
         ),
@@ -915,15 +915,15 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.TURNO_MAXIMO_SEM_INTERVALO_PROXIMO,
-            "Evite dor de cabeça no cálculo",
-            "Seu tempo contínuo está próximo do máximo permitido: {limiteTurnoSemIntervalo}.",
+            "Limite de turno próximo",
+            "Seu tempo contínuo está perto do máximo permitido: {limiteTurnoSemIntervalo}.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             severidade = SeveridadeNotificacao.CRITICA
         ),
         m(
             TipoNotificacaoPonto.TURNO_MAXIMO_SEM_INTERVALO_PROXIMO,
-            "O relógio está de olho",
-            "{nome}, você está quase atingindo o limite sem intervalo. Pausa planejada salva ponto.",
+            "O limite está chegando",
+            "{nome}, você está quase no limite sem intervalo. Uma pausa planejada evita inconsistências.",
             AcaoNotificacao.REGISTRAR_SAIDA_INTERVALO,
             severidade = SeveridadeNotificacao.CRITICA
         )
@@ -947,8 +947,8 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.JORNADA_MAXIMA_PROXIMA,
-            "Você está quase no teto do dia",
-            "Continuar trabalhando pode exceder a jornada máxima configurada.",
+            "Perto do teto do dia",
+            "Continuar pode exceder a jornada máxima configurada.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             AcaoNotificacao.VER_REGRAS,
             SeveridadeNotificacao.CRITICA
@@ -963,14 +963,14 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.JORNADA_MAXIMA_PROXIMA,
-            "Cuidado com excesso de jornada",
-            "Falta pouco para atingir {limiteJornadaDia}. Melhor acompanhar antes de passar.",
+            "Cuidado com o excesso de jornada",
+            "Falta pouco para atingir {limiteJornadaDia}. Acompanhe antes de ultrapassar.",
             AcaoNotificacao.VER_RESUMO_DIA,
             severidade = SeveridadeNotificacao.CRITICA
         ),
         m(
             TipoNotificacaoPonto.JORNADA_MAXIMA_PROXIMA,
-            "Jornada longa detectada",
+            "Jornada longa hoje",
             "Seu dia já soma {tempoTrabalhado}. O limite configurado é {limiteJornadaDia}.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             severidade = SeveridadeNotificacao.CRITICA
@@ -978,14 +978,14 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.JORNADA_MAXIMA_PROXIMA,
             "Hora de avaliar o encerramento",
-            "Você está perto do limite diário. Se já finalizou, registre a saída.",
+            "Você está perto do limite diário. Se já terminou, registre a saída.",
             AcaoNotificacao.REGISTRAR_SAIDA,
             severidade = SeveridadeNotificacao.CRITICA
         ),
         m(
             TipoNotificacaoPonto.JORNADA_MAXIMA_PROXIMA,
-            "O dia rendeu bastante",
-            "{nome}, sua jornada está quase no limite. O app recomenda revisar o fechamento.",
+            "Revise o fechamento do dia",
+            "{nome}, sua jornada está quase no limite. Confira o resumo e registre a saída se terminou.",
             AcaoNotificacao.VER_RESUMO_DIA,
             AcaoNotificacao.REGISTRAR_SAIDA,
             SeveridadeNotificacao.CRITICA
@@ -996,7 +996,7 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.ENTRE_JORNADAS,
             "Descanso entre jornadas",
-            "{nome}, sua próxima entrada recomendada é após {proximaEntradaPermitida}.",
+            "{nome}, a próxima entrada recomendada é depois de {proximaEntradaPermitida}.",
             AcaoNotificacao.VER_JORNADA,
             severidade = SeveridadeNotificacao.ALERTA
         ),
@@ -1009,8 +1009,8 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.ENTRE_JORNADAS,
-            "Volta antecipada detectada",
-            "Seu descanso mínimo entre jornadas é de {tempoDescansoEntreJornadas}. Confira antes de registrar.",
+            "Entrada antes do descanso mínimo",
+            "O descanso mínimo entre jornadas é de {tempoDescansoEntreJornadas}. Confira antes de registrar.",
             AcaoNotificacao.VER_REGRAS,
             AcaoNotificacao.REGISTRAR_ENTRADA,
             SeveridadeNotificacao.ALERTA
@@ -1031,15 +1031,15 @@ object CatalogoMensagensNotificacao {
         ),
         m(
             TipoNotificacaoPonto.ENTRE_JORNADAS,
-            "Descanso ainda em andamento",
+            "Descanso em andamento",
             "Você ainda não completou {tempoDescansoEntreJornadas} desde a última saída.",
             AcaoNotificacao.VER_RESUMO_DIA,
             severidade = SeveridadeNotificacao.ALERTA
         ),
         m(
             TipoNotificacaoPonto.ENTRE_JORNADAS,
-            "Cuidado com retorno cedo demais",
-            "Registrar entrada agora pode gerar inconsistência de intervalo entre jornadas.",
+            "Retorno cedo demais",
+            "Registrar a entrada agora pode gerar inconsistência no intervalo entre jornadas.",
             AcaoNotificacao.REGISTRAR_ENTRADA,
             AcaoNotificacao.JUSTIFICAR,
             SeveridadeNotificacao.ALERTA
@@ -1047,11 +1047,28 @@ object CatalogoMensagensNotificacao {
         m(
             TipoNotificacaoPonto.ENTRE_JORNADAS,
             "Seu descanso também conta",
-            "{nome}, falta {tempoRestante} para completar o intervalo mínimo entre jornadas.",
+            "{nome}, faltam {tempoRestante} para completar o intervalo mínimo entre jornadas.",
             AcaoNotificacao.VER_JORNADA,
             severidade = SeveridadeNotificacao.ALERTA
         )
     )
+
+    /**
+     * Atribui `id` (`<tipo minúsculo>_<001..>`, pela ordem de declaração) e o tom,
+     * conforme [IdsEngracadosEmbutidos].
+     */
+    private fun List<ModeloMensagemNotificacao>.comIdETom(): List<ModeloMensagemNotificacao> {
+        val contagem = mutableMapOf<TipoNotificacaoPonto, Int>()
+        return map { modelo ->
+            val numero = (contagem[modelo.tipo] ?: 0) + 1
+            contagem[modelo.tipo] = numero
+            val id = "${modelo.tipo.name.lowercase()}_${numero.toString().padStart(3, '0')}"
+            modelo.copy(
+                id = id,
+                tom = if (id in IdsEngracadosEmbutidos) TomMensagem.ENGRACADO else TomMensagem.SERIO
+            )
+        }
+    }
 
     private fun m(
         tipo: TipoNotificacaoPonto,
