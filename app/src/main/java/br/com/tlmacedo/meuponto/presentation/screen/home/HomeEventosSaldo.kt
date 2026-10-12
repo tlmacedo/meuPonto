@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeEventosSaldo.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -164,7 +165,7 @@ internal fun SpeedDialItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ThemedOutlinedSurface(shape = RoundedCornerShape(12.dp)) {
+        ThemedOutlinedSurface(shape = RoundedCornerShape(MeuPontoTokens.Raio.Medio)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
@@ -285,7 +286,7 @@ internal fun EventosSaldoDiaCard(
 
     androidx.compose.material3.Surface(
         modifier = modifier.padding(vertical = 8.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f),
         border = BorderStroke(
             width = 1.dp,
@@ -305,7 +306,7 @@ internal fun EventosSaldoDiaCard(
                         .size(46.dp)
                         .background(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
