@@ -15,8 +15,13 @@ import androidx.compose.ui.Modifier
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
 /**
- * Home em tela larga: esquerda 40% (data, resumo e botão sempre à vista; rola por dentro se
- * não couber) e direita 60% (lista do dia, que rola por conta própria).
+ * Home em tela larga: esquerda 45% (data, resumo e botão sempre à vista; rola por dentro se
+ * não couber) e direita 55% (lista do dia, que rola por conta própria).
+ *
+ * Desvio do spec (0.4/0.6): no aparelho a Home fica limitada a 840dp (MainActivity) menos o
+ * padding lateral do ThemedScaffold (2×32dp) = 776dp; tirando o espaço entre os painéis (16dp),
+ * 40% dariam 304dp à esquerda, abaixo dos ~320dp de um telefone. Com 45% são ~342dp.
+ * Os painéis não reaplicam o padding lateral da tela (já vem do ThemedScaffold).
  */
 @Composable
 internal fun HomeDoisPaineis(
@@ -31,12 +36,14 @@ internal fun HomeDoisPaineis(
     ) {
         Column(
             modifier = Modifier
-                .weight(0.4f)
+                .weight(PESO_PAINEL_ESQUERDO)
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(espaco),
             content = esquerda
         )
-        Box(modifier = Modifier.weight(0.6f).fillMaxHeight()) { direita() }
+        Box(modifier = Modifier.weight(1f - PESO_PAINEL_ESQUERDO).fillMaxHeight()) { direita() }
     }
 }
+
+private const val PESO_PAINEL_ESQUERDO = 0.45f

@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
@@ -69,6 +70,8 @@ internal fun ColumnScope.HomeListaDoDia(
     ausenciaRepository: AusenciaRepository?,
     onNavigateToPendencias: () -> Unit,
     animarEntrada: Boolean = false,
+    // Em dois painéis o ThemedScaffold já deu o respiro lateral: o painel passa 0.dp.
+    paddingHorizontal: Dp = adaptive.screenHorizontalPadding,
 ) {
 LazyColumn(
     state = listState,
@@ -76,11 +79,11 @@ LazyColumn(
         .fillMaxWidth()
         .weight(1f),
     contentPadding = PaddingValues(
-        start = adaptive.screenHorizontalPadding,
+        start = paddingHorizontal,
         // Sem espaço extra aqui: o gap até o card de resumo já vem do bottom do
         // card de data (HomeDateCardSpacing), não some com este top.
         top = 0.dp,
-        end = adaptive.screenHorizontalPadding,
+        end = paddingHorizontal,
         bottom = 96.dp
     ),
     verticalArrangement = Arrangement.spacedBy(HomeCardSpacing)

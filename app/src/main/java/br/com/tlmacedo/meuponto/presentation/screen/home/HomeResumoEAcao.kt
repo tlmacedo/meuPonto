@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
@@ -100,15 +101,19 @@ internal fun HomeResumoEAcaoFixa(
     onAction: (HomeAction) -> Unit,
     adaptive: AdaptiveInfo,
     animarEntrada: Boolean = false,
+    // Em dois painéis o ThemedScaffold já deu o respiro lateral: o painel passa 0.dp.
+    paddingHorizontal: Dp = adaptive.screenHorizontalPadding,
+    // Dois painéis: resumo e botão são fixos pelo layout, então o alfinete de fixar não teria efeito.
+    fixoPeloLayout: Boolean = false,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = adaptive.screenHorizontalPadding,
+                start = paddingHorizontal,
                 top = 8.dp,
-                end = adaptive.screenHorizontalPadding,
+                end = paddingHorizontal,
                 bottom = 3.dp
             )
     ) {
@@ -127,7 +132,8 @@ internal fun HomeResumoEAcaoFixa(
             onToggleExpandido = {
                 onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
             },
-            isResumoBotaoRegistroFixo = uiState.manterResumoBotaoRegistroFixos,
+            isResumoBotaoRegistroFixo = fixoPeloLayout || uiState.manterResumoBotaoRegistroFixos,
+            exibirAlfineteFixar = !fixoPeloLayout,
             onToggleResumoBotaoRegistroFixo = {
                 onAction(
                     HomeAction.DefinirResumoBotaoRegistroFixos(

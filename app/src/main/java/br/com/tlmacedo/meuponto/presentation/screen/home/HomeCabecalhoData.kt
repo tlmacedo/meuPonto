@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.CicloBanner
 import br.com.tlmacedo.meuponto.presentation.components.crossfadeRapido
@@ -46,6 +47,8 @@ internal fun HomeCabecalhoData(
     adaptive: AdaptiveInfo,
     possuiPontoAutoFilled: Boolean,
     onNavigateToPendencias: () -> Unit,
+    // Em dois painéis o ThemedScaffold já deu o respiro lateral: o painel passa 0.dp.
+    paddingHorizontal: Dp = adaptive.screenHorizontalPadding,
 ) {
 val animacoesDesligadas = rememberAnimacoesDesligadas()
 CicloBanner(
@@ -61,9 +64,9 @@ Column(
     modifier = Modifier
         .fillMaxWidth()
         .padding(
-            start = adaptive.screenHorizontalPadding,
+            start = paddingHorizontal,
             top = HomeDateCardSpacing,
-            end = adaptive.screenHorizontalPadding,
+            end = paddingHorizontal,
             bottom = HomeDateCardSpacing
         )
 ) {
@@ -169,9 +172,9 @@ uiState.justificativaInfoHome?.let { (detectada, justificativa) ->
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = adaptive.screenHorizontalPadding,
+                start = paddingHorizontal,
                 top = 8.dp,
-                end = adaptive.screenHorizontalPadding,
+                end = paddingHorizontal,
                 bottom = 0.dp
             )
     )

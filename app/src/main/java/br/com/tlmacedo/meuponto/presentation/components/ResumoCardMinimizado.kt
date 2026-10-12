@@ -38,7 +38,8 @@ internal fun ResumoHeader(
     estilo: EstiloResumoDia,
     onToggle: () -> Unit,
     isResumoBotaoRegistroFixo: Boolean,
-    onToggleResumoBotaoRegistroFixo: () -> Unit
+    onToggleResumoBotaoRegistroFixo: () -> Unit,
+    exibirAlfineteFixar: Boolean = true
 ) {
     val adaptive = LocalAdaptiveInfo.current
     val textPrimary = MaterialTheme.colorScheme.onSurface
@@ -66,7 +67,7 @@ internal fun ResumoHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                IconButton(
+                if (exibirAlfineteFixar) IconButton(
                     onClick = onToggleResumoBotaoRegistroFixo,
                     modifier = Modifier.size(32.dp)
                 ) {

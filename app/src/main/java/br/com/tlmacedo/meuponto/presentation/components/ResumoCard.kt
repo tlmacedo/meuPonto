@@ -57,6 +57,8 @@ fun ResumoCard(
     onToggleExpandido: () -> Unit = {},
     isResumoBotaoRegistroFixo: Boolean = false,
     onToggleResumoBotaoRegistroFixo: () -> Unit = {},
+    // false quando o layout já fixa resumo e botão (Home em dois painéis): o alfinete some.
+    exibirAlfineteFixar: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val theme = LocalAppThemeController.current
@@ -146,7 +148,8 @@ fun ResumoCard(
                 estilo = estilo,
                 onToggle = onToggleExpandido,
                 isResumoBotaoRegistroFixo = isResumoBotaoRegistroFixo,
-                onToggleResumoBotaoRegistroFixo = onToggleResumoBotaoRegistroFixo
+                onToggleResumoBotaoRegistroFixo = onToggleResumoBotaoRegistroFixo,
+                exibirAlfineteFixar = exibirAlfineteFixar
             )
 
             // MINIMIZADO não exibe nenhuma métrica — pular o AnimatedContent inteiro (em vez

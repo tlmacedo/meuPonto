@@ -892,18 +892,22 @@ internal fun HomeContent(
         ModoPainelHome.DoisPaineis -> HomeDoisPaineis(
             modifier = modifier,
             esquerda = {
+                // O ThemedScaffold já aplica o padding lateral da tela: os painéis não o repetem.
                 HomeCabecalhoData(
                     uiState = uiState,
                     onAction = onAction,
                     adaptive = adaptive,
                     possuiPontoAutoFilled = possuiPontoAutoFilled,
-                    onNavigateToPendencias = onNavigateToPendencias
+                    onNavigateToPendencias = onNavigateToPendencias,
+                    paddingHorizontal = 0.dp
                 )
                 HomeResumoEAcaoFixa(
                     uiState = uiState,
                     onAction = onAction,
                     adaptive = adaptive,
-                    animarEntrada = animarEntrada
+                    animarEntrada = animarEntrada,
+                    paddingHorizontal = 0.dp,
+                    fixoPeloLayout = true
                 )
             },
             direita = {
@@ -923,7 +927,8 @@ internal fun HomeContent(
                         verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
                         ausenciaRepository = ausenciaRepository,
                         onNavigateToPendencias = onNavigateToPendencias,
-                        animarEntrada = animarEntrada
+                        animarEntrada = animarEntrada,
+                        paddingHorizontal = 0.dp
                     )
                 }
             }
