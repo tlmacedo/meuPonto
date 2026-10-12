@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/PrevisaoIntervaloCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -207,7 +208,7 @@ private fun PrevisaoTimelineItem(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = CircleShape,
                     color = color.copy(alpha = 0.10f),
                     border = BorderStroke(1.dp, color.copy(alpha = 0.18f))
                 ) {
@@ -261,12 +262,12 @@ private fun PrevisaoDuracaoMarcador(
                     .align(Alignment.CenterEnd)
                     .width(34.dp)
                     .height(2.dp)
-                    .background(lineColor, RoundedCornerShape(999.dp))
+                    .background(lineColor, CircleShape)
             )
         }
 
         Surface(
-            shape = RoundedCornerShape(999.dp),
+            shape = CircleShape,
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.54f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
         ) {
@@ -306,7 +307,7 @@ private fun PrevisaoIntervaloCardBloco(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         tonalElevation = 1.dp,
@@ -362,7 +363,7 @@ private fun PrevisaoIntervaloCardBloco(
 @Composable
 private fun PrevisaoTurnoNumeroBadge(numero: Int) {
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = CircleShape,
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.08f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.24f))
     ) {
@@ -381,7 +382,7 @@ private fun PrevisaoStatusBadge() {
     val cor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = CircleShape,
         color = cor.copy(alpha = 0.10f),
         border = BorderStroke(1.dp, cor.copy(alpha = 0.24f))
     ) {
@@ -452,7 +453,7 @@ private fun PrevisaoDuracaoBlocoBox(
         Spacer(modifier = Modifier.height(6.dp))
 
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande),
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.06f),
             border = BorderStroke(
                 1.4.dp,
