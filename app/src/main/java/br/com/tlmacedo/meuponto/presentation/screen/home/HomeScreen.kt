@@ -8,11 +8,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -82,6 +86,7 @@ import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.MotionSpecs
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
@@ -335,9 +340,10 @@ fun HomeScreen(
             showAdBanner = true,
             floatingActionButton = {
                 if (!searchActive) {
+                    val fabDesligado = rememberAnimacoesDesligadas()
                     val fabRotacao by animateFloatAsState(
                         targetValue = if (fabMenuExpandido) 45f else 0f,
-                        animationSpec = tween(durationMillis = 300),
+                        animationSpec = MotionSpecs.respeitando(fabDesligado, tween(durationMillis = 300)),
                         label = "fab_rotation"
                     )
 
@@ -353,8 +359,11 @@ fun HomeScreen(
                             visible = exibirFabRegistroCompacto &&
                                     uiState.podeRegistrarPonto &&
                                     !fabMenuExpandido,
-                            enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
-                            exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 }
+                            // FAB compacto: fade + escala (spring rápido); sem movimento com "Remover animações"
+                            enter = if (fabDesligado) EnterTransition.None else
+                                fadeIn(MotionSpecs.rapido()) + scaleIn(MotionSpecs.rapido(), initialScale = 0.8f),
+                            exit = if (fabDesligado) ExitTransition.None else
+                                fadeOut(MotionSpecs.rapido()) + scaleOut(MotionSpecs.rapido(), targetScale = 0.8f)
                         ) {
                             SmallFloatingActionButton(
                                 onClick = { viewModel.onAction(HomeAction.RegistrarPontoAgora) },
@@ -372,8 +381,11 @@ fun HomeScreen(
 
                         AnimatedVisibility(
                             visible = fabMenuExpandido,
-                            enter = fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 2 },
-                            exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 2 }
+                            // Speed dial (anterior à Onda): mesmos tweens, sem movimento com "Remover animações"
+                            enter = if (fabDesligado) EnterTransition.None else
+                                fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 2 },
+                            exit = if (fabDesligado) ExitTransition.None else
+                                fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 2 }
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.End,
