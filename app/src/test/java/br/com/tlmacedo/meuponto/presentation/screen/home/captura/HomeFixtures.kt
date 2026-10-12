@@ -76,6 +76,22 @@ object HomeFixtures {
         ),
     )
 
+    /** Uma única entrada: turno aberto aguardando saída. */
+    fun entradaAberta() = base(listOf(ponto(1, LocalTime.of(8, 2))))
+
+    /** Quatro registros: dois turnos fechados com pausa entre eles. */
+    fun diaCompleto() = base(
+        listOf(
+            ponto(1, LocalTime.of(8, 2)),
+            ponto(2, LocalTime.of(12, 5)),
+            ponto(3, LocalTime.of(13, 4)),
+            ponto(4, LocalTime.of(17, 31)),
+        ),
+    )
+
+    /** Mesmo estado, com o estilo de visualização dos turnos em Blocos (vem de HomeUiState). */
+    fun HomeUiState.emBlocos() = copy(estiloVisualizacaoTurno = "blocos")
+
     fun feriado() = base().copy(
         feriadosDoDia = listOf(
             Feriado(

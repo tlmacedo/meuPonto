@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeContent
+import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeFixtures.emBlocos
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeDaySearchContent
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeUiState
 import br.com.tlmacedo.meuponto.presentation.screen.home.search.DiaSearchCategory
@@ -125,6 +126,14 @@ class HomeCapturaTest {
     @Test fun semPoderRegistrar_fonte2x() = todas("sem_registrar", HomeFixtures.semPoderRegistrar(), HomeConfig.FONTE_GRANDE)
     @Test fun semPoderRegistrar_tabletRetrato() = todas("sem_registrar", HomeFixtures.semPoderRegistrar(), HomeConfig.TABLET_RETRATO)
     @Test fun semPoderRegistrar_tabletPaisagem() = todas("sem_registrar", HomeFixtures.semPoderRegistrar(), HomeConfig.TABLET_PAISAGEM)
+
+    // --- Estilo Blocos e intervalo aberto/aguardando saída, nos dois estilos (rede de segurança do IntervaloCard) ---
+    @Test fun diaNormalBlocos_telefone() = todas("dia_normal_blocos", HomeFixtures.diaNormal().emBlocos(), HomeConfig.TELEFONE)
+    @Test fun diaNormalBlocos_tabletPaisagem() = todas("dia_normal_blocos", HomeFixtures.diaNormal().emBlocos(), HomeConfig.TABLET_PAISAGEM)
+    @Test fun entradaAbertaTimeline_telefone() = todas("entrada_aberta_timeline", HomeFixtures.entradaAberta(), HomeConfig.TELEFONE)
+    @Test fun entradaAbertaBlocos_telefone() = todas("entrada_aberta_blocos", HomeFixtures.entradaAberta().emBlocos(), HomeConfig.TELEFONE)
+    @Test fun diaCompletoTimeline_telefone() = todas("dia_completo_timeline", HomeFixtures.diaCompleto(), HomeConfig.TELEFONE)
+    @Test fun diaCompletoBlocos_telefone() = todas("dia_completo_blocos", HomeFixtures.diaCompleto().emBlocos(), HomeConfig.TELEFONE)
 
     // --- Variações de tema e estilo visual (telefone) ---
     @Test fun diaNormal_escuro_telefone() =
