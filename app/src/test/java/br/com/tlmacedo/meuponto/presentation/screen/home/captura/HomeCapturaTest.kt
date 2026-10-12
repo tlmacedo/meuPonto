@@ -1,9 +1,16 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home.captura
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
+import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeContent
@@ -71,18 +78,36 @@ class HomeCapturaTest {
             MeuPontoTheme(temaForcado = tema, estiloVisualForcado = estilo) {
                 // Surface com o fundo do tema: sem ele a janela do Robolectric aparece clara no tema escuro.
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    HomeContent(
-                        uiState = estadoCaptura,
-                        onAction = {},
-                        onNavigateToFotoVisualizacao = {},
-                        verificarDiaEspecialUseCase = null,
-                        ausenciaRepository = null,
-                        onNavigateToPendencias = {},
-                    )
+                    val conteudo: @Composable () -> Unit = {
+                        HomeContent(
+                            uiState = estadoCaptura,
+                            onAction = {},
+                            onNavigateToFotoVisualizacao = {},
+                            verificarDiaEspecialUseCase = null,
+                            ausenciaRepository = null,
+                            onNavigateToPendencias = {},
+                        )
+                    }
+                    if (config.comCascaDoAparelho) CascaDoAparelho(conteudo) else conteudo()
                 }
             }
         }
         gravar(nome)
+    }
+
+    /**
+     * Mesma casca do aparelho: MainActivity centraliza o app com teto de 840dp e a HomeScreen usa
+     * TelaAdaptativa(Painel) → ThemedScaffold, que aplica o padding lateral/vertical do AdaptiveInfo.
+     * Renderiza os componentes reais (sem Hilt: só tema e AdaptiveInfo), sem barra superior nem FAB.
+     * Ex.: tablet 1280dp → conteúdo de 840 − 2×32 = 776dp, não 1280dp.
+     */
+    @Composable
+    private fun CascaDoAparelho(conteudo: @Composable () -> Unit) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Box(modifier = Modifier.widthIn(max = LARGURA_MAXIMA_APP).fillMaxSize()) {
+                TelaAdaptativa(tipo = TipoConteudo.Painel) { conteudo() }
+            }
+        }
     }
 
     private fun todas(cenario: String, estado: HomeUiState, config: HomeConfig) =
@@ -202,5 +227,8 @@ class HomeCapturaTest {
     private companion object {
         // O outputDir do plugin não altera o caminho passado ao captureRoboImage.
         const val DIRETORIO = "src/test/snapshots/home"
+
+        // Teto de largura do app em MainActivity (Box widthIn(max = 840.dp)).
+        val LARGURA_MAXIMA_APP = 840.dp
     }
 }
