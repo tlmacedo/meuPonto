@@ -544,6 +544,14 @@ fun HomeScreen(
                     fun paginaParaData(pagina: Int): LocalDate =
                         HOME_PAGER_EPOCH.plusDays(pagina.toLong())
 
+                    // Entrada escalonada só no dia exibido ao abrir a Home: os dias trocados pelo
+                    // pager (gesto ou salto) já chegam deslizando e não reanimam a lista.
+                    var entradaPendente by rememberSaveable { mutableStateOf(true) }
+                    val diaDaEntrada = remember { uiState.dataSelecionada }
+                    LaunchedEffect(uiState.dataSelecionada) {
+                        if (uiState.dataSelecionada != diaDaEntrada) entradaPendente = false
+                    }
+
                     val pagerState = rememberPagerState(
                         initialPage = dataParaPagina(uiState.dataSelecionada)
                     ) { HOME_PAGER_PAGE_COUNT }
@@ -642,6 +650,10 @@ fun HomeScreen(
                                     onRegistrarCompactoVisibilityChange = {
                                         exibirFabRegistroCompacto = it
                                     },
+                                    // Comparação direta (e não só o flag) para o novo dia já
+                                    // compor sem entrada no mesmo quadro em que a data muda.
+                                    animarEntrada = entradaPendente &&
+                                        uiState.dataSelecionada == diaDaEntrada,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope,
                                     verificarDiaEspecialUseCase = viewModel.verificarDiaEspecialUseCase,
@@ -679,6 +691,7 @@ internal fun HomeContent(
     onAction: (HomeAction) -> Unit,
     onNavigateToFotoVisualizacao: (Long) -> Unit,
     onRegistrarCompactoVisibilityChange: (Boolean) -> Unit = {},
+    animarEntrada: Boolean = false,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -854,7 +867,8 @@ internal fun HomeContent(
                 HomeResumoEAcaoFixa(
                     uiState = uiState,
                     onAction = onAction,
-                    adaptive = adaptive
+                    adaptive = adaptive,
+                    animarEntrada = animarEntrada
                 )
             },
             direita = {
@@ -873,7 +887,8 @@ internal fun HomeContent(
                         animatedVisibilityScope = animatedVisibilityScope,
                         verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
                         ausenciaRepository = ausenciaRepository,
-                        onNavigateToPendencias = onNavigateToPendencias
+                        onNavigateToPendencias = onNavigateToPendencias,
+                        animarEntrada = animarEntrada
                     )
                 }
             }
@@ -895,7 +910,8 @@ internal fun HomeContent(
                 HomeResumoEAcaoFixa(
                     uiState = uiState,
                     onAction = onAction,
-                    adaptive = adaptive
+                    adaptive = adaptive,
+                    animarEntrada = animarEntrada
                 )
             }
 
@@ -918,7 +934,8 @@ internal fun HomeContent(
                 animatedVisibilityScope = animatedVisibilityScope,
                 verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
                 ausenciaRepository = ausenciaRepository,
-                onNavigateToPendencias = onNavigateToPendencias
+                onNavigateToPendencias = onNavigateToPendencias,
+                animarEntrada = animarEntrada
             )
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
+import br.com.tlmacedo.meuponto.presentation.components.aparecer
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
 
 /**
@@ -98,6 +99,7 @@ internal fun HomeResumoEAcaoFixa(
     uiState: HomeUiState,
     onAction: (HomeAction) -> Unit,
     adaptive: AdaptiveInfo,
+    animarEntrada: Boolean = false,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -133,7 +135,10 @@ internal fun HomeResumoEAcaoFixa(
                     )
                 )
             },
-            modifier = Modifier.fillMaxWidth()
+            // Cartão de destaque: aparece ao abrir a Home (posição 0 da cascata).
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (animarEntrada) Modifier.aparecer() else Modifier)
         )
         val horaAtualState = rememberHoraAtualSegundoASegundo()
         ProximoPontoCard(
