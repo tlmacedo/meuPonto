@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/RegistrarPontoButton.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -74,11 +75,11 @@ fun RegistrarPontoButton(
         colors = CardDefaults.cardColors(
             containerColor = corPrincipal
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande),
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            .shadow(4.dp, RoundedCornerShape(16.dp))
+            .shadow(4.dp, RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .clickable(
                 role = Role.Button,
                 interactionSource = interactionSource,
@@ -146,11 +147,11 @@ fun RegistrarPontoManualButton(
         colors = CardDefaults.cardColors(
             containerColor = corPrincipal
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande),
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            .shadow(4.dp, RoundedCornerShape(16.dp))
+            .shadow(4.dp, RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .clickable(
                 role = Role.Button,
                 interactionSource = interactionSource,
