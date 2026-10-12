@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCardTimeline.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -410,7 +411,7 @@ internal fun TimelineRegistroAguardandoSaida(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = CircleShape,
                     color = corPlaceholder.copy(alpha = 0.10f),
                     border = BorderStroke(1.dp, corPlaceholder.copy(alpha = 0.18f))
                 ) {
@@ -517,13 +518,13 @@ internal fun DuracaoTurnoTimelineChip(
                     .align(Alignment.CenterEnd)
                     .width(34.dp)
                     .height(2.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(CircleShape)
                     .background(corMarcador.copy(alpha = 0.70f))
             )
         }
 
         Surface(
-            shape = RoundedCornerShape(999.dp),
+            shape = CircleShape,
             color = corFundoMarcador,
             border = BorderStroke(1.4.dp, corBordaMarcador)
         ) {
@@ -623,7 +624,7 @@ internal fun PausaTimelineCard(
             modifier = Modifier
                 .weight(1f)
                 .padding(top = 8.dp, bottom = 12.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
             border = BorderStroke(1.dp, corPausa.copy(alpha = 0.26f))
         ) {
@@ -658,7 +659,7 @@ internal fun PausaTimelineCard(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = CircleShape,
                         color = corPausa.copy(alpha = 0.10f),
                         border = BorderStroke(1.dp, corPausa.copy(alpha = 0.18f))
                     ) {
@@ -709,7 +710,7 @@ internal fun PausaTimelineCard(
                         Spacer(modifier = Modifier.weight(1f))
 
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande),
                             color = corPausa.copy(alpha = 0.10f),
                             border = BorderStroke(1.dp, corPausa.copy(alpha = 0.18f))
                         ) {
