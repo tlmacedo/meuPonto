@@ -39,10 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -140,7 +137,6 @@ private fun ProximoPontoCardMaterial3(
         isEntrada -> BotaoEntradaFundo
         else -> BotaoSaidaFundo
     }
-    val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
 
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
@@ -149,14 +145,12 @@ private fun ProximoPontoCardMaterial3(
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            .shadow(
-                elevation = if (!habilitado || darkSurface) 0.dp else 2.dp,
-                shape = shape
-            )
             .clip(shape)
+            // Sem sombra: destaque por borda tonal de 1dp (14% de onSurface); desabilitado mantém outlineVariant
             .border(
-                width = if (!habilitado) 1.dp else 0.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
+                width = 1.dp,
+                color = if (!habilitado) MaterialTheme.colorScheme.outlineVariant
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
                 shape = shape
             )
             .clickable(
