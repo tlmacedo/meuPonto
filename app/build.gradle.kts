@@ -442,6 +442,7 @@ val checkTokens by tasks.registering(Exec::class) {
 
 tasks.named("check") {
     dependsOn(checkTokens)
+    dependsOn("verifyRoborazziDebug")
 }
 
 // Capturas de tela na JVM (Roborazzi + Robolectric); só gravam/verificam com record/verify ligado.

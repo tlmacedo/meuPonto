@@ -899,7 +899,7 @@ private fun HomeDaySearchTopBar(
 }
 
 @Composable
-private fun HomeDaySearchContent(
+internal fun HomeDaySearchContent(
     query: String,
     state: HomeDaySearchContentState,
     onRetry: () -> Unit,
