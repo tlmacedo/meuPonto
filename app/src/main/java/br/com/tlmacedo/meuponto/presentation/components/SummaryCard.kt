@@ -67,7 +67,7 @@ fun SummaryCard(
                 // Horas trabalhadas
                 SummaryItem(
                     label = "Trabalhado no dia",
-                    value = horasTrabalhadas?.let { formatarMinutos(it) } ?: "--:--"
+                    value = horasTrabalhadas?.let { formatarMinutosHHmm(it) } ?: "--:--"
                 )
 
                 // Saldo
@@ -132,7 +132,7 @@ private fun SummaryItem(
  * @param minutos Total de minutos
  * @return String formatada
  */
-private fun formatarMinutos(minutos: Int): String {
+private fun formatarMinutosHHmm(minutos: Int): String {
     val horas = minutos / 60
     val mins = minutos % 60
     return String.format("%02d:%02d", horas, mins)
