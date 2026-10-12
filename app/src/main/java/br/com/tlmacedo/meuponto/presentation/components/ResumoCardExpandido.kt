@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ResumoCardExpandido.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.foundation.layout.IntrinsicSize
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.foundation.background
@@ -131,7 +132,7 @@ internal fun MetricMiniCardMaterial3(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande)
     Column(
         modifier = modifier
             .clip(shape)
@@ -176,7 +177,7 @@ internal fun MetricMiniCardPainel(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(MeuPontoTokens.Raio.Pequeno)
     Column(
         modifier = modifier
             .clip(shape)
@@ -230,7 +231,7 @@ internal fun MetricMiniCardExtrato(
     val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
     val papel = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelClaro
     val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaClaro
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande)
     Column(
         modifier = modifier
             .clip(shape)
@@ -270,7 +271,7 @@ internal fun MetricMiniCardCtps(
     val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
     val kraft = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftClaro
     val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaClaro
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande)
     Column(
         modifier = modifier
             .clip(shape)
