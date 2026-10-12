@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ResumoCardResumido.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -96,7 +97,7 @@ internal fun CompactMetricLinePainel(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .background(PainelCaixa)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -130,7 +131,7 @@ internal fun CompactMetricLineExtrato(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .background(papel)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -164,9 +165,9 @@ internal fun CompactMetricLineCtps(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .background(kraft)
-            .border(1.dp, tintaApagada.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+            .border(1.dp, tintaApagada.copy(alpha = 0.3f), RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
