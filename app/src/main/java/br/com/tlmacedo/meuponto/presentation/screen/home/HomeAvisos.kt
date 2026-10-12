@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeAvisos.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
+import androidx.compose.foundation.shape.CircleShape
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -86,7 +88,7 @@ internal fun FeriasCountdownHomeCard(
         modifier = modifier
             .clickable(onClick = onClick, role = Role.Button)
             .animateContentSize(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Folha),
         accentColor = MaterialTheme.colorScheme.primary
     ) {
         Row(
@@ -332,7 +334,7 @@ internal fun JustificativaInfoCard(
 
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
         colors = CardDefaults.cardColors(
             containerColor = corAmarelaFundo
         ),
@@ -433,12 +435,12 @@ internal fun JustificativaInfoCard(
                             modifier = Modifier
                                 .background(
                                     color = corAmarelaBloco,
-                                    shape = RoundedCornerShape(999.dp)
+                                    shape = CircleShape
                                 )
                                 .border(
                                     width = 1.dp,
                                     color = corAmarelaBorda,
-                                    shape = RoundedCornerShape(999.dp)
+                                    shape = CircleShape
                                 )
                                 .padding(horizontal = 9.dp, vertical = 4.dp)
                         ) {
@@ -521,12 +523,12 @@ internal fun JustificativaInfoCard(
                                         .fillMaxWidth()
                                         .background(
                                             color = corAmarelaBloco,
-                                            shape = RoundedCornerShape(16.dp)
+                                            shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande)
                                         )
                                         .border(
                                             width = 1.dp,
                                             color = corAmarelaBorda,
-                                            shape = RoundedCornerShape(16.dp)
+                                            shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande)
                                         )
                                         .padding(12.dp)
                                 ) {
