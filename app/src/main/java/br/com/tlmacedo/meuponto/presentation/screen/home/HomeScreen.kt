@@ -913,55 +913,11 @@ internal fun HomeContent(
 
         // Apenas resumo e botão obedecem o modo fixo/desafixado
         if (resumoBotaoFixos) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = adaptive.screenHorizontalPadding,
-                        top = 8.dp,
-                        end = adaptive.screenHorizontalPadding,
-                        bottom = 3.dp
-                    )
-            ) {
-                ResumoCard(
-                    resumoDia = uiState.resumoDia,
-                    bancoHoras = uiState.bancoHoras,
-                    versaoJornada = uiState.versaoJornadaAtual,
-                    horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
-                    tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos ?: 0,
-                    saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
-                    bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
-                    isResumoDiaCalculando = uiState.isResumoDiaCalculando,
-                    isBancoHorasCalculando = uiState.isBancoHorasCalculando,
-                    classificacaoDia = uiState.classificacaoResumoDia,
-                    estilo = uiState.estiloResumoDia,
-                    onToggleExpandido = {
-                        onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
-                    },
-                    isResumoBotaoRegistroFixo = uiState.manterResumoBotaoRegistroFixos,
-                    onToggleResumoBotaoRegistroFixo = {
-                        onAction(
-                            HomeAction.DefinirResumoBotaoRegistroFixos(
-                                !uiState.manterResumoBotaoRegistroFixos
-                            )
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                val horaAtualState = rememberHoraAtualSegundoASegundo()
-                ProximoPontoCard(
-                    uiState.proximoTipo,
-                    { horaAtualState.value },
-                    {
-                        when {
-                            uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    habilitado = uiState.podeRegistrarPonto
-                )
-            }
+            HomeResumoEAcaoFixa(
+                uiState = uiState,
+                onAction = onAction,
+                adaptive = adaptive
+            )
         }
 
         HorizontalDivider(
@@ -992,67 +948,11 @@ internal fun HomeContent(
         ) {
             if (!resumoBotaoFixos) {
                 item(key = "home_resumo_botao_rolavel") {
-                    val resumo: @Composable (Modifier) -> Unit = { m ->
-                        ResumoCard(
-                            resumoDia = uiState.resumoDia,
-                            bancoHoras = uiState.bancoHoras,
-                                    versaoJornada = uiState.versaoJornadaAtual,
-                            horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
-                            tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos
-                                ?: 0,
-                            saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
-                            bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
-                            isResumoDiaCalculando = uiState.isResumoDiaCalculando,
-                            isBancoHorasCalculando = uiState.isBancoHorasCalculando,
-                            classificacaoDia = uiState.classificacaoResumoDia,
-                            estilo = uiState.estiloResumoDia,
-                            onToggleExpandido = {
-                                onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
-                            },
-                            isResumoBotaoRegistroFixo = uiState.manterResumoBotaoRegistroFixos,
-                            onToggleResumoBotaoRegistroFixo = {
-                                onAction(
-                                    HomeAction.DefinirResumoBotaoRegistroFixos(
-                                        !uiState.manterResumoBotaoRegistroFixos
-                                    )
-                                )
-                            },
-                            modifier = m
-                        )
-                    }
-                    val botaoRegistro: @Composable (Modifier) -> Unit = { m ->
-                        val horaAtualState = rememberHoraAtualSegundoASegundo()
-                        ProximoPontoCard(
-                            uiState.proximoTipo,
-                            { horaAtualState.value },
-                            {
-                                when {
-                                    uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
-                                }
-                            },
-                            modifier = m,
-                            habilitado = uiState.podeRegistrarPonto
-                        )
-                    }
-                    if (adaptive.isCompactHeight && adaptive.screenWidthDp >= 560) {
-                        // Paisagem: resumo e botão de bater ponto lado a lado, o botão fica visível sem rolar.
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.Top,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            resumo(Modifier.weight(1f))
-                            botaoRegistro(Modifier.weight(1f))
-                        }
-                    } else {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            resumo(Modifier.fillMaxWidth())
-                            botaoRegistro(Modifier.fillMaxWidth())
-                        }
-                    }
+                    HomeResumoEAcaoRolavel(
+                        uiState = uiState,
+                        onAction = onAction,
+                        adaptive = adaptive
+                    )
                 }
             }
 
