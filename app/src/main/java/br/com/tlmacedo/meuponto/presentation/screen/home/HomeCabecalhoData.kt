@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeCabecalhoData.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.CicloBanner
+import br.com.tlmacedo.meuponto.presentation.components.crossfadeRapido
+import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
 
@@ -44,6 +47,7 @@ internal fun HomeCabecalhoData(
     possuiPontoAutoFilled: Boolean,
     onNavigateToPendencias: () -> Unit,
 ) {
+val animacoesDesligadas = rememberAnimacoesDesligadas()
 CicloBanner(
     estadoCiclo = uiState.estadoCiclo,
     onFecharCiclo = { onAction(HomeAction.AbrirDialogFechamentoCiclo) },
@@ -103,17 +107,27 @@ Column(
                 )
                 Spacer(Modifier.width(5.dp))
 
-                Text(
-                    text = uiState.dataFormatada,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(vertical = 2.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                // Crossfade rápido quando o rótulo muda dentro da mesma página (ex.: "Hoje" na
+                // virada do dia); a troca de dia em si é o deslize do pager.
+                AnimatedContent(
+                    targetState = uiState.dataFormatada,
+                    transitionSpec = { crossfadeRapido(animacoesDesligadas) },
+                    contentAlignment = Alignment.Center,
+                    label = "rotuloData",
+                    modifier = Modifier.weight(1f)
+                ) { rotulo ->
+                    Text(
+                        text = rotulo,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
                 if (possuiPontoAutoFilled) {
                     Spacer(modifier = Modifier.width(2.dp))
