@@ -63,7 +63,7 @@ class AlertaJornadaESaldoWorkerTest {
             jornadaCompletaAtivo = true
         )
         coEvery { preferenciasRepository.obterApelidoUsuario() } returns "Thiago"
-        coEvery { preferenciasRepository.obterTomMensagensNotificacao() } returns TomMensagensNotificacao.MISTURAR
+        coEvery { preferenciasRepository.obterTomMensagensNotificacao() } returns TomMensagensNotificacao.SERIAS
         coEvery { preferenciasRepository.obterDataUltimoAlertaSaldoPositivo() } returns null
         coEvery { empregoRepository.buscarAtivos() } returns emptyList()
         coEvery {
@@ -113,7 +113,7 @@ class AlertaJornadaESaldoWorkerTest {
                 TipoNotificacaoPonto.SALDO_POSITIVO,
                 any(),
                 any(),
-                TomMensagensNotificacao.MISTURAR
+                TomMensagensNotificacao.SERIAS
             )
         } returns mensagem
 
