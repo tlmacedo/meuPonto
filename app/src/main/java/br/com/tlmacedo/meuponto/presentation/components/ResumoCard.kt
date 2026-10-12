@@ -8,8 +8,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -38,24 +35,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
-import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalVisualStyle
 import br.com.tlmacedo.meuponto.presentation.theme.PainelAmbar
-import br.com.tlmacedo.meuponto.presentation.theme.PainelCaixa
 import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfim
-import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfimApagado
 import br.com.tlmacedo.meuponto.presentation.theme.PainelVerde
 import br.com.tlmacedo.meuponto.presentation.theme.PainelVermelho
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
@@ -237,166 +228,6 @@ fun ResumoCard(
             }
 
         }
-    }
-}
-
-@Composable
-private fun CompactMetricRow(
-    workedValue: String,
-    saldoValue: String,
-    bancoValue: String,
-    corTrabalhado: Color,
-    corSaldo: Color,
-    corBanco: Color
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        CompactMetricLine("Trabalhado", workedValue, corTrabalhado)
-        CompactMetricLine("Saldo", saldoValue, corSaldo)
-        CompactMetricLine("Banco", bancoValue, corBanco)
-    }
-}
-
-@Composable
-private fun CompactMetricLine(
-    label: String,
-    value: String,
-    color: Color
-) {
-    when (LocalVisualStyle.current) {
-        AppVisualStyle.PAINEL_AEROPORTO -> CompactMetricLinePainel(label, value, color)
-        AppVisualStyle.EXTRATO_BANCARIO -> CompactMetricLineExtrato(label, value, color)
-        AppVisualStyle.CARTEIRA_TRABALHO -> CompactMetricLineCtps(label, value, color)
-        AppVisualStyle.MATERIAL3 -> CompactMetricLineMaterial3(label, value, color)
-    }
-}
-
-@Composable
-private fun CompactMetricLineMaterial3(
-    label: String,
-    value: String,
-    color: Color
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall,
-            color = color,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun CompactMetricLinePainel(
-    label: String,
-    value: String,
-    color: Color
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(PainelCaixa)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = PainelMarfimApagado,
-            letterSpacing = 0.8.sp
-        )
-        SplitFlapRow(
-            text = value,
-            charWidth = 12.dp,
-            charHeight = 18.dp,
-            gap = 1.dp,
-            textColor = color
-        )
-    }
-}
-
-@Composable
-private fun CompactMetricLineExtrato(
-    label: String,
-    value: String,
-    color: Color
-) {
-    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
-    val papel = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelClaro
-    val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaClaro
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(papel)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = tintaApagada,
-            letterSpacing = 0.6.sp
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall,
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            color = color
-        )
-    }
-}
-
-@Composable
-private fun CompactMetricLineCtps(
-    label: String,
-    value: String,
-    color: Color
-) {
-    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
-    val kraft = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftClaro
-    val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaClaro
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(kraft)
-            .border(1.dp, tintaApagada.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = tintaApagada,
-            letterSpacing = 0.6.sp
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = color
-        )
     }
 }
 
