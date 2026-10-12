@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,9 +31,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Coffee
@@ -46,7 +42,6 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.DropdownMenu
@@ -72,7 +67,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -83,10 +77,7 @@ import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoPausa
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
-import br.com.tlmacedo.meuponto.presentation.theme.EntradaBg
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
-import br.com.tlmacedo.meuponto.presentation.theme.SaidaBg
-import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import br.com.tlmacedo.meuponto.presentation.theme.Warning
 import br.com.tlmacedo.meuponto.presentation.theme.WarningLight
 import kotlinx.coroutines.delay
@@ -94,7 +85,6 @@ import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * Timeline visual de um turno.
@@ -349,84 +339,6 @@ private fun IntervaloCardBloco(
 
         dataHoraInicioIntervalo?.let { inicio ->
             IntervaloAbertoTimelineCard(inicio = inicio)
-        }
-    }
-}
-
-@Composable
-private fun TurnoNumeroBadge(numero: Int) {
-    RotuloBadge(texto = "Turno $numero", cor = MaterialTheme.colorScheme.primary)
-}
-
-@Composable
-private fun StatusTurnoBadge(concluido: Boolean) {
-    StatusBadge(
-        texto = if (concluido) "Concluído" else "Em andamento",
-        icone = if (concluido) Icons.Default.CheckCircle else Icons.Default.Timer,
-        cor = if (concluido) EntradaColor else Warning
-    )
-}
-
-/** Pílula de identificação do card ("Turno 1", "Almoço"): mesmo desenho para turnos e intervalos. */
-@Composable
-private fun RotuloBadge(texto: String, cor: Color, icone: ImageVector? = null) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = cor.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, cor.copy(alpha = 0.30f))
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-        ) {
-            if (icone != null) {
-                Icon(
-                    imageVector = icone,
-                    contentDescription = null,
-                    tint = cor,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-            Text(
-                text = texto,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = cor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-/** Pílula de status do card ("Concluído", "Tolerância aplicada"). */
-@Composable
-private fun StatusBadge(texto: String, icone: ImageVector, cor: Color) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = cor.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, cor.copy(alpha = 0.30f))
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-        ) {
-            Icon(
-                imageVector = icone,
-                contentDescription = null,
-                tint = cor,
-                modifier = Modifier.size(14.dp)
-            )
-            Text(
-                text = texto,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = cor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
@@ -1306,69 +1218,6 @@ private fun TimelineRegistroAguardandoSaida(
 }
 
 @Composable
-private fun TimelineNodeColumn(
-    icon: ImageVector,
-    color: Color,
-    backgroundColor: Color,
-    hasComprovante: Boolean,
-    mostrarLinhaSuperior: Boolean,
-    mostrarLinhaInferior: Boolean
-) {
-    // A linha da timeline é desenhada uma única vez no container do IntervaloCard.
-    // Estes parâmetros continuam na assinatura para preservar compatibilidade.
-    hasComprovante
-    mostrarLinhaSuperior
-    mostrarLinhaInferior
-
-    val nodeBackground = corFundoTimelineSolida(
-        color = color,
-        backgroundColor = backgroundColor
-    )
-    val iconColor = corIconeTimelineContraste(nodeBackground)
-
-    Box(
-        modifier = Modifier
-            .width(68.dp)
-            .height(96.dp),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        // Halo externo discreto para separar o nó do fundo da tela.
-        Surface(
-            shape = CircleShape,
-            color = color.copy(alpha = 0.18f),
-            modifier = Modifier
-                .padding(top = 15.dp)
-                .size(66.dp)
-        ) {}
-
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .padding(top = 21.dp)
-                .size(54.dp)
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = nodeBackground,
-                border = BorderStroke(2.dp, color.copy(alpha = 1f)),
-                modifier = Modifier.size(54.dp),
-                tonalElevation = 3.dp,
-                shadowElevation = 2.dp
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun TimelineConnector(
     visible: Boolean,
     modifier: Modifier = Modifier
@@ -1704,90 +1553,6 @@ private fun PausaValorColuna(
 }
 
 @Composable
-private fun HoraRegistroLinha(
-    horaReal: String,
-    horaConsiderada: String?,
-    ocr: Boolean,
-    corDestaque: Color
-) {
-    Row(
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        if (horaConsiderada != null && horaConsiderada != horaReal) {
-            Column {
-                Text(
-                    text = horaReal,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f),
-                    textDecoration = TextDecoration.LineThrough,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Text(
-                    text = horaConsiderada,
-                    style = MaterialTheme.typography.headlineSmall.tabular(),
-                    fontWeight = FontWeight.Black,
-                    color = corDestaque,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        } else {
-            Text(
-                text = horaReal,
-                style = MaterialTheme.typography.headlineSmall.tabular(),
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        if (ocr) {
-            Icon(
-                imageVector = Icons.Default.AutoAwesome,
-                contentDescription = "Hora preenchida por OCR",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun NsrLinha(
-    nsr: String,
-    ocr: Boolean
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Text(
-            text = "#\u00A0$nsr",
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
-        )
-
-        if (ocr) {
-            Icon(
-                imageVector = Icons.Default.AutoAwesome,
-                contentDescription = "NSR preenchido por OCR",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(13.dp)
-            )
-        }
-    }
-}
-
-
-@Composable
 private fun RegistroIndicadores(
     ponto: Ponto,
     onVerFoto: () -> Unit,
@@ -1858,158 +1623,4 @@ private fun RegistroIndicadores(
             }
         }
     }
-}
-
-@Composable
-private fun IntervaloAbertoTimelineCard(
-    inicio: LocalDateTime
-) {
-    var agoraMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-
-    LaunchedEffect(inicio) {
-        while (true) {
-            agoraMillis = System.currentTimeMillis()
-            delay(1_000)
-        }
-    }
-
-    val agora = remember(agoraMillis) { LocalDateTime.now() }
-    val duracao = Duration.between(inicio, agora)
-    val texto = "${formatarDuracaoTimelineHHMMSS(duracao)} - em intervalo"
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 92.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        TimelineNodeColumn(
-            icon = Icons.Default.Timer,
-            color = MaterialTheme.colorScheme.primary,
-            backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 1f),
-            hasComprovante = false,
-            mostrarLinhaSuperior = true,
-            mostrarLinhaInferior = false
-        )
-
-        Spacer(modifier = Modifier.width(14.dp))
-
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .padding(top = 8.dp, bottom = 12.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.09f),
-            border = BorderStroke(1.3.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "Intervalo em andamento",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Text(
-                    text = texto,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-    }
-
-    // Leitura intencional para manter recomposição a cada segundo no intervalo aberto.
-    agoraMillis
-}
-
-private fun formatarDuracaoTimelineHHMMSS(duration: Duration): String {
-    val totalSeconds = duration.seconds.coerceAtLeast(0)
-    val horas = totalSeconds / 3600
-    val minutos = (totalSeconds % 3600) / 60
-    val segundos = totalSeconds % 60
-
-    return String.format(
-        Locale.getDefault(),
-        "%02d:%02d:%02d",
-        horas,
-        minutos,
-        segundos
-    )
-}
-
-private fun normalizarTempoHomeHHMM(valor: String): String {
-    val texto = valor.trim()
-
-    Regex("""(\d{1,2})h\s*(\d{1,2})min""").find(texto)?.let { match ->
-        val horas = match.groupValues[1].toIntOrNull() ?: 0
-        val minutos = match.groupValues[2].toIntOrNull() ?: 0
-        return String.format(Locale.getDefault(), "%02d:%02d", horas, minutos)
-    }
-
-    Regex("""(\d{1,2})min""").find(texto)?.let { match ->
-        val minutos = match.groupValues[1].toIntOrNull() ?: 0
-        return String.format(Locale.getDefault(), "00:%02d", minutos)
-    }
-
-    Regex("""(\d{1,2}):(\d{2})(?::\d{2})?""").find(texto)?.let { match ->
-        val horas = match.groupValues[1].toIntOrNull() ?: 0
-        val minutos = match.groupValues[2].toIntOrNull() ?: 0
-        return String.format(Locale.getDefault(), "%02d:%02d", horas, minutos)
-    }
-
-    return texto
-}
-
-private fun corIconeTimelineContraste(
-    backgroundColor: Color
-): Color {
-    val luminance = backgroundColor.copy(alpha = 1f).luminance()
-
-    return if (luminance >= 0.50f) {
-        Color.Black.copy(alpha = 0.92f)
-    } else {
-        Color.White.copy(alpha = 0.96f)
-    }
-}
-
-private fun corFundoTimelineSolida(
-    color: Color,
-    backgroundColor: Color
-): Color {
-    val bg = backgroundColor.copy(alpha = 1f)
-
-    // Quando o fundo veio transparente ou pouco expressivo, usa a cor semântica do evento.
-    return if (bg.alpha < 0.90f) {
-        color.copy(alpha = 1f)
-    } else {
-        bg
-    }
-}
-
-
-private enum class TipoRegistroTimeline(
-    val label: String,
-    val icon: ImageVector,
-    val color: Color,
-    val backgroundColor: Color
-) {
-    Entrada(
-        label = "Entrada",
-        icon = Icons.AutoMirrored.Filled.Login,
-        color = EntradaColor,
-        backgroundColor = EntradaBg
-    ),
-    Saida(
-        label = "Saída",
-        icon = Icons.AutoMirrored.Filled.Logout,
-        color = SaidaColor,
-        backgroundColor = SaidaBg
-    )
 }
