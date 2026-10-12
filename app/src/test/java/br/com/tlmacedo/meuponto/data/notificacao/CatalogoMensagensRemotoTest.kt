@@ -118,6 +118,26 @@ class CatalogoMensagensRemotoTest {
     }
 
     @Test
+    fun `nova publicacao altera uma mensagem e desativa outra nas notificacoes seguintes`() = runTest {
+        val fetcher = FetcherFalso(RespostaCatalogo.Corpo(json("Original", "Sera desativada"), "\"v1\""))
+        val c = criar(fetcher)
+        c.sincronizar()
+        assertThat(titulos(c)).containsExactly("Original", "Sera desativada")
+
+        fun item(id: String, titulo: String, extras: String) =
+            """{"id":"$id","tipo":"ENTRADA_ANTES","tom":"SERIO","severidade":"LEMBRETE","titulo":"$titulo",
+               "corpo":"corpo","acaoPrincipal":"REGISTRAR_ENTRADA"$extras}"""
+        agoraMs += 6 * 60 * 60 * 1000L + 1
+        fetcher.resposta = RespostaCatalogo.Corpo(
+            """{"schemaVersion":1,"items":[${item("r_0", "Editada", ",\"version\":2")},${item("r_1", "Sera desativada", ",\"active\":false")}]}""",
+            "\"v2\""
+        )
+
+        assertThat(c.sincronizar()).isEqualTo(ResultadoSincronizacao.ATUALIZADO)
+        assertThat(titulos(c)).containsExactly("Editada")
+    }
+
+    @Test
     fun `resposta invalida ou falha mantem o ultimo cache bom`() = runTest {
         val fetcher = FetcherFalso(RespostaCatalogo.Corpo(json("Boa"), "\"v1\""))
         val c = criar(fetcher)
