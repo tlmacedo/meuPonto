@@ -152,7 +152,7 @@ internal fun IntervaloCardTimeline(
 }
 
 @Composable
-internal fun TurnoTimelineContent(
+private fun TurnoTimelineContent(
     intervalo: IntervaloPonto,
     mostrarContadorTempoReal: Boolean,
     mostrarNsr: Boolean,
@@ -219,7 +219,7 @@ internal fun TurnoTimelineContent(
 }
 
 @Composable
-internal fun TimelineRegistroComMenu(
+private fun TimelineRegistroComMenu(
     ponto: Ponto,
     tipo: TipoRegistroTimeline,
     horaReal: String,
@@ -366,7 +366,7 @@ internal fun TimelineRegistroComMenu(
 }
 
 @Composable
-internal fun TimelineRegistroAguardandoSaida(
+private fun TimelineRegistroAguardandoSaida(
     horaPrevisao: LocalTime?,
     mostrarLinhaSuperior: Boolean,
     mostrarLinhaInferior: Boolean
@@ -446,7 +446,7 @@ internal fun TimelineRegistroAguardandoSaida(
 }
 
 @Composable
-internal fun TimelineConnector(
+private fun TimelineConnector(
     visible: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -465,7 +465,7 @@ internal fun TimelineConnector(
 }
 
 @Composable
-internal fun DuracaoTurnoTimelineChip(
+private fun DuracaoTurnoTimelineChip(
     intervalo: IntervaloPonto,
     mostrarContadorTempoReal: Boolean
 ) {
@@ -555,7 +555,7 @@ internal fun DuracaoTurnoTimelineChip(
 }
 
 @Composable
-internal fun PausaTimelineCard(
+private fun PausaTimelineCard(
     intervalo: IntervaloPonto
 ) {
     val tipoPausa = intervalo.tipoPausa ?: TipoPausa.ALMOCO
@@ -751,7 +751,7 @@ internal fun PausaTimelineCard(
 }
 
 @Composable
-internal fun PausaValorColuna(
+private fun PausaValorColuna(
     titulo: String,
     valor: String,
     color: Color,
@@ -781,7 +781,7 @@ internal fun PausaValorColuna(
 }
 
 @Composable
-internal fun RegistroIndicadores(
+private fun RegistroIndicadores(
     ponto: Ponto,
     onVerFoto: () -> Unit,
     onVerLocalizacao: () -> Unit

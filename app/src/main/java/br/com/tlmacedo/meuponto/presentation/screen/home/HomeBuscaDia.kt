@@ -297,7 +297,7 @@ internal fun HomeDaySearchContent(
 }
 
 @Composable
-internal fun HomeDaySearchMessage(
+private fun HomeDaySearchMessage(
     title: String,
     description: String,
     showProgress: Boolean = false,
@@ -343,7 +343,7 @@ internal fun HomeDaySearchMessage(
 }
 
 @Composable
-internal fun HomeDaySearchResultRow(
+private fun HomeDaySearchResultRow(
     result: DiaSearchResult,
     onClick: () -> Unit
 ) {

@@ -249,14 +249,14 @@ internal fun ResumoProgressBar(
     }
 }
 
-internal fun formatarMinutosSimplificado(totalMinutos: Int): String {
+private fun formatarMinutosSimplificado(totalMinutos: Int): String {
     val h = totalMinutos / 60
     val m = totalMinutos % 60
     return if (m == 0) "${h}h" else "${h}h${m}m"
 }
 
 @Composable
-internal fun ResumoMetricItem(
+private fun ResumoMetricItem(
     modifier: Modifier = Modifier,
     stacked: Boolean? = null,
     title: String,
@@ -372,7 +372,7 @@ internal fun ResumoMetricItem(
 }
 
 @Composable
-internal fun PremiumGlowIcon(
+private fun PremiumGlowIcon(
     icon: ImageVector,
     color: Color,
     size: Int,

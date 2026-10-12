@@ -351,7 +351,7 @@ internal fun EventosSaldoDiaCard(
 }
 
 @Composable
-internal fun EventoSaldoDiaLinha(
+private fun EventoSaldoDiaLinha(
     evento: AjusteSaldo,
     onVerDetalhesClick: () -> Unit,
     onEditarClick: () -> Unit,

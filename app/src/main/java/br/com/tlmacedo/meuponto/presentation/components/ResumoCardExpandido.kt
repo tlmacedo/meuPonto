@@ -109,7 +109,7 @@ internal fun ExpandedMetricCardsRow(
 }
 
 @Composable
-internal fun MetricMiniCard(
+private fun MetricMiniCard(
     title: String,
     value: String,
     icon: ImageVector,
@@ -125,7 +125,7 @@ internal fun MetricMiniCard(
 }
 
 @Composable
-internal fun MetricMiniCardMaterial3(
+private fun MetricMiniCardMaterial3(
     title: String,
     value: String,
     icon: ImageVector,
@@ -170,7 +170,7 @@ internal fun MetricMiniCardMaterial3(
 }
 
 @Composable
-internal fun MetricMiniCardPainel(
+private fun MetricMiniCardPainel(
     title: String,
     value: String,
     icon: ImageVector,
@@ -221,7 +221,7 @@ internal fun MetricMiniCardPainel(
 }
 
 @Composable
-internal fun MetricMiniCardExtrato(
+private fun MetricMiniCardExtrato(
     title: String,
     value: String,
     icon: ImageVector,
@@ -261,7 +261,7 @@ internal fun MetricMiniCardExtrato(
 }
 
 @Composable
-internal fun MetricMiniCardCtps(
+private fun MetricMiniCardCtps(
     title: String,
     value: String,
     icon: ImageVector,

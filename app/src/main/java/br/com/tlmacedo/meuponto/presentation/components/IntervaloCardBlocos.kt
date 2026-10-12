@@ -197,7 +197,7 @@ internal fun IntervaloCardBloco(
 }
 
 @Composable
-internal fun DuracaoTurnoBlocoBox(
+private fun DuracaoTurnoBlocoBox(
     intervalo: IntervaloPonto,
     mostrarContadorTempoReal: Boolean,
     modifier: Modifier = Modifier
@@ -278,7 +278,7 @@ internal fun DuracaoTurnoBlocoBox(
 }
 
 @Composable
-internal fun RegistroBlocoColuna(
+private fun RegistroBlocoColuna(
     ponto: Ponto,
     tipo: TipoRegistroTimeline,
     horaReal: String,
@@ -459,7 +459,7 @@ internal fun RegistroBlocoColuna(
 }
 
 @Composable
-internal fun MenuRegistroBlocoBotao(
+private fun MenuRegistroBlocoBotao(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     ponto: Ponto,
@@ -530,7 +530,7 @@ internal fun MenuRegistroBlocoBotao(
 }
 
 @Composable
-internal fun IndicadorIconeBloco(
+private fun IndicadorIconeBloco(
     icon: ImageVector,
     contentDescription: String,
     tint: Color,
@@ -556,7 +556,7 @@ internal fun IndicadorIconeBloco(
 }
 
 @Composable
-internal fun SaidaAguardandoBlocoColuna(
+private fun SaidaAguardandoBlocoColuna(
     horaPrevisao: LocalTime?,
     modifier: Modifier = Modifier
 ) {
@@ -614,7 +614,7 @@ internal fun SaidaAguardandoBlocoColuna(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PausaBlocoCard(
+private fun PausaBlocoCard(
     intervalo: IntervaloPonto
 ) {
     val tipoPausa = intervalo.tipoPausa ?: TipoPausa.ALMOCO
@@ -725,7 +725,7 @@ internal fun PausaBlocoCard(
 
 /** Selo circular com o ícone do tipo de pausa (almoço, café, saída rápida…). */
 @Composable
-internal fun PausaIconeSelo(icone: ImageVector, descricao: String, cor: Color) {
+private fun PausaIconeSelo(icone: ImageVector, descricao: String, cor: Color) {
     Surface(
         shape = CircleShape,
         color = cor.copy(alpha = 0.14f),
@@ -744,7 +744,7 @@ internal fun PausaIconeSelo(icone: ImageVector, descricao: String, cor: Color) {
 }
 
 @Composable
-internal fun PausaValorBloco(
+private fun PausaValorBloco(
     titulo: String,
     valor: String,
     corTitulo: Color,

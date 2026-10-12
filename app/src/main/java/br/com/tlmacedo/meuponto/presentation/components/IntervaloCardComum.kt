@@ -383,7 +383,7 @@ internal fun normalizarTempoHomeHHMM(valor: String): String {
     return texto
 }
 
-internal fun corIconeTimelineContraste(
+private fun corIconeTimelineContraste(
     backgroundColor: Color
 ): Color {
     val luminance = backgroundColor.copy(alpha = 1f).luminance()
@@ -395,7 +395,7 @@ internal fun corIconeTimelineContraste(
     }
 }
 
-internal fun corFundoTimelineSolida(
+private fun corFundoTimelineSolida(
     color: Color,
     backgroundColor: Color
 ): Color {

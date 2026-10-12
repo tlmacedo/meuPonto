@@ -715,8 +715,8 @@ fun HomeScreen(
                             }
                     )
                 }
-                }
             }
+        }
     }
 }
 

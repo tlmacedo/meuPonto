@@ -47,7 +47,7 @@ internal fun CompactMetricRow(
 }
 
 @Composable
-internal fun CompactMetricLine(
+private fun CompactMetricLine(
     label: String,
     value: String,
     color: Color
@@ -61,7 +61,7 @@ internal fun CompactMetricLine(
 }
 
 @Composable
-internal fun CompactMetricLineMaterial3(
+private fun CompactMetricLineMaterial3(
     label: String,
     value: String,
     color: Color
@@ -89,7 +89,7 @@ internal fun CompactMetricLineMaterial3(
 }
 
 @Composable
-internal fun CompactMetricLinePainel(
+private fun CompactMetricLinePainel(
     label: String,
     value: String,
     color: Color
@@ -120,7 +120,7 @@ internal fun CompactMetricLinePainel(
 }
 
 @Composable
-internal fun CompactMetricLineExtrato(
+private fun CompactMetricLineExtrato(
     label: String,
     value: String,
     color: Color
@@ -154,7 +154,7 @@ internal fun CompactMetricLineExtrato(
 }
 
 @Composable
-internal fun CompactMetricLineCtps(
+private fun CompactMetricLineCtps(
     label: String,
     value: String,
     color: Color
