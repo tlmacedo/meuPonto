@@ -84,11 +84,12 @@ import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCa
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.search.HomeDaySearchViewModel
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
@@ -325,7 +326,9 @@ fun HomeScreen(
             )
         }
 
-        ThemedScaffold(
+        // Painel: até 1200dp, então não estreita o telefone (a MainActivity já limita a 840dp).
+        TelaAdaptativa(
+            tipo = TipoConteudo.Painel,
             showAdBanner = true,
             floatingActionButton = {
                 if (!searchActive) {
@@ -417,7 +420,6 @@ fun HomeScreen(
                 }
             },
             modifier = Modifier.fillMaxSize(),
-            contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
                 if (searchActive) {
                     HomeDaySearchTopBar(
@@ -508,7 +510,7 @@ fun HomeScreen(
                 }
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }
-        ) { paddingValues ->
+        ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 if (searchActive) {
                     HomeDaySearchContent(
@@ -525,7 +527,6 @@ fun HomeScreen(
                                 )
                             )
                         },
-                        modifier = Modifier.padding(paddingValues)
                     )
                 } else {
                     // CHM-20260808-DEC2531B: carrossel real de dias (HorizontalPager), só na Home.
@@ -594,9 +595,7 @@ fun HomeScreen(
                             if (uiState.isLoading && uiState.pontosHoje.isEmpty()) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(paddingValues)
+                                    modifier = Modifier.fillMaxSize()
                                 ) {
                                     CircularProgressIndicator()
                                 }
@@ -608,7 +607,6 @@ fun HomeScreen(
                                     onRegistrarCompactoVisibilityChange = {
                                         exibirFabRegistroCompacto = it
                                     },
-                                    modifier = Modifier.padding(paddingValues),
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope,
                                     verificarDiaEspecialUseCase = viewModel.verificarDiaEspecialUseCase,
@@ -619,8 +617,7 @@ fun HomeScreen(
                         } else {
                             HomeDiaPreviewContent(
                                 data = dataDaPagina,
-                                carregarPreview = viewModel::carregarPreviaDia,
-                                modifier = Modifier.padding(paddingValues)
+                                carregarPreview = viewModel::carregarPreviaDia
                             )
                         }
                     }
@@ -656,7 +653,8 @@ internal fun HomeContent(
 ) {
     val adaptive = LocalAdaptiveInfo.current
     // Em paisagem de telefone o resumo fixo ocuparia a tela inteira e esconderia a lista: aí ele rola junto.
-    val resumoBotaoFixos = uiState.manterResumoBotaoRegistroFixos && !adaptive.isCompactHeight
+    // Em dois painéis (tela larga) o resumo e o botão são sempre fixos (painel esquerdo).
+    val resumoBotaoFixos = resumoEBotaoFixos(uiState.manterResumoBotaoRegistroFixos, adaptive)
     val listState = rememberLazyListState()
     val deveExibirFabRegistroCompacto by remember(
         resumoBotaoFixos,
@@ -802,52 +800,91 @@ internal fun HomeContent(
         )
     }
 
-    Column(
-        modifier = modifier.fillMaxSize()
-    ) {
-        HomeCabecalhoData(
-            uiState = uiState,
-            onAction = onAction,
-            adaptive = adaptive,
-            possuiPontoAutoFilled = possuiPontoAutoFilled,
-            onNavigateToPendencias = onNavigateToPendencias
+    // Área rolável: feriados, ausências e pontos
+    val ultimoIntervaloAberto = remember(uiState.intervalos) {
+        uiState.intervalos.lastOrNull { it.saida == null }
+    }
+
+    when (modoPainelHome(adaptive)) {
+        ModoPainelHome.DoisPaineis -> HomeDoisPaineis(
+            modifier = modifier,
+            esquerda = {
+                HomeCabecalhoData(
+                    uiState = uiState,
+                    onAction = onAction,
+                    adaptive = adaptive,
+                    possuiPontoAutoFilled = possuiPontoAutoFilled,
+                    onNavigateToPendencias = onNavigateToPendencias
+                )
+                HomeResumoEAcaoFixa(
+                    uiState = uiState,
+                    onAction = onAction,
+                    adaptive = adaptive
+                )
+            },
+            direita = {
+                // O estado vazio ("Nenhum registro para esta data") é um item da própria lista.
+                Column(modifier = Modifier.fillMaxSize()) {
+                    HomeListaDoDia(
+                        uiState = uiState,
+                        onAction = onAction,
+                        adaptive = adaptive,
+                        resumoBotaoFixos = resumoBotaoFixos,
+                        listState = listState,
+                        highlightedItemKey = highlightedItemKey,
+                        inconsistencias = inconsistencias,
+                        ultimoIntervaloAberto = ultimoIntervaloAberto,
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
+                        ausenciaRepository = ausenciaRepository,
+                        onNavigateToPendencias = onNavigateToPendencias
+                    )
+                }
+            }
         )
 
-        // Apenas resumo e botão obedecem o modo fixo/desafixado
-        if (resumoBotaoFixos) {
-            HomeResumoEAcaoFixa(
+        ModoPainelHome.UmaColuna -> Column(
+            modifier = modifier.fillMaxSize()
+        ) {
+            HomeCabecalhoData(
                 uiState = uiState,
                 onAction = onAction,
-                adaptive = adaptive
+                adaptive = adaptive,
+                possuiPontoAutoFilled = possuiPontoAutoFilled,
+                onNavigateToPendencias = onNavigateToPendencias
+            )
+
+            // Apenas resumo e botão obedecem o modo fixo/desafixado
+            if (resumoBotaoFixos) {
+                HomeResumoEAcaoFixa(
+                    uiState = uiState,
+                    onAction = onAction,
+                    adaptive = adaptive
+                )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+
+            HomeListaDoDia(
+                uiState = uiState,
+                onAction = onAction,
+                adaptive = adaptive,
+                resumoBotaoFixos = resumoBotaoFixos,
+                listState = listState,
+                highlightedItemKey = highlightedItemKey,
+                inconsistencias = inconsistencias,
+                ultimoIntervaloAberto = ultimoIntervaloAberto,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
+                verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
+                ausenciaRepository = ausenciaRepository,
+                onNavigateToPendencias = onNavigateToPendencias
             )
         }
-
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 4.dp),
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-
-        // Área rolável: feriados, ausências e pontos
-        val ultimoIntervaloAberto = remember(uiState.intervalos) {
-            uiState.intervalos.lastOrNull { it.saida == null }
-        }
-
-        HomeListaDoDia(
-            uiState = uiState,
-            onAction = onAction,
-            adaptive = adaptive,
-            resumoBotaoFixos = resumoBotaoFixos,
-            listState = listState,
-            highlightedItemKey = highlightedItemKey,
-            inconsistencias = inconsistencias,
-            ultimoIntervaloAberto = ultimoIntervaloAberto,
-            sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope,
-            verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
-            ausenciaRepository = ausenciaRepository,
-            onNavigateToPendencias = onNavigateToPendencias
-        )
     }
 }
-
