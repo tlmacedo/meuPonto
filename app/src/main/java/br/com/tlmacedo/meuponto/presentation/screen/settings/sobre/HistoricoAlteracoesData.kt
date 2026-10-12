@@ -45,6 +45,10 @@ object HistoricoAlteracoesData {
                             "engraçadas) em Configurações → Notificações. Avisos importantes continuam sempre sérios."
                 ),
                 NotaVersao(
+                    "Melhoria: todas as mensagens das notificações foram reescritas. As sérias " +
+                            "ficaram mais diretas, e as engraçadas ganharam um toque de sarcasmo."
+                ),
+                NotaVersao(
                     "Melhoria: as mensagens das notificações agora podem ser atualizadas sem " +
                             "precisar baixar uma nova versão do app."
                 )

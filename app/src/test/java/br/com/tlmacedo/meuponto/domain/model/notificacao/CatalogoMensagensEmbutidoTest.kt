@@ -17,9 +17,9 @@ class CatalogoMensagensEmbutidoTest {
     }
 
     @Test
-    fun `vinte mensagens sao engracadas e todas sao de lembrete`() {
+    fun `quarenta mensagens sao engracadas e todas sao de lembrete`() {
         val engracadas = modelos.filter { it.tom == TomMensagem.ENGRACADO }
-        assertThat(engracadas).hasSize(20)
+        assertThat(engracadas).hasSize(40)
         assertThat(engracadas.map { it.severidade }.toSet())
             .containsExactly(SeveridadeNotificacao.LEMBRETE)
     }
@@ -34,10 +34,21 @@ class CatalogoMensagensEmbutidoTest {
     }
 
     @Test
-    fun `todo tipo tem pelo menos cinco mensagens serias`() {
+    fun `todo tipo tem pelo menos quatro mensagens serias`() {
         TipoNotificacaoPonto.entries.forEach { tipo ->
             val serias = modelos.count { it.tipo == tipo && it.tom == TomMensagem.SERIO }
-            assertThat(serias).isAtLeast(5)
+            assertThat(serias).isAtLeast(4)
+        }
+    }
+
+    @Test
+    fun `tipos de lembrete tem quatro engracadas e quatro serias`() {
+        val tiposDeLembrete = modelos.filter { it.severidade == SeveridadeNotificacao.LEMBRETE }
+            .map { it.tipo }.toSet()
+        assertThat(tiposDeLembrete).hasSize(10)
+        tiposDeLembrete.forEach { tipo ->
+            assertThat(modelos.count { it.tipo == tipo && it.tom == TomMensagem.ENGRACADO }).isEqualTo(4)
+            assertThat(modelos.count { it.tipo == tipo && it.tom == TomMensagem.SERIO }).isEqualTo(4)
         }
     }
 
