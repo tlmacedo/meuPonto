@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home.captura
 
+import br.com.tlmacedo.meuponto.presentation.components.EstiloResumoDia
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
@@ -91,6 +92,9 @@ object HomeFixtures {
 
     /** Mesmo estado, com o estilo de visualização dos turnos em Blocos (vem de HomeUiState). */
     fun HomeUiState.emBlocos() = copy(estiloVisualizacaoTurno = "blocos")
+
+    /** Mesmo estado, com o ResumoCard no modo pedido (vem de HomeUiState). */
+    fun HomeUiState.comResumo(estilo: EstiloResumoDia) = copy(estiloResumoDia = estilo)
 
     fun feriado() = base().copy(
         feriadosDoDia = listOf(
