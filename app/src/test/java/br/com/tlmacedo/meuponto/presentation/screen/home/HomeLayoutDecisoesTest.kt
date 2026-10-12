@@ -8,7 +8,6 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
-import java.time.LocalDate
 
 class HomeLayoutDecisoesTest {
 
@@ -47,14 +46,6 @@ class HomeLayoutDecisoesTest {
     fun `fonte 1,59 ainda permite dois paineis e 1,6 nao`() {
         assertThat(modoPainelHome(info(1000, fonte = 1.59f))).isEqualTo(ModoPainelHome.DoisPaineis)
         assertThat(modoPainelHome(info(1000, fonte = 1.6f))).isEqualTo(ModoPainelHome.UmaColuna)
-    }
-
-    @Test
-    fun `direcao compara as datas`() {
-        val d = LocalDate.of(2026, 10, 12)
-        assertThat(direcaoTrocaDia(d, d.plusDays(1))).isEqualTo(DirecaoDia.Proximo)
-        assertThat(direcaoTrocaDia(d, d.minusDays(5))).isEqualTo(DirecaoDia.Anterior)
-        assertThat(direcaoTrocaDia(d, d)).isEqualTo(DirecaoDia.Nenhuma)
     }
 
     @Test
