@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ResumoCardComum.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -149,7 +150,7 @@ internal fun ResumoProgressBar(
                     .fillMaxWidth()
                     .height(8.dp)
                     .align(Alignment.Center)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
                     .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
             )
 
@@ -159,7 +160,7 @@ internal fun ResumoProgressBar(
                     .fillMaxWidth()
                     .height(8.dp)
                     .align(Alignment.Center)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             ) {
                 if (minutosTrabalhadosNormal > 0) {
                     Box(
