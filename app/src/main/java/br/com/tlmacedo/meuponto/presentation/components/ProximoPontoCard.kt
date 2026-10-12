@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ProximoPontoCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -118,7 +119,7 @@ private fun ProximoPontoCardMaterial3(
     val theme = LocalAppThemeController.current
     val adaptive = LocalAdaptiveInfo.current
     val premium = LocalPremiumTokens.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(MeuPontoTokens.Raio.Card)
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
 
@@ -247,7 +248,7 @@ private fun ProximoPontoCardPainel(
     val isEntrada = proximo.isEntrada
     val corSinal = if (isEntrada) PainelVerde else PainelVermelho
     val adaptive = LocalAdaptiveInfo.current
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(MeuPontoTokens.Raio.Pequeno)
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
 
@@ -394,7 +395,7 @@ private fun ProximoPontoCardExtrato(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .background(papel)
             .clickable(enabled = habilitado, onClick = onClick, role = Role.Button)
             .padding(horizontal = 16.dp, vertical = if (adaptive.isShortHeight) 12.dp else 16.dp)
@@ -472,9 +473,9 @@ private fun ProximoPontoCardCtps(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .background(kraft)
-            .border(1.dp, tintaApagada.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            .border(1.dp, tintaApagada.copy(alpha = 0.4f), RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .clickable(enabled = habilitado, onClick = onClick, role = Role.Button)
             .padding(horizontal = 16.dp, vertical = if (adaptive.isShortHeight) 12.dp else 16.dp)
     ) {
