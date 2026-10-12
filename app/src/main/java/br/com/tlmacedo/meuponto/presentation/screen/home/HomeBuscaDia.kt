@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeBuscaDia.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -151,7 +152,7 @@ internal fun HomeDaySearchTopBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 16.dp),
-        shape = RoundedCornerShape(28.dp)
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Folha)
     ) {
         Row(
             modifier = Modifier
@@ -305,7 +306,7 @@ internal fun HomeDaySearchMessage(
 ) {
     ThemedOutlinedSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp)
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Folha)
     ) {
         Column(
             modifier = Modifier.padding(24.dp),
@@ -350,7 +351,7 @@ internal fun HomeDaySearchResultRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick, role = Role.Button),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
         accentColor = MaterialTheme.colorScheme.primary
     ) {
         Column(
