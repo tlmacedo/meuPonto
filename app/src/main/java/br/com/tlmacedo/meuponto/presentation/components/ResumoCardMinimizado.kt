@@ -1,0 +1,140 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ResumoCardMinimizado.kt
+package br.com.tlmacedo.meuponto.presentation.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.UnfoldLess
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+
+@Composable
+internal fun ResumoHeader(
+    resumoDia: ResumoDia,
+    status: ResumoVisualStatus,
+    jornadaMinutos: Int,
+    classificacaoDia: String?,
+    estilo: EstiloResumoDia,
+    onToggle: () -> Unit,
+    isResumoBotaoRegistroFixo: Boolean,
+    onToggleResumoBotaoRegistroFixo: () -> Unit,
+    exibirAlfineteFixar: Boolean = true
+) {
+    val adaptive = LocalAdaptiveInfo.current
+    val textPrimary = MaterialTheme.colorScheme.onSurface
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val isMinimizado = estilo == EstiloResumoDia.MINIMIZADO
+
+    // Ícone/descrição refletem a ação do PRÓXIMO toque no ciclo
+    // Expandido -> Compacto -> Minimizado -> Expandido.
+    val (chevronIcon, chevronDescricao) = when (estilo) {
+        EstiloResumoDia.EXPANDIDO -> Icons.Default.ExpandLess to "Recolher para compacto"
+        EstiloResumoDia.COMPACTO -> Icons.Default.UnfoldLess to "Minimizar"
+        EstiloResumoDia.MINIMIZADO -> Icons.Default.ExpandMore to "Expandir"
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (exibirAlfineteFixar) IconButton(
+                    onClick = onToggleResumoBotaoRegistroFixo,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isResumoBotaoRegistroFixo) {
+                            Icons.Default.PushPin
+                        } else {
+                            Icons.Outlined.PushPin
+                        },
+                        contentDescription = if (isResumoBotaoRegistroFixo) {
+                            "Resumo e botão de registro fixados. Toque para soltar."
+                        } else {
+                            "Fixar resumo e botão de registro no topo."
+                        },
+                        tint = if (isResumoBotaoRegistroFixo) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                if (!isMinimizado) {
+                    Text(
+                        text = "Resumo do Dia",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = textPrimary
+                    )
+                }
+            }
+
+            if (!isMinimizado) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = status.iconeStatus,
+                        contentDescription = null,
+                        tint = status.corStatus,
+                        modifier = Modifier.size(16.dp)
+                    )
+
+                    Spacer(Modifier.width(4.dp))
+
+                    Text(
+                        text = if (resumoDia.isNormal) {
+                            classificacaoDia ?: "Dia Útil"
+                        } else {
+                            "${resumoDia.tipoAusencia?.descricao} • Sem jornada obrigatória"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = textSecondary,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = if (adaptive.isLargeFont) 2 else 1
+                    )
+                }
+            }
+        }
+
+        Icon(
+            imageVector = chevronIcon,
+            contentDescription = chevronDescricao,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .size(22.dp)
+                .clickable(role = Role.Button) { onToggle() }
+        )
+    }
+}

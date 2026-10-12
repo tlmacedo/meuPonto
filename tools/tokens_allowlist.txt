@@ -7,16 +7,10 @@ components/EdicaoPontoModal.kt:7
 components/EmpregoSelector.kt:1
 components/FechamentoCicloBanner.kt:3
 components/FeriadoBanner.kt:3
-components/IntervaloCard.kt:12
 components/LiveCounter.kt:1
 components/LocalizacaoModal.kt:1
 components/LocationPickerDialog.kt:1
-components/PontoItem.kt:5
-components/PrevisaoIntervaloCard.kt:7
-components/ProximoPontoCard.kt:5
-components/RegistrarPontoButton.kt:4
 components/RegistrarPontoModal.kt:12
-components/ResumoCard.kt:10
 components/ShimmerItem.kt:1
 components/TimePickerDialog.kt:5
 components/ads/AdBannerComposable.kt:1
@@ -42,7 +36,6 @@ screen/chamado/list/ChamadoListScreen.kt:7
 screen/graficos/GraficosComponents.kt:6
 screen/historicociclos/HistoricoCiclosScreen.kt:5
 screen/history/HistoryScreen.kt:26
-screen/home/HomeScreen.kt:12
 screen/onboarding/OnboardingScreen.kt:19
 screen/pendencias/PendenciasScreen.kt:4
 screen/settings/backup/BackupScreen.kt:23

@@ -1,0 +1,234 @@
+package br.com.tlmacedo.meuponto.presentation.screen.home.captura
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
+import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import br.com.tlmacedo.meuponto.presentation.screen.home.HomeContent
+import br.com.tlmacedo.meuponto.presentation.components.EstiloResumoDia
+import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeFixtures.comResumo
+import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeFixtures.emBlocos
+import br.com.tlmacedo.meuponto.presentation.screen.home.HomeDaySearchContent
+import br.com.tlmacedo.meuponto.presentation.screen.home.HomeUiState
+import br.com.tlmacedo.meuponto.presentation.screen.home.search.DiaSearchCategory
+import br.com.tlmacedo.meuponto.presentation.screen.home.search.DiaSearchResult
+import br.com.tlmacedo.meuponto.presentation.screen.home.search.HomeDaySearchContentState
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Ignore
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Baseline da Home: 8 cenários x 4 configurações, mais tema escuro, estilo Painel de Embarque e busca do dia.
+ * Rede de segurança da refatoração: qualquer mudança visual não intencional quebra o verify.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi")
+class HomeCapturaTest {
+    private val relogio = RelogioCongeladoRule()
+    private val composeRule = createComposeRule()
+
+    // O relógio precisa estar congelado antes de a composição começar.
+    @get:Rule
+    val regras: RuleChain = RuleChain.outerRule(relogio).around(composeRule)
+
+    private fun configurar(config: HomeConfig) {
+        RuntimeEnvironment.setQualifiers(config.qualifiers)
+        RuntimeEnvironment.setFontScale(config.fonte)
+    }
+
+    /** Único ponto que conhece o prefixo do diretório de baselines. */
+    private fun gravar(nome: String) {
+        composeRule.onRoot().captureRoboImage("$DIRETORIO/$nome.png")
+    }
+
+    private fun capturar(
+        nome: String,
+        estado: HomeUiState,
+        config: HomeConfig,
+        tema: String = "light",
+        estilo: String = "material3",
+    ) {
+        configurar(config)
+        // Com fonte 2x o resumo e o botão fixos ocupam a janela toda e escondem o resto da Home; nessa config
+        // eles rolam junto com a lista, para a captura mostrar o que distingue cada cenário.
+        val estadoCaptura = if (config == HomeConfig.FONTE_GRANDE || config == HomeConfig.TABLET_PAISAGEM_FONTE_GRANDE) {
+            estado.copy(manterResumoBotaoRegistroFixos = false)
+        } else {
+            estado
+        }
+        composeRule.setContent {
+            MeuPontoTheme(temaForcado = tema, estiloVisualForcado = estilo) {
+                // Surface com o fundo do tema: sem ele a janela do Robolectric aparece clara no tema escuro.
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    val conteudo: @Composable () -> Unit = {
+                        HomeContent(
+                            uiState = estadoCaptura,
+                            onAction = {},
+                            onNavigateToFotoVisualizacao = {},
+                            verificarDiaEspecialUseCase = null,
+                            ausenciaRepository = null,
+                            onNavigateToPendencias = {},
+                        )
+                    }
+                    if (config.comCascaDoAparelho) CascaDoAparelho(conteudo) else conteudo()
+                }
+            }
+        }
+        gravar(nome)
+    }
+
+    /**
+     * Mesma casca do aparelho: MainActivity centraliza o app com teto de 840dp e a HomeScreen usa
+     * TelaAdaptativa(Painel) → ThemedScaffold, que aplica o padding lateral/vertical do AdaptiveInfo.
+     * Renderiza os componentes reais (sem Hilt: só tema e AdaptiveInfo), sem barra superior nem FAB.
+     * Ex.: tablet 1280dp → conteúdo de 840 − 2×32 = 776dp, não 1280dp.
+     */
+    @Composable
+    private fun CascaDoAparelho(conteudo: @Composable () -> Unit) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Box(modifier = Modifier.widthIn(max = LARGURA_MAXIMA_APP).fillMaxSize()) {
+                TelaAdaptativa(tipo = TipoConteudo.Painel) { conteudo() }
+            }
+        }
+    }
+
+    private fun todas(cenario: String, estado: HomeUiState, config: HomeConfig) =
+        capturar("${cenario}_${config.rotulo}", estado, config)
+
+    // --- 8 cenários x 4 configurações ---
+    @Test fun diaNormal_telefone() = todas("dia_normal", HomeFixtures.diaNormal(), HomeConfig.TELEFONE)
+    @Test fun diaNormal_fonte2x() = todas("dia_normal", HomeFixtures.diaNormal(), HomeConfig.FONTE_GRANDE)
+    @Test fun diaNormal_tabletRetrato() = todas("dia_normal", HomeFixtures.diaNormal(), HomeConfig.TABLET_RETRATO)
+    @Test fun diaNormal_tabletPaisagem() = todas("dia_normal", HomeFixtures.diaNormal(), HomeConfig.TABLET_PAISAGEM)
+
+    @Test fun diaNormal_tabletPaisagemFonte2x() = todas("dia_normal", HomeFixtures.diaNormal(), HomeConfig.TABLET_PAISAGEM_FONTE_GRANDE)
+
+    @Test fun diaVazio_telefone() = todas("dia_vazio", HomeFixtures.diaVazio(), HomeConfig.TELEFONE)
+    @Test fun diaVazio_fonte2x() = todas("dia_vazio", HomeFixtures.diaVazio(), HomeConfig.FONTE_GRANDE)
+    @Test fun diaVazio_tabletRetrato() = todas("dia_vazio", HomeFixtures.diaVazio(), HomeConfig.TABLET_RETRATO)
+    @Test fun diaVazio_tabletPaisagem() = todas("dia_vazio", HomeFixtures.diaVazio(), HomeConfig.TABLET_PAISAGEM)
+
+    @Test fun ferias_telefone() = todas("ferias", HomeFixtures.ferias(), HomeConfig.TELEFONE)
+    @Test fun ferias_fonte2x() = todas("ferias", HomeFixtures.ferias(), HomeConfig.FONTE_GRANDE)
+    @Test fun ferias_tabletRetrato() = todas("ferias", HomeFixtures.ferias(), HomeConfig.TABLET_RETRATO)
+    @Test fun ferias_tabletPaisagem() = todas("ferias", HomeFixtures.ferias(), HomeConfig.TABLET_PAISAGEM)
+
+    @Test fun feriado_telefone() = todas("feriado", HomeFixtures.feriado(), HomeConfig.TELEFONE)
+    @Test fun feriado_fonte2x() = todas("feriado", HomeFixtures.feriado(), HomeConfig.FONTE_GRANDE)
+    @Test fun feriado_tabletRetrato() = todas("feriado", HomeFixtures.feriado(), HomeConfig.TABLET_RETRATO)
+    @Test fun feriado_tabletPaisagem() = todas("feriado", HomeFixtures.feriado(), HomeConfig.TABLET_PAISAGEM)
+
+    @Test fun inconsistencia_telefone() = todas("inconsistencia", HomeFixtures.inconsistencia(), HomeConfig.TELEFONE)
+    @Test fun inconsistencia_fonte2x() = todas("inconsistencia", HomeFixtures.inconsistencia(), HomeConfig.FONTE_GRANDE)
+    @Test fun inconsistencia_tabletRetrato() = todas("inconsistencia", HomeFixtures.inconsistencia(), HomeConfig.TABLET_RETRATO)
+    @Test fun inconsistencia_tabletPaisagem() = todas("inconsistencia", HomeFixtures.inconsistencia(), HomeConfig.TABLET_PAISAGEM)
+
+    @Test fun ausencia_telefone() = todas("ausencia", HomeFixtures.ausencia(), HomeConfig.TELEFONE)
+    @Test fun ausencia_fonte2x() = todas("ausencia", HomeFixtures.ausencia(), HomeConfig.FONTE_GRANDE)
+    @Test fun ausencia_tabletRetrato() = todas("ausencia", HomeFixtures.ausencia(), HomeConfig.TABLET_RETRATO)
+    @Test fun ausencia_tabletPaisagem() = todas("ausencia", HomeFixtures.ausencia(), HomeConfig.TABLET_PAISAGEM)
+
+    @Test fun diaFuturo_telefone() = todas("dia_futuro", HomeFixtures.diaFuturo(), HomeConfig.TELEFONE)
+    @Test fun diaFuturo_fonte2x() = todas("dia_futuro", HomeFixtures.diaFuturo(), HomeConfig.FONTE_GRANDE)
+    @Test fun diaFuturo_tabletRetrato() = todas("dia_futuro", HomeFixtures.diaFuturo(), HomeConfig.TABLET_RETRATO)
+    @Test fun diaFuturo_tabletPaisagem() = todas("dia_futuro", HomeFixtures.diaFuturo(), HomeConfig.TABLET_PAISAGEM)
+
+    @Test fun semPoderRegistrar_telefone() = todas("sem_registrar", HomeFixtures.semPoderRegistrar(), HomeConfig.TELEFONE)
+    @Test fun semPoderRegistrar_fonte2x() = todas("sem_registrar", HomeFixtures.semPoderRegistrar(), HomeConfig.FONTE_GRANDE)
+    @Test fun semPoderRegistrar_tabletRetrato() = todas("sem_registrar", HomeFixtures.semPoderRegistrar(), HomeConfig.TABLET_RETRATO)
+    @Test fun semPoderRegistrar_tabletPaisagem() = todas("sem_registrar", HomeFixtures.semPoderRegistrar(), HomeConfig.TABLET_PAISAGEM)
+
+    // --- Estilo Blocos e intervalo aberto/aguardando saída, nos dois estilos (rede de segurança do IntervaloCard) ---
+    @Test fun diaNormalBlocos_telefone() = todas("dia_normal_blocos", HomeFixtures.diaNormal().emBlocos(), HomeConfig.TELEFONE)
+    @Test fun diaNormalBlocos_tabletPaisagem() = todas("dia_normal_blocos", HomeFixtures.diaNormal().emBlocos(), HomeConfig.TABLET_PAISAGEM)
+    @Test fun entradaAbertaTimeline_telefone() = todas("entrada_aberta_timeline", HomeFixtures.entradaAberta(), HomeConfig.TELEFONE)
+    @Test fun entradaAbertaBlocos_telefone() = todas("entrada_aberta_blocos", HomeFixtures.entradaAberta().emBlocos(), HomeConfig.TELEFONE)
+    @Test fun diaCompletoTimeline_telefone() = todas("dia_completo_timeline", HomeFixtures.diaCompleto(), HomeConfig.TELEFONE)
+    @Test fun diaCompletoBlocos_telefone() = todas("dia_completo_blocos", HomeFixtures.diaCompleto().emBlocos(), HomeConfig.TELEFONE)
+
+    // --- Variações de tema e estilo visual (telefone) ---
+    @Test fun diaNormal_escuro_telefone() =
+        capturar("dia_normal_escuro_telefone", HomeFixtures.diaNormal(), HomeConfig.TELEFONE, tema = "dark")
+
+    // Ignorado: no estilo Painel de Embarque o ResumoCard (MetricMiniCardPainel, BoxWithConstraints) fica dentro de
+    // um Row com height(IntrinsicSize.Min) e o Compose lança IllegalStateException (intrinsics de SubcomposeLayout).
+    // É um defeito do app, não do harness; reativar quando o ResumoCard for corrigido.
+    @Ignore("Painel de Embarque quebra em ResumoCard: BoxWithConstraints dentro de IntrinsicSize.Min")
+    @Test fun diaNormal_painelEmbarque_telefone() =
+        capturar("dia_normal_painel_telefone", HomeFixtures.diaNormal(), HomeConfig.TELEFONE, estilo = "painel_aeroporto")
+
+    // --- Modos do ResumoCard (EstiloResumoDia) x peles visuais, telefone (rede de segurança do ResumoCard) ---
+    // Modo: EXPANDIDO (MetricMiniCard*), COMPACTO = "resumido" (CompactMetricLine*), MINIMIZADO (só cabeçalho + barra).
+    private fun resumo(nome: String, modo: EstiloResumoDia, pele: String) =
+        capturar(nome, HomeFixtures.diaNormal().comResumo(modo), HomeConfig.TELEFONE, estilo = pele)
+
+    @Test fun resumoExpandido_material3() = resumo("resumo_expandido_material3_telefone", EstiloResumoDia.EXPANDIDO, "material3")
+    @Test fun resumoResumido_material3() = resumo("resumo_resumido_material3_telefone", EstiloResumoDia.COMPACTO, "material3")
+    @Test fun resumoMinimizado_material3() = resumo("resumo_minimizado_material3_telefone", EstiloResumoDia.MINIMIZADO, "material3")
+    @Test fun resumoExpandido_extrato() = resumo("resumo_expandido_extrato_telefone", EstiloResumoDia.EXPANDIDO, "extrato_bancario")
+    @Test fun resumoResumido_extrato() = resumo("resumo_resumido_extrato_telefone", EstiloResumoDia.COMPACTO, "extrato_bancario")
+    @Test fun resumoMinimizado_extrato() = resumo("resumo_minimizado_extrato_telefone", EstiloResumoDia.MINIMIZADO, "extrato_bancario")
+    @Test fun resumoExpandido_ctps() = resumo("resumo_expandido_ctps_telefone", EstiloResumoDia.EXPANDIDO, "carteira_trabalho")
+    @Test fun resumoResumido_ctps() = resumo("resumo_resumido_ctps_telefone", EstiloResumoDia.COMPACTO, "carteira_trabalho")
+    @Test fun resumoMinimizado_ctps() = resumo("resumo_minimizado_ctps_telefone", EstiloResumoDia.MINIMIZADO, "carteira_trabalho")
+    @Test fun resumoResumido_painel() = resumo("resumo_resumido_painel_telefone", EstiloResumoDia.COMPACTO, "painel_aeroporto")
+    @Test fun resumoMinimizado_painel() = resumo("resumo_minimizado_painel_telefone", EstiloResumoDia.MINIMIZADO, "painel_aeroporto")
+
+    // --- Busca do dia ---
+    private fun capturarBusca(nome: String, query: String, estado: HomeDaySearchContentState) {
+        configurar(HomeConfig.TELEFONE)
+        composeRule.setContent {
+            MeuPontoTheme(temaForcado = "light") {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    HomeDaySearchContent(
+                        query = query,
+                        state = estado,
+                        onRetry = {},
+                        onResultClick = {},
+                    )
+                }
+            }
+        }
+        gravar(nome)
+    }
+
+    @Test fun busca_resultados() = capturarBusca(
+        "busca_resultados_telefone",
+        "almoço",
+        HomeDaySearchContentState(
+            results = listOf(
+                DiaSearchResult("1", HomeFixtures.DATA, DiaSearchCategory.PONTO, "12:05", pontoId = 2L),
+                DiaSearchResult("2", HomeFixtures.DATA.minusDays(1), DiaSearchCategory.COMENTARIO, "Almoço com a equipe", origem = "Ponto"),
+                DiaSearchResult("3", HomeFixtures.DATA.minusDays(7), DiaSearchCategory.FERIADO, "Feriado de almoço"),
+            ),
+        ),
+    )
+
+    @Test fun busca_vazia() = capturarBusca("busca_vazia_telefone", "xyz", HomeDaySearchContentState())
+
+    private companion object {
+        // O outputDir do plugin não altera o caminho passado ao captureRoboImage.
+        const val DIRETORIO = "src/test/snapshots/home"
+
+        // Teto de largura do app em MainActivity (Box widthIn(max = 840.dp)).
+        val LARGURA_MAXIMA_APP = 840.dp
+    }
+}

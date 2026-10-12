@@ -2,69 +2,38 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import androidx.compose.runtime.State
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import br.com.tlmacedo.meuponto.util.pluralizar
 import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.PunchClock
@@ -76,18 +45,7 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CloudSync
-import androidx.compose.material.icons.outlined.Error
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -99,12 +57,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -115,19 +72,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -135,88 +82,50 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
-import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
-import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
-import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
-import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.FeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
-import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
-import br.com.tlmacedo.meuponto.presentation.components.AusenciaBanner
-import br.com.tlmacedo.meuponto.presentation.components.CicloBanner
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
-import br.com.tlmacedo.meuponto.presentation.components.EdicaoModal
-import br.com.tlmacedo.meuponto.presentation.components.EstiloVisualizacaoTurno
-import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
-import br.com.tlmacedo.meuponto.presentation.components.FeriadoBanner
-import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
-import br.com.tlmacedo.meuponto.presentation.components.IntervaloCard
-import br.com.tlmacedo.meuponto.presentation.components.LocalizacaoModal
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
-import br.com.tlmacedo.meuponto.presentation.components.PrevisaoIntervaloCard
-import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
-import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
-import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
-import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
-import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.components.MotionSpecs
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
-import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
+import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
-import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
-import br.com.tlmacedo.meuponto.presentation.screen.home.search.DiaSearchResult
-import br.com.tlmacedo.meuponto.presentation.screen.home.search.HomeDaySearchContentState
 import br.com.tlmacedo.meuponto.presentation.screen.home.search.HomeDaySearchViewModel
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
-import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
-import br.com.tlmacedo.meuponto.presentation.theme.appColors
+import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
-import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
-import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
-import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
-import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
-import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 // CHM-20260808-DEC2531B: carrossel de dias da Home (HorizontalPager). Epoch fixo bem no passado
 // e uma janela grande de páginas cobrem qualquer data plausível (~370 anos), evitando índices
 // negativos na conversão dia<->página sem precisar de um pager "infinito" (Int.MAX_VALUE).
 private val HOME_PAGER_EPOCH: LocalDate = LocalDate.of(2000, 1, 1)
-private const val HOME_PAGER_PAGE_COUNT = 135_000
 
 // Espaçamento entre os cards da Home (TopBar -> card de data -> resumo -> demais cards).
 // Próprio da Home — não usa o AdaptiveInfo.cardSpacing compartilhado com outras telas
 // (Configurações, Backup etc.) porque aqui o pedido foi por um respiro bem mais compacto.
-private val HomeCardSpacing = 8.dp
+internal val HomeCardSpacing = 8.dp
 
 // Espaçamento específico do card de data: TopBar -> card de data -> resumo. Menor que o
 // HomeCardSpacing e aplicado simetricamente (mesmo valor para cima e para baixo do card),
 // vindo de uma única fonte para não somar paddings diferentes de cada lado.
-private val HomeDateCardSpacing = 0.dp
+internal val HomeDateCardSpacing = 0.dp
 
 /** Relógio de 1 segundo alinhado à virada do segundo; devolve State para só recompor quem lê. */
 @Composable
-private fun rememberHoraAtualSegundoASegundo(): State<LocalTime> =
+internal fun rememberHoraAtualSegundoASegundo(): State<LocalTime> =
     produceState(initialValue = LocalTime.now()) {
         while (true) {
             value = LocalTime.now()
@@ -423,13 +332,16 @@ fun HomeScreen(
             )
         }
 
-        ThemedScaffold(
+        // Painel: até 1200dp, então não estreita o telefone (a MainActivity já limita a 840dp).
+        TelaAdaptativa(
+            tipo = TipoConteudo.Painel,
             showAdBanner = true,
             floatingActionButton = {
                 if (!searchActive) {
+                    val fabDesligado = rememberAnimacoesDesligadas()
                     val fabRotacao by animateFloatAsState(
                         targetValue = if (fabMenuExpandido) 45f else 0f,
-                        animationSpec = tween(durationMillis = 300),
+                        animationSpec = MotionSpecs.respeitando(fabDesligado, tween(durationMillis = 300)),
                         label = "fab_rotation"
                     )
 
@@ -445,8 +357,11 @@ fun HomeScreen(
                             visible = exibirFabRegistroCompacto &&
                                     uiState.podeRegistrarPonto &&
                                     !fabMenuExpandido,
-                            enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
-                            exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 }
+                            // FAB compacto: fade + escala (spring rápido); sem movimento com "Remover animações"
+                            enter = if (fabDesligado) EnterTransition.None else
+                                fadeIn(MotionSpecs.rapido()) + scaleIn(MotionSpecs.rapido(), initialScale = 0.8f),
+                            exit = if (fabDesligado) ExitTransition.None else
+                                fadeOut(MotionSpecs.rapido()) + scaleOut(MotionSpecs.rapido(), targetScale = 0.8f)
                         ) {
                             SmallFloatingActionButton(
                                 onClick = { viewModel.onAction(HomeAction.RegistrarPontoAgora) },
@@ -464,8 +379,11 @@ fun HomeScreen(
 
                         AnimatedVisibility(
                             visible = fabMenuExpandido,
-                            enter = fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 2 },
-                            exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 2 }
+                            // Speed dial (anterior à Onda): mesmos tweens, sem movimento com "Remover animações"
+                            enter = if (fabDesligado) EnterTransition.None else
+                                fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 2 },
+                            exit = if (fabDesligado) ExitTransition.None else
+                                fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 2 }
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.End,
@@ -515,7 +433,6 @@ fun HomeScreen(
                 }
             },
             modifier = Modifier.fillMaxSize(),
-            contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
                 if (searchActive) {
                     HomeDaySearchTopBar(
@@ -606,7 +523,7 @@ fun HomeScreen(
                 }
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }
-        ) { paddingValues ->
+        ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 if (searchActive) {
                     HomeDaySearchContent(
@@ -623,7 +540,6 @@ fun HomeScreen(
                                 )
                             )
                         },
-                        modifier = Modifier.padding(paddingValues)
                     )
                 } else {
                     // CHM-20260808-DEC2531B: carrossel real de dias (HorizontalPager), só na Home.
@@ -638,16 +554,68 @@ fun HomeScreen(
                     fun paginaParaData(pagina: Int): LocalDate =
                         HOME_PAGER_EPOCH.plusDays(pagina.toLong())
 
+                    // Entrada escalonada só no dia exibido ao abrir a Home: os dias trocados pelo
+                    // pager (gesto ou salto) já chegam deslizando e não reanimam a lista.
+                    var entradaPendente by rememberSaveable { mutableStateOf(true) }
+                    val diaDaEntrada = remember { uiState.dataSelecionada }
+                    LaunchedEffect(uiState.dataSelecionada) {
+                        if (uiState.dataSelecionada != diaDaEntrada) entradaPendente = false
+                    }
+
                     val pagerState = rememberPagerState(
                         initialPage = dataParaPagina(uiState.dataSelecionada)
                     ) { HOME_PAGER_PAGE_COUNT }
 
-                    // Navegação disparada por botão/date picker/busca: pula a página instantaneamente
-                    // (sem animação), só sincronizando o carrossel com o dia já oficialmente trocado.
+                    val animacoesDesligadas = rememberAnimacoesDesligadas()
+                    // Id do salto programático (botão/calendário/busca) em andamento; 0 = nenhum.
+                    // Enquanto != 0, o coletor de settledPage abaixo ignora as páginas por onde o salto
+                    // passa, e o arrasto do pager fica desligado (userScrollEnabled) para que um toque
+                    // nessa janela seja clique e não um gesto que pare o salto. Cada salto tem id
+                    // próprio: o finally de um salto cancelado só limpa o estado se ainda for o dono,
+                    // então não importa se o dispatcher retoma o salto antigo antes ou depois de
+                    // iniciar o novo (elimina a dependência da ordem FIFO entre os dois).
+                    val saltoProgramatico = remember { mutableIntStateOf(0) }
+                    var ultimoIdSalto by remember { mutableIntStateOf(0) }
+
+                    // Navegação disparada por botão/date picker/busca: leva o carrossel até o dia já
+                    // oficialmente trocado. "Próximo"/"Anterior" (1 página) é instantâneo, como em
+                    // master — o cabeçalho de data está dentro da página e um toque repetido precisa
+                    // cair no "Próximo" da página nova, não em conteúdo em movimento. Saltos de 2+
+                    // páginas animam (spring padrão; salto longo parte da vizinha do alvo para não
+                    // varrer dezenas de páginas); com "Remover animações" tudo é instantâneo.
                     LaunchedEffect(uiState.dataSelecionada) {
                         val paginaAlvo = dataParaPagina(uiState.dataSelecionada)
-                        if (pagerState.currentPage != paginaAlvo && !pagerState.isScrollInProgress) {
-                            pagerState.scrollToPage(paginaAlvo)
+                        // Também conta como fora do lugar a mesma página com deslocamento fracionário
+                        // (salto cancelado no meio, ou PagerState restaurado no meio de um salto):
+                        // sem isso o pager ficaria parado entre duas páginas até o usuário arrastar.
+                        val foraDoLugar = pagerState.currentPage != paginaAlvo ||
+                            pagerState.currentPageOffsetFraction != 0f
+                        // Rolagem em curso sem salto nosso = arrasto do usuário: não interfere (quando
+                        // assentar, o coletor abaixo confirma o dia). Salto nosso ainda vivo é substituído
+                        // (o MutatorMutex do pager cancela o anterior).
+                        val arrastoDoUsuario =
+                            pagerState.isScrollInProgress && saltoProgramatico.intValue == 0
+                        if (foraDoLugar && !arrastoDoUsuario) {
+                            val idSalto = ++ultimoIdSalto
+                            saltoProgramatico.intValue = idSalto
+                            try {
+                                val atual = pagerState.currentPage
+                                if (deveAnimarSalto(atual, paginaAlvo, animacoesDesligadas)) {
+                                    val partida = paginaDePartidaDoSalto(atual, paginaAlvo)
+                                    if (partida != atual) pagerState.scrollToPage(partida)
+                                    pagerState.animateScrollToPage(
+                                        page = paginaAlvo,
+                                        animationSpec = especTrocaDia(desligado = false)
+                                    )
+                                } else {
+                                    // Δ ≤ 1 (inclui alinhar a própria página) ou animações desligadas
+                                    pagerState.scrollToPage(paginaAlvo)
+                                }
+                            } finally {
+                                // Sempre desliga ao terminar/cancelar, mas só se nenhum salto mais
+                                // novo já tiver assumido: nunca vaza ligado nem apaga o do sucessor.
+                                if (saltoProgramatico.intValue == idSalto) saltoProgramatico.intValue = 0
+                            }
                         }
                     }
 
@@ -655,6 +623,14 @@ fun HomeScreen(
                     // confirma a troca de dia (ou volta se estiver fora dos limites de navegação).
                     LaunchedEffect(pagerState) {
                         snapshotFlow { pagerState.settledPage }.collect { paginaAssentada ->
+                            // Página intermediária de um salto programático: não é swipe, ignora.
+                            // Quando o salto termina, o finally zera o id antes desta emissão (a
+                            // notificação do snapshot é despachada depois), mas aí a página assentada
+                            // já é a do dia selecionado e o if abaixo não faz nada. Dependência que
+                            // resta da ordem do dispatcher: um salto cancelado por outro mais novo
+                            // pode assentar numa página intermediária; o efeito novo é lançado na
+                            // mesma composição, antes da notificação, e já religou o id ao emitir.
+                            if (saltoProgramatico.intValue != 0) return@collect
                             val dataAlvo = paginaParaData(paginaAssentada)
                             val dataAtual = uiStateAtual.dataSelecionada
                             if (dataAlvo != dataAtual) {
@@ -676,7 +652,10 @@ fun HomeScreen(
                                         "evento=home_navegacao_swipe_pager_bloqueada func=onSettle dataAlvo=%s",
                                         dataAlvo
                                     )
-                                    pagerState.animateScrollToPage(dataParaPagina(dataAtual))
+                                    pagerState.animateScrollToPage(
+                                        page = dataParaPagina(dataAtual),
+                                        animationSpec = especTrocaDia(animacoesDesligadas)
+                                    )
                                 }
                             }
                         }
@@ -685,6 +664,8 @@ fun HomeScreen(
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize(),
+                        // Durante o salto programático o toque é clique, não arrasto (ver acima)
+                        userScrollEnabled = saltoProgramatico.intValue == 0,
                         key = { it }
                     ) { pagina ->
                         val dataDaPagina = remember(pagina) { paginaParaData(pagina) }
@@ -692,9 +673,7 @@ fun HomeScreen(
                             if (uiState.isLoading && uiState.pontosHoje.isEmpty()) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(paddingValues)
+                                    modifier = Modifier.fillMaxSize()
                                 ) {
                                     CircularProgressIndicator()
                                 }
@@ -706,7 +685,10 @@ fun HomeScreen(
                                     onRegistrarCompactoVisibilityChange = {
                                         exibirFabRegistroCompacto = it
                                     },
-                                    modifier = Modifier.padding(paddingValues),
+                                    // Comparação direta (e não só o flag) para o novo dia já
+                                    // compor sem entrada no mesmo quadro em que a data muda.
+                                    animarEntrada = entradaPendente &&
+                                        uiState.dataSelecionada == diaDaEntrada,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope,
                                     verificarDiaEspecialUseCase = viewModel.verificarDiaEspecialUseCase,
@@ -717,8 +699,7 @@ fun HomeScreen(
                         } else {
                             HomeDiaPreviewContent(
                                 data = dataDaPagina,
-                                carregarPreview = viewModel::carregarPreviaDia,
-                                modifier = Modifier.padding(paddingValues)
+                                carregarPreview = viewModel::carregarPreviaDia
                             )
                         }
                     }
@@ -734,1013 +715,6 @@ fun HomeScreen(
                             }
                     )
                 }
-                }
-            }
-    }
-}
-
-/**
- * CHM-20260808-DEC2531B: preview leve de um dia vizinho, exibido nas páginas adjacentes do
- * carrossel enquanto o usuário arrasta na Home. Não interativo (sem edição/registro de ponto) —
- * é só uma prévia; a página só vira o [HomeContent] completo depois que o gesto assenta e o dia
- * passa a ser oficialmente o [HomeUiState.dataSelecionada].
- */
-@Composable
-private fun HomeDiaPreviewContent(
-    data: LocalDate,
-    carregarPreview: suspend (LocalDate) -> DiaPreviewUiState,
-    modifier: Modifier = Modifier
-) {
-    val adaptive = LocalAdaptiveInfo.current
-    val preview by produceState(initialValue = DiaPreviewUiState(data = data), key1 = data) {
-        value = carregarPreview(data)
-    }
-    val dataFormatada = remember(data) {
-        data.format(DateTimeFormatter.ofPattern("EEEE, dd/MM", Locale.forLanguageTag("pt-BR")))
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = dataFormatada.replaceFirstChar { it.uppercase() },
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(16.dp))
-        ThemedOutlinedSurface(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                when {
-                    preview.carregando -> CircularProgressIndicator(modifier = Modifier.size(28.dp))
-                    preview.isFeriado -> Text("Feriado", style = MaterialTheme.typography.bodyLarge)
-                    preview.tipoAusencia != null -> Text(
-                        preview.tipoAusencia!!.descricao,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center
-                    )
-
-                    !preview.temPontos -> Text(
-                        "Sem pontos registrados",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    else -> {
-                        Text(
-                            "Trabalhado: ${preview.horasTrabalhadasMinutos.minutosParaHoraMinuto()}",
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Saldo: ${preview.saldoDiaMinutos.minutosParaSaldoFormatado()}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeDaySearchTopBar(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) {
-        delay(120)
-        focusRequester.requestFocus()
-    }
-
-    ThemedOutlinedSurface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        shape = RoundedCornerShape(28.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onClose) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
-                    contentDescription = "Fechar pesquisa",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(focusRequester),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.titleMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface
-                ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = {}),
-                decorationBox = { innerTextField ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (query.isBlank()) {
-                                Text(
-                                    text = "Pesquisar pontos, comentários e dias",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            innerTextField()
-                        }
-                    }
-                }
-            )
-
-            if (query.isNotBlank()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Limpar pesquisa",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeDaySearchContent(
-    query: String,
-    state: HomeDaySearchContentState,
-    onRetry: () -> Unit,
-    onResultClick: (DiaSearchResult) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val adaptive = LocalAdaptiveInfo.current
-
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = adaptive.screenHorizontalPadding,
-            vertical = adaptive.screenVerticalPadding
-        ),
-        verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing)
-    ) {
-        when {
-            state.isLoading -> item(key = "search-loading") {
-                HomeDaySearchMessage(
-                    title = "Preparando pesquisa",
-                    description = "Lendo o histórico do emprego e verificando inconsistências.",
-                    showProgress = true
-                )
-            }
-
-            state.error != null -> item(key = "search-error") {
-                HomeDaySearchMessage(
-                    title = "Não foi possível pesquisar",
-                    description = state.error,
-                    actionLabel = "Tentar novamente",
-                    onAction = onRetry
-                )
-            }
-
-            query.isBlank() -> item(key = "search-start") {
-                HomeDaySearchMessage(
-                    title = "Pesquise nos registros por dia",
-                    description = "Busque por data, horário, comentário, inconsistência, feriado ou ausência."
-                )
-            }
-
-            state.results.isEmpty() -> item(key = "search-empty") {
-                HomeDaySearchMessage(
-                    title = "Nenhum resultado",
-                    description = "Não encontrei registros para “${query.trim()}”. Tente uma palavra mais simples."
-                )
-            }
-
-            else -> {
-                item(key = "search-summary") {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = "Resultados",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${pluralizar(state.results.size, "resultado", "resultados")} para “${query.trim()}”",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                items(
-                    items = state.results,
-                    key = { it.id }
-                ) { result ->
-                    HomeDaySearchResultRow(result = result, onClick = { onResultClick(result) })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeDaySearchMessage(
-    title: String,
-    description: String,
-    showProgress: Boolean = false,
-    actionLabel: String? = null,
-    onAction: () -> Unit = {}
-) {
-    ThemedOutlinedSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (showProgress) {
-                CircularProgressIndicator(modifier = Modifier.size(32.dp))
-            } else {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            actionLabel?.let { label ->
-                TextButton(onClick = onAction) { Text(label) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeDaySearchResultRow(
-    result: DiaSearchResult,
-    onClick: () -> Unit
-) {
-    ThemedOutlinedSurface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick, role = Role.Button),
-        shape = RoundedCornerShape(20.dp),
-        accentColor = MaterialTheme.colorScheme.primary
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = result.data.format(DateFormatters.DATA),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = result.origem?.let { "${result.category.label} • $it" }
-                        ?: result.category.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Text(
-                text = result.value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-
-@Composable
-private fun FeriasCountdownHomeCard(
-    countdown: FeriasCountdown,
-    onClick: () -> Unit,
-    onEditar: () -> Unit,
-    onExcluir: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var menuExpanded by remember { mutableStateOf(false) }
-
-    ThemedOutlinedSurface(
-        modifier = modifier
-            .clickable(onClick = onClick, role = Role.Button)
-            .animateContentSize(),
-        shape = RoundedCornerShape(28.dp),
-        accentColor = MaterialTheme.colorScheme.primary
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ThemedIconTile(
-                icon = Icons.Default.Event,
-                tint = MaterialTheme.colorScheme.primary,
-                size = 54.dp,
-                iconSize = 28.dp
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = countdown.titulo,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Text(
-                    text = countdown.periodo,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                countdown.detalhe?.let { detalhe ->
-                    Text(
-                        text = detalhe,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Text(
-                text = if (countdown.diasRestantes == 1L) "1 dia" else "${countdown.diasRestantes} dias",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
-            )
-
-            Box {
-                IconButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "Opções das férias",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Editar férias") },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = null
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onEditar()
-                        }
-                    )
-
-                    DropdownMenuItem(
-                        text = { Text("Excluir férias") },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onExcluir()
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-
-private fun rotuloAcaoAusenciaHome(tipo: TipoAusencia): String =
-    tipo.descricao.lowercase()
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun InconsistenciaBottomSheet(
-    pendencia: PendenciaDia,
-    onDismiss: () -> Unit,
-    onVerPendencias: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val titulo = when (pendencia.status) {
-        StatusDiaPonto.BLOQUEADO -> "Ponto bloqueado hoje"
-        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> "Atenção no ponto de hoje"
-        else -> "Informações do ponto"
-    }
-    val icone = when (pendencia.status) {
-        StatusDiaPonto.BLOQUEADO -> Icons.Outlined.Error
-        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> Icons.Outlined.Warning
-        else -> Icons.Outlined.Info
-    }
-    val iconeTint = when (pendencia.status) {
-        StatusDiaPonto.BLOQUEADO -> MaterialTheme.colorScheme.error
-        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.primary
-    }
-
-    ThemedModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(imageVector = icone, contentDescription = null, tint = iconeTint)
-                Text(
-                    text = titulo,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Text(
-                text = "${pluralizar(pendencia.inconsistencias.size, "inconsistência detectada", "inconsistências detectadas")} hoje",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            val ordenadas = pendencia.inconsistencias.sortedBy { it.inconsistencia.severidade.ordinal }
-            ordenadas.forEach { detectada ->
-                val tipo = when {
-                    detectada.isBloqueante -> TipoAlertaInline.BLOQUEANTE
-                    detectada.isPendente -> TipoAlertaInline.PENDENTE
-                    else -> TipoAlertaInline.INFO
-                }
-                AlertaInlineCard(
-                    tipo = tipo,
-                    titulo = detectada.inconsistencia.descricao,
-                    mensagem = detectada.detalhes ?: ""
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Fechar")
-                }
-                Button(
-                    onClick = onVerPendencias,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Ver Pendências")
-                }
-            }
-        }
-    }
-}
-
-/**
- * Componente interno para gerenciar todos os diálogos e modais da Home.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HomeDialogs(
-    uiState: HomeUiState,
-    onAction: (HomeAction) -> Unit,
-    scannerLauncher: ActivityResultLauncher<IntentSenderRequest>,
-    docScanner: DocumentScannerWrapper
-) {
-    LocalContext.current
-    // 1. Date Picker
-    if (uiState.showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataSelecionada.toDatePickerMillis()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.let {
-                    onAction(HomeAction.SelecionarData(it.toLocalDateFromDatePicker()))
-                }
-                onAction(HomeAction.FecharDatePicker)
-            },
-            onDismiss = { onAction(HomeAction.FecharDatePicker) }
-        )
-    }
-
-    // 2. Fechamento de Ciclo
-    if (uiState.showFechamentoCicloDialog) {
-        (uiState.estadoCiclo as? EstadoCiclo.Pendente)?.let { estadoPendente ->
-            FechamentoCicloDialog(
-                estadoCiclo = estadoPendente,
-                onConfirmar = {
-                    onAction(
-                        HomeAction.ConfirmarFechamentoCiclo(
-                            estadoPendente.ciclo.saldoAtualMinutos.toLong(),
-                            "Fechamento de ciclo"
-                        )
-                    )
-                },
-                onCancelar = { onAction(HomeAction.FecharDialogFechamentoCiclo) }
-            )
-        }
-    }
-
-    // 3. Image Picker ( Launcher Helper )
-    ComprovanteImagePicker(
-        showSourceDialog = uiState.showFotoSourceDialog,
-        onDismissSourceDialog = { onAction(HomeAction.FecharFotoSourceDialog) },
-        cameraUri = uiState.cameraUri,
-        onCameraResult = { success, origem -> if (success) onAction(HomeAction.ConfirmarFotoCamera) },
-        onGalleryResult = { uri, origem ->
-            uri?.let {
-                onAction(
-                    HomeAction.SelecionarFotoComprovante(
-                        it,
-                        origem
-                    )
-                )
-            }
-        },
-        onPermissionDenied = { onAction(HomeAction.MostrarMensagem(it)) },
-        onLaunchCustomCamera = { onAction(HomeAction.AbrirCameraCapture) },
-        docScanner = docScanner,
-        scannerLauncher = scannerLauncher
-    )
-
-    // 4. Modais de Ponto
-    uiState.edicaoModal?.let { modal ->
-        EdicaoModal(
-            ponto = modal.ponto,
-            tipoDescricao = modal.tipoDescricao,
-            isSaving = modal.isSaving,
-            nsrHabilitado = uiState.nsrHabilitado,
-            tipoNsr = uiState.tipoNsr,
-            fotoHabilitada = uiState.fotoHabilitada,
-            fotoUri = modal.fotoUri,
-            fotoPathAbsoluto = modal.fotoPathAbsoluto,
-            fotoRemovida = modal.fotoRemovida,
-            isProcessingOcr = modal.isProcessingOcr,
-            onCapturarFoto = { onAction(HomeAction.AbrirFotoSourceDialog) },
-            onRemoverFoto = { onAction(HomeAction.RemoverFotoEdicaoModal) },
-            onReprocessarOcr = { onAction(HomeAction.ReprocessarOcrEdicaoModal) },
-            onConfirmar = { h, n, m, d, o ->
-                onAction(
-                    HomeAction.SalvarEdicaoModal(
-                        modal.ponto.id, h, n, m, d, o
-                    )
-                )
-            },
-            onDismiss = { onAction(HomeAction.FecharEdicaoModal) }
-        )
-    }
-
-    uiState.exclusaoModal?.let { modal ->
-        ExclusaoModal(
-            ponto = modal.ponto, tipoDescricao = modal.tipoDescricao, isDeleting = modal.isDeleting,
-            onConfirmar = {
-                onAction(
-                    HomeAction.ConfirmarExclusaoModal(
-                        modal.ponto.id,
-                        "Removido pelo usuário"
-                    )
-                )
-            },
-            onDismiss = { onAction(HomeAction.FecharExclusaoModal) }
-        )
-    }
-
-    uiState.localizacaoModal?.let { modal ->
-        LocalizacaoModal(
-            ponto = modal.ponto,
-            tipoDescricao = modal.tipoDescricao,
-            onDismiss = { onAction(HomeAction.FecharLocalizacaoModal) })
-    }
-
-    uiState.fotoModal?.let { modal ->
-        val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
-        val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
-        FotoPontoModal(
-            tipoDescricao = "Comprovante - ${modal.tipoDescricao}",
-            subtitulo = "${modal.ponto.hora.format(timeFormatter)} • ${modal.ponto.dataHora.format(dateFormatter)}",
-            fotoPath = modal.fotoPath,
-            onDismiss = { onAction(HomeAction.FecharFotoModal) },
-            onSalvarFoto = { path -> onAction(HomeAction.SalvarFotoModal(modal.ponto.id, path)) })
-    }
-
-    uiState.ausenciaParaVisualizarAnexo?.let { ausencia ->
-        val path = uiState.ausenciaAnexoPathResolvido
-        if (!path.isNullOrBlank()) {
-            FotoPontoModal(
-                tipoDescricao = ausencia.tipoDescricaoCompleta,
-                fotoPath = path,
-                onDismiss = { onAction(HomeAction.FecharVisualizacaoAnexoAusencia) },
-                onSalvarFoto = { novoPath ->
-                    onAction(
-                        HomeAction.SalvarImagemEditadaAusencia(
-                            ausenciaId = ausencia.id,
-                            path = novoPath
-                        )
-                    )
-                }
-            )
-        }
-    }
-
-    // Vibração curta de confirmação quando o registro é salvo e o modal fecha.
-    val haptic = LocalHapticFeedback.current
-    val modalAberto = uiState.registrarPontoModal != null
-    val salvandoRegistro = uiState.registrarPontoModal?.isSaving == true
-    var registroEmSalvamento by remember { mutableStateOf(false) }
-    LaunchedEffect(modalAberto, salvandoRegistro) {
-        when {
-            salvandoRegistro -> registroEmSalvamento = true
-            !modalAberto && registroEmSalvamento -> {
-                registroEmSalvamento = false
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            }
-            modalAberto -> registroEmSalvamento = false
-        }
-    }
-
-    uiState.registrarPontoModal?.let { modal ->
-        RegistrarPontoModal(
-            state = modal,
-            proximoTipo = uiState.proximoTipo,
-            nsrHabilitado = uiState.nsrHabilitado,
-            tipoNsr = uiState.tipoNsr,
-            fotoHabilitada = uiState.fotoHabilitada,
-            fotoObrigatoria = uiState.fotoObrigatoria,
-            ocrHabilitado = uiState.configuracaoEmprego?.fotoRegistrarPontoOcr == true,
-            configLocalizacaoHabilitada = uiState.localizacaoHabilitada,
-            comentarioHabilitado = uiState.configuracaoEmprego?.comentarioHabilitado == true,
-            comentarioObrigatorio = modal.isObservacaoObrigatoria,
-            onNsrChange = { onAction(HomeAction.AtualizarNsrRegistroModal(it)) },
-            onObservacaoChange = { onAction(HomeAction.AtualizarObservacaoRegistroModal(it)) },
-            onCapturarFoto = { onAction(HomeAction.AbrirFotoSourceDialog) },
-            onRemoverFoto = { onAction(HomeAction.AtualizarFotoRegistroModal(null)) },
-            onReprocessarOcr = { onAction(HomeAction.ReprocessarOcrRegistroModal) },
-            onCapturarLocalizacao = { onAction(HomeAction.CapturarLocalizacaoRegistroModal) },
-            onAbrirTimePicker = { onAction(HomeAction.AbrirTimePickerRegistroModal) },
-            onFecharTimePicker = { onAction(HomeAction.FecharTimePickerRegistroModal) },
-            onHoraSelecionada = { onAction(HomeAction.AtualizarHoraRegistroModal(it)) },
-            onDiaSeguinteChange = { onAction(HomeAction.DefinirDiaSeguinteRegistroModal(it)) },
-            onConfirmar = { onAction(HomeAction.ConfirmarRegistroPontoModal) },
-            onDismiss = { onAction(HomeAction.FecharRegistrarPontoModal) }
-        )
-    }
-
-    // Criação de novo ajuste de saldo a partir do Resumo do Dia
-    if (uiState.mostrarDialogNovoAjusteSaldo) {
-        NovoAjusteSaldoDialog(uiState = uiState, onAction = onAction)
-    }
-}
-
-
-@Composable
-private fun JustificativaInfoCard(
-    tituloPendencia: String,
-    informacoesPendencia: String?,
-    justificativa: String?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    /*
-     * Estado intencionalmente local e não saveable:
-     * sempre inicia colapsado quando o card é recriado.
-     */
-    val expandidoState = remember(
-        tituloPendencia,
-        informacoesPendencia,
-        justificativa
-    ) {
-        mutableStateOf(false)
-    }
-
-    val expandido = expandidoState.value
-    val animacaoCardSpec = tween<IntSize>(
-        durationMillis = 260,
-        easing = FastOutSlowInEasing
-    )
-    val animacaoAlphaSpec = tween<Float>(
-        durationMillis = 180,
-        easing = FastOutSlowInEasing
-    )
-    val rotacaoSeta = animateFloatAsState(
-        targetValue = if (expandido) 180f else 0f,
-        animationSpec = tween(
-            durationMillis = 220,
-            easing = FastOutSlowInEasing
-        ),
-        label = "justificativaInfoCardArrowRotation"
-    )
-
-    val avisoCores = MaterialTheme.appColors
-    val corAmarelaFundo = avisoCores.warningContainer
-    val corAmarelaBorda = avisoCores.warningAccent
-    val corAmarelaBloco = avisoCores.warningBlock
-    val corTextoEscuro = avisoCores.onWarningBlock
-    val corTextoClaro = avisoCores.onWarningContainer
-    val corTextoSuave = avisoCores.onWarningContainerVariant
-    val motivoCompacto = informacoesPendencia
-        ?.takeIf { it.isNotBlank() }
-        ?: "Pendência justificada neste dia."
-
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = corAmarelaFundo
-        ),
-        border = BorderStroke(1.25.dp, corAmarelaBorda),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateContentSize(
-                    animationSpec = animacaoCardSpec
-                )
-                .clickable(role = Role.Button) { expandidoState.value = !expandido }
-                .padding(
-                    horizontal = 14.dp,
-                    vertical = if (expandido) 14.dp else 10.dp
-                ),
-            verticalArrangement = Arrangement.spacedBy(
-                if (expandido) 10.dp else 6.dp
-            )
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = corAmarelaBorda
-                )
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
-                ) {
-                    Text(
-                        text = "Pendência justificada",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = corTextoClaro,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    if (!expandido) {
-                        Text(
-                            text = tituloPendencia,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = corTextoClaro,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    } else {
-                        Text(
-                            text = "Toque para recolher",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = corTextoSuave,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                IconButton(
-                    onClick = { expandidoState.value = !expandido }
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.KeyboardArrowDown,
-                        contentDescription = if (expandido) {
-                            "Recolher detalhes"
-                        } else {
-                            "Expandir detalhes"
-                        },
-                        tint = corAmarelaBorda,
-                        modifier = Modifier.rotate(rotacaoSeta.value)
-                    )
-                }
-            }
-
-            if (!expandido) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = motivoCompacto,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = corTextoSuave,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    if (!justificativa.isNullOrBlank()) {
-                        Box(
-                            modifier = Modifier
-                                .background(
-                                    color = corAmarelaBloco,
-                                    shape = RoundedCornerShape(999.dp)
-                                )
-                                .border(
-                                    width = 1.dp,
-                                    color = corAmarelaBorda,
-                                    shape = RoundedCornerShape(999.dp)
-                                )
-                                .padding(horizontal = 9.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = "Justificada",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = corTextoEscuro,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-
-            AnimatedVisibility(
-                visible = expandido,
-                enter = fadeIn(
-                    animationSpec = animacaoAlphaSpec
-                ) + expandVertically(
-                    animationSpec = animacaoCardSpec
-                ),
-                exit = fadeOut(
-                    animationSpec = animacaoAlphaSpec
-                ) + shrinkVertically(
-                    animationSpec = animacaoCardSpec
-                )
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            text = "Pendência",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = corAmarelaBorda,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = tituloPendencia,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = corTextoClaro
-                        )
-                    }
-
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            text = "Motivo",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = corAmarelaBorda,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = motivoCompacto,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = corTextoClaro
-                        )
-                    }
-
-                    justificativa
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let { textoJustificativa ->
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "Justificativa",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = corAmarelaBorda,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(
-                                            color = corAmarelaBloco,
-                                            shape = RoundedCornerShape(16.dp)
-                                        )
-                                        .border(
-                                            width = 1.dp,
-                                            color = corAmarelaBorda,
-                                            shape = RoundedCornerShape(16.dp)
-                                        )
-                                        .padding(12.dp)
-                                ) {
-                                    Text(
-                                        text = textoJustificativa,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = corTextoEscuro
-                                    )
-                                }
-                            }
-                        }
-
-                    Text(
-                        text = "Abrir Pendências",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = corAmarelaBorda,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable(role = Role.Button) { onClick() }
-                    )
-                }
             }
         }
     }
@@ -1752,6 +726,7 @@ internal fun HomeContent(
     onAction: (HomeAction) -> Unit,
     onNavigateToFotoVisualizacao: (Long) -> Unit,
     onRegistrarCompactoVisibilityChange: (Boolean) -> Unit = {},
+    animarEntrada: Boolean = false,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -1761,7 +736,8 @@ internal fun HomeContent(
 ) {
     val adaptive = LocalAdaptiveInfo.current
     // Em paisagem de telefone o resumo fixo ocuparia a tela inteira e esconderia a lista: aí ele rola junto.
-    val resumoBotaoFixos = uiState.manterResumoBotaoRegistroFixos && !adaptive.isCompactHeight
+    // Em dois painéis (tela larga) o resumo e o botão são sempre fixos (painel esquerdo).
+    val resumoBotaoFixos = resumoEBotaoFixos(uiState.manterResumoBotaoRegistroFixos, adaptive)
     val listState = rememberLazyListState()
     val deveExibirFabRegistroCompacto by remember(
         resumoBotaoFixos,
@@ -1907,970 +883,100 @@ internal fun HomeContent(
         )
     }
 
-    Column(
-        modifier = modifier.fillMaxSize()
-    ) {
-        CicloBanner(
-            estadoCiclo = uiState.estadoCiclo,
-            onFecharCiclo = { onAction(HomeAction.AbrirDialogFechamentoCiclo) },
-            onVerHistorico = { onAction(HomeAction.NavegarParaHistoricoCiclos) },
-            onVerGraficos = { onAction(HomeAction.NavegarParaGraficosDoCiclo) }
+    // Área rolável: feriados, ausências e pontos
+    val ultimoIntervaloAberto = remember(uiState.intervalos) {
+        uiState.intervalos.lastOrNull { it.saida == null }
+    }
+
+    when (modoPainelHome(adaptive)) {
+        ModoPainelHome.DoisPaineis -> HomeDoisPaineis(
+            modifier = modifier,
+            esquerda = {
+                // O ThemedScaffold já aplica o padding lateral da tela: os painéis não o repetem.
+                HomeCabecalhoData(
+                    uiState = uiState,
+                    onAction = onAction,
+                    adaptive = adaptive,
+                    possuiPontoAutoFilled = possuiPontoAutoFilled,
+                    onNavigateToPendencias = onNavigateToPendencias,
+                    paddingHorizontal = 0.dp
+                )
+                HomeResumoEAcaoFixa(
+                    uiState = uiState,
+                    onAction = onAction,
+                    adaptive = adaptive,
+                    animarEntrada = animarEntrada,
+                    paddingHorizontal = 0.dp,
+                    fixoPeloLayout = true
+                )
+            },
+            direita = {
+                // O estado vazio ("Nenhum registro para esta data") é um item da própria lista.
+                Column(modifier = Modifier.fillMaxSize()) {
+                    HomeListaDoDia(
+                        uiState = uiState,
+                        onAction = onAction,
+                        adaptive = adaptive,
+                        resumoBotaoFixos = resumoBotaoFixos,
+                        listState = listState,
+                        highlightedItemKey = highlightedItemKey,
+                        inconsistencias = inconsistencias,
+                        ultimoIntervaloAberto = ultimoIntervaloAberto,
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
+                        ausenciaRepository = ausenciaRepository,
+                        onNavigateToPendencias = onNavigateToPendencias,
+                        animarEntrada = animarEntrada,
+                        paddingHorizontal = 0.dp
+                    )
+                }
+            }
         )
 
-        // Data do dia sempre fixa abaixo da TopBar
-        Column(
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = adaptive.screenHorizontalPadding,
-                    top = HomeDateCardSpacing,
-                    end = adaptive.screenHorizontalPadding,
-                    bottom = HomeDateCardSpacing
-                )
+        ModoPainelHome.UmaColuna -> Column(
+            modifier = modifier.fillMaxSize()
         ) {
-            ThemedOutlinedSurface(
-                modifier = Modifier.fillMaxWidth(),
-                accentColor = MaterialTheme.colorScheme.primary
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = { onAction(HomeAction.DiaAnterior) },
-                        enabled = uiState.podeNavegarAnterior,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBackIos,
-                            contentDescription = "Anterior",
-                            modifier = Modifier.size(18.dp),
-                            tint = if (uiState.podeNavegarAnterior) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
-                            }
-                        )
-                    }
-
-                    TextButton(
-                        onClick = { onAction(HomeAction.AbrirDatePicker) },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            Icons.Default.CalendarToday,
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
-                        )
-                        Spacer(Modifier.width(5.dp))
-
-                        Text(
-                            text = uiState.dataFormatada,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(vertical = 2.dp),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
-                        if (possuiPontoAutoFilled) {
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "Extraído do comprovante",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = { onAction(HomeAction.ProximoDia) },
-                        enabled = uiState.podeNavegarProximo,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowForwardIos,
-                            contentDescription = "Próximo",
-                            modifier = Modifier.size(18.dp),
-                            tint = if (uiState.podeNavegarProximo) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outline.copy(0.3f)
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        uiState.justificativaInfoHome?.let { (detectada, justificativa) ->
-            JustificativaInfoCard(
-                tituloPendencia = detectada.inconsistencia.descricao,
-                informacoesPendencia = detectada.detalhes,
-                justificativa = justificativa,
-                onClick = onNavigateToPendencias,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = adaptive.screenHorizontalPadding,
-                        top = 8.dp,
-                        end = adaptive.screenHorizontalPadding,
-                        bottom = 0.dp
-                    )
-            )
-        }
-
-        // Apenas resumo e botão obedecem o modo fixo/desafixado
-        if (resumoBotaoFixos) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = adaptive.screenHorizontalPadding,
-                        top = 8.dp,
-                        end = adaptive.screenHorizontalPadding,
-                        bottom = 3.dp
-                    )
-            ) {
-                ResumoCard(
-                    resumoDia = uiState.resumoDia,
-                    bancoHoras = uiState.bancoHoras,
-                    versaoJornada = uiState.versaoJornadaAtual,
-                    horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
-                    tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos ?: 0,
-                    saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
-                    bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
-                    isResumoDiaCalculando = uiState.isResumoDiaCalculando,
-                    isBancoHorasCalculando = uiState.isBancoHorasCalculando,
-                    classificacaoDia = uiState.classificacaoResumoDia,
-                    estilo = uiState.estiloResumoDia,
-                    onToggleExpandido = {
-                        onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
-                    },
-                    isResumoBotaoRegistroFixo = uiState.manterResumoBotaoRegistroFixos,
-                    onToggleResumoBotaoRegistroFixo = {
-                        onAction(
-                            HomeAction.DefinirResumoBotaoRegistroFixos(
-                                !uiState.manterResumoBotaoRegistroFixos
-                            )
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                val horaAtualState = rememberHoraAtualSegundoASegundo()
-                ProximoPontoCard(
-                    uiState.proximoTipo,
-                    { horaAtualState.value },
-                    {
-                        when {
-                            uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    habilitado = uiState.podeRegistrarPonto
-                )
-            }
-        }
-
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 4.dp),
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-
-        // Área rolável: feriados, ausências e pontos
-        val ultimoIntervaloAberto = remember(uiState.intervalos) {
-            uiState.intervalos.lastOrNull { it.saida == null }
-        }
-
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentPadding = PaddingValues(
-                start = adaptive.screenHorizontalPadding,
-                // Sem espaço extra aqui: o gap até o card de resumo já vem do bottom do
-                // card de data (HomeDateCardSpacing), não some com este top.
-                top = 0.dp,
-                end = adaptive.screenHorizontalPadding,
-                bottom = 96.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(HomeCardSpacing)
-        ) {
-            if (!resumoBotaoFixos) {
-                item(key = "home_resumo_botao_rolavel") {
-                    val resumo: @Composable (Modifier) -> Unit = { m ->
-                        ResumoCard(
-                            resumoDia = uiState.resumoDia,
-                            bancoHoras = uiState.bancoHoras,
-                                    versaoJornada = uiState.versaoJornadaAtual,
-                            horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
-                            tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos
-                                ?: 0,
-                            saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
-                            bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
-                            isResumoDiaCalculando = uiState.isResumoDiaCalculando,
-                            isBancoHorasCalculando = uiState.isBancoHorasCalculando,
-                            classificacaoDia = uiState.classificacaoResumoDia,
-                            estilo = uiState.estiloResumoDia,
-                            onToggleExpandido = {
-                                onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
-                            },
-                            isResumoBotaoRegistroFixo = uiState.manterResumoBotaoRegistroFixos,
-                            onToggleResumoBotaoRegistroFixo = {
-                                onAction(
-                                    HomeAction.DefinirResumoBotaoRegistroFixos(
-                                        !uiState.manterResumoBotaoRegistroFixos
-                                    )
-                                )
-                            },
-                            modifier = m
-                        )
-                    }
-                    val botaoRegistro: @Composable (Modifier) -> Unit = { m ->
-                        val horaAtualState = rememberHoraAtualSegundoASegundo()
-                        ProximoPontoCard(
-                            uiState.proximoTipo,
-                            { horaAtualState.value },
-                            {
-                                when {
-                                    uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
-                                }
-                            },
-                            modifier = m,
-                            habilitado = uiState.podeRegistrarPonto
-                        )
-                    }
-                    if (adaptive.isCompactHeight && adaptive.screenWidthDp >= 560) {
-                        // Paisagem: resumo e botão de bater ponto lado a lado, o botão fica visível sem rolar.
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.Top,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            resumo(Modifier.weight(1f))
-                            botaoRegistro(Modifier.weight(1f))
-                        }
-                    } else {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            resumo(Modifier.fillMaxWidth())
-                            botaoRegistro(Modifier.fillMaxWidth())
-                        }
-                    }
-                }
-            }
-
-            uiState.feriasCountdown?.let { countdown ->
-                item(key = "ferias_countdown") {
-                    FeriasCountdownHomeCard(
-                        countdown = countdown,
-                        onClick = {
-                            onAction(HomeAction.EditarAusencia(countdown.ausencia))
-                        },
-                        onEditar = {
-                            onAction(HomeAction.EditarAusencia(countdown.ausencia))
-                        },
-                        onExcluir = {
-                            onAction(HomeAction.SolicitarExcluirAusencia(countdown.ausencia))
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-
-            if (uiState.feriadosDoDia.isNotEmpty()) {
-                item(key = "feriados") {
-                    FeriadoBanner(
-                        feriados = uiState.feriadosDoDia,
-                        onEditar = { feriado ->
-                            onAction(HomeAction.EditarFeriado(feriado))
-                        },
-                        onExcluir = { feriado ->
-                            onAction(HomeAction.ExcluirFeriado(feriado))
-                        },
-                        modifier = Modifier.searchTargetHighlight(
-                            highlightedItemKey == "feriados",
-                            MaterialTheme.colorScheme.primary
-                        )
-                    )
-                }
-            }
-
-            items(
-                items = uiState.ausenciasDoDia,
-                key = { ausencia -> "ausencia-${ausencia.id}" }
-            ) { ausencia ->
-                AusenciaBanner(
-                    ausencia = ausencia,
-                    metadataFerias = if (ausencia.tipo == TipoAusencia.Ferias) {
-                        uiState.metadataFerias
-                    } else {
-                        null
-                    },
-                    minutosAlemJornada = if (ausencia.tipo == TipoAusencia.Declaracao) {
-                        uiState.resumoDiaCompleto?.minutosAbonadoAlemJornada ?: 0
-                    } else {
-                        0
-                    },
-                    verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
-                    ausenciaRepository = ausenciaRepository,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .searchTargetHighlight(
-                            highlightedItemKey == "ausencia-${ausencia.id}",
-                            MaterialTheme.colorScheme.primary
-                        ),
-                    onVerAnexo = {
-                        onAction(HomeAction.VerAnexoAusencia(ausencia))
-                    },
-                    onEditarImagem = {
-                        onAction(HomeAction.EditarImagemAusencia(ausencia))
-                    },
-                    onAdicionarImagemCamera = {
-                        onAction(HomeAction.AdicionarImagemAusenciaCamera(ausencia))
-                    },
-                    onAdicionarImagemGaleria = {
-                        onAction(HomeAction.AdicionarImagemAusenciaGaleria(ausencia))
-                    },
-                    onRemoverImagem = {
-                        onAction(HomeAction.SolicitarRemocaoImagemAusencia(ausencia))
-                    },
-                    onEditar = {
-                        onAction(HomeAction.EditarAusencia(ausencia))
-                    },
-                    onExcluir = {
-                        onAction(HomeAction.SolicitarExcluirAusencia(ausencia))
-                    }
-                )
-            }
-
-            // Alerta de erro inline (dismissável — vem de MostrarErro)
-            uiState.erro?.let { erro ->
-                item(key = "erro_inline") {
-                    AlertaInlineCard(
-                        tipo = TipoAlertaInline.BLOQUEANTE,
-                        mensagem = erro,
-                        onDismiss = { onAction(HomeAction.LimparErro) }
-                    )
-                }
-            }
-
-            // Inconsistências (do dia e de outros dias)
-            if (inconsistencias.isNotEmpty() && !uiState.isFuturo) {
-                items(
-                    items = inconsistencias,
-                    key = { "${it.first}_${it.second.inconsistencia.name}" }
-                ) { (data, detectada) ->
-                    val isOutroDia = data != uiState.dataSelecionada
-                    val titulo = if (isOutroDia) {
-                        "${detectada.inconsistencia.descricao} (${data.format(DateFormatters.DATA)})"
-                    } else {
-                        detectada.inconsistencia.descricao
-                    }
-
-                    val tipo = when {
-                        detectada.isBloqueante -> TipoAlertaInline.BLOQUEANTE
-                        detectada.isPendente -> TipoAlertaInline.PENDENTE
-                        else -> TipoAlertaInline.INFO
-                    }
-
-                    AlertaInlineCard(
-                        tipo = tipo,
-                        titulo = titulo,
-                        mensagem = detectada.detalhes ?: "",
-                        modifier = Modifier.searchTargetHighlight(
-                            highlightedItemKey == "${data}_${detectada.inconsistencia.name}",
-                            MaterialTheme.colorScheme.primary
-                        ),
-                        onClick = if (isOutroDia) {
-                            /*
-                             * Inconsistência exibida em dia posterior:
-                             * primeiro leva o usuário para o dia real da
-                             * inconsistência. Ao clicar nela no próprio dia,
-                             * o fluxo de correção/justificativa é aberto.
-                             */
-                            { onAction(HomeAction.SelecionarData(data)) }
-                        } else {
-                            /*
-                             * Inconsistência do próprio dia selecionado:
-                             * reutiliza a tela de Pendências, que já possui
-                             * visualização e justificativa/correção.
-                             */
-                            { onNavigateToPendencias() }
-                        }
-                    )
-                }
-            }
-
-            if (uiState.ajustesSaldoDoDia.isNotEmpty()) {
-                item(key = "eventos_saldo_dia") {
-                    EventosSaldoDiaCard(
-                        eventos = uiState.ajustesSaldoDoDia,
-                        onEditarConfirm = { evento, horas, minutos ->
-                            onAction(HomeAction.EditarAjusteSaldo(evento, horas, minutos))
-                        },
-                        onExcluirConfirm = { evento ->
-                            onAction(HomeAction.ExcluirAjusteSaldo(evento))
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .searchTargetHighlight(
-                                highlightedItemKey == "eventos_saldo_dia",
-                                MaterialTheme.colorScheme.primary
-                            )
-                    )
-                }
-            }
-
-            if (
-                uiState.pontosHoje.isEmpty() &&
-                uiState.ajustesSaldoDoDia.isEmpty() &&
-                uiState.ausenciasDoDia.isEmpty() &&
-                uiState.feriadosDoDia.isEmpty() &&
-                !uiState.isLoading
-            ) {
-                item(key = "empty") {
-                    ThemedOutlinedSurface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 24.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 32.dp, horizontal = 20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            ThemedIconTile(
-                                icon = Icons.Default.History,
-                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
-                                size = 72.dp,
-                                iconSize = 34.dp
-                            )
-
-                            Spacer(Modifier.height(16.dp))
-
-                            Text(
-                                text = "Nenhum registro para esta data",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-            }
-
-            items(
-                items = uiState.intervalos,
-                key = { intervalo -> "intervalo-${intervalo.entrada.id}" }
-            ) { intervalo ->
-                val isPrimeiroIntervalo = intervalo == uiState.intervalos.firstOrNull()
-                val isUltimoIntervalo = intervalo == uiState.intervalos.lastOrNull()
-                val existePrevisaoDepois =
-                    uiState.previsaoPontos?.proximosShifts?.isNotEmpty() == true
-                val numeroTurno = uiState.intervalos.indexOf(intervalo) + 1
-
-                IntervaloCard(
-                    intervalo = intervalo,
-                    modifier = Modifier.searchTargetHighlight(
-                        highlightedItemKey == "intervalo-${intervalo.entrada.id}",
-                        MaterialTheme.colorScheme.primary
-                    ),
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    mostrarContadorTempoReal = uiState.isHoje,
-                    mostrarNsr = uiState.nsrHabilitado,
-                    horaPrevisaoSaida = if (intervalo == ultimoIntervaloAberto) {
-                        uiState.previsaoPontos?.saidaShiftAtual
-                    } else null,
-                    dataHoraInicioIntervalo = if (
-                        isUltimoIntervalo &&
-                        uiState.deveExibirCardIntervaloAberto
-                    ) {
-                        uiState.dataHoraInicioIntervaloParaCard
-                    } else null,
-                    isPrimeiroDaTimeline = isPrimeiroIntervalo,
-                    isUltimoDaTimeline = isUltimoIntervalo && !existePrevisaoDepois,
-                    estilo = EstiloVisualizacaoTurno.fromKey(uiState.estiloVisualizacaoTurno),
-                    numeroTurno = numeroTurno,
-                    onEditar = { ponto -> onAction(HomeAction.AbrirEdicaoModal(ponto)) },
-                    onExcluir = { ponto -> onAction(HomeAction.AbrirExclusaoModal(ponto)) },
-                    onVerFoto = { ponto -> onAction(HomeAction.AbrirFotoModal(ponto)) },
-                    onVerLocalizacao = { ponto ->
-                        onAction(HomeAction.AbrirLocalizacaoModal(ponto))
-                    }
-                )
-            }
-
-            uiState.previsaoPontos?.proximosShifts?.let { shifts ->
-                items(
-                    items = shifts,
-                    key = { shift -> "previsao-${shift.horaEntrada}" }
-                ) { shift ->
-                    val numeroTurnoPrevisto = uiState.intervalos.size + shifts.indexOf(shift) + 1
-
-                    PrevisaoIntervaloCard(
-                        previsaoShift = shift,
-                        modifier = Modifier.fillMaxWidth(),
-                        estilo = EstiloVisualizacaoTurno.fromKey(uiState.estiloVisualizacaoTurno),
-                        numeroTurno = numeroTurnoPrevisto
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Dialog de criação de um novo ajuste de saldo para a data selecionada na Home.
- *
- * Reaproveita a mesma validação de negócio de [br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase]
- * (não duplicada aqui); a data e o tipo (sempre MANUAL) já vêm fixos, então o formulário
- * expõe apenas Crédito/Débito, horas/minutos e justificativa — mais simples que o
- * AjusteFormDialog usado na tela de gestão de ajustes do emprego.
- */
-@Composable
-private fun NovoAjusteSaldoDialog(
-    uiState: HomeUiState,
-    onAction: (HomeAction) -> Unit
-) {
-    ThemedAlertDialog(
-        onDismissRequest = { onAction(HomeAction.FecharNovoAjusteSaldo) },
-        title = { Text("Ajuste de Saldo") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = uiState.novoAjusteIsCredito,
-                        onClick = { onAction(HomeAction.AlterarNovoAjusteIsCredito(true)) },
-                        label = { Text("+ Crédito") },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FilterChip(
-                        selected = !uiState.novoAjusteIsCredito,
-                        onClick = { onAction(HomeAction.AlterarNovoAjusteIsCredito(false)) },
-                        label = { Text("− Débito") },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Horas", style = MaterialTheme.typography.labelSmall)
-                        NumberPicker(
-                            value = uiState.novoAjusteHoras,
-                            onValueChange = { onAction(HomeAction.AlterarNovoAjusteHoras(it)) },
-                            range = 0..4,
-                            modifier = Modifier.width(72.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(":", style = MaterialTheme.typography.titleLarge)
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Minutos", style = MaterialTheme.typography.labelSmall)
-                        NumberPicker(
-                            value = uiState.novoAjusteMinutos,
-                            onValueChange = { onAction(HomeAction.AlterarNovoAjusteMinutos(it)) },
-                            range = 0..59,
-                            modifier = Modifier.width(72.dp)
-                        )
-                    }
-                }
-
-                CleanOutlinedTextField(
-                    value = uiState.novoAjusteJustificativa,
-                    onValueChange = { onAction(HomeAction.AlterarNovoAjusteJustificativa(it)) },
-                    label = "Justificativa",
-                    placeholder = "Mínimo 10 caracteres",
-                    supportingText = { Text("${uiState.novoAjusteJustificativa.length}/500") },
-                    isError = uiState.novoAjusteErro != null,
-                    minLines = 2,
-                    maxLines = 4,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                uiState.novoAjusteErro?.let { erro ->
-                    Text(
-                        text = erro,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onAction(HomeAction.SalvarNovoAjusteSaldo) },
-                enabled = uiState.podeSalvarNovoAjusteSaldo
-            ) {
-                if (uiState.novoAjusteSalvando) {
-                    CircularProgressIndicator(modifier = Modifier.padding(horizontal = 8.dp))
-                } else {
-                    Text("Salvar")
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { onAction(HomeAction.FecharNovoAjusteSaldo) }) {
-                Text("Cancelar")
-            }
-        }
-    )
-}
-
-@Composable
-private fun SpeedDialItem(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        ThemedOutlinedSurface(shape = RoundedCornerShape(12.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-        SmallFloatingActionButton(
-            onClick = onClick,
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            shape = FloatingActionButtonDefaults.smallShape,
-            elevation = FloatingActionButtonDefaults.elevation(4.dp)
-        ) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-@Composable
-private fun EventosSaldoDiaCard(
-    eventos: List<AjusteSaldo>,
-    onEditarConfirm: (AjusteSaldo, Int, Int) -> Unit,
-    onExcluirConfirm: (AjusteSaldo) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var eventoEmEdicao by remember { mutableStateOf<AjusteSaldo?>(null) }
-    var eventoParaExcluir by remember { mutableStateOf<AjusteSaldo?>(null) }
-    var eventoParaDetalhes by remember { mutableStateOf<AjusteSaldo?>(null) }
-
-    eventoEmEdicao?.let { evento ->
-        val minutosAbsolutos = if (evento.minutos < 0) -evento.minutos else evento.minutos
-
-        TimePickerDialog(
-            titulo = "Editar ${evento.tipo.descricao}",
-            horasIniciais = minutosAbsolutos / 60,
-            minutosIniciais = minutosAbsolutos % 60,
-            maxHoras = 999,
-            onConfirmDuration = { horas, minutos ->
-                onEditarConfirm(evento, horas, minutos)
-                eventoEmEdicao = null
-            },
-            onDismiss = { eventoEmEdicao = null }
-        )
-    }
-
-    eventoParaExcluir?.let { evento ->
-        AlertDialog(
-            onDismissRequest = { eventoParaExcluir = null },
-            title = {
-                Text(
-                    text = "Excluir ${evento.tipo.descricao}?",
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = "Esse evento será removido do banco de horas e o saldo será recalculado."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onExcluirConfirm(evento)
-                        eventoParaExcluir = null
-                    }
-                ) {
-                    Text(
-                        text = "Excluir",
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { eventoParaExcluir = null }) {
-                    Text("Cancelar")
-                }
-            }
-        )
-    }
-
-    eventoParaDetalhes?.let { evento ->
-        AlertDialog(
-            onDismissRequest = { eventoParaDetalhes = null },
-            title = {
-                Text(
-                    text = evento.tipo.descricao,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("Data: ${evento.dataFormatada}")
-
-                    Text(
-                        text = if (evento.tipo.name == "ZERAR_BANCO_AUTOMATICO") {
-                            "Efeito: reinicia o cálculo do banco de horas a partir desta data."
-                        } else {
-                            "Valor: ${evento.minutosFormatadosExtenso}"
-                        }
-                    )
-
-                    if (evento.justificativa.isNotBlank()) {
-                        Text("Justificativa: ${evento.justificativa}")
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { eventoParaDetalhes = null }) {
-                    Text("Entendi")
-                }
-            }
-        )
-    }
-
-    androidx.compose.material3.Surface(
-        modifier = modifier.padding(vertical = 8.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                            shape = RoundedCornerShape(16.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.History,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Eventos de saldo",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Text(
-                        text = "Ajustes que alteraram o banco de horas nesta data.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            androidx.compose.material3.HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+            HomeCabecalhoData(
+                uiState = uiState,
+                onAction = onAction,
+                adaptive = adaptive,
+                possuiPontoAutoFilled = possuiPontoAutoFilled,
+                onNavigateToPendencias = onNavigateToPendencias
             )
 
-            eventos.forEach { evento ->
-                EventoSaldoDiaLinha(
-                    evento = evento,
-                    onVerDetalhesClick = { eventoParaDetalhes = evento },
-                    onEditarClick = { eventoEmEdicao = evento },
-                    onExcluirClick = { eventoParaExcluir = evento }
+            // Apenas resumo e botão obedecem o modo fixo/desafixado
+            if (resumoBotaoFixos) {
+                HomeResumoEAcaoFixa(
+                    uiState = uiState,
+                    onAction = onAction,
+                    adaptive = adaptive,
+                    animarEntrada = animarEntrada
                 )
             }
-        }
-    }
-}
 
-@Composable
-private fun EventoSaldoDiaLinha(
-    evento: AjusteSaldo,
-    onVerDetalhesClick: () -> Unit,
-    onEditarClick: () -> Unit,
-    onExcluirClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var menuExpanded by remember { mutableStateOf(false) }
-
-    val isZeramentoAutomatico = evento.tipo.name == "ZERAR_BANCO_AUTOMATICO"
-    val isMarcadorZeramento = evento.tipo.name.startsWith("ZERAR_BANCO")
-    val permiteEditarExcluir = !isZeramentoAutomatico
-    val valorColor = when {
-        isMarcadorZeramento -> MaterialTheme.colorScheme.onSurfaceVariant
-        evento.minutos > 0 -> MaterialTheme.colorScheme.primary
-        evento.minutos < 0 -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val valorTexto = if (isMarcadorZeramento) "Reinício" else evento.minutosFormatadosExtenso
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text = evento.tipo.emoji,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(top = 2.dp)
-        )
-
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = evento.tipo.descricao,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-
-                Text(
-                    text = valorTexto,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Black,
-                    color = valorColor
-                )
-
-                Box {
-                    IconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Mais opções",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        if (isZeramentoAutomatico) {
-                            DropdownMenuItem(
-                                text = { Text("Ver detalhes") },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Info,
-                                        contentDescription = null
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onVerDetalhesClick()
-                                }
-                            )
-                        }
-
-                        if (permiteEditarExcluir) {
-                            DropdownMenuItem(
-                                text = { Text("Editar") },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Edit,
-                                        contentDescription = null
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onEditarClick()
-                                }
-                            )
-
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "Excluir",
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onExcluirClick()
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
-            Text(
-                text = evento.dataFormatada,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant
             )
 
-            if (evento.justificativa.isNotBlank()) {
-                Text(
-                    text = evento.justificativa,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            HomeListaDoDia(
+                uiState = uiState,
+                onAction = onAction,
+                adaptive = adaptive,
+                resumoBotaoFixos = resumoBotaoFixos,
+                listState = listState,
+                highlightedItemKey = highlightedItemKey,
+                inconsistencias = inconsistencias,
+                ultimoIntervaloAberto = ultimoIntervaloAberto,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
+                verificarDiaEspecialUseCase = verificarDiaEspecialUseCase,
+                ausenciaRepository = ausenciaRepository,
+                onNavigateToPendencias = onNavigateToPendencias,
+                animarEntrada = animarEntrada
+            )
         }
     }
 }

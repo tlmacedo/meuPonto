@@ -1,16 +1,16 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ProximoPontoCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,11 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -118,28 +114,24 @@ private fun ProximoPontoCardMaterial3(
     val theme = LocalAppThemeController.current
     val adaptive = LocalAdaptiveInfo.current
     val premium = LocalPremiumTokens.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(MeuPontoTokens.Raio.Card)
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
 
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed && habilitado) 0.96f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "scale"
-    )
+    val desligado = rememberAnimacoesDesligadas()
 
     // Ação principal em cor sólida: verde para entrada, vermelho para saída (texto branco, contraste ≥ 4:1).
-    val fundoBotao = when {
-        !habilitado -> MaterialTheme.colorScheme.surfaceVariant
-        isEntrada -> BotaoEntradaFundo
-        else -> BotaoSaidaFundo
-    }
-    val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.35f
+    // A troca Entrada↔Saída passa suave pela cor (spring rápido), sem celebração.
+    val fundoBotao by animateColorAsState(
+        targetValue = when {
+            !habilitado -> MaterialTheme.colorScheme.surfaceVariant
+            isEntrada -> BotaoEntradaFundo
+            else -> BotaoSaidaFundo
+        },
+        animationSpec = MotionSpecs.respeitando(desligado, MotionSpecs.rapido()),
+        label = "fundoProximoPonto"
+    )
 
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
@@ -147,15 +139,13 @@ private fun ProximoPontoCardMaterial3(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
             .fillMaxWidth()
-            .scale(scale)
-            .shadow(
-                elevation = if (!habilitado || darkSurface) 0.dp else 2.dp,
-                shape = shape
-            )
+            .toquePressionado(interactionSource)
             .clip(shape)
+            // Sem sombra: destaque por borda tonal de 1dp (14% de onSurface); desabilitado mantém outlineVariant
             .border(
-                width = if (!habilitado) 1.dp else 0.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
+                width = 1.dp,
+                color = if (!habilitado) MaterialTheme.colorScheme.outlineVariant
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
                 shape = shape
             )
             .clickable(
@@ -200,13 +190,15 @@ private fun ProximoPontoCardMaterial3(
                         )
                     }
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Registrar ${proximo.descricao}",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = if (adaptive.isLargeFont) 2 else 1
-                    )
+                    RotuloProximoPonto(proximo.descricao, desligado) { descricao ->
+                        Text(
+                            text = "Registrar $descricao",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = if (adaptive.isLargeFont) 2 else 1
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(if (adaptive.isShortHeight) 2.dp else 4.dp))
@@ -247,30 +239,26 @@ private fun ProximoPontoCardPainel(
     val isEntrada = proximo.isEntrada
     val corSinal = if (isEntrada) PainelVerde else PainelVermelho
     val adaptive = LocalAdaptiveInfo.current
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(MeuPontoTokens.Raio.Pequeno)
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
 
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed && habilitado) 0.98f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "scale"
-    )
+    val desligado = rememberAnimacoesDesligadas()
 
     // Elevação por tonalidade Material (painel ativo = superfície mais clara),
     // sem sombra solta — o mundo visual do painel não usa blur decorativo.
     val painelFundo = if (habilitado) PainelCaixaClara else PainelCaixa
-    val corConteudo = if (habilitado) corSinal else PainelMarfimApagado
+    val corConteudo by animateColorAsState(
+        targetValue = if (habilitado) corSinal else PainelMarfimApagado,
+        animationSpec = MotionSpecs.respeitando(desligado, MotionSpecs.rapido()),
+        label = "sinalProximoPonto"
+    )
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .scale(scale)
+            .toquePressionado(interactionSource)
             .clip(shape)
             .background(painelFundo)
             .clickable(
@@ -310,13 +298,15 @@ private fun ProximoPontoCardPainel(
                         maxLines = 1
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "Registrar ${proximo.descricao}".uppercase(),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (habilitado) PainelMarfim else PainelMarfimApagado,
-                        maxLines = if (adaptive.isLargeFont) 2 else 1
-                    )
+                    RotuloProximoPonto(proximo.descricao, desligado) { descricao ->
+                        Text(
+                            text = "Registrar $descricao".uppercase(),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (habilitado) PainelMarfim else PainelMarfimApagado,
+                            maxLines = if (adaptive.isLargeFont) 2 else 1
+                        )
+                    }
                     if (!habilitado) {
                         Text(
                             text = "Indisponível",
@@ -381,11 +371,17 @@ private fun ProximoPontoCardExtrato(
     val tinta = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaClaro
     val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaClaro
     val linha = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoLinhaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoLinhaClaro
-    val corSinal = if (isEntrada) {
-        if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoVerdeCedulaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoVerdeCedula
-    } else {
-        if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoVermelhoEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoVermelho
-    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val desligado = rememberAnimacoesDesligadas()
+    val corSinal by animateColorAsState(
+        targetValue = if (isEntrada) {
+            if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoVerdeCedulaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoVerdeCedula
+        } else {
+            if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoVermelhoEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoVermelho
+        },
+        animationSpec = MotionSpecs.respeitando(desligado, MotionSpecs.rapido()),
+        label = "sinalProximoPonto"
+    )
     val adaptive = LocalAdaptiveInfo.current
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
@@ -394,9 +390,16 @@ private fun ProximoPontoCardExtrato(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .toquePressionado(interactionSource)
+            .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .background(papel)
-            .clickable(enabled = habilitado, onClick = onClick, role = Role.Button)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = habilitado,
+                onClick = onClick,
+                role = Role.Button
+            )
             .padding(horizontal = 16.dp, vertical = if (adaptive.isShortHeight) 12.dp else 16.dp)
     ) {
         Row(
@@ -422,12 +425,14 @@ private fun ProximoPontoCardExtrato(
                         color = tintaApagada,
                         letterSpacing = 1.sp
                     )
-                    Text(
-                        text = "Registrar ${proximo.descricao}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = corConteudo
-                    )
+                    RotuloProximoPonto(proximo.descricao, desligado) { descricao ->
+                        Text(
+                            text = "Registrar $descricao",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = corConteudo
+                        )
+                    }
                 }
             }
             Text(
@@ -460,11 +465,17 @@ private fun ProximoPontoCardCtps(
     val kraft = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftClaro
     val tintaCaneta = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaCanetaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaCanetaClaro
     val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaClaro
-    val carimbo = if (isEntrada) {
-        if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVerdeEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVerde
-    } else {
-        if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVermelhoEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVermelho
-    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val desligado = rememberAnimacoesDesligadas()
+    val carimbo by animateColorAsState(
+        targetValue = if (isEntrada) {
+            if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVerdeEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVerde
+        } else {
+            if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVermelhoEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsCarimboVermelho
+        },
+        animationSpec = MotionSpecs.respeitando(desligado, MotionSpecs.rapido()),
+        label = "carimboProximoPonto"
+    )
     val adaptive = LocalAdaptiveInfo.current
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
@@ -472,10 +483,17 @@ private fun ProximoPontoCardCtps(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .toquePressionado(interactionSource)
+            .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .background(kraft)
-            .border(1.dp, tintaApagada.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-            .clickable(enabled = habilitado, onClick = onClick, role = Role.Button)
+            .border(1.dp, tintaApagada.copy(alpha = 0.4f), RoundedCornerShape(MeuPontoTokens.Raio.Grande))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = habilitado,
+                onClick = onClick,
+                role = Role.Button
+            )
             .padding(horizontal = 16.dp, vertical = if (adaptive.isShortHeight) 12.dp else 16.dp)
     ) {
         Text(
@@ -509,12 +527,14 @@ private fun ProximoPontoCardCtps(
                         modifier = Modifier.size(15.dp)
                     )
                 }
-                Text(
-                    text = "Registrar ${proximo.descricao}",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (habilitado) tintaCaneta else tintaApagada
-                )
+                RotuloProximoPonto(proximo.descricao, desligado) { descricao ->
+                    Text(
+                        text = "Registrar $descricao",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (habilitado) tintaCaneta else tintaApagada
+                    )
+                }
             }
             Text(
                 text = horaAtual.format(formatadorHora),
@@ -526,5 +546,24 @@ private fun ProximoPontoCardCtps(
                 modifier = Modifier.padding(start = 8.dp)
             )
         }
+    }
+}
+
+/**
+ * Rótulo "Registrar Entrada/Saída" com crossfade rápido na troca; instantâneo com
+ * "Remover animações". Só transição de estado: sem pulso, brilho ou confete.
+ */
+@Composable
+private fun RotuloProximoPonto(
+    descricao: String,
+    desligado: Boolean,
+    conteudo: @Composable (String) -> Unit
+) {
+    AnimatedContent(
+        targetState = descricao,
+        transitionSpec = { crossfadeRapido(desligado) },
+        label = "rotuloProximoPonto"
+    ) { atual ->
+        conteudo(atual)
     }
 }

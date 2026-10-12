@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -120,7 +121,7 @@ private fun PontoItemMaterial3(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande),
         modifier = modifier.fillMaxWidth()
     ) {
         SwipeablePontoRow(
@@ -334,7 +335,7 @@ private fun PontoItemPainel(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .background(PainelCaixa)
     ) {
         SwipeablePontoRow(
@@ -545,7 +546,7 @@ private fun PontoItemExtrato(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .background(papel)
     ) {
         SwipeablePontoRow(
@@ -665,9 +666,9 @@ private fun PontoItemCtps(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(MeuPontoTokens.Raio.Grande))
             .background(kraft)
-            .border(1.dp, tintaApagada.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .border(1.dp, tintaApagada.copy(alpha = 0.35f), RoundedCornerShape(MeuPontoTokens.Raio.Grande))
     ) {
         SwipeablePontoRow(
             ponto = ponto,
