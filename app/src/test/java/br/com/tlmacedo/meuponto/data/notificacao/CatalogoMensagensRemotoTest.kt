@@ -151,6 +151,15 @@ class CatalogoMensagensRemotoTest {
     }
 
     @Test
+    fun `url vazia ignora e apaga o cache remoto existente`() = runTest {
+        criar(FetcherFalso(RespostaCatalogo.Corpo(json("Antiga"), "\"v1\""))).sincronizar()
+        val desligado = criar(FetcherFalso(RespostaCatalogo.Falha("x")), url = "")
+        assertThat(titulos(desligado)).containsExactly("embutida")
+        desligado.sincronizar()
+        assertThat(File(pasta.root, "notificacoes/mensagens.json").exists()).isFalse()
+    }
+
+    @Test
     fun `todas as remotas indisponiveis por versao ou inatividade caem na reserva sem erro`() = runTest {
         val fetcher = FetcherFalso(RespostaCatalogo.Corpo(json("Futura", extras = ""","minAppVersionCode":99"""), null))
         val c = criar(fetcher, versionCode = 38)

@@ -100,7 +100,8 @@ class CatalogoMensagensRemoto(
         tom: TomMensagensNotificacao
     ): List<ModeloMensagemNotificacao> {
         val agora = Instant.now(relogio)
-        val remotas = (mensagens ?: carregarDoCache())
+        // URL vazia/não HTTPS = recurso desligado: ignora qualquer cache antigo (chave de emergência).
+        val remotas = (if (recursoAtivo()) mensagens ?: carregarDoCache() else emptyList())
             .filter { it.modelo.tipo == tipo && it.disponivel(agora, versionCode) }
             .map { it.modelo }
         return RegrasEscolhaMensagem.candidatas(remotas, embutidas(tipo), tom)
@@ -122,6 +123,10 @@ class CatalogoMensagensRemoto(
         val url = manifestUrl.trim()
         if (url.isBlank() || !ehHttps(url)) {
             Timber.tag(TAG).d("recurso desativado (URL vazia ou não HTTPS)")
+            synchronized(this) {
+                runCatching { arquivoCatalogo.delete(); arquivoMeta.delete() }
+                mensagens = emptyList()
+            }
             return ResultadoSincronizacao.DESATIVADO
         }
         diretorio.mkdirs()
@@ -163,6 +168,8 @@ class CatalogoMensagensRemoto(
             }
         }
     }
+
+    private fun recursoAtivo(): Boolean = manifestUrl.isNotBlank() && ehHttps(manifestUrl.trim())
 
     private fun carregarDoCache(): List<MensagemRemota> = synchronized(this) {
         mensagens ?: run {

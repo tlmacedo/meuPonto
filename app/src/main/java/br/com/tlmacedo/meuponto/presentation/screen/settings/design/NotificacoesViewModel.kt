@@ -96,6 +96,8 @@ class NotificacoesViewModel @Inject constructor(
     fun atualizarTomMensagens(tom: TomMensagensNotificacao) {
         viewModelScope.launch {
             preferenciasRepository.definirTomMensagensNotificacao(tom)
+            // Os lembretes de hoje já foram agendados com o texto antigo.
+            agendarLembretesUseCase()
         }
     }
 
