@@ -1,0 +1,172 @@
+package br.com.tlmacedo.meuponto.domain.usecase.ferias
+
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
+import br.com.tlmacedo.meuponto.domain.model.ferias.CodigoValidacaoFerias
+import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.CriarAusenciaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.ResultadoCriarAusencia
+import com.google.common.truth.Truth.assertThat
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.mockk
+import io.mockk.slot
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import java.time.LocalDate
+
+class RegistrarFeriasNoCicloUseCaseTest {
+    private val periodoRepo = mockk<PeriodoAquisitivoRepository>()
+    private val ausenciaRepo = mockk<AusenciaRepository>()
+    private val criar = mockk<CriarAusenciaUseCase>()
+    private val useCase = RegistrarFeriasNoCicloUseCase(periodoRepo, ausenciaRepo, criar)
+
+    private val hoje = LocalDate.of(2026, 10, 12)
+    private val semDescanso: (LocalDate) -> Boolean = { false }
+
+    private val derivado = CicloFerias(
+        id = null, empregoId = 1, numero = 1,
+        inicioAquisitivo = LocalDate.of(2022, 3, 15), fimAquisitivo = LocalDate.of(2023, 3, 14),
+        fimConcessivo = LocalDate.of(2024, 3, 14)
+    )
+    private val gravado = derivado.copy(id = 7)
+
+    private fun ferias(id: Long, ini: LocalDate, dias: Int, cicloId: Long? = 7) = Ausencia(
+        id = id, empregoId = 1, tipo = TipoAusencia.Ferias,
+        dataInicio = ini, dataFim = ini.plusDays(dias - 1L), periodoAquisitivoId = cicloId
+    )
+
+    private fun criarGrava(lista: MutableList<Ausencia>? = null) {
+        val s = slot<Ausencia>()
+        coEvery { criar(capture(s)) } answers {
+            val salva = s.captured.copy(id = 100L + (lista?.size ?: 0))
+            lista?.add(salva)
+            ResultadoCriarAusencia.Sucesso(salva)
+        }
+    }
+
+    @Test fun `ciclo derivado e gravado antes de criar a ausencia que recebe o id`() = runTest {
+        coEvery { periodoRepo.salvar(derivado) } returns gravado
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
+        val capturada = slot<Ausencia>()
+        coEvery { criar(capture(capturada)) } answers { ResultadoCriarAusencia.Sucesso(capturada.captured.copy(id = 50)) }
+
+        val r = useCase(derivado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
+
+        assertThat(r).isInstanceOf(ResultadoRegistroFerias.Sucesso::class.java)
+        r as ResultadoRegistroFerias.Sucesso
+        assertThat(r.ciclo.id).isEqualTo(7L)
+        assertThat(capturada.captured.periodoAquisitivoId).isEqualTo(7L)
+        assertThat(capturada.captured.dataInicioPeriodoAquisitivo).isEqualTo(gravado.inicioAquisitivo)
+        assertThat(capturada.captured.dataFimPeriodoAquisitivo).isEqualTo(gravado.fimAquisitivo)
+        coVerifyOrder { periodoRepo.salvar(derivado); criar(any<Ausencia>()) }
+    }
+
+    @Test fun `tres periodos existentes mais um novo e recusado por maximo de periodos`() = runTest {
+        val existentes = listOf(
+            ferias(1, LocalDate.of(2023, 4, 1), 5),
+            ferias(2, LocalDate.of(2023, 6, 1), 5),
+            ferias(3, LocalDate.of(2023, 8, 1), 14)
+        )
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns existentes
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns existentes
+
+        val r = useCase(gravado, LocalDate.of(2023, 10, 1), LocalDate.of(2023, 10, 5), semDescanso, hoje = hoje)
+
+        assertThat((r as ResultadoRegistroFerias.Recusado).validacao.codigo).isEqualTo(CodigoValidacaoFerias.MAXIMO_PERIODOS)
+        coVerify(exactly = 0) { criar(any<Ausencia>()) }
+    }
+
+    @Test fun `sobreposicao com ferias de outro ciclo do mesmo emprego usa a mensagem do dominio`() = runTest {
+        val deOutroCiclo = ferias(9, LocalDate.of(2024, 1, 15), 10, cicloId = 8)
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns listOf(deOutroCiclo)
+
+        val r = useCase(gravado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 20), semDescanso, hoje = hoje)
+
+        r as ResultadoRegistroFerias.Recusado
+        assertThat(r.validacao.codigo).isEqualTo(CodigoValidacaoFerias.SOBREPOSICAO)
+        assertThat(r.validacao.mensagem).isEqualTo("Estas datas se sobrepõem a outras férias já registradas.")
+        coVerify(exactly = 0) { criar(any<Ausencia>()) }
+        coVerify(exactly = 0) { periodoRepo.salvar(any()) }
+    }
+
+    @Test fun `inicio na vespera de descanso e recusado`() = runTest {
+        val inicio = LocalDate.of(2024, 1, 10)
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
+
+        val r = useCase(gravado, inicio, inicio.plusDays(19), { true }, hoje = hoje)
+
+        assertThat((r as ResultadoRegistroFerias.Recusado).validacao.codigo).isEqualTo(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO)
+        coVerify(exactly = 0) { criar(any<Ausencia>()) }
+    }
+
+    @Test fun `cadastro retroativo em ciclo vencido e aceito`() = runTest {
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
+        criarGrava()
+
+        val r = useCase(gravado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
+
+        assertThat(r).isInstanceOf(ResultadoRegistroFerias.Sucesso::class.java)
+    }
+
+    @Test fun `fracionamento parcial 5 depois 14 depois 6 dias e aceito em todas as etapas`() = runTest {
+        val lista = mutableListOf<Ausencia>()
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } answers { lista.toList() }
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } answers { lista.toList() }
+        criarGrava(lista)
+
+        val r1 = useCase(gravado, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 5), semDescanso, hoje = hoje)
+        val r2 = useCase(gravado, LocalDate.of(2024, 2, 1), LocalDate.of(2024, 2, 14), semDescanso, hoje = hoje)
+        val r3 = useCase(gravado, LocalDate.of(2024, 3, 1), LocalDate.of(2024, 3, 6), semDescanso, hoje = hoje)
+
+        listOf(r1, r2, r3).forEach { assertThat(it).isInstanceOf(ResultadoRegistroFerias.Sucesso::class.java) }
+        assertThat(lista).hasSize(3)
+    }
+
+    @Test fun `ciclo ignorado devolve erro e nao grava nada`() = runTest {
+        val r = useCase(gravado.copy(ignorado = true), LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
+
+        assertThat((r as ResultadoRegistroFerias.Erro).mensagem).startsWith("Este ciclo está ignorado")
+        coVerify(exactly = 0) { periodoRepo.salvar(any()) }
+        coVerify(exactly = 0) { criar(any<Ausencia>()) }
+    }
+
+    @Test fun `faltas injustificadas reduzem o direito e o registro que excede e recusado`() = runTest {
+        val faltas = Ausencia(
+            id = 5, empregoId = 1, tipo = TipoAusencia.Falta.Injustificada,
+            dataInicio = LocalDate.of(2022, 6, 1), dataFim = LocalDate.of(2022, 6, 6) // 6 dias => direito 24
+        )
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns listOf(faltas)
+
+        val r = useCase(gravado, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 25), semDescanso, hoje = hoje) // 25 dias
+
+        assertThat((r as ResultadoRegistroFerias.Recusado).validacao.codigo).isEqualTo(CodigoValidacaoFerias.EXCEDE_DIREITO)
+    }
+
+    @Test fun `salvar lancando excecao devolve erro e nao cria ausencia`() = runTest {
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
+        coEvery { periodoRepo.salvar(derivado) } throws IllegalStateException("ciclo não existe mais")
+
+        val r = useCase(derivado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
+
+        assertThat(r).isInstanceOf(ResultadoRegistroFerias.Erro::class.java)
+        coVerify(exactly = 0) { criar(any<Ausencia>()) }
+    }
+
+    @Test fun `erro do criar ausencia e repassado como erro`() = runTest {
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
+        coEvery { criar(any<Ausencia>()) } returns ResultadoCriarAusencia.Erro("falhou")
+
+        val r = useCase(gravado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
+
+        assertThat((r as ResultadoRegistroFerias.Erro).mensagem).isEqualTo("falhou")
+    }
+}

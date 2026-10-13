@@ -50,7 +50,8 @@ class CriarAusenciaUseCase @Inject constructor(
         dataFimPeriodoAquisitivo: LocalDate? = null,
         periodoAquisitivo: String? = null,
         exibirContadorFerias: Boolean = false,
-        imagemUri: String? = null
+        imagemUri: String? = null,
+        periodoAquisitivoId: Long? = null
     ): ResultadoCriarAusencia {
         if (dataFim < dataInicio) {
             return ResultadoCriarAusencia.Erro(
@@ -83,6 +84,7 @@ class CriarAusenciaUseCase @Inject constructor(
             dataInicioPeriodoAquisitivo = dataInicioPeriodoAquisitivo,
             dataFimPeriodoAquisitivo = dataFimPeriodoAquisitivo,
             periodoAquisitivo = periodoAquisitivo,
+            periodoAquisitivoId = periodoAquisitivoId,
             exibirContadorFerias = tipo == TipoAusencia.Ferias && dataInicio.isAfter(LocalDate.now()) && exibirContadorFerias,
             imagemUri = imagemUri,
             ativo = true,
@@ -118,7 +120,8 @@ class CriarAusenciaUseCase @Inject constructor(
             dataFimPeriodoAquisitivo = ausencia.dataFimPeriodoAquisitivo,
             periodoAquisitivo = ausencia.periodoAquisitivo,
             exibirContadorFerias = ausencia.exibirContadorFerias,
-            imagemUri = ausencia.imagemUri
+            imagemUri = ausencia.imagemUri,
+            periodoAquisitivoId = ausencia.periodoAquisitivoId
         )
     }
 }
