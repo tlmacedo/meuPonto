@@ -1,0 +1,92 @@
+package br.com.tlmacedo.meuponto.data.local.database.migration
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [35])
+class Migration73To74Test {
+    private val banco = "migracao-ferias-test"
+
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        MeuPontoDatabase::class.java,
+        emptyList(),
+        FrameworkSQLiteOpenHelperFactory()
+    )
+
+    // Colunas NOT NULL reais de `empregos` no 73.json: id, nome, ativo, arquivado, ordem, criadoEm, atualizadoEm.
+    private fun inserirEmprego(db: SupportSQLiteDatabase, id: Long) {
+        db.execSQL(
+            "INSERT INTO empregos (id, nome, ativo, arquivado, ordem, criadoEm, atualizadoEm) " +
+                "VALUES ($id, 'E$id', 1, 0, 0, '2026-01-01T00:00:00', '2026-01-01T00:00:00')"
+        )
+    }
+
+    // Colunas NOT NULL reais de `ausencias` no 73.json: inclui exibirContadorFerias (sem default).
+    private fun inserirFerias(
+        db: SupportSQLiteDatabase, empregoId: Long, inicio: String, fim: String,
+        paInicio: String?, paFim: String?, ativo: Int = 1
+    ) {
+        db.execSQL(
+            "INSERT INTO ausencias (empregoId, tipo, dataInicio, dataFim, dataInicioPeriodoAquisitivo, " +
+                "dataFimPeriodoAquisitivo, exibirContadorFerias, ativo, criadoEm, atualizadoEm) " +
+                "VALUES ($empregoId, 'FERIAS', '$inicio', '$fim', ${paInicio?.let { "'$it'" }}, " +
+                "${paFim?.let { "'$it'" }}, 0, $ativo, '2026-01-01T00:00:00', '2026-01-01T00:00:00')"
+        )
+    }
+
+    private fun contar(db: SupportSQLiteDatabase, sql: String): Int =
+        db.query(sql).use { c -> c.moveToFirst(); c.getInt(0) }
+
+    @Test
+    fun `migra ligando as ferias existentes ao ciclo e sem apagar nada`() {
+        helper.createDatabase(banco, 73).use { db ->
+            inserirEmprego(db, 1)
+            inserirEmprego(db, 2)
+            inserirFerias(db, 1, "2025-07-01", "2025-07-14", "2024-03-15", "2025-03-14")
+            inserirFerias(db, 1, "2025-12-01", "2025-12-10", "2024-03-15", "2025-03-14")      // mesmo ciclo
+            inserirFerias(db, 1, "2026-01-05", "2026-01-12", null, null)                        // sem datas de PA
+            inserirFerias(db, 1, "2026-02-01", "2026-02-05", "2025-03-15", "2024-03-14")       // PA invertido
+            inserirFerias(db, 1, "2026-03-01", "2026-03-05", "2025-03-15", "2026-03-14", ativo = 0) // inativa
+            inserirFerias(db, 2, "2025-08-01", "2025-08-10", "2024-03-15", "2025-03-14")      // outro emprego, mesmas datas
+        }
+
+        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+
+        assertThat(contar(db, "SELECT COUNT(*) FROM periodos_aquisitivos")).isEqualTo(2)
+        assertThat(contar(db, "SELECT COUNT(*) FROM ausencias")).isEqualTo(6)
+        assertThat(contar(db, "SELECT COUNT(*) FROM empregos")).isEqualTo(2)
+        assertThat(contar(db, "SELECT COUNT(*) FROM ausencias WHERE periodoAquisitivoId IS NOT NULL")).isEqualTo(3)
+        db.query("SELECT dataFimConcessivo FROM periodos_aquisitivos WHERE empregoId = 1").use { c ->
+            c.moveToFirst(); assertThat(c.getString(0)).isEqualTo("2026-03-14")
+        }
+        // as duas férias do emprego 1 no mesmo ciclo apontam para o mesmo período
+        assertThat(
+            contar(db, "SELECT COUNT(DISTINCT periodoAquisitivoId) FROM ausencias WHERE empregoId = 1 AND periodoAquisitivoId IS NOT NULL")
+        ).isEqualTo(1)
+        // inativa, sem datas e invertida ficam sem vínculo
+        assertThat(contar(db, "SELECT COUNT(*) FROM ausencias WHERE periodoAquisitivoId IS NULL")).isEqualTo(3)
+        // dados originais das ausências permanecem intactos
+        assertThat(contar(db, "SELECT COUNT(*) FROM ausencias WHERE dataInicio = '2026-03-01' AND ativo = 0")).isEqualTo(1)
+        assertThat(contar(db, "SELECT COUNT(*) FROM configuracao_ferias")).isEqualTo(0)
+    }
+
+    @Test
+    fun `banco sem ferias migra com tabelas vazias`() {
+        helper.createDatabase(banco, 73).close()
+        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+        assertThat(contar(db, "SELECT COUNT(*) FROM periodos_aquisitivos")).isEqualTo(0)
+        assertThat(contar(db, "SELECT COUNT(*) FROM configuracao_ferias")).isEqualTo(0)
+    }
+}

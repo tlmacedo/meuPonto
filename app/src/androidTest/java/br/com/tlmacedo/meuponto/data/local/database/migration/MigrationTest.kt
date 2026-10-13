@@ -685,6 +685,18 @@ class MigrationTest {
         db.close()
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate73To74() {
+        helper.createDatabase(TEST_DB, 73).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 74, true, MIGRATION_73_74)
+        val c = db.query("SELECT COUNT(*) FROM periodos_aquisitivos")
+        c.moveToFirst()
+        assert(c.getInt(0) == 0) { "periodos_aquisitivos deveria começar vazia" }
+        c.close()
+        db.close()
+    }
+
     private fun androidx.sqlite.db.SupportSQLiteDatabase.tableColumns(table: String): Set<String> {
         val cursor = query("PRAGMA table_info(`$table`)")
         val cols = mutableSetOf<String>()
