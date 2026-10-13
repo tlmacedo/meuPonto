@@ -65,15 +65,20 @@ val MIGRATION_73_74 = object : Migration(73, 74) {
             "CREATE INDEX IF NOT EXISTS `index_ausencias_periodoAquisitivoId` ON `ausencias` (`periodoAquisitivoId`)"
         )
 
-        // Um ciclo por (emprego, par de datas do período aquisitivo) das férias ativas com datas válidas.
+        // Um ciclo por (emprego, início do PA) das férias ativas com datas ISO válidas. Fins divergentes para o
+        // mesmo início (índice único é empregoId+dataInicio) consolidam no MAIOR fim. Datas vazias ou fora do
+        // ISO (date(x) <> x) são ignoradas: a linha de `ausencias` fica intacta, apenas sem vínculo.
+        // Concessivo = fim + 1 ano; 29/02 vira 28/02 (igual ao LocalDate.plusYears), não 01/03 do SQLite.
         database.execSQL(
             """
             INSERT INTO periodos_aquisitivos
                 (empregoId, dataInicio, dataFim, dataFimConcessivo, origem, criadoEm, atualizadoEm)
             SELECT empregoId,
                    dataInicioPeriodoAquisitivo,
-                   dataFimPeriodoAquisitivo,
-                   date(dataFimPeriodoAquisitivo, '+1 year'),
+                   MAX(dataFimPeriodoAquisitivo),
+                   CASE WHEN strftime('%m-%d', MAX(dataFimPeriodoAquisitivo)) = '02-29'
+                        THEN strftime('%Y', MAX(dataFimPeriodoAquisitivo), '+1 year') || '-02-28'
+                        ELSE date(MAX(dataFimPeriodoAquisitivo), '+1 year') END,
                    'AUTOMATICO',
                    strftime('%Y-%m-%dT%H:%M:%S', 'now'),
                    strftime('%Y-%m-%dT%H:%M:%S', 'now')
@@ -82,8 +87,10 @@ val MIGRATION_73_74 = object : Migration(73, 74) {
               AND ativo = 1
               AND dataInicioPeriodoAquisitivo IS NOT NULL
               AND dataFimPeriodoAquisitivo IS NOT NULL
+              AND date(dataInicioPeriodoAquisitivo) = dataInicioPeriodoAquisitivo
+              AND date(dataFimPeriodoAquisitivo) = dataFimPeriodoAquisitivo
               AND dataInicioPeriodoAquisitivo <= dataFimPeriodoAquisitivo
-            GROUP BY empregoId, dataInicioPeriodoAquisitivo, dataFimPeriodoAquisitivo
+            GROUP BY empregoId, dataInicioPeriodoAquisitivo
             """.trimIndent()
         )
         database.execSQL(
@@ -93,12 +100,13 @@ val MIGRATION_73_74 = object : Migration(73, 74) {
                 SELECT p.id FROM periodos_aquisitivos p
                 WHERE p.empregoId = ausencias.empregoId
                   AND p.dataInicio = ausencias.dataInicioPeriodoAquisitivo
-                  AND p.dataFim = ausencias.dataFimPeriodoAquisitivo
             )
             WHERE tipo = 'FERIAS'
               AND ativo = 1
               AND dataInicioPeriodoAquisitivo IS NOT NULL
               AND dataFimPeriodoAquisitivo IS NOT NULL
+              AND date(dataInicioPeriodoAquisitivo) = dataInicioPeriodoAquisitivo
+              AND date(dataFimPeriodoAquisitivo) = dataFimPeriodoAquisitivo
               AND dataInicioPeriodoAquisitivo <= dataFimPeriodoAquisitivo
             """.trimIndent()
         )

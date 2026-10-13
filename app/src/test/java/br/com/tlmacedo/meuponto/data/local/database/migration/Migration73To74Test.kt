@@ -89,4 +89,62 @@ class Migration73To74Test {
         assertThat(contar(db, "SELECT COUNT(*) FROM periodos_aquisitivos")).isEqualTo(0)
         assertThat(contar(db, "SELECT COUNT(*) FROM configuracao_ferias")).isEqualTo(0)
     }
+
+    @Test
+    fun `mesmo inicio de PA com fins diferentes gera um periodo com o maior fim`() {
+        helper.createDatabase(banco, 73).use { db ->
+            inserirEmprego(db, 1)
+            inserirFerias(db, 1, "2025-07-01", "2025-07-14", "2024-03-15", "2025-03-14")
+            inserirFerias(db, 1, "2025-12-01", "2025-12-10", "2024-03-15", "2025-03-15")
+        }
+        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+        assertThat(contar(db, "SELECT COUNT(*) FROM periodos_aquisitivos")).isEqualTo(1)
+        assertThat(contar(db, "SELECT COUNT(*) FROM ausencias")).isEqualTo(2)
+        assertThat(contar(db, "SELECT COUNT(DISTINCT periodoAquisitivoId) FROM ausencias WHERE periodoAquisitivoId IS NOT NULL")).isEqualTo(1)
+        assertThat(contar(db, "SELECT COUNT(*) FROM ausencias WHERE periodoAquisitivoId IS NULL")).isEqualTo(0)
+        db.query("SELECT dataFim, dataFimConcessivo FROM periodos_aquisitivos").use { c ->
+            c.moveToFirst()
+            assertThat(c.getString(0)).isEqualTo("2025-03-15")
+            assertThat(c.getString(1)).isEqualTo("2026-03-15")
+        }
+    }
+
+    @Test
+    fun `datas de PA vazias nao abortam e ficam sem vinculo`() {
+        helper.createDatabase(banco, 73).use { db ->
+            inserirEmprego(db, 1)
+            inserirFerias(db, 1, "2025-07-01", "2025-07-14", "", "")
+            inserirFerias(db, 1, "2025-12-01", "2025-12-10", "", "2025-03-14")
+        }
+        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+        assertThat(contar(db, "SELECT COUNT(*) FROM periodos_aquisitivos")).isEqualTo(0)
+        assertThat(contar(db, "SELECT COUNT(*) FROM ausencias")).isEqualTo(2)
+        assertThat(contar(db, "SELECT COUNT(*) FROM ausencias WHERE periodoAquisitivoId IS NULL")).isEqualTo(2)
+    }
+
+    @Test
+    fun `data de PA fora do ISO nao aborta e fica sem vinculo`() {
+        helper.createDatabase(banco, 73).use { db ->
+            inserirEmprego(db, 1)
+            inserirFerias(db, 1, "2025-07-01", "2025-07-14", "2024-03-14", "15/03/2025")
+            inserirFerias(db, 1, "2025-12-01", "2025-12-10", "14/03/2024", "2025-03-14")
+        }
+        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+        assertThat(contar(db, "SELECT COUNT(*) FROM periodos_aquisitivos")).isEqualTo(0)
+        assertThat(contar(db, "SELECT COUNT(*) FROM ausencias")).isEqualTo(2)
+        assertThat(contar(db, "SELECT COUNT(*) FROM ausencias WHERE periodoAquisitivoId IS NULL")).isEqualTo(2)
+    }
+
+    @Test
+    fun `fim de PA em 29 de fevereiro gera concessivo em 28 de fevereiro`() {
+        helper.createDatabase(banco, 73).use { db ->
+            inserirEmprego(db, 1)
+            inserirFerias(db, 1, "2024-06-01", "2024-06-14", "2023-03-01", "2024-02-29")
+        }
+        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+        db.query("SELECT dataFimConcessivo FROM periodos_aquisitivos").use { c ->
+            c.moveToFirst(); assertThat(c.getString(0)).isEqualTo("2025-02-28")
+        }
+        assertThat(contar(db, "SELECT COUNT(*) FROM ausencias")).isEqualTo(1)
+    }
 }
