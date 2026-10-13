@@ -237,6 +237,10 @@ class AusenciaRepositoryImpl @Inject constructor(
     override suspend fun contarPorEmprego(empregoId: Long): Int =
         ausenciaDao.contarPorEmprego(empregoId)
 
+    /** Somente leitura: não gera auditoria. */
+    override suspend fun buscarFeriasDoPeriodo(periodoId: Long): List<Ausencia> =
+        ausenciaDao.buscarFeriasDoPeriodo(periodoId).map { it.toDomain() }
+
     // ========================================================================
     // OPERAÇÕES DE LIMPEZA
     // ========================================================================

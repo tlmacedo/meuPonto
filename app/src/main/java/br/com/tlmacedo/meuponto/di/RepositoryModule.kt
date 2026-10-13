@@ -7,7 +7,9 @@ import br.com.tlmacedo.meuponto.data.repository.AusenciaRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.AuthRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.BackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoEmpregoRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoFeriasRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoNotificacaoEmpregoRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.PeriodoAquisitivoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.DropboxBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.EmpregoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridge
@@ -30,6 +32,8 @@ import br.com.tlmacedo.meuponto.data.repository.VersaoJornadaRepositoryImpl
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoFeriasRepository
+import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -117,6 +121,14 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindAusenciaRepository(impl: AusenciaRepositoryImpl): AusenciaRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPeriodoAquisitivoRepository(impl: PeriodoAquisitivoRepositoryImpl): PeriodoAquisitivoRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindConfiguracaoFeriasRepository(impl: ConfiguracaoFeriasRepositoryImpl): ConfiguracaoFeriasRepository
 
     @Binds
     @Singleton
