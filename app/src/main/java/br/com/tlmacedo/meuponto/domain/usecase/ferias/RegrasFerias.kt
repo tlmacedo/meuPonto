@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ferias
 
 import br.com.tlmacedo.meuponto.domain.model.ferias.CodigoValidacaoFerias.*
+import br.com.tlmacedo.meuponto.domain.model.ferias.FRACAO_MAXIMA_ABONO
 import br.com.tlmacedo.meuponto.domain.model.ferias.IntervaloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.ResultadoValidacaoFerias
 import java.time.LocalDate
@@ -22,7 +23,7 @@ object RegrasFerias {
     }
 
     /** Art. 143: até 1/3 dos dias de direito. */
-    fun limiteAbono(diasDeDireito: Int): Int = diasDeDireito / 3
+    fun limiteAbono(diasDeDireito: Int): Int = diasDeDireito / FRACAO_MAXIMA_ABONO
 
     /**
      * Art. 134 §1º. O total a gozar é `diasDeDireito - diasVendidos`. Aceita registros parciais:

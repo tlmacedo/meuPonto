@@ -17,6 +17,14 @@ object CalcularSaldoCiclo {
             .filter { it.ativo && it.tipo == TipoAusencia.Falta.Injustificada }
             .sumOf { diasNoIntervalo(it.dataInicio, it.dataFim, ciclo.inicioAquisitivo, ciclo.fimAquisitivo) }
 
+    /**
+     * Saldo do [ciclo].
+     *
+     * ATENÇÃO: o chamador deve passar SÓ as férias do ciclo em [ausenciasFerias]. Esta função não
+     * filtra férias pelo período do ciclo; férias de outros ciclos entrariam em gozados/marcados.
+     * [ausenciasFaltas] pode conter todas as faltas: a contagem já se restringe ao período aquisitivo
+     * (ver [contarFaltas]).
+     */
     fun saldo(
         ciclo: CicloFerias,
         ausenciasFerias: List<Ausencia>,

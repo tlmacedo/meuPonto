@@ -23,7 +23,9 @@ object GerarCiclosFerias {
                 val fimAq = admissao.plusYears(n.toLong()).minusDays(1)
                 val base = porInicio[inicio] ?: CicloFerias(
                     id = null, empregoId = empregoId, numero = n,
-                    inicioAquisitivo = inicio, fimAquisitivo = fimAq, fimConcessivo = fimAq.plusYears(1)
+                    inicioAquisitivo = inicio, fimAquisitivo = fimAq,
+                    // Concessivo derivado da admissão (não de fimAq + 1 ano), para não encurtar em fevereiro bissexto.
+                    fimConcessivo = admissao.plusYears(n + 1L).minusDays(1)
                 )
                 derivados += base.copy(numero = n)
                 n++

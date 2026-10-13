@@ -4,6 +4,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
+import br.com.tlmacedo.meuponto.domain.model.ferias.SaldoCiclo
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.time.LocalDate
@@ -129,5 +130,22 @@ class CalcularSaldoCicloTest {
             dataInicio = LocalDate.of(2024, 3, 10), dataFim = LocalDate.of(2024, 3, 16)
         )
         assertThat(CalcularSaldoCiclo.contarFaltas(ciclo, listOf(atravessa))).isEqualTo(2)
+    }
+
+    @Test fun `falta inativa nao conta na contagem nem no saldo`() {
+        val inativa = Ausencia(
+            empregoId = 1, tipo = TipoAusencia.Falta.Injustificada,
+            dataInicio = LocalDate.of(2024, 4, 1), dataFim = LocalDate.of(2024, 4, 5), ativo = false
+        )
+        assertThat(CalcularSaldoCiclo.contarFaltas(ciclo, listOf(inativa))).isEqualTo(0)
+        val s = CalcularSaldoCiclo.saldo(ciclo, emptyList(), listOf(inativa), hoje)
+        assertThat(s.faltasConsideradas).isEqualTo(0)
+        assertThat(s.diasDeDireito).isEqualTo(30)
+    }
+
+    @Test fun `limite do abono no modelo e igual ao do use case para todo direito possivel`() {
+        (0..40).forEach { d ->
+            assertThat(SaldoCiclo(d, 0, 0, 0, 0).limiteAbono).isEqualTo(RegrasFerias.limiteAbono(d))
+        }
     }
 }

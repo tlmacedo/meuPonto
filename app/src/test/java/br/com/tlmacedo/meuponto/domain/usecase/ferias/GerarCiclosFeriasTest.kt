@@ -93,4 +93,12 @@ class GerarCiclosFeriasTest {
         assertThat(c2.estaIgnorado).isTrue()
         assertThat(c2.motivoIgnorado).isEqualTo("Período anterior ao registro")
     }
+
+    @Test fun `concessivo derivado de admissao em 01 de marco termina em 29 de fevereiro bissexto`() {
+        // Aquisitivo 01/03/2022..28/02/2023; concessivo deve terminar em 29/02/2024 (ano bissexto), não 28/02.
+        val ciclos = GerarCiclosFerias.gerar(1, LocalDate.of(2022, 3, 1), LocalDate.of(2023, 6, 1), emptyList(), null)
+        val c1 = ciclos.first()
+        assertThat(c1.fimAquisitivo).isEqualTo(LocalDate.of(2023, 2, 28))
+        assertThat(c1.fimConcessivo).isEqualTo(LocalDate.of(2024, 2, 29))
+    }
 }

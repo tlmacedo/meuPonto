@@ -42,7 +42,7 @@ data class SaldoCiclo(
 ) {
     val consumidos: Int get() = gozados + marcados + vendidos
     val restante: Int get() = max(0, diasDeDireito - consumidos)
-    val limiteAbono: Int get() = br.com.tlmacedo.meuponto.domain.usecase.ferias.RegrasFerias.limiteAbono(diasDeDireito)
+    val limiteAbono: Int get() = diasDeDireito / FRACAO_MAXIMA_ABONO
 }
 
 /** Configuração de férias por emprego (ponto de corte e avisos opt-in da Fase 4). */
