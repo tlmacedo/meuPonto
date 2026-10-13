@@ -16,14 +16,30 @@ class PeriodoAquisitivoRepositoryImpl @Inject constructor(
     private val dao: PeriodoAquisitivoDao
 ) : PeriodoAquisitivoRepository {
 
+    /**
+     * Insere (id nulo) ou atualiza. Na atualização, preserva da linha gravada o que o domínio não carrega
+     * (valores recebidos da Fase 2, `ativo` e `criadoEm`), pois o @Update regrava a linha inteira.
+     * Id informado sem linha correspondente é erro de programação: lança [IllegalStateException]
+     * em vez de inserir, para não ressuscitar/criar ciclo com chave arbitrária.
+     */
     override suspend fun salvar(ciclo: CicloFerias): CicloFerias {
         val entity = ciclo.toEntity()
-        return if (ciclo.id == null) {
-            ciclo.copy(id = dao.inserir(entity))
-        } else {
-            dao.atualizar(entity)
-            ciclo
+        val id = ciclo.id
+        if (id == null) return ciclo.copy(id = dao.inserir(entity))
+
+        val atual = checkNotNull(dao.buscarPorId(id)) {
+            "Ciclo de férias com id $id não existe; não é possível atualizar."
         }
+        dao.atualizar(
+            entity.copy(
+                baseRemuneracao = atual.baseRemuneracao,
+                feriasValorBrutoRecebido = atual.feriasValorBrutoRecebido,
+                abonoValorBrutoRecebido = atual.abonoValorBrutoRecebido,
+                ativo = atual.ativo,
+                criadoEm = atual.criadoEm
+            )
+        )
+        return ciclo
     }
 
     override suspend fun buscarPorInicio(empregoId: Long, inicio: LocalDate): CicloFerias? =
