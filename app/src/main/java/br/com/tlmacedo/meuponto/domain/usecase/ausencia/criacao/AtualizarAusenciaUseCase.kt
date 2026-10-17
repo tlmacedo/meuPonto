@@ -11,6 +11,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegrasFerias
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.validacao.ResultadoValidacaoSobreposicao
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.validacao.ValidarSobreposicaoAusenciaUseCase
 import java.time.LocalDateTime
+import kotlin.coroutines.cancellation.CancellationException
 import javax.inject.Inject
 
 /**
@@ -71,7 +72,7 @@ class AtualizarAusenciaUseCase @Inject constructor(
         }
 
         // Validação CLT: férias ligadas a um ciclo respeitam o fracionamento com as datas novas
-        val erroFerias = validarFeriasDoCiclo(ausencia)
+        val erroFerias = if (mudouAlgoRelevanteParaFerias(ausenciaExistente, ausencia)) validarFeriasDoCiclo(ausencia) else null
         if (erroFerias != null) {
             return ResultadoAtualizarAusencia.Erro(erroFerias)
         }
@@ -94,7 +95,22 @@ class AtualizarAusenciaUseCase @Inject constructor(
      * as OUTRAS férias do ciclo (exclui a própria por id) e a venda do ciclo.
      * Devolve a mensagem de erro, ou null quando não há o que validar ou está tudo certo.
      */
-    private suspend fun validarFeriasDoCiclo(ausencia: Ausencia): String? {
+    private suspend fun validarFeriasDoCiclo(ausencia: Ausencia): String? = try {
+        validarFracionamentoDoCiclo(ausencia)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Se a validação não pôde rodar, a edição segue (como no caso de ciclo inexistente).
+        null
+    }
+
+    /** Só revalida quando datas, tipo, vínculo ou ativação mudam: trocar observação/foto não pode ser barrado. */
+    private fun mudouAlgoRelevanteParaFerias(antes: Ausencia, depois: Ausencia): Boolean =
+        antes.dataInicio != depois.dataInicio || antes.dataFim != depois.dataFim ||
+            antes.tipo != depois.tipo || antes.periodoAquisitivoId != depois.periodoAquisitivoId ||
+            (!antes.ativo && depois.ativo)
+
+    private suspend fun validarFracionamentoDoCiclo(ausencia: Ausencia): String? {
         val cicloId = ausencia.periodoAquisitivoId
         if (ausencia.tipo != TipoAusencia.Ferias || cicloId == null || !ausencia.ativo) return null
 

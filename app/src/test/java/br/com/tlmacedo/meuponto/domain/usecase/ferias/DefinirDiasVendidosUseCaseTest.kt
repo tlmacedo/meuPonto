@@ -27,6 +27,19 @@ class DefinirDiasVendidosUseCaseTest {
         fimConcessivo = LocalDate.of(2024, 3, 14)
     )
 
+    init {
+        coEvery { periodoRepo.buscarPorInicio(1, ciclo.inicioAquisitivo) } returns ciclo
+    }
+
+    private fun persistido(c: CicloFerias?) {
+        coEvery { periodoRepo.buscarPorInicio(1, ciclo.inicioAquisitivo) } returns c
+    }
+
+    private fun faltas(dias: Int) = Ausencia(
+        id = 50, empregoId = 1, tipo = TipoAusencia.Falta.Injustificada,
+        dataInicio = LocalDate.of(2022, 6, 1), dataFim = LocalDate.of(2022, 6, 1).plusDays(dias - 1L)
+    )
+
     private fun preparar(existentes: List<Ausencia> = emptyList()) {
         coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns existentes
         coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns existentes
@@ -76,6 +89,7 @@ class DefinirDiasVendidosUseCaseTest {
     }
 
     @Test fun `ciclo derivado e gravado e o resultado traz o id`() = runTest {
+        persistido(null)
         coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
         val s = capturarSalvar()
         val r = useCase(ciclo.copy(id = null), 10, null, hoje)
@@ -88,5 +102,48 @@ class DefinirDiasVendidosUseCaseTest {
         coEvery { periodoRepo.salvar(any()) } throws IllegalStateException("ciclo não existe mais")
         val r = useCase(ciclo, 10, null, hoje)
         assertThat(r).isInstanceOf(ResultadoVenda.Erro::class.java)
+    }
+
+    @Test fun `oito faltas automaticas limitam a venda a 8 dias`() = runTest {
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns listOf(faltas(8)) // direito 24
+        capturarSalvar()
+        val r9 = useCase(ciclo, 9, null, hoje)
+        assertThat((r9 as ResultadoVenda.Recusado).validacao.codigo).isEqualTo(CodigoValidacaoFerias.VENDA_EXCEDE_LIMITE)
+        assertThat(useCase(ciclo, 8, null, hoje)).isInstanceOf(ResultadoVenda.Sucesso::class.java)
+    }
+
+    @Test fun `ajuste manual zero prevalece sobre as faltas reais`() = runTest {
+        persistido(ciclo.copy(faltasAjuste = 0))
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns listOf(faltas(8))
+        capturarSalvar()
+        assertThat(useCase(ciclo, 10, null, hoje)).isInstanceOf(ResultadoVenda.Sucesso::class.java)
+    }
+
+    @Test fun `grava sobre o ciclo persistido preservando campos que a tela nao conhece`() = runTest {
+        persistido(ciclo.copy(faltasAjuste = 10)) // a tela ainda mostra sem ajuste
+        preparar(); val s = capturarSalvar()
+        assertThat(useCase(ciclo, 8, null, hoje)).isInstanceOf(ResultadoVenda.Sucesso::class.java)
+        assertThat(s.captured.faltasAjuste).isEqualTo(10)
+    }
+
+    @Test fun `ciclo ignorado e recusado com mensagem`() = runTest {
+        persistido(ciclo.copy(ignorado = true))
+        val r = useCase(ciclo, 10, null, hoje)
+        assertThat((r as ResultadoVenda.Erro).mensagem).startsWith("Este ciclo está ignorado")
+        coVerify(exactly = 0) { periodoRepo.salvar(any()) }
+    }
+
+    @Test fun `ciclo removido devolve erro`() = runTest {
+        persistido(null)
+        val r = useCase(ciclo, 10, null, hoje)
+        assertThat((r as ResultadoVenda.Erro).mensagem).contains("não existe mais")
+    }
+
+    @Test fun `RuntimeException de banco ao salvar devolve erro sem propagar`() = runTest {
+        preparar()
+        coEvery { periodoRepo.salvar(any()) } throws RuntimeException("constraint")
+        assertThat(useCase(ciclo, 10, null, hoje)).isInstanceOf(ResultadoVenda.Erro::class.java)
     }
 }

@@ -37,8 +37,24 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
         ehDescansoOuFeriado: (LocalDate) -> Boolean,
         observacao: String? = null,
         hoje: LocalDate = LocalDate.now()
+    ): ResultadoRegistroFerias = try {
+        registrar(ciclo, inicio, fim, ehDescansoOuFeriado, observacao, hoje)
+    } catch (e: Exception) {
+        ResultadoRegistroFerias.Erro(mensagemDeFalha("registrar as férias", e))
+    }
+
+    private suspend fun registrar(
+        cicloDaTela: CicloFerias,
+        inicio: LocalDate,
+        fim: LocalDate,
+        ehDescansoOuFeriado: (LocalDate) -> Boolean,
+        observacao: String?,
+        hoje: LocalDate
     ): ResultadoRegistroFerias {
-        if (ciclo.estaIgnorado) return ResultadoRegistroFerias.Erro("Este ciclo está ignorado. Reative-o para lançar férias.")
+        // Relê o ciclo gravado: a tela pode ter venda/ajuste/ignorar mais antigos.
+        val ciclo = periodoRepository.resolverCicloAtual(cicloDaTela)
+            ?: return ResultadoRegistroFerias.Erro(MENSAGEM_CICLO_INEXISTENTE)
+        if (ciclo.estaIgnorado) return ResultadoRegistroFerias.Erro(MENSAGEM_CICLO_IGNORADO)
 
         val ativas = ausenciaRepository.buscarAtivasPorEmprego(ciclo.empregoId)
         // Faltas: ajuste manual do ciclo ou contagem automática das injustificadas no período aquisitivo.
@@ -61,15 +77,13 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
 
         val frac = RegrasFerias.validarFracionamento(intervalos, direito, ciclo.diasVendidos)
         if (frac.bloqueia) return ResultadoRegistroFerias.Recusado(frac)
-        val ini = RegrasFerias.validarInicio(inicio, ehDescansoOuFeriado)
-        if (ini.bloqueia) return ResultadoRegistroFerias.Recusado(ini)
-
-        // O ciclo pode ter sido removido (ex.: backup restaurado com a tela aberta): vira erro, nunca exceção.
-        val gravado = try {
-            if (ciclo.id == null) periodoRepository.salvar(ciclo) else ciclo
-        } catch (e: IllegalStateException) {
-            return ResultadoRegistroFerias.Erro(MENSAGEM_CICLO_INEXISTENTE)
+        // Art. 134 par. 3 trata de programar o início; férias já gozadas (fim anterior a hoje) são fato histórico.
+        if (!fim.isBefore(hoje)) {
+            val ini = RegrasFerias.validarInicio(inicio, ehDescansoOuFeriado)
+            if (ini.bloqueia) return ResultadoRegistroFerias.Recusado(ini)
         }
+
+        val gravado = if (ciclo.id == null) periodoRepository.salvar(ciclo) else ciclo
         val resultado = criarAusencia(
             Ausencia(
                 empregoId = ciclo.empregoId, tipo = TipoAusencia.Ferias, dataInicio = inicio, dataFim = fim,
@@ -84,6 +98,3 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
         }
     }
 }
-
-internal const val MENSAGEM_CICLO_INEXISTENTE =
-    "Este ciclo não existe mais (os dados podem ter sido restaurados). Atualize a tela e tente novamente."

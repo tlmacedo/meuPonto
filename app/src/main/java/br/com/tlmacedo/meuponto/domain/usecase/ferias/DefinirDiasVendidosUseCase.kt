@@ -28,7 +28,18 @@ class DefinirDiasVendidosUseCase @Inject constructor(
         diasVendidos: Int,
         solicitadaEm: LocalDate?,
         hoje: LocalDate = LocalDate.now()
-    ): ResultadoVenda {
+    ): ResultadoVenda = try {
+        definir(ciclo, diasVendidos, solicitadaEm)
+    } catch (e: Exception) {
+        ResultadoVenda.Erro(mensagemDeFalha("definir a venda de dias", e))
+    }
+
+    private suspend fun definir(cicloDaTela: CicloFerias, diasVendidos: Int, solicitadaEm: LocalDate?): ResultadoVenda {
+        // Relê o ciclo gravado e altera só diasVendidos/vendaSolicitadaEm.
+        val ciclo = periodoRepository.resolverCicloAtual(cicloDaTela)
+            ?: return ResultadoVenda.Erro(MENSAGEM_CICLO_INEXISTENTE)
+        if (ciclo.estaIgnorado) return ResultadoVenda.Erro(MENSAGEM_CICLO_IGNORADO)
+
         val faltas = ciclo.faltasAjuste
             ?: CalcularSaldoCiclo.contarFaltas(ciclo, ausenciaRepository.buscarAtivasPorEmprego(ciclo.empregoId))
         val direito = RegrasFerias.diasDeDireito(faltas)
@@ -41,11 +52,7 @@ class DefinirDiasVendidosUseCase @Inject constructor(
         )
         if (frac.bloqueia) return ResultadoVenda.Recusado(frac)
 
-        val gravado = try {
-            periodoRepository.salvar(ciclo.copy(diasVendidos = diasVendidos, vendaSolicitadaEm = solicitadaEm))
-        } catch (e: IllegalStateException) {
-            return ResultadoVenda.Erro(MENSAGEM_CICLO_INEXISTENTE)
-        }
+        val gravado = periodoRepository.salvar(ciclo.copy(diasVendidos = diasVendidos, vendaSolicitadaEm = solicitadaEm))
         return if (venda.codigo == CodigoValidacaoFerias.VENDA_FORA_DO_PRAZO) ResultadoVenda.Aviso(gravado, venda)
         else ResultadoVenda.Sucesso(gravado)
     }

@@ -34,6 +34,15 @@ class RegistrarFeriasNoCicloUseCaseTest {
     )
     private val gravado = derivado.copy(id = 7)
 
+    init {
+        // Por padrão o ciclo 7 está gravado e o ciclo relido é o próprio
+        coEvery { periodoRepo.buscarPorInicio(1, derivado.inicioAquisitivo) } returns gravado
+    }
+
+    private fun persistido(c: CicloFerias?) {
+        coEvery { periodoRepo.buscarPorInicio(1, derivado.inicioAquisitivo) } returns c
+    }
+
     private fun ferias(id: Long, ini: LocalDate, dias: Int, cicloId: Long? = 7) = Ausencia(
         id = id, empregoId = 1, tipo = TipoAusencia.Ferias,
         dataInicio = ini, dataFim = ini.plusDays(dias - 1L), periodoAquisitivoId = cicloId
@@ -49,6 +58,7 @@ class RegistrarFeriasNoCicloUseCaseTest {
     }
 
     @Test fun `ciclo derivado e gravado antes de criar a ausencia que recebe o id`() = runTest {
+        persistido(null)
         coEvery { periodoRepo.salvar(derivado) } returns gravado
         coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
         val capturada = slot<Ausencia>()
@@ -95,7 +105,7 @@ class RegistrarFeriasNoCicloUseCaseTest {
     }
 
     @Test fun `inicio na vespera de descanso e recusado`() = runTest {
-        val inicio = LocalDate.of(2024, 1, 10)
+        val inicio = LocalDate.of(2026, 11, 10) // futuro: a regra do art. 134 par. 3 se aplica
         coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
         coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
 
@@ -130,6 +140,7 @@ class RegistrarFeriasNoCicloUseCaseTest {
     }
 
     @Test fun `ciclo ignorado devolve erro e nao grava nada`() = runTest {
+        persistido(gravado.copy(ignorado = true))
         val r = useCase(gravado.copy(ignorado = true), LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
 
         assertThat((r as ResultadoRegistroFerias.Erro).mensagem).startsWith("Este ciclo está ignorado")
@@ -151,6 +162,7 @@ class RegistrarFeriasNoCicloUseCaseTest {
     }
 
     @Test fun `salvar lancando excecao devolve erro e nao cria ausencia`() = runTest {
+        persistido(null)
         coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
         coEvery { periodoRepo.salvar(derivado) } throws IllegalStateException("ciclo não existe mais")
 
@@ -168,5 +180,50 @@ class RegistrarFeriasNoCicloUseCaseTest {
         val r = useCase(gravado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
 
         assertThat((r as ResultadoRegistroFerias.Erro).mensagem).isEqualTo("falhou")
+    }
+
+    @Test fun `salvar lancando RuntimeException de banco devolve erro sem propagar`() = runTest {
+        persistido(null)
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
+        coEvery { periodoRepo.salvar(derivado) } throws RuntimeException("UNIQUE constraint failed")
+
+        val r = useCase(derivado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
+
+        assertThat(r).isInstanceOf(ResultadoRegistroFerias.Erro::class.java)
+        coVerify(exactly = 0) { criar(any<Ausencia>()) }
+    }
+
+    @Test fun `venda gravada que a tela nao conhece e considerada e o gozo excedente e recusado`() = runTest {
+        persistido(gravado.copy(diasVendidos = 10)) // a tela ainda tem diasVendidos = 0
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
+
+        val r = useCase(gravado, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 30), semDescanso, hoje = hoje) // 30 dias
+
+        assertThat((r as ResultadoRegistroFerias.Recusado).validacao.codigo).isEqualTo(CodigoValidacaoFerias.EXCEDE_DIREITO)
+        coVerify(exactly = 0) { criar(any<Ausencia>()) }
+    }
+
+    @Test fun `ciclo com id que nao existe mais devolve mensagem clara e nao cria ausencia`() = runTest {
+        persistido(null)
+
+        val r = useCase(gravado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
+
+        assertThat((r as ResultadoRegistroFerias.Erro).mensagem).contains("não existe mais")
+        coVerify(exactly = 0) { criar(any<Ausencia>()) }
+    }
+
+    @Test fun `registro retroativo nao e bloqueado pela vespera de descanso`() = runTest {
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
+        criarGrava()
+
+        val retro = useCase(gravado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), { true }, hoje = hoje)
+        assertThat(retro).isInstanceOf(ResultadoRegistroFerias.Sucesso::class.java)
+
+        // fim == hoje: ainda não é fato histórico, a regra vale
+        val naoRetro = useCase(gravado, hoje.minusDays(19), hoje, { true }, hoje = hoje)
+        assertThat((naoRetro as ResultadoRegistroFerias.Recusado).validacao.codigo)
+            .isEqualTo(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO)
     }
 }

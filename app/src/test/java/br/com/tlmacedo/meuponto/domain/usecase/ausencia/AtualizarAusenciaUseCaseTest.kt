@@ -80,4 +80,40 @@ class AtualizarAusenciaUseCaseTest {
         assertThat(r).isInstanceOf(ResultadoAtualizarAusencia.Sucesso::class.java)
         coVerify(exactly = 0) { periodoRepo.listar(any()) }
     }
+
+    @Test fun `trocar so a observacao quando o direito caiu abaixo do consumido e permitido`() = runTest {
+        preparar(propria)
+        coEvery { periodoRepo.listar(1) } returns listOf(ciclo.copy(faltasAjuste = 10)) // direito 24, consumidos 30
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns listOf(propria, outra)
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns listOf(propria, outra)
+        val r = useCase(propria.copy(observacao = "so obs", imagemUri = "x"))
+        assertThat(r).isInstanceOf(ResultadoAtualizarAusencia.Sucesso::class.java)
+        coVerify(exactly = 0) { periodoRepo.listar(any()) }
+    }
+
+    @Test fun `mudar as datas e validado mesmo quando o direito caiu`() = runTest {
+        preparar(propria)
+        coEvery { periodoRepo.listar(1) } returns listOf(ciclo.copy(faltasAjuste = 10))
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns listOf(propria, outra)
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns listOf(propria, outra)
+        val r = useCase(propria.copy(dataFim = LocalDate.of(2024, 1, 13)))
+        assertThat(r).isInstanceOf(ResultadoAtualizarAusencia.Erro::class.java)
+    }
+
+    @Test fun `reativar ausencia inativa e validado`() = runTest {
+        val inativa = propria.copy(ativo = false)
+        preparar(inativa)
+        coEvery { periodoRepo.listar(1) } returns listOf(ciclo.copy(faltasAjuste = 10))
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns listOf(outra)
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns listOf(outra)
+        val r = useCase(inativa.copy(ativo = true))
+        assertThat(r).isInstanceOf(ResultadoAtualizarAusencia.Erro::class.java) // 14 + 16 > 24
+    }
+
+    @Test fun `excecao ao consultar o ciclo nao derruba a edicao`() = runTest {
+        preparar(propria)
+        coEvery { periodoRepo.listar(1) } throws RuntimeException("falha de banco")
+        val r = useCase(propria.copy(dataFim = LocalDate.of(2024, 1, 4)))
+        assertThat(r).isInstanceOf(ResultadoAtualizarAusencia.Sucesso::class.java)
+    }
 }
