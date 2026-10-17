@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.AjusteSalarial
+import br.com.tlmacedo.meuponto.domain.model.HistoricoCargo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSalarial
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HistoricoCargoRepository
@@ -10,6 +11,7 @@ import br.com.tlmacedo.meuponto.util.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -197,5 +199,97 @@ class EditarCargoViewModelTest {
                 }
             )
         }
+    }
+
+    @Test
+    fun `salvar com ajuste de valor vazio ou zero nao grava nada`() {
+        viewModel.onAction(EditarCargoAction.AlterarFuncao("Analista"))
+        adicionar()
+
+        // Valor vazio (null)
+        viewModel.onAction(EditarCargoAction.Salvar)
+        // Valor zero
+        viewModel.onAction(EditarCargoAction.AlterarValorAjuste(0, 0L))
+        viewModel.onAction(EditarCargoAction.Salvar)
+
+        coVerify(exactly = 0) { historicoRepository.salvar(any()) }
+        coVerify(exactly = 0) { historicoRepository.salvarAjuste(any()) }
+    }
+
+    // ── Modo edição ─────────────────────────────────────────────────
+
+    private val ajusteExistente1 = AjusteSalarial(
+        id = 1L,
+        historicoCargoId = 5L,
+        dataAjuste = LocalDate.of(2021, 1, 1),
+        novoSalario = 5500.0,
+        observacao = "Acordo coletivo",
+        tipo = TipoAjusteSalarial.DISSIDIO,
+        percentual = 10.0
+    )
+
+    private val ajusteExistente2 = AjusteSalarial(
+        id = 2L,
+        historicoCargoId = 5L,
+        dataAjuste = LocalDate.of(2022, 1, 1),
+        novoSalario = 6050.0,
+        observacao = null,
+        tipo = TipoAjusteSalarial.AUMENTO,
+        percentual = 10.0
+    )
+
+    private fun viewModelEdicao(): EditarCargoViewModel {
+        coEvery { historicoRepository.buscarPorId(5L) } returns HistoricoCargo(
+            id = 5L,
+            empregoId = 1L,
+            funcao = "Analista",
+            salarioInicial = 5000.0,
+            dataInicio = LocalDate.of(2020, 1, 1)
+        )
+        coEvery { historicoRepository.listarAjustes(5L) } returns
+            flowOf(listOf(ajusteExistente1, ajusteExistente2))
+        return EditarCargoViewModel(
+            savedStateHandle = SavedStateHandle(
+                mapOf(
+                    MeuPontoDestinations.ARG_EMPREGO_ID to 1L,
+                    MeuPontoDestinations.ARG_CARGO_ID to 5L
+                )
+            ),
+            empregoRepository = empregoRepository,
+            historicoCargoRepository = historicoRepository
+        )
+    }
+
+    @Test
+    fun `edicao preserva id tipo percentual e observacao ao salvar`() {
+        val vm = viewModelEdicao()
+        assertEquals(2, vm.uiState.value.ajustes.size)
+        assertEquals(0, vm.uiState.value.totalDivergencias)
+
+        vm.onAction(EditarCargoAction.Salvar)
+
+        coVerify {
+            historicoRepository.salvarAjuste(
+                match<AjusteSalarial> {
+                    it.id == 1L &&
+                        it.historicoCargoId == 5L &&
+                        it.tipo == TipoAjusteSalarial.DISSIDIO &&
+                        it.percentual == 10.0 &&
+                        it.observacao == "Acordo coletivo" &&
+                        it.novoSalario == 5500.0
+                }
+            )
+        }
+    }
+
+    @Test
+    fun `edicao exclui apenas o ajuste removido`() {
+        val vm = viewModelEdicao()
+
+        vm.onAction(EditarCargoAction.RemoverAjuste(1)) // remove o id 2
+        vm.onAction(EditarCargoAction.Salvar)
+
+        coVerify(exactly = 1) { historicoRepository.excluirAjuste(match<AjusteSalarial> { it.id == 2L }) }
+        coVerify(exactly = 0) { historicoRepository.excluirAjuste(match<AjusteSalarial> { it.id == 1L }) }
     }
 }
