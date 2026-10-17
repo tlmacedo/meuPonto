@@ -685,6 +685,20 @@ class MigrationTest {
         db.close()
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate73To74AdicionaTipoEPercentualAosAjustesSalariais() {
+        helper.createDatabase(TEST_DB, 73).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 74, true, MIGRATION_73_74)
+
+        val cols = db.tableColumns("ajustes_salariais")
+        assert("tipo" in cols) { "tipo ausente em ajustes_salariais" }
+        assert("percentual" in cols) { "percentual ausente em ajustes_salariais" }
+        assert(
+            db.tableColumnDefault("ajustes_salariais", "tipo")?.trim('\'') == "AJUSTE"
+        ) { "tipo deve ter default 'AJUSTE', convertendo os ajustes existentes" }
+    }
+
     private fun androidx.sqlite.db.SupportSQLiteDatabase.tableColumns(table: String): Set<String> {
         val cursor = query("PRAGMA table_info(`$table`)")
         val cols = mutableSetOf<String>()
