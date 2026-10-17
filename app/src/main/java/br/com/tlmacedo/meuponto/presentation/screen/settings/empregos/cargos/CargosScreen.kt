@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,15 +61,18 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.AjusteSalarial
 import br.com.tlmacedo.meuponto.domain.model.HistoricoCargo
+import br.com.tlmacedo.meuponto.domain.usecase.cargo.CalculosSalariais
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import br.com.tlmacedo.meuponto.util.helper.MascaraCampo
 import kotlinx.coroutines.flow.collectLatest
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Tela de listagem de cargos e salários de um emprego.
@@ -195,6 +199,8 @@ internal fun CargosContent(
                                 CargoCard(
                                     cargo = cargo,
                                     ajustes = uiState.ajustesPorCargo[cargo.id] ?: emptyList(),
+                                    salarioAtual = uiState.salarioAtualPorCargo[cargo.id] ?: cargo.salarioInicial,
+                                    divergencias = uiState.divergenciasPorAjuste,
                                     isAtual = cargo.id == uiState.cargoAtual?.id,
                                     onEditar = { onAction(CargosAction.EditarCargo(cargo)) },
                                     onExcluir = { onAction(CargosAction.SolicitarExclusao(cargo)) },
@@ -299,6 +305,8 @@ private fun ResumoCargoHeader(
 private fun CargoCard(
     cargo: HistoricoCargo,
     ajustes: List<AjusteSalarial>,
+    salarioAtual: Double,
+    divergencias: Map<Long, CalculosSalariais.DivergenciaCascata>,
     isAtual: Boolean,
     onEditar: () -> Unit,
     onExcluir: () -> Unit,
@@ -442,12 +450,22 @@ private fun CargoCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = pluralizar(ajustes.size, "ajuste/dissídio", "ajustes/dissídios"),
+                        text = pluralizar(ajustes.size, "registro salarial", "registros salariais"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.tertiary,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.weight(1f)
                     )
+                    if (ajustes.any { divergencias.containsKey(it.id) }) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = "Há divergência de cascata",
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .padding(end = 4.dp)
+                        )
+                    }
                     IconButton(
                         onClick = { expandido = !expandido },
                         modifier = Modifier.size(24.dp)
@@ -472,13 +490,13 @@ private fun CargoCard(
                         ajustes.sortedBy { it.dataAjuste }.forEach { ajuste ->
                             AjusteRow(
                                 ajuste = ajuste,
+                                divergencia = divergencias[ajuste.id],
                                 dateFormatter = dateFormatter,
                                 currencyFormat = currencyFormat
                             )
                         }
-                        // Salário atual (último ajuste)
-                        val ultimoAjuste = ajustes.maxByOrNull { it.dataAjuste }
-                        if (ultimoAjuste != null) {
+                        // Salário atual (ignora premiações, que são pontuais)
+                        if (ajustes.any { it.alteraSalario }) {
                             Spacer(modifier = Modifier.height(4.dp))
                             Surface(
                                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -497,7 +515,7 @@ private fun CargoCard(
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = currencyFormat.format(ultimoAjuste.novoSalario),
+                                        text = currencyFormat.format(salarioAtual),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -515,33 +533,72 @@ private fun CargoCard(
 @Composable
 private fun AjusteRow(
     ajuste: AjusteSalarial,
+    divergencia: CalculosSalariais.DivergenciaCascata?,
     dateFormatter: DateTimeFormatter,
     currencyFormat: NumberFormat,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 8.dp)
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.tertiaryContainer,
-            shape = MaterialTheme.shapes.extraSmall,
-            modifier = Modifier.size(6.dp)
-        ) {}
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = ajuste.dataAjuste.format(dateFormatter),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = currencyFormat.format(ajuste.novoSalario),
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium
-        )
+    var mostrarDetalhe by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 8.dp)
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                shape = MaterialTheme.shapes.extraSmall,
+                modifier = Modifier.size(6.dp)
+            ) {}
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = ajuste.dataAjuste.format(dateFormatter),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = buildString {
+                        append(ajuste.tipo.rotulo)
+                        if (!ajuste.alteraSalario) append(" (pontual)")
+                        ajuste.percentual?.let {
+                            append(" · ${MascaraCampo.formatarPercentual((it * 100).roundToInt())}%")
+                        }
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
+            if (divergencia != null) {
+                IconButton(
+                    onClick = { mostrarDetalhe = !mostrarDetalhe },
+                    modifier = Modifier.size(24.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = divergencia.texto(),
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+            }
+            Text(
+                text = currencyFormat.format(ajuste.novoSalario),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium
+            )
+        }
+        if (divergencia != null && mostrarDetalhe) {
+            Text(
+                text = divergencia.texto(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.padding(start = 22.dp, top = 2.dp)
+            )
+        }
     }
 }
 
