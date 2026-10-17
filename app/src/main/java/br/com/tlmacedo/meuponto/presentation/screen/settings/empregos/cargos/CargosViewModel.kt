@@ -7,6 +7,8 @@ import br.com.tlmacedo.meuponto.domain.model.AjusteSalarial
 import br.com.tlmacedo.meuponto.domain.model.HistoricoCargo
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HistoricoCargoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.cargo.CalculosSalariais
+import br.com.tlmacedo.meuponto.domain.usecase.cargo.paraItemCascata
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -103,12 +105,30 @@ class CargosViewModel @Inject constructor(
                             it.dataFim == null || !it.dataFim.isAfter(hoje) // Simplificação: assume o último sem data fim ou vigente hoje
                         }
 
+                        val salarioAtualPorCargo = cargos.associate { cargo ->
+                            cargo.id to CalculosSalariais.salarioVigenteDoCargo(
+                                cargo,
+                                ajustesMap[cargo.id].orEmpty(),
+                                hoje
+                            )
+                        }
+                        val divergenciasPorAjuste = cargos
+                            .flatMap { cargo ->
+                                val ajustes = ajustesMap[cargo.id].orEmpty().sortedBy { it.id }
+                                CalculosSalariais
+                                    .divergencias(cargo.salarioInicial, ajustes.map { it.paraItemCascata() })
+                                    .entries
+                            }
+                            .associate { it.key to it.value }
+
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
                                 cargos = cargos.sortedByDescending { c -> c.dataInicio },
                                 cargoAtual = cargoAtual,
-                                ajustesPorCargo = ajustesMap
+                                ajustesPorCargo = ajustesMap,
+                                salarioAtualPorCargo = salarioAtualPorCargo,
+                                divergenciasPorAjuste = divergenciasPorAjuste
                             )
                         }
                     }
@@ -169,6 +189,8 @@ data class CargosUiState(
     val cargos: List<HistoricoCargo> = emptyList(),
     val cargoAtual: HistoricoCargo? = null,
     val ajustesPorCargo: Map<Long, List<AjusteSalarial>> = emptyMap(),
+    val salarioAtualPorCargo: Map<Long, Double> = emptyMap(),
+    val divergenciasPorAjuste: Map<Long, CalculosSalariais.DivergenciaCascata> = emptyMap(),
     val cargoParaExcluir: HistoricoCargo? = null,
     val isExcluindo: Boolean = false
 )
