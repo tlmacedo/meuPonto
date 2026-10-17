@@ -117,6 +117,13 @@ fun LocalDate.toDatePickerMillis(): Long {
     return this.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 }
 
+/**
+ * Millis para abrir o seletor de data: a data do campo ou, se vazio, hoje.
+ */
+fun LocalDate?.paraDatePickerMillisOuHoje(hoje: LocalDate = LocalDate.now()): Long {
+    return (this ?: hoje).toDatePickerMillis()
+}
+
 // ============================================================================
 // LocalTime EXTENSIONS
 // ============================================================================
