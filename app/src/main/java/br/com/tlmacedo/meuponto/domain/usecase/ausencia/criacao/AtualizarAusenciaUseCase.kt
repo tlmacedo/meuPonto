@@ -12,6 +12,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ausencia.validacao.ResultadoValid
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.validacao.ValidarSobreposicaoAusenciaUseCase
 import java.time.LocalDateTime
 import kotlin.coroutines.cancellation.CancellationException
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -101,6 +102,7 @@ class AtualizarAusenciaUseCase @Inject constructor(
         throw e
     } catch (e: Exception) {
         // Se a validação não pôde rodar, a edição segue (como no caso de ciclo inexistente).
+        Timber.w(e, "Não foi possível validar o fracionamento das férias do ciclo; a edição seguirá sem a validação")
         null
     }
 

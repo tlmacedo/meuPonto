@@ -26,10 +26,9 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
     private val criarAusencia: CriarAusenciaUseCase
 ) {
     /**
-     * @param hoje reservado (a regra não distingue cadastro retroativo de futuro); mantido na assinatura
-     *   para os chamadores e testes fixarem a data.
+     * @param hoje data de referência que distingue cadastro retroativo (fim anterior a hoje, fato
+     *   histórico) de férias futuras ou em curso; os chamadores e testes podem fixá-la.
      */
-    @Suppress("UNUSED_PARAMETER")
     suspend operator fun invoke(
         ciclo: CicloFerias,
         inicio: LocalDate,
