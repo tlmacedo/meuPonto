@@ -290,6 +290,99 @@ class ValidarIntegridadeDiaUseCaseTest {
         )
     }
 
+    /*
+     * Pausa fora da janela de ±2h do almoço ideal (12:00): não é eleita almoço
+     * principal, mas a pausa de referência já cumpre o mínimo considerado.
+     */
+    @Test
+    fun `pausa fora da janela do almoco com tolerancia aplicada e considerado igual ao minimo nao deve gerar pendencia`() =
+        runTest {
+            val pontos = listOf(
+                ponto(dataPassada, "11:55"),
+                ponto(dataPassada, "14:04"),
+                // Real 70min; com tolerância a volta considerada é 15:04 (60min).
+                ponto(dataPassada, "15:14", horaConsiderada = "15:04"),
+                ponto(dataPassada, "19:48", horaConsiderada = "19:38")
+            )
+
+            coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+                data = dataPassada,
+                pontos = pontos,
+                jornadaMinutos = 492,
+                saldoMinutos = -89,
+                intervaloPrevistoMinutos = 60,
+                toleranciaIntervaloMinutos = 10
+            )
+
+            val resultado = useCase(empregoId, dataPassada)
+
+            assertTrue(
+                "Considerado de 60min com mínimo de 60min não pode gerar pendência.",
+                resultado == null ||
+                        resultado.inconsistencias.none {
+                            it.inconsistencia == Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE
+                        }
+            )
+        }
+
+    @Test
+    fun `pausa fora da janela do almoco com considerado acima do minimo nao deve gerar pendencia`() =
+        runTest {
+            val pontos = listOf(
+                ponto(dataPassada, "11:55"),
+                ponto(dataPassada, "14:04"),
+                ponto(dataPassada, "15:14"),
+                ponto(dataPassada, "19:48")
+            )
+
+            coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+                data = dataPassada,
+                pontos = pontos,
+                jornadaMinutos = 492,
+                saldoMinutos = -79,
+                intervaloPrevistoMinutos = 60,
+                toleranciaIntervaloMinutos = 0
+            )
+
+            val resultado = useCase(empregoId, dataPassada)
+
+            assertTrue(
+                "Considerado de 70min com mínimo de 60min não pode gerar pendência.",
+                resultado == null ||
+                        resultado.inconsistencias.none {
+                            it.inconsistencia == Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE
+                        }
+            )
+        }
+
+    @Test
+    fun `pausa fora da janela do almoco abaixo do minimo considerado deve gerar pendencia`() =
+        runTest {
+            val pontos = listOf(
+                ponto(dataPassada, "11:55"),
+                ponto(dataPassada, "14:04"),
+                ponto(dataPassada, "14:54"),
+                ponto(dataPassada, "19:48")
+            )
+
+            coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+                data = dataPassada,
+                pontos = pontos,
+                jornadaMinutos = 492,
+                saldoMinutos = -39,
+                intervaloPrevistoMinutos = 60,
+                toleranciaIntervaloMinutos = 10
+            )
+
+            val resultado = useCase(empregoId, dataPassada)
+
+            val pendencia = resultado?.inconsistencias?.firstOrNull {
+                it.inconsistencia == Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE
+            }
+            assertNotNull("Pausa de 50min com mínimo de 60min deve gerar pendência.", pendencia)
+            assertEquals("Realizado: 50min | Mínimo: 60min", pendencia!!.detalhes)
+        }
+
     @Test
     fun `saldo negativo deve ser apenas informativo quando comentario obrigatorio em hora extra estiver ativo e debito atingir 3x o limite`() =
         runTest {
