@@ -179,6 +179,8 @@ data class AusenciaFormUiState(
     val dataFimPeriodoAquisitivo: LocalDate? = null,
     val periodoAquisitivo: String = "", // Comentário do período aquisitivo
     val exibirContadorFerias: Boolean = false,
+    /** Vínculo persistido da férias com o ciclo; o formulário não o edita, só o preserva ao salvar. */
+    val periodoAquisitivoId: Long? = null,
 
     // Anexo de imagem
     val imagemUri: String? = null,
@@ -240,6 +242,7 @@ data class AusenciaFormUiState(
                 dataFimPeriodoAquisitivo = ausencia.dataFimPeriodoAquisitivo,
                 periodoAquisitivo = ausencia.periodoAquisitivo ?: "",
                 exibirContadorFerias = ausencia.exibirContadorFerias,
+                periodoAquisitivoId = ausencia.periodoAquisitivoId,
                 imagemUri = ausencia.imagemUri
             )
         }
@@ -449,6 +452,7 @@ data class AusenciaFormUiState(
             dataFimPeriodoAquisitivo = if (tipo == TipoAusencia.Ferias) dataFimPeriodoAquisitivo else null,
             periodoAquisitivo = if (tipo == TipoAusencia.Ferias) periodoAquisitivo.ifBlank { null } else null,
             exibirContadorFerias = tipo == TipoAusencia.Ferias && dataInicio.isAfter(LocalDate.now()) && exibirContadorFerias,
+            periodoAquisitivoId = if (tipo == TipoAusencia.Ferias) periodoAquisitivoId else null,
             imagemUri = imagemUri
         )
     }

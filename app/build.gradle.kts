@@ -140,6 +140,11 @@ android {
         getByName("androidTest") {
             assets.srcDirs(files("$projectDir/schemas"))
         }
+        // O AGP não mescla os assets do source set "test" no teste unitário; o Robolectric lê os do variant
+        // debug. Efeito colateral: os JSON de schema entram só no APK de debug (nunca no release).
+        getByName("debug") {
+            assets.srcDirs(files("$projectDir/schemas"))
+        }
     }
 
     signingConfigs {

@@ -34,6 +34,8 @@ data class Ausencia(
     val dataInicioPeriodoAquisitivo: LocalDate? = null,
     val dataFimPeriodoAquisitivo: LocalDate? = null,
     val periodoAquisitivo: String? = null,
+    // Vínculo com o ciclo de férias (período aquisitivo) controlado em periodos_aquisitivos
+    val periodoAquisitivoId: Long? = null,
 
     /*
      * Contador opcional para férias futuras.

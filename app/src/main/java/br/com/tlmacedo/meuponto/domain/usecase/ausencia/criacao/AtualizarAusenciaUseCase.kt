@@ -2,10 +2,17 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao
 
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.ferias.IntervaloFerias
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.CalcularSaldoCiclo
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegrasFerias
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.validacao.ResultadoValidacaoSobreposicao
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.validacao.ValidarSobreposicaoAusenciaUseCase
 import java.time.LocalDateTime
+import kotlin.coroutines.cancellation.CancellationException
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -24,7 +31,8 @@ sealed class ResultadoAtualizarAusencia {
  */
 class AtualizarAusenciaUseCase @Inject constructor(
     private val ausenciaRepository: AusenciaRepository,
-    private val validarSobreposicaoUseCase: ValidarSobreposicaoAusenciaUseCase
+    private val validarSobreposicaoUseCase: ValidarSobreposicaoAusenciaUseCase,
+    private val periodoAquisitivoRepository: PeriodoAquisitivoRepository
 ) {
 
     /**
@@ -64,6 +72,12 @@ class AtualizarAusenciaUseCase @Inject constructor(
             return ResultadoAtualizarAusencia.Erro(resultadoSobreposicao.mensagem)
         }
 
+        // Validação CLT: férias ligadas a um ciclo respeitam o fracionamento com as datas novas
+        val erroFerias = if (mudouAlgoRelevanteParaFerias(ausenciaExistente, ausencia)) validarFeriasDoCiclo(ausencia) else null
+        if (erroFerias != null) {
+            return ResultadoAtualizarAusencia.Erro(erroFerias)
+        }
+
         // Atualizar
         val ausenciaAtualizada = ausencia.copy(
             atualizadoEm = LocalDateTime.now()
@@ -75,5 +89,42 @@ class AtualizarAusenciaUseCase @Inject constructor(
         } catch (e: Exception) {
             ResultadoAtualizarAusencia.Erro("Erro ao atualizar ausência: ${e.message}")
         }
+    }
+
+    /**
+     * Para férias ativas ligadas a um ciclo, valida o fracionamento (art. 134) das datas novas contra
+     * as OUTRAS férias do ciclo (exclui a própria por id) e a venda do ciclo.
+     * Devolve a mensagem de erro, ou null quando não há o que validar ou está tudo certo.
+     */
+    private suspend fun validarFeriasDoCiclo(ausencia: Ausencia): String? = try {
+        validarFracionamentoDoCiclo(ausencia)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Se a validação não pôde rodar, a edição segue (como no caso de ciclo inexistente).
+        Timber.w(e, "Não foi possível validar o fracionamento das férias do ciclo; a edição seguirá sem a validação")
+        null
+    }
+
+    /** Só revalida quando datas, tipo, vínculo ou ativação mudam: trocar observação/foto não pode ser barrado. */
+    private fun mudouAlgoRelevanteParaFerias(antes: Ausencia, depois: Ausencia): Boolean =
+        antes.dataInicio != depois.dataInicio || antes.dataFim != depois.dataFim ||
+            antes.tipo != depois.tipo || antes.periodoAquisitivoId != depois.periodoAquisitivoId ||
+            (!antes.ativo && depois.ativo)
+
+    private suspend fun validarFracionamentoDoCiclo(ausencia: Ausencia): String? {
+        val cicloId = ausencia.periodoAquisitivoId
+        if (ausencia.tipo != TipoAusencia.Ferias || cicloId == null || !ausencia.ativo) return null
+
+        val ciclo = periodoAquisitivoRepository.listar(ausencia.empregoId).firstOrNull { it.id == cicloId }
+            ?: return null
+        val outras = ausenciaRepository.buscarFeriasDoPeriodo(cicloId).filter { it.id != ausencia.id }
+        val faltas = ciclo.faltasAjuste
+            ?: CalcularSaldoCiclo.contarFaltas(ciclo, ausenciaRepository.buscarAtivasPorEmprego(ausencia.empregoId))
+        val intervalos = outras.map { IntervaloFerias(it.dataInicio, it.dataFim) } +
+            IntervaloFerias(ausencia.dataInicio, ausencia.dataFim)
+
+        val validacao = RegrasFerias.validarFracionamento(intervalos, RegrasFerias.diasDeDireito(faltas), ciclo.diasVendidos)
+        return if (validacao.bloqueia) validacao.mensagem ?: "Período de férias inválido" else null
     }
 }

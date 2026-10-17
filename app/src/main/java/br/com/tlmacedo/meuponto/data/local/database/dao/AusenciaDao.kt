@@ -412,4 +412,7 @@ interface AusenciaDao {
      */
     @Query("DELETE FROM ausencias WHERE dataFim < :dataLimite AND ativo = 0")
     suspend fun limparAusenciasAntigas(dataLimite: LocalDate)
+
+    @Query("SELECT * FROM ausencias WHERE periodoAquisitivoId = :periodoId AND tipo = 'FERIAS' AND ativo = 1 ORDER BY dataInicio")
+    suspend fun buscarFeriasDoPeriodo(periodoId: Long): List<AusenciaEntity>
 }

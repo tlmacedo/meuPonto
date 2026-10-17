@@ -27,6 +27,12 @@ import java.time.LocalTime
             parentColumns = ["id"],
             childColumns = ["empregoId"],
             onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = PeriodoAquisitivoEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["periodoAquisitivoId"],
+            onDelete = ForeignKey.SET_NULL
         )
     ],
     indices = [
@@ -35,7 +41,8 @@ import java.time.LocalTime
         Index(value = ["dataInicio"]),
         Index(value = ["dataFim"]),
         Index(value = ["ativo"]),
-        Index(value = ["empregoId", "dataInicio", "dataFim"])
+        Index(value = ["empregoId", "dataInicio", "dataFim"]),
+        Index(value = ["periodoAquisitivoId"])
     ]
 )
 data class AusenciaEntity(
@@ -66,6 +73,7 @@ data class AusenciaEntity(
     val dataFimPeriodoAquisitivo: LocalDate? = null,
     val periodoAquisitivo: String? = null,
     val exibirContadorFerias: Boolean = false,
+    val periodoAquisitivoId: Long? = null,
 
     // Para anexos (ATESTADO, DECLARACAO, FALTA_JUSTIFICADA)
     val imagemUri: String? = null,

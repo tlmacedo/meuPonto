@@ -161,4 +161,7 @@ interface AusenciaRepository {
      * Passa pelo mesmo log de auditoria dos demais campos.
      */
     suspend fun atualizarImagemUri(ausenciaId: Long, imagemUri: String?, fotoOrigem: FotoOrigem)
+
+    /** Férias ativas vinculadas a um ciclo (período aquisitivo), ordenadas por data de início. */
+    suspend fun buscarFeriasDoPeriodo(periodoId: Long): List<Ausencia>
 }
