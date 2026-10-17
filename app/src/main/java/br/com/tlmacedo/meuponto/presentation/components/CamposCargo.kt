@@ -46,10 +46,10 @@ fun CampoMoeda(
     OutlinedTextField(
         value = TextFieldValue(texto, TextRange(texto.length)),
         onValueChange = { novo ->
-            val semDigitos = novo.text.none(Char::isDigit)
-            val valor = MascaraCampo.centavosDe(novo.text)
-            val apagando = novo.text.length < texto.length
-            onCentavosChange(if (semDigitos || (apagando && valor == 0L)) null else valor)
+            // Só mover o cursor (toque) não altera o texto: não emite nada.
+            if (novo.text != texto) {
+                onCentavosChange(MascaraCampo.valorMoedaDigitado(texto, novo.text))
+            }
         },
         label = { Text(label, maxLines = 1) },
         textStyle = alinhadoADireita(),
@@ -80,12 +80,10 @@ fun CampoPercentual(
     OutlinedTextField(
         value = TextFieldValue(texto, TextRange(texto.length)),
         onValueChange = { novo ->
-            val semDigitos = novo.text.none(Char::isDigit)
-            val basisPoints = MascaraCampo.basisPointsDe(novo.text)
-            val apagando = novo.text.length < texto.length
-            onPercentualChange(
-                if (semDigitos || (apagando && basisPoints == 0)) null else basisPoints / 100.0
-            )
+            // Só mover o cursor (toque) não altera o texto: não emite nada.
+            if (novo.text != texto) {
+                onPercentualChange(MascaraCampo.basisPointsDigitado(texto, novo.text)?.let { it / 100.0 })
+            }
         },
         label = { Text(label, maxLines = 1) },
         suffix = { Text("%") },

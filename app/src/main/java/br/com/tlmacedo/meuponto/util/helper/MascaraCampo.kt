@@ -35,6 +35,23 @@ object MascaraCampo {
     fun basisPointsDe(texto: String): Int =
         digitos(texto, MAX_DIGITOS_PERCENTUAL).toIntOrNull() ?: 0
 
+    /**
+     * Decide o valor (centavos) após uma edição de texto. Nulo = campo vazio:
+     * texto sem dígitos, ou apagar até restar zero.
+     */
+    fun valorMoedaDigitado(exibido: String, novo: String): Long? {
+        val valor = centavosDe(novo)
+        val apagando = novo.length < exibido.length
+        return if (novo.none(Char::isDigit) || (apagando && valor == 0L)) null else valor
+    }
+
+    /** Equivalente de [valorMoedaDigitado] para percentual, em pontos-base. */
+    fun basisPointsDigitado(exibido: String, novo: String): Int? {
+        val valor = basisPointsDe(novo)
+        val apagando = novo.length < exibido.length
+        return if (novo.none(Char::isDigit) || (apagando && valor == 0)) null else valor
+    }
+
     fun formatarPercentual(basisPoints: Int): String =
         DecimalFormat("#,##0.00", simbolos).format(BigDecimal.valueOf(basisPoints.toLong()).movePointLeft(2))
 }

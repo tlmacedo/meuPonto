@@ -66,6 +66,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.util.helper.MascaraCampo
 import kotlinx.coroutines.flow.collectLatest
 import java.text.NumberFormat
@@ -460,7 +461,7 @@ private fun CargoCard(
                         Icon(
                             imageVector = Icons.Default.Warning,
                             contentDescription = "Há divergência de cascata",
-                            tint = MaterialTheme.colorScheme.tertiary,
+                            tint = MaterialTheme.appColors.warning,
                             modifier = Modifier
                                 .size(16.dp)
                                 .padding(end = 4.dp)
@@ -487,7 +488,7 @@ private fun CargoCard(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.padding(top = 8.dp)
                     ) {
-                        ajustes.sortedBy { it.dataAjuste }.forEach { ajuste ->
+                        ajustes.sortedWith(compareBy({ it.dataAjuste }, { it.id })).forEach { ajuste ->
                             AjusteRow(
                                 ajuste = ajuste,
                                 divergencia = divergencias[ajuste.id],
@@ -574,16 +575,15 @@ private fun AjusteRow(
             if (divergencia != null) {
                 IconButton(
                     onClick = { mostrarDetalhe = !mostrarDetalhe },
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = divergencia.texto(),
-                        tint = MaterialTheme.colorScheme.tertiary,
+                        tint = MaterialTheme.appColors.warning,
                         modifier = Modifier.size(16.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
             }
             Text(
                 text = currencyFormat.format(ajuste.novoSalario),
@@ -595,7 +595,7 @@ private fun AjusteRow(
             Text(
                 text = divergencia.texto(),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.tertiary,
+                color = MaterialTheme.appColors.warning,
                 modifier = Modifier.padding(start = 22.dp, top = 2.dp)
             )
         }

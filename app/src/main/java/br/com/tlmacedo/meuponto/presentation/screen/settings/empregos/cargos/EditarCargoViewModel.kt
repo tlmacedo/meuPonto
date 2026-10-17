@@ -132,7 +132,7 @@ class EditarCargoViewModel @Inject constructor(
                                 dataInicio = cargo.dataInicio,
                                 dataFim = cargo.dataFim,
                                 isCargoAtual = cargo.dataFim == null,
-                                ajustes = ajustes.sortedBy { it.id }.map { aj ->
+                                ajustes = ajustes.sortedWith(compareBy({ it.dataAjuste }, { it.id })).map { aj ->
                                     AjusteFormItem(
                                         id = aj.id,
                                         tipo = aj.tipo,
