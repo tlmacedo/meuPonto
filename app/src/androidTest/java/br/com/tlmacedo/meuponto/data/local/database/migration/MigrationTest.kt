@@ -688,8 +688,25 @@ class MigrationTest {
     @Test
     @Throws(IOException::class)
     fun migrate73To74AdicionaTipoEPercentualAosAjustesSalariais() {
-        helper.createDatabase(TEST_DB, 73).close()
-        val db = helper.runMigrationsAndValidate(TEST_DB, 74, true, MIGRATION_73_74)
+        var db = helper.createDatabase(TEST_DB, 73)
+        db.execSQL(
+            """INSERT INTO empregos
+                (id, nome, ativo, arquivado, ordem, criadoEm, atualizadoEm)
+                VALUES (1, 'Empresa', 1, 0, 0, '2026-01-01T08:00:00', '2026-01-01T08:00:00')"""
+        )
+        db.execSQL(
+            """INSERT INTO historico_cargos
+                (id, empregoId, funcao, salarioInicial, dataInicio, criadoEm, atualizadoEm)
+                VALUES (1, 1, 'Analista', 5000.0, '2026-01-01', '2026-01-01T08:00:00', '2026-01-01T08:00:00')"""
+        )
+        db.execSQL(
+            """INSERT INTO ajustes_salariais
+                (id, historicoCargoId, dataAjuste, novoSalario, observacao, criadoEm)
+                VALUES (1, 1, '2026-07-01', 5500.0, 'Antigo', '2026-07-01T08:00:00')"""
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 74, true, MIGRATION_73_74)
 
         val cols = db.tableColumns("ajustes_salariais")
         assert("tipo" in cols) { "tipo ausente em ajustes_salariais" }
@@ -697,6 +714,13 @@ class MigrationTest {
         assert(
             db.tableColumnDefault("ajustes_salariais", "tipo")?.trim('\'') == "AJUSTE"
         ) { "tipo deve ter default 'AJUSTE', convertendo os ajustes existentes" }
+
+        val cursor = db.query("SELECT tipo, percentual, novoSalario FROM ajustes_salariais WHERE id = 1")
+        assert(cursor.moveToFirst()) { "ajuste existente sumiu na migração 73->74" }
+        assert(cursor.getString(0) == "AJUSTE") { "ajuste antigo deve virar tipo AJUSTE" }
+        assert(cursor.isNull(1)) { "percentual do ajuste antigo deve ficar nulo" }
+        assert(cursor.getDouble(2) == 5500.0) { "novoSalario deve ser preservado" }
+        cursor.close()
     }
 
     private fun androidx.sqlite.db.SupportSQLiteDatabase.tableColumns(table: String): Set<String> {
