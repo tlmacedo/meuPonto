@@ -3,8 +3,23 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSalarial
+import br.com.tlmacedo.meuponto.domain.usecase.cargo.CalculosSalariais
+import br.com.tlmacedo.meuponto.presentation.components.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.CampoMoeda
+import br.com.tlmacedo.meuponto.presentation.components.CampoPercentual
+import br.com.tlmacedo.meuponto.util.helper.MascaraCampo
+import br.com.tlmacedo.meuponto.util.helper.paraDatePickerMillisOuHoje
+import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +37,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
@@ -37,7 +51,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -53,7 +66,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,7 +74,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
-import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalDate
@@ -124,7 +136,7 @@ internal fun EditarCargoContent(
     // Date Pickers
     if (uiState.showDataInicioPicker) {
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataInicio?.toDatePickerMillis()
+            initialSelectedDateMillis = uiState.dataInicio.paraDatePickerMillisOuHoje()
         )
         ThemedDatePickerDialog(
             state = datePickerState,
@@ -140,7 +152,7 @@ internal fun EditarCargoContent(
 
     if (uiState.showDataFimPicker) {
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataFim?.toDatePickerMillis()
+            initialSelectedDateMillis = uiState.dataFim.paraDatePickerMillisOuHoje()
         )
         ThemedDatePickerDialog(
             state = datePickerState,
@@ -162,7 +174,7 @@ internal fun EditarCargoContent(
     // Date Pickers para ajustes
     uiState.ajustePickerIndex?.let { idx ->
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.ajustes.getOrNull(idx)?.dataAjuste?.toDatePickerMillis()
+            initialSelectedDateMillis = uiState.ajustes.getOrNull(idx)?.dataAjuste.paraDatePickerMillisOuHoje()
         )
         ThemedDatePickerDialog(
             state = datePickerState,
@@ -265,21 +277,12 @@ private fun EditarCargoForm(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    CleanOutlinedTextField(
-                        value = uiState.salarioInicialStr,
-                        onValueChange = { onAction(EditarCargoAction.AlterarSalarioInicial(it)) },
-                        label = "Salário Inicial (R$)",
-                        placeholder = "Ex: 3500.00",
+                    CampoMoeda(
+                        centavos = uiState.salarioInicialCentavos,
+                        onCentavosChange = { onAction(EditarCargoAction.AlterarSalarioInicial(it)) },
+                        label = "Salário Inicial",
                         isError = uiState.salarioErro != null,
-                        supportingText = uiState.salarioErro?.let { { Text(it) } },
-                        leadingIcon = {
-                            Icon(Icons.Default.AttachMoney, contentDescription = null)
-                        },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Decimal,
-                            imeAction = ImeAction.Next
-                        ),
+                        supportingText = uiState.salarioErro,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -310,26 +313,13 @@ private fun EditarCargoForm(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    OutlinedTextField(
-                        value = uiState.dataInicioFormatada,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Data de Início") },
+                    CampoData(
+                        data = uiState.dataInicio,
+                        onClick = { onAction(EditarCargoAction.AbrirDataInicioPicker) },
+                        label = "Data de Início",
                         isError = uiState.dataInicioErro != null,
-                        supportingText = uiState.dataInicioErro?.let { { Text(it) } },
-                        trailingIcon = {
-                            IconButton(onClick = {
-                                onAction(EditarCargoAction.AbrirDataInicioPicker)
-                            }) {
-                                Icon(
-                                    Icons.Default.CalendarMonth,
-                                    contentDescription = "Selecionar data"
-                                )
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { onAction(EditarCargoAction.AbrirDataInicioPicker) }
+                        supportingText = uiState.dataInicioErro,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -364,24 +354,11 @@ private fun EditarCargoForm(
                     ) {
                         Column {
                             Spacer(modifier = Modifier.height(12.dp))
-                            OutlinedTextField(
-                                value = uiState.dataFimFormatada ?: "",
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Data de Término") },
-                                trailingIcon = {
-                                    IconButton(onClick = {
-                                        onAction(EditarCargoAction.AbrirDataFimPicker)
-                                    }) {
-                                        Icon(
-                                            Icons.Default.CalendarMonth,
-                                            contentDescription = "Selecionar data"
-                                        )
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(role = Role.Button) { onAction(EditarCargoAction.AbrirDataFimPicker) }
+                            CampoData(
+                                data = uiState.dataFim,
+                                onClick = { onAction(EditarCargoAction.AbrirDataFimPicker) },
+                                label = "Data de Término",
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
@@ -389,8 +366,9 @@ private fun EditarCargoForm(
             }
         }
 
-        // ── AJUSTES E DISSÍDIOS ─────────────────────────────────────
+        // ── REAJUSTES E PREMIAÇÕES ──────────────────────────────────
         item {
+            var menuAberto by remember { mutableStateOf(false) }
             Card(
                 shape = MaterialTheme.shapes.extraLarge,
                 colors = CardDefaults.cardColors(
@@ -409,30 +387,66 @@ private fun EditarCargoForm(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Ajustes e Dissídios",
+                            text = "Reajustes e Premiações",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
                         )
-                        TextButton(
-                            onClick = { onAction(EditarCargoAction.AdicionarAjuste) }
-                        ) {
-                            Icon(
-                                Icons.Default.Add, contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Adicionar")
+                        Box {
+                            TextButton(onClick = { menuAberto = true }) {
+                                Icon(
+                                    Icons.Default.Add, contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Adicionar")
+                            }
+                            DropdownMenu(
+                                expanded = menuAberto,
+                                onDismissRequest = { menuAberto = false }
+                            ) {
+                                TipoAjusteSalarial.entries.forEach { tipo ->
+                                    DropdownMenuItem(
+                                        text = { Text(tipo.rotulo) },
+                                        onClick = {
+                                            menuAberto = false
+                                            onAction(EditarCargoAction.AdicionarAjuste(tipo))
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
 
                     if (uiState.ajustes.isEmpty()) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Nenhum ajuste salarial registrado. Adicione dissídios ou reajustes.",
+                            text = "Nenhum registro salarial. Adicione aumentos, ajustes, dissídios ou premiações.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+
+                    if (uiState.totalDivergencias > 0) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.appColors.warning,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = pluralizar(
+                                    uiState.totalDivergencias,
+                                    "ajuste com divergência",
+                                    "ajustes com divergência"
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.appColors.warning
+                            )
+                        }
                     }
                 }
             }
@@ -443,8 +457,10 @@ private fun EditarCargoForm(
             AjusteFormCard(
                 index = index,
                 ajuste = ajuste,
+                onAlterarTipo = { onAction(EditarCargoAction.AlterarTipoAjuste(index, it)) },
                 onAlterarData = { onAction(EditarCargoAction.AbrirAjusteDatePicker(index)) },
-                onAlterarSalario = { onAction(EditarCargoAction.AlterarSalarioAjuste(index, it)) },
+                onAlterarPercentual = { onAction(EditarCargoAction.AlterarPercentualAjuste(index, it)) },
+                onAlterarValor = { onAction(EditarCargoAction.AlterarValorAjuste(index, it)) },
                 onRemover = { onAction(EditarCargoAction.RemoverAjuste(index)) }
             )
         }
@@ -474,12 +490,15 @@ private fun EditarCargoForm(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AjusteFormCard(
     index: Int,
     ajuste: AjusteFormItem,
+    onAlterarTipo: (TipoAjusteSalarial) -> Unit,
     onAlterarData: () -> Unit,
-    onAlterarSalario: (String) -> Unit,
+    onAlterarPercentual: (Double?) -> Unit,
+    onAlterarValor: (Long?) -> Unit,
     onRemover: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -496,7 +515,7 @@ private fun AjusteFormCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Ajuste ${index + 1}",
+                    text = "${ajuste.tipo.rotulo} ${index + 1}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.tertiary,
@@ -508,9 +527,22 @@ private fun AjusteFormCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Remover ajuste",
+                        contentDescription = "Remover ${ajuste.tipo.rotulo.lowercase()}",
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                TipoAjusteSalarial.entries.forEach { tipo ->
+                    FilterChip(
+                        selected = ajuste.tipo == tipo,
+                        onClick = { onAlterarTipo(tipo) },
+                        label = { Text(tipo.rotulo) }
                     )
                 }
             }
@@ -520,37 +552,77 @@ private fun AjusteFormCard(
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
             )
 
-            OutlinedTextField(
-                value = ajuste.dataAjusteStr,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Data do Ajuste") },
-                trailingIcon = {
-                    IconButton(onClick = onAlterarData) {
-                        Icon(Icons.Default.CalendarMonth, contentDescription = "Selecionar data")
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { onAlterarData() }
+            CampoData(
+                data = ajuste.dataAjuste,
+                onClick = onAlterarData,
+                label = "Data",
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            CleanOutlinedTextField(
-                value = ajuste.novoSalarioStr,
-                onValueChange = onAlterarSalario,
-                label = "Novo Salário (R$)",
-                leadingIcon = {
-                    Icon(Icons.Default.AttachMoney, contentDescription = null)
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Next
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (ajuste.tipo.alteraSalario) {
+                Text(
+                    text = "Salário vigente antes: " +
+                        MascaraCampo.formatarMoeda(CalculosSalariais.centavosDe(ajuste.baseVigente)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    CampoPercentual(
+                        percentual = ajuste.percentual,
+                        onPercentualChange = onAlterarPercentual,
+                        label = "Reajuste",
+                        modifier = Modifier.weight(1f)
+                    )
+                    CampoMoeda(
+                        centavos = ajuste.valorCentavos,
+                        onCentavosChange = onAlterarValor,
+                        label = "Valor com ajuste",
+                        imeAction = ImeAction.Done,
+                        modifier = Modifier.weight(1.4f)
+                    )
+                }
+            } else {
+                CampoMoeda(
+                    centavos = ajuste.valorCentavos,
+                    onCentavosChange = onAlterarValor,
+                    label = "Valor da premiação",
+                    imeAction = ImeAction.Done,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            ajuste.divergencia?.let { divergencia ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    color = MaterialTheme.appColors.warningContainer,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.appColors.onWarningContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = divergencia.texto(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.appColors.onWarningContainer
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -563,16 +635,17 @@ private fun EditarCargoContentPreview() {
         isNovoCargo = false,
         nomeEmprego = "Empresa de Tecnologia",
         funcao = "Desenvolvedor Android",
-        salarioInicialStr = "5000.00",
+        salarioInicialCentavos = 500000L,
         dataInicio = LocalDate.of(2023, 1, 1),
-        dataInicioFormatada = "01/01/2023",
         isCargoAtual = true,
         ajustes = listOf(
             AjusteFormItem(
                 id = 1,
+                tipo = TipoAjusteSalarial.AUMENTO,
                 dataAjuste = LocalDate.of(2023, 7, 1),
-                dataAjusteStr = "01/07/2023",
-                novoSalarioStr = "5500.00"
+                valorCentavos = 550000L,
+                percentual = 10.0,
+                baseVigente = 5000.0
             )
         ),
         formularioValido = true

@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
-class Migration73To74Test {
+class Migration74To75Test {
     private val banco = "migracao-ferias-test"
 
     @get:Rule
@@ -25,7 +25,7 @@ class Migration73To74Test {
         FrameworkSQLiteOpenHelperFactory()
     )
 
-    // Colunas NOT NULL reais de `empregos` no 73.json: id, nome, ativo, arquivado, ordem, criadoEm, atualizadoEm.
+    // Colunas NOT NULL reais de `empregos` no 74.json: id, nome, ativo, arquivado, ordem, criadoEm, atualizadoEm.
     private fun inserirEmprego(db: SupportSQLiteDatabase, id: Long) {
         db.execSQL(
             "INSERT INTO empregos (id, nome, ativo, arquivado, ordem, criadoEm, atualizadoEm) " +
@@ -33,7 +33,7 @@ class Migration73To74Test {
         )
     }
 
-    // Colunas NOT NULL reais de `ausencias` no 73.json: inclui exibirContadorFerias (sem default).
+    // Colunas NOT NULL reais de `ausencias` no 74.json: inclui exibirContadorFerias (sem default).
     private fun inserirFerias(
         db: SupportSQLiteDatabase, empregoId: Long, inicio: String, fim: String,
         paInicio: String?, paFim: String?, ativo: Int = 1
@@ -51,7 +51,7 @@ class Migration73To74Test {
 
     @Test
     fun `migra ligando as ferias existentes ao ciclo e sem apagar nada`() {
-        helper.createDatabase(banco, 73).use { db ->
+        helper.createDatabase(banco, 74).use { db ->
             inserirEmprego(db, 1)
             inserirEmprego(db, 2)
             inserirFerias(db, 1, "2025-07-01", "2025-07-14", "2024-03-15", "2025-03-14")
@@ -62,7 +62,7 @@ class Migration73To74Test {
             inserirFerias(db, 2, "2025-08-01", "2025-08-10", "2024-03-15", "2025-03-14")      // outro emprego, mesmas datas
         }
 
-        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+        val db = helper.runMigrationsAndValidate(banco, 75, true, MIGRATION_74_75)
 
         assertThat(contar(db, "SELECT COUNT(*) FROM periodos_aquisitivos")).isEqualTo(2)
         assertThat(contar(db, "SELECT COUNT(*) FROM ausencias")).isEqualTo(6)
@@ -84,20 +84,20 @@ class Migration73To74Test {
 
     @Test
     fun `banco sem ferias migra com tabelas vazias`() {
-        helper.createDatabase(banco, 73).close()
-        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+        helper.createDatabase(banco, 74).close()
+        val db = helper.runMigrationsAndValidate(banco, 75, true, MIGRATION_74_75)
         assertThat(contar(db, "SELECT COUNT(*) FROM periodos_aquisitivos")).isEqualTo(0)
         assertThat(contar(db, "SELECT COUNT(*) FROM configuracao_ferias")).isEqualTo(0)
     }
 
     @Test
     fun `mesmo inicio de PA com fins diferentes gera um periodo com o maior fim`() {
-        helper.createDatabase(banco, 73).use { db ->
+        helper.createDatabase(banco, 74).use { db ->
             inserirEmprego(db, 1)
             inserirFerias(db, 1, "2025-07-01", "2025-07-14", "2024-03-15", "2025-03-14")
             inserirFerias(db, 1, "2025-12-01", "2025-12-10", "2024-03-15", "2025-03-15")
         }
-        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+        val db = helper.runMigrationsAndValidate(banco, 75, true, MIGRATION_74_75)
         assertThat(contar(db, "SELECT COUNT(*) FROM periodos_aquisitivos")).isEqualTo(1)
         assertThat(contar(db, "SELECT COUNT(*) FROM ausencias")).isEqualTo(2)
         assertThat(contar(db, "SELECT COUNT(DISTINCT periodoAquisitivoId) FROM ausencias WHERE periodoAquisitivoId IS NOT NULL")).isEqualTo(1)
@@ -111,12 +111,12 @@ class Migration73To74Test {
 
     @Test
     fun `datas de PA vazias nao abortam e ficam sem vinculo`() {
-        helper.createDatabase(banco, 73).use { db ->
+        helper.createDatabase(banco, 74).use { db ->
             inserirEmprego(db, 1)
             inserirFerias(db, 1, "2025-07-01", "2025-07-14", "", "")
             inserirFerias(db, 1, "2025-12-01", "2025-12-10", "", "2025-03-14")
         }
-        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+        val db = helper.runMigrationsAndValidate(banco, 75, true, MIGRATION_74_75)
         assertThat(contar(db, "SELECT COUNT(*) FROM periodos_aquisitivos")).isEqualTo(0)
         assertThat(contar(db, "SELECT COUNT(*) FROM ausencias")).isEqualTo(2)
         assertThat(contar(db, "SELECT COUNT(*) FROM ausencias WHERE periodoAquisitivoId IS NULL")).isEqualTo(2)
@@ -124,12 +124,12 @@ class Migration73To74Test {
 
     @Test
     fun `data de PA fora do ISO nao aborta e fica sem vinculo`() {
-        helper.createDatabase(banco, 73).use { db ->
+        helper.createDatabase(banco, 74).use { db ->
             inserirEmprego(db, 1)
             inserirFerias(db, 1, "2025-07-01", "2025-07-14", "2024-03-14", "15/03/2025")
             inserirFerias(db, 1, "2025-12-01", "2025-12-10", "14/03/2024", "2025-03-14")
         }
-        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+        val db = helper.runMigrationsAndValidate(banco, 75, true, MIGRATION_74_75)
         assertThat(contar(db, "SELECT COUNT(*) FROM periodos_aquisitivos")).isEqualTo(0)
         assertThat(contar(db, "SELECT COUNT(*) FROM ausencias")).isEqualTo(2)
         assertThat(contar(db, "SELECT COUNT(*) FROM ausencias WHERE periodoAquisitivoId IS NULL")).isEqualTo(2)
@@ -137,11 +137,11 @@ class Migration73To74Test {
 
     @Test
     fun `fim de PA em 29 de fevereiro gera concessivo em 28 de fevereiro`() {
-        helper.createDatabase(banco, 73).use { db ->
+        helper.createDatabase(banco, 74).use { db ->
             inserirEmprego(db, 1)
             inserirFerias(db, 1, "2024-06-01", "2024-06-14", "2023-03-01", "2024-02-29")
         }
-        val db = helper.runMigrationsAndValidate(banco, 74, true, MIGRATION_73_74)
+        val db = helper.runMigrationsAndValidate(banco, 75, true, MIGRATION_74_75)
         db.query("SELECT dataFimConcessivo FROM periodos_aquisitivos").use { c ->
             c.moveToFirst(); assertThat(c.getString(0)).isEqualTo("2025-02-28")
         }

@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 74,
-    "identityHash": "46b158ad7ac438bc6cab28b49bdf66c9",
+    "identityHash": "b12406c46edb172a0bc58c096f16cf6f",
     "entities": [
       {
         "tableName": "ajustes_salariais",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `historicoCargoId` INTEGER NOT NULL, `dataAjuste` TEXT NOT NULL, `novoSalario` REAL NOT NULL, `observacao` TEXT, `criadoEm` TEXT NOT NULL, FOREIGN KEY(`historicoCargoId`) REFERENCES `historico_cargos`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `historicoCargoId` INTEGER NOT NULL, `dataAjuste` TEXT NOT NULL, `novoSalario` REAL NOT NULL, `observacao` TEXT, `criadoEm` TEXT NOT NULL, `tipo` TEXT NOT NULL DEFAULT 'AJUSTE', `percentual` REAL, FOREIGN KEY(`historicoCargoId`) REFERENCES `historico_cargos`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -43,6 +43,19 @@
             "columnName": "criadoEm",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'AJUSTE'"
+          },
+          {
+            "fieldPath": "percentual",
+            "columnName": "percentual",
+            "affinity": "REAL",
+            "notNull": false
           }
         ],
         "primaryKey": {
@@ -281,7 +294,7 @@
       },
       {
         "tableName": "ausencias",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `empregoId` INTEGER NOT NULL, `tipo` TEXT NOT NULL, `tipoFolga` TEXT, `dataInicio` TEXT NOT NULL, `dataFim` TEXT NOT NULL, `descricao` TEXT, `observacao` TEXT, `horaInicio` TEXT, `duracaoDeclaracaoMinutos` INTEGER, `duracaoAbonoMinutos` INTEGER, `dataInicioPeriodoAquisitivo` TEXT, `dataFimPeriodoAquisitivo` TEXT, `periodoAquisitivo` TEXT, `exibirContadorFerias` INTEGER NOT NULL, `periodoAquisitivoId` INTEGER, `imagemUri` TEXT, `ativo` INTEGER NOT NULL, `criadoEm` TEXT NOT NULL, `atualizadoEm` TEXT NOT NULL, FOREIGN KEY(`empregoId`) REFERENCES `empregos`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`periodoAquisitivoId`) REFERENCES `periodos_aquisitivos`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `empregoId` INTEGER NOT NULL, `tipo` TEXT NOT NULL, `tipoFolga` TEXT, `dataInicio` TEXT NOT NULL, `dataFim` TEXT NOT NULL, `descricao` TEXT, `observacao` TEXT, `horaInicio` TEXT, `duracaoDeclaracaoMinutos` INTEGER, `duracaoAbonoMinutos` INTEGER, `dataInicioPeriodoAquisitivo` TEXT, `dataFimPeriodoAquisitivo` TEXT, `periodoAquisitivo` TEXT, `exibirContadorFerias` INTEGER NOT NULL, `imagemUri` TEXT, `ativo` INTEGER NOT NULL, `criadoEm` TEXT NOT NULL, `atualizadoEm` TEXT NOT NULL, FOREIGN KEY(`empregoId`) REFERENCES `empregos`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -374,12 +387,6 @@
             "notNull": true
           },
           {
-            "fieldPath": "periodoAquisitivoId",
-            "columnName": "periodoAquisitivoId",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
             "fieldPath": "imagemUri",
             "columnName": "imagemUri",
             "affinity": "TEXT",
@@ -466,15 +473,6 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_ausencias_empregoId_dataInicio_dataFim` ON `${TABLE_NAME}` (`empregoId`, `dataInicio`, `dataFim`)"
-          },
-          {
-            "name": "index_ausencias_periodoAquisitivoId",
-            "unique": false,
-            "columnNames": [
-              "periodoAquisitivoId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_ausencias_periodoAquisitivoId` ON `${TABLE_NAME}` (`periodoAquisitivoId`)"
           }
         ],
         "foreignKeys": [
@@ -484,17 +482,6 @@
             "onUpdate": "NO ACTION",
             "columns": [
               "empregoId"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          },
-          {
-            "table": "periodos_aquisitivos",
-            "onDelete": "SET NULL",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "periodoAquisitivoId"
             ],
             "referencedColumns": [
               "id"
@@ -1196,79 +1183,6 @@
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_configuracoes_emprego_empregoId` ON `${TABLE_NAME}` (`empregoId`)"
           }
         ],
-        "foreignKeys": [
-          {
-            "table": "empregos",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "empregoId"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          }
-        ]
-      },
-      {
-        "tableName": "configuracao_ferias",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`empregoId` INTEGER NOT NULL, `controlarAPartirDe` TEXT, `avisoMarcarFerias` INTEGER NOT NULL DEFAULT 0, `avisoPrazoVenda` INTEGER NOT NULL DEFAULT 0, `avisoConcessivoVencendo` INTEGER NOT NULL DEFAULT 0, `avisoPagamento` INTEGER NOT NULL DEFAULT 0, `antecedenciaConcessivoDias` INTEGER NOT NULL DEFAULT 90, PRIMARY KEY(`empregoId`), FOREIGN KEY(`empregoId`) REFERENCES `empregos`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-        "fields": [
-          {
-            "fieldPath": "empregoId",
-            "columnName": "empregoId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "controlarAPartirDe",
-            "columnName": "controlarAPartirDe",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "avisoMarcarFerias",
-            "columnName": "avisoMarcarFerias",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "avisoPrazoVenda",
-            "columnName": "avisoPrazoVenda",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "avisoConcessivoVencendo",
-            "columnName": "avisoConcessivoVencendo",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "avisoPagamento",
-            "columnName": "avisoPagamento",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "antecedenciaConcessivoDias",
-            "columnName": "antecedenciaConcessivoDias",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "90"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "empregoId"
-          ]
-        },
-        "indices": [],
         "foreignKeys": [
           {
             "table": "empregos",
@@ -3142,166 +3056,6 @@
         ]
       },
       {
-        "tableName": "periodos_aquisitivos",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `empregoId` INTEGER NOT NULL, `dataInicio` TEXT NOT NULL, `dataFim` TEXT NOT NULL, `dataFimConcessivo` TEXT NOT NULL, `faltasInjustificadasAjuste` INTEGER, `ignorado` INTEGER NOT NULL DEFAULT 0, `motivoIgnorado` TEXT, `origem` TEXT NOT NULL DEFAULT 'AUTOMATICO', `diasVendidos` INTEGER NOT NULL DEFAULT 0, `vendaSolicitadaEm` TEXT, `baseRemuneracao` REAL, `feriasValorBrutoRecebido` REAL, `abonoValorBrutoRecebido` REAL, `observacao` TEXT, `ativo` INTEGER NOT NULL DEFAULT 1, `criadoEm` TEXT NOT NULL, `atualizadoEm` TEXT NOT NULL, FOREIGN KEY(`empregoId`) REFERENCES `empregos`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "empregoId",
-            "columnName": "empregoId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "dataInicio",
-            "columnName": "dataInicio",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "dataFim",
-            "columnName": "dataFim",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "dataFimConcessivo",
-            "columnName": "dataFimConcessivo",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "faltasInjustificadasAjuste",
-            "columnName": "faltasInjustificadasAjuste",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "ignorado",
-            "columnName": "ignorado",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "motivoIgnorado",
-            "columnName": "motivoIgnorado",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "origem",
-            "columnName": "origem",
-            "affinity": "TEXT",
-            "notNull": true,
-            "defaultValue": "'AUTOMATICO'"
-          },
-          {
-            "fieldPath": "diasVendidos",
-            "columnName": "diasVendidos",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "vendaSolicitadaEm",
-            "columnName": "vendaSolicitadaEm",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "baseRemuneracao",
-            "columnName": "baseRemuneracao",
-            "affinity": "REAL",
-            "notNull": false
-          },
-          {
-            "fieldPath": "feriasValorBrutoRecebido",
-            "columnName": "feriasValorBrutoRecebido",
-            "affinity": "REAL",
-            "notNull": false
-          },
-          {
-            "fieldPath": "abonoValorBrutoRecebido",
-            "columnName": "abonoValorBrutoRecebido",
-            "affinity": "REAL",
-            "notNull": false
-          },
-          {
-            "fieldPath": "observacao",
-            "columnName": "observacao",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "ativo",
-            "columnName": "ativo",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "1"
-          },
-          {
-            "fieldPath": "criadoEm",
-            "columnName": "criadoEm",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "atualizadoEm",
-            "columnName": "atualizadoEm",
-            "affinity": "TEXT",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_periodos_aquisitivos_empregoId_dataInicio",
-            "unique": true,
-            "columnNames": [
-              "empregoId",
-              "dataInicio"
-            ],
-            "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_periodos_aquisitivos_empregoId_dataInicio` ON `${TABLE_NAME}` (`empregoId`, `dataInicio`)"
-          },
-          {
-            "name": "index_periodos_aquisitivos_empregoId_ignorado_ativo",
-            "unique": false,
-            "columnNames": [
-              "empregoId",
-              "ignorado",
-              "ativo"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_periodos_aquisitivos_empregoId_ignorado_ativo` ON `${TABLE_NAME}` (`empregoId`, `ignorado`, `ativo`)"
-          }
-        ],
-        "foreignKeys": [
-          {
-            "table": "empregos",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "empregoId"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          }
-        ]
-      },
-      {
         "tableName": "pontos",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `empregoId` INTEGER NOT NULL, `dataHora` TEXT NOT NULL, `data` TEXT NOT NULL, `hora` TEXT NOT NULL, `horaConsiderada` TEXT NOT NULL, `nsr` TEXT, `observacao` TEXT, `isEditadoManualmente` INTEGER NOT NULL, `latitude` REAL, `longitude` REAL, `endereco` TEXT, `marcadorId` INTEGER, `justificativaInconsistencia` TEXT, `fotoComprovantePath` TEXT, `foto_origem` INTEGER NOT NULL DEFAULT 0, `nsr_auto_filled` INTEGER NOT NULL DEFAULT 0, `hora_auto_filled` INTEGER NOT NULL DEFAULT 0, `data_auto_filled` INTEGER NOT NULL DEFAULT 0, `origem_registro` TEXT NOT NULL DEFAULT 'MANUAL', `criadoEm` TEXT NOT NULL, `atualizadoEm` TEXT NOT NULL, `is_deleted` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, `updated_at` INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(`empregoId`) REFERENCES `empregos`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`marcadorId`) REFERENCES `marcadores`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
@@ -3914,7 +3668,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '46b158ad7ac438bc6cab28b49bdf66c9')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b12406c46edb172a0bc58c096f16cf6f')"
     ]
   }
 }

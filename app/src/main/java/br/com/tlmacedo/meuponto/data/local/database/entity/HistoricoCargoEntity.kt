@@ -1,9 +1,11 @@
 package br.com.tlmacedo.meuponto.data.local.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSalarial
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -74,7 +76,11 @@ data class AjusteSalarialEntity(
     val dataAjuste: LocalDate,
     val novoSalario: Double,
     val observacao: String? = null,
-    val criadoEm: LocalDateTime = LocalDateTime.now()
+    val criadoEm: LocalDateTime = LocalDateTime.now(),
+    // Guardado como texto (name do enum); valor desconhecido cai em AJUSTE na leitura.
+    @ColumnInfo(defaultValue = "AJUSTE")
+    val tipo: String = TipoAjusteSalarial.AJUSTE.name,
+    val percentual: Double? = null
 )
 
 fun AjusteSalarialEntity.toDomain(): br.com.tlmacedo.meuponto.domain.model.AjusteSalarial =
@@ -83,7 +89,10 @@ fun AjusteSalarialEntity.toDomain(): br.com.tlmacedo.meuponto.domain.model.Ajust
         historicoCargoId = historicoCargoId,
         dataAjuste = dataAjuste,
         novoSalario = novoSalario,
-        observacao = observacao
+        observacao = observacao,
+        tipo = runCatching { TipoAjusteSalarial.valueOf(tipo) }
+            .getOrDefault(TipoAjusteSalarial.AJUSTE),
+        percentual = percentual
     )
 
 fun br.com.tlmacedo.meuponto.domain.model.AjusteSalarial.toEntity(): AjusteSalarialEntity =
@@ -92,5 +101,7 @@ fun br.com.tlmacedo.meuponto.domain.model.AjusteSalarial.toEntity(): AjusteSalar
         historicoCargoId = historicoCargoId,
         dataAjuste = dataAjuste,
         novoSalario = novoSalario,
-        observacao = observacao
+        observacao = observacao,
+        tipo = tipo.name,
+        percentual = percentual
     )

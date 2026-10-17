@@ -372,6 +372,15 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
                     saidaIntervaloIdeal = saidaIntervaloIdeal
                 )
 
+            /*
+             * A pausa de referência pode já cumprir o mínimo considerado
+             * (já com a tolerância abatida) mesmo fora da janela do almoço
+             * ideal; nesse caso não há o que justificar.
+             */
+            if (pausaReferencia.minutosConsiderados >= intervaloMinimoAplicavelMinutos) {
+                return null
+            }
+
             return inconsistenciaIntervaloMinimo(
                 realizadoMinutos =
                     pausaReferencia.minutosConsiderados,
