@@ -5,9 +5,11 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.ferias.IntervaloFerias
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.AtualizarAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.CriarAusenciaUseCase
@@ -16,12 +18,22 @@ import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.ResultadoCriarAu
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.DescansoOuFeriadoProvider
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.ObterCiclosFeriasUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegistrarFeriasNoCicloUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegrasFerias
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.ResultadoRegistroFerias
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.ResultadoVinculo
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.VincularFeriasAoCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.SalvarImagemAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiEvent
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -33,6 +45,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 /**
@@ -54,7 +67,11 @@ class AusenciaFormViewModel @Inject constructor(
     val verificarDiaEspecialUseCase: VerificarDiaEspecialUseCase,
     private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
     private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase,
-    private val agendarLembretesUseCase: AgendarLembretesUseCase
+    private val agendarLembretesUseCase: AgendarLembretesUseCase,
+    private val obterCiclosFeriasUseCase: ObterCiclosFeriasUseCase,
+    private val registrarFeriasNoCicloUseCase: RegistrarFeriasNoCicloUseCase,
+    private val vincularFeriasAoCicloUseCase: VincularFeriasAoCicloUseCase,
+    private val descansoOuFeriadoProvider: DescansoOuFeriadoProvider
 ) : ViewModel() {
 
     private val ausenciaId: Long = savedStateHandle.get<Long>("ausenciaId") ?: 0L
@@ -63,6 +80,15 @@ class AusenciaFormViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(AusenciaFormUiState())
     val uiState: StateFlow<AusenciaFormUiState> = _uiState.asStateFlow()
+
+    /** Ausência como está gravada (edição): base para saber se algo relevante para férias mudou. */
+    private var ausenciaOriginal: Ausencia? = null
+
+    /** Ids das férias que o hub mostra como "sem ciclo" (lidos junto dos ciclos). */
+    private var idsFeriasSemCiclo: Set<Long> = emptySet()
+
+    /** Emprego ativo ao abrir o formulário; a ausência editada pode ser de outro emprego. */
+    private var empregoAtivo: Emprego? = null
 
     private val _uiEvent = MutableSharedFlow<AusenciaFormUiEvent>()
     val uiEvent: SharedFlow<AusenciaFormUiEvent> = _uiEvent.asSharedFlow()
@@ -78,11 +104,11 @@ class AusenciaFormViewModel @Inject constructor(
             val resultadoEmprego = obterEmpregoAtivoUseCase()
             if (resultadoEmprego is ObterEmpregoAtivoUseCase.Resultado.Sucesso) {
                 val emp = resultadoEmprego.emprego
+                empregoAtivo = emp
                 val dataInicioTrabalho = emp.dataInicioTrabalho
-                val ciclos = gerarCiclosDisponiveis(dataInicioTrabalho)
 
                 if (ausenciaId > 0) {
-                    carregarAusencia(ausenciaId, dataInicioTrabalho, ciclos)
+                    carregarAusencia(ausenciaId, emp)
                 } else {
                     val tipo = tipoInicial?.let {
                         runCatching { TipoAusencia.valueOf(it) }.getOrNull()
@@ -92,30 +118,22 @@ class AusenciaFormViewModel @Inject constructor(
                         runCatching { LocalDate.parse(it) }.getOrNull()
                     } ?: LocalDate.now()
 
-                    val (paInicio, paFim) = if (tipo == TipoAusencia.Ferias) {
-                        val sugerido = sugerirCicloComSaldo(dataInicioTrabalho, emp.id)
-                        sugerido?.first to sugerido?.second
-                    } else {
-                        null to null
-                    }
-
                     _uiState.update {
                         it.copy(
                             empregoId = emp.id,
                             dataInicioTrabalho = dataInicioTrabalho,
-                            ciclosDisponiveisPA = ciclos,
                             empregoApelido = emp.apelido,
                             empregoLogo = emp.logo,
                             tipo = tipo,
                             dataInicio = data,
                             dataFim = data,
-                            dataInicioPeriodoAquisitivo = paInicio,
-                            dataFimPeriodoAquisitivo = paFim,
                             isEdicao = false,
                             isLoading = false
                         )
                     }
                     if (tipo == TipoAusencia.Ferias) {
+                        // Com admissão, o ciclo sugerido preenche o período aquisitivo antes dos metadados.
+                        carregarCiclosFerias()
                         atualizarMetadataFerias(data)
                     }
                     if (tipo.usaIntervaloHoras) {
@@ -133,75 +151,89 @@ class AusenciaFormViewModel @Inject constructor(
         }
     }
 
-    private fun gerarCiclosDisponiveis(dataInicioTrabalho: LocalDate?): List<String> {
-        val inicioJob = dataInicioTrabalho ?: return emptyList()
-        val hoje = LocalDate.now()
-        val diaMesInicio = java.time.MonthDay.from(inicioJob)
+    /**
+     * Carrega os ciclos reais do emprego (só os não ignorados) quando o tipo é Férias e há admissão.
+     * Novo gozo: mantém o ciclo já escolhido ou sugere o primeiro com saldo e usa as datas dele como
+     * período aquisitivo. Edição: só reflete o ciclo do vínculo persistido; nunca troca o vínculo.
+     * Falha na leitura não derruba o formulário: ele volta às datas manuais de período aquisitivo.
+     */
+    private suspend fun carregarCiclosFerias() {
+        val atual = _uiState.value
+        if (atual.tipo != TipoAusencia.Ferias || atual.empregoId <= 0) return
+        // Ausência do emprego ativo sem admissão: não há ciclos. De outro emprego, a admissão vem da visão.
+        val doEmpregoAtivo = atual.empregoId == empregoAtivo?.id
+        if (doEmpregoAtivo && atual.dataInicioTrabalho == null) return
 
-        val anoInicioTrabalho = inicioJob.year
-        return (anoInicioTrabalho..hoje.year.minus(1)).map { ano ->
-            val inicioPA = diaMesInicio.atYear(ano)
-            val fimPA = inicioPA.plusYears(1).minusDays(1)
-            val fimConcessivo = fimPA.plusYears(1)
-
-            val status = when {
-                hoje.isAfter(fimConcessivo) -> "utilizado"
-                hoje.isAfter(fimPA) -> "concessivo"
-                else -> "aquisitivo"
-            }
-
-            "$ano/${ano + 1} $status"
+        val visao = try {
+            obterCiclosFeriasUseCase(atual.empregoId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Não foi possível carregar os ciclos de férias no formulário")
+            null
         }
+        val ciclos = visao?.ciclos.orEmpty().filter { !it.ciclo.estaIgnorado }
+        // Mesmo critério do hub: sem vínculo ou vínculo com ciclo que não existe mais.
+        idsFeriasSemCiclo = visao?.feriasSemCiclo.orEmpty().map { it.id }.toSet()
+
+        _uiState.update { s ->
+            // A admissão é a do emprego da própria ausência (várias admissões possíveis).
+            val comAdmissao = if (visao != null) s.copy(dataInicioTrabalho = visao.admissao) else s
+            comAdmissao.comCiclos(ciclos)
+        }
+        atualizarValidacaoCiclo()
     }
 
-    private suspend fun sugerirCicloComSaldo(
-        dataInicioTrabalho: LocalDate?,
-        empregoId: Long
-    ): Pair<LocalDate, LocalDate>? {
-        val inicioJob = dataInicioTrabalho ?: return null
-        val hoje = LocalDate.now()
-        val diaMesInicio = java.time.MonthDay.from(inicioJob)
-
-        val anoInicioTrabalho = inicioJob.year
-        for (ano in anoInicioTrabalho..hoje.year) {
-            val inicioPA = diaMesInicio.atYear(ano)
-            val fimPA = inicioPA.plusYears(1).minusDays(1)
-
-            val feriasExistentes = ausenciaRepository.buscarFeriasPorPeriodoAquisitivo(
-                empregoId, inicioPA, fimPA
-            )
-            val diasMarcados = feriasExistentes.sumOf { it.quantidadeDias }
-
-            if (diasMarcados < 30) {
-                return inicioPA to fimPA
-            }
+    /** Aplica os [ciclos] lidos: escolhe o ciclo exibido/sugerido e, em novo gozo, usa as datas dele. */
+    private fun AusenciaFormUiState.comCiclos(ciclos: List<CicloComSaldo>): AusenciaFormUiState {
+        val mesmoCicloDaSelecao = cicloSelecionado?.let { sel ->
+            ciclos.firstOrNull { it.ciclo.inicioAquisitivo == sel.ciclo.inicioAquisitivo }
         }
-
-        val inicioUltimo = diaMesInicio.atYear(hoje.year)
-        return inicioUltimo to inicioUltimo.plusYears(1).minusDays(1)
+        val selecionado = if (isEdicao) {
+            periodoAquisitivoId?.let { id -> ciclos.firstOrNull { it.ciclo.id == id } } ?: mesmoCicloDaSelecao
+        } else {
+            mesmoCicloDaSelecao ?: ciclos.firstOrNull { it.saldo.restante > 0 }
+        }
+        val comCiclos = copy(ciclosDisponiveis = ciclos, cicloSelecionado = selecionado)
+        val comDatas = if (!isEdicao && selecionado != null) comCiclos.comDatasDoCiclo(selecionado) else comCiclos
+        return comDatas.copy(podeVincular = podeVincular(comDatas))
     }
 
-    private fun carregarAusencia(id: Long, dataInicioTrabalho: LocalDate?, ciclos: List<String>) {
-        viewModelScope.launch {
-            val ausencia = ausenciaRepository.buscarPorId(id)
+    /**
+     * Só férias já gravadas como férias, "sem ciclo" (sem vínculo ou com vínculo para um ciclo que não
+     * existe mais, como no hub) e com ciclos para escolher.
+     */
+    private fun podeVincular(s: AusenciaFormUiState): Boolean =
+        s.isEdicao && s.tipo == TipoAusencia.Ferias && ausenciaOriginal?.tipo == TipoAusencia.Ferias &&
+            s.ciclosDisponiveis.isNotEmpty() && (s.periodoAquisitivoId == null || s.id in idsFeriasSemCiclo)
 
-            if (ausencia != null) {
-                _uiState.update {
-                    AusenciaFormUiState.fromAusencia(ausencia).copy(
-                        isLoading = false,
-                        dataInicioTrabalho = dataInicioTrabalho,
-                        ciclosDisponiveisPA = ciclos
-                    )
-                }
-                if (ausencia.tipo == TipoAusencia.Ferias) {
-                    atualizarMetadataFerias(ausencia.dataInicio)
-                }
-                if (ausencia.tipo.usaIntervaloHoras) {
-                    carregarInfoDia(ausencia.dataInicio)
-                }
-            } else {
-                _uiState.update { it.copy(isLoading = false, erro = "Ausência não encontrada") }
+    private fun AusenciaFormUiState.comDatasDoCiclo(ciclo: CicloComSaldo) = copy(
+        dataInicioPeriodoAquisitivo = ciclo.ciclo.inicioAquisitivo,
+        dataFimPeriodoAquisitivo = ciclo.ciclo.fimAquisitivo
+    )
+
+    private suspend fun carregarAusencia(id: Long, empregoAtivo: Emprego) {
+        val ausencia = ausenciaRepository.buscarPorId(id)
+
+        if (ausencia != null) {
+            ausenciaOriginal = ausencia
+            // Ausência de outro emprego: a admissão só é conhecida depois de ler os ciclos dele.
+            val dataInicioTrabalho = empregoAtivo.dataInicioTrabalho.takeIf { ausencia.empregoId == empregoAtivo.id }
+            _uiState.update {
+                AusenciaFormUiState.fromAusencia(ausencia).copy(
+                    isLoading = false,
+                    dataInicioTrabalho = dataInicioTrabalho
+                )
             }
+            if (ausencia.tipo == TipoAusencia.Ferias) {
+                carregarCiclosFerias()
+                atualizarMetadataFerias(ausencia.dataInicio)
+            }
+            if (ausencia.tipo.usaIntervaloHoras) {
+                carregarInfoDia(ausencia.dataInicio)
+            }
+        } else {
+            _uiState.update { it.copy(isLoading = false, erro = "Ausência não encontrada") }
         }
     }
 
@@ -222,6 +254,7 @@ class AusenciaFormViewModel @Inject constructor(
 
             is AusenciaFormAction.SelecionarModoPeriodo -> {
                 _uiState.update { it.copy(modoPeriodo = action.modo) }
+                atualizarValidacaoCiclo()
             }
 
             is AusenciaFormAction.SelecionarDataInicio -> selecionarDataInicio(action.data)
@@ -231,6 +264,7 @@ class AusenciaFormViewModel @Inject constructor(
                 _uiState.update { it.copy(quantidadeDias = dias) }
                 if (_uiState.value.tipo == TipoAusencia.Ferias) {
                     atualizarMetadataFerias()
+                    atualizarValidacaoCiclo()
                 }
             }
 
@@ -324,22 +358,6 @@ class AusenciaFormViewModel @Inject constructor(
                 _uiState.update { it.copy(showDuracaoAbonoPicker = false) }
             }
 
-            is AusenciaFormAction.SelecionarCicloPeriodoAquisitivo -> {
-                _uiState.update { state ->
-                    val dataInicioTrabalho = state.dataInicioTrabalho ?: return@update state
-                    val anoInicio = action.ciclo.substring(0, 4).toInt()
-
-                    val novaDataInicio = dataInicioTrabalho.withYear(anoInicio)
-                    val novaDataFim = novaDataInicio.plusYears(1).minusDays(1)
-
-                    state.copy(
-                        dataInicioPeriodoAquisitivo = novaDataInicio,
-                        dataFimPeriodoAquisitivo = novaDataFim
-                    )
-                }
-                atualizarMetadataFerias(_uiState.value.dataInicio)
-            }
-
             is AusenciaFormAction.SelecionarDataInicioPeriodoAquisitivo -> {
                 _uiState.update {
                     it.copy(
@@ -359,6 +377,9 @@ class AusenciaFormViewModel @Inject constructor(
                 }
                 atualizarMetadataFerias(_uiState.value.dataInicio)
             }
+
+            is AusenciaFormAction.SelecionarCicloFerias -> selecionarCicloFerias(action.ciclo)
+            is AusenciaFormAction.VincularAoCiclo -> vincular(action.ciclo)
 
             is AusenciaFormAction.AbrirDatePickerInicioPeriodoAquisitivo -> {
                 _uiState.update { it.copy(showDatePickerInicioPeriodoAquisitivo = true) }
@@ -484,6 +505,82 @@ class AusenciaFormViewModel @Inject constructor(
             is AusenciaFormAction.LimparErro -> {
                 _uiState.update { it.copy(erro = null) }
             }
+
+            is AusenciaFormAction.ConfirmarInicioProximoDescanso -> {
+                val ciclo = _uiState.value.cicloSelecionado
+                if (_uiState.value.confirmacaoInicioProximoDescanso != null && ciclo != null) {
+                    _uiState.update { it.copy(confirmacaoInicioProximoDescanso = null) }
+                    salvarFeriasNoCiclo(_uiState.value, ciclo, confirmado = true)
+                }
+            }
+
+            is AusenciaFormAction.CancelarConfirmacaoInicio -> {
+                _uiState.update { it.copy(confirmacaoInicioProximoDescanso = null) }
+            }
+        }
+    }
+
+    private fun selecionarCicloFerias(ciclo: CicloComSaldo) {
+        _uiState.update { s ->
+            when {
+                s.tipo != TipoAusencia.Ferias -> s
+                // Férias sem ciclo: a escolha é só o alvo do "Vincular"; o registro não muda sozinho.
+                s.isEdicao && s.podeVincular -> s.copy(cicloSelecionado = ciclo)
+                // Férias já vinculada (ou que não pode ser vinculada): o seletor não troca o vínculo.
+                s.isEdicao -> s
+                else -> s.copy(cicloSelecionado = ciclo).comDatasDoCiclo(ciclo)
+            }
+        }
+        atualizarValidacaoCiclo()
+        atualizarMetadataFerias(_uiState.value.dataInicio)
+    }
+
+    /**
+     * Liga a férias editada (sem ciclo) ao [ciclo], validando as regras da CLT no domínio. Grava na hora;
+     * recusa ou erro aparecem no campo de erro e nada muda no formulário.
+     */
+    fun vincular(ciclo: CicloComSaldo) {
+        val estado = _uiState.value
+        if (!estado.podeVincular || estado.isVinculando) return
+        _uiState.update { it.copy(isVinculando = true, erro = null) }
+        viewModelScope.launch {
+            try {
+                when (val r = vincularFeriasAoCicloUseCase(estado.id, ciclo.ciclo)) {
+                    is ResultadoVinculo.Sucesso -> {
+                        val vinculada = r.ausencia
+                        ausenciaOriginal = ausenciaOriginal?.copy(
+                            periodoAquisitivoId = vinculada.periodoAquisitivoId,
+                            dataInicioPeriodoAquisitivo = vinculada.dataInicioPeriodoAquisitivo,
+                            dataFimPeriodoAquisitivo = vinculada.dataFimPeriodoAquisitivo
+                        )
+                        _uiState.update {
+                            it.copy(
+                                isVinculando = false,
+                                periodoAquisitivoId = vinculada.periodoAquisitivoId,
+                                dataInicioPeriodoAquisitivo = vinculada.dataInicioPeriodoAquisitivo,
+                                dataFimPeriodoAquisitivo = vinculada.dataFimPeriodoAquisitivo,
+                                cicloSelecionado = ciclo,
+                                podeVincular = false
+                            )
+                        }
+                        // Relê os ciclos: o saldo mudou e a validação em tempo real passa a ver o vínculo.
+                        carregarCiclosFerias()
+                        atualizarMetadataFerias(_uiState.value.dataInicio)
+                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Férias vinculadas ao ciclo ${r.ciclo.numero}"))
+                    }
+
+                    is ResultadoVinculo.Recusado -> _uiState.update {
+                        it.copy(isVinculando = false, erro = r.validacao.mensagem ?: MENSAGEM_FALHA_VINCULO)
+                    }
+
+                    is ResultadoVinculo.Erro -> _uiState.update { it.copy(isVinculando = false, erro = r.mensagem) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao vincular férias ao ciclo")
+                _uiState.update { it.copy(isVinculando = false, erro = MENSAGEM_FALHA_VINCULO) }
+            }
         }
     }
 
@@ -504,9 +601,17 @@ class AusenciaFormViewModel @Inject constructor(
             )
         }
         if (tipo == TipoAusencia.Ferias) {
-            atualizarMetadataFerias(_uiState.value.dataInicio)
+            viewModelScope.launch {
+                if (_uiState.value.ciclosDisponiveis.isEmpty()) {
+                    carregarCiclosFerias()
+                } else {
+                    _uiState.update { it.copy(podeVincular = podeVincular(it)) }
+                    atualizarValidacaoCiclo()
+                }
+                atualizarMetadataFerias(_uiState.value.dataInicio)
+            }
         } else {
-            _uiState.update { it.copy(metadataFerias = null) }
+            _uiState.update { it.copy(metadataFerias = null, validacaoCiclo = null, podeVincular = false) }
         }
         if (tipo.usaIntervaloHoras) {
             carregarInfoDia(_uiState.value.dataInicio)
@@ -528,6 +633,7 @@ class AusenciaFormViewModel @Inject constructor(
             }
             if (_uiState.value.tipo == TipoAusencia.Ferias) {
                 atualizarMetadataFerias(_uiState.value.dataInicio)
+                atualizarValidacaoCiclo()
             }
             if (_uiState.value.tipo.usaIntervaloHoras) {
                 carregarInfoDia(data)
@@ -571,6 +677,7 @@ class AusenciaFormViewModel @Inject constructor(
         }
         if (_uiState.value.tipo == TipoAusencia.Ferias) {
             atualizarMetadataFerias(_uiState.value.dataInicio)
+            atualizarValidacaoCiclo()
         }
     }
 
@@ -582,6 +689,32 @@ class AusenciaFormViewModel @Inject constructor(
         }
     }
 
+    /** Mensagem em tempo real das regras da CLT para o ciclo escolhido (só férias com ciclo). */
+    private fun atualizarValidacaoCiclo() {
+        val s = _uiState.value
+        val ciclo = s.cicloSelecionado
+        val mensagem = if (s.tipo == TipoAusencia.Ferias && ciclo != null) validarNoCiclo(s, ciclo) else null
+        _uiState.update { it.copy(validacaoCiclo = mensagem) }
+    }
+
+    /** Fracionamento (art. 134) do período do formulário junto das OUTRAS férias do ciclo, com direito e venda do ciclo. */
+    private fun validarNoCiclo(state: AusenciaFormUiState, ciclo: CicloComSaldo): String? {
+        val outras = ciclo.ferias.filter { it.id != state.id }
+        return validarIntervalos(state, outras, ciclo.saldo.diasDeDireito, ciclo.ciclo.diasVendidos)
+    }
+
+    private fun validarIntervalos(state: AusenciaFormUiState, outras: List<Ausencia>, direito: Int, vendidos: Int): String? {
+        val intervalos = outras.map { IntervaloFerias(it.dataInicio, it.dataFim) } +
+            IntervaloFerias(state.dataInicio, state.dataFimCalculada)
+        val validacao = RegrasFerias.validarFracionamento(intervalos, direito, vendidos)
+        return if (validacao.bloqueia) validacao.mensagem ?: "Período de férias inválido" else null
+    }
+
+    /**
+     * Regras de férias do formulário sem ciclo (sem admissão ou férias antiga não vinculada), delegando a
+     * [RegrasFerias.validarFracionamento]: usa as férias com as mesmas datas manuais de período aquisitivo
+     * e o direito cheio de 30 dias. Com ciclo, quem valida é o domínio (Registrar/Atualizar).
+     */
     private suspend fun validarRegrasFerias(state: AusenciaFormUiState): String? {
         val inicioAquisitivo =
             state.dataInicioPeriodoAquisitivo ?: return "Período aquisitivo não informado"
@@ -592,52 +725,49 @@ class AusenciaFormViewModel @Inject constructor(
             state.empregoId, inicioAquisitivo, fimAquisitivo
         ).filter { it.id != state.id }
 
-        val diasNovos = state.totalDias
-
-        if (diasNovos < 5) {
-            return "Nenhum período de férias pode ser inferior a 5 dias corridos."
-        }
-
-        val diasExistentes = feriasExistentes.sumOf { it.quantidadeDias }
-        val totalDias = diasExistentes + diasNovos
-
-        if (totalDias > 30) {
-            return "O total de dias de férias para este período ($totalDias) excede o limite legal de 30 dias. Já existem $diasExistentes dias registrados."
-        }
-
-        val totalPeriodos = feriasExistentes.size + 1
-        if (totalPeriodos > 3) {
-            return "As férias só podem ser divididas em no máximo 3 períodos. Este seria o ${totalPeriodos}º."
-        }
-
-        val todosPeriodos = feriasExistentes.map { it.quantidadeDias } + diasNovos
-        if (totalDias == 30 && todosPeriodos.none { it >= 14 }) {
-            return "Pelo menos um dos períodos de férias deve ter no mínimo 14 dias corridos."
-        }
-
-        return null
+        return validarIntervalos(state, feriasExistentes, DIREITO_SEM_CICLO, 0)
     }
+
+    /** Mesmo critério do AtualizarAusenciaUseCase: trocar só observação/foto não revalida as regras. */
+    private fun mudouAlgoRelevanteParaFerias(antes: Ausencia?, depois: Ausencia): Boolean =
+        antes == null || antes.dataInicio != depois.dataInicio || antes.dataFim != depois.dataFim ||
+            antes.tipo != depois.tipo ||
+            antes.dataInicioPeriodoAquisitivo != depois.dataInicioPeriodoAquisitivo ||
+            antes.dataFimPeriodoAquisitivo != depois.dataFimPeriodoAquisitivo
 
     private fun salvar() {
         val state = _uiState.value
+        // Guarda de envio duplo no ViewModel (a tela também desabilita o botão).
+        if (state.isSalvando) return
 
         state.mensagemValidacao?.let { mensagem ->
             _uiState.update { it.copy(erro = mensagem) }
             return
         }
 
+        // Novo gozo de férias com ciclo escolhido: o domínio registra e valida (CLT) ligado ao ciclo.
+        val cicloDoRegistro = state.cicloSelecionado
+        if (state.tipo == TipoAusencia.Ferias && !state.isEdicao && cicloDoRegistro != null) {
+            salvarFeriasNoCiclo(state, cicloDoRegistro)
+            return
+        }
+
         viewModelScope.launch {
             _uiState.update { it.copy(isSalvando = true, erro = null) }
 
-            if (state.tipo == TipoAusencia.Ferias) {
+            val ausencia = state.toAusencia()
+
+            // Férias já vinculada: quem valida é o AtualizarAusenciaUseCase (só quando algo relevante muda).
+            val validarNoFormulario = state.tipo == TipoAusencia.Ferias &&
+                !(state.isEdicao && state.periodoAquisitivoId != null) &&
+                (!state.isEdicao || mudouAlgoRelevanteParaFerias(ausenciaOriginal, ausencia))
+            if (validarNoFormulario) {
                 val erroNegocio = validarRegrasFerias(state)
                 if (erroNegocio != null) {
                     _uiState.update { it.copy(erro = erroNegocio, isSalvando = false) }
                     return@launch
                 }
             }
-
-            val ausencia = state.toAusencia()
 
             // Diagnóstico do CHM-20260808-4C34DFE9: abono=0 é um caso válido
             // (registrar apenas o intervalo/horário sem abonar tempo).
@@ -679,6 +809,52 @@ class AusenciaFormViewModel @Inject constructor(
         }
     }
 
+    /** Registra o novo gozo pelo [RegistrarFeriasNoCicloUseCase]; recusa/erro do domínio vão para o campo de erro. */
+    private fun salvarFeriasNoCiclo(state: AusenciaFormUiState, ciclo: CicloComSaldo, confirmado: Boolean = false) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSalvando = true, erro = null) }
+            try {
+                // Véspera de feriado/descanso (art. 134 §3º): jornada do emprego e feriados do app.
+                val descanso = descansoOuFeriadoProvider.para(state.empregoId)
+                val resultado = registrarFeriasNoCicloUseCase(
+                    ciclo = ciclo.ciclo,
+                    inicio = state.dataInicio,
+                    fim = state.dataFimCalculada,
+                    ehDescansoOuFeriado = descanso,
+                    observacao = state.observacao.ifBlank { null },
+                    exibirContadorFerias = state.exibirContadorFerias,
+                    confirmarInicioProximoDescanso = confirmado
+                )
+                when (resultado) {
+                    is ResultadoRegistroFerias.Sucesso -> {
+                        processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
+                        reagendarLembretesDeHoje()
+                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Férias salvas no ciclo ${resultado.ciclo.numero}"))
+                        _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
+                    }
+
+                    is ResultadoRegistroFerias.Recusado -> _uiState.update {
+                        it.copy(isSalvando = false, erro = resultado.validacao.mensagem ?: MENSAGEM_FALHA_REGISTRO)
+                    }
+
+                    is ResultadoRegistroFerias.Erro -> _uiState.update {
+                        it.copy(isSalvando = false, erro = resultado.mensagem)
+                    }
+
+                    // Aviso do art. 134 §3º: nada gravado; a tela pergunta "Registrar mesmo assim?".
+                    is ResultadoRegistroFerias.ConfirmarInicioProximoDescanso -> _uiState.update {
+                        it.copy(isSalvando = false, confirmacaoInicioProximoDescanso = MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao registrar férias no ciclo")
+                _uiState.update { it.copy(isSalvando = false, erro = MENSAGEM_FALHA_REGISTRO) }
+            }
+        }
+    }
+
     /**
      * Ausência lançada/editada para hoje pode ter sido registrada depois que
      * os lembretes de jornada do dia já foram agendados (AlarmManager). Sem
@@ -704,4 +880,20 @@ class AusenciaFormViewModel @Inject constructor(
             fotoOrigem = FotoOrigem.GALERIA
         )
     }
+
+    private companion object {
+        /** Sem ciclo não há faltas apuradas nem venda: vale o direito cheio. */
+        const val DIREITO_SEM_CICLO = 30
+        const val MENSAGEM_FALHA_REGISTRO = "Não foi possível salvar as férias."
+        const val MENSAGEM_FALHA_VINCULO = "Não foi possível vincular as férias ao ciclo."
+    }
+}
+
+private val formatoDataCiclo: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
+/** Rótulo do seletor de ciclos: "Ciclo N · {início} a {fim} · restam X dias" (datas do período aquisitivo). */
+internal fun rotuloCicloFerias(ciclo: CicloComSaldo): String {
+    val restante = ciclo.saldo.restante
+    return "Ciclo ${ciclo.ciclo.numero} · ${ciclo.ciclo.inicioAquisitivo.format(formatoDataCiclo)} a " +
+        "${ciclo.ciclo.fimAquisitivo.format(formatoDataCiclo)} · restam $restante ${if (restante == 1) "dia" else "dias"}"
 }

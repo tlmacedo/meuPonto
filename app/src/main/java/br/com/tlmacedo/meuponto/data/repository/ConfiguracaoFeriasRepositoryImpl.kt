@@ -17,6 +17,9 @@ class ConfiguracaoFeriasRepositoryImpl @Inject constructor(
     override suspend fun obter(empregoId: Long): ConfiguracaoFerias =
         dao.buscar(empregoId)?.toDomain() ?: ConfiguracaoFerias(empregoId)
 
+    override suspend fun listarTodas(): List<ConfiguracaoFerias> =
+        dao.buscarTodas().map { it.toDomain() }
+
     override fun observar(empregoId: Long): Flow<ConfiguracaoFerias> =
         dao.observar(empregoId).map { it?.toDomain() ?: ConfiguracaoFerias(empregoId) }
 

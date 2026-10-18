@@ -6,9 +6,11 @@ import br.com.tlmacedo.meuponto.domain.model.privacidade.toExportDto
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoFeriasRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
 import br.com.tlmacedo.meuponto.domain.repository.FotoComprovanteRepository
+import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
@@ -24,7 +26,8 @@ import javax.inject.Inject
  * real ([kotlinx.serialization]), então qualquer caractere no texto do usuário (aspas, quebras
  * de linha, etc.) é escapado corretamente. Também cobre todas as entidades pessoais do app, não
  * só pontos e empregos: ausências, configurações por emprego, metadados de fotos/comprovantes,
- * eventos de banco de horas e ajustes de saldo manuais.
+ * eventos de banco de horas, ajustes de saldo manuais e, para férias, os ciclos
+ * (períodos aquisitivos) e a configuração por emprego.
  */
 class ExportarDadosUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
@@ -33,9 +36,15 @@ class ExportarDadosUseCase @Inject constructor(
     private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
     private val fotoComprovanteRepository: FotoComprovanteRepository,
     private val eventoBancoHorasRepository: EventoBancoHorasRepository,
-    private val ajusteSaldoRepository: AjusteSaldoRepository
+    private val ajusteSaldoRepository: AjusteSaldoRepository,
+    private val periodoAquisitivoRepository: PeriodoAquisitivoRepository,
+    private val configuracaoFeriasRepository: ConfiguracaoFeriasRepository
 ) {
-    private val json = Json { prettyPrint = true }
+    private val json = Json {
+        prettyPrint = true
+        // Exporta também valores padrão (false/null/listas vazias), para o documento ser completo
+        encodeDefaults = true
+    }
 
     suspend fun executar(outputStream: OutputStream): Result<Unit> = runCatching {
         val empregos = empregoRepository.observarTodos().first()
@@ -55,7 +64,9 @@ class ExportarDadosUseCase @Inject constructor(
                 .map { it.toExportDto() },
             ajustesSaldo = empregoIds
                 .flatMap { ajusteSaldoRepository.buscarPorEmprego(it) }
-                .map { it.toExportDto() }
+                .map { it.toExportDto() },
+            periodosAquisitivos = periodoAquisitivoRepository.listarTodos().map { it.toExportDto() },
+            configuracoesFerias = configuracaoFeriasRepository.listarTodas().map { it.toExportDto() }
         )
 
         val texto = json.encodeToString(ExportacaoDadosDto.serializer(), dto)

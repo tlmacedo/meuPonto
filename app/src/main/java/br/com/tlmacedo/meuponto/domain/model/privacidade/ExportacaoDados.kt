@@ -8,6 +8,8 @@ import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.EventoBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.FotoComprovante
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
+import br.com.tlmacedo.meuponto.domain.model.ferias.ConfiguracaoFerias
 import kotlinx.serialization.Serializable
 
 /**
@@ -27,7 +29,10 @@ data class ExportacaoDadosDto(
     val configuracoesEmprego: List<ConfiguracaoEmpregoExportDto>,
     val fotosComprovante: List<FotoComprovanteExportDto>,
     val eventosBancoHoras: List<EventoBancoHorasExportDto>,
-    val ajustesSaldo: List<AjusteSaldoExportDto>
+    val ajustesSaldo: List<AjusteSaldoExportDto>,
+    // Férias (Fase 1): opcionais com padrão vazio para continuar lendo documentos exportados antes
+    val periodosAquisitivos: List<PeriodoAquisitivoExportDto> = emptyList(),
+    val configuracoesFerias: List<ConfiguracaoFeriasExportDto> = emptyList()
 )
 
 @Serializable
@@ -79,9 +84,44 @@ data class AusenciaExportDto(
     val duracaoAbonoMinutos: Int?,
     val dataInicioPeriodoAquisitivo: String?,
     val dataFimPeriodoAquisitivo: String?,
+    // Campos de férias e anexo (opcionais para ler documentos antigos). O anexo segue a convenção
+    // das fotos: só a referência (URI/caminho) é exportada, nunca o conteúdo binário.
+    val periodoAquisitivo: String? = null,
+    val periodoAquisitivoId: Long? = null,
+    val exibirContadorFerias: Boolean = false,
+    val imagemUri: String? = null,
     val ativo: Boolean,
     val criadoEm: String,
     val atualizadoEm: String
+)
+
+/** Ciclo de férias (período aquisitivo) de um emprego. */
+@Serializable
+data class PeriodoAquisitivoExportDto(
+    val id: Long,
+    val empregoId: Long,
+    val dataInicio: String,
+    val dataFim: String,
+    val dataFimConcessivo: String,
+    val faltasInjustificadasAjuste: Int?,
+    val ignorado: Boolean,
+    val motivoIgnorado: String?,
+    val origem: String,
+    val diasVendidos: Int,
+    val vendaSolicitadaEm: String?,
+    val observacao: String?
+)
+
+/** Configuração de férias por emprego (ponto de corte e avisos). */
+@Serializable
+data class ConfiguracaoFeriasExportDto(
+    val empregoId: Long,
+    val controlarAPartirDe: String?,
+    val avisoMarcarFerias: Boolean,
+    val avisoPrazoVenda: Boolean,
+    val avisoConcessivoVencendo: Boolean,
+    val avisoPagamento: Boolean,
+    val antecedenciaConcessivoDias: Int
 )
 
 @Serializable
@@ -198,6 +238,10 @@ fun Ausencia.toExportDto() = AusenciaExportDto(
     duracaoAbonoMinutos = duracaoAbonoMinutos,
     dataInicioPeriodoAquisitivo = dataInicioPeriodoAquisitivo?.toString(),
     dataFimPeriodoAquisitivo = dataFimPeriodoAquisitivo?.toString(),
+    periodoAquisitivo = periodoAquisitivo,
+    periodoAquisitivoId = periodoAquisitivoId,
+    exibirContadorFerias = exibirContadorFerias,
+    imagemUri = imagemUri,
     ativo = ativo,
     criadoEm = criadoEm.toString(),
     atualizadoEm = atualizadoEm.toString()
@@ -265,4 +309,30 @@ fun AjusteSaldo.toExportDto() = AjusteSaldoExportDto(
     tipo = tipo.name,
     justificativa = justificativa,
     criadoEm = criadoEm.toString()
+)
+
+fun CicloFerias.toExportDto() = PeriodoAquisitivoExportDto(
+    // Ciclo exportado vem sempre do banco (id preenchido)
+    id = requireNotNull(id) { "Ciclo de férias sem id não pode ser exportado." },
+    empregoId = empregoId,
+    dataInicio = inicioAquisitivo.toString(),
+    dataFim = fimAquisitivo.toString(),
+    dataFimConcessivo = fimConcessivo.toString(),
+    faltasInjustificadasAjuste = faltasAjuste,
+    ignorado = ignorado,
+    motivoIgnorado = motivoIgnorado,
+    origem = origem.name,
+    diasVendidos = diasVendidos,
+    vendaSolicitadaEm = vendaSolicitadaEm?.toString(),
+    observacao = observacao
+)
+
+fun ConfiguracaoFerias.toExportDto() = ConfiguracaoFeriasExportDto(
+    empregoId = empregoId,
+    controlarAPartirDe = controlarAPartirDe?.toString(),
+    avisoMarcarFerias = avisoMarcarFerias,
+    avisoPrazoVenda = avisoPrazoVenda,
+    avisoConcessivoVencendo = avisoConcessivoVencendo,
+    avisoPagamento = avisoPagamento,
+    antecedenciaConcessivoDias = antecedenciaConcessivoDias
 )

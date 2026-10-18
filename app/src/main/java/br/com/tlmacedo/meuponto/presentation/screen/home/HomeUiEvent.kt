@@ -38,6 +38,9 @@ sealed interface HomeUiEvent {
     data class NavegarParaNovoFeriado(val data: String) : HomeUiEvent
     data class NavegarParaEditarFeriado(val feriadoId: Long) : HomeUiEvent
 
+    /** Navega para o hub de férias do emprego */
+    data class NavegarParaFerias(val empregoId: Long) : HomeUiEvent
+
     /** Navega para a tela de edição de ausência */
     data class NavegarParaEditarAusencia(val ausenciaId: Long) : HomeUiEvent
 

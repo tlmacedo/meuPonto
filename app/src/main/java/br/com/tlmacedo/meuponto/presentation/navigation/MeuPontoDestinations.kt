@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.navigation
 
 import android.net.Uri
+import java.time.LocalDate
 
 /**
  * Destinos de navegação do aplicativo.
@@ -31,6 +32,7 @@ object MeuPontoDestinations {
     const val ARG_DATA = "data"
     const val ARG_PONTO_ID = "pontoId"
     const val ARG_EMPREGO_ID = "empregoId"
+    const val ARG_CICLO_INICIO = "cicloInicio"
     const val ARG_FERIADO_ID = "feriadoId"
     const val ARG_AUSENCIA_ID = "ausenciaId"
     const val ARG_TIPO = "tipo"
@@ -84,6 +86,11 @@ object MeuPontoDestinations {
 
     // Ausências (por emprego)
     const val AUSENCIAS_EMPREGO = "emprego/{$ARG_EMPREGO_ID}/ausencias"
+
+    // Férias (por emprego)
+    const val FERIAS_EMPREGO = "emprego/{$ARG_EMPREGO_ID}/ferias"
+    const val CICLO_FERIAS = "emprego/{$ARG_EMPREGO_ID}/ferias/ciclo/{$ARG_CICLO_INICIO}"
+    const val AJUSTES_FERIAS = "emprego/{$ARG_EMPREGO_ID}/ferias_ajustes"
 
     // Inícios de ciclo do banco de horas (por emprego)
     const val INICIOS_CICLO_EMPREGO = "emprego/{$ARG_EMPREGO_ID}/inicios_ciclo"
@@ -197,6 +204,9 @@ object MeuPontoDestinations {
     fun ajustesSaldo(empregoId: Long) = "emprego/$empregoId/ajustes"
 
     fun ausenciasEmprego(empregoId: Long) = "emprego/$empregoId/ausencias"
+    fun feriasEmprego(empregoId: Long) = "emprego/$empregoId/ferias"
+    fun cicloFerias(empregoId: Long, inicio: LocalDate) = "emprego/$empregoId/ferias/ciclo/$inicio"
+    fun ajustesFerias(empregoId: Long) = "emprego/$empregoId/ferias_ajustes"
     fun iniciosCiclo(empregoId: Long) = "emprego/$empregoId/inicios_ciclo"
 
     fun cargosEmprego(empregoId: Long) = "emprego/$empregoId/cargos"

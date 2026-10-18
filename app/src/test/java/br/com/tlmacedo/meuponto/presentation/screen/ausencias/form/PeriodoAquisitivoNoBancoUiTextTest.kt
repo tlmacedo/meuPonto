@@ -60,25 +60,4 @@ class PeriodoAquisitivoNoBancoUiTextTest {
 
         assertThat(resultado).isEqualTo("24/05/2026")
     }
-
-    @Test
-    fun montarTextoCompactoCicloPeriodoAquisitivo_deveExibirApenasPeriodoQuandoHouverStatus() {
-        val resultado = montarTextoCompactoCicloPeriodoAquisitivo("2021/2022 utilizado")
-
-        assertThat(resultado).isEqualTo("2021/2022")
-    }
-
-    @Test
-    fun montarTextoCompactoCicloPeriodoAquisitivo_devePreservarTextoQuandoNaoHouverPeriodo() {
-        val resultado = montarTextoCompactoCicloPeriodoAquisitivo("Ciclo personalizado")
-
-        assertThat(resultado).isEqualTo("Ciclo personalizado")
-    }
-
-    @Test
-    fun montarTextoCompactoCicloPeriodoAquisitivo_deveRemoverEspacosExternos() {
-        val resultado = montarTextoCompactoCicloPeriodoAquisitivo(" 2024/2025 disponível ")
-
-        assertThat(resultado).isEqualTo("2024/2025")
-    }
 }

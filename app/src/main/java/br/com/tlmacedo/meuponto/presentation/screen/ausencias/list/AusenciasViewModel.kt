@@ -11,6 +11,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.consulta.ListarAusenciasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.AtualizarAusenciaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.ResultadoAtualizarAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ExcluirAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ResultadoExcluirAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
@@ -242,7 +243,12 @@ class AusenciasViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val ausenciaAtualizada = ausencia.copy(ativo = !ausencia.ativo)
-                atualizarAusenciaUseCase(ausenciaAtualizada)
+                // Reativar férias revalida o fracionamento: a recusa não pode virar "Ausência ativada".
+                val resultado = atualizarAusenciaUseCase(ausenciaAtualizada)
+                if (resultado is ResultadoAtualizarAusencia.Erro) {
+                    _uiEvent.emit(AusenciasUiEvent.MostrarErro(resultado.mensagem))
+                    return@launch
+                }
                 reagendarLembretesDeHoje()
 
                 val mensagem = if (ausenciaAtualizada.ativo) {
@@ -319,8 +325,12 @@ class AusenciasViewModel @Inject constructor(
     private fun salvarFotoEditada(ausencia: Ausencia, novoPath: String) {
         viewModelScope.launch {
             val atualizada = ausencia.copy(imagemUri = novoPath)
-            atualizarAusenciaUseCase(atualizada)
+            val resultado = atualizarAusenciaUseCase(atualizada)
             _uiState.update { it.copy(ausenciaParaVerFoto = null, ausenciaFotoPathResolvido = null) }
+            // Sem isso a foto editada era descartada em silêncio quando o Atualizar recusava.
+            if (resultado is ResultadoAtualizarAusencia.Erro) {
+                _uiEvent.emit(AusenciasUiEvent.MostrarErro(resultado.mensagem))
+            }
         }
     }
 

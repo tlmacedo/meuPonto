@@ -111,9 +111,7 @@ LazyColumn(
             EntradaDoItem(i, animarEntrada) {
                 FeriasCountdownHomeCard(
                     countdown = countdown,
-                    onClick = {
-                        onAction(HomeAction.EditarAusencia(countdown.ausencia))
-                    },
+                    onClick = { onAction(HomeAction.AbrirFerias) },
                     onEditar = {
                         onAction(HomeAction.EditarAusencia(countdown.ausencia))
                     },

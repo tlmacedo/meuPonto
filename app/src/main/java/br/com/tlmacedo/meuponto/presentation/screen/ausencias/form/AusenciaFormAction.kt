@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.ModoPeriodo
 import java.time.LocalDate
 import java.time.LocalTime
@@ -51,13 +52,18 @@ sealed interface AusenciaFormAction {
     // ========================================================================
     // PERÍODO AQUISITIVO (FERIAS)
     // ========================================================================
-    data class SelecionarCicloPeriodoAquisitivo(val ciclo: String) : AusenciaFormAction
     data class SelecionarDataInicioPeriodoAquisitivo(val data: LocalDate) : AusenciaFormAction
     data class SelecionarDataFimPeriodoAquisitivo(val data: LocalDate) : AusenciaFormAction
     data object AbrirDatePickerInicioPeriodoAquisitivo : AusenciaFormAction
     data object FecharDatePickerInicioPeriodoAquisitivo : AusenciaFormAction
     data object AbrirDatePickerFimPeriodoAquisitivo : AusenciaFormAction
     data object FecharDatePickerFimPeriodoAquisitivo : AusenciaFormAction
+
+    /** Seletor de ciclos reais (substitui o combo de strings quando há admissão). */
+    data class SelecionarCicloFerias(val ciclo: CicloComSaldo) : AusenciaFormAction
+
+    /** Edição de férias sem ciclo: liga a férias ao ciclo escolhido. */
+    data class VincularAoCiclo(val ciclo: CicloComSaldo) : AusenciaFormAction
 
     // ========================================================================
     // TEXTOS
@@ -94,4 +100,8 @@ sealed interface AusenciaFormAction {
     data object Salvar : AusenciaFormAction
     data object Cancelar : AusenciaFormAction
     data object LimparErro : AusenciaFormAction
+
+    /** Confirma o aviso do art. 134 §3º (início na véspera de descanso/feriado) e registra. */
+    data object ConfirmarInicioProximoDescanso : AusenciaFormAction
+    data object CancelarConfirmacaoInicio : AusenciaFormAction
 }

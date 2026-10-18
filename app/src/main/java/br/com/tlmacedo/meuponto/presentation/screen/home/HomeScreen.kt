@@ -159,6 +159,7 @@ fun HomeScreen(
     onNavigateToFotoVisualizacao: (Long) -> Unit = {},
     onNavigateToEditorImagemAusencia: (Long) -> Unit = {},
     onNavigateToEditarAusencia: (Long) -> Unit = {},
+    onNavigateToFerias: (Long) -> Unit = {},
     onNavigateToNovaAusencia: (String) -> Unit = {},
     onNavigateToNovoFeriado: (String) -> Unit = {},
     onNavigateToEditarFeriado: (Long) -> Unit = {},
@@ -263,6 +264,7 @@ fun HomeScreen(
                     event.ausenciaId
                 )
 
+                is HomeUiEvent.NavegarParaFerias -> onNavigateToFerias(event.empregoId)
                 is HomeUiEvent.NavegarParaEditarAusencia -> onNavigateToEditarAusencia(event.ausenciaId)
                 is HomeUiEvent.NavegarParaNovaAusencia -> onNavigateToNovaAusencia(event.data)
                 is HomeUiEvent.NavegarParaNovoFeriado -> onNavigateToNovoFeriado(event.data)

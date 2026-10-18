@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
@@ -87,6 +88,7 @@ fun EmpregoSettingsDetailScreen(
     onNavigateToEditarEmprego: ((Long) -> Unit)? = null,
     onNavigateToCargos: ((Long) -> Unit)? = null,
     onNavigateToAusencias: ((Long) -> Unit)? = null,
+    onNavigateToFerias: ((Long) -> Unit)? = null,
     onNavigateToAjustesSaldo: ((Long) -> Unit)? = null,
     onNavigateToOpcoesRegistro: ((Long) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -104,6 +106,10 @@ fun EmpregoSettingsDetailScreen(
 
                 is EmpregoSettingsDetailEvent.NavegarParaAusencias -> {
                     onNavigateToAusencias?.invoke(evento.empregoId)
+                }
+
+                is EmpregoSettingsDetailEvent.NavegarParaFerias -> {
+                    onNavigateToFerias?.invoke(evento.empregoId)
                 }
 
                 is EmpregoSettingsDetailEvent.NavegarParaAjustesSaldo -> {
@@ -192,6 +198,9 @@ fun EmpregoSettingsDetailScreen(
                     onNavigateToAusencias = {
                         viewModel.onAction(EmpregoSettingsDetailAction.NavegarParaAusencias)
                     },
+                    onNavigateToFerias = {
+                        viewModel.onAction(EmpregoSettingsDetailAction.NavegarParaFerias)
+                    },
                     onNavigateToAjustesSaldo = {
                         viewModel.onAction(EmpregoSettingsDetailAction.NavegarParaAjustesSaldo)
                     },
@@ -214,6 +223,7 @@ private fun EmpregoSettingsDetailContent(
     onNavigateToCargos: () -> Unit,
     onNavigateToVersoes: () -> Unit,
     onNavigateToAusencias: () -> Unit,
+    onNavigateToFerias: () -> Unit,
     onNavigateToAjustesSaldo: () -> Unit,
     onNavigateToOpcoesRegistro: () -> Unit,
     modifier: Modifier = Modifier
@@ -376,6 +386,12 @@ private fun EmpregoSettingsDetailContent(
                         title = "Ausências",
                         subtitle = "Férias e licenças",
                         onClick = onNavigateToAusencias
+                    )
+                    SettingsNavigationItem(
+                        icon = Icons.Default.BeachAccess,
+                        title = "Férias",
+                        subtitle = "Ciclos, saldo e venda de dias",
+                        onClick = onNavigateToFerias
                     )
                     SettingsNavigationItem(
                         icon = Icons.Default.AccountBalance,

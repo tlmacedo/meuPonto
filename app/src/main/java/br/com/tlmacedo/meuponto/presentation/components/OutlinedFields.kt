@@ -129,7 +129,8 @@ fun OutlinedDatePicker(
     value: LocalDate?,
     onValueChange: (LocalDate?) -> Unit,
     label: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     var showPicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState(
@@ -157,11 +158,11 @@ fun OutlinedDatePicker(
         singleLine = true,
         label = { Text(label, maxLines = 1) },
         trailingIcon = {
-            IconButton(onClick = { showPicker = true }) {
+            IconButton(onClick = { showPicker = true }, enabled = enabled) {
                 Icon(Icons.Default.CalendarMonth, contentDescription = "Selecionar data")
             }
         },
-        modifier = modifier.clickable(role = Role.Button) { showPicker = true },
+        modifier = modifier.clickable(enabled = enabled, role = Role.Button) { showPicker = true },
         colors = OutlinedTextFieldDefaults.colors()
     )
 }

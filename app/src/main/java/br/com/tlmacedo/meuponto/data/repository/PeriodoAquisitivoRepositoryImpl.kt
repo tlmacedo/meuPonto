@@ -48,6 +48,9 @@ class PeriodoAquisitivoRepositoryImpl @Inject constructor(
     override suspend fun listar(empregoId: Long): List<CicloFerias> =
         dao.buscarAtivosPorEmprego(empregoId).map { it.toDomain() }
 
+    override suspend fun listarTodos(): List<CicloFerias> =
+        dao.buscarTodos().filter { it.ativo }.map { it.toDomain() }
+
     override fun observar(empregoId: Long): Flow<List<CicloFerias>> =
         dao.observarAtivosPorEmprego(empregoId).map { lista -> lista.map { it.toDomain() } }
 }

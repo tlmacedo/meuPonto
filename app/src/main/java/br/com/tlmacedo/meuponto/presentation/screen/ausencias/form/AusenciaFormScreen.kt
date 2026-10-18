@@ -81,7 +81,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -105,7 +107,9 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.TipoAusenciaChip
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.TipoAusenciaSelector
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiEvent
+import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiState
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.ModoPeriodo
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
@@ -513,7 +517,7 @@ fun AusenciaFormScreen(
                 }
 
                 // ============================================================
-                // PERÍODO AQUISITIVO (FÉRIAS)
+                // CICLO / PERÍODO AQUISITIVO (FÉRIAS)
                 // ============================================================
                 AnimatedVisibility(
                     visible = uiState.tipo == TipoAusencia.Ferias,
@@ -524,69 +528,13 @@ fun AusenciaFormScreen(
                         title = "${stringResource(R.string.ausencia_periodo_aquisitivo)} *",
                         icon = Icons.Default.CalendarMonth
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Column(modifier = Modifier.weight(1.55f)) {
-                                Text("Ciclo", style = MaterialTheme.typography.labelMedium)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                CicloSelector(
-                                    selectedCiclo = uiState.cicloSelecionadoPA ?: "",
-                                    ciclos = uiState.ciclosDisponiveisPA,
-                                    onCicloSelected = {
-                                        viewModel.onAction(AusenciaFormAction.SelecionarCicloPeriodoAquisitivo(it))
-                                    }
-                                )
-                            }
-
-                            Column(modifier = Modifier.weight(1.05f)) {
-                                Text("No banco", style = MaterialTheme.typography.labelMedium)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                val periodoNoBanco = montarPeriodoAquisitivoNoBancoUiText(
-                                    dataInicioFormatada = uiState.dataInicioPeriodoAquisitivoFormatada,
-                                    dataFimFormatada = uiState.dataFimPeriodoAquisitivoFormatada
-                                )
-
-                                ThemedSectionSurface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    accentColor = MaterialTheme.colorScheme.outlineVariant
-                                ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                                            .fillMaxWidth(),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Text(
-                                            text = periodoNoBanco.dataInicio,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Clip
-                                        )
-                                        Text(
-                                            text = periodoNoBanco.separador,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                        Text(
-                                            text = periodoNoBanco.dataFim,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Clip
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        CicloFeriasFormSection(
+                            uiState = uiState,
+                            onSelecionarCiclo = { viewModel.onAction(AusenciaFormAction.SelecionarCicloFerias(it)) },
+                            onVincular = { viewModel.onAction(AusenciaFormAction.VincularAoCiclo(it)) },
+                            onAbrirInicioPA = { viewModel.onAction(AusenciaFormAction.AbrirDatePickerInicioPeriodoAquisitivo) },
+                            onAbrirFimPA = { viewModel.onAction(AusenciaFormAction.AbrirDatePickerFimPeriodoAquisitivo) }
+                        )
                     }
                 }
 
@@ -911,6 +859,25 @@ fun AusenciaFormScreen(
         )
     }
 
+    // Aviso do art. 134 §3º: as férias só são gravadas se o usuário confirmar.
+    uiState.confirmacaoInicioProximoDescanso?.let { pergunta ->
+        ThemedAlertDialog(
+            onDismissRequest = { viewModel.onAction(AusenciaFormAction.CancelarConfirmacaoInicio) },
+            title = { Text("Início perto de descanso ou feriado") },
+            text = { Text(pergunta) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.onAction(AusenciaFormAction.ConfirmarInicioProximoDescanso) }) {
+                    Text("Registrar mesmo assim")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.onAction(AusenciaFormAction.CancelarConfirmacaoInicio) }) {
+                    Text(stringResource(R.string.btn_cancelar))
+                }
+            }
+        )
+    }
+
     if (uiState.showDeleteImagemDialog) {
         ThemedAlertDialog(
             onDismissRequest = { viewModel.onAction(AusenciaFormAction.FecharDeleteImagemDialog) },
@@ -1009,19 +976,6 @@ internal fun montarPeriodoAquisitivoNoBancoUiText(
  */
 internal fun montarTextoCompactoBotaoDataHora(texto: String): String {
     return texto.trim()
-}
-
-/**
- * Compacta o ciclo exibido no campo fechado do seletor de Período Aquisitivo.
- *
- * O valor original continua sendo usado no callback de seleção. Apenas o texto
- * visível no campo fechado é reduzido para evitar quebra como "2021/2022"
- * em uma linha e "utilizado" em outra.
- */
-internal fun montarTextoCompactoCicloPeriodoAquisitivo(ciclo: String): String {
-    val texto = ciclo.trim()
-    val periodo = Regex("""\d{4}/\d{4}""").find(texto)?.value
-    return periodo ?: texto
 }
 
 // ============================================================================
@@ -1322,54 +1276,213 @@ private fun QuantidadeDiasSelector(
     }
 }
 
+/**
+ * Seção de férias do formulário: seletor de ciclos reais (com admissão), saldo do ciclo escolhido,
+ * regra da CLT em tempo real, "Vincular a um ciclo" para férias antigas e, como fallback (sem
+ * admissão ou sem ciclos), as datas manuais de período aquisitivo.
+ */
+@Composable
+private fun CicloFeriasFormSection(
+    uiState: AusenciaFormUiState,
+    onSelecionarCiclo: (CicloComSaldo) -> Unit,
+    onVincular: (CicloComSaldo) -> Unit,
+    onAbrirInicioPA: () -> Unit,
+    onAbrirFimPA: () -> Unit
+) {
+    val vinculada = uiState.feriasVinculadaAoCiclo
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (uiState.ciclosDisponiveis.isNotEmpty()) {
+            Text("Ciclo", style = MaterialTheme.typography.labelMedium)
+            CicloFeriasSelector(
+                ciclos = uiState.ciclosDisponiveis,
+                selecionado = uiState.cicloSelecionado,
+                habilitado = !vinculada && !uiState.isVinculando && !uiState.isSalvando,
+                onSelecionar = onSelecionarCiclo
+            )
+            uiState.cicloSelecionado?.let { SaldoCicloResumo(it) }
+            if (vinculada) {
+                Text(
+                    text = "Estas férias já estão ligadas ao ciclo; o vínculo é mantido ao salvar.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        if (uiState.podeVincular) {
+            Text(
+                text = "Estas férias ainda não estão ligadas a um ciclo. Escolha o ciclo acima e vincule.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            val alvo = uiState.cicloSelecionado
+            OutlinedButton(
+                onClick = { alvo?.let(onVincular) },
+                enabled = alvo != null && !uiState.isVinculando && !uiState.isSalvando,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+            ) {
+                if (uiState.isVinculando) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text("Vincular a um ciclo")
+            }
+        }
+
+        if (uiState.mostrarDicaAdmissao) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.Info, null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "Informe a data de admissão para usar os ciclos",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        if (uiState.mostrarDatasManuaisPA) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Início do aquisitivo", style = MaterialTheme.typography.labelMedium)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    DateTimeButton(
+                        icon = Icons.Default.CalendarMonth,
+                        text = uiState.dataInicioPeriodoAquisitivoFormatada.ifBlank { "Selecionar" },
+                        onClick = onAbrirInicioPA,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = "Escolher o início do período aquisitivo" }
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Fim do aquisitivo", style = MaterialTheme.typography.labelMedium)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    DateTimeButton(
+                        icon = Icons.Default.CalendarMonth,
+                        text = uiState.dataFimPeriodoAquisitivoFormatada.ifBlank { "Selecionar" },
+                        onClick = onAbrirFimPA,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = "Escolher o fim do período aquisitivo" }
+                    )
+                }
+            }
+        } else if (uiState.cicloSelecionado == null && uiState.dataInicioPeriodoAquisitivo != null) {
+            // Vínculo com ciclo que não está na lista (ex.: ignorado): mostra o que está gravado.
+            val periodoNoBanco = montarPeriodoAquisitivoNoBancoUiText(
+                dataInicioFormatada = uiState.dataInicioPeriodoAquisitivoFormatada,
+                dataFimFormatada = uiState.dataFimPeriodoAquisitivoFormatada
+            )
+            Text(
+                text = "No banco: ${periodoNoBanco.dataInicio} ${periodoNoBanco.separador} ${periodoNoBanco.dataFim}",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        uiState.validacaoCiclo?.let { mensagem ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            ) {
+                Icon(
+                    Icons.Default.Info, null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = mensagem,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+/** Saldo do ciclo escolhido, abaixo do seletor (estimativa informativa). */
+@Composable
+private fun SaldoCicloResumo(ciclo: CicloComSaldo) {
+    val saldo = ciclo.saldo
+    val texto = "Direito ${saldo.diasDeDireito} · já usados ${saldo.gozados + saldo.marcados} · " +
+        "vendidos ${saldo.vendidos} · restam ${saldo.restante}"
+    ThemedSectionSurface(
+        modifier = Modifier.fillMaxWidth(),
+        accentColor = MaterialTheme.colorScheme.outlineVariant
+    ) {
+        Text(
+            text = texto,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .semantics {
+                    contentDescription = "Saldo do ciclo ${ciclo.ciclo.numero}: direito de ${saldo.diasDeDireito} dias, " +
+                        "${saldo.gozados + saldo.marcados} já usados, ${saldo.vendidos} vendidos, restam ${saldo.restante} dias"
+                }
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CicloSelector(
-    selectedCiclo: String,
-    ciclos: List<String>,
-    onCicloSelected: (String) -> Unit
+private fun CicloFeriasSelector(
+    ciclos: List<CicloComSaldo>,
+    selecionado: CicloComSaldo?,
+    habilitado: Boolean,
+    onSelecionar: (CicloComSaldo) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val cicloSelecionadoVisual = montarTextoCompactoCicloPeriodoAquisitivo(selectedCiclo)
 
     ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
+        expanded = expanded && habilitado,
+        onExpandedChange = { if (habilitado) expanded = it },
         modifier = Modifier.fillMaxWidth()
     ) {
         OutlinedTextField(
-            value = cicloSelecionadoVisual,
+            value = selecionado?.let { rotuloCicloFerias(it) } ?: "Selecione um ciclo",
             onValueChange = {},
             readOnly = true,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium
-            ),
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            enabled = habilitado,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded && habilitado) },
             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
             modifier = Modifier
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable, habilitado)
                 .fillMaxWidth()
+                .semantics { contentDescription = "Ciclo de férias" }
         )
 
         ExposedDropdownMenu(
-            expanded = expanded,
+            expanded = expanded && habilitado,
             onDismissRequest = { expanded = false }
         ) {
             ciclos.forEach { ciclo ->
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = ciclo,
+                            text = rotuloCicloFerias(ciclo),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
                     onClick = {
-                        onCicloSelected(ciclo)
+                        onSelecionar(ciclo)
                         expanded = false
-                    }
+                    },
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 )
             }
         }
