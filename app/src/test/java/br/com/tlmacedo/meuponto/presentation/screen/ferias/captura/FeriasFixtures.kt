@@ -3,6 +3,9 @@ package br.com.tlmacedo.meuponto.presentation.screen.ferias.captura
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
+import br.com.tlmacedo.meuponto.domain.model.ferias.DescansoDoCiclo
+import br.com.tlmacedo.meuponto.domain.model.ferias.TipoDiaDescanso
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.CalcularDescansoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
 import br.com.tlmacedo.meuponto.domain.model.ferias.FaltaDoCiclo
 import br.com.tlmacedo.meuponto.domain.model.ferias.SaldoCiclo
@@ -60,12 +63,14 @@ object FeriasFixtures {
         faltas: Int = 0,
         ferias: List<Ausencia> = emptyList(),
         faltasAutomaticas: List<FaltaDoCiclo> = emptyList(),
+        descanso: DescansoDoCiclo? = null,
     ) = CicloComSaldo(
         ciclo = ciclo,
         saldo = SaldoCiclo(direito, faltas, gozados, marcados, ciclo.diasVendidos),
         estado = estado,
         ferias = ferias,
         faltasAutomaticas = faltasAutomaticas,
+        descanso = descanso,
     )
 
     // --- Hub ---
@@ -197,6 +202,63 @@ object FeriasFixtures {
             direito = 24, faltas = 6, gozados = 20,
             ferias = listOf(ferias(33, LocalDate.of(2025, 12, 1), 20, 4)),
         ),
+    )
+
+    // --- Descanso das férias (dados reais do ciclo 4, jornada seg-sex) ---
+
+    private fun d(m: Int, dia: Int, ano: Int = 2026) = LocalDate.of(ano, m, dia)
+
+    /** Classificação do usuário: banco 06/02 e 06-07/07, feriados/pontes, falta justificada 30/04; 21/04 (injustificada) é trabalho. */
+    private val diaSemTrabalhoReal: (LocalDate) -> TipoDiaDescanso? = { data ->
+        when (data) {
+            d(2, 6), d(7, 6), d(7, 7) -> TipoDiaDescanso.BANCO_DE_HORAS
+            d(2, 16), d(2, 17), d(2, 18), d(4, 20), d(5, 1) -> TipoDiaDescanso.FERIADO
+            d(4, 30) -> TipoDiaDescanso.FALTA_JUSTIFICADA
+            else -> if (data.dayOfWeek.value >= 6) TipoDiaDescanso.FIM_DE_SEMANA else null
+        }
+    }
+
+    private fun feriasComDescanso(id: Long, inicio: LocalDate, fim: LocalDate, previsto: Boolean = false) =
+        CalcularDescansoFerias.calcular(inicio, fim, diaSemTrabalhoReal).copy(ausenciaId = id, previsto = previsto)
+
+    private val feriasReaisCiclo4 = listOf(
+        ferias(40, d(2, 9), 5, 4), ferias(41, d(4, 22), 8, 4), ferias(42, d(7, 8), 17, 4),
+    )
+
+    private fun descansoReal() = DescansoDoCiclo(
+        listOf(
+            feriasComDescanso(40, d(2, 9), d(2, 13)),
+            feriasComDescanso(41, d(4, 22), d(4, 29)),
+            feriasComDescanso(42, d(7, 8), d(7, 24)),
+        )
+    )
+
+    /** Ciclo 4 real: 3 períodos (30 dias), ganho 18 e total 48. */
+    fun detalheDescansoCiclo4Real() = CicloFeriasUiState(
+        carregando = false,
+        ciclo = comSaldo(ciclo(4), EstadoCiclo.QUITADO, gozados = 30, ferias = feriasReaisCiclo4, descanso = descansoReal()),
+    )
+
+    /** Dois períodos já gozados e um previsto (futuro, ainda dentro do concessivo). */
+    fun detalheDescansoComPrevisto() = CicloFeriasUiState(
+        carregando = false,
+        ciclo = comSaldo(
+            ciclo(4), EstadoCiclo.PARCIAL, gozados = 13, marcados = 5,
+            ferias = listOf(ferias(40, d(2, 9), 5, 4), ferias(41, d(4, 22), 8, 4), ferias(43, d(10, 26), 5, 4)),
+            descanso = DescansoDoCiclo(
+                listOf(
+                    feriasComDescanso(40, d(2, 9), d(2, 13)),
+                    feriasComDescanso(41, d(4, 22), d(4, 29)),
+                    feriasComDescanso(43, d(10, 26), d(10, 30), previsto = true),
+                )
+            ),
+        ),
+    )
+
+    /** Há férias, mas o descanso não pôde ser calculado. */
+    fun detalheDescansoIndisponivel() = CicloFeriasUiState(
+        carregando = false,
+        ciclo = comSaldo(ciclo(4), EstadoCiclo.PARCIAL, gozados = 5, ferias = listOf(ferias(40, d(2, 9), 5, 4))),
     )
 
     /** Admissão futura: ainda não há ciclos; o hub diz quando o primeiro começa. */

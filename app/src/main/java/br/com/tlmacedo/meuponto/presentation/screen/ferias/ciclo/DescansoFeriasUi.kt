@@ -30,7 +30,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.warningContainerColor
 /**
  * Aparência de cada tipo de dia, só com cores do tema (verde e vermelho são reservados à entrada e saída).
  * A cor não é a única pista: a legenda traz o nome, a faixa mantém a ordem dos dias (férias no meio,
- * descanso nas pontas), a falta justificada tem contorno e a linha traz "antes N · depois M".
+ * descanso nas pontas), banco de horas e falta justificada têm contorno e a linha traz "antes N · depois M".
  */
 private class EstiloDia(val fundo: Color, val texto: Color, val contorno: Color? = null)
 
@@ -39,9 +39,9 @@ private fun estiloDe(tipo: TipoDiaDescanso): EstiloDia {
     val cores = MaterialTheme.colorScheme
     return when (tipo) {
         TipoDiaDescanso.FERIAS -> EstiloDia(cores.primary, cores.onPrimary)
-        TipoDiaDescanso.FIM_DE_SEMANA -> EstiloDia(cores.surfaceContainerHighest, cores.onSurfaceVariant)
+        TipoDiaDescanso.FIM_DE_SEMANA -> EstiloDia(cores.outlineVariant, cores.onSurface)
         TipoDiaDescanso.FERIADO -> EstiloDia(warningContainerColor(), cores.onTertiaryContainer)
-        TipoDiaDescanso.BANCO_DE_HORAS -> EstiloDia(MaterialTheme.appColors.indigoContainer, MaterialTheme.appColors.indigo)
+        TipoDiaDescanso.BANCO_DE_HORAS -> EstiloDia(MaterialTheme.appColors.indigoContainer, MaterialTheme.appColors.indigo, MaterialTheme.appColors.indigo)
         TipoDiaDescanso.FOLGA -> EstiloDia(cores.primaryContainer, cores.onPrimaryContainer)
         TipoDiaDescanso.FALTA_JUSTIFICADA -> EstiloDia(cores.surface, cores.onSurface, cores.outline)
     }
@@ -73,7 +73,7 @@ fun FaixaDescanso(descanso: DescansoFerias, modifier: Modifier = Modifier) {
     ) {
         descanso.dias.forEach { dia ->
             val estilo = estiloDe(dia.tipo)
-            Quadrado(estilo, Modifier.defaultMinSize(minWidth = 28.dp, minHeight = 28.dp).padding(2.dp)) {
+            Quadrado(estilo, Modifier.defaultMinSize(minWidth = 28.dp, minHeight = 28.dp).padding(horizontal = 4.dp, vertical = 2.dp)) {
                 Text(
                     text = dia.data.dayOfMonth.toString(),
                     style = MaterialTheme.typography.labelMedium,
