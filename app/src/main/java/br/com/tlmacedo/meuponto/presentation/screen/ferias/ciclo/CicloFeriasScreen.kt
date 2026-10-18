@@ -168,18 +168,11 @@ fun CicloFeriasContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item(key = "resumo") {
-                    SecaoResumo(ciclo = ciclo, onAjustarFaltas = onAjustarFaltas)
-                }
-
-                if (uiState.mensagemValidacao != null) {
-                    item(key = "validacao") {
-                        Text(
-                            text = uiState.mensagemValidacao,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                        )
-                    }
+                    SecaoResumo(
+                        ciclo = ciclo,
+                        mensagem = uiState.mensagemPara(OrigemMensagem.FALTAS),
+                        onAjustarFaltas = onAjustarFaltas
+                    )
                 }
 
                 item(key = "periodos_titulo") {
@@ -205,6 +198,7 @@ fun CicloFeriasContent(
                     SecaoAdicionarPeriodo(
                         podeAdicionar = uiState.podeAdicionarPeriodo,
                         salvando = uiState.salvando,
+                        mensagem = uiState.mensagemPara(OrigemMensagem.PERIODO),
                         onSalvarPeriodo = onSalvarPeriodo
                     )
                 }
@@ -213,6 +207,8 @@ fun CicloFeriasContent(
                     SecaoVenda(
                         ciclo = ciclo,
                         avisoVenda = uiState.avisoVenda,
+                        mensagem = uiState.mensagemPara(OrigemMensagem.VENDA),
+                        salvandoVenda = uiState.salvandoVenda,
                         onAtualizarVenda = onAtualizarVenda
                     )
                 }
@@ -246,7 +242,7 @@ private fun MensagemCentral(texto: String, acao: String, onAcao: () -> Unit, hor
 // ───────────────────────── Resumo ─────────────────────────
 
 @Composable
-private fun SecaoResumo(ciclo: CicloComSaldo, onAjustarFaltas: (Int?) -> Unit) {
+private fun SecaoResumo(ciclo: CicloComSaldo, mensagem: String?, onAjustarFaltas: (Int?) -> Unit) {
     val saldo = ciclo.saldo
     val c = ciclo.ciclo
     var mostrarDialogo by rememberSaveable { mutableStateOf(false) }
@@ -297,6 +293,7 @@ private fun SecaoResumo(ciclo: CicloComSaldo, onAjustarFaltas: (Int?) -> Unit) {
                 else -> Unit
             }
 
+            MensagemValidacao(mensagem)
             OutlinedButton(
                 onClick = { mostrarDialogo = true },
                 modifier = Modifier.heightIn(min = 48.dp)
@@ -405,11 +402,13 @@ private fun LinhaPeriodo(ferias: Ausencia, onClick: () -> Unit) {
 private fun SecaoAdicionarPeriodo(
     podeAdicionar: Boolean,
     salvando: Boolean,
+    mensagem: String?,
     onSalvarPeriodo: (LocalDate, LocalDate) -> Unit
 ) {
     var mostrarSeletor by rememberSaveable { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MensagemValidacao(mensagem)
         Text(
             text = TEXTO_FRACIONAMENTO,
             style = MaterialTheme.typography.bodySmall,
@@ -448,12 +447,17 @@ private fun SecaoAdicionarPeriodo(
 private fun SecaoVenda(
     ciclo: CicloComSaldo,
     avisoVenda: String?,
+    mensagem: String?,
+    salvandoVenda: Boolean,
     onAtualizarVenda: (Int, LocalDate?) -> Unit
 ) {
     val c = ciclo.ciclo
     val limite = ciclo.saldo.limiteAbono
     val vendidos = c.diasVendidos
-    val editavel = !c.estaIgnorado
+    // Bloqueia durante o envio (evita reenviar valor/data antigos) e em ciclo ignorado.
+    val editavel = !c.estaIgnorado && !salvandoVenda
+    // Acima do limite, a data é reenviada já ajustada ao limite, senão a recusa travaria a edição.
+    val vendidosParaData = minOf(vendidos, limite)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -462,13 +466,23 @@ private fun SecaoVenda(
             fontWeight = FontWeight.SemiBold
         )
 
+        MensagemValidacao(mensagem)
+
+        if (ciclo.vendaInconsistente) {
+            CartaoVendaInconsistente(
+                ciclo = ciclo,
+                habilitado = editavel,
+                onAjustarAoLimite = { onAtualizarVenda(minOf(vendidos, limite), c.vendaSolicitadaEm) }
+            )
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IconButton(
-                onClick = { onAtualizarVenda(vendidos - 1, c.vendaSolicitadaEm) },
+                onClick = { onAtualizarVenda(diasVendidosAoDiminuir(vendidos, limite), c.vendaSolicitadaEm) },
                 enabled = editavel && vendidos > 0,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) { Icon(Icons.Default.Remove, contentDescription = "Vender um dia a menos") }
@@ -488,13 +502,15 @@ private fun SecaoVenda(
 
         OutlinedDatePicker(
             value = c.vendaSolicitadaEm,
-            onValueChange = { onAtualizarVenda(vendidos, it) },
+            onValueChange = { onAtualizarVenda(vendidosParaData, it) },
             label = "Pedido feito em (opcional)",
+            enabled = editavel,
             modifier = Modifier.fillMaxWidth()
         )
         if (c.vendaSolicitadaEm != null) {
             TextButton(
-                onClick = { onAtualizarVenda(vendidos, null) },
+                onClick = { onAtualizarVenda(vendidosParaData, null) },
+                enabled = editavel,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) { Text("Limpar data do pedido") }
         }
@@ -519,6 +535,49 @@ private fun SecaoVenda(
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.padding(12.dp)
                 )
+            }
+        }
+    }
+}
+
+/** Mensagem de validação da seção, anunciada pelo leitor de tela (região ao vivo). */
+@Composable
+private fun MensagemValidacao(texto: String?) {
+    if (texto == null) return
+    Text(
+        text = texto,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    )
+}
+
+private fun CicloFeriasUiState.mensagemPara(origem: OrigemMensagem): String? =
+    mensagemValidacao.takeIf { origemMensagem == origem }
+
+/** Explica o estado inconsistente (direito reduzido depois da venda) e oferece o ajuste ao limite. */
+@Composable
+private fun CartaoVendaInconsistente(ciclo: CicloComSaldo, habilitado: Boolean, onAjustarAoLimite: () -> Unit) {
+    val saldo = ciclo.saldo
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Medio),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Os dias de direito mudaram (agora ${saldo.diasDeDireito}, com até ${saldo.limiteAbono} " +
+                    "vendidos), mas o ciclo tem ${saldo.vendidos} vendidos, ${saldo.gozados} gozados e " +
+                    "${saldo.marcados} marcados. Revise a venda ou os períodos (informativo).",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+            if (saldo.vendidos > saldo.limiteAbono) {
+                TextButton(onClick = onAjustarAoLimite, enabled = habilitado, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Ajustar ao limite (${saldo.limiteAbono})")
+                }
             }
         }
     }

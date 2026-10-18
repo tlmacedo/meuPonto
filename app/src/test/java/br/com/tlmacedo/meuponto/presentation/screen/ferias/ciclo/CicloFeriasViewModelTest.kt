@@ -29,6 +29,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
@@ -192,5 +193,68 @@ class CicloFeriasViewModelTest {
         vm.ajustarFaltas(null)
         assertNull(vm.uiState.value.mensagemValidacao)
         coVerify(exactly = 2) { obterCiclos(7L, any()) }
+    }
+
+    @Test
+    fun `recusa de periodo registra origem PERIODO`() {
+        coEvery { registrar(any(), any(), any(), any(), any(), any()) } returns
+            ResultadoRegistroFerias.Recusado(recusa("No máximo 3 períodos"))
+        val vm = criar()
+        vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 19))
+        assertEquals(OrigemMensagem.PERIODO, vm.uiState.value.origemMensagem)
+    }
+
+    @Test
+    fun `recusa de venda registra origem VENDA e libera os controles`() {
+        coEvery { definirVenda(any(), 11, any(), any()) } returns ResultadoVenda.Recusado(recusa("Limite de 10 dias"))
+        val vm = criar()
+        vm.atualizarVenda(11, null)
+        assertEquals(OrigemMensagem.VENDA, vm.uiState.value.origemMensagem)
+        assertFalse(vm.uiState.value.salvandoVenda)
+    }
+
+    @Test
+    fun `falha ao ajustar faltas registra origem FALTAS`() {
+        coEvery { ajustarFaltas(any(), 3) } returns Result.failure(IllegalStateException("Sem ciclo"))
+        val vm = criar()
+        vm.ajustarFaltas(3)
+        assertEquals(OrigemMensagem.FALTAS, vm.uiState.value.origemMensagem)
+    }
+
+    @Test
+    fun `recarregar limpa mensagem antiga`() {
+        coEvery { definirVenda(any(), 11, any(), any()) } returns ResultadoVenda.Recusado(recusa("Limite de 10 dias"))
+        val vm = criar()
+        vm.atualizarVenda(11, null)
+        vm.recarregar()
+        assertNull(vm.uiState.value.mensagemValidacao)
+        assertNull(vm.uiState.value.origemMensagem)
+    }
+
+    @Test
+    fun `venda em andamento ignora novo toque ate terminar`() {
+        val portao = kotlinx.coroutines.CompletableDeferred<ResultadoVenda>()
+        coEvery { definirVenda(any(), any(), any(), any()) } coAnswers { portao.await() }
+        val vm = criar()
+        vm.atualizarVenda(5, null)
+        assertTrue(vm.uiState.value.salvandoVenda)
+        vm.atualizarVenda(6, null)
+        coVerify(exactly = 1) { definirVenda(any(), any(), any(), any()) }
+        portao.complete(ResultadoVenda.Sucesso(cicloFerias))
+        assertFalse(vm.uiState.value.salvandoVenda)
+    }
+
+    @Test
+    fun `diminuir venda acima do limite desce direto ao limite`() {
+        assertEquals(6, diasVendidosAoDiminuir(vendidos = 10, limite = 6))
+        assertEquals(5, diasVendidosAoDiminuir(vendidos = 6, limite = 6))
+        assertEquals(0, diasVendidosAoDiminuir(vendidos = 0, limite = 6))
+    }
+
+    @Test
+    fun `detecta estado inconsistente quando consumidos passam do direito`() {
+        val inconsistente = comSaldo.copy(saldo = SaldoCiclo(18, 15, 0, 0, 10))
+        assertTrue(inconsistente.vendaInconsistente)
+        assertFalse(comSaldo.vendaInconsistente)
     }
 }

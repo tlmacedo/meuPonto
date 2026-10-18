@@ -48,7 +48,7 @@ class CicloFeriasViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(CicloFeriasUiState())
     val uiState: StateFlow<CicloFeriasUiState> = _uiState.asStateFlow()
 
-    private val _eventos = MutableSharedFlow<CicloFeriasEvento>()
+    private val _eventos = MutableSharedFlow<CicloFeriasEvento>(extraBufferCapacity = 1)
     val eventos: SharedFlow<CicloFeriasEvento> = _eventos.asSharedFlow()
 
     private var jobRecarga: Job? = null
@@ -61,11 +61,13 @@ class CicloFeriasViewModel @Inject constructor(
         val emprego = empregoId
         val inicioCiclo = inicio
         if (emprego == null || inicioCiclo == null) {
-            _uiState.update { it.copy(carregando = false, salvando = false, erro = MENSAGEM_CICLO_INVALIDO) }
+            _uiState.update { it.copy(carregando = false, salvando = false, salvandoVenda = false, erro = MENSAGEM_CICLO_INVALIDO) }
             return
         }
         // Evita corrida entre recargas: só a última vale.
         jobRecarga?.cancel()
+        // Uma recusa antiga não deve sobreviver a uma nova leitura (ex.: ao voltar do formulário).
+        _uiState.update { it.copy(mensagemValidacao = null, origemMensagem = null) }
         jobRecarga = viewModelScope.launch {
             try {
                 val visao = obterCiclos(emprego)
@@ -74,6 +76,7 @@ class CicloFeriasViewModel @Inject constructor(
                         carregando = false,
                         ciclo = visao.ciclos.firstOrNull { c -> c.ciclo.inicioAquisitivo == inicioCiclo },
                         salvando = false,
+                        salvandoVenda = false,
                         erro = null
                     )
                 }
@@ -81,7 +84,7 @@ class CicloFeriasViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(carregando = false, salvando = false, erro = "Não foi possível carregar o ciclo de férias.")
+                    it.copy(carregando = false, salvando = false, salvandoVenda = false, erro = "Não foi possível carregar o ciclo de férias.")
                 }
             }
         }
@@ -90,56 +93,66 @@ class CicloFeriasViewModel @Inject constructor(
     fun salvarPeriodo(dataInicio: LocalDate, dataFim: LocalDate) {
         val ciclo = _uiState.value.ciclo ?: return
         val emprego = empregoId ?: return
-        _uiState.update { it.copy(salvando = true, mensagemValidacao = null) }
+        _uiState.update { it.copy(salvando = true, mensagemValidacao = null, origemMensagem = null) }
         viewModelScope.launch {
             try {
                 // Véspera de feriado/descanso: usa a jornada do emprego e os feriados do app.
                 val descanso = descansoOuFeriado.para(emprego)
                 when (val r = registrarFerias(ciclo.ciclo, dataInicio, dataFim, descanso)) {
                     is ResultadoRegistroFerias.Sucesso -> {
-                        _eventos.emit(CicloFeriasEvento.Mensagem("Período salvo"))
+                        // Recarrega primeiro: um snackbar ainda visível não pode atrasar a leitura.
                         recarregar()
+                        _eventos.emit(CicloFeriasEvento.Mensagem("Período salvo"))
                     }
 
                     is ResultadoRegistroFerias.Recusado ->
-                        _uiState.update { it.copy(salvando = false, mensagemValidacao = r.validacao.mensagem) }
+                        _uiState.update { it.copy(salvando = false, mensagemValidacao = r.validacao.mensagem, origemMensagem = OrigemMensagem.PERIODO) }
 
                     is ResultadoRegistroFerias.Erro ->
-                        _uiState.update { it.copy(salvando = false, mensagemValidacao = r.mensagem) }
+                        _uiState.update { it.copy(salvando = false, mensagemValidacao = r.mensagem, origemMensagem = OrigemMensagem.PERIODO) }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(salvando = false, mensagemValidacao = "Não foi possível salvar o período.") }
+                _uiState.update { it.copy(salvando = false, mensagemValidacao = "Não foi possível salvar o período.", origemMensagem = OrigemMensagem.PERIODO) }
             }
         }
     }
 
     fun atualizarVenda(dias: Int, solicitadaEm: LocalDate?) {
         val ciclo = _uiState.value.ciclo ?: return
+        // Guarda de execução: ignora novos toques até a venda anterior terminar e a tela recarregar.
+        if (_uiState.value.salvandoVenda) return
+        _uiState.update { it.copy(salvandoVenda = true, mensagemValidacao = null, origemMensagem = null) }
         viewModelScope.launch {
             try {
                 when (val r = definirVenda(ciclo.ciclo, dias, solicitadaEm)) {
                     is ResultadoVenda.Sucesso -> {
-                        _uiState.update { it.copy(mensagemValidacao = null, avisoVenda = null) }
+                        _uiState.update { it.copy(avisoVenda = null) }
                         recarregar()
                     }
 
                     is ResultadoVenda.Aviso -> {
-                        _uiState.update { it.copy(mensagemValidacao = null, avisoVenda = r.validacao.mensagem) }
+                        _uiState.update { it.copy(avisoVenda = r.validacao.mensagem) }
                         recarregar()
                     }
 
                     is ResultadoVenda.Recusado ->
-                        _uiState.update { it.copy(mensagemValidacao = r.validacao.mensagem) }
+                        _uiState.update {
+                            it.copy(salvandoVenda = false, mensagemValidacao = r.validacao.mensagem, origemMensagem = OrigemMensagem.VENDA)
+                        }
 
                     is ResultadoVenda.Erro ->
-                        _uiState.update { it.copy(mensagemValidacao = r.mensagem) }
+                        _uiState.update {
+                            it.copy(salvandoVenda = false, mensagemValidacao = r.mensagem, origemMensagem = OrigemMensagem.VENDA)
+                        }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(mensagemValidacao = "Não foi possível atualizar a venda de dias.") }
+                _uiState.update {
+                    it.copy(salvandoVenda = false, mensagemValidacao = "Não foi possível atualizar a venda de dias.", origemMensagem = OrigemMensagem.VENDA)
+                }
             }
         }
     }
@@ -150,12 +163,15 @@ class CicloFeriasViewModel @Inject constructor(
         viewModelScope.launch {
             ajustarFaltasCiclo(ciclo.ciclo, faltas).fold(
                 onSuccess = {
-                    _uiState.update { it.copy(mensagemValidacao = null) }
+                    _uiState.update { it.copy(mensagemValidacao = null, origemMensagem = null) }
                     recarregar()
                 },
                 onFailure = { e ->
                     _uiState.update {
-                        it.copy(mensagemValidacao = e.message ?: "Não foi possível ajustar as faltas.")
+                        it.copy(
+                            mensagemValidacao = e.message ?: "Não foi possível ajustar as faltas.",
+                            origemMensagem = OrigemMensagem.FALTAS
+                        )
                     }
                 }
             )
