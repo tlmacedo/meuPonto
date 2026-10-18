@@ -9,6 +9,9 @@ import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoFeriasRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
@@ -22,7 +25,12 @@ class ObterCiclosFeriasUseCaseTest {
     private val ausencias = mockk<AusenciaRepository>()
     private val ciclosRepo = mockk<PeriodoAquisitivoRepository>()
     private val configRepo = mockk<ConfiguracaoFeriasRepository>()
-    private val useCase = ObterCiclosFeriasUseCase(empregos, ausencias, ciclosRepo, configRepo)
+    private val feriadosRepo = mockk<FeriadoRepository>()
+    private val versoesRepo = mockk<VersaoJornadaRepository>()
+    private val horariosRepo = mockk<HorarioDiaSemanaRepository>()
+    private val useCase = ObterCiclosFeriasUseCase(
+        empregos, ausencias, ciclosRepo, configRepo, DiasSemTrabalhoProvider(feriadosRepo, versoesRepo, horariosRepo)
+    )
 
     private val hoje = LocalDate.of(2026, 10, 12)
     private val admissao = LocalDate.of(2022, 3, 15)
@@ -39,6 +47,8 @@ class ObterCiclosFeriasUseCaseTest {
         coEvery { ausencias.buscarAtivasPorEmprego(1) } returns lista
         coEvery { ciclosRepo.listar(1) } returns persistidos
         coEvery { configRepo.obter(1) } returns config
+        coEvery { feriadosRepo.buscarTodosAtivos() } returns emptyList()
+        coEvery { versoesRepo.listarPorEmprego(1) } returns emptyList()
     }
 
     private fun ferias(id: Long, ini: LocalDate, fim: LocalDate, cicloId: Long? = null) =
