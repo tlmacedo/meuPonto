@@ -146,4 +146,51 @@ class DefinirDiasVendidosUseCaseTest {
         coEvery { periodoRepo.salvar(any()) } throws RuntimeException("constraint")
         assertThat(useCase(ciclo, 10, null, hoje)).isInstanceOf(ResultadoVenda.Erro::class.java)
     }
+
+    // ── Estado inconsistente (Ruling 11): 20 gozados + 10 vendidos e o direito cai para 24 (6 faltas) ──
+
+    private val gozo20 = Ausencia(
+        id = 1, empregoId = 1, tipo = TipoAusencia.Ferias,
+        dataInicio = LocalDate.of(2024, 1, 1), dataFim = LocalDate.of(2024, 1, 20), periodoAquisitivoId = 7
+    )
+
+    private fun prepararInconsistente(vendidosPersistidos: Int) {
+        persistido(ciclo.copy(diasVendidos = vendidosPersistidos))
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns listOf(gozo20)
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns listOf(gozo20, faltas(6)) // direito 24
+    }
+
+    @Test fun `reduzir a venda em estado inconsistente nao e recusado por exceder o direito`() = runTest {
+        prepararInconsistente(10); val s = capturarSalvar()
+        assertThat(useCase(ciclo, 8, null, hoje)).isInstanceOf(ResultadoVenda.Sucesso::class.java)
+        assertThat(s.captured.diasVendidos).isEqualTo(8)
+    }
+
+    @Test fun `reduzir ao alvo do ajuste em estado inconsistente grava`() = runTest {
+        prepararInconsistente(10); val s = capturarSalvar()
+        assertThat(useCase(ciclo, 4, null, hoje)).isInstanceOf(ResultadoVenda.Sucesso::class.java)
+        assertThat(s.captured.diasVendidos).isEqualTo(4)
+    }
+
+    @Test fun `reduzir a zero com gozo acima do direito grava`() = runTest {
+        persistido(ciclo.copy(diasVendidos = 5))
+        val gozo26 = gozo20.copy(dataFim = LocalDate.of(2024, 1, 26))
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns listOf(gozo26)
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns listOf(gozo26, faltas(6)) // direito 24 < 26
+        capturarSalvar()
+        assertThat(useCase(ciclo, 0, null, hoje)).isInstanceOf(ResultadoVenda.Sucesso::class.java)
+    }
+
+    @Test fun `aumentar a venda acima do que cabe no direito continua recusado`() = runTest {
+        prepararInconsistente(4) // 20 + 4 = 24: consistente
+        val r = useCase(ciclo, 5, null, hoje)
+        assertThat((r as ResultadoVenda.Recusado).validacao.codigo).isEqualTo(CodigoValidacaoFerias.EXCEDE_DIREITO)
+        coVerify(exactly = 0) { periodoRepo.salvar(any()) }
+    }
+
+    @Test fun `reduzir ainda respeita o limite de um terco`() = runTest {
+        prepararInconsistente(10)
+        val r = useCase(ciclo, 9, null, hoje) // limite 8 com direito 24
+        assertThat((r as ResultadoVenda.Recusado).validacao.codigo).isEqualTo(CodigoValidacaoFerias.VENDA_EXCEDE_LIMITE)
+    }
 }

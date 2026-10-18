@@ -16,7 +16,10 @@ sealed class ResultadoVenda {
     data class Erro(val mensagem: String) : ResultadoVenda()
 }
 
-/** Define os dias vendidos (abono pecuniário) de um ciclo, validando limite de 1/3 e o direito do ciclo. */
+/**
+ * Define os dias vendidos (abono pecuniário) de um ciclo, validando limite de 1/3 e o direito do ciclo.
+ * Reduzir a venda (ou mantê-la) nunca é recusado por exceder o direito: só aumentar é.
+ */
 class DefinirDiasVendidosUseCase @Inject constructor(
     private val periodoRepository: PeriodoAquisitivoRepository,
     private val ausenciaRepository: AusenciaRepository
@@ -50,7 +53,11 @@ class DefinirDiasVendidosUseCase @Inject constructor(
         val frac = RegrasFerias.validarFracionamento(
             existentes.map { IntervaloFerias(it.dataInicio, it.dataFim) }, direito, diasVendidos
         )
-        if (frac.bloqueia) return ResultadoVenda.Recusado(frac)
+        // Não aumentar a venda nunca piora o estado: se o direito caiu depois (ex.: novas faltas), reduzir
+        // (ou só trocar a data do pedido) não pode ser recusado por exceder o direito, senão o ciclo fica travado.
+        val naoAumenta = diasVendidos <= ciclo.diasVendidos
+        val recusaPorExcesso = frac.codigo == CodigoValidacaoFerias.EXCEDE_DIREITO && naoAumenta
+        if (frac.bloqueia && !recusaPorExcesso) return ResultadoVenda.Recusado(frac)
 
         val gravado = periodoRepository.salvar(ciclo.copy(diasVendidos = diasVendidos, vendaSolicitadaEm = solicitadaEm))
         return if (venda.codigo == CodigoValidacaoFerias.VENDA_FORA_DO_PRAZO) ResultadoVenda.Aviso(gravado, venda)

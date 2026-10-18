@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo
 
+import br.com.tlmacedo.meuponto.domain.model.ferias.SaldoCiclo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegrasFerias
 
@@ -39,6 +40,16 @@ enum class OrigemMensagem { PERIODO, VENDA, FALTAS }
 val CicloComSaldo.vendaInconsistente: Boolean
     get() = saldo.consumidos > saldo.diasDeDireito || saldo.vendidos > saldo.limiteAbono
 
-/** Valor enviado ao diminuir a venda: nunca acima do limite atual, para o usuário conseguir corrigir. */
-fun diasVendidosAoDiminuir(vendidos: Int, limite: Int): Int =
-    minOf(vendidos - 1, limite).coerceAtLeast(0)
+/**
+ * Alvo do ajuste da venda: o maior número de dias vendidos que ainda cabe no direito depois dos
+ * dias gozados e marcados, sem passar de 1/3 do direito (art. 143).
+ */
+val SaldoCiclo.alvoVendaAjustada: Int
+    get() = (diasDeDireito - gozados - marcados).coerceIn(0, limiteAbono)
+
+/**
+ * Valor enviado ao diminuir a venda: um dia a menos, mas nunca acima de [alvoMaximo]
+ * ([alvoVendaAjustada]); assim o "−" tira o ciclo do estado inconsistente em vez de ser recusado.
+ */
+fun diasVendidosAoDiminuir(vendidos: Int, alvoMaximo: Int): Int =
+    minOf(vendidos - 1, alvoMaximo).coerceAtLeast(0)

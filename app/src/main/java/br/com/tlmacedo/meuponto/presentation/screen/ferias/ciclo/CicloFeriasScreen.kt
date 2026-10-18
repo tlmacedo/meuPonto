@@ -476,7 +476,7 @@ private fun SecaoVenda(
             CartaoVendaInconsistente(
                 ciclo = ciclo,
                 habilitado = editavel,
-                onAjustarAoLimite = { onAtualizarVenda(minOf(vendidos, limite), c.vendaSolicitadaEm) }
+                onAjustar = { onAtualizarVenda(ciclo.saldo.alvoVendaAjustada, c.vendaSolicitadaEm) }
             )
         }
 
@@ -486,12 +486,12 @@ private fun SecaoVenda(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IconButton(
-                onClick = { onAtualizarVenda(diasVendidosAoDiminuir(vendidos, limite), c.vendaSolicitadaEm) },
+                onClick = { onAtualizarVenda(diasVendidosAoDiminuir(vendidos, ciclo.saldo.alvoVendaAjustada), c.vendaSolicitadaEm) },
                 enabled = editavel && vendidos > 0,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) { Icon(Icons.Default.Remove, contentDescription = "Vender um dia a menos") }
             Text(
-                text = "Dias vendidos: $vendidos de até $limite",
+                text = "Dias vendidos: $vendidos (máximo $limite)",
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier
                     .weight(1f)
@@ -499,7 +499,8 @@ private fun SecaoVenda(
             )
             IconButton(
                 onClick = { onAtualizarVenda(vendidos + 1, c.vendaSolicitadaEm) },
-                enabled = editavel && vendidos < limite,
+                // Sem dias restantes (ex.: Quitado), vender mais só geraria recusa.
+                enabled = editavel && vendidos < limite && ciclo.saldo.restante > 0,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) { Icon(Icons.Default.Add, contentDescription = "Vender um dia a mais") }
         }
@@ -559,10 +560,11 @@ private fun MensagemValidacao(texto: String?) {
 private fun CicloFeriasUiState.mensagemPara(origem: OrigemMensagem): String? =
     mensagemValidacao.takeIf { origemMensagem == origem }
 
-/** Explica o estado inconsistente (direito reduzido depois da venda) e oferece o ajuste ao limite. */
+/** Explica o estado inconsistente (direito reduzido depois da venda) e oferece reduzir a venda ao alvo. */
 @Composable
-private fun CartaoVendaInconsistente(ciclo: CicloComSaldo, habilitado: Boolean, onAjustarAoLimite: () -> Unit) {
+private fun CartaoVendaInconsistente(ciclo: CicloComSaldo, habilitado: Boolean, onAjustar: () -> Unit) {
     val saldo = ciclo.saldo
+    val alvo = saldo.alvoVendaAjustada
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -578,9 +580,9 @@ private fun CartaoVendaInconsistente(ciclo: CicloComSaldo, habilitado: Boolean, 
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
-            if (saldo.vendidos > saldo.limiteAbono) {
-                TextButton(onClick = onAjustarAoLimite, enabled = habilitado, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Ajustar ao limite (${saldo.limiteAbono})")
+            if (saldo.vendidos > alvo) {
+                TextButton(onClick = onAjustar, enabled = habilitado, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Ajustar para $alvo")
                 }
             }
         }

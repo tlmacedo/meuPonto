@@ -245,10 +245,23 @@ class CicloFeriasViewModelTest {
     }
 
     @Test
-    fun `diminuir venda acima do limite desce direto ao limite`() {
-        assertEquals(6, diasVendidosAoDiminuir(vendidos = 10, limite = 6))
-        assertEquals(5, diasVendidosAoDiminuir(vendidos = 6, limite = 6))
-        assertEquals(0, diasVendidosAoDiminuir(vendidos = 0, limite = 6))
+    fun `diminuir venda acima do alvo desce direto ao alvo`() {
+        assertEquals(6, diasVendidosAoDiminuir(vendidos = 10, alvoMaximo = 6))
+        assertEquals(5, diasVendidosAoDiminuir(vendidos = 6, alvoMaximo = 6))
+        assertEquals(0, diasVendidosAoDiminuir(vendidos = 0, alvoMaximo = 6))
+    }
+
+    @Test
+    fun `alvo da venda ajustada cabe no direito e no limite`() {
+        // 20 gozados, 10 vendidos, direito 24 (limite 8): alvo 4.
+        assertEquals(4, SaldoCiclo(24, 6, 20, 0, 10).alvoVendaAjustada)
+        // Gozados + marcados acima do direito: alvo 0.
+        assertEquals(0, SaldoCiclo(24, 6, 20, 6, 3).alvoVendaAjustada)
+        // Sem gozo: alvo limitado a 1/3.
+        assertEquals(8, SaldoCiclo(24, 6, 0, 0, 10).alvoVendaAjustada)
+        // Estado consistente: "−" desce um dia.
+        val consistente = SaldoCiclo(30, 0, 20, 0, 10)
+        assertEquals(9, diasVendidosAoDiminuir(10, consistente.alvoVendaAjustada))
     }
 
     @Test
