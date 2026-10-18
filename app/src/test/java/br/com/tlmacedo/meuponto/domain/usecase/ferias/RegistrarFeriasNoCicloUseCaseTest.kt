@@ -226,4 +226,15 @@ class RegistrarFeriasNoCicloUseCaseTest {
         assertThat((naoRetro as ResultadoRegistroFerias.Recusado).validacao.codigo)
             .isEqualTo(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO)
     }
+
+    @Test fun `opcao de contador do formulario chega a ausencia criada`() = runTest {
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
+        val capturada = slot<Ausencia>()
+        coEvery { criar(capture(capturada)) } answers { ResultadoCriarAusencia.Sucesso(capturada.captured.copy(id = 51)) }
+
+        useCase(gravado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje, exibirContadorFerias = true)
+
+        assertThat(capturada.captured.exibirContadorFerias).isTrue()
+    }
 }

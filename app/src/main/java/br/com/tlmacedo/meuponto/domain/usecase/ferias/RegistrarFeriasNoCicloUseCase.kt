@@ -28,6 +28,8 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
     /**
      * @param hoje data de referência que distingue cadastro retroativo (fim anterior a hoje, fato
      *   histórico) de férias futuras ou em curso; os chamadores e testes podem fixá-la.
+     * @param exibirContadorFerias opção do formulário de ausência (card de contagem regressiva na Home);
+     *   o Criar só a mantém para férias com início futuro.
      */
     suspend operator fun invoke(
         ciclo: CicloFerias,
@@ -35,9 +37,10 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
         fim: LocalDate,
         ehDescansoOuFeriado: (LocalDate) -> Boolean,
         observacao: String? = null,
-        hoje: LocalDate = LocalDate.now()
+        hoje: LocalDate = LocalDate.now(),
+        exibirContadorFerias: Boolean = false
     ): ResultadoRegistroFerias = try {
-        registrar(ciclo, inicio, fim, ehDescansoOuFeriado, observacao, hoje)
+        registrar(ciclo, inicio, fim, ehDescansoOuFeriado, observacao, hoje, exibirContadorFerias)
     } catch (e: Exception) {
         ResultadoRegistroFerias.Erro(mensagemDeFalha("registrar as férias", e))
     }
@@ -48,7 +51,8 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
         fim: LocalDate,
         ehDescansoOuFeriado: (LocalDate) -> Boolean,
         observacao: String?,
-        hoje: LocalDate
+        hoje: LocalDate,
+        exibirContadorFerias: Boolean
     ): ResultadoRegistroFerias {
         // Relê o ciclo gravado: a tela pode ter venda/ajuste/ignorar mais antigos.
         val ciclo = periodoRepository.resolverCicloAtual(cicloDaTela)
@@ -88,7 +92,8 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
                 empregoId = ciclo.empregoId, tipo = TipoAusencia.Ferias, dataInicio = inicio, dataFim = fim,
                 observacao = observacao, periodoAquisitivoId = gravado.id,
                 dataInicioPeriodoAquisitivo = gravado.inicioAquisitivo,
-                dataFimPeriodoAquisitivo = gravado.fimAquisitivo
+                dataFimPeriodoAquisitivo = gravado.fimAquisitivo,
+                exibirContadorFerias = exibirContadorFerias
             )
         )
         return when (resultado) {

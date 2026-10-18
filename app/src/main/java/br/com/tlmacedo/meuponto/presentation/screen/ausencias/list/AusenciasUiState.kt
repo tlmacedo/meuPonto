@@ -6,6 +6,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.MetadataFerias
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import java.time.LocalDate
 import java.time.LocalTime
@@ -205,7 +206,15 @@ data class AusenciaFormUiState(
     val showImagemFullScreen: Boolean = false,
 
     // Ciclos e Férias
-    val ciclosDisponiveisPA: List<String> = emptyList(),
+    /** Ciclos reais (não ignorados) do emprego; vazio sem admissão ou se a leitura falhar. */
+    val ciclosDisponiveis: List<CicloComSaldo> = emptyList(),
+    /** Ciclo escolhido no seletor (novo gozo) ou o ciclo ao qual a férias editada já está ligada. */
+    val cicloSelecionado: CicloComSaldo? = null,
+    /** Edição de férias sem ciclo: oferece "Vincular a um ciclo". */
+    val podeVincular: Boolean = false,
+    val isVinculando: Boolean = false,
+    /** Regra da CLT em tempo real para o ciclo escolhido (null = tudo certo ou sem ciclo). */
+    val validacaoCiclo: String? = null,
 
     // Metadados de Férias (Real-time)
     val metadataFerias: MetadataFerias? = null
@@ -294,14 +303,6 @@ data class AusenciaFormUiState(
     val mostrarTipoFolga: Boolean
         get() = tipo == TipoAusencia.DayOff
 
-    /** Ciclo atualmente selecionado (ex: "2022/2023") */
-    val cicloSelecionadoPA: String?
-        get() = dataInicioPeriodoAquisitivo?.let { inicio ->
-            val ano = inicio.year
-            val cicloBase = "$ano/${ano + 1}"
-            ciclosDisponiveisPA.find { it.startsWith(cicloBase) } ?: cicloBase
-        }
-
     val dataInicioFormatada: String
         get() = dataInicio.format(dateFormatter)
 
@@ -313,6 +314,22 @@ data class AusenciaFormUiState(
 
     val dataFimPeriodoAquisitivoFormatada: String
         get() = dataFimPeriodoAquisitivo?.format(dateFormatter) ?: ""
+
+    /** Férias sem admissão: o formulário volta às datas manuais de período aquisitivo. */
+    val mostrarDicaAdmissao: Boolean
+        get() = tipo == TipoAusencia.Ferias && dataInicioTrabalho == null
+
+    /**
+     * Datas manuais de período aquisitivo (modo antigo): sem ciclos para escolher (sem admissão ou
+     * falha de leitura) ou férias antiga ainda não vinculada (pode vincular ou informar as datas).
+     */
+    val mostrarDatasManuaisPA: Boolean
+        get() = tipo == TipoAusencia.Ferias &&
+            (ciclosDisponiveis.isEmpty() || (isEdicao && periodoAquisitivoId == null))
+
+    /** Férias editada já ligada a um ciclo existente: o seletor só mostra o ciclo, não troca o vínculo. */
+    val feriasVinculadaAoCiclo: Boolean
+        get() = isEdicao && tipo == TipoAusencia.Ferias && periodoAquisitivoId != null && !podeVincular
 
     val contadorFeriasDisponivel: Boolean
         get() = tipo == TipoAusencia.Ferias && dataInicio.isAfter(LocalDate.now())
