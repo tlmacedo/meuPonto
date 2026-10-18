@@ -978,19 +978,6 @@ internal fun montarTextoCompactoBotaoDataHora(texto: String): String {
     return texto.trim()
 }
 
-/**
- * Compacta o ciclo exibido no campo fechado do seletor de Período Aquisitivo.
- *
- * O valor original continua sendo usado no callback de seleção. Apenas o texto
- * visível no campo fechado é reduzido para evitar quebra como "2021/2022"
- * em uma linha e "utilizado" em outra.
- */
-internal fun montarTextoCompactoCicloPeriodoAquisitivo(ciclo: String): String {
-    val texto = ciclo.trim()
-    val periodo = Regex("""\d{4}/\d{4}""").find(texto)?.value
-    return periodo ?: texto
-}
-
 // ============================================================================
 // COMPONENTES AUXILIARES
 // ============================================================================
