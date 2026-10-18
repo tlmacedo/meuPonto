@@ -167,12 +167,12 @@ class FeriasCapturaTest {
     // Descanso das férias: ciclo 4 real (3 períodos), com um período previsto e com o cálculo indisponível.
     // Alturas maiores: a faixa de dias cresce o conteúdo (principalmente com fonte 2.0x).
     @Test fun cicloDescansoReal_telefone() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.TELEFONE, alturaDp = 1900)
-    @Test fun cicloDescansoReal_fonte2x() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.FONTE_GRANDE, alturaDp = 5200)
+    @Test fun cicloDescansoReal_fonte2x() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.FONTE_GRANDE, alturaDp = 3300)
     @Test fun cicloDescansoReal_tabletRetrato() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.TABLET_RETRATO, alturaDp = 1900)
     @Test fun cicloDescansoReal_tabletPaisagem() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.TABLET_PAISAGEM, alturaDp = 1900)
 
     @Test fun cicloDescansoPrevisto_telefone() = ciclo("descanso_previsto", FeriasFixtures.detalheDescansoComPrevisto(), HomeConfig.TELEFONE, alturaDp = 1900)
-    @Test fun cicloDescansoPrevisto_fonte2x() = ciclo("descanso_previsto", FeriasFixtures.detalheDescansoComPrevisto(), HomeConfig.FONTE_GRANDE, alturaDp = 5200)
+    @Test fun cicloDescansoPrevisto_fonte2x() = ciclo("descanso_previsto", FeriasFixtures.detalheDescansoComPrevisto(), HomeConfig.FONTE_GRANDE, alturaDp = 3300)
     @Test fun cicloDescansoPrevisto_tabletRetrato() = ciclo("descanso_previsto", FeriasFixtures.detalheDescansoComPrevisto(), HomeConfig.TABLET_RETRATO, alturaDp = 1900)
     @Test fun cicloDescansoPrevisto_tabletPaisagem() = ciclo("descanso_previsto", FeriasFixtures.detalheDescansoComPrevisto(), HomeConfig.TABLET_PAISAGEM, alturaDp = 1900)
 
