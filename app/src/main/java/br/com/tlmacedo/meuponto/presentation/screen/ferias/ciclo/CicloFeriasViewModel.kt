@@ -90,6 +90,14 @@ class CicloFeriasViewModel @Inject constructor(
         }
     }
 
+    fun abrirFaltas() {
+        _uiState.update { it.copy(mostrarFaltas = true) }
+    }
+
+    fun fecharFaltas() {
+        _uiState.update { it.copy(mostrarFaltas = false) }
+    }
+
     fun salvarPeriodo(dataInicio: LocalDate, dataFim: LocalDate) = registrarPeriodo(dataInicio, dataFim, confirmado = false)
 
     /** O usuário confirmou o aviso do art. 134 §3º: reenvia o período pendente. */

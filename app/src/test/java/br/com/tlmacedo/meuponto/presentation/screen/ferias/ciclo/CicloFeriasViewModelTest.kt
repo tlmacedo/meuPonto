@@ -339,4 +339,22 @@ class CicloFeriasViewModelTest {
         vm.ajustarFaltas(3)
         coVerify(exactly = 0) { ajustarFaltas(any(), any()) }
     }
+
+    @Test
+    fun `abrirFaltas e fecharFaltas alternam o estado da folha`() {
+        val vm = criar()
+        assertFalse(vm.uiState.value.mostrarFaltas)
+        vm.abrirFaltas()
+        assertTrue(vm.uiState.value.mostrarFaltas)
+        vm.fecharFaltas()
+        assertFalse(vm.uiState.value.mostrarFaltas)
+    }
+
+    @Test
+    fun `recarregar nao fecha a folha de faltas aberta`() {
+        val vm = criar()
+        vm.abrirFaltas()
+        vm.recarregar()
+        assertTrue(vm.uiState.value.mostrarFaltas)
+    }
 }
