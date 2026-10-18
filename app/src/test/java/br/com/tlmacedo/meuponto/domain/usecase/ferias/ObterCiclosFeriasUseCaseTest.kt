@@ -114,4 +114,22 @@ class ObterCiclosFeriasUseCaseTest {
         val c = useCase(1, hoje).ciclos.first { it.ciclo.id == 7L }
         assertThat(c.estado).isEqualTo(EstadoCiclo.IGNORADO)
     }
+
+    @Test fun `faltasAutomaticas do ciclo bate com as faltas consideradas sem ajuste manual`() = runTest {
+        val injustificada = Ausencia(
+            id = 40, empregoId = 1, tipo = TipoAusencia.Falta.Injustificada,
+            dataInicio = LocalDate.of(2025, 4, 21), dataFim = LocalDate.of(2025, 4, 22), observacao = "Sem aviso"
+        )
+        val justificada = Ausencia(
+            id = 41, empregoId = 1, tipo = TipoAusencia.Falta.Justificada,
+            dataInicio = LocalDate.of(2025, 4, 30), dataFim = LocalDate.of(2025, 4, 30)
+        )
+        preparar(admissao, listOf(injustificada, justificada))
+        val v = useCase(1, hoje)
+        val c = v.ciclos.first { !it.ciclo.inicioAquisitivo.isAfter(injustificada.dataInicio) && !it.ciclo.fimAquisitivo.isBefore(injustificada.dataFim) }
+        assertThat(c.faltasAutomaticas.map { it.ausenciaId }).containsExactly(40L)
+        assertThat(c.faltasAutomaticas.sumOf { it.dias }).isEqualTo(c.saldo.faltasConsideradas)
+        assertThat(c.faltasAutomaticas.single().motivo).isEqualTo("Sem aviso")
+        v.ciclos.filter { it !== c }.forEach { assertThat(it.faltasAutomaticas).isEmpty() }
+    }
 }

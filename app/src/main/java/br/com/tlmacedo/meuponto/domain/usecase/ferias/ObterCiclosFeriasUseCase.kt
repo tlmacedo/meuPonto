@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.ConfiguracaoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
+import br.com.tlmacedo.meuponto.domain.model.ferias.FaltaDoCiclo
 import br.com.tlmacedo.meuponto.domain.model.ferias.SaldoCiclo
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoFeriasRepository
@@ -17,7 +18,9 @@ data class CicloComSaldo(
     val ciclo: CicloFerias,
     val saldo: SaldoCiclo,
     val estado: EstadoCiclo,
-    val ferias: List<Ausencia>
+    val ferias: List<Ausencia>,
+    /** Faltas que a contagem automática encontrou no período aquisitivo (vale mesmo com ajuste manual). */
+    val faltasAutomaticas: List<FaltaDoCiclo> = emptyList()
 )
 
 data class VisaoFerias(
@@ -50,7 +53,10 @@ class ObterCiclosFeriasUseCase @Inject constructor(
             // Só entram no saldo as férias explicitamente vinculadas ao ciclo (id gravado).
             val feriasDoCiclo = feriasAtivas.filter { it.periodoAquisitivoId != null && it.periodoAquisitivoId == ciclo.id }
             val saldo = CalcularSaldoCiclo.saldo(ciclo, feriasDoCiclo, faltas, hoje)
-            CicloComSaldo(ciclo, saldo, CalcularSaldoCiclo.estado(ciclo, saldo, hoje), feriasDoCiclo)
+            CicloComSaldo(
+                ciclo, saldo, CalcularSaldoCiclo.estado(ciclo, saldo, hoje), feriasDoCiclo,
+                faltasAutomaticas = CalcularSaldoCiclo.faltasDoCiclo(ciclo, faltas)
+            )
         }
         // Sem vínculo, ou vínculo com ciclo que não existe mais: ficam disponíveis para vincular.
         val semCiclo = feriasAtivas.filter { it.periodoAquisitivoId == null || it.periodoAquisitivoId !in idsDosCiclos }

@@ -834,7 +834,12 @@ fun NavGraphBuilder.meuPontoNavGraph(
     ) {
         CicloFeriasScreen(
             onNavigateBack = { navController.popBackStack() },
-            onAbrirAusencia = { id -> navController.navigate(MeuPontoDestinations.editarAusencia(id)) }
+            onAbrirAusencia = { id -> navController.navigate(MeuPontoDestinations.editarAusencia(id)) },
+            onAbrirDia = { data ->
+                navController.navigate(MeuPontoDestinations.homeComData(data.toString())) {
+                    launchSingleTop = true
+                }
+            }
         )
     }
 

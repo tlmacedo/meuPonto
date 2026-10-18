@@ -148,4 +148,77 @@ class CalcularSaldoCicloTest {
             assertThat(SaldoCiclo(d, 0, 0, 0, 0).limiteAbono).isEqualTo(RegrasFerias.limiteAbono(d))
         }
     }
+
+    // --- faltasDoCiclo: a lista que explica a contagem ---
+
+    private fun faltaIntervalo(
+        ini: LocalDate, fim: LocalDate, id: Long = 0, obs: String? = null,
+        tipo: TipoAusencia = TipoAusencia.Falta.Injustificada, ativo: Boolean = true
+    ) = Ausencia(id = id, empregoId = 1, tipo = tipo, dataInicio = ini, dataFim = fim, observacao = obs, ativo = ativo)
+
+    @Test fun `faltasDoCiclo recorta o inicio e o fim do periodo aquisitivo`() {
+        val noInicio = faltaIntervalo(LocalDate.of(2024, 3, 10), LocalDate.of(2024, 3, 16), id = 1)
+        val noFim = faltaIntervalo(LocalDate.of(2025, 3, 13), LocalDate.of(2025, 3, 20), id = 2)
+        val lista = CalcularSaldoCiclo.faltasDoCiclo(ciclo, listOf(noFim, noInicio))
+        assertThat(lista.map { it.ausenciaId }).containsExactly(1L, 2L).inOrder()
+        assertThat(lista[0].primeiroDia).isEqualTo(LocalDate.of(2024, 3, 15))
+        assertThat(lista[0].ultimoDia).isEqualTo(LocalDate.of(2024, 3, 16))
+        assertThat(lista[0].dias).isEqualTo(2)
+        assertThat(lista[1].primeiroDia).isEqualTo(LocalDate.of(2025, 3, 13))
+        assertThat(lista[1].ultimoDia).isEqualTo(LocalDate.of(2025, 3, 14))
+        assertThat(lista[1].dias).isEqualTo(2)
+    }
+
+    @Test fun `faltasDoCiclo traz uma linha por ausencia com varios dias e o motivo`() {
+        val multi = faltaIntervalo(LocalDate.of(2024, 4, 21), LocalDate.of(2024, 4, 23), id = 5, obs = "Atestado negado")
+        val lista = CalcularSaldoCiclo.faltasDoCiclo(ciclo, listOf(multi))
+        assertThat(lista).hasSize(1)
+        assertThat(lista[0].dias).isEqualTo(3)
+        assertThat(lista[0].primeiroDia).isEqualTo(LocalDate.of(2024, 4, 21))
+        assertThat(lista[0].ultimoDia).isEqualTo(LocalDate.of(2024, 4, 23))
+        assertThat(lista[0].motivo).isEqualTo("Atestado negado")
+    }
+
+    @Test fun `faltasDoCiclo ignora inativas fora do periodo e outros tipos`() {
+        val lista = CalcularSaldoCiclo.faltasDoCiclo(
+            ciclo,
+            listOf(
+                faltaIntervalo(LocalDate.of(2024, 4, 1), LocalDate.of(2024, 4, 2), ativo = false),
+                faltaIntervalo(LocalDate.of(2024, 4, 3), LocalDate.of(2024, 4, 3), tipo = TipoAusencia.Falta.Justificada),
+                faltaIntervalo(LocalDate.of(2024, 4, 4), LocalDate.of(2024, 4, 4), tipo = TipoAusencia.Atestado),
+                faltaIntervalo(LocalDate.of(2023, 1, 1), LocalDate.of(2023, 1, 3)),
+                faltaIntervalo(LocalDate.of(2025, 3, 15), LocalDate.of(2025, 3, 16))
+            )
+        )
+        assertThat(lista).isEmpty()
+    }
+
+    @Test fun `faltasDoCiclo ordena pelo primeiro dia`() {
+        val a = faltaIntervalo(LocalDate.of(2024, 9, 1), LocalDate.of(2024, 9, 1), id = 1)
+        val b = faltaIntervalo(LocalDate.of(2024, 4, 1), LocalDate.of(2024, 4, 1), id = 2)
+        val c = faltaIntervalo(LocalDate.of(2024, 6, 1), LocalDate.of(2024, 6, 2), id = 3)
+        assertThat(CalcularSaldoCiclo.faltasDoCiclo(ciclo, listOf(a, b, c)).map { it.ausenciaId })
+            .containsExactly(2L, 3L, 1L).inOrder()
+    }
+
+    @Test fun `soma dos dias de faltasDoCiclo e igual a contarFaltas em varios cenarios`() {
+        val cenarios = listOf(
+            emptyList(),
+            listOf(faltaIntervalo(LocalDate.of(2024, 3, 1), LocalDate.of(2024, 3, 20))),
+            listOf(
+                faltaIntervalo(LocalDate.of(2025, 3, 10), LocalDate.of(2025, 3, 30)),
+                faltaIntervalo(LocalDate.of(2024, 5, 5), LocalDate.of(2024, 5, 9)),
+                faltaIntervalo(LocalDate.of(2024, 5, 20), LocalDate.of(2024, 5, 20), tipo = TipoAusencia.Falta.Justificada),
+                faltaIntervalo(LocalDate.of(2024, 6, 5), LocalDate.of(2024, 6, 9), ativo = false)
+            ),
+            listOf(
+                faltaIntervalo(LocalDate.of(2020, 1, 1), LocalDate.of(2030, 1, 1)),
+                faltaIntervalo(LocalDate.of(2024, 7, 7), LocalDate.of(2024, 7, 7))
+            )
+        )
+        cenarios.forEach { lista ->
+            assertThat(CalcularSaldoCiclo.faltasDoCiclo(ciclo, lista).sumOf { it.dias })
+                .isEqualTo(CalcularSaldoCiclo.contarFaltas(ciclo, lista))
+        }
+    }
 }

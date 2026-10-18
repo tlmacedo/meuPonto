@@ -4,6 +4,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
+import br.com.tlmacedo.meuponto.domain.model.ferias.FaltaDoCiclo
 import br.com.tlmacedo.meuponto.domain.model.ferias.SaldoCiclo
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -11,11 +12,31 @@ import java.time.temporal.ChronoUnit
 /** Saldo e estado de um ciclo de férias (puro). */
 object CalcularSaldoCiclo {
 
-    /** Dias de [Ausencia.tipo] = falta injustificada dentro do período aquisitivo do ciclo. */
-    fun contarFaltas(ciclo: CicloFerias, ausencias: List<Ausencia>): Int =
+    /**
+     * Faltas injustificadas ativas que contam no período aquisitivo do [ciclo], uma linha por ausência,
+     * recortadas ao período e ordenadas pelo primeiro dia. É a ÚNICA regra da contagem: [contarFaltas]
+     * é a soma dos dias desta lista.
+     */
+    fun faltasDoCiclo(ciclo: CicloFerias, ausencias: List<Ausencia>): List<FaltaDoCiclo> =
         ausencias
             .filter { it.ativo && it.tipo == TipoAusencia.Falta.Injustificada }
-            .sumOf { diasNoIntervalo(it.dataInicio, it.dataFim, ciclo.inicioAquisitivo, ciclo.fimAquisitivo) }
+            .mapNotNull { a ->
+                val ini = maxOf(a.dataInicio, ciclo.inicioAquisitivo)
+                val fim = minOf(a.dataFim, ciclo.fimAquisitivo)
+                if (fim.isBefore(ini)) null
+                else FaltaDoCiclo(
+                    ausenciaId = a.id,
+                    primeiroDia = ini,
+                    ultimoDia = fim,
+                    dias = (ChronoUnit.DAYS.between(ini, fim) + 1).toInt(),
+                    motivo = a.observacao?.trim()?.takeIf { it.isNotEmpty() }
+                )
+            }
+            .sortedBy { it.primeiroDia }
+
+    /** Dias de falta injustificada dentro do período aquisitivo do ciclo (soma de [faltasDoCiclo]). */
+    fun contarFaltas(ciclo: CicloFerias, ausencias: List<Ausencia>): Int =
+        faltasDoCiclo(ciclo, ausencias).sumOf { it.dias }
 
     /**
      * Saldo do [ciclo].
