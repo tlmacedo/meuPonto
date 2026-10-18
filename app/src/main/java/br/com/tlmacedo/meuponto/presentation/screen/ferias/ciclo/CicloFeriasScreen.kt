@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,8 +46,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -86,6 +93,7 @@ private const val TEXTO_INFORMATIVO = "Prazos e saldos são estimativas informat
 fun CicloFeriasScreen(
     onNavigateBack: () -> Unit,
     onAbrirAusencia: (Long) -> Unit,
+    onAbrirDia: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CicloFeriasViewModel = hiltViewModel()
 ) {
@@ -114,6 +122,13 @@ fun CicloFeriasScreen(
         onAtualizarVenda = viewModel::atualizarVenda,
         onAjustarFaltas = viewModel::ajustarFaltas,
         onTentarNovamente = viewModel::recarregar,
+        onAbrirFaltas = viewModel::abrirFaltas,
+        onFecharFaltas = viewModel::fecharFaltas,
+        // Fecha a folha antes de navegar: ao voltar da Home ela não reaparece aberta.
+        onAbrirDia = { data ->
+            viewModel.fecharFaltas()
+            onAbrirDia(data)
+        },
         modifier = modifier
     )
 }
@@ -131,7 +146,10 @@ fun CicloFeriasContent(
     onTentarNovamente: () -> Unit,
     modifier: Modifier = Modifier,
     onConfirmarPeriodo: () -> Unit = {},
-    onCancelarConfirmacaoPeriodo: () -> Unit = {}
+    onCancelarConfirmacaoPeriodo: () -> Unit = {},
+    onAbrirFaltas: () -> Unit = {},
+    onFecharFaltas: () -> Unit = {},
+    onAbrirDia: (LocalDate) -> Unit = {}
 ) {
     val adaptive = LocalAdaptiveInfo.current
     val ciclo = uiState.ciclo
@@ -139,6 +157,11 @@ fun CicloFeriasContent(
     // Aviso do art. 134 §3º: o período só é gravado se o usuário confirmar.
     if (uiState.confirmacaoPeriodo != null) {
         DialogoConfirmarInicio(onConfirmar = onConfirmarPeriodo, onCancelar = onCancelarConfirmacaoPeriodo)
+    }
+
+    // Folha das faltas automáticas: só abre quando há o que listar (a linha do resumo só é link nesse caso).
+    if (uiState.mostrarFaltas && ciclo != null && ciclo.faltasAutomaticas.isNotEmpty()) {
+        FaltasDoCicloSheet(ciclo = ciclo, onAbrirDia = onAbrirDia, onDismiss = onFecharFaltas)
     }
 
     TelaAdaptativa(
@@ -185,7 +208,8 @@ fun CicloFeriasContent(
                         ciclo = ciclo,
                         mensagem = uiState.mensagemPara(OrigemMensagem.FALTAS),
                         salvandoFaltas = uiState.salvandoFaltas,
-                        onAjustarFaltas = onAjustarFaltas
+                        onAjustarFaltas = onAjustarFaltas,
+                        onVerFaltas = onAbrirFaltas
                     )
                 }
 
@@ -276,7 +300,8 @@ private fun SecaoResumo(
     ciclo: CicloComSaldo,
     mensagem: String?,
     salvandoFaltas: Boolean,
-    onAjustarFaltas: (Int?) -> Unit
+    onAjustarFaltas: (Int?) -> Unit,
+    onVerFaltas: () -> Unit
 ) {
     val saldo = ciclo.saldo
     val c = ciclo.ciclo
@@ -294,11 +319,11 @@ private fun SecaoResumo(
                 fontWeight = FontWeight.SemiBold
             )
             LinhaResumo("Direito", "${saldo.diasDeDireito} dias")
-            Text(
-                text = "Faltas consideradas: ${saldo.faltasConsideradas}" +
-                    if (c.faltasAjuste != null) " (ajustadas manualmente)" else " (contagem automática)",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            LinhaFaltas(
+                faltas = saldo.faltasConsideradas,
+                ajustadas = c.faltasAjuste != null,
+                temLista = ciclo.faltasAutomaticas.isNotEmpty(),
+                onVerFaltas = onVerFaltas
             )
             LinhaResumo("Gozados", "${saldo.gozados} dias")
             LinhaResumo("Marcados (futuros)", "${saldo.marcados} dias")
@@ -347,6 +372,39 @@ private fun SecaoResumo(
             onDismiss = { mostrarDialogo = false }
         )
     }
+}
+
+/**
+ * "Faltas consideradas: N (...)". Com faltas automáticas a linha inteira é um botão e termina em
+ * "ver quais ›", sublinhado e em negrito (não depende só da cor); sem elas é só texto.
+ */
+@Composable
+private fun LinhaFaltas(faltas: Int, ajustadas: Boolean, temLista: Boolean, onVerFaltas: () -> Unit) {
+    val base = "Faltas consideradas: $faltas" + if (ajustadas) " (ajustadas manualmente)" else " (contagem automática)"
+    if (!temLista) {
+        Text(base, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    val textoLink = buildAnnotatedString {
+        append("$base ")
+        withStyle(
+            SpanStyle(
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+                textDecoration = TextDecoration.Underline
+            )
+        ) { append(TextosFaltasCiclo.VER_QUAIS) }
+    }
+    Text(
+        text = textoLink,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = "Ver quais faltas foram contadas", onClick = onVerFaltas)
+            .wrapContentHeight(Alignment.CenterVertically)
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
