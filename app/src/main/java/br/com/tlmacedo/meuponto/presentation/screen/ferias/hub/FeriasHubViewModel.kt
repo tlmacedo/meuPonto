@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ferias.ObterCiclosFeriasUseCase
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,9 +31,13 @@ class FeriasHubViewModel @Inject constructor(
         recarregar()
     }
 
+    private var jobRecarga: Job? = null
+
     /** Chamada ao abrir a tela e ao voltar das telas de detalhe/ajustes. */
     fun recarregar() {
-        viewModelScope.launch {
+        // Evita corrida entre o init e o ON_RESUME: só a última leitura vale.
+        jobRecarga?.cancel()
+        jobRecarga = viewModelScope.launch {
             try {
                 val visao = obterCiclos(empregoId)
                 val (ignorados, ativos) = visao.ciclos.partition { it.estado == EstadoCiclo.IGNORADO }

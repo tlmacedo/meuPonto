@@ -519,4 +519,68 @@ class AusenciaFormFeriasCicloTest {
         assertEquals("Gripe", salvo.captured.observacao)
         assertNull(salvo.captured.periodoAquisitivoId)
     }
+
+    // ------------------------------------------------------------------
+    // Vários empregos: a admissão vem do emprego da própria ausência
+    // ------------------------------------------------------------------
+
+    private val outroEmpregoId = 8L
+    private val feriasDoOutroEmprego = Ausencia(
+        id = 80, empregoId = outroEmpregoId, tipo = TipoAusencia.Ferias,
+        dataInicio = LocalDate.of(2026, 2, 2), dataFim = LocalDate.of(2026, 2, 21), periodoAquisitivoId = 81
+    )
+
+    @Test
+    fun `editar ferias de outro emprego usa a admissao desse emprego mesmo sem admissao no ativo`() {
+        coEvery { obterEmpregoAtivo() } returns ObterEmpregoAtivoUseCase.Resultado.Sucesso(
+            Emprego(id = empregoId, nome = "Ativo", dataInicioTrabalho = null)
+        )
+        val admissaoOutro = LocalDate.of(2023, 5, 2)
+        val cicloOutro = comSaldo(
+            CicloFerias(id = 81, empregoId = outroEmpregoId, numero = 1, inicioAquisitivo = admissaoOutro,
+                fimAquisitivo = admissaoOutro.plusYears(1).minusDays(1), fimConcessivo = admissaoOutro.plusYears(2).minusDays(1)),
+            20, listOf(feriasDoOutroEmprego)
+        )
+        coEvery { obterCiclos(outroEmpregoId, any()) } returns
+            VisaoFerias(outroEmpregoId, admissaoOutro, ConfiguracaoFerias(outroEmpregoId), listOf(cicloOutro), emptyList())
+        coEvery { ausenciaRepository.buscarPorId(80) } returns feriasDoOutroEmprego
+
+        val estado = criarViewModel(ausenciaId = 80).uiState.value
+
+        coVerify(exactly = 1) { obterCiclos(outroEmpregoId, any()) }
+        assertEquals(admissaoOutro, estado.dataInicioTrabalho)
+        assertFalse(estado.mostrarDicaAdmissao)
+        assertEquals(cicloOutro, estado.cicloSelecionado)
+    }
+
+    @Test
+    fun `editar ferias de outro emprego sem admissao mostra a dica mesmo com admissao no ativo`() {
+        coEvery { obterCiclos(outroEmpregoId, any()) } returns
+            VisaoFerias(outroEmpregoId, null, ConfiguracaoFerias(outroEmpregoId), emptyList(), emptyList())
+        coEvery { ausenciaRepository.buscarPorId(80) } returns feriasDoOutroEmprego
+
+        val estado = criarViewModel(ausenciaId = 80).uiState.value
+
+        assertNull(estado.dataInicioTrabalho)
+        assertTrue(estado.mostrarDicaAdmissao)
+        assertTrue(estado.ciclosDisponiveis.isEmpty())
+    }
+
+    // ------------------------------------------------------------------
+    // Guarda de envio duplo no ViewModel
+    // ------------------------------------------------------------------
+
+    @Test
+    fun `salvar em andamento ignora novo envio`() {
+        val portao = kotlinx.coroutines.CompletableDeferred<ResultadoRegistroFerias>()
+        coEvery { registrarFerias(any(), any(), any(), any(), any(), any(), any(), any()) } coAnswers { portao.await() }
+
+        val vm = criarViewModel()
+        vm.onAction(AusenciaFormAction.Salvar)
+        assertTrue(vm.uiState.value.isSalvando)
+        vm.onAction(AusenciaFormAction.Salvar)
+
+        coVerify(exactly = 1) { registrarFerias(any(), any(), any(), any(), any(), any(), any(), any()) }
+        portao.complete(ResultadoRegistroFerias.Erro("x"))
+    }
 }

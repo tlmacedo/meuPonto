@@ -21,7 +21,9 @@ data class CicloFeriasUiState(
     /** Venda de dias em andamento: os controles da seção ficam desabilitados até recarregar. */
     val salvandoVenda: Boolean = false,
     /** Período aguardando o usuário confirmar o aviso do art. 134 §3º (nada foi gravado ainda). */
-    val confirmacaoPeriodo: PeriodoPendente? = null
+    val confirmacaoPeriodo: PeriodoPendente? = null,
+    /** Ajuste de faltas em andamento: ignora novos envios até terminar. */
+    val salvandoFaltas: Boolean = false
 ) {
     val podeAdicionarPeriodo: Boolean
         get() = ciclo != null && !ciclo.ciclo.estaIgnorado &&

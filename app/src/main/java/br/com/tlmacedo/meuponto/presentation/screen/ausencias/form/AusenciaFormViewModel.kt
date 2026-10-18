@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -86,6 +87,9 @@ class AusenciaFormViewModel @Inject constructor(
     /** Ids das férias que o hub mostra como "sem ciclo" (lidos junto dos ciclos). */
     private var idsFeriasSemCiclo: Set<Long> = emptySet()
 
+    /** Emprego ativo ao abrir o formulário; a ausência editada pode ser de outro emprego. */
+    private var empregoAtivo: Emprego? = null
+
     private val _uiEvent = MutableSharedFlow<AusenciaFormUiEvent>()
     val uiEvent: SharedFlow<AusenciaFormUiEvent> = _uiEvent.asSharedFlow()
 
@@ -100,10 +104,11 @@ class AusenciaFormViewModel @Inject constructor(
             val resultadoEmprego = obterEmpregoAtivoUseCase()
             if (resultadoEmprego is ObterEmpregoAtivoUseCase.Resultado.Sucesso) {
                 val emp = resultadoEmprego.emprego
+                empregoAtivo = emp
                 val dataInicioTrabalho = emp.dataInicioTrabalho
 
                 if (ausenciaId > 0) {
-                    carregarAusencia(ausenciaId, dataInicioTrabalho)
+                    carregarAusencia(ausenciaId, emp)
                 } else {
                     val tipo = tipoInicial?.let {
                         runCatching { TipoAusencia.valueOf(it) }.getOrNull()
@@ -154,7 +159,10 @@ class AusenciaFormViewModel @Inject constructor(
      */
     private suspend fun carregarCiclosFerias() {
         val atual = _uiState.value
-        if (atual.tipo != TipoAusencia.Ferias || atual.dataInicioTrabalho == null || atual.empregoId <= 0) return
+        if (atual.tipo != TipoAusencia.Ferias || atual.empregoId <= 0) return
+        // Ausência do emprego ativo sem admissão: não há ciclos. De outro emprego, a admissão vem da visão.
+        val doEmpregoAtivo = atual.empregoId == empregoAtivo?.id
+        if (doEmpregoAtivo && atual.dataInicioTrabalho == null) return
 
         val visao = try {
             obterCiclosFeriasUseCase(atual.empregoId)
@@ -169,19 +177,26 @@ class AusenciaFormViewModel @Inject constructor(
         idsFeriasSemCiclo = visao?.feriasSemCiclo.orEmpty().map { it.id }.toSet()
 
         _uiState.update { s ->
-            val mesmoCicloDaSelecao = s.cicloSelecionado?.let { sel ->
-                ciclos.firstOrNull { it.ciclo.inicioAquisitivo == sel.ciclo.inicioAquisitivo }
-            }
-            val selecionado = if (s.isEdicao) {
-                s.periodoAquisitivoId?.let { id -> ciclos.firstOrNull { it.ciclo.id == id } } ?: mesmoCicloDaSelecao
-            } else {
-                mesmoCicloDaSelecao ?: ciclos.firstOrNull { it.saldo.restante > 0 }
-            }
-            val comCiclos = s.copy(ciclosDisponiveis = ciclos, cicloSelecionado = selecionado)
-            val comDatas = if (!s.isEdicao && selecionado != null) comCiclos.comDatasDoCiclo(selecionado) else comCiclos
-            comDatas.copy(podeVincular = podeVincular(comDatas))
+            // A admissão é a do emprego da própria ausência (várias admissões possíveis).
+            val comAdmissao = if (visao != null) s.copy(dataInicioTrabalho = visao.admissao) else s
+            comAdmissao.comCiclos(ciclos)
         }
         atualizarValidacaoCiclo()
+    }
+
+    /** Aplica os [ciclos] lidos: escolhe o ciclo exibido/sugerido e, em novo gozo, usa as datas dele. */
+    private fun AusenciaFormUiState.comCiclos(ciclos: List<CicloComSaldo>): AusenciaFormUiState {
+        val mesmoCicloDaSelecao = cicloSelecionado?.let { sel ->
+            ciclos.firstOrNull { it.ciclo.inicioAquisitivo == sel.ciclo.inicioAquisitivo }
+        }
+        val selecionado = if (isEdicao) {
+            periodoAquisitivoId?.let { id -> ciclos.firstOrNull { it.ciclo.id == id } } ?: mesmoCicloDaSelecao
+        } else {
+            mesmoCicloDaSelecao ?: ciclos.firstOrNull { it.saldo.restante > 0 }
+        }
+        val comCiclos = copy(ciclosDisponiveis = ciclos, cicloSelecionado = selecionado)
+        val comDatas = if (!isEdicao && selecionado != null) comCiclos.comDatasDoCiclo(selecionado) else comCiclos
+        return comDatas.copy(podeVincular = podeVincular(comDatas))
     }
 
     /**
@@ -197,11 +212,13 @@ class AusenciaFormViewModel @Inject constructor(
         dataFimPeriodoAquisitivo = ciclo.ciclo.fimAquisitivo
     )
 
-    private suspend fun carregarAusencia(id: Long, dataInicioTrabalho: LocalDate?) {
+    private suspend fun carregarAusencia(id: Long, empregoAtivo: Emprego) {
         val ausencia = ausenciaRepository.buscarPorId(id)
 
         if (ausencia != null) {
             ausenciaOriginal = ausencia
+            // Ausência de outro emprego: a admissão só é conhecida depois de ler os ciclos dele.
+            val dataInicioTrabalho = empregoAtivo.dataInicioTrabalho.takeIf { ausencia.empregoId == empregoAtivo.id }
             _uiState.update {
                 AusenciaFormUiState.fromAusencia(ausencia).copy(
                     isLoading = false,
@@ -694,13 +711,11 @@ class AusenciaFormViewModel @Inject constructor(
     }
 
     /**
-     * Regras de férias do formulário, delegando a [RegrasFerias.validarFracionamento]. Com [ciclo], usa as
-     * férias, o direito e a venda do ciclo; sem ciclo (sem admissão ou férias antiga não vinculada), usa as
-     * férias com as mesmas datas manuais de período aquisitivo e o direito cheio de 30 dias.
+     * Regras de férias do formulário sem ciclo (sem admissão ou férias antiga não vinculada), delegando a
+     * [RegrasFerias.validarFracionamento]: usa as férias com as mesmas datas manuais de período aquisitivo
+     * e o direito cheio de 30 dias. Com ciclo, quem valida é o domínio (Registrar/Atualizar).
      */
-    private suspend fun validarRegrasFerias(state: AusenciaFormUiState, ciclo: CicloComSaldo?): String? {
-        if (ciclo != null) return validarNoCiclo(state, ciclo)
-
+    private suspend fun validarRegrasFerias(state: AusenciaFormUiState): String? {
         val inicioAquisitivo =
             state.dataInicioPeriodoAquisitivo ?: return "Período aquisitivo não informado"
         val fimAquisitivo =
@@ -722,6 +737,8 @@ class AusenciaFormViewModel @Inject constructor(
 
     private fun salvar() {
         val state = _uiState.value
+        // Guarda de envio duplo no ViewModel (a tela também desabilita o botão).
+        if (state.isSalvando) return
 
         state.mensagemValidacao?.let { mensagem ->
             _uiState.update { it.copy(erro = mensagem) }
@@ -745,7 +762,7 @@ class AusenciaFormViewModel @Inject constructor(
                 !(state.isEdicao && state.periodoAquisitivoId != null) &&
                 (!state.isEdicao || mudouAlgoRelevanteParaFerias(ausenciaOriginal, ausencia))
             if (validarNoFormulario) {
-                val erroNegocio = validarRegrasFerias(state, ciclo = null)
+                val erroNegocio = validarRegrasFerias(state)
                 if (erroNegocio != null) {
                     _uiState.update { it.copy(erro = erroNegocio, isSalvando = false) }
                     return@launch

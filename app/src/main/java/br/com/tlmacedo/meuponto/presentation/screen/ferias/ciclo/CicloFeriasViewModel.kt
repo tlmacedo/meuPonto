@@ -104,6 +104,8 @@ class CicloFeriasViewModel @Inject constructor(
     }
 
     private fun registrarPeriodo(dataInicio: LocalDate, dataFim: LocalDate, confirmado: Boolean) {
+        // Guarda de envio duplo no ViewModel (a tela também desabilita o botão).
+        if (_uiState.value.salvando) return
         val ciclo = _uiState.value.ciclo ?: return
         val emprego = empregoId ?: return
         _uiState.update { it.copy(salvando = true, mensagemValidacao = null, origemMensagem = null) }
@@ -177,15 +179,19 @@ class CicloFeriasViewModel @Inject constructor(
     /** [faltas] nulo volta à contagem automática. */
     fun ajustarFaltas(faltas: Int?) {
         val ciclo = _uiState.value.ciclo ?: return
+        // Guarda de execução e ciclo ignorado (não entra no saldo).
+        if (_uiState.value.salvandoFaltas || ciclo.ciclo.estaIgnorado) return
+        _uiState.update { it.copy(salvandoFaltas = true) }
         viewModelScope.launch {
             ajustarFaltasCiclo(ciclo.ciclo, faltas).fold(
                 onSuccess = {
-                    _uiState.update { it.copy(mensagemValidacao = null, origemMensagem = null) }
+                    _uiState.update { it.copy(salvandoFaltas = false, mensagemValidacao = null, origemMensagem = null) }
                     recarregar()
                 },
                 onFailure = { e ->
                     _uiState.update {
                         it.copy(
+                            salvandoFaltas = false,
                             mensagemValidacao = e.message ?: "Não foi possível ajustar as faltas.",
                             origemMensagem = OrigemMensagem.FALTAS
                         )

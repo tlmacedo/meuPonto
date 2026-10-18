@@ -305,4 +305,38 @@ class CicloFeriasViewModelTest {
         assertTrue(inconsistente.vendaInconsistente)
         assertFalse(comSaldo.vendaInconsistente)
     }
+
+    @Test
+    fun `salvarPeriodo em andamento ignora novo envio`() {
+        val portao = kotlinx.coroutines.CompletableDeferred<ResultadoRegistroFerias>()
+        coEvery { registrar(any(), any(), any(), any(), any(), any(), any(), any()) } coAnswers { portao.await() }
+        val vm = criar()
+        vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 19))
+        vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 19))
+        coVerify(exactly = 1) { registrar(any(), any(), any(), any(), any(), any(), any(), any()) }
+        portao.complete(ResultadoRegistroFerias.Sucesso(ausenciaFerias, cicloFerias))
+    }
+
+    @Test
+    fun `ajustarFaltas em andamento ignora novo envio`() {
+        val portao = kotlinx.coroutines.CompletableDeferred<Result<CicloFerias>>()
+        coEvery { ajustarFaltas(any(), any()) } coAnswers { portao.await() }
+        val vm = criar()
+        vm.ajustarFaltas(3)
+        assertTrue(vm.uiState.value.salvandoFaltas)
+        vm.ajustarFaltas(4)
+        coVerify(exactly = 1) { ajustarFaltas(any(), any()) }
+        portao.complete(Result.success(cicloFerias))
+        assertFalse(vm.uiState.value.salvandoFaltas)
+    }
+
+    @Test
+    fun `ajustarFaltas em ciclo ignorado nao chama o caso de uso`() {
+        val ignorado = comSaldo.copy(ciclo = cicloFerias.copy(ignorado = true), estado = EstadoCiclo.IGNORADO)
+        coEvery { obterCiclos(7L, any()) } returns
+            VisaoFerias(7, inicio, ConfiguracaoFerias(7), listOf(ignorado), emptyList())
+        val vm = criar()
+        vm.ajustarFaltas(3)
+        coVerify(exactly = 0) { ajustarFaltas(any(), any()) }
+    }
 }
