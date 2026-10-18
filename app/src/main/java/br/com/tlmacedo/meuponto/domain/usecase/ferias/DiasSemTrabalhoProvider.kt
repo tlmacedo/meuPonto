@@ -46,7 +46,7 @@ class DiasSemTrabalhoProvider @Inject constructor(
 
         // Feriados entram primeiro; ausências vencem em caso de coincidência pela prioridade.
         carregarFeriados(empregoId, de, ate).forEach { porData[it] = TipoDiaDescanso.FERIADO }
-        ausencias.filter { it.ativo }.mapNotNull { a -> tipoDaAusencia(a.tipo)?.let { a to it } }
+        ausencias.filter { it.ativo }.mapNotNull { a -> tipoDaAusencia(a)?.let { a to it } }
             .forEach { (a, tipo) ->
                 var dia = maxOf(a.dataInicio, de)
                 val fim = minOf(a.dataFim, ate)
@@ -94,10 +94,13 @@ class DiasSemTrabalhoProvider @Inject constructor(
         }
     }
 
-    private fun tipoDaAusencia(tipo: TipoAusencia): TipoDiaDescanso? = when (tipo) {
+    private fun tipoDaAusencia(ausencia: Ausencia): TipoDiaDescanso? = when (val tipo = ausencia.tipo) {
         TipoAusencia.Ferias -> TipoDiaDescanso.FERIAS
         TipoAusencia.CompensacaoBanco -> TipoDiaDescanso.BANCO_DE_HORAS
-        TipoAusencia.Folga, TipoAusencia.DayOff -> TipoDiaDescanso.FOLGA
+        // Folga de compensação desconta do banco, como em Ausencia.descontaDoBancoEfetivo.
+        TipoAusencia.Folga ->
+            if (ausencia.descontaDoBancoEfetivo) TipoDiaDescanso.BANCO_DE_HORAS else TipoDiaDescanso.FOLGA
+        TipoAusencia.DayOff -> TipoDiaDescanso.FOLGA
         TipoAusencia.Falta.Justificada, TipoAusencia.Atestado -> TipoDiaDescanso.FALTA_JUSTIFICADA
         is TipoAusencia.Feriado -> TipoDiaDescanso.FERIADO
         else -> null

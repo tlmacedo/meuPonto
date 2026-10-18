@@ -56,13 +56,19 @@ data class DescansoFerias(
  * duas férias que dividem um fim de semana não o somam duas vezes.
  */
 data class DescansoDoCiclo(val ferias: List<DescansoFerias>) {
-    /** Soma dos dias de férias (as férias de um mesmo emprego não se sobrepõem). */
-    val diasFerias: Int get() = ferias.sumOf { it.diasFerias }
+    /**
+     * Dias de férias distintos. Conta pela união das datas: se houver períodos sobrepostos (dado
+     * inconsistente), um dia não é somado duas vezes e o [ganho] não fica negativo.
+     */
+    val diasFerias: Int
+        get() = ferias.flatMapTo(HashSet()) { f ->
+            generateSequence(f.inicio) { it.plusDays(1) }.takeWhile { !it.isAfter(f.fim) }.toList()
+        }.size
 
     /** Tamanho da união de todos os dias (férias + descanso) das férias do ciclo. */
     val total: Int get() = ferias.flatMap { f -> f.dias.map { it.data } }.toSet().size
 
-    val ganho: Int get() = total - diasFerias
+    val ganho: Int get() = (total - diasFerias).coerceAtLeast(0)
 
     /** Tipos que aparecem em alguma faixa, na ordem da legenda. */
     val tiposPresentes: List<TipoDiaDescanso>

@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.feriado.AbrangenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
@@ -57,8 +58,10 @@ class DiasSemTrabalhoProviderTest {
         nome = nome, tipo = tipo, recorrencia = RecorrenciaFeriado.UNICO, dataEspecifica = data, anoReferencia = data.year
     )
 
-    private fun aus(tipo: TipoAusencia, ini: LocalDate, fim: LocalDate = ini, ativo: Boolean = true) =
-        Ausencia(id = 1, empregoId = 1, tipo = tipo, dataInicio = ini, dataFim = fim, ativo = ativo)
+    private fun aus(
+        tipo: TipoAusencia, ini: LocalDate, fim: LocalDate = ini, ativo: Boolean = true,
+        tipoFolga: TipoFolga? = null
+    ) = Ausencia(id = 1, empregoId = 1, tipo = tipo, tipoFolga = tipoFolga, dataInicio = ini, dataFim = fim, ativo = ativo)
 
     @Test fun `fim de semana e sem expediente e dia util e de trabalho`() = runTest {
         preparar()
@@ -142,6 +145,16 @@ class DiasSemTrabalhoProviderTest {
             val f = provider.para(1L, listOf(aus(tipo, dia)), de, ate)
             assertThat(f(dia)).isEqualTo(esperado)
         }
+    }
+
+    @Test fun `folga de compensacao conta como banco de horas e day off como folga`() = runTest {
+        preparar()
+        val dia = d(2026, 3, 4)
+        val compensacao = aus(TipoAusencia.Folga, dia, tipoFolga = TipoFolga.COMPENSACAO)
+        val dayOff = aus(TipoAusencia.Folga, dia, tipoFolga = TipoFolga.DAY_OFF)
+        assertThat(provider.para(1L, listOf(compensacao), de, ate)(dia)).isEqualTo(TipoDiaDescanso.BANCO_DE_HORAS)
+        assertThat(provider.para(1L, listOf(dayOff), de, ate)(dia)).isEqualTo(TipoDiaDescanso.FOLGA)
+        assertThat(provider.para(1L, listOf(aus(TipoAusencia.Folga, dia)), de, ate)(dia)).isEqualTo(TipoDiaDescanso.FOLGA)
     }
 
     @Test fun `ausencias que nao contam deixam o dia como trabalho`() = runTest {

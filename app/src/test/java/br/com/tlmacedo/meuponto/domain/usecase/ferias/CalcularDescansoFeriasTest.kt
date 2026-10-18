@@ -185,6 +185,20 @@ class CalcularDescansoFeriasTest {
         assertThat(ciclo.ganho).isEqualTo(6)
     }
 
+    @Test fun `ferias sobrepostas (dado inconsistente) nao contam dias em dobro nem geram ganho negativo`() {
+        val a = calcular(d(2026, 3, 2), d(2026, 3, 6), jornada())
+        val b = calcular(d(2026, 3, 4), d(2026, 3, 8), jornada())
+        val ciclo = DescansoDoCiclo(listOf(a, b))
+        // 02..08 = 7 dias de férias distintos (a soma ingênua daria 10)
+        assertThat(ciclo.diasFerias).isEqualTo(7)
+        assertThat(ciclo.ganho).isAtLeast(0)
+        assertThat(ciclo.total).isEqualTo(ciclo.diasFerias + ciclo.ganho)
+        // idênticas: nunca negativo
+        val iguais = DescansoDoCiclo(listOf(a, a.copy(ausenciaId = 2)))
+        assertThat(iguais.diasFerias).isEqualTo(5)
+        assertThat(iguais.ganho).isEqualTo(4)
+    }
+
     @Test fun `ciclo sem ferias tem tudo zerado`() {
         val ciclo = DescansoDoCiclo(emptyList())
         assertThat(ciclo.total).isEqualTo(0)

@@ -46,12 +46,37 @@ class TextosDescansoCicloTest {
         assertThat(TextosDescansoCiclo.resumoCiclo(ciclo)).isEqualTo("Descanso no ciclo: ganho 6 · total 23")
     }
 
-    @Test fun `descricao para leitor de tela resume a linha sem depender de cor`() {
+    @Test fun `descricao para leitor de tela diz quais dias sao de cada tipo`() {
         val texto = TextosDescansoCiclo.descricaoLinha(julho.copy(previsto = true))
         assertThat(texto).isEqualTo(
             "Férias de 08/07 a 24/07/2026, previstas. 17 dias de férias, ganho de 6 dias de descanso, " +
-                "23 dias de descanso no total. 4 dias antes e 2 depois. Toque para abrir."
+                "23 dias de descanso no total. 4 dias antes e 2 depois. " +
+                "Fim de semana: 04, 05, 25 e 26 de julho. Banco de horas: 06 e 07 de julho. Toque para abrir."
         )
+    }
+
+    @Test fun `descricao agrupa feriados e usa dia e mes quando a faixa passa por dois meses`() {
+        // 09/02 a 13/02 com banco 06/02, fim de semana, feriados 16, 17 e 18
+        val fev = CalcularDescansoFerias.calcular(d(2026, 2, 9), d(2026, 2, 13)) {
+            when (it) {
+                d(2026, 2, 6) -> TipoDiaDescanso.BANCO_DE_HORAS
+                d(2026, 2, 16), d(2026, 2, 17), d(2026, 2, 18) -> TipoDiaDescanso.FERIADO
+                else -> fimDeSemana(it)
+            }
+        }
+        assertThat(TextosDescansoCiclo.descricaoLinha(fev)).isEqualTo(
+            "Férias de 09/02 a 13/02/2026. 5 dias de férias, ganho de 8 dias de descanso, " +
+                "13 dias de descanso no total. 3 dias antes e 5 depois. " +
+                "Fim de semana: 07, 08, 14 e 15 de fevereiro. Feriado: 16, 17 e 18 de fevereiro. " +
+                "Banco de horas: 06 de fevereiro. Toque para abrir."
+        )
+    }
+
+    @Test fun `descricao menciona dias de outras ferias coladas`() {
+        val colada = CalcularDescansoFerias.calcular(d(2026, 3, 2), d(2026, 3, 6)) {
+            if (it in d(2026, 3, 9)..d(2026, 3, 11)) TipoDiaDescanso.FERIAS else fimDeSemana(it)
+        }
+        assertThat(TextosDescansoCiclo.descricaoLinha(colada)).contains("Outras férias: 09, 10 e 11 de março.")
     }
 
     @Test fun `descricao no singular`() {
@@ -60,6 +85,13 @@ class TextosDescansoCicloTest {
             "Férias de 04/03 a 04/03/2026. 1 dia de férias, ganho de 0 dias de descanso, " +
                 "1 dia de descanso no total. 0 dias antes e 0 depois. Toque para abrir."
         )
+    }
+
+    @Test fun `cada tipo tem um codigo de duas letras diferente, repetido na legenda`() {
+        val codigos = TipoDiaDescanso.entries.map { TextosDescansoCiclo.codigo(it) }
+        assertThat(codigos).containsExactly("FÉ", "FS", "FR", "BH", "FO", "FJ").inOrder()
+        assertThat(codigos.toSet()).hasSize(TipoDiaDescanso.entries.size)
+        assertThat(TextosDescansoCiclo.rotuloLegenda(TipoDiaDescanso.BANCO_DE_HORAS)).isEqualTo("BH · Banco de horas")
     }
 
     @Test fun `rotulos da legenda`() {
