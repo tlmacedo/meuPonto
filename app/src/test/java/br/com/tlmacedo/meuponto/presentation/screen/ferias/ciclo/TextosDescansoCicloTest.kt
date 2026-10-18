@@ -91,7 +91,6 @@ class TextosDescansoCicloTest {
         val codigos = TipoDiaDescanso.entries.map { TextosDescansoCiclo.codigo(it) }
         assertThat(codigos).containsExactly("FÉ", "FS", "FR", "BH", "FO", "FJ").inOrder()
         assertThat(codigos.toSet()).hasSize(TipoDiaDescanso.entries.size)
-        assertThat(TextosDescansoCiclo.rotuloLegenda(TipoDiaDescanso.BANCO_DE_HORAS)).isEqualTo("BH · Banco de horas")
     }
 
     @Test fun `rotulos da legenda`() {

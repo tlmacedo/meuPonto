@@ -96,9 +96,6 @@ object TextosDescansoCiclo {
         TipoDiaDescanso.FALTA_JUSTIFICADA -> "FJ"
     }
 
-    /** "BH · Banco de horas" */
-    fun rotuloLegenda(tipo: TipoDiaDescanso): String = "${codigo(tipo)} · ${rotulo(tipo)}"
-
     fun aquisitivo(c: CicloFerias): String = "${c.inicioAquisitivo.format(DATA_COMPLETA)} a ${c.fimAquisitivo.format(DATA_COMPLETA)}"
 
     /** O concessivo começa no dia seguinte ao fim do aquisitivo. */
