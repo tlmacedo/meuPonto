@@ -4,6 +4,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
+import br.com.tlmacedo.meuponto.domain.model.ferias.FaltaDoCiclo
 import br.com.tlmacedo.meuponto.domain.model.ferias.SaldoCiclo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.presentation.screen.ferias.ajustes.AjustesFeriasUiState
@@ -58,11 +59,13 @@ object FeriasFixtures {
         marcados: Int = 0,
         faltas: Int = 0,
         ferias: List<Ausencia> = emptyList(),
+        faltasAutomaticas: List<FaltaDoCiclo> = emptyList(),
     ) = CicloComSaldo(
         ciclo = ciclo,
         saldo = SaldoCiclo(direito, faltas, gozados, marcados, ciclo.diasVendidos),
         estado = estado,
         ferias = ferias,
+        faltasAutomaticas = faltasAutomaticas,
     )
 
     // --- Hub ---
@@ -156,6 +159,31 @@ object FeriasFixtures {
     fun detalheVencido() = CicloFeriasUiState(
         carregando = false,
         ciclo = comSaldo(ciclo(1), EstadoCiclo.VENCIDO),
+    )
+
+    private fun faltaUmDia() = FaltaDoCiclo(
+        ausenciaId = 50, primeiroDia = LocalDate.of(2026, 4, 21), ultimoDia = LocalDate.of(2026, 4, 21), dias = 1,
+        motivo = "Falta abater e usar banco de horas",
+    )
+
+    /** Dados reais: ciclo em aquisição com uma falta injustificada (21/04/2026); o resumo ganha "ver quais ›". */
+    fun detalheFaltasUmDia(mostrarFaltas: Boolean = false) = CicloFeriasUiState(
+        carregando = false,
+        ciclo = comSaldo(ciclo(5), EstadoCiclo.EM_AQUISICAO, faltas = 1, faltasAutomaticas = listOf(faltaUmDia())),
+        mostrarFaltas = mostrarFaltas,
+    )
+
+    /** Falta de 3 dias (uma linha só), uma de 1 dia sem motivo e ajuste manual para 5: a folha avisa que o 5 vale. */
+    fun detalheFaltasMultiDiaComAjuste() = CicloFeriasUiState(
+        carregando = false,
+        ciclo = comSaldo(
+            ciclo(5).copy(faltasAjuste = 5), EstadoCiclo.EM_AQUISICAO, faltas = 5,
+            faltasAutomaticas = listOf(
+                FaltaDoCiclo(51, LocalDate.of(2026, 2, 10), LocalDate.of(2026, 2, 10), 1, null),
+                FaltaDoCiclo(52, LocalDate.of(2026, 4, 21), LocalDate.of(2026, 4, 23), 3, "Sem aviso prévio ao gestor"),
+            ),
+        ),
+        mostrarFaltas = true,
     )
 
     /**

@@ -142,6 +142,22 @@ class FeriasCapturaTest {
     @Test fun cicloVencido_tabletRetrato() = ciclo("vencido", FeriasFixtures.detalheVencido(), HomeConfig.TABLET_RETRATO)
     @Test fun cicloVencido_tabletPaisagem() = ciclo("vencido", FeriasFixtures.detalheVencido(), HomeConfig.TABLET_PAISAGEM)
 
+    // Resumo com a linha "ver quais ›" (folha fechada) e a folha das faltas aberta.
+    @Test fun cicloFaltasLink_telefone() = ciclo("faltas_link", FeriasFixtures.detalheFaltasUmDia(), HomeConfig.TELEFONE)
+    @Test fun cicloFaltasLink_fonte2x() = ciclo("faltas_link", FeriasFixtures.detalheFaltasUmDia(), HomeConfig.FONTE_GRANDE)
+    @Test fun cicloFaltasLink_tabletRetrato() = ciclo("faltas_link", FeriasFixtures.detalheFaltasUmDia(), HomeConfig.TABLET_RETRATO)
+    @Test fun cicloFaltasLink_tabletPaisagem() = ciclo("faltas_link", FeriasFixtures.detalheFaltasUmDia(), HomeConfig.TABLET_PAISAGEM)
+
+    @Test fun cicloFaltasFolhaUmDia_telefone() = ciclo("faltas_folha_um_dia", FeriasFixtures.detalheFaltasUmDia(true), HomeConfig.TELEFONE)
+    @Test fun cicloFaltasFolhaUmDia_fonte2x() = ciclo("faltas_folha_um_dia", FeriasFixtures.detalheFaltasUmDia(true), HomeConfig.FONTE_GRANDE)
+    @Test fun cicloFaltasFolhaUmDia_tabletRetrato() = ciclo("faltas_folha_um_dia", FeriasFixtures.detalheFaltasUmDia(true), HomeConfig.TABLET_RETRATO)
+    @Test fun cicloFaltasFolhaUmDia_tabletPaisagem() = ciclo("faltas_folha_um_dia", FeriasFixtures.detalheFaltasUmDia(true), HomeConfig.TABLET_PAISAGEM)
+
+    @Test fun cicloFaltasFolhaMultiDia_telefone() = ciclo("faltas_folha_multi_dia_ajuste", FeriasFixtures.detalheFaltasMultiDiaComAjuste(), HomeConfig.TELEFONE)
+    @Test fun cicloFaltasFolhaMultiDia_fonte2x() = ciclo("faltas_folha_multi_dia_ajuste", FeriasFixtures.detalheFaltasMultiDiaComAjuste(), HomeConfig.FONTE_GRANDE)
+    @Test fun cicloFaltasFolhaMultiDia_tabletRetrato() = ciclo("faltas_folha_multi_dia_ajuste", FeriasFixtures.detalheFaltasMultiDiaComAjuste(), HomeConfig.TABLET_RETRATO)
+    @Test fun cicloFaltasFolhaMultiDia_tabletPaisagem() = ciclo("faltas_folha_multi_dia_ajuste", FeriasFixtures.detalheFaltasMultiDiaComAjuste(), HomeConfig.TABLET_PAISAGEM)
+
     // Mais alta: o cartão de venda inconsistente e o stepper ficam abaixo do resumo e dos períodos.
     @Test fun cicloVendaInconsistente_telefone() = ciclo("venda_inconsistente", FeriasFixtures.detalheVendaInconsistente(), HomeConfig.TELEFONE, alturaDp = 1500)
     @Test fun cicloVendaInconsistente_fonte2x() = ciclo("venda_inconsistente", FeriasFixtures.detalheVendaInconsistente(), HomeConfig.FONTE_GRANDE, alturaDp = 3200)
