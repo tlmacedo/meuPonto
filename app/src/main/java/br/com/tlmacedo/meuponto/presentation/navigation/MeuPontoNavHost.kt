@@ -12,6 +12,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.assinatura.AssinaturaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.auditoria.AuditoriaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.form.AusenciaFormScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciasScreen
+import br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo.CicloFeriasScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ferias.hub.FeriasHubScreen
 import br.com.tlmacedo.meuponto.presentation.screen.bancohoras.ExplicacaoSaldoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.calculadora.CalculadoraSalarioScreen
@@ -823,7 +824,6 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     }
 
-    // TODO(Task 8): substituir pelo detalhe real do ciclo de férias.
     composable(
         route = MeuPontoDestinations.CICLO_FERIAS,
         arguments = listOf(
@@ -831,9 +831,10 @@ fun NavGraphBuilder.meuPontoNavGraph(
             navArgument(MeuPontoDestinations.ARG_CICLO_INICIO) { type = NavType.StringType }
         )
     ) {
-        PlaceholderScreen(
-            title = "Ciclo de férias",
-            onNavigateBack = { navController.popBackStack() })
+        CicloFeriasScreen(
+            onNavigateBack = { navController.popBackStack() },
+            onAbrirAusencia = { id -> navController.navigate(MeuPontoDestinations.editarAusencia(id)) }
+        )
     }
 
     // TODO(Task 9): substituir pelos ajustes reais de férias.

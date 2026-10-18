@@ -1,0 +1,525 @@
+package br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DateRangePickerState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDateRangePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
+import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
+import br.com.tlmacedo.meuponto.presentation.components.OutlinedNumberField
+import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDateRangePickerDialog
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
+import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
+import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+
+private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
+private const val TEXTO_FRACIONAMENTO =
+    "Até 3 períodos; com mais de um, um deles precisa ter 14 dias ou mais e os outros 5 ou mais."
+
+private const val TEXTO_VENDA =
+    "Você pode vender até 1/3 das férias (art. 143). " +
+        "O pedido deve ser feito até 15 dias antes do fim do período aquisitivo."
+
+private const val TEXTO_INFORMATIVO = "Prazos e saldos são estimativas informativas (CLT)."
+
+/** Tela de detalhe do ciclo: carrega o estado via ViewModel e delega a [CicloFeriasContent]. */
+@Composable
+fun CicloFeriasScreen(
+    onNavigateBack: () -> Unit,
+    onAbrirAusencia: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: CicloFeriasViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Recarrega ao voltar do formulário de ausência (edição/exclusão de um período).
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.recarregar() }
+
+    LaunchedEffect(viewModel) {
+        viewModel.eventos.collect { evento ->
+            when (evento) {
+                is CicloFeriasEvento.Mensagem -> snackbarHostState.showSnackbar(evento.texto)
+            }
+        }
+    }
+
+    CicloFeriasContent(
+        uiState = uiState,
+        snackbarHostState = snackbarHostState,
+        onNavigateBack = onNavigateBack,
+        onAbrirAusencia = onAbrirAusencia,
+        onSalvarPeriodo = viewModel::salvarPeriodo,
+        onAtualizarVenda = viewModel::atualizarVenda,
+        onAjustarFaltas = viewModel::ajustarFaltas,
+        onTentarNovamente = viewModel::recarregar,
+        modifier = modifier
+    )
+}
+
+/** Conteúdo puro do detalhe do ciclo (sem Hilt), usado pela tela e por capturas de tela. */
+@Composable
+fun CicloFeriasContent(
+    uiState: CicloFeriasUiState,
+    snackbarHostState: SnackbarHostState,
+    onNavigateBack: () -> Unit,
+    onAbrirAusencia: (Long) -> Unit,
+    onSalvarPeriodo: (LocalDate, LocalDate) -> Unit,
+    onAtualizarVenda: (Int, LocalDate?) -> Unit,
+    onAjustarFaltas: (Int?) -> Unit,
+    onTentarNovamente: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val adaptive = LocalAdaptiveInfo.current
+    val ciclo = uiState.ciclo
+
+    TelaAdaptativa(
+        modifier = modifier,
+        tipo = TipoConteudo.Lista,
+        topBar = {
+            MeuPontoTopBar(
+                title = ciclo?.let { "Ciclo ${it.ciclo.numero}" } ?: "Ciclo de férias",
+                subtitle = ciclo?.let {
+                    "${it.ciclo.inicioAquisitivo.format(FORMATO_DATA)} a ${it.ciclo.fimAquisitivo.format(FORMATO_DATA)}"
+                },
+                showBackButton = true,
+                onBackClick = onNavigateBack
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) {
+        when {
+            uiState.carregando -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+
+            uiState.erro != null -> MensagemCentral(
+                texto = uiState.erro,
+                acao = "Tentar de novo",
+                onAcao = onTentarNovamente,
+                horizontal = adaptive.screenHorizontalPadding
+            )
+
+            ciclo == null -> MensagemCentral(
+                texto = "Este ciclo de férias não foi encontrado.",
+                acao = "Voltar",
+                onAcao = onNavigateBack,
+                horizontal = adaptive.screenHorizontalPadding
+            )
+
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = adaptive.screenHorizontalPadding, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item(key = "resumo") {
+                    SecaoResumo(ciclo = ciclo, onAjustarFaltas = onAjustarFaltas)
+                }
+
+                if (uiState.mensagemValidacao != null) {
+                    item(key = "validacao") {
+                        Text(
+                            text = uiState.mensagemValidacao,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    }
+                }
+
+                item(key = "periodos_titulo") {
+                    Text(
+                        text = "Períodos de gozo",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (ciclo.ferias.isEmpty()) {
+                    item(key = "periodos_vazio") {
+                        Text(
+                            text = "Nenhum período registrado neste ciclo.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                items(ciclo.ferias.sortedBy { it.dataInicio }, key = { "periodo_${it.id}" }) { ferias ->
+                    LinhaPeriodo(ferias = ferias, onClick = { onAbrirAusencia(ferias.id) })
+                }
+                item(key = "periodos_acao") {
+                    SecaoAdicionarPeriodo(
+                        podeAdicionar = uiState.podeAdicionarPeriodo,
+                        salvando = uiState.salvando,
+                        onSalvarPeriodo = onSalvarPeriodo
+                    )
+                }
+
+                item(key = "venda") {
+                    SecaoVenda(
+                        ciclo = ciclo,
+                        avisoVenda = uiState.avisoVenda,
+                        onAtualizarVenda = onAtualizarVenda
+                    )
+                }
+
+                item(key = "informativo") {
+                    Text(
+                        text = TEXTO_INFORMATIVO,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MensagemCentral(texto: String, acao: String, onAcao: () -> Unit, horizontal: androidx.compose.ui.unit.Dp) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(texto, style = MaterialTheme.typography.bodyMedium)
+        Button(onClick = onAcao) { Text(acao) }
+    }
+}
+
+// ───────────────────────── Resumo ─────────────────────────
+
+@Composable
+private fun SecaoResumo(ciclo: CicloComSaldo, onAjustarFaltas: (Int?) -> Unit) {
+    val saldo = ciclo.saldo
+    val c = ciclo.ciclo
+    var mostrarDialogo by rememberSaveable { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = "Resumo (estimativa informativa)",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            LinhaResumo("Direito", "${saldo.diasDeDireito} dias")
+            Text(
+                text = "Faltas consideradas: ${saldo.faltasConsideradas}" +
+                    if (c.faltasAjuste != null) " (ajustadas manualmente)" else " (contagem automática)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            LinhaResumo("Gozados", "${saldo.gozados} dias")
+            LinhaResumo("Marcados (futuros)", "${saldo.marcados} dias")
+            LinhaResumo("Vendidos", "${saldo.vendidos} dias")
+            LinhaResumo("Restante", "${saldo.restante} dias")
+            LinhaResumo("Prazo concessivo", "até ${c.fimConcessivo.format(FORMATO_DATA)}")
+
+            when (ciclo.estado) {
+                EstadoCiclo.VENCIDO -> Text(
+                    text = "Prazo concessivo vencido: as férias não gozadas podem ser pagas em dobro (informativo).",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                EstadoCiclo.SEM_DIREITO -> Text(
+                    text = "Com mais de 32 faltas injustificadas no período aquisitivo não há direito a férias (art. 130 da CLT).",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                EstadoCiclo.IGNORADO -> Text(
+                    text = "Este ciclo está ignorado e não entra em alertas nem no saldo.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                else -> Unit
+            }
+
+            OutlinedButton(
+                onClick = { mostrarDialogo = true },
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) { Text("Ajustar faltas") }
+        }
+    }
+
+    if (mostrarDialogo) {
+        DialogoAjustarFaltas(
+            faltasAtuais = saldo.faltasConsideradas,
+            ajusteManual = c.faltasAjuste != null,
+            onConfirmar = { onAjustarFaltas(it); mostrarDialogo = false },
+            onUsarAutomatico = { onAjustarFaltas(null); mostrarDialogo = false },
+            onDismiss = { mostrarDialogo = false }
+        )
+    }
+}
+
+@Composable
+private fun LinhaResumo(rotulo: String, valor: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(rotulo, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(valor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun DialogoAjustarFaltas(
+    faltasAtuais: Int,
+    ajusteManual: Boolean,
+    onConfirmar: (Int) -> Unit,
+    onUsarAutomatico: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var texto by rememberSaveable { mutableStateOf(faltasAtuais.toString()) }
+    ThemedAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Ajustar faltas") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Faltas injustificadas no período aquisitivo. Elas definem os dias de direito (art. 130).",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedNumberField(
+                    value = texto,
+                    onValueChange = { if (it.length <= 3) texto = it },
+                    label = "Faltas",
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (ajusteManual) {
+                    TextButton(onClick = onUsarAutomatico, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("Usar contagem automática")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { texto.toIntOrNull()?.let(onConfirmar) },
+                enabled = texto.toIntOrNull() != null,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) { Text("Salvar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
+        }
+    )
+}
+
+// ───────────────────────── Períodos de gozo ─────────────────────────
+
+@Composable
+private fun LinhaPeriodo(ferias: Ausencia, onClick: () -> Unit) {
+    val dias = ChronoUnit.DAYS.between(ferias.dataInicio, ferias.dataFim) + 1
+    val periodo = "${ferias.dataInicio.format(FORMATO_DATA)} a ${ferias.dataFim.format(FORMATO_DATA)}"
+    val quantidade = if (dias == 1L) "1 dia" else "$dias dias"
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = "Período de férias, $periodo, $quantidade. Toque para abrir." },
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Medio),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(periodo, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(
+                quantidade,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SecaoAdicionarPeriodo(
+    podeAdicionar: Boolean,
+    salvando: Boolean,
+    onSalvarPeriodo: (LocalDate, LocalDate) -> Unit
+) {
+    var mostrarSeletor by rememberSaveable { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = TEXTO_FRACIONAMENTO,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (podeAdicionar) {
+            Button(
+                onClick = { mostrarSeletor = true },
+                enabled = !salvando,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) { Text(if (salvando) "Salvando..." else "Adicionar período") }
+        }
+    }
+
+    if (mostrarSeletor) {
+        val estado: DateRangePickerState = rememberDateRangePickerState()
+        ThemedDateRangePickerDialog(
+            state = estado,
+            onConfirm = {
+                val inicio = estado.selectedStartDateMillis?.toLocalDateFromDatePicker()
+                val fim = estado.selectedEndDateMillis?.toLocalDateFromDatePicker()
+                if (inicio != null && fim != null) {
+                    mostrarSeletor = false
+                    onSalvarPeriodo(inicio, fim)
+                }
+            },
+            onDismiss = { mostrarSeletor = false },
+            confirmEnabled = estado.selectedEndDateMillis != null
+        )
+    }
+}
+
+// ───────────────────────── Venda de dias ─────────────────────────
+
+@Composable
+private fun SecaoVenda(
+    ciclo: CicloComSaldo,
+    avisoVenda: String?,
+    onAtualizarVenda: (Int, LocalDate?) -> Unit
+) {
+    val c = ciclo.ciclo
+    val limite = ciclo.saldo.limiteAbono
+    val vendidos = c.diasVendidos
+    val editavel = !c.estaIgnorado
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = "Venda de dias (abono pecuniário)",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            IconButton(
+                onClick = { onAtualizarVenda(vendidos - 1, c.vendaSolicitadaEm) },
+                enabled = editavel && vendidos > 0,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) { Icon(Icons.Default.Remove, contentDescription = "Vender um dia a menos") }
+            Text(
+                text = "Dias vendidos: $vendidos de até $limite",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            )
+            IconButton(
+                onClick = { onAtualizarVenda(vendidos + 1, c.vendaSolicitadaEm) },
+                enabled = editavel && vendidos < limite,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) { Icon(Icons.Default.Add, contentDescription = "Vender um dia a mais") }
+        }
+
+        OutlinedDatePicker(
+            value = c.vendaSolicitadaEm,
+            onValueChange = { onAtualizarVenda(vendidos, it) },
+            label = "Pedido feito em (opcional)",
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (c.vendaSolicitadaEm != null) {
+            TextButton(
+                onClick = { onAtualizarVenda(vendidos, null) },
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) { Text("Limpar data do pedido") }
+        }
+
+        Text(
+            text = TEXTO_VENDA,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        if (avisoVenda != null) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                shape = RoundedCornerShape(MeuPontoTokens.Raio.Medio),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
+                Text(
+                    text = avisoVenda,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,196 @@
+package br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo
+
+import androidx.lifecycle.SavedStateHandle
+import app.cash.turbine.test
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
+import br.com.tlmacedo.meuponto.domain.model.ferias.CodigoValidacaoFerias
+import br.com.tlmacedo.meuponto.domain.model.ferias.ConfiguracaoFerias
+import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
+import br.com.tlmacedo.meuponto.domain.model.ferias.ResultadoValidacaoFerias
+import br.com.tlmacedo.meuponto.domain.model.ferias.SaldoCiclo
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.AjustarFaltasCicloUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.DefinirDiasVendidosUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.DescansoOuFeriadoProvider
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.ObterCiclosFeriasUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegistrarFeriasNoCicloUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.ResultadoRegistroFerias
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.ResultadoVenda
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.VisaoFerias
+import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
+import br.com.tlmacedo.meuponto.util.MainDispatcherRule
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import java.time.LocalDate
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CicloFeriasViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val obterCiclos = mockk<ObterCiclosFeriasUseCase>()
+    private val registrar = mockk<RegistrarFeriasNoCicloUseCase>()
+    private val definirVenda = mockk<DefinirDiasVendidosUseCase>()
+    private val ajustarFaltas = mockk<AjustarFaltasCicloUseCase>()
+    private val descanso = mockk<DescansoOuFeriadoProvider>()
+
+    private val inicio = LocalDate.of(2024, 3, 1)
+    private val cicloFerias = CicloFerias(
+        id = 1, empregoId = 7, numero = 1, inicioAquisitivo = inicio,
+        fimAquisitivo = inicio.plusYears(1).minusDays(1), fimConcessivo = inicio.plusYears(2).minusDays(1)
+    )
+    private val comSaldo = CicloComSaldo(cicloFerias, SaldoCiclo(30, 0, 0, 0, 0), EstadoCiclo.DISPONIVEL, emptyList<Ausencia>())
+
+    init {
+        coEvery { obterCiclos(7L, any()) } returns
+            VisaoFerias(7, inicio, ConfiguracaoFerias(7), listOf(comSaldo), emptyList())
+        coEvery { descanso.para(7L, any()) } returns { false }
+    }
+
+    private fun criar(arg: Any? = inicio.toString()) = CicloFeriasViewModel(
+        SavedStateHandle(
+            mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 7L, MeuPontoDestinations.ARG_CICLO_INICIO to arg)
+        ),
+        obterCiclos, registrar, definirVenda, ajustarFaltas, descanso
+    )
+
+    private fun recusa(msg: String) = ResultadoValidacaoFerias(CodigoValidacaoFerias.MAXIMO_PERIODOS, msg)
+
+    private val ausenciaFerias = Ausencia(
+        empregoId = 7, tipo = TipoAusencia.Ferias,
+        dataInicio = LocalDate.of(2026, 1, 5), dataFim = LocalDate.of(2026, 1, 19)
+    )
+
+    @Test
+    fun `recarregar carrega o ciclo cujo inicio bate com o argumento`() {
+        val estado = criar().uiState.value
+        assertFalse(estado.carregando)
+        assertEquals(cicloFerias, estado.ciclo?.ciclo)
+        assertNull(estado.erro)
+    }
+
+    @Test
+    fun `ciclo nao encontrado deixa ciclo nulo sem crash`() {
+        val estado = criar("1999-01-01").uiState.value
+        assertNull(estado.ciclo)
+        assertFalse(estado.carregando)
+    }
+
+    @Test
+    fun `argumento de data invalido vira estado de erro sem crash`() {
+        listOf("lixo", "", null).forEach { arg ->
+            val estado = criar(arg).uiState.value
+            assertNull(estado.ciclo)
+            assertFalse(estado.carregando)
+            assertNotNull(estado.erro)
+        }
+    }
+
+    @Test
+    fun `falha ao carregar vira erro sem crash`() {
+        coEvery { obterCiclos(7L, any()) } throws IllegalStateException("boom")
+        val estado = criar().uiState.value
+        assertNotNull(estado.erro)
+        assertFalse(estado.carregando)
+    }
+
+    @Test
+    fun `salvarPeriodo com sucesso recarrega e emite mensagem`() = kotlinx.coroutines.test.runTest {
+        coEvery { registrar(any(), any(), any(), any(), any(), any()) } returns
+            ResultadoRegistroFerias.Sucesso(ausenciaFerias, cicloFerias)
+        val vm = criar()
+        vm.eventos.test {
+            vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 19))
+            assertEquals(CicloFeriasEvento.Mensagem("Período salvo"), awaitItem())
+        }
+        coVerify(exactly = 2) { obterCiclos(7L, any()) }
+        assertNull(vm.uiState.value.mensagemValidacao)
+        assertFalse(vm.uiState.value.salvando)
+    }
+
+    @Test
+    fun `salvarPeriodo recusado mostra mensagem sem recarregar nem emitir sucesso`() = kotlinx.coroutines.test.runTest {
+        coEvery { registrar(any(), any(), any(), any(), any(), any()) } returns
+            ResultadoRegistroFerias.Recusado(recusa("No máximo 3 períodos"))
+        val vm = criar()
+        vm.eventos.test {
+            vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 19))
+            expectNoEvents()
+        }
+        assertEquals("No máximo 3 períodos", vm.uiState.value.mensagemValidacao)
+        assertFalse(vm.uiState.value.salvando)
+        coVerify(exactly = 1) { obterCiclos(7L, any()) }
+    }
+
+    @Test
+    fun `salvarPeriodo com erro mostra a mensagem do erro`() {
+        coEvery { registrar(any(), any(), any(), any(), any(), any()) } returns
+            ResultadoRegistroFerias.Erro("Falha ao registrar")
+        val vm = criar()
+        vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 19))
+        assertEquals("Falha ao registrar", vm.uiState.value.mensagemValidacao)
+    }
+
+    @Test
+    fun `atualizarVenda com aviso mantem aviso e recarrega`() {
+        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.VENDA_FORA_DO_PRAZO, "Pedido fora do prazo")
+        coEvery { definirVenda(any(), 10, any(), any()) } returns ResultadoVenda.Aviso(cicloFerias, aviso)
+        val vm = criar()
+        vm.atualizarVenda(10, null)
+        assertEquals("Pedido fora do prazo", vm.uiState.value.avisoVenda)
+        assertNull(vm.uiState.value.mensagemValidacao)
+        coVerify(exactly = 2) { obterCiclos(7L, any()) }
+    }
+
+    @Test
+    fun `atualizarVenda recusado define mensagem de validacao`() {
+        coEvery { definirVenda(any(), 11, any(), any()) } returns
+            ResultadoVenda.Recusado(recusa("Limite de 10 dias"))
+        val vm = criar()
+        vm.atualizarVenda(11, null)
+        assertEquals("Limite de 10 dias", vm.uiState.value.mensagemValidacao)
+    }
+
+    @Test
+    fun `atualizarVenda com erro mostra a mensagem`() {
+        coEvery { definirVenda(any(), 5, any(), any()) } returns ResultadoVenda.Erro("Ciclo removido")
+        val vm = criar()
+        vm.atualizarVenda(5, null)
+        assertEquals("Ciclo removido", vm.uiState.value.mensagemValidacao)
+    }
+
+    @Test
+    fun `cinco dias e depois quatorze passam sem mensagem de validacao`() {
+        coEvery { registrar(any(), any(), any(), any(), any(), any()) } returns
+            ResultadoRegistroFerias.Sucesso(ausenciaFerias, cicloFerias)
+        val vm = criar()
+        vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 9))
+        assertNull(vm.uiState.value.mensagemValidacao)
+        vm.salvarPeriodo(LocalDate.of(2026, 3, 2), LocalDate.of(2026, 3, 15))
+        assertNull(vm.uiState.value.mensagemValidacao)
+        coVerify(exactly = 2) { registrar(any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `ajustarFaltas com falha mostra a mensagem e com sucesso recarrega`() {
+        coEvery { ajustarFaltas(any(), 3) } returns Result.failure(IllegalStateException("Sem ciclo"))
+        coEvery { ajustarFaltas(any(), null) } returns Result.success(cicloFerias)
+        val vm = criar()
+        vm.ajustarFaltas(3)
+        assertEquals("Sem ciclo", vm.uiState.value.mensagemValidacao)
+        vm.ajustarFaltas(null)
+        assertNull(vm.uiState.value.mensagemValidacao)
+        coVerify(exactly = 2) { obterCiclos(7L, any()) }
+    }
+}
