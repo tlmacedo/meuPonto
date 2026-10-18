@@ -19,6 +19,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.DescansoOuFeriadoProvider
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.ObterCiclosFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegistrarFeriasNoCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegrasFerias
@@ -487,6 +488,18 @@ class AusenciaFormViewModel @Inject constructor(
             is AusenciaFormAction.LimparErro -> {
                 _uiState.update { it.copy(erro = null) }
             }
+
+            is AusenciaFormAction.ConfirmarInicioProximoDescanso -> {
+                val ciclo = _uiState.value.cicloSelecionado
+                if (_uiState.value.confirmacaoInicioProximoDescanso != null && ciclo != null) {
+                    _uiState.update { it.copy(confirmacaoInicioProximoDescanso = null) }
+                    salvarFeriasNoCiclo(_uiState.value, ciclo, confirmado = true)
+                }
+            }
+
+            is AusenciaFormAction.CancelarConfirmacaoInicio -> {
+                _uiState.update { it.copy(confirmacaoInicioProximoDescanso = null) }
+            }
         }
     }
 
@@ -780,7 +793,7 @@ class AusenciaFormViewModel @Inject constructor(
     }
 
     /** Registra o novo gozo pelo [RegistrarFeriasNoCicloUseCase]; recusa/erro do domínio vão para o campo de erro. */
-    private fun salvarFeriasNoCiclo(state: AusenciaFormUiState, ciclo: CicloComSaldo) {
+    private fun salvarFeriasNoCiclo(state: AusenciaFormUiState, ciclo: CicloComSaldo, confirmado: Boolean = false) {
         viewModelScope.launch {
             _uiState.update { it.copy(isSalvando = true, erro = null) }
             try {
@@ -792,7 +805,8 @@ class AusenciaFormViewModel @Inject constructor(
                     fim = state.dataFimCalculada,
                     ehDescansoOuFeriado = descanso,
                     observacao = state.observacao.ifBlank { null },
-                    exibirContadorFerias = state.exibirContadorFerias
+                    exibirContadorFerias = state.exibirContadorFerias,
+                    confirmarInicioProximoDescanso = confirmado
                 )
                 when (resultado) {
                     is ResultadoRegistroFerias.Sucesso -> {
@@ -808,6 +822,11 @@ class AusenciaFormViewModel @Inject constructor(
 
                     is ResultadoRegistroFerias.Erro -> _uiState.update {
                         it.copy(isSalvando = false, erro = resultado.mensagem)
+                    }
+
+                    // Aviso do art. 134 §3º: nada gravado; a tela pergunta "Registrar mesmo assim?".
+                    is ResultadoRegistroFerias.ConfirmarInicioProximoDescanso -> _uiState.update {
+                        it.copy(isSalvando = false, confirmacaoInicioProximoDescanso = MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO)
                     }
                 }
             } catch (e: CancellationException) {

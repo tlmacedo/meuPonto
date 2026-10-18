@@ -90,7 +90,20 @@ class CicloFeriasViewModel @Inject constructor(
         }
     }
 
-    fun salvarPeriodo(dataInicio: LocalDate, dataFim: LocalDate) {
+    fun salvarPeriodo(dataInicio: LocalDate, dataFim: LocalDate) = registrarPeriodo(dataInicio, dataFim, confirmado = false)
+
+    /** O usuário confirmou o aviso do art. 134 §3º: reenvia o período pendente. */
+    fun confirmarPeriodo() {
+        val pendente = _uiState.value.confirmacaoPeriodo ?: return
+        _uiState.update { it.copy(confirmacaoPeriodo = null) }
+        registrarPeriodo(pendente.inicio, pendente.fim, confirmado = true)
+    }
+
+    fun cancelarConfirmacaoPeriodo() {
+        _uiState.update { it.copy(confirmacaoPeriodo = null) }
+    }
+
+    private fun registrarPeriodo(dataInicio: LocalDate, dataFim: LocalDate, confirmado: Boolean) {
         val ciclo = _uiState.value.ciclo ?: return
         val emprego = empregoId ?: return
         _uiState.update { it.copy(salvando = true, mensagemValidacao = null, origemMensagem = null) }
@@ -98,7 +111,7 @@ class CicloFeriasViewModel @Inject constructor(
             try {
                 // Véspera de feriado/descanso: usa a jornada do emprego e os feriados do app.
                 val descanso = descansoOuFeriado.para(emprego)
-                when (val r = registrarFerias(ciclo.ciclo, dataInicio, dataFim, descanso)) {
+                when (val r = registrarFerias(ciclo.ciclo, dataInicio, dataFim, descanso, confirmarInicioProximoDescanso = confirmado)) {
                     is ResultadoRegistroFerias.Sucesso -> {
                         // Recarrega primeiro: um snackbar ainda visível não pode atrasar a leitura.
                         recarregar()
@@ -107,6 +120,10 @@ class CicloFeriasViewModel @Inject constructor(
 
                     is ResultadoRegistroFerias.Recusado ->
                         _uiState.update { it.copy(salvando = false, mensagemValidacao = r.validacao.mensagem, origemMensagem = OrigemMensagem.PERIODO) }
+
+                    // Aviso do art. 134 §3º: nada gravado; a tela pergunta "Registrar mesmo assim?".
+                    is ResultadoRegistroFerias.ConfirmarInicioProximoDescanso ->
+                        _uiState.update { it.copy(salvando = false, confirmacaoPeriodo = PeriodoPendente(dataInicio, dataFim)) }
 
                     is ResultadoRegistroFerias.Erro ->
                         _uiState.update { it.copy(salvando = false, mensagemValidacao = r.mensagem, origemMensagem = OrigemMensagem.PERIODO) }

@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
 import br.com.tlmacedo.meuponto.presentation.components.OutlinedNumberField
@@ -107,6 +108,8 @@ fun CicloFeriasScreen(
         onNavigateBack = onNavigateBack,
         onAbrirAusencia = onAbrirAusencia,
         onSalvarPeriodo = viewModel::salvarPeriodo,
+        onConfirmarPeriodo = viewModel::confirmarPeriodo,
+        onCancelarConfirmacaoPeriodo = viewModel::cancelarConfirmacaoPeriodo,
         onAtualizarVenda = viewModel::atualizarVenda,
         onAjustarFaltas = viewModel::ajustarFaltas,
         onTentarNovamente = viewModel::recarregar,
@@ -125,10 +128,17 @@ fun CicloFeriasContent(
     onAtualizarVenda: (Int, LocalDate?) -> Unit,
     onAjustarFaltas: (Int?) -> Unit,
     onTentarNovamente: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onConfirmarPeriodo: () -> Unit = {},
+    onCancelarConfirmacaoPeriodo: () -> Unit = {}
 ) {
     val adaptive = LocalAdaptiveInfo.current
     val ciclo = uiState.ciclo
+
+    // Aviso do art. 134 §3º: o período só é gravado se o usuário confirmar.
+    if (uiState.confirmacaoPeriodo != null) {
+        DialogoConfirmarInicio(onConfirmar = onConfirmarPeriodo, onCancelar = onCancelarConfirmacaoPeriodo)
+    }
 
     TelaAdaptativa(
         modifier = modifier,
@@ -225,6 +235,22 @@ fun CicloFeriasContent(
             }
         }
     }
+}
+
+/** Pergunta se registra mesmo com o início nos 2 dias antes de descanso/feriado (art. 134 §3º). */
+@Composable
+private fun DialogoConfirmarInicio(onConfirmar: () -> Unit, onCancelar: () -> Unit) {
+    ThemedAlertDialog(
+        onDismissRequest = onCancelar,
+        title = { Text("Início perto de descanso ou feriado") },
+        text = { Text(MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO, style = MaterialTheme.typography.bodyMedium) },
+        confirmButton = {
+            TextButton(onClick = onConfirmar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Registrar mesmo assim") }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
+        }
+    )
 }
 
 @Composable

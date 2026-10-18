@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo
 import br.com.tlmacedo.meuponto.domain.model.ferias.SaldoCiclo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegrasFerias
+import java.time.LocalDate
 
 /** Estado do detalhe de um ciclo de férias. */
 data class CicloFeriasUiState(
@@ -18,13 +19,18 @@ data class CicloFeriasUiState(
     /** Seção que gerou [mensagemValidacao]; a tela exibe a mensagem dentro dela. */
     val origemMensagem: OrigemMensagem? = null,
     /** Venda de dias em andamento: os controles da seção ficam desabilitados até recarregar. */
-    val salvandoVenda: Boolean = false
+    val salvandoVenda: Boolean = false,
+    /** Período aguardando o usuário confirmar o aviso do art. 134 §3º (nada foi gravado ainda). */
+    val confirmacaoPeriodo: PeriodoPendente? = null
 ) {
     val podeAdicionarPeriodo: Boolean
         get() = ciclo != null && !ciclo.ciclo.estaIgnorado &&
             ciclo.ferias.size < RegrasFerias.MAX_PERIODOS &&
             ciclo.saldo.restante > 0
 }
+
+/** Datas do período cujo registro espera confirmação. */
+data class PeriodoPendente(val inicio: LocalDate, val fim: LocalDate)
 
 sealed interface CicloFeriasEvento {
     data class Mensagem(val texto: String) : CicloFeriasEvento

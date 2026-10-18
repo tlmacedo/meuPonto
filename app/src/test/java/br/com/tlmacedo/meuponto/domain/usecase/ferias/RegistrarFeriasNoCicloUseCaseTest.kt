@@ -104,15 +104,44 @@ class RegistrarFeriasNoCicloUseCaseTest {
         coVerify(exactly = 0) { periodoRepo.salvar(any()) }
     }
 
-    @Test fun `inicio na vespera de descanso e recusado`() = runTest {
+    @Test fun `inicio na vespera de descanso pede confirmacao e nada e gravado`() = runTest {
         val inicio = LocalDate.of(2026, 11, 10) // futuro: a regra do art. 134 par. 3 se aplica
         coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
         coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
 
         val r = useCase(gravado, inicio, inicio.plusDays(19), { true }, hoje = hoje)
 
-        assertThat((r as ResultadoRegistroFerias.Recusado).validacao.codigo).isEqualTo(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO)
+        assertThat((r as ResultadoRegistroFerias.ConfirmarInicioProximoDescanso).validacao.codigo)
+            .isEqualTo(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO)
         coVerify(exactly = 0) { criar(any<Ausencia>()) }
+        coVerify(exactly = 0) { periodoRepo.salvar(any()) }
+    }
+
+    @Test fun `quinta-feira com jornada seg-sex confirmada e gravada`() = runTest {
+        // 12/11/2026 é quinta; sábado (14) é descanso numa jornada de segunda a sexta.
+        val quinta = LocalDate.of(2026, 11, 12)
+        val segASex: (LocalDate) -> Boolean = { it.dayOfWeek.value >= 6 }
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
+        criarGrava()
+
+        val semConfirmar = useCase(gravado, quinta, quinta.plusDays(19), segASex, hoje = hoje)
+        assertThat(semConfirmar).isInstanceOf(ResultadoRegistroFerias.ConfirmarInicioProximoDescanso::class.java)
+        coVerify(exactly = 0) { criar(any<Ausencia>()) }
+
+        val confirmado = useCase(
+            gravado, quinta, quinta.plusDays(19), segASex, hoje = hoje, confirmarInicioProximoDescanso = true
+        )
+        assertThat(confirmado).isInstanceOf(ResultadoRegistroFerias.Sucesso::class.java)
+        coVerify(exactly = 1) { criar(any<Ausencia>()) }
+    }
+
+    @Test fun `confirmar o inicio nao libera outras recusas`() = runTest {
+        coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns listOf(ferias(1, LocalDate.of(2026, 1, 5), 25))
+        coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns listOf(ferias(1, LocalDate.of(2026, 1, 5), 25))
+        val inicio = LocalDate.of(2026, 11, 10)
+        val r = useCase(gravado, inicio, inicio.plusDays(9), { true }, hoje = hoje, confirmarInicioProximoDescanso = true)
+        assertThat((r as ResultadoRegistroFerias.Recusado).validacao.codigo).isEqualTo(CodigoValidacaoFerias.EXCEDE_DIREITO)
     }
 
     @Test fun `cadastro retroativo em ciclo vencido e aceito`() = runTest {
@@ -223,7 +252,7 @@ class RegistrarFeriasNoCicloUseCaseTest {
 
         // fim == hoje: ainda não é fato histórico, a regra vale
         val naoRetro = useCase(gravado, hoje.minusDays(19), hoje, { true }, hoje = hoje)
-        assertThat((naoRetro as ResultadoRegistroFerias.Recusado).validacao.codigo)
+        assertThat((naoRetro as ResultadoRegistroFerias.ConfirmarInicioProximoDescanso).validacao.codigo)
             .isEqualTo(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO)
     }
 

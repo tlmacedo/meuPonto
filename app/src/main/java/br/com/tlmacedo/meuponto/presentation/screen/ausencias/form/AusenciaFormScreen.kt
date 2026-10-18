@@ -859,6 +859,25 @@ fun AusenciaFormScreen(
         )
     }
 
+    // Aviso do art. 134 §3º: as férias só são gravadas se o usuário confirmar.
+    uiState.confirmacaoInicioProximoDescanso?.let { pergunta ->
+        ThemedAlertDialog(
+            onDismissRequest = { viewModel.onAction(AusenciaFormAction.CancelarConfirmacaoInicio) },
+            title = { Text("Início perto de descanso ou feriado") },
+            text = { Text(pergunta) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.onAction(AusenciaFormAction.ConfirmarInicioProximoDescanso) }) {
+                    Text("Registrar mesmo assim")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.onAction(AusenciaFormAction.CancelarConfirmacaoInicio) }) {
+                    Text(stringResource(R.string.btn_cancelar))
+                }
+            }
+        )
+    }
+
     if (uiState.showDeleteImagemDialog) {
         ThemedAlertDialog(
             onDismissRequest = { viewModel.onAction(AusenciaFormAction.FecharDeleteImagemDialog) },

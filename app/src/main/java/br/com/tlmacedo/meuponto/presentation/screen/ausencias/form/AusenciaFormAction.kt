@@ -100,4 +100,8 @@ sealed interface AusenciaFormAction {
     data object Salvar : AusenciaFormAction
     data object Cancelar : AusenciaFormAction
     data object LimparErro : AusenciaFormAction
+
+    /** Confirma o aviso do art. 134 §3º (início na véspera de descanso/feriado) e registra. */
+    data object ConfirmarInicioProximoDescanso : AusenciaFormAction
+    data object CancelarConfirmacaoInicio : AusenciaFormAction
 }

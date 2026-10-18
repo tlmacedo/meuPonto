@@ -135,6 +135,41 @@ class CicloFeriasViewModelTest {
     }
 
     @Test
+    fun `inicio proximo de descanso pede confirmacao e grava so ao confirmar`() {
+        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, "véspera")
+        coEvery { registrar(any(), any(), any(), any(), any(), any(), any(), false) } returns
+            ResultadoRegistroFerias.ConfirmarInicioProximoDescanso(aviso)
+        coEvery { registrar(any(), any(), any(), any(), any(), any(), any(), true) } returns
+            ResultadoRegistroFerias.Sucesso(ausenciaFerias, cicloFerias)
+        val vm = criar()
+        val quinta = LocalDate.of(2026, 11, 12)
+
+        vm.salvarPeriodo(quinta, quinta.plusDays(19))
+        val pendente = vm.uiState.value.confirmacaoPeriodo
+        assertEquals(PeriodoPendente(quinta, quinta.plusDays(19)), pendente)
+        assertFalse(vm.uiState.value.salvando)
+        assertNull(vm.uiState.value.mensagemValidacao)
+        coVerify(exactly = 0) { registrar(any(), any(), any(), any(), any(), any(), any(), true) }
+
+        vm.confirmarPeriodo()
+        coVerify(exactly = 1) { registrar(any(), quinta, quinta.plusDays(19), any(), any(), any(), any(), true) }
+        assertNull(vm.uiState.value.confirmacaoPeriodo)
+        coVerify(exactly = 2) { obterCiclos(7L, any()) }
+    }
+
+    @Test
+    fun `cancelar a confirmacao do periodo nao grava`() {
+        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, "véspera")
+        coEvery { registrar(any(), any(), any(), any(), any(), any(), any(), false) } returns
+            ResultadoRegistroFerias.ConfirmarInicioProximoDescanso(aviso)
+        val vm = criar()
+        vm.salvarPeriodo(LocalDate.of(2026, 11, 12), LocalDate.of(2026, 12, 1))
+        vm.cancelarConfirmacaoPeriodo()
+        assertNull(vm.uiState.value.confirmacaoPeriodo)
+        coVerify(exactly = 0) { registrar(any(), any(), any(), any(), any(), any(), any(), true) }
+    }
+
+    @Test
     fun `salvarPeriodo com erro mostra a mensagem do erro`() {
         coEvery { registrar(any(), any(), any(), any(), any(), any()) } returns
             ResultadoRegistroFerias.Erro("Falha ao registrar")

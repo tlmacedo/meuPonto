@@ -20,6 +20,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.DescansoOuFeriadoProvider
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.ObterCiclosFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegistrarFeriasNoCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.ResultadoRegistroFerias
@@ -229,6 +230,45 @@ class AusenciaFormFeriasCicloTest {
         assertEquals(LocalDate.of(2026, 12, 1), inicio.captured)
         assertEquals(LocalDate.of(2026, 12, 30), fim.captured)
         assertNull(vm.uiState.value.erro)
+    }
+
+    @Test
+    fun `inicio proximo de descanso pede confirmacao e so grava depois de confirmar`() {
+        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, "véspera")
+        val criada = Ausencia(id = 99, empregoId = empregoId, tipo = TipoAusencia.Ferias,
+            dataInicio = LocalDate.of(2026, 12, 3), dataFim = LocalDate.of(2026, 12, 22))
+        coEvery { registrarFerias(any(), any(), any(), any(), any(), any(), any(), false) } returns
+            ResultadoRegistroFerias.ConfirmarInicioProximoDescanso(aviso)
+        coEvery { registrarFerias(any(), any(), any(), any(), any(), any(), any(), true) } returns
+            ResultadoRegistroFerias.Sucesso(criada, c3.ciclo.copy(id = 3))
+
+        val vm = criarViewModel()
+        vm.onAction(AusenciaFormAction.Salvar)
+
+        assertEquals(MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO, vm.uiState.value.confirmacaoInicioProximoDescanso)
+        assertFalse(vm.uiState.value.isSalvando)
+        assertNull(vm.uiState.value.erro)
+        coVerify(exactly = 0) { registrarFerias(any(), any(), any(), any(), any(), any(), any(), true) }
+
+        vm.onAction(AusenciaFormAction.ConfirmarInicioProximoDescanso)
+
+        coVerify(exactly = 1) { registrarFerias(any(), any(), any(), any(), any(), any(), any(), true) }
+        assertNull(vm.uiState.value.confirmacaoInicioProximoDescanso)
+        assertNull(vm.uiState.value.erro)
+    }
+
+    @Test
+    fun `cancelar a confirmacao do inicio nao grava`() {
+        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, "véspera")
+        coEvery { registrarFerias(any(), any(), any(), any(), any(), any(), any(), false) } returns
+            ResultadoRegistroFerias.ConfirmarInicioProximoDescanso(aviso)
+
+        val vm = criarViewModel()
+        vm.onAction(AusenciaFormAction.Salvar)
+        vm.onAction(AusenciaFormAction.CancelarConfirmacaoInicio)
+
+        assertNull(vm.uiState.value.confirmacaoInicioProximoDescanso)
+        coVerify(exactly = 0) { registrarFerias(any(), any(), any(), any(), any(), any(), any(), true) }
     }
 
     @Test

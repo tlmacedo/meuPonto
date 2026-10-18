@@ -215,6 +215,8 @@ data class AusenciaFormUiState(
     val isVinculando: Boolean = false,
     /** Regra da CLT em tempo real para o ciclo escolhido (null = tudo certo ou sem ciclo). */
     val validacaoCiclo: String? = null,
+    /** Pergunta do art. 134 §3º aguardando confirmação (nada foi gravado); null = sem pergunta. */
+    val confirmacaoInicioProximoDescanso: String? = null,
 
     // Metadados de Férias (Real-time)
     val metadataFerias: MetadataFerias? = null
