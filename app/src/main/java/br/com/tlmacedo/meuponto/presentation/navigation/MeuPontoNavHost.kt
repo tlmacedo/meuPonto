@@ -12,6 +12,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.assinatura.AssinaturaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.auditoria.AuditoriaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.form.AusenciaFormScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciasScreen
+import br.com.tlmacedo.meuponto.presentation.screen.ferias.ajustes.AjustesFeriasScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo.CicloFeriasScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ferias.hub.FeriasHubScreen
 import br.com.tlmacedo.meuponto.presentation.screen.bancohoras.ExplicacaoSaldoScreen
@@ -837,16 +838,13 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     }
 
-    // TODO(Task 9): substituir pelos ajustes reais de férias.
     composable(
         route = MeuPontoDestinations.AJUSTES_FERIAS,
         arguments = listOf(
             navArgument(MeuPontoDestinations.ARG_EMPREGO_ID) { type = NavType.LongType }
         )
     ) {
-        PlaceholderScreen(
-            title = "Ajustes de férias",
-            onNavigateBack = { navController.popBackStack() })
+        AjustesFeriasScreen(onNavigateBack = { navController.popBackStack() })
     }
 
     // ===== INÍCIOS DE CICLO DO BANCO =====
