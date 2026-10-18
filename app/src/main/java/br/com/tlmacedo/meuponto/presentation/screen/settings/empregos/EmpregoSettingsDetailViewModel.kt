@@ -65,6 +65,7 @@ class EmpregoSettingsDetailViewModel @Inject constructor(
             is EmpregoSettingsDetailAction.Recarregar -> carregarEmprego()
             is EmpregoSettingsDetailAction.NavegarParaVersoes -> navegarParaVersoes()
             is EmpregoSettingsDetailAction.NavegarParaAusencias -> navegarParaAusencias()
+            is EmpregoSettingsDetailAction.NavegarParaFerias -> navegarParaFerias()
             is EmpregoSettingsDetailAction.NavegarParaAjustesSaldo -> navegarParaAjustesSaldo()
             is EmpregoSettingsDetailAction.NavegarParaEditar,
             is EmpregoSettingsDetailAction.NavegarParaConfiguracaoGeral -> navegarParaEditar()
@@ -143,6 +144,12 @@ class EmpregoSettingsDetailViewModel @Inject constructor(
         }
     }
 
+    private fun navegarParaFerias() {
+        viewModelScope.launch {
+            _eventos.emit(EmpregoSettingsDetailEvent.NavegarParaFerias(empregoId))
+        }
+    }
+
     private fun navegarParaAusencias() {
         viewModelScope.launch {
             _eventos.emit(EmpregoSettingsDetailEvent.NavegarParaAusencias(empregoId))
@@ -209,6 +216,7 @@ sealed interface EmpregoSettingsDetailAction {
     data object Recarregar : EmpregoSettingsDetailAction
     data object NavegarParaVersoes : EmpregoSettingsDetailAction
     data object NavegarParaAusencias : EmpregoSettingsDetailAction
+    data object NavegarParaFerias : EmpregoSettingsDetailAction
     data object NavegarParaAjustesSaldo : EmpregoSettingsDetailAction
     data object NavegarParaEditar : EmpregoSettingsDetailAction
     data object NavegarParaCargos : EmpregoSettingsDetailAction
@@ -223,6 +231,7 @@ sealed interface EmpregoSettingsDetailAction {
 sealed interface EmpregoSettingsDetailEvent {
     data class NavegarParaVersoes(val empregoId: Long) : EmpregoSettingsDetailEvent
     data class NavegarParaAusencias(val empregoId: Long) : EmpregoSettingsDetailEvent
+    data class NavegarParaFerias(val empregoId: Long) : EmpregoSettingsDetailEvent
     data class NavegarParaAjustesSaldo(val empregoId: Long) : EmpregoSettingsDetailEvent
     data class NavegarParaEditar(val empregoId: Long) : EmpregoSettingsDetailEvent
     data class NavegarParaCargos(val empregoId: Long) : EmpregoSettingsDetailEvent

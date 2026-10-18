@@ -823,6 +823,7 @@ class HomeViewModel @Inject constructor(
             is HomeAction.ConfirmarRemocaoImagemAusencia -> confirmarRemocaoImagemAusencia(action.ausencia)
 
             is HomeAction.EditarAusencia -> editarAusencia(action.ausencia)
+            is HomeAction.AbrirFerias -> abrirFerias()
 
             is HomeAction.SolicitarExcluirAusencia -> solicitarExcluirAusencia(action.ausencia)
             HomeAction.CancelarExcluirAusencia -> cancelarExcluirAusencia()
@@ -3094,6 +3095,13 @@ class HomeViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao remover comprovante."))
             }
+        }
+    }
+
+    private fun abrirFerias() {
+        val empregoId = _uiState.value.empregoAtivo?.id ?: return
+        viewModelScope.launch {
+            _uiEvent.emit(HomeUiEvent.NavegarParaFerias(empregoId))
         }
     }
 

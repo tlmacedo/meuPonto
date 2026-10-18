@@ -284,6 +284,9 @@ sealed interface HomeAction {
         val ausencia: Ausencia
     ) : HomeAction
 
+    /** Abre o hub de férias do emprego ativo. */
+    data object AbrirFerias : HomeAction
+
     data class EditarAusencia(
         val ausencia: Ausencia
     ) : HomeAction

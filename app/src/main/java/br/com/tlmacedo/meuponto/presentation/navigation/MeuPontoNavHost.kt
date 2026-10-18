@@ -12,6 +12,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.assinatura.AssinaturaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.auditoria.AuditoriaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.form.AusenciaFormScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciasScreen
+import br.com.tlmacedo.meuponto.presentation.screen.ferias.hub.FeriasHubScreen
 import br.com.tlmacedo.meuponto.presentation.screen.bancohoras.ExplicacaoSaldoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.calculadora.CalculadoraSalarioScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.create.ChamadoCreateScreen
@@ -123,6 +124,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToEditarAusencia = { ausenciaId ->
                 navController.navigate(MeuPontoDestinations.editarAusencia(ausenciaId))
+            },
+            onNavigateToFerias = { empregoId ->
+                navController.navigate(MeuPontoDestinations.feriasEmprego(empregoId))
             },
             onBack = if (navController.previousBackStackEntry != null) {
                 { navController.popBackStack() }
@@ -435,6 +439,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToAjustesSaldo = { id ->
                 navController.navigate(MeuPontoDestinations.ajustesSaldo(id))
+            },
+            onNavigateToFerias = { id ->
+                navController.navigate(MeuPontoDestinations.feriasEmprego(id))
             },
             onNavigateToOpcoesRegistro = { id ->
                 navController.navigate(MeuPontoDestinations.opcoesRegistro(id))
@@ -787,6 +794,58 @@ fun NavGraphBuilder.meuPontoNavGraph(
                 }
             }
         )
+    }
+
+    // ===== FÉRIAS POR EMPREGO =====
+
+    composable(
+        route = MeuPontoDestinations.FERIAS_EMPREGO,
+        arguments = listOf(
+            navArgument(MeuPontoDestinations.ARG_EMPREGO_ID) {
+                type = NavType.LongType
+            }
+        )
+    ) {
+        FeriasHubScreen(
+            onNavigateBack = { navController.popBackStack() },
+            onAbrirCiclo = { id, inicio ->
+                navController.navigate(MeuPontoDestinations.cicloFerias(id, inicio))
+            },
+            onAbrirAjustes = { id ->
+                navController.navigate(MeuPontoDestinations.ajustesFerias(id))
+            },
+            onAbrirAusencia = { ausenciaId ->
+                navController.navigate(MeuPontoDestinations.editarAusencia(ausenciaId))
+            },
+            onEditarEmprego = { id ->
+                navController.navigate(MeuPontoDestinations.editarEmprego(id))
+            }
+        )
+    }
+
+    // TODO(Task 8): substituir pelo detalhe real do ciclo de férias.
+    composable(
+        route = MeuPontoDestinations.CICLO_FERIAS,
+        arguments = listOf(
+            navArgument(MeuPontoDestinations.ARG_EMPREGO_ID) { type = NavType.LongType },
+            navArgument(MeuPontoDestinations.ARG_CICLO_INICIO) { type = NavType.StringType }
+        )
+    ) {
+        PlaceholderScreen(
+            title = "Ciclo de férias",
+            onNavigateBack = { navController.popBackStack() })
+    }
+
+    // TODO(Task 9): substituir pelos ajustes reais de férias.
+    composable(
+        route = MeuPontoDestinations.AJUSTES_FERIAS,
+        arguments = listOf(
+            navArgument(MeuPontoDestinations.ARG_EMPREGO_ID) { type = NavType.LongType }
+        )
+    ) {
+        PlaceholderScreen(
+            title = "Ajustes de férias",
+            onNavigateBack = { navController.popBackStack() })
     }
 
     // ===== INÍCIOS DE CICLO DO BANCO =====
