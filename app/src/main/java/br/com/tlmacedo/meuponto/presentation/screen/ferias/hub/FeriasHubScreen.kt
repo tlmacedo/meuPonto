@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -263,6 +265,7 @@ private fun EstadoCiclo.rotulo(): String = when (this) {
 }
 
 /** Cartão de um ciclo de férias: estado, números do saldo, progresso e prazo. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val saldo = ciclo.saldo
@@ -282,16 +285,17 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
+            // FlowRow: com fonte grande o selo de estado desce para a linha de baixo em vez de espremer o título.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Ciclo ${c.numero} · ${c.inicioAquisitivo.format(FORMATO_DATA)} a ${c.fimAquisitivo.format(FORMATO_DATA)}",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
+                    fontWeight = FontWeight.SemiBold
                 )
                 // Cor neutra: verde/vermelho são reservados a entrada/saída.
                 Surface(
@@ -307,7 +311,11 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 NumeroDoSaldo("Gozados", saldo.gozados + saldo.marcados)
                 NumeroDoSaldo("Vendidos", saldo.vendidos)
                 NumeroDoSaldo("Restante", saldo.restante)
@@ -332,8 +340,8 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
 }
 
 @Composable
-private fun NumeroDoSaldo(rotulo: String, valor: Int) {
-    Column {
+private fun NumeroDoSaldo(rotulo: String, valor: Int, modifier: Modifier = Modifier) {
+    Column(modifier) {
         Text(text = valor.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
             text = rotulo,

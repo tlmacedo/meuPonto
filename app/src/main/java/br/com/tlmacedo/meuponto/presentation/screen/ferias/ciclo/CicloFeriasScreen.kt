@@ -3,6 +3,8 @@ package br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -312,10 +314,12 @@ private fun SecaoResumo(ciclo: CicloComSaldo, mensagem: String?, onAjustarFaltas
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LinhaResumo(rotulo: String, valor: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(rotulo, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    // FlowRow: com fonte grande o valor desce para a linha de baixo em vez de quebrar o rótulo no meio da palavra.
+    FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(rotulo, style = MaterialTheme.typography.bodyMedium)
         Text(valor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
 }
