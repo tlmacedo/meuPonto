@@ -69,43 +69,53 @@ object FeriasFixtures {
 
     fun hubSemAdmissao() = FeriasHubUiState(carregando = false, empregoId = EMPREGO, admissao = null)
 
-    /** Um ciclo por estado (a admissão real dá o EM_AQUISICAO; os demais são ilustrativos). */
+    /**
+     * Um ciclo por estado (a admissão real dá o EM_AQUISICAO; os demais são ilustrativos). Ordem do
+     * ViewModel: mais recente primeiro. O vencido tem um período, para não acionar a dica do ponto de corte.
+     */
     fun hubCiclosVariados() = FeriasHubUiState(
         carregando = false, empregoId = EMPREGO, admissao = ADMISSAO,
         ciclosAtivos = listOf(
-            comSaldo(ciclo(1), EstadoCiclo.VENCIDO),
-            comSaldo(ciclo(2), EstadoCiclo.SEM_DIREITO, direito = 0, faltas = 33),
-            comSaldo(ciclo(3, diasVendidos = 10, vendaSolicitadaEm = LocalDate.of(2024, 9, 1)),
-                EstadoCiclo.QUITADO, gozados = 20),
+            comSaldo(ciclo(6), EstadoCiclo.EM_AQUISICAO),
+            comSaldo(ciclo(5), EstadoCiclo.DISPONIVEL),
             comSaldo(ciclo(4), EstadoCiclo.PARCIAL, gozados = 14,
                 ferias = listOf(ferias(10, LocalDate.of(2026, 3, 2), 14, 4))),
-            comSaldo(ciclo(5), EstadoCiclo.DISPONIVEL),
-            comSaldo(ciclo(6), EstadoCiclo.EM_AQUISICAO),
+            comSaldo(ciclo(3, diasVendidos = 10, vendaSolicitadaEm = LocalDate.of(2024, 9, 1)),
+                EstadoCiclo.QUITADO, gozados = 20),
+            comSaldo(ciclo(2), EstadoCiclo.SEM_DIREITO, direito = 0, faltas = 33),
+            comSaldo(ciclo(1), EstadoCiclo.VENCIDO, gozados = 10,
+                ferias = listOf(ferias(12, LocalDate.of(2023, 7, 3), 10, 1))),
         ),
     )
 
-    /** Dados reais do usuário: ciclos 1 a 3 vencidos (falso alarme), 4 quitado, 5 em aquisição. */
+    /**
+     * Dados reais do usuário: ciclos 1 a 3 vencidos sem períodos (falso alarme: o hub sugere o ponto
+     * de corte), 4 quitado, 5 em aquisição. Ordem do ViewModel: mais recente primeiro.
+     */
     fun hubDadosReais() = FeriasHubUiState(
         carregando = false, empregoId = EMPREGO, admissao = ADMISSAO,
         ciclosAtivos = ciclosReais(),
     )
 
     private fun ciclosReais() = listOf(
-        comSaldo(ciclo(1), EstadoCiclo.VENCIDO),
-        comSaldo(ciclo(2), EstadoCiclo.VENCIDO),
-        comSaldo(ciclo(3), EstadoCiclo.VENCIDO),
+        comSaldo(ciclo(5), EstadoCiclo.EM_AQUISICAO),
         comSaldo(ciclo(4), EstadoCiclo.QUITADO, gozados = 30,
             ferias = listOf(ferias(11, LocalDate.of(2025, 12, 1), 30, 4))),
-        comSaldo(ciclo(5), EstadoCiclo.EM_AQUISICAO),
+        comSaldo(ciclo(3), EstadoCiclo.VENCIDO),
+        comSaldo(ciclo(2), EstadoCiclo.VENCIDO),
+        comSaldo(ciclo(1), EstadoCiclo.VENCIDO),
     )
 
-    private fun ciclosReaisIgnorados() = (1..3).map {
+    /** Ciclos 4 e 5 (os que sobram com o ponto de corte no ciclo 4). */
+    private fun ciclosReaisAtivosAposCorte() = ciclosReais().take(2)
+
+    private fun ciclosReaisIgnorados() = (3 downTo 1).map {
         comSaldo(ciclo(it, ignoradoPorCorte = true), EstadoCiclo.IGNORADO)
     }
 
     fun hubIgnoradosRecolhido() = FeriasHubUiState(
         carregando = false, empregoId = EMPREGO, admissao = ADMISSAO,
-        ciclosAtivos = ciclosReais().drop(3),
+        ciclosAtivos = ciclosReaisAtivosAposCorte(),
         ciclosIgnorados = ciclosReaisIgnorados(),
         mostrarIgnorados = false,
     )
@@ -114,7 +124,7 @@ object FeriasFixtures {
 
     fun hubFeriasSemCiclo() = FeriasHubUiState(
         carregando = false, empregoId = EMPREGO, admissao = ADMISSAO,
-        ciclosAtivos = ciclosReais().drop(3),
+        ciclosAtivos = ciclosReaisAtivosAposCorte(),
         feriasSemCiclo = listOf(
             ferias(20, LocalDate.of(2022, 1, 10), 15, null),
             ferias(21, LocalDate.of(2023, 7, 3), 10, null),
@@ -148,14 +158,22 @@ object FeriasFixtures {
         ciclo = comSaldo(ciclo(1), EstadoCiclo.VENCIDO),
     )
 
-    /** Direito reduzido por faltas abaixo do que já foi gozado e vendido. */
+    /**
+     * Direito reduzido por faltas abaixo do que já foi gozado e vendido: 6 faltas dão 24 dias (art. 130),
+     * limite de venda 8; com 20 gozados o ajuste leva a venda a 4.
+     */
     fun detalheVendaInconsistente() = CicloFeriasUiState(
         carregando = false,
         ciclo = comSaldo(
             ciclo(4, diasVendidos = 10), EstadoCiclo.PARCIAL,
-            direito = 24, faltas = 20, gozados = 20,
+            direito = 24, faltas = 6, gozados = 20,
             ferias = listOf(ferias(33, LocalDate.of(2025, 12, 1), 20, 4)),
         ),
+    )
+
+    /** Admissão futura: ainda não há ciclos; o hub diz quando o primeiro começa. */
+    fun hubAdmissaoFutura() = FeriasHubUiState(
+        carregando = false, empregoId = EMPREGO, admissao = LocalDate.of(2026, 11, 3),
     )
 
     // --- Ajustes ---

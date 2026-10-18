@@ -1,6 +1,5 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.hub
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,6 +50,7 @@ import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
+import br.com.tlmacedo.meuponto.presentation.theme.warningContainerColor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -56,7 +58,7 @@ private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM
 
 private const val AVISO_LEGAL =
     "Valores e prazos são estimativas informativas (CLT). " +
-        "Convenção coletiva e contrato podem mudar as regras."
+        "Convenção coletiva e contrato podem mudar as regras. O app não substitui RH ou contador."
 
 /** Tela do hub de férias: carrega o estado via ViewModel e delega a [FeriasHubContent]. */
 @Composable
@@ -156,6 +158,21 @@ fun FeriasHubContent(
                     }
                 }
 
+                uiState.primeiroCicloEm?.let { inicio ->
+                    item(key = "primeiro_ciclo") {
+                        Text(
+                            text = "Seu primeiro ciclo começa em ${inicio.format(FORMATO_DATA)}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+
+                if (uiState.mostrarDicaPontoDeCorte) {
+                    item(key = "dica_corte") {
+                        CartaoDicaPontoDeCorte(onAbrirAjustes = { onAbrirAjustes(uiState.empregoId) })
+                    }
+                }
+
                 items(uiState.ciclosAtivos, key = { "ciclo_${it.ciclo.id ?: it.ciclo.inicioAquisitivo}" }) { ciclo ->
                     CartaoCiclo(
                         ciclo = ciclo,
@@ -208,7 +225,7 @@ private fun CartaoOrientacaoAdmissao(onEditar: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        colors = CardDefaults.cardColors(containerColor = warningContainerColor())
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -217,9 +234,30 @@ private fun CartaoOrientacaoAdmissao(onEditar: () -> Unit) {
             Text(
                 text = "Informe a data de admissão para o app calcular seus ciclos de férias",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                color = MaterialTheme.colorScheme.onTertiaryContainer
             )
             Button(onClick = onEditar) { Text("Editar emprego") }
+        }
+    }
+}
+
+/** Ciclo vencido sem nenhum período costuma ser anterior ao uso do app: sugere o ponto de corte. */
+@Composable
+private fun CartaoDicaPontoDeCorte(onAbrirAjustes: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Ciclos anteriores ao uso do app? Defina 'Controlar a partir de' nos ajustes",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            TextButton(onClick = onAbrirAjustes) { Text("Abrir ajustes de férias") }
         }
     }
 }
@@ -227,10 +265,10 @@ private fun CartaoOrientacaoAdmissao(onEditar: () -> Unit) {
 @Composable
 private fun LinhaFeriasSemCiclo(ferias: Ausencia, onClick: () -> Unit) {
     val dias = java.time.temporal.ChronoUnit.DAYS.between(ferias.dataInicio, ferias.dataFim) + 1
+    // Card(onClick): papel de botão e área de toque acessíveis (em vez de Modifier.clickable solto).
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(MeuPontoTokens.Raio.Medio),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
@@ -271,7 +309,15 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
     val saldo = ciclo.saldo
     val c = ciclo.ciclo
     val estado = ciclo.estado
-    val descricao = "Ciclo ${c.numero}, ${estado.rotulo()}, restam ${saldo.restante} dias"
+    val textoPrazo = if (estado == EstadoCiclo.VENCIDO) {
+        "Prazo vencido: pagamento em dobro pode ser exigido"
+    } else {
+        "Concessivo até ${c.fimConcessivo.format(FORMATO_DATA)}"
+    }
+    // A descrição substitui os textos internos para o TalkBack: precisa trazer tudo o que o cartão mostra.
+    val descricao = "Ciclo ${c.numero}, ${c.inicioAquisitivo.format(FORMATO_DATA)} a ${c.fimAquisitivo.format(FORMATO_DATA)}, " +
+        "${estado.rotulo()}, gozados ${saldo.gozados + saldo.marcados}, vendidos ${saldo.vendidos}, " +
+        "restam ${saldo.restante} dias. $textoPrazo"
 
     Card(
         onClick = onClick,
@@ -297,18 +343,7 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
-                // Cor neutra: verde/vermelho são reservados a entrada/saída.
-                Surface(
-                    shape = RoundedCornerShape(MeuPontoTokens.Raio.Pequeno),
-                    color = MaterialTheme.colorScheme.secondaryContainer
-                ) {
-                    Text(
-                        text = estado.rotulo(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
-                }
+                SeloEstado(estado)
             }
 
             FlowRow(
@@ -327,14 +362,38 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
             )
 
             Text(
-                text = if (estado == EstadoCiclo.VENCIDO) {
-                    "Prazo vencido: pagamento em dobro pode ser exigido"
-                } else {
-                    "Concessivo até ${c.fimConcessivo.format(FORMATO_DATA)}"
-                },
+                text = textoPrazo,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+/**
+ * Selo do estado do ciclo. Neutro na maioria dos estados; Vencido e Sem direito usam a cor de aviso
+ * com ícone. Verde/vermelho são reservados a entrada/saída e não indicam estado aqui.
+ */
+@Composable
+private fun SeloEstado(estado: EstadoCiclo) {
+    val alerta = estado == EstadoCiclo.VENCIDO || estado == EstadoCiclo.SEM_DIREITO
+    val fundo = if (alerta) warningContainerColor() else MaterialTheme.colorScheme.surfaceContainerHighest
+    val conteudo = if (alerta) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(shape = RoundedCornerShape(MeuPontoTokens.Raio.Pequeno), color = fundo) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (alerta) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = conteudo,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Text(text = estado.rotulo(), style = MaterialTheme.typography.labelMedium, color = conteudo)
         }
     }
 }

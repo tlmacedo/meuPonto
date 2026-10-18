@@ -64,6 +64,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDateRangePic
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
+import br.com.tlmacedo.meuponto.presentation.theme.warningContainerColor
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -183,6 +184,7 @@ fun CicloFeriasContent(
                     SecaoResumo(
                         ciclo = ciclo,
                         mensagem = uiState.mensagemPara(OrigemMensagem.FALTAS),
+                        salvandoFaltas = uiState.salvandoFaltas,
                         onAjustarFaltas = onAjustarFaltas
                     )
                 }
@@ -270,7 +272,12 @@ private fun MensagemCentral(texto: String, acao: String, onAcao: () -> Unit, hor
 // ───────────────────────── Resumo ─────────────────────────
 
 @Composable
-private fun SecaoResumo(ciclo: CicloComSaldo, mensagem: String?, onAjustarFaltas: (Int?) -> Unit) {
+private fun SecaoResumo(
+    ciclo: CicloComSaldo,
+    mensagem: String?,
+    salvandoFaltas: Boolean,
+    onAjustarFaltas: (Int?) -> Unit
+) {
     val saldo = ciclo.saldo
     val c = ciclo.ciclo
     var mostrarDialogo by rememberSaveable { mutableStateOf(false) }
@@ -322,8 +329,10 @@ private fun SecaoResumo(ciclo: CicloComSaldo, mensagem: String?, onAjustarFaltas
             }
 
             MensagemValidacao(mensagem)
+            // Ciclo ignorado não entra no saldo: ajustar faltas nele só geraria recusa.
             OutlinedButton(
                 onClick = { mostrarDialogo = true },
+                enabled = !c.estaIgnorado && !salvandoFaltas,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) { Text("Ajustar faltas") }
         }
@@ -558,12 +567,12 @@ private fun SecaoVenda(
                     .fillMaxWidth()
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 shape = RoundedCornerShape(MeuPontoTokens.Raio.Medio),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                colors = CardDefaults.cardColors(containerColor = warningContainerColor())
             ) {
                 Text(
                     text = avisoVenda,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.padding(12.dp)
                 )
             }
@@ -596,7 +605,8 @@ private fun CartaoVendaInconsistente(ciclo: CicloComSaldo, habilitado: Boolean, 
             .fillMaxWidth()
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(MeuPontoTokens.Raio.Medio),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        // Cor de aviso: verde/vermelho são reservados a entrada/saída.
+        colors = CardDefaults.cardColors(containerColor = warningContainerColor())
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -604,7 +614,7 @@ private fun CartaoVendaInconsistente(ciclo: CicloComSaldo, habilitado: Boolean, 
                     "vendidos), mas o ciclo tem ${saldo.vendidos} vendidos, ${saldo.gozados} gozados e " +
                     "${saldo.marcados} marcados. Revise a venda ou os períodos (informativo).",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                color = MaterialTheme.colorScheme.onTertiaryContainer
             )
             if (saldo.vendidos > alvo) {
                 TextButton(onClick = onAjustar, enabled = habilitado, modifier = Modifier.heightIn(min = 48.dp)) {

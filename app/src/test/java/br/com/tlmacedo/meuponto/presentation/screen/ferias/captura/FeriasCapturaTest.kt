@@ -44,9 +44,12 @@ class FeriasCapturaTest {
         nome: String,
         config: HomeConfig,
         tema: String = "light",
+        alturaDp: Int? = null,
         conteudo: @Composable () -> Unit,
     ) {
-        RuntimeEnvironment.setQualifiers(config.qualifiers)
+        // Altura maior só nos cenários cujo conteúdo principal ficaria abaixo da dobra.
+        val qualifiers = alturaDp?.let { config.qualifiers.replace(Regex("h\\d+dp"), "h${it}dp") } ?: config.qualifiers
+        RuntimeEnvironment.setQualifiers(qualifiers)
         RuntimeEnvironment.setFontScale(config.fonte)
         composeRule.setContent {
             MeuPontoTheme(temaForcado = tema, estiloVisualForcado = "material3") {
@@ -65,16 +68,16 @@ class FeriasCapturaTest {
         composeRule.onRoot().captureRoboImage("$DIRETORIO/${nome}_${config.rotulo}${if (tema == "dark") "_escuro" else ""}.png")
     }
 
-    private fun hub(nome: String, estado: FeriasHubUiState, config: HomeConfig, tema: String = "light") =
-        capturar("hub_$nome", config, tema) {
+    private fun hub(nome: String, estado: FeriasHubUiState, config: HomeConfig, tema: String = "light", alturaDp: Int? = null) =
+        capturar("hub_$nome", config, tema, alturaDp) {
             FeriasHubContent(
                 uiState = estado, onNavigateBack = {}, onAbrirCiclo = { _, _ -> }, onAbrirAjustes = {},
                 onAbrirAusencia = {}, onEditarEmprego = {}, onAlternarIgnorados = {}, onTentarNovamente = {},
             )
         }
 
-    private fun ciclo(nome: String, estado: CicloFeriasUiState, config: HomeConfig, tema: String = "light") =
-        capturar("ciclo_$nome", config, tema) {
+    private fun ciclo(nome: String, estado: CicloFeriasUiState, config: HomeConfig, tema: String = "light", alturaDp: Int? = null) =
+        capturar("ciclo_$nome", config, tema, alturaDp) {
             CicloFeriasContent(
                 uiState = estado, snackbarHostState = SnackbarHostState(), onNavigateBack = {},
                 onAbrirAusencia = {}, onSalvarPeriodo = { _, _ -> }, onAtualizarVenda = { _, _ -> },
@@ -96,16 +99,20 @@ class FeriasCapturaTest {
     @Test fun hubSemAdmissao_tabletRetrato() = hub("sem_admissao", FeriasFixtures.hubSemAdmissao(), HomeConfig.TABLET_RETRATO)
     @Test fun hubSemAdmissao_tabletPaisagem() = hub("sem_admissao", FeriasFixtures.hubSemAdmissao(), HomeConfig.TABLET_PAISAGEM)
 
-    @Test fun hubCiclosVariados_telefone() = hub("ciclos_variados", FeriasFixtures.hubCiclosVariados(), HomeConfig.TELEFONE)
-    @Test fun hubCiclosVariados_telefoneEscuro() = hub("ciclos_variados", FeriasFixtures.hubCiclosVariados(), HomeConfig.TELEFONE, "dark")
+    // Mais alta: os selos de aviso (Sem direito e Vencido) ficam nos ciclos mais antigos, no fim da lista.
+    @Test fun hubCiclosVariados_telefone() = hub("ciclos_variados", FeriasFixtures.hubCiclosVariados(), HomeConfig.TELEFONE, alturaDp = 1600)
+    @Test fun hubCiclosVariados_telefoneEscuro() = hub("ciclos_variados", FeriasFixtures.hubCiclosVariados(), HomeConfig.TELEFONE, "dark", alturaDp = 1600)
     @Test fun hubCiclosVariados_fonte2x() = hub("ciclos_variados", FeriasFixtures.hubCiclosVariados(), HomeConfig.FONTE_GRANDE)
     @Test fun hubCiclosVariados_tabletRetrato() = hub("ciclos_variados", FeriasFixtures.hubCiclosVariados(), HomeConfig.TABLET_RETRATO)
     @Test fun hubCiclosVariados_tabletPaisagem() = hub("ciclos_variados", FeriasFixtures.hubCiclosVariados(), HomeConfig.TABLET_PAISAGEM)
 
-    @Test fun hubDadosReais_telefone() = hub("dados_reais", FeriasFixtures.hubDadosReais(), HomeConfig.TELEFONE)
-    @Test fun hubDadosReais_fonte2x() = hub("dados_reais", FeriasFixtures.hubDadosReais(), HomeConfig.FONTE_GRANDE)
+    // Mais alta: os 5 ciclos e a dica do ponto de corte cabem na captura.
+    @Test fun hubDadosReais_telefone() = hub("dados_reais", FeriasFixtures.hubDadosReais(), HomeConfig.TELEFONE, alturaDp = 1400)
+    @Test fun hubDadosReais_fonte2x() = hub("dados_reais", FeriasFixtures.hubDadosReais(), HomeConfig.FONTE_GRANDE, alturaDp = 3000)
     @Test fun hubDadosReais_tabletRetrato() = hub("dados_reais", FeriasFixtures.hubDadosReais(), HomeConfig.TABLET_RETRATO)
     @Test fun hubDadosReais_tabletPaisagem() = hub("dados_reais", FeriasFixtures.hubDadosReais(), HomeConfig.TABLET_PAISAGEM)
+
+    @Test fun hubAdmissaoFutura_telefone() = hub("admissao_futura", FeriasFixtures.hubAdmissaoFutura(), HomeConfig.TELEFONE)
 
     @Test fun hubIgnoradosRecolhido_telefone() = hub("com_ignorados_recolhido", FeriasFixtures.hubIgnoradosRecolhido(), HomeConfig.TELEFONE)
     @Test fun hubIgnoradosRecolhido_fonte2x() = hub("com_ignorados_recolhido", FeriasFixtures.hubIgnoradosRecolhido(), HomeConfig.FONTE_GRANDE)
@@ -135,8 +142,9 @@ class FeriasCapturaTest {
     @Test fun cicloVencido_tabletRetrato() = ciclo("vencido", FeriasFixtures.detalheVencido(), HomeConfig.TABLET_RETRATO)
     @Test fun cicloVencido_tabletPaisagem() = ciclo("vencido", FeriasFixtures.detalheVencido(), HomeConfig.TABLET_PAISAGEM)
 
-    @Test fun cicloVendaInconsistente_telefone() = ciclo("venda_inconsistente", FeriasFixtures.detalheVendaInconsistente(), HomeConfig.TELEFONE)
-    @Test fun cicloVendaInconsistente_fonte2x() = ciclo("venda_inconsistente", FeriasFixtures.detalheVendaInconsistente(), HomeConfig.FONTE_GRANDE)
+    // Mais alta: o cartão de venda inconsistente e o stepper ficam abaixo do resumo e dos períodos.
+    @Test fun cicloVendaInconsistente_telefone() = ciclo("venda_inconsistente", FeriasFixtures.detalheVendaInconsistente(), HomeConfig.TELEFONE, alturaDp = 1500)
+    @Test fun cicloVendaInconsistente_fonte2x() = ciclo("venda_inconsistente", FeriasFixtures.detalheVendaInconsistente(), HomeConfig.FONTE_GRANDE, alturaDp = 3200)
     @Test fun cicloVendaInconsistente_tabletRetrato() = ciclo("venda_inconsistente", FeriasFixtures.detalheVendaInconsistente(), HomeConfig.TABLET_RETRATO)
     @Test fun cicloVendaInconsistente_tabletPaisagem() = ciclo("venda_inconsistente", FeriasFixtures.detalheVendaInconsistente(), HomeConfig.TABLET_PAISAGEM)
 

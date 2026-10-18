@@ -98,4 +98,52 @@ class FeriasHubViewModelTest {
         vm.alternarIgnorados()
         assertFalse(vm.uiState.value.mostrarIgnorados)
     }
+
+    @Test
+    fun `admissao futura sem ciclos informa quando o primeiro ciclo comeca`() {
+        val futura = LocalDate.of(2027, 2, 1)
+        coEvery { obterCiclos(7L, any()) } returns visao(futura)
+        val estado = criar().uiState.value
+        assertEquals(futura, estado.primeiroCicloEm)
+        assertFalse(estado.precisaDeAdmissao)
+    }
+
+    @Test
+    fun `com ciclos nao mostra a data do primeiro ciclo`() {
+        val adm = LocalDate.of(2021, 11, 10)
+        coEvery { obterCiclos(7L, any()) } returns visao(adm, listOf(ciclo(1, adm, EstadoCiclo.QUITADO)))
+        assertNull(criar().uiState.value.primeiroCicloEm)
+    }
+
+    @Test
+    fun `ciclo vencido sem periodos sugere o ponto de corte`() {
+        val adm = LocalDate.of(2018, 1, 1)
+        coEvery { obterCiclos(7L, any()) } returns visao(adm, listOf(ciclo(1, adm, EstadoCiclo.VENCIDO)))
+        assertTrue(criar().uiState.value.mostrarDicaPontoDeCorte)
+    }
+
+    @Test
+    fun `ciclo vencido com periodo nao sugere o ponto de corte`() {
+        val adm = LocalDate.of(2018, 1, 1)
+        val ferias = br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia(
+            id = 1, empregoId = 7, tipo = br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Ferias,
+            dataInicio = LocalDate.of(2019, 6, 1), dataFim = LocalDate.of(2019, 6, 10), periodoAquisitivoId = 1
+        )
+        val vencido = ciclo(1, adm, EstadoCiclo.VENCIDO).copy(ferias = listOf(ferias))
+        coEvery { obterCiclos(7L, any()) } returns visao(adm, listOf(vencido))
+        assertFalse(criar().uiState.value.mostrarDicaPontoDeCorte)
+    }
+
+    @Test
+    fun `recarregar cancela a leitura anterior e so a ultima vale`() {
+        val adm = LocalDate.of(2021, 11, 10)
+        val lenta = kotlinx.coroutines.CompletableDeferred<VisaoFerias>()
+        coEvery { obterCiclos(7L, any()) } coAnswers { lenta.await() }
+        val vm = criar() // init fica esperando a leitura lenta
+        coEvery { obterCiclos(7L, any()) } returns visao(adm, listOf(ciclo(5, adm.plusYears(4), EstadoCiclo.EM_AQUISICAO)))
+        vm.recarregar()
+        // A leitura antiga termina depois com dados velhos: não pode sobrescrever a nova.
+        lenta.complete(visao(adm, emptyList()))
+        assertEquals(1, vm.uiState.value.ciclosAtivos.size)
+    }
 }
