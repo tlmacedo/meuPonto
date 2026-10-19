@@ -63,6 +63,7 @@ class SelecionarMensagemNotificacaoUseCase @Inject constructor(
 
             TipoNotificacaoDia.TURNO_MAXIMO -> TipoNotificacaoPonto.TURNO_MAXIMO_SEM_INTERVALO_PROXIMO
             TipoNotificacaoDia.JORNADA_MAXIMA -> TipoNotificacaoPonto.JORNADA_MAXIMA_PROXIMA
+            TipoNotificacaoDia.ENTRE_JORNADAS -> TipoNotificacaoPonto.ENTRE_JORNADAS
         }
 
     fun chaveEstavel(

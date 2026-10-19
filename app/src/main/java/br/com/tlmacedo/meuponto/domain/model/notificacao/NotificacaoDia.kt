@@ -9,7 +9,14 @@ enum class TipoNotificacaoDia(val id: String, val titulo: String) {
     RETORNO("retorno", "Hora de retornar"),
     SAIDA("saida", "Hora de ir para casa"),
     TURNO_MAXIMO("turno_maximo", "Turno máximo permitido"),
-    JORNADA_MAXIMA("jornada_maxima", "Jornada máxima permitida")
+    JORNADA_MAXIMA("jornada_maxima", "Jornada máxima permitida"),
+
+    /**
+     * Aviso único de descanso entre jornadas: o início do dia cai antes de a
+     * interjornada mínima se completar. Fica por último para não alterar o
+     * ordinal (usado em requestCode/ids de notificação) dos tipos existentes.
+     */
+    ENTRE_JORNADAS("entre_jornadas", "Descanso entre jornadas")
 }
 
 enum class TipoNotificacaoPonto {

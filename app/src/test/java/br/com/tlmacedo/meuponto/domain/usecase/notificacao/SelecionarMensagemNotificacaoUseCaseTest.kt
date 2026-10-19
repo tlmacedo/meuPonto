@@ -132,6 +132,14 @@ class SelecionarMensagemNotificacaoUseCaseTest {
     }
 
     @Test
+    fun `aviso de descanso entre jornadas mapeia sempre para ENTRE_JORNADAS`() {
+        listOf(-5, 0, 5).forEach { offset ->
+            assertThat(useCase.tipoParaLembrete(TipoNotificacaoDia.ENTRE_JORNADAS, offset))
+                .isEqualTo(TipoNotificacaoPonto.ENTRE_JORNADAS)
+        }
+    }
+
+    @Test
     fun `modo serias nunca devolve mensagem engracada do catalogo embutido`() {
         val engracadas = CatalogoMensagensNotificacao.modelos
             .filter { it.tom == br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagem.ENGRACADO }

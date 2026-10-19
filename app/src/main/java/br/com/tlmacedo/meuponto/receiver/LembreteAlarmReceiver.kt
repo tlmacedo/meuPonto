@@ -96,12 +96,16 @@ class LembreteAlarmReceiver : BroadcastReceiver() {
             TipoNotificacaoDia.SAIDA -> config.horaIrCasaAtivo
             TipoNotificacaoDia.TURNO_MAXIMO -> config.turnoMaximoExcedidoAtivo
             TipoNotificacaoDia.JORNADA_MAXIMA -> config.jornadaMaximaExcedidaAtivo
+            // O aviso de descanso entre jornadas nasce do lembrete de início do dia.
+            TipoNotificacaoDia.ENTRE_JORNADAS -> config.horaComecaAtivo
         }
         if (!ativo) return
 
         val pontos = pontoRepository.buscarPorEmpregoEData(empregoId, data)
         val podeNotificar = when (tipo) {
-            TipoNotificacaoDia.INICIO -> pontos.isEmpty()
+            TipoNotificacaoDia.INICIO,
+            // Se o usuário já registrou ponto, o aviso de descanso perde o sentido.
+            TipoNotificacaoDia.ENTRE_JORNADAS -> pontos.isEmpty()
             TipoNotificacaoDia.INTERVALO -> pontos.size == 1
             TipoNotificacaoDia.RETORNO -> pontos.size == 2
             TipoNotificacaoDia.SAIDA -> pontos.isNotEmpty() && pontos.size % 2 == 1
