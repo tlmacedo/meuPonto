@@ -310,6 +310,8 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         context.prefsGlobaisDataStore.edit { prefs ->
             if (uri.isNullOrBlank()) prefs.remove(Keys.BACKUP_PASTA_PUBLICA_URI)
             else prefs[Keys.BACKUP_PASTA_PUBLICA_URI] = uri
+            // A pasta nova não tem o backup anterior: o próximo local deve rodar.
+            limparReferenciaBackup(prefs, TipoBackupDestino.LOCAL)
         }
     }
 
@@ -328,6 +330,16 @@ class PreferenciasGlobaisDataStore @Inject constructor(
                 else -> prefs[Keys.ULTIMO_BACKUP_LOCAL] = now
             }
         }
+    }
+
+    /**
+     * Esquece a impressão digital e a confirmação "em dia" dos destinos (todos, se nenhum for
+     * informado), para o próximo backup automático rodar. Usar quando o estado do destino muda
+     * por fora: restauração de backup, novo login em nuvem, troca da pasta pública.
+     */
+    suspend fun limparReferenciasBackup(vararg destinos: TipoBackupDestino) {
+        val alvo = if (destinos.isEmpty()) TipoBackupDestino.values().toList() else destinos.toList()
+        context.prefsGlobaisDataStore.edit { prefs -> alvo.forEach { limparReferenciaBackup(prefs, it) } }
     }
 
     /** Remove a impressão digital e a confirmação "em dia" do destino (próximo backup volta a rodar). */

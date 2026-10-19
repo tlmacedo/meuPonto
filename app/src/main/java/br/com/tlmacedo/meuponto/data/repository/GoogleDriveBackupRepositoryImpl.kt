@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/GoogleDriveBackupRepositoryImpl.kt
 package br.com.tlmacedo.meuponto.data.repository
 
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
 import android.content.Context
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.entity.FotoCloudSyncEntity
@@ -131,6 +132,8 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                     refreshToken = tokens.refreshToken,
                     conta = email
                 )
+                // Conta nova/reconectada: o backup anterior pode não existir nela; o próximo automático deve rodar.
+                preferencesDataStore.limparReferenciasBackup(TipoBackupDestino.GOOGLE_DRIVE)
                 Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
                     "evento=backup_nuvem_login_sucesso provider=GOOGLE_DRIVE conta=%s",
                     email.paraLogSeguro()

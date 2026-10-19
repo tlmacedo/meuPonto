@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.data.repository
 
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
 import android.content.Context
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.entity.FotoCloudSyncEntity
@@ -130,6 +131,8 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     refreshToken = tokens.refreshToken,
                     conta = email
                 )
+                // Conta nova/reconectada: o backup anterior pode não existir nela; o próximo automático deve rodar.
+                preferencesDataStore.limparReferenciasBackup(TipoBackupDestino.ONE_DRIVE)
                 Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
                     "evento=backup_nuvem_login_sucesso provider=ONEDRIVE conta=%s",
                     email.paraLogSeguro()
