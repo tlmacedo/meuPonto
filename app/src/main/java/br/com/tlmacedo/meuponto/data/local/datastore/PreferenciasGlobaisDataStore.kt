@@ -17,6 +17,7 @@ import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.BackupPeriodo
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.FormatoData
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.FormatoHora
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.TemaEscuro
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
 import br.com.tlmacedo.meuponto.util.security.SecureTokenStorage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -64,6 +65,14 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         val BACKUP_NUVEM_ATIVO = booleanPreferencesKey("backup_nuvem_ativo")
         val ULTIMO_BACKUP_LOCAL = longPreferencesKey("ultimo_backup_local")
         val ULTIMO_BACKUP_NUVEM = longPreferencesKey("ultimo_backup_nuvem")
+        // Backup só com alteração: último instante em que local/nuvem foram confirmados "em dia"
+        // (checagem sem alteração) — evita alerta falso de backup desatualizado.
+        val BACKUP_LOCAL_EM_DIA_EM = longPreferencesKey("backup_local_em_dia_em")
+        val BACKUP_NUVEM_EM_DIA_EM = longPreferencesKey("backup_nuvem_em_dia_em")
+
+        // Impressão digital do conteúdo no último backup bem-sucedido, por destino
+        fun impressaoDigitalBackup(destino: TipoBackupDestino) =
+            stringPreferencesKey("backup_impressao_digital_${destino.name.lowercase()}")
 
         // Agendamento do backup automático (global: vale para local e nuvem)
         val BACKUP_PERIODO = intPreferencesKey("backup_periodo")
@@ -132,6 +141,8 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             backupNuvemAtivo = prefs[Keys.BACKUP_NUVEM_ATIVO] ?: false,
             ultimoBackupLocal = prefs[Keys.ULTIMO_BACKUP_LOCAL] ?: 0L,
             ultimoBackupNuvem = prefs[Keys.ULTIMO_BACKUP_NUVEM] ?: 0L,
+            backupLocalEmDiaEm = prefs[Keys.BACKUP_LOCAL_EM_DIA_EM] ?: 0L,
+            backupNuvemEmDiaEm = prefs[Keys.BACKUP_NUVEM_EM_DIA_EM] ?: 0L,
             backupPeriodo = BackupPeriodo.fromOrdinal(
                 prefs[Keys.BACKUP_PERIODO] ?: BackupPeriodo.DIARIO.ordinal
             ),
@@ -272,6 +283,9 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             backupNuvemAtivo?.let { prefs[Keys.BACKUP_NUVEM_ATIVO] = it }
             ultimoBackup?.let { prefs[Keys.ULTIMO_BACKUP_LOCAL] = it }
             ultimoBackupNuvem?.let { prefs[Keys.ULTIMO_BACKUP_NUVEM] = it }
+            // Zerar o último backup invalida a impressão digital: o próximo backup deve rodar.
+            if (ultimoBackup == 0L) limparReferenciaBackup(prefs, TipoBackupDestino.LOCAL)
+            if (ultimoBackupNuvem == 0L) limparReferenciaBackup(prefs, TipoBackupDestino.GOOGLE_DRIVE)
             contaGoogle?.let {
                 if (it.isEmpty()) prefs.remove(Keys.CONTA_GOOGLE_CONECTADA)
                 else prefs[Keys.CONTA_GOOGLE_CONECTADA] = it
@@ -316,6 +330,39 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         }
     }
 
+    /** Remove a impressão digital e a confirmação "em dia" do destino (próximo backup volta a rodar). */
+    private fun limparReferenciaBackup(prefs: androidx.datastore.preferences.core.MutablePreferences, destino: TipoBackupDestino) {
+        prefs.remove(Keys.impressaoDigitalBackup(destino))
+        when (destino) {
+            TipoBackupDestino.LOCAL -> prefs.remove(Keys.BACKUP_LOCAL_EM_DIA_EM)
+            TipoBackupDestino.GOOGLE_DRIVE -> prefs.remove(Keys.BACKUP_NUVEM_EM_DIA_EM)
+            else -> Unit
+        }
+    }
+
+    /** Impressão digital do conteúdo no último backup bem-sucedido do destino (null se não houver). */
+    suspend fun obterImpressaoDigitalBackup(destino: TipoBackupDestino): String? =
+        context.prefsGlobaisDataStore.data.first()[Keys.impressaoDigitalBackup(destino)]
+
+    suspend fun salvarImpressaoDigitalBackup(destino: TipoBackupDestino, impressao: String) {
+        context.prefsGlobaisDataStore.edit { it[Keys.impressaoDigitalBackup(destino)] = impressao }
+    }
+
+    /**
+     * Registra que o destino foi checado e não tinha alteração a enviar (backup pulado).
+     * Só local e Google Drive entram no alerta de backup desatualizado.
+     */
+    suspend fun registrarBackupEmDia(destino: TipoBackupDestino) {
+        val agora = System.currentTimeMillis()
+        context.prefsGlobaisDataStore.edit { prefs ->
+            when (destino) {
+                TipoBackupDestino.LOCAL -> prefs[Keys.BACKUP_LOCAL_EM_DIA_EM] = agora
+                TipoBackupDestino.GOOGLE_DRIVE -> prefs[Keys.BACKUP_NUVEM_EM_DIA_EM] = agora
+                else -> Unit
+            }
+        }
+    }
+
     suspend fun salvarDropbox(
         accessToken: String? = null,
         refreshToken: String? = null,
@@ -333,6 +380,7 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             }
             backupAtivo?.let { prefs[Keys.BACKUP_DROPBOX_ATIVO] = it }
             ultimoBackup?.let { prefs[Keys.ULTIMO_BACKUP_DROPBOX] = it }
+            if (ultimoBackup == 0L) limparReferenciaBackup(prefs, TipoBackupDestino.DROPBOX)
         }
     }
 
@@ -357,6 +405,7 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             }
             backupAtivo?.let { prefs[Keys.BACKUP_NUVEM_ATIVO] = it }
             ultimoBackup?.let { prefs[Keys.ULTIMO_BACKUP_NUVEM] = it }
+            if (ultimoBackup == 0L) limparReferenciaBackup(prefs, TipoBackupDestino.GOOGLE_DRIVE)
         }
     }
 
@@ -383,6 +432,7 @@ class PreferenciasGlobaisDataStore @Inject constructor(
             }
             backupAtivo?.let { prefs[Keys.BACKUP_ONEDRIVE_ATIVO] = it }
             ultimoBackup?.let { prefs[Keys.ULTIMO_BACKUP_ONEDRIVE] = it }
+            if (ultimoBackup == 0L) limparReferenciaBackup(prefs, TipoBackupDestino.ONE_DRIVE)
         }
     }
 

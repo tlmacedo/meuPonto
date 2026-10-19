@@ -22,8 +22,9 @@ class VerificarBackupSaudavelUseCase @Inject constructor(
 
     suspend operator fun invoke(limiteDias: Int = 7): StatusBackup {
         val prefs = preferencesDataStore.preferenciasGlobais.first()
-        val ultimoLocal = prefs.ultimoBackupLocal
-        val ultimoNuvem = prefs.ultimoBackupNuvem
+        // Backup pulado por falta de alteração também conta como "em dia".
+        val ultimoLocal = maxOf(prefs.ultimoBackupLocal, prefs.backupLocalEmDiaEm)
+        val ultimoNuvem = maxOf(prefs.ultimoBackupNuvem, prefs.backupNuvemEmDiaEm)
 
         val timestampMaisRecente = maxOf(ultimoLocal, ultimoNuvem)
 
