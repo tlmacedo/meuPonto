@@ -782,6 +782,43 @@ class OrquestrarLembretesDiaUseCaseTest {
             .isEqualTo("permitida=10:33;restante=2h 33min;descanso=10h")
     }
 
+    @Test
+    fun `saida do ciclo anterior depois do inicio normal move a serie para 19h30`() = runTest {
+        hojeEm(sextaFeira16, "2026-10-16T08:35")
+        configInicio(antes = 10, noHorario = true, depois = 60)
+        pontosAnteriores(cicloDe15deOutubro("2026-10-16T08:30"))
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(pontos = emptyList())
+
+        useCase(empregoId = empregoId, data = data)
+
+        assertThat(agendados.map { it.tipo to it.horario }).containsExactly(
+            TipoNotificacaoDia.INICIO to data.atTime(19, 30),
+            TipoNotificacaoDia.INICIO to data.atTime(20, 30)
+        ).inOrder()
+        val aviso = notificacao(TipoNotificacaoDia.ENTRE_JORNADAS)
+        assertThat(aviso.status).isEqualTo(StatusNotificacaoDia.INDISPONIVEL)
+        assertThat(aviso.motivo).isEqualTo("Horário já passou")
+        val inicios = notificacaoRepository.salvas.filter { it.tipo == TipoNotificacaoDia.INICIO }
+        assertThat(inicios.map { it.horario }).containsExactly(
+            data.atTime(19, 30), data.atTime(20, 30)
+        ).inOrder()
+    }
+
+    @Test
+    fun `config so com antes mantem ao menos o lembrete no horario permitido`() = runTest {
+        hojeEm(sextaFeira16, "2026-10-16T06:00")
+        configInicio(antes = 10, noHorario = false, depois = 0)
+        pontosAnteriores(cicloDe15deOutubro("2026-10-16T00:33"))
+        coEvery { obterResumoDiaCompleto(empregoId, data) } returns resumo(pontos = emptyList())
+
+        useCase(empregoId = empregoId, data = data)
+
+        assertThat(agendados.map { Triple(it.tipo, it.horario, it.offset) }).containsExactly(
+            Triple(TipoNotificacaoDia.ENTRE_JORNADAS, data.atTime(8, 0), 0),
+            Triple(TipoNotificacaoDia.INICIO, data.atTime(11, 33), 0)
+        ).inOrder()
+    }
+
     @get:org.junit.Rule
     val pasta = org.junit.rules.TemporaryFolder()
 

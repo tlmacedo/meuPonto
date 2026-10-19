@@ -13,7 +13,9 @@ object CalculoInterjornadaLembrete {
         ultimaSaida.plusMinutes(intervaloMinimoMinutos.toLong())
 
     /**
-     * Hora efetiva da última SAÍDA registrada antes de [limite], ou null quando não há
+     * Hora efetiva da última SAÍDA registrada antes de [limite] (no orquestrador: o maior entre o
+     * início normal do dia e o instante atual, pois uma saída do ciclo anterior depois do
+     * início normal também vale), ou null quando não há
      * saída a considerar.
      *
      * - A escolha usa a data/hora REAL do registro ([Ponto.dataHora]), então uma saída do

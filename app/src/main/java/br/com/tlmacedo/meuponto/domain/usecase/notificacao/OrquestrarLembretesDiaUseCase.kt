@@ -181,6 +181,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
                 empregoId = empId,
                 data = data,
                 inicio = inicio,
+                agora = agora,
                 intervaloMinimoInterjornadaMinutos = contexto.intervaloMinimoInterjornadaMinutos
             )
         } else {
@@ -217,6 +218,8 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             config.entradaDepoisMinutos
         )
             .filter { entradaPermitida == null || it >= 0 }
+            // Se só havia "antes", mantém ao menos o lembrete no horário permitido.
+            .ifEmpty { listOf(0) }
             .forEach { offset ->
                 registrar(
                     tipo = TipoNotificacaoDia.INICIO,
@@ -414,6 +417,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
         empregoId: Long,
         data: LocalDate,
         inicio: LocalDateTime,
+        agora: LocalDateTime,
         intervaloMinimoInterjornadaMinutos: Int
     ): LocalDateTime? {
         val anteriores = runCatching {
@@ -426,7 +430,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
             .getOrNull()
             ?: return null
 
-        val ultimaSaida = CalculoInterjornadaLembrete.ultimaSaidaAntesDe(anteriores, inicio)
+        val ultimaSaida = CalculoInterjornadaLembrete.ultimaSaidaAntesDe(anteriores, maxOf(inicio, agora))
             ?: return null
         val permitida = CalculoInterjornadaLembrete.entradaPermitida(
             ultimaSaida,
