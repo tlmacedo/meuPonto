@@ -1,12 +1,9 @@
 package br.com.tlmacedo.meuponto.domain.usecase.backup
 
-import br.com.tlmacedo.meuponto.data.local.database.dao.AuditLogDao
-import br.com.tlmacedo.meuponto.data.local.database.dao.PontoDao
+import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
 import timber.log.Timber
-import java.time.ZoneId
 import javax.inject.Inject
 
 enum class TipoBackupDestino {
@@ -31,16 +28,15 @@ data class VerificacaoBackup(
  * que o backup guarda (ver [ImpressaoDigitalDadosBackup]) mudou desde o último
  * backup bem-sucedido DAQUELE destino.
  *
- * Compatibilidade: sem impressão digital salva (primeira checagem após atualizar o
- * app) vale a regra antiga por data — atividade em pontos/auditoria depois do
- * último backup. Falha ao calcular a impressão conta como "houve alteração":
- * na dúvida, protege o dado.
+ * Sem impressão salva para o destino (primeira checagem após atualizar o app, login novo,
+ * restauração...) sempre há alteração: custa um backup a mais, uma única vez, mas nunca
+ * deixa edições fora do backup. Falha ao calcular a impressão também conta como alteração.
+ * O destino LOCAL inclui as preferências (DataStore) no cálculo, pois o zip local as guarda.
  */
 class VerificarAtividadeDesdeUltimoBackupUseCase @Inject constructor(
-    private val pontoDao: PontoDao,
-    private val auditLogDao: AuditLogDao,
     private val preferenciasGlobaisDataStore: PreferenciasGlobaisDataStore,
-    private val impressaoDigital: ImpressaoDigitalDadosBackup
+    private val impressaoDigital: ImpressaoDigitalDadosBackup,
+    private val checkpointManager: DatabaseCheckpointManager
 ) {
 
     /** Atalho: apenas se houve alteração (sem guardar a impressão calculada). */
@@ -52,17 +48,24 @@ class VerificarAtividadeDesdeUltimoBackupUseCase @Inject constructor(
      * ainda calcula a impressão para ser salva se o backup der certo.
      */
     suspend fun verificar(destino: TipoBackupDestino, forcar: Boolean = false): VerificacaoBackup {
-        val atual = calcularImpressaoOuNulo()
+        // Novo ciclo: bloqueios de checkpoint de backups anteriores não valem mais.
+        checkpointManager.reiniciarIndicadorCheckpointDeBackup()
+        val atual = calcularImpressaoOuNulo(destino)
         if (forcar || atual == null) return VerificacaoBackup(true, atual)
 
         val salva = preferenciasGlobaisDataStore.obterImpressaoDigitalBackup(destino)
-        val houve = if (salva != null) salva != atual else houveAtividadePorData(destino)
-        return VerificacaoBackup(houve, atual)
+        return VerificacaoBackup(houveAlteracao = salva == null || salva != atual, impressaoDigital = atual)
     }
 
     /** Chamar só quando o backup terminou COM SUCESSO, com a verificação feita antes dele. */
     suspend fun registrarSucesso(destino: TipoBackupDestino, verificacao: VerificacaoBackup) {
         val impressao = verificacao.impressaoDigital ?: return
+        if (checkpointManager.checkpointDeBackupFicouOcupado) {
+            // O checkpoint do WAL ficou bloqueado: o .db copiado pode estar sem as últimas
+            // linhas, então o backup não é dado como confirmado (o próximo ciclo refaz).
+            Timber.w("backup_impressao_digital_nao_salva_checkpoint_ocupado destino=%s", destino)
+            return
+        }
         try {
             preferenciasGlobaisDataStore.salvarImpressaoDigitalBackup(destino, impressao)
         } catch (e: CancellationException) {
@@ -84,33 +87,12 @@ class VerificarAtividadeDesdeUltimoBackupUseCase @Inject constructor(
         }
     }
 
-    private suspend fun calcularImpressaoOuNulo(): String? = try {
-        impressaoDigital.calcular()
+    private suspend fun calcularImpressaoOuNulo(destino: TipoBackupDestino): String? = try {
+        impressaoDigital.calcular(incluirDataStores = destino == TipoBackupDestino.LOCAL)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         Timber.w(e, "backup_impressao_digital_falhou_assumindo_alteracao")
         null
-    }
-
-    /** Regra antiga: atividade em pontos/auditoria depois do último backup do destino. */
-    private suspend fun houveAtividadePorData(destino: TipoBackupDestino): Boolean {
-        val prefs = preferenciasGlobaisDataStore.preferenciasGlobais.first()
-        val ultimoBackup = when (destino) {
-            TipoBackupDestino.LOCAL -> prefs.ultimoBackupLocal
-            TipoBackupDestino.GOOGLE_DRIVE -> prefs.ultimoBackupNuvem
-            TipoBackupDestino.DROPBOX -> prefs.ultimoBackupDropbox
-            TipoBackupDestino.ONE_DRIVE -> prefs.ultimoBackupOneDrive
-        }
-
-        val ultimaAtualizacaoPonto = pontoDao.buscarUltimaAtualizacao() ?: 0L
-        val ultimoLogPonto = auditLogDao.buscarLogMaisRecenteRelevanteParaBackup()
-        val ultimaAtualizacaoAuditoria = ultimoLogPonto
-            ?.criadoEm
-            ?.atZone(ZoneId.systemDefault())
-            ?.toInstant()
-            ?.toEpochMilli() ?: 0L
-
-        return maxOf(ultimaAtualizacaoPonto, ultimaAtualizacaoAuditoria) > ultimoBackup
     }
 }

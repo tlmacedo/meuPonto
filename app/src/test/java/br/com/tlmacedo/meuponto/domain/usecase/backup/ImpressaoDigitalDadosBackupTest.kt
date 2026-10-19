@@ -51,7 +51,8 @@ class ImpressaoDigitalDadosBackupTest {
         calculadora = ImpressaoDigitalDadosBackup(
             abrirBanco = { db },
             colunasIgnoradas = mapOf("relevante" to setOf("sync")),
-            tabelas = listOf("relevante")
+            tabelas = listOf("relevante"),
+            diretorioDataStore = { null }
         )
     }
 

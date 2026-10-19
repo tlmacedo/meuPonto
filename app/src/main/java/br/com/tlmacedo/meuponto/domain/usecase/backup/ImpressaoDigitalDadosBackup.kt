@@ -1,6 +1,14 @@
 package br.com.tlmacedo.meuponto.domain.usecase.backup
 
+import android.content.Context
 import android.database.Cursor
+import androidx.datastore.preferences.core.PreferencesSerializer
+import androidx.datastore.preferences.core.Preferences
+import dagger.hilt.android.qualifiers.ApplicationContext
+import okio.buffer
+import okio.sink
+import okio.source
+import java.io.File
 import androidx.sqlite.db.SupportSQLiteDatabase
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import kotlinx.coroutines.Dispatchers
@@ -24,28 +32,58 @@ import javax.inject.Inject
 class ImpressaoDigitalDadosBackup internal constructor(
     private val abrirBanco: () -> SupportSQLiteDatabase,
     private val colunasIgnoradas: Map<String, Set<String>>,
-    private val tabelas: List<String>
+    private val tabelas: List<String>,
+    private val diretorioDataStore: () -> File?
 ) {
 
     @Inject
-    constructor(database: MeuPontoDatabase) : this(
+    constructor(database: MeuPontoDatabase, @ApplicationContext context: Context) : this(
         abrirBanco = { database.openHelper.readableDatabase },
         colunasIgnoradas = COLUNAS_IGNORADAS,
-        tabelas = TABELAS_INCLUIDAS
+        tabelas = TABELAS_INCLUIDAS,
+        diretorioDataStore = { File(context.filesDir, "datastore") }
     )
 
-    /** Hash hexadecimal do conteúdo atual das tabelas relevantes. */
-    suspend fun calcular(): String = withContext(Dispatchers.IO) {
+    /**
+     * Hash hexadecimal do conteúdo atual das tabelas relevantes.
+     *
+     * @param incluirDataStores inclui as preferências (arquivos de `filesDir/datastore`), que só o
+     * backup LOCAL guarda; a nuvem leva apenas o `.db`. Veja [DATASTORES_INCLUIDOS].
+     */
+    suspend fun calcular(incluirDataStores: Boolean = false): String = withContext(Dispatchers.IO) {
         val banco = abrirBanco()
         val digest = MessageDigest.getInstance("SHA-256")
-        // Uma leitura consistente: as tabelas são lidas dentro de uma só transação de leitura.
-        banco.beginTransactionNonExclusive()
+        // Leitura consistente das tabelas numa transação somente leitura (DEFERRED): não pega o
+        // lock de escrita, ao contrário de beginTransactionNonExclusive (BEGIN IMMEDIATE).
+        banco.beginTransactionReadOnly()
         try {
             tabelas.forEach { tabela -> incluirTabela(banco, digest, tabela) }
         } finally {
             banco.endTransaction()
         }
+        if (incluirDataStores) incluirDataStores(digest)
         digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun incluirDataStores(digest: MessageDigest) {
+        val dir = diretorioDataStore() ?: return
+        val arquivos = dir.listFiles { f -> f.isFile && f.name.endsWith(EXTENSAO_DATASTORE) }
+            ?.sortedBy { it.name }
+            .orEmpty()
+        arquivos.forEach { arquivo ->
+            val nome = arquivo.name.removeSuffix(EXTENSAO_DATASTORE)
+            if (nome in DATASTORES_EXCLUIDOS || PREFIXOS_DATASTORES_EXCLUIDOS.any { nome.startsWith(it) }) return@forEach
+            val prefs = lerPreferencias(arquivo) ?: return@forEach
+            val entradas = prefs.asMap().entries
+                .filterNot { chaveDeControle(it.key.name) }
+                .sortedBy { it.key.name }
+            if (entradas.isEmpty()) return@forEach
+            digest.atualizar("#D:$nome")
+            entradas.forEach { (chave, valor) ->
+                val texto = if (valor is Set<*>) valor.map { it.toString() }.sorted().toString() else valor.toString()
+                digest.atualizar("${chave.name}=${valor.javaClass.simpleName}:${texto.length}:$texto")
+            }
+        }
     }
 
     private fun incluirTabela(banco: SupportSQLiteDatabase, digest: MessageDigest, tabela: String) {
@@ -81,6 +119,83 @@ class ImpressaoDigitalDadosBackup internal constructor(
     }
 
     companion object {
+        private const val EXTENSAO_DATASTORE = ".preferences_pb"
+
+        /**
+         * Arquivos de `filesDir/datastore` (sem extensão) cujo conteúdo é configuração do usuário
+         * e vai no backup LOCAL: preferências globais, preferências do app (tema, emprego ativo,
+         * notificações, biometria...), preferências antigas e padrão de widget. Chaves de controle
+         * do próprio backup saem por [chaveDeControle].
+         */
+        val DATASTORES_INCLUIDOS: Set<String> = setOf(
+            "meuponto_preferencias_globais",
+            "meu_ponto_preferences",
+            "meuponto_preferences",
+            "widget_config_padrao"
+        )
+
+        /**
+         * DataStores que mudam sozinhos em segundo plano ou são só controle: agenda diária de
+         * notificações (escrita pelos workers de lembrete), checagem de atualização do app,
+         * flags de migração e estado de assinatura (sincronizado com a loja).
+         */
+        val DATASTORES_EXCLUIDOS: Set<String> = setOf(
+            "notificacoes_dia_preferences",
+            "meuponto_app_update",
+            "migracoes",
+            "assinatura_prefs",
+            "assinatura_test_override_prefs"
+        )
+
+        /** Estado de cada instância de widget (Glance), reescrito pelo WidgetUpdateWorker. */
+        val PREFIXOS_DATASTORES_EXCLUIDOS: List<String> = listOf("appWidget-")
+
+        /** Chaves de preferências escritas pelo próprio backup/workers (denylist exata). */
+        val CHAVES_CONTROLE_EXATAS: Set<String> = setOf(
+            "google_drive_hash_folder_id",   // gravada durante o upload para o Drive
+            "pending_import_result"          // resultado transitório de importação
+        )
+
+        /**
+         * Prefixos de chaves de controle: último backup por destino, impressão digital, "em dia"
+         * e as marcas diárias de alerta (`data_alerta_*`, escritas pelos workers de alerta).
+         */
+        val PREFIXOS_CHAVES_CONTROLE: List<String> = listOf(
+            "ultimo_backup",
+            "backup_impressao_digital_",
+            "backup_local_em_dia_em",
+            "backup_nuvem_em_dia_em",
+            "data_alerta_"
+        )
+
+        /** Se a chave é de controle (fora da impressão do DataStore). */
+        fun chaveDeControle(nome: String): Boolean =
+            nome in CHAVES_CONTROLE_EXATAS || PREFIXOS_CHAVES_CONTROLE.any { nome.startsWith(it) }
+
+        /** Chaves que guardam referências de backup e são descartadas ao restaurar um arquivo de DataStore. */
+        private fun chaveDeReferencia(nome: String): Boolean =
+            nome.startsWith("backup_impressao_digital_") || nome == "backup_local_em_dia_em" || nome == "backup_nuvem_em_dia_em"
+
+        /** Lê um arquivo `.preferences_pb`; null se ilegível. */
+        private fun lerPreferencias(arquivo: File): Preferences? = try {
+            arquivo.source().buffer().use { kotlinx.coroutines.runBlocking { PreferencesSerializer.readFrom(it) } }
+        } catch (e: Exception) {
+            null
+        }
+
+        /**
+         * Remove, de um arquivo de preferências globais restaurado (ainda em área temporária),
+         * as impressões digitais e confirmações "em dia" vindas do backup. Sem efeito se ilegível.
+         */
+        fun removerReferenciasDeBackupDoArquivo(arquivo: File) {
+            val prefs = lerPreferencias(arquivo) ?: return
+            val alvo = prefs.asMap().keys.filter { chaveDeReferencia(it.name) }
+            if (alvo.isEmpty()) return
+            val mutavel = prefs.toMutablePreferences()
+            alvo.forEach { mutavel.remove(it) }
+            arquivo.sink().buffer().use { kotlinx.coroutines.runBlocking { PreferencesSerializer.writeTo(mutavel, it) } }
+        }
+
         /**
          * Tabelas cujo conteúdo é dado do usuário e vai no backup: pontos, ausências,
          * ajustes de saldo, fechamentos, eventos de banco de horas, férias (configuração
@@ -131,7 +246,8 @@ class ImpressaoDigitalDadosBackup internal constructor(
          * nuvem (mudam durante o próprio backup, não são dado do usuário).
          */
         val COLUNAS_IGNORADAS: Map<String, Set<String>> = mapOf(
-            "fotos_comprovante" to setOf("sincronizadoNuvem", "sincronizadoEm", "cloudFileId")
+            // atualizadoEm também: marcarComoSincronizado o reescreve durante o próprio backup.
+            "fotos_comprovante" to setOf("sincronizadoNuvem", "sincronizadoEm", "cloudFileId", "atualizadoEm")
         )
     }
 }
