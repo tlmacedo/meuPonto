@@ -39,6 +39,8 @@ class LocalBackupWorker @AssistedInject constructor(
 
             val verificacao = try {
                 verificarAtividadeDesdeUltimoBackupUseCase.verificar(TipoBackupDestino.LOCAL)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.tag("MeuPontoBackup").w(
                     e,
@@ -69,6 +71,8 @@ class LocalBackupWorker @AssistedInject constructor(
                 )
                 if (runAttemptCount < 3) Result.retry() else Result.failure()
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.tag("MeuPontoBackup").e(e, "worker_backup_local_excecao motivo=%s", e.message)
             Result.failure()

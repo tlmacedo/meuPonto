@@ -37,6 +37,8 @@ class DropboxBackupWorker @AssistedInject constructor(
         val forcarBackup = inputData.getBoolean(INPUT_FORCAR, false)
         val verificacao = try {
             verificarAtividadeDesdeUltimoBackupUseCase.verificar(TipoBackupDestino.DROPBOX, forcarBackup)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.w(
                 e,

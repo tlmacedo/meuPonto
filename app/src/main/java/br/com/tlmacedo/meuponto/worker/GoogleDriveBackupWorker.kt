@@ -37,6 +37,8 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
         val forcarBackup = inputData.getBoolean(INPUT_FORCAR, false)
         val verificacao = try {
             verificarAtividadeDesdeUltimoBackupUseCase.verificar(TipoBackupDestino.GOOGLE_DRIVE, forcarBackup)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.w(
                 e,

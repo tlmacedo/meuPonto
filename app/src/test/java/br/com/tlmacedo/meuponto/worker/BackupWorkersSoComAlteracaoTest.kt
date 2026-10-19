@@ -39,8 +39,11 @@ class BackupWorkersSoComAlteracaoTest {
     private val dropbox = mockk<DropboxBackupRepository>(relaxed = true)
     private val oneDrive = mockk<OneDriveBackupRepository>(relaxed = true)
 
+    private val paramsCriados = mutableListOf<WorkerParameters>()
+
     private fun params(forcar: Boolean): WorkerParameters {
         val p = mockk<WorkerParameters>(relaxed = true)
+        paramsCriados += p
         every { p.inputData } returns Data.Builder().putBoolean("forcar_backup", forcar).build()
         every { p.runAttemptCount } returns 0
         every { p.foregroundUpdater.setForegroundAsync(any(), any(), any()) } returns Futures.immediateFuture(null)
@@ -87,6 +90,8 @@ class BackupWorkersSoComAlteracaoTest {
             coVerify(exactly = 0) { verificar.registrarSucesso(destino, any()) }
         }
         verify(exactly = 0) { notificacao.criarNotificacaoBackupProgresso(any()) }
+        // Nem o foreground do WorkManager chega a ser pedido.
+        paramsCriados.forEach { verify(exactly = 0) { it.foregroundUpdater.setForegroundAsync(any(), any(), any()) } }
         verificarRepositorioNaoChamado()
     }
 
@@ -145,5 +150,22 @@ class BackupWorkersSoComAlteracaoTest {
 
         assertEquals(ListenableWorker.Result.success(), resultado)
         coVerify(exactly = 1) { local.realizarBackupLocal() }
+    }
+
+    @Test
+    fun `cancelamento durante a verificacao e relancado e nao vira backup`() = runTest {
+        TipoBackupDestino.values().forEach { destino ->
+            coEvery { verificar.verificar(destino, false) } throws kotlinx.coroutines.CancellationException("cancelado")
+
+            val relancou = try {
+                (worker(destino, false) as androidx.work.CoroutineWorker).doWork()
+                false
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                true
+            }
+
+            assertEquals("destino $destino", true, relancou)
+        }
+        verificarRepositorioNaoChamado()
     }
 }
