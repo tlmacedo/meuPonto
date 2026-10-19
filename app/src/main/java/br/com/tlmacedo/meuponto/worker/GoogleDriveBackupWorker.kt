@@ -10,6 +10,7 @@ import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
+import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificacaoBackup
 import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificarAtividadeDesdeUltimoBackupUseCase
 import br.com.tlmacedo.meuponto.worker.GoogleDriveBackupWorker.Companion.syncMutex
 import dagger.assisted.Assisted
@@ -34,21 +35,22 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
         )
 
         val forcarBackup = inputData.getBoolean(INPUT_FORCAR, false)
-        if (!forcarBackup) {
-            val deveExecutar = try {
-                verificarAtividadeDesdeUltimoBackupUseCase(TipoBackupDestino.GOOGLE_DRIVE)
-            } catch (e: Exception) {
-                Timber.w(
-                    e,
-                    "evento=google_drive_backup_worker_verificacao_atividade_falhou_prosseguindo motivo=%s",
-                    e.message
-                )
-                true
-            }
-            if (!deveExecutar) {
-                Timber.i("evento=google_drive_backup_worker_pulado_sem_atividade")
-                return Result.success()
-            }
+        val verificacao = try {
+            verificarAtividadeDesdeUltimoBackupUseCase.verificar(TipoBackupDestino.GOOGLE_DRIVE, forcarBackup)
+        } catch (e: Exception) {
+            Timber.w(
+                e,
+                "evento=google_drive_backup_worker_verificacao_atividade_falhou_prosseguindo motivo=%s",
+                e.message
+            )
+            VerificacaoBackup(houveAlteracao = true, impressaoDigital = null)
+        }
+        if (!verificacao.houveAlteracao) {
+            // Sem alteração desde o último backup deste destino: sai em silêncio
+            // (sem foreground, sem notificação) e espera o próximo período.
+            Timber.i("evento=google_drive_backup_worker_pulado_sem_atividade")
+            verificarAtividadeDesdeUltimoBackupUseCase.registrarSemAlteracao(TipoBackupDestino.GOOGLE_DRIVE)
+            return Result.success()
         }
 
         runCatching { setForeground(criarForegroundInfo()) }
@@ -61,7 +63,7 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
                 )
             }
         return try {
-            syncMutex.withLock { executarBackup() }
+            syncMutex.withLock { executarBackup(verificacao) }
         } catch (e: Exception) {
             Timber.e(
                 e,
@@ -86,7 +88,7 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
      * sistema de arquivos comum) — o mutex garante que só uma sequência de
      * sincronização roda por vez.
      */
-    private suspend fun executarBackup(): Result {
+    private suspend fun executarBackup(verificacao: VerificacaoBackup): Result {
         return try {
             if (!googleDriveBackupRepository.isUsuarioAutenticado()) {
                 Timber.w(
@@ -108,6 +110,8 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
                         "evento=google_drive_backup_worker_sucesso tentativa=%d",
                         runAttemptCount
                     )
+                    // Salva a impressão calculada ANTES do backup, só em caso de sucesso.
+                    verificarAtividadeDesdeUltimoBackupUseCase.registrarSucesso(TipoBackupDestino.GOOGLE_DRIVE, verificacao)
                     Result.success()
                 },
                 onFailure = { e ->
