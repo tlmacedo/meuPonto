@@ -75,14 +75,16 @@ fun DocumentoPdfPreview(
     arquivo: File,
     aoCompartilhar: () -> Unit,
     aoAbrirNoLeitor: () -> Unit,
-    aoFechar: () -> Unit
+    aoFechar: () -> Unit,
+    // Ponto de injeção das capturas JVM (o PdfRenderer real não roda no Robolectric).
+    abrirFonte: (File) -> FontePaginasPdf<Bitmap>? = { PdfRendererFonte.abrir(it) }
 ) {
     // Fonte aberta fora da thread principal; null com `falhou` = PDF que não abre.
     var cache by remember(arquivo) { mutableStateOf<CachePaginasPdf<Bitmap>?>(null) }
     var falhou by remember(arquivo) { mutableStateOf(false) }
 
     LaunchedEffect(arquivo) {
-        val fonte = withContext(Dispatchers.IO) { PdfRendererFonte.abrir(arquivo) }
+        val fonte = withContext(Dispatchers.IO) { abrirFonte(arquivo) }
         if (fonte == null) falhou = true else cache = CachePaginasPdf(fonte, capacidade = 4)
     }
     // Fecha o renderer ao sair (em escopo próprio: o escopo da composição já terá sido cancelado).
@@ -156,13 +158,14 @@ fun DocumentoPdfPreview(
                 }
 
                 HorizontalDivider()
-                Row(
+                // Empilhados: lado a lado "Compartilhar" quebrava no meio da palavra em telas de 360dp.
+                Column(
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
                         onClick = aoCompartilhar,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -170,7 +173,7 @@ fun DocumentoPdfPreview(
                     }
                     Button(
                         onClick = aoAbrirNoLeitor,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))

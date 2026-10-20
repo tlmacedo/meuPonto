@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +85,7 @@ private val TAMANHO_MINIATURA = 56.dp
  *
  * @param resolverArquivo devolve o arquivo do documento para a miniatura; `null` mostra só o ícone.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DocumentosFeriasContent(
     uiState: DocumentosFeriasUiState,
@@ -107,18 +110,18 @@ fun DocumentosFeriasContent(
     }
 
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Row(
+        // Com fonte grande o botão desce para a linha de baixo em vez de espremer o título (que quebrava no meio da palavra).
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = TextosDocumentosFerias.tituloJanela(),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f).semantics { heading() }
+                modifier = Modifier.padding(end = 12.dp).align(Alignment.CenterVertically).semantics { heading() }
             )
-            Spacer(Modifier.width(12.dp))
             FilledTonalButton(
                 onClick = { origemAberta = true },
                 enabled = !uiState.adicionando,
@@ -277,7 +280,7 @@ private fun LinhaDocumento(
                             text = "${doc.tipo.rotulo} · ${if (doc.ehPdf) "PDF" else "Imagem"}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
