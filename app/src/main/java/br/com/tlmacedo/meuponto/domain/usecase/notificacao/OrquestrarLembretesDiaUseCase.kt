@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.VariaveisMensagemNotificacao
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
+import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.service.LembreteAlarmScheduler
 import br.com.tlmacedo.meuponto.domain.service.LembreteWorkCanceller
@@ -27,6 +28,7 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
     private val empregoRepository: EmpregoRepository,
     private val obterResumoDiaCompleto: ObterResumoDiaCompletoUseCase,
     private val notificacaoDiaRepository: NotificacaoDiaRepository,
+    private val pontoRepository: PontoRepository,
     private val alarmScheduler: LembreteAlarmScheduler,
     private val lembreteWorkCanceller: LembreteWorkCanceller,
     private val selecionarMensagem: SelecionarMensagemNotificacaoUseCase,
@@ -34,6 +36,11 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
 ) {
 
     private val formatadorHora = DateTimeFormatter.ofPattern("HH:mm")
+
+    private companion object {
+        /** Quantos dias para trás procurar a última saída (ciclos que cruzam a meia-noite). */
+        const val JANELA_BUSCA_INTERJORNADA_DIAS = 3L
+    }
 
     suspend operator fun invoke(
         empregoId: Long? = null,
@@ -160,22 +167,71 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
 
         val inicio = contexto.entradaIdeal?.let { data.atTime(it) }
         val pontoAntesInicio = inicio != null && pontos.any { !it.dataHoraEfetiva.isAfter(inicio) }
+
+        /*
+         * Interjornada: se o dia ainda não tem ponto e a última saída (inclusive uma batida
+         * de madrugada do ciclo de ontem) deixa a entrada permitida DEPOIS do início normal,
+         * o início normal vira um aviso único de descanso e a série insistente de "hora de
+         * começar" passa para o horário permitido (sem os avisos "antes").
+         */
+        val entradaPermitida = if (
+            config.horaComecaAtivo && inicio != null && pontos.isEmpty()
+        ) {
+            calcularEntradaPermitida(
+                empregoId = empId,
+                data = data,
+                inicio = inicio,
+                agora = agora,
+                intervaloMinimoInterjornadaMinutos = contexto.intervaloMinimoInterjornadaMinutos
+            )
+        } else {
+            null
+        }
+
+        if (entradaPermitida != null && inicio != null) {
+            val permitidaFormatada = entradaPermitida.toLocalTime().format(formatadorHora)
+            // O aviso toca no início normal: o tempo restante é contado a partir desse instante.
+            val restanteMinutos = Duration.between(maxOf(inicio, agora), entradaPermitida)
+                .toMinutes().toInt().coerceAtLeast(0)
+            registrar(
+                tipo = TipoNotificacaoDia.ENTRE_JORNADAS,
+                horarioBase = inicio,
+                ativo = true,
+                offset = 0,
+                variaveis = variaveisBase.copy(
+                    proximaEntradaPermitida = permitidaFormatada,
+                    tempoDescansoEntreJornadas = formatarMinutos(contexto.intervaloMinimoInterjornadaMinutos),
+                    tempoRestante = formatarMinutos(restanteMinutos)
+                )
+            )
+        }
+
+        val horarioInicioSerie = entradaPermitida ?: inicio
+        val variaveisInicio = if (entradaPermitida != null) {
+            variaveisBase.copy(horarioEntrada = entradaPermitida.toLocalTime().format(formatadorHora))
+        } else {
+            variaveisBase
+        }
         offsets(
             config.entradaAntesMinutos,
             config.entradaNoHorarioAtivo,
             config.entradaDepoisMinutos
         )
+            .filter { entradaPermitida == null || it >= 0 }
+            // Se só havia "antes", mantém ao menos o lembrete no horário permitido.
+            .ifEmpty { listOf(0) }
             .forEach { offset ->
                 registrar(
                     tipo = TipoNotificacaoDia.INICIO,
-                    horarioBase = inicio,
+                    horarioBase = horarioInicioSerie,
                     ativo = config.horaComecaAtivo,
                     motivoCancelado = when {
                         pontoAntesInicio -> "Já existe registro antes do início da jornada"
                         pontos.isNotEmpty() -> "Jornada já iniciada"
                         else -> null
                     },
-                    offset = offset
+                    offset = offset,
+                    variaveis = variaveisInicio
                 )
             }
 
@@ -350,6 +406,37 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
         )
 
         notificacaoDiaRepository.salvar(data, notificacoes)
+    }
+
+    /**
+     * Entrada permitida de hoje quando a interjornada empurra o início para depois do
+     * horário normal; null quando não há saída anterior a considerar ou o descanso já
+     * está cumprido no início normal.
+     */
+    private suspend fun calcularEntradaPermitida(
+        empregoId: Long,
+        data: LocalDate,
+        inicio: LocalDateTime,
+        agora: LocalDateTime,
+        intervaloMinimoInterjornadaMinutos: Int
+    ): LocalDateTime? {
+        val anteriores = runCatching {
+            pontoRepository.buscarPorEmpregoEPeriodo(
+                empregoId = empregoId,
+                dataInicio = data.minusDays(JANELA_BUSCA_INTERJORNADA_DIAS),
+                dataFim = data.minusDays(1)
+            )
+        }.onFailure { Timber.e(it, "Erro ao buscar pontos anteriores para a interjornada") }
+            .getOrNull()
+            ?: return null
+
+        val ultimaSaida = CalculoInterjornadaLembrete.ultimaSaidaAntesDe(anteriores, maxOf(inicio, agora))
+            ?: return null
+        val permitida = CalculoInterjornadaLembrete.entradaPermitida(
+            ultimaSaida,
+            intervaloMinimoInterjornadaMinutos
+        )
+        return permitida.takeIf { it.isAfter(inicio) }
     }
 
     private suspend fun salvarIndisponivel(data: LocalDate, motivo: String) {

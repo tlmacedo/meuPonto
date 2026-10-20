@@ -39,6 +39,7 @@ class LembreteNotificacaoService @Inject constructor(
         private const val ID_JORNADA_MAXIMA = 2009
         private const val ID_META_SEMANAL = 2010
         private const val ID_META_MENSAL = 2011
+        private const val ID_ENTRE_JORNADAS = 2012
         const val ACTION_NOTIFICACAO = "br.com.tlmacedo.meuponto.action.NOTIFICACAO"
         const val EXTRA_ACAO_NOTIFICACAO = "acao_notificacao"
     }
@@ -133,6 +134,7 @@ class LembreteNotificacaoService @Inject constructor(
             TipoNotificacaoDia.SAIDA -> ID_HORA_IR_CASA_ANTES
             TipoNotificacaoDia.TURNO_MAXIMO -> ID_TURNO_MAXIMO
             TipoNotificacaoDia.JORNADA_MAXIMA -> ID_JORNADA_MAXIMA
+            TipoNotificacaoDia.ENTRE_JORNADAS -> ID_ENTRE_JORNADAS
         }
         val offsetIndex = offset + 50
         val notificationId = baseId + (tipo.ordinal * 1000) + offsetIndex
@@ -165,6 +167,7 @@ class LembreteNotificacaoService @Inject constructor(
             TipoNotificacaoDia.SAIDA -> ID_HORA_IR_CASA_ANTES
             TipoNotificacaoDia.TURNO_MAXIMO -> ID_TURNO_MAXIMO
             TipoNotificacaoDia.JORNADA_MAXIMA -> ID_JORNADA_MAXIMA
+            TipoNotificacaoDia.ENTRE_JORNADAS -> ID_ENTRE_JORNADAS
         }
         val offsetIndex = offset + 50
         val notificationId = baseId + (tipo.ordinal * 1000) + offsetIndex
