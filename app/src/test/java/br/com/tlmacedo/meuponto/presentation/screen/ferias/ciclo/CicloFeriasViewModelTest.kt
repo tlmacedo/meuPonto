@@ -82,6 +82,24 @@ class CicloFeriasViewModelTest {
     }
 
     @Test
+    fun `descanso calculado pelo caso de uso chega intacto ao estado, e a falta dele tambem`() {
+        val descansoCiclo = br.com.tlmacedo.meuponto.domain.model.ferias.DescansoDoCiclo(
+            listOf(
+                br.com.tlmacedo.meuponto.domain.usecase.ferias.CalcularDescansoFerias.calcular(
+                    LocalDate.of(2026, 3, 4), LocalDate.of(2026, 3, 4)
+                ) { null }
+            )
+        )
+        coEvery { obterCiclos(7L, any()) } returns
+            VisaoFerias(7, inicio, ConfiguracaoFerias(7), listOf(comSaldo.copy(descanso = descansoCiclo)), emptyList())
+        assertEquals(descansoCiclo, criar().uiState.value.ciclo?.descanso)
+
+        coEvery { obterCiclos(7L, any()) } returns
+            VisaoFerias(7, inicio, ConfiguracaoFerias(7), listOf(comSaldo), emptyList())
+        assertNull(criar().uiState.value.ciclo?.descanso)
+    }
+
+    @Test
     fun `ciclo nao encontrado deixa ciclo nulo sem crash`() {
         val estado = criar("1999-01-01").uiState.value
         assertNull(estado.ciclo)

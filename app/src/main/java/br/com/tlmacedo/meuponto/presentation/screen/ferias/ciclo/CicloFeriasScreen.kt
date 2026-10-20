@@ -59,6 +59,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ferias.DescansoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO
@@ -230,7 +231,11 @@ fun CicloFeriasContent(
                     }
                 }
                 items(ciclo.ferias.sortedBy { it.dataInicio }, key = { "periodo_${it.id}" }) { ferias ->
-                    LinhaPeriodo(ferias = ferias, onClick = { onAbrirAusencia(ferias.id) })
+                    LinhaPeriodo(
+                        ferias = ferias,
+                        descanso = ciclo.descanso?.ferias?.firstOrNull { it.ausenciaId == ferias.id },
+                        onClick = { onAbrirAusencia(ferias.id) }
+                    )
                 }
                 item(key = "periodos_acao") {
                     SecaoAdicionarPeriodo(
@@ -329,7 +334,9 @@ private fun SecaoResumo(
             LinhaResumo("Marcados (futuros)", "${saldo.marcados} dias")
             LinhaResumo("Vendidos", "${saldo.vendidos} dias")
             LinhaResumo("Restante", "${saldo.restante} dias")
-            LinhaResumo("Prazo concessivo", "até ${c.fimConcessivo.format(FORMATO_DATA)}")
+            LinhaResumo("Período aquisitivo", TextosDescansoCiclo.aquisitivo(c))
+            LinhaResumo("Período concessivo", TextosDescansoCiclo.concessivo(c))
+            ResumoDescanso(ciclo)
 
             when (ciclo.estado) {
                 EstadoCiclo.VENCIDO -> Text(
@@ -463,33 +470,61 @@ private fun DialogoAjustarFaltas(
 
 // ───────────────────────── Períodos de gozo ─────────────────────────
 
+/** "Descanso no ciclo: ganho X · total Y" e a legenda; sem cálculo disponível, avisa em vez de sumir. */
 @Composable
-private fun LinhaPeriodo(ferias: Ausencia, onClick: () -> Unit) {
+private fun ResumoDescanso(ciclo: CicloComSaldo) {
+    val descanso = ciclo.descanso
+    when {
+        descanso == null && ciclo.ferias.isNotEmpty() -> Text(
+            TextosDescansoCiclo.INDISPONIVEL,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        descanso != null && !descanso.vazio -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                TextosDescansoCiclo.resumoCiclo(descanso),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            LegendaDescanso(descanso)
+        }
+    }
+}
+
+@Composable
+private fun LinhaPeriodo(ferias: Ausencia, descanso: DescansoFerias?, onClick: () -> Unit) {
     val dias = ChronoUnit.DAYS.between(ferias.dataInicio, ferias.dataFim) + 1
     val periodo = "${ferias.dataInicio.format(FORMATO_DATA)} a ${ferias.dataFim.format(FORMATO_DATA)}"
     val quantidade = if (dias == 1L) "1 dia" else "$dias dias"
+    val descricao = descanso?.let { TextosDescansoCiclo.descricaoLinha(it) }
+        ?: "Período de férias, $periodo, $quantidade. Toque para abrir."
     Card(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .semantics { contentDescription = "Período de férias, $periodo, $quantidade. Toque para abrir." },
+            .semantics { contentDescription = descricao },
         shape = RoundedCornerShape(MeuPontoTokens.Raio.Medio),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(periodo, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Text(
-                quantidade,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        if (descanso != null) {
+            ConteudoPeriodoComDescanso(descanso, Modifier.fillMaxWidth().padding(12.dp))
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(periodo, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(
+                    quantidade,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

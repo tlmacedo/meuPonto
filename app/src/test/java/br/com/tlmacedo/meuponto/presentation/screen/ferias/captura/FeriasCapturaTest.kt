@@ -65,7 +65,7 @@ class FeriasCapturaTest {
                 }
             }
         }
-        composeRule.onRoot().captureRoboImage("$DIRETORIO/${nome}_${config.rotulo}${if (tema == "dark") "_escuro" else ""}.png")
+        composeRule.onRoot().captureRoboImage("$DIRETORIO/${nome}_${config.rotulo}${when (tema) { "light" -> ""; "dark" -> "_escuro"; else -> "_$tema" }}.png")
     }
 
     private fun hub(nome: String, estado: FeriasHubUiState, config: HomeConfig, tema: String = "light", alturaDp: Int? = null) =
@@ -163,6 +163,27 @@ class FeriasCapturaTest {
     @Test fun cicloVendaInconsistente_fonte2x() = ciclo("venda_inconsistente", FeriasFixtures.detalheVendaInconsistente(), HomeConfig.FONTE_GRANDE, alturaDp = 3200)
     @Test fun cicloVendaInconsistente_tabletRetrato() = ciclo("venda_inconsistente", FeriasFixtures.detalheVendaInconsistente(), HomeConfig.TABLET_RETRATO)
     @Test fun cicloVendaInconsistente_tabletPaisagem() = ciclo("venda_inconsistente", FeriasFixtures.detalheVendaInconsistente(), HomeConfig.TABLET_PAISAGEM)
+
+    // Descanso das férias: ciclo 4 real (3 períodos), com um período previsto e com o cálculo indisponível.
+    // Alturas maiores: a faixa de dias cresce o conteúdo (principalmente com fonte 2.0x).
+    @Test fun cicloDescansoReal_telefone() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.TELEFONE, alturaDp = 1900)
+    @Test fun cicloDescansoReal_fonte2x() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.FONTE_GRANDE, alturaDp = 3700)
+    @Test fun cicloDescansoReal_tabletRetrato() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.TABLET_RETRATO, alturaDp = 1900)
+    @Test fun cicloDescansoReal_tabletPaisagem() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.TABLET_PAISAGEM, alturaDp = 1900)
+
+    // Temas: o tipo do dia não pode depender da cor (em vários temas as cores vizinhas quase se igualam).
+    @Test fun cicloDescansoReal_telefoneEscuro() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.TELEFONE, "dark", alturaDp = 1900)
+    @Test fun cicloDescansoReal_telefonePremiumClaro() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.TELEFONE, "light_premium", alturaDp = 1900)
+    @Test fun cicloDescansoReal_telefonePremiumEscuro() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.TELEFONE, "dark_premium", alturaDp = 1900)
+    @Test fun cicloDescansoReal_telefoneDarkula() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.TELEFONE, "darkula", alturaDp = 1900)
+    @Test fun cicloDescansoReal_telefoneAmoled() = ciclo("descanso_real", FeriasFixtures.detalheDescansoCiclo4Real(), HomeConfig.TELEFONE, "amoled_dark", alturaDp = 1900)
+
+    @Test fun cicloDescansoPrevisto_telefone() = ciclo("descanso_previsto", FeriasFixtures.detalheDescansoComPrevisto(), HomeConfig.TELEFONE, alturaDp = 1900)
+    @Test fun cicloDescansoPrevisto_fonte2x() = ciclo("descanso_previsto", FeriasFixtures.detalheDescansoComPrevisto(), HomeConfig.FONTE_GRANDE, alturaDp = 3700)
+    @Test fun cicloDescansoPrevisto_tabletRetrato() = ciclo("descanso_previsto", FeriasFixtures.detalheDescansoComPrevisto(), HomeConfig.TABLET_RETRATO, alturaDp = 1900)
+    @Test fun cicloDescansoPrevisto_tabletPaisagem() = ciclo("descanso_previsto", FeriasFixtures.detalheDescansoComPrevisto(), HomeConfig.TABLET_PAISAGEM, alturaDp = 1900)
+
+    @Test fun cicloDescansoIndisponivel_telefone() = ciclo("descanso_indisponivel", FeriasFixtures.detalheDescansoIndisponivel(), HomeConfig.TELEFONE)
 
     // --- Ajustes ---
     @Test fun ajustesCorteCiclo3_telefone() = ajustes("corte_ciclo_3", FeriasFixtures.ajustesCorteCiclo3(), HomeConfig.TELEFONE)
