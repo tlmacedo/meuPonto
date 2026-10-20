@@ -6,12 +6,15 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.ConfiguracaoFerias
+import br.com.tlmacedo.meuponto.domain.model.ferias.DocumentoFerias
+import br.com.tlmacedo.meuponto.domain.model.ferias.TipoDocumentoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.OrigemCiclo
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ExportacaoDadosDto
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoFeriasRepository
+import br.com.tlmacedo.meuponto.domain.repository.DocumentoFeriasRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
 import br.com.tlmacedo.meuponto.domain.repository.FotoComprovanteRepository
@@ -42,6 +45,7 @@ class ExportarDadosUseCaseTest {
     private lateinit var ajusteSaldoRepository: AjusteSaldoRepository
     private lateinit var periodoAquisitivoRepository: PeriodoAquisitivoRepository
     private lateinit var configuracaoFeriasRepository: ConfiguracaoFeriasRepository
+    private lateinit var documentoFeriasRepository: DocumentoFeriasRepository
     private lateinit var useCase: ExportarDadosUseCase
 
     @Before
@@ -55,6 +59,8 @@ class ExportarDadosUseCaseTest {
         ajusteSaldoRepository = mockk()
         periodoAquisitivoRepository = mockk()
         configuracaoFeriasRepository = mockk()
+        documentoFeriasRepository = mockk()
+        coEvery { documentoFeriasRepository.listarTodos() } returns emptyList()
         coEvery { periodoAquisitivoRepository.listarTodos() } returns emptyList()
         coEvery { configuracaoFeriasRepository.listarTodas() } returns emptyList()
 
@@ -67,7 +73,8 @@ class ExportarDadosUseCaseTest {
             eventoBancoHorasRepository,
             ajusteSaldoRepository,
             periodoAquisitivoRepository,
-            configuracaoFeriasRepository
+            configuracaoFeriasRepository,
+            documentoFeriasRepository
         )
     }
 
@@ -227,5 +234,63 @@ class ExportarDadosUseCaseTest {
         assertThat(d.ausencias.single().exibirContadorFerias).isFalse()
         assertThat(d.periodosAquisitivos).isEmpty()
         assertThat(d.configuracoesFerias).isEmpty()
+        assertThat(d.documentosFerias).isEmpty()
+    }
+
+    private fun prepararBasico() {
+        every { empregoRepository.observarTodos() } returns flowOf(emptyList())
+        every { pontoRepository.listarTodos() } returns flowOf(emptyList())
+        coEvery { ausenciaRepository.buscarTodas() } returns emptyList()
+        coEvery { configuracaoEmpregoRepository.listarTodas() } returns emptyList()
+    }
+
+    @Test
+    fun `executar deve exportar metadados dos documentos das ferias sem caminho interno`() = runTest {
+        prepararBasico()
+        coEvery { documentoFeriasRepository.listarTodos() } returns listOf(
+            DocumentoFerias(
+                id = 1, ausenciaId = 3, tipo = TipoDocumentoFerias.AVISO_FERIAS, nome = "Aviso assinado",
+                arquivoPath = "ausencias/documentos_ferias/emprego_1/ausencia_3/aviso.pdf", mimeType = "application/pdf",
+                tamanhoBytes = 2048, hash = "abc", criadoEm = LocalDateTime.of(2026, 10, 1, 9, 30)
+            ),
+            DocumentoFerias(
+                id = 2, ausenciaId = 3, tipo = TipoDocumentoFerias.RECIBO_FERIAS, nome = null,
+                arquivoPath = "ausencias/documentos_ferias/emprego_1/ausencia_3/recibo.jpg", mimeType = "image/jpeg",
+                tamanhoBytes = 4096, hash = null, criadoEm = LocalDateTime.of(2026, 10, 2, 10, 0)
+            )
+        )
+
+        val stream = ByteArrayOutputStream()
+        assertThat(useCase.executar(stream).isSuccess).isTrue()
+        val texto = stream.toString(Charsets.UTF_8.name())
+        val d = Json.decodeFromString(ExportacaoDadosDto.serializer(), texto)
+
+        assertThat(d.documentosFerias).hasSize(2)
+        val pdf = d.documentosFerias[0]
+        assertThat(pdf.id).isEqualTo(1L)
+        assertThat(pdf.ausenciaId).isEqualTo(3L)
+        assertThat(pdf.tipo).isEqualTo("AVISO_FERIAS")
+        assertThat(pdf.nome).isEqualTo("Aviso assinado")
+        assertThat(pdf.arquivoNome).isEqualTo("aviso.pdf")
+        assertThat(pdf.mimeType).isEqualTo("application/pdf")
+        assertThat(pdf.tamanhoBytes).isEqualTo(2048L)
+        assertThat(pdf.criadoEm).isEqualTo("2026-10-01T09:30")
+        assertThat(d.documentosFerias[1].nome).isNull()
+        assertThat(d.documentosFerias[1].arquivoNome).isEqualTo("recibo.jpg")
+        // Nunca vaza o caminho interno nem o hash
+        assertThat(texto).doesNotContain("comprovantes/")
+        assertThat(texto).doesNotContain("documentos_ferias")
+    }
+
+    @Test
+    fun `executar sem documentos exporta a lista vazia`() = runTest {
+        prepararBasico()
+
+        val stream = ByteArrayOutputStream()
+        assertThat(useCase.executar(stream).isSuccess).isTrue()
+        val texto = stream.toString(Charsets.UTF_8.name())
+
+        assertThat(texto).contains("\"documentosFerias\"")
+        assertThat(Json.decodeFromString(ExportacaoDadosDto.serializer(), texto).documentosFerias).isEmpty()
     }
 }

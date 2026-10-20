@@ -192,6 +192,12 @@ LazyColumn(
                 },
                 onExcluir = {
                     onAction(HomeAction.SolicitarExcluirAusencia(ausencia))
+                },
+                quantidadeDocumentos = uiState.contagemDocumentosFerias[ausencia.id] ?: 0,
+                onAbrirDocumentos = if (ausencia.tipo == TipoAusencia.Ferias) {
+                    { onAction(HomeAction.AbrirDocumentosFerias(ausencia)) }
+                } else {
+                    null
                 }
             )
         }

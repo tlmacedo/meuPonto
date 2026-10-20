@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
@@ -45,6 +46,9 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -55,6 +59,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.semantics
+import br.com.tlmacedo.meuponto.presentation.screen.ferias.documentos.TextosDocumentosFerias
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -114,7 +121,11 @@ fun AusenciaBanner(
     onAdicionarImagemGaleria: (() -> Unit)? = null,
     onRemoverImagem: (() -> Unit)? = null,
     onExcluir: (() -> Unit)? = null,
-    onEditar: (() -> Unit)? = null
+    onEditar: (() -> Unit)? = null,
+    /** Quantidade de documentos anexados (só usada para Férias). */
+    quantidadeDocumentos: Int = 0,
+    /** Abre a janela de documentos. Só aparece o ícone (e só em Férias) quando não é nulo. */
+    onAbrirDocumentos: (() -> Unit)? = null
 ) {
     val theme = LocalAppThemeController.current
     val systemInDark = isSystemInDarkTheme()
@@ -284,6 +295,14 @@ fun AusenciaBanner(
                     }
                 }
 
+                if (ausencia.tipo == TipoAusencia.Ferias && onAbrirDocumentos != null) {
+                    BotaoDocumentosFerias(
+                        quantidade = quantidadeDocumentos,
+                        contentColor = contentColor,
+                        onClick = onAbrirDocumentos
+                    )
+                }
+
                 // Expand/Collapse
                 IconButton(
                     onClick = { isExpanded = !isExpanded },
@@ -307,7 +326,12 @@ fun AusenciaBanner(
                     onAdicionarImagemGaleria = onAdicionarImagemGaleria,
                     onRemoverImagem = onRemoverImagem,
                     onExcluir = onExcluir,
-                    onEditar = onEditar
+                    onEditar = onEditar,
+                    textoConfirmacaoExclusao = if (ausencia.tipo == TipoAusencia.Ferias) {
+                        TextosDocumentosFerias.confirmacaoExcluirFerias(quantidadeDocumentos)
+                    } else {
+                        null
+                    }
                 )
             }
 
@@ -347,6 +371,37 @@ fun AusenciaBanner(
 }
 
 
+/** Ícone de documentos no cartão da férias, com a quantidade de arquivos (alvo de toque de 48dp). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BotaoDocumentosFerias(
+    quantidade: Int,
+    contentColor: Color,
+    onClick: () -> Unit
+) {
+    val descricao = when (quantidade) {
+        0 -> "Documentos das férias, nenhum documento"
+        1 -> "Documentos das férias, 1 documento"
+        else -> "Documentos das férias, $quantidade documentos"
+    }
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+        BadgedBox(
+            badge = {
+                if (quantidade > 0) {
+                    // A descrição do botão já diz a quantidade; o número só é visual.
+                    Badge(modifier = Modifier.semantics { invisibleToUser() }) { Text(quantidade.toString()) }
+                }
+            }
+        ) {
+            Icon(
+                imageVector = Icons.Default.Description,
+                contentDescription = descricao,
+                tint = contentColor
+            )
+        }
+    }
+}
+
 private fun rotuloAcaoAusencia(tipo: TipoAusencia): String =
     tipo.descricao.lowercase()
 
@@ -361,7 +416,8 @@ private fun AusenciaBannerMenuActions(
     onAdicionarImagemGaleria: (() -> Unit)?,
     onRemoverImagem: (() -> Unit)?,
     onExcluir: (() -> Unit)?,
-    onEditar: (() -> Unit)?
+    onEditar: (() -> Unit)?,
+    textoConfirmacaoExclusao: String? = null
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var confirmarExclusao by remember { mutableStateOf(false) }
@@ -376,7 +432,10 @@ private fun AusenciaBannerMenuActions(
                 )
             },
             text = {
-                Text("Este registro de $rotuloAcao será removido e os valores do dia serão recalculados.")
+                Text(
+                    textoConfirmacaoExclusao
+                        ?: "Este registro de $rotuloAcao será removido e os valores do dia serão recalculados."
+                )
             },
             confirmButton = {
                 TextButton(

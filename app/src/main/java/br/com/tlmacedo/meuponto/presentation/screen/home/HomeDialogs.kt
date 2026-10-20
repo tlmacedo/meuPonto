@@ -21,6 +21,7 @@ import br.com.tlmacedo.meuponto.presentation.components.LocalizacaoModal
 import br.com.tlmacedo.meuponto.presentation.components.RegistrarPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.foto.ComprovanteImagePicker
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
+import br.com.tlmacedo.meuponto.presentation.screen.ferias.documentos.DocumentosFeriasSheet
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCicloDialog
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -173,6 +174,14 @@ internal fun HomeDialogs(
                 }
             )
         }
+    }
+
+    // Janela de documentos da férias (aviso, recibo e outros)
+    uiState.ausenciaComDocumentosAbertos?.let { ausencia ->
+        DocumentosFeriasSheet(
+            ausenciaId = ausencia.id,
+            onDismiss = { onAction(HomeAction.FecharDocumentosFerias) }
+        )
     }
 
     // Vibração curta de confirmação quando o registro é salvo e o modal fecha.

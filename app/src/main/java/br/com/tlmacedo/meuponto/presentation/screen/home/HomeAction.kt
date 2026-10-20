@@ -328,4 +328,11 @@ sealed interface HomeAction {
     data class ExcluirAusencia(
         val ausencia: Ausencia
     ) : HomeAction
+
+    /** Abre a janela de documentos (aviso, recibo...) da férias. */
+    data class AbrirDocumentosFerias(
+        val ausencia: Ausencia
+    ) : HomeAction
+
+    data object FecharDocumentosFerias : HomeAction
 }

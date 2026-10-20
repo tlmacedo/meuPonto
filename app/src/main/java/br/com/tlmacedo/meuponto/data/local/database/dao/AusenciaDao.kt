@@ -3,10 +3,9 @@ package br.com.tlmacedo.meuponto.data.local.database.dao
 
 import androidx.room.Dao
 import androidx.room.Delete
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import br.com.tlmacedo.meuponto.data.local.database.entity.AusenciaEntity
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import kotlinx.coroutines.flow.Flow
@@ -26,10 +25,12 @@ interface AusenciaDao {
     // Operações CRUD básicas
     // ========================================================================
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // @Upsert (e não REPLACE): REPLACE apaga e reinsere a linha, o que dispararia o ON DELETE CASCADE
+    // de `documentos_ferias` e perderia os documentos da ausência. Id novo insere; id existente atualiza.
+    @Upsert
     suspend fun inserir(ausencia: AusenciaEntity): Long
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun inserirTodas(ausencias: List<AusenciaEntity>): List<Long>
 
     @Update

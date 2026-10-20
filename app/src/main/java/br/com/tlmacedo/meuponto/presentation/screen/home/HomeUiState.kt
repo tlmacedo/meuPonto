@@ -265,6 +265,12 @@ data class HomeUiState(
     val ausenciaParaAdicionarImagem: Ausencia? = null,
     val ausenciaParaRemoverImagem: Ausencia? = null,
     val ausenciaParaExcluir: Ausencia? = null,
+    /** Quantos documentos a férias a excluir tem (para a confirmação avisar). */
+    val documentosDaAusenciaParaExcluir: Int = 0,
+    /** Quantidade de documentos por férias do dia (id da ausência -> contagem). */
+    val contagemDocumentosFerias: Map<Long, Int> = emptyMap(),
+    /** Férias cuja janela de documentos está aberta. */
+    val ausenciaComDocumentosAbertos: Ausencia? = null,
 
     // Loading e dialogs
     val isLoading: Boolean = false,

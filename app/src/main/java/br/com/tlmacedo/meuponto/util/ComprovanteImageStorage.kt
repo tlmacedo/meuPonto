@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import br.com.tlmacedo.meuponto.util.foto.DocumentoFeriasStorage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -291,6 +292,10 @@ class ComprovanteImageStorage @Inject constructor(
                 .forEach { file ->
                     // Usa File.relativeTo para obter o caminho relativo de forma robusta
                     val relativePath = file.relativeTo(rootDir).path
+                    // Documentos das férias têm tabela própria: nunca são órfãos daqui.
+                    if (relativePath.replace(File.separatorChar, '/')
+                            .startsWith(DocumentoFeriasStorage.PREFIXO_DOCUMENTOS + "/")
+                    ) return@forEach
                     if (relativePath !in validPaths) {
                         if (file.delete()) {
                             removedCount++

@@ -64,3 +64,33 @@ fun criarIntentCompartilhamentoMultiplo(
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }
+
+/**
+ * Intent para compartilhar um documento (imagem ou PDF) das férias com o MIME real do arquivo.
+ * Usa sempre o URI do `FileProvider` (nunca o caminho interno) e concede leitura temporária.
+ */
+fun criarIntentCompartilhamentoDocumento(
+    context: Context,
+    file: File,
+    mimeType: String,
+    subject: String
+): Intent {
+    val uri = uriParaArquivo(context, file)
+    return Intent(Intent.ACTION_SEND).apply {
+        type = mimeType
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, subject)
+        clipData = ClipData.newUri(context.contentResolver, subject, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+}
+
+/** Intent para abrir o documento no leitor do aparelho (URI do `FileProvider`, leitura temporária). */
+fun criarIntentAbrirDocumento(context: Context, file: File, mimeType: String): Intent {
+    val uri = uriParaArquivo(context, file)
+    return Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mimeType)
+        clipData = ClipData.newUri(context.contentResolver, file.name, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+}

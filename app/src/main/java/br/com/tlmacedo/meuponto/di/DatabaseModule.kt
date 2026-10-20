@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.AjusteSaldoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AuditLogDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AusenciaDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoFeriasDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.DocumentoFeriasDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.PeriodoAquisitivoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoSyncOutboxDao
@@ -65,6 +66,9 @@ object DatabaseModule {
 
     @Provides
     fun provideAusenciaDao(db: MeuPontoDatabase): AusenciaDao = db.ausenciaDao()
+
+    @Provides
+    fun provideDocumentoFeriasDao(db: MeuPontoDatabase): DocumentoFeriasDao = db.documentoFeriasDao()
 
     @Provides
     fun providePeriodoAquisitivoDao(db: MeuPontoDatabase): PeriodoAquisitivoDao = db.periodoAquisitivoDao()

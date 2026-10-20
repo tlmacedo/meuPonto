@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.model.FotoComprovante
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.ConfiguracaoFerias
+import br.com.tlmacedo.meuponto.domain.model.ferias.DocumentoFerias
 import kotlinx.serialization.Serializable
 
 /**
@@ -32,7 +33,9 @@ data class ExportacaoDadosDto(
     val ajustesSaldo: List<AjusteSaldoExportDto>,
     // Férias (Fase 1): opcionais com padrão vazio para continuar lendo documentos exportados antes
     val periodosAquisitivos: List<PeriodoAquisitivoExportDto> = emptyList(),
-    val configuracoesFerias: List<ConfiguracaoFeriasExportDto> = emptyList()
+    val configuracoesFerias: List<ConfiguracaoFeriasExportDto> = emptyList(),
+    // Documentos das férias: só metadados (sem binário e sem caminho interno)
+    val documentosFerias: List<DocumentoFeriasExportDto> = emptyList()
 )
 
 @Serializable
@@ -122,6 +125,22 @@ data class ConfiguracaoFeriasExportDto(
     val avisoConcessivoVencendo: Boolean,
     val avisoPagamento: Boolean,
     val antecedenciaConcessivoDias: Int
+)
+
+/**
+ * Metadados de um documento anexado às férias. O arquivo em si não é exportado e
+ * [arquivoNome] é apenas o nome do arquivo, nunca o caminho interno do app.
+ */
+@Serializable
+data class DocumentoFeriasExportDto(
+    val id: Long,
+    val ausenciaId: Long,
+    val tipo: String,
+    val nome: String?,
+    val arquivoNome: String,
+    val mimeType: String,
+    val tamanhoBytes: Long,
+    val criadoEm: String
 )
 
 @Serializable
@@ -335,4 +354,16 @@ fun ConfiguracaoFerias.toExportDto() = ConfiguracaoFeriasExportDto(
     avisoConcessivoVencendo = avisoConcessivoVencendo,
     avisoPagamento = avisoPagamento,
     antecedenciaConcessivoDias = antecedenciaConcessivoDias
+)
+
+fun DocumentoFerias.toExportDto() = DocumentoFeriasExportDto(
+    id = id,
+    ausenciaId = ausenciaId,
+    tipo = tipo.name,
+    nome = nome,
+    // Só o nome do arquivo: o caminho relativo é detalhe interno do app
+    arquivoNome = arquivoPath.substringAfterLast('/').substringAfterLast('\\'),
+    mimeType = mimeType,
+    tamanhoBytes = tamanhoBytes,
+    criadoEm = criadoEm.toString()
 )
