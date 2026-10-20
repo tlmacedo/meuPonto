@@ -3,6 +3,8 @@ package br.com.tlmacedo.meuponto.domain.usecase.ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.repository.DocumentoFeriasRepository
+import br.com.tlmacedo.meuponto.util.foto.DocumentoFeriasStorage
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ExcluirAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ResultadoExcluirAusencia
 import io.mockk.coEvery
@@ -20,10 +22,13 @@ class ExcluirAusenciaUseCaseTest {
 
     private lateinit var useCase: ExcluirAusenciaUseCase
     private val ausenciaRepository: AusenciaRepository = mockk()
+    private val documentoRepository: DocumentoFeriasRepository = mockk()
+    private val documentoStorage: DocumentoFeriasStorage = mockk()
 
     @Before
     fun setup() {
-        useCase = ExcluirAusenciaUseCase(ausenciaRepository)
+        coEvery { documentoRepository.listarPorAusencia(any()) } returns emptyList()
+        useCase = ExcluirAusenciaUseCase(ausenciaRepository, documentoRepository, documentoStorage)
     }
 
     @Test
