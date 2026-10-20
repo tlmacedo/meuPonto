@@ -1,7 +1,9 @@
 package br.com.tlmacedo.meuponto.data.repository
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
+import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import com.google.common.truth.Truth.assertThat
 import io.mockk.mockk
@@ -16,6 +18,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
@@ -52,6 +55,30 @@ class BackupDocumentosFeriasTest {
     fun limpar() {
         File(context.filesDir, "comprovantes").deleteRecursively()
         File(context.filesDir.parentFile, "fora.txt").delete()
+        File(context.filesDir, "comprovantes_x").deleteRecursively()
+        context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME).delete()
+    }
+
+    /** Cria um banco SQLite real (vazio de tabelas do app) no caminho oficial do banco. */
+    private fun criarBancoReal() {
+        val db = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
+        db.parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(db, null).use {
+            it.execSQL("CREATE TABLE t (id INTEGER PRIMARY KEY)")
+            it.execSQL("INSERT INTO t VALUES (1)")
+        }
+    }
+
+    private fun manifesto() = "backup_type=meuponto_full_zip\nversion=1\n" +
+        "database=${MeuPontoDatabase.DATABASE_NAME}\n"
+
+    private fun zipCompletoMalicioso(entradaRuim: String): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use {
+            it.putNextEntry(ZipEntry("manifest/backup_manifest.txt")); it.write(manifesto().toByteArray()); it.closeEntry()
+            it.putNextEntry(ZipEntry(entradaRuim)); it.write("x".toByteArray()); it.closeEntry()
+        }
+        return out.toByteArray()
     }
 
     private fun docs() = File(context.filesDir, "comprovantes/ausencias/documentos_ferias/emprego_1/ausencia_3")
@@ -105,5 +132,63 @@ class BackupDocumentosFeriasTest {
         ComprovanteImageStorage(context).cleanupOrphanImages(emptySet())
 
         assertThat(jpgDoc.exists()).isTrue()
+    }
+
+    @Test
+    fun `entrada comprovantes_x via pontos-pontos nao escreve fora da pasta`() = runTest {
+        val zip = ByteArrayOutputStream()
+        ZipOutputStream(zip).use {
+            it.putNextEntry(ZipEntry("comprovantes/../comprovantes_x/a.bin"))
+            it.write("x".toByteArray())
+            it.closeEntry()
+        }
+
+        val restaurados = repo().importarImagens(ByteArrayInputStream(zip.toByteArray())).getOrThrow()
+
+        assertThat(restaurados).isEqualTo(0)
+        assertThat(File(context.filesDir, "comprovantes_x/a.bin").exists()).isFalse()
+    }
+
+    @Test
+    fun `backup completo leva PDF e JPG e a restauracao os religa byte a byte`() = runTest {
+        criarBancoReal()
+        docs().mkdirs()
+        File(docs(), "aviso.pdf").writeBytes(pdf)
+        File(docs(), "recibo.jpg").writeBytes(jpg)
+
+        val zip = ByteArrayOutputStream()
+        repo().exportarBanco(zip).getOrThrow()
+
+        val entradas = mutableListOf<String>()
+        ZipInputStream(ByteArrayInputStream(zip.toByteArray())).use { z ->
+            generateSequence { z.nextEntry }.forEach { entradas += it.name }
+        }
+        val base = "files/comprovantes/ausencias/documentos_ferias/emprego_1/ausencia_3"
+        assertThat(entradas).containsAtLeast("$base/aviso.pdf", "$base/recibo.jpg")
+
+        // Aparelho "novo": some a pasta de comprovantes
+        File(context.filesDir, "comprovantes").deleteRecursively()
+        assertThat(docs().exists()).isFalse()
+
+        repo().importarBanco(ByteArrayInputStream(zip.toByteArray())).getOrThrow()
+
+        assertThat(File(docs(), "aviso.pdf").readBytes()).isEqualTo(pdf)
+        assertThat(File(docs(), "recibo.jpg").readBytes()).isEqualTo(jpg)
+    }
+
+    @Test
+    fun `backup completo com entrada pontos-pontos e recusado e nao toca nos arquivos`() = runTest {
+        criarBancoReal()
+        docs().mkdirs()
+        File(docs(), "aviso.pdf").writeBytes(pdf)
+
+        val res = repo().importarBanco(
+            ByteArrayInputStream(zipCompletoMalicioso("files/comprovantes/../../fora.txt"))
+        )
+
+        assertThat(res.isFailure).isTrue()
+        assertThat(File(context.filesDir.parentFile, "fora.txt").exists()).isFalse()
+        // Nada oficial foi apagado antes da validação
+        assertThat(File(docs(), "aviso.pdf").readBytes()).isEqualTo(pdf)
     }
 }

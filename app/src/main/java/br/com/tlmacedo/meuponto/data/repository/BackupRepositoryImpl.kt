@@ -142,18 +142,18 @@ class BackupRepositoryImpl @Inject constructor(
                                 entry.name.startsWith("comprovantes/") -> {
                                     val rel = entry.name.removePrefix("comprovantes/")
                                     File(comprovanteDir, rel).canonicalFile
-                                        .takeIf { it.canonicalPath.startsWith(comprovanteDir.canonicalPath) }
+                                        .takeIf { it.dentroDe(comprovanteDir) }
                                 }
 
                                 entry.name.startsWith("logos/") -> {
                                     val rel = entry.name.removePrefix("logos/")
                                     File(logosDir, rel).canonicalFile
-                                        .takeIf { it.canonicalPath.startsWith(logosDir.canonicalPath) }
+                                        .takeIf { it.dentroDe(logosDir) }
                                 }
 
                                 else -> {
                                     File(comprovanteDir, entry.name).canonicalFile
-                                        .takeIf { it.canonicalPath.startsWith(comprovanteDir.canonicalPath) }
+                                        .takeIf { it.dentroDe(comprovanteDir) }
                                 }
                             }
 
@@ -673,6 +673,12 @@ class BackupRepositoryImpl @Inject constructor(
         require(".." !in parts) {
             "Entrada insegura no ZIP: $entryName"
         }
+    }
+
+    /** Verdadeiro se este arquivo canônico está dentro de [dir] (com separador, sem casar pastas irmãs). */
+    private fun File.dentroDe(dir: File): Boolean {
+        val raiz = dir.canonicalPath
+        return canonicalPath == raiz || canonicalPath.startsWith(raiz + File.separator)
     }
 
     private fun destinoSeguro(

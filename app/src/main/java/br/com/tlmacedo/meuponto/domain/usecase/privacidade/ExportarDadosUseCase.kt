@@ -28,7 +28,7 @@ import javax.inject.Inject
  * de linha, etc.) é escapado corretamente. Também cobre todas as entidades pessoais do app, não
  * só pontos e empregos: ausências, configurações por emprego, metadados de fotos/comprovantes,
  * eventos de banco de horas, ajustes de saldo manuais e, para férias, os ciclos
- * (períodos aquisitivos) a configuração por emprego e os metadados dos documentos anexados.
+ * (períodos aquisitivos), a configuração por emprego e os metadados dos documentos anexados.
  */
 class ExportarDadosUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
