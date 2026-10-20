@@ -147,8 +147,9 @@ fun DocumentosFeriasContent(
 
             uiState.documentos.isEmpty() -> EstadoVazio()
 
+            // weight(fill = false): a lista cede espaço, para a mensagem de erro (snackbar) sempre aparecer.
             else -> LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(uiState.documentos, key = { it.id }) { doc ->
@@ -261,7 +262,7 @@ private fun LinhaDocumento(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = TextosDocumentosFerias.linhaDocumento(doc),
+                        text = TextosDocumentosFerias.tituloDocumento(doc),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         maxLines = 2,
@@ -277,11 +278,10 @@ private fun LinhaDocumento(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "${doc.tipo.rotulo} · ${if (doc.ehPdf) "PDF" else "Imagem"}",
+                            // Sem limite de linhas: a data (no fim) nunca pode ser cortada com fonte grande.
+                            text = TextosDocumentosFerias.detalhesDocumento(doc),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

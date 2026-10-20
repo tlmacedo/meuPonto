@@ -35,7 +35,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,9 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -83,17 +82,21 @@ fun DocumentoPdfPreview(
     var cache by remember(arquivo) { mutableStateOf<CachePaginasPdf<Bitmap>?>(null) }
     var falhou by remember(arquivo) { mutableStateOf(false) }
 
+    // Abre e fecha a fonte no mesmo efeito: se a prévia sair enquanto o PDF ainda abre, a abertura
+    // termina (não cancelável) e o finally fecha a fonte, sem vazar o PdfRenderer.
     LaunchedEffect(arquivo) {
-        val fonte = withContext(Dispatchers.IO) { abrirFonte(arquivo) }
-        if (fonte == null) falhou = true else cache = CachePaginasPdf(fonte, capacidade = 4)
-    }
-    // Fecha o renderer ao sair (em escopo próprio: o escopo da composição já terá sido cancelado).
-    val aberto = remember(arquivo) { arrayOfNulls<CachePaginasPdf<Bitmap>>(1) }
-    aberto[0] = cache
-    DisposableEffect(arquivo) {
-        onDispose {
-            val atual = aberto[0]
-            if (atual != null) CoroutineScope(Dispatchers.IO).launch { atual.fechar() }
+        var aberta: CachePaginasPdf<Bitmap>? = null
+        try {
+            val fonte = withContext(Dispatchers.IO + NonCancellable) { abrirFonte(arquivo) }
+            if (fonte == null) {
+                falhou = true
+            } else {
+                aberta = CachePaginasPdf(fonte, capacidade = 4)
+                cache = aberta
+            }
+            awaitCancellation()
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { aberta?.fechar() }
         }
     }
 
@@ -204,12 +207,25 @@ private fun PaginaPdf(cache: CachePaginasPdf<Bitmap>, indice: Int) {
         val larguraPx = with(LocalDensity.current) { maxWidth.roundToPx() }
             .coerceIn(1, LARGURA_MAXIMA_PX)
         // Só roda quando a página entra na tela (item da LazyColumn); sai da composição ao rolar.
-        val bitmap by produceState<Bitmap?>(initialValue = null, cache, indice, larguraPx) {
-            value = withContext(Dispatchers.IO) { cache.pagina(indice, larguraPx) }
+        val resultado by produceState<ResultadoPagina<Bitmap>?>(initialValue = null, cache, indice, larguraPx) {
+            value = withContext(Dispatchers.IO) { cache.carregar(indice, larguraPx) }
         }
-        val pagina = bitmap
+        val pagina = (resultado as? ResultadoPagina.Ok)?.valor
         val descricao = "Página ${indice + 1} de ${cache.quantidade}"
-        if (pagina != null) {
+        if (resultado is ResultadoPagina.Erro) {
+            // Erro da página (ex.: sem memória): mensagem no lugar do indicador eterno.
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = (resultado as ResultadoPagina.Erro).mensagem,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else if (pagina != null) {
             Surface(
                 shape = MaterialTheme.shapes.extraSmall,
                 tonalElevation = 2.dp,

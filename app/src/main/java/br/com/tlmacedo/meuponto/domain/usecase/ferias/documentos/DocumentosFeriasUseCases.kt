@@ -39,8 +39,14 @@ class AdicionarDocumentoFeriasUseCase @Inject constructor(
         nome: String?,
         uri: Uri
     ): ResultadoDocumento {
-        val ausencia = ausenciaRepository.buscarPorId(ausenciaId)
-            ?: return ResultadoDocumento.Recusado("Não encontramos essa férias.")
+        val ausencia = try {
+            ausenciaRepository.buscarPorId(ausenciaId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Falha ao buscar a férias para anexar documento")
+            return ResultadoDocumento.Erro("Não foi possível salvar o documento. Tente de novo.")
+        } ?: return ResultadoDocumento.Recusado("Não encontramos essa férias.")
         if (ausencia.tipo != TipoAusencia.Ferias) {
             return ResultadoDocumento.Recusado("Só é possível anexar documentos a férias.")
         }

@@ -25,15 +25,26 @@ class TextosDocumentosFeriasTest {
     )
 
     @Test
-    fun `linha do documento sem nome usa o rotulo do tipo e a data`() {
-        assertThat(TextosDocumentosFerias.linhaDocumento(doc()))
-            .isEqualTo("Aviso de férias · 18/10/2026")
+    fun `titulo do documento sem nome e o rotulo do tipo`() {
+        assertThat(TextosDocumentosFerias.tituloDocumento(doc())).isEqualTo("Aviso de férias")
     }
 
     @Test
-    fun `linha do documento com nome usa o nome livre e a data`() {
-        assertThat(TextosDocumentosFerias.linhaDocumento(doc(nome = "Recibo 2a via")))
-            .isEqualTo("Recibo 2a via · 18/10/2026")
+    fun `titulo do documento com nome e o nome livre`() {
+        assertThat(TextosDocumentosFerias.tituloDocumento(doc(nome = "Recibo 2a via"))).isEqualTo("Recibo 2a via")
+    }
+
+    @Test
+    fun `detalhes sem nome nao repetem o tipo e terminam na data`() {
+        assertThat(TextosDocumentosFerias.detalhesDocumento(doc())).isEqualTo("PDF · 18/10/2026")
+        assertThat(TextosDocumentosFerias.detalhesDocumento(doc(mime = "image/jpeg")))
+            .isEqualTo("Imagem · 18/10/2026")
+    }
+
+    @Test
+    fun `detalhes com nome mostram tipo formato e data nessa ordem`() {
+        assertThat(TextosDocumentosFerias.detalhesDocumento(doc(nome = "Recibo 2a via", tipo = TipoDocumentoFerias.RECIBO_FERIAS)))
+            .isEqualTo("Recibo de férias · PDF · 18/10/2026")
     }
 
     @Test

@@ -91,4 +91,57 @@ class CachePaginasPdfTest {
         assertThat(cache.pagina(0, 800)).isNull()
         assertThat(cache.pagina(1, 800)).isEqualTo("ok")
     }
+
+    @Test
+    fun `sem memoria ao renderizar devolve erro de pagina com mensagem e esvazia o cache`() = runTest {
+        var estourar = true
+        val fonte = object : FontePaginasPdf<String> {
+            override val quantidade = 3
+            override fun renderizar(indice: Int, larguraPx: Int): String {
+                if (indice == 1 && estourar) throw OutOfMemoryError("bitmap grande")
+                return "p$indice"
+            }
+
+            override fun close() = Unit
+        }
+        val cache = CachePaginasPdf(fonte, capacidade = 3)
+        cache.pagina(0, 800)
+
+        val r = cache.carregar(1, 800)
+
+        assertThat(r).isInstanceOf(ResultadoPagina.Erro::class.java)
+        assertThat((r as ResultadoPagina.Erro).mensagem).contains("memória")
+        estourar = false
+        assertThat(cache.carregar(1, 800)).isEqualTo(ResultadoPagina.Ok("p1"))
+    }
+
+    @Test
+    fun `carregar devolve Ok na pagina normal e Erro fora do intervalo`() = runTest {
+        val cache = CachePaginasPdf(FonteFalsa(2), capacidade = 2)
+        assertThat(cache.carregar(0, 800)).isEqualTo(ResultadoPagina.Ok("p0@800"))
+        assertThat(cache.carregar(9, 800)).isInstanceOf(ResultadoPagina.Erro::class.java)
+    }
+
+    @Test
+    fun `dimensoes limitam o total de pixels mantendo a proporcao`() {
+        // Página muito alta (1:10): 1600 de largura daria 16000 de altura.
+        val (l, a) = dimensoesDaPagina(larguraDesejadaPx = 1600, larguraPagina = 100, alturaPagina = 1000)
+        assertThat(l.toLong() * a).isAtMost(MAX_PIXELS_PAGINA)
+        assertThat(a.toDouble() / l).isWithin(0.05).of(10.0)
+    }
+
+    @Test
+    fun `dimensoes de pagina A4 na largura pedida ficam dentro do limite sem reduzir`() {
+        val (l, a) = dimensoesDaPagina(larguraDesejadaPx = 1080, larguraPagina = 595, alturaPagina = 842)
+        assertThat(l).isEqualTo(1080)
+        assertThat(a).isEqualTo(1528)
+    }
+
+    @Test
+    fun `dimensoes nunca passam de 1600 de largura nem ficam abaixo de 1`() {
+        assertThat(dimensoesDaPagina(5000, 595, 842).first).isAtMost(1600)
+        val (l, a) = dimensoesDaPagina(0, 0, 0)
+        assertThat(l).isAtLeast(1)
+        assertThat(a).isAtLeast(1)
+    }
 }

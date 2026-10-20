@@ -32,7 +32,8 @@ import timber.log.Timber
 fun DocumentosFeriasSheet(
     ausenciaId: Long,
     onDismiss: () -> Unit,
-    viewModel: DocumentosFeriasViewModel = hiltViewModel()
+    // Uma instância por férias: nada do estado da férias anterior (lista, mensagem) reaparece ao reabrir.
+    viewModel: DocumentosFeriasViewModel = hiltViewModel(key = "docs_$ausenciaId")
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

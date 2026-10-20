@@ -9,9 +9,18 @@ object TextosDocumentosFerias {
 
     fun tituloJanela(): String = "Documentos das férias"
 
-    /** "Aviso de férias · 18/10/2026" ou "<nome> · 18/10/2026". */
-    fun linhaDocumento(doc: DocumentoFerias): String =
-        "${doc.rotulo} · ${doc.criadoEm.toLocalDate().format(DateFormatters.DATA)}"
+    /** Primeira linha da lista: o nome livre quando há, senão o rótulo do tipo. */
+    fun tituloDocumento(doc: DocumentoFerias): String = doc.rotulo
+
+    /**
+     * Segunda linha: "tipo · formato · data" quando há nome livre; sem nome o tipo já é o título,
+     * então fica "formato · data". A data vem por último e curta para nunca ser cortada.
+     */
+    fun detalhesDocumento(doc: DocumentoFerias): String {
+        val formato = if (doc.ehPdf) "PDF" else "Imagem"
+        val data = doc.criadoEm.toLocalDate().format(DateFormatters.DATA)
+        return if (doc.nome.isNullOrBlank()) "$formato · $data" else "${doc.tipo.rotulo} · $formato · $data"
+    }
 
     /** Descrição para leitor de tela: nome, formato e data de inclusão. */
     fun descricaoAcessivel(doc: DocumentoFerias): String {

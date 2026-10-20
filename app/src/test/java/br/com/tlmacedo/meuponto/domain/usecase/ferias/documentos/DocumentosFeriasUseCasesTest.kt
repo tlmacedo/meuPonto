@@ -53,6 +53,22 @@ class DocumentosFeriasUseCasesTest {
     }
 
     @Test
+    fun `excecao do banco ao buscar a ausencia vira Erro e nao salva arquivo`() = runTest {
+        coEvery { ausenciaRepo.buscarPorId(7) } throws IllegalStateException("banco fechado")
+
+        val r = adicionar(7, TipoDocumentoFerias.OUTRO, null, uri)
+
+        assertThat(r).isInstanceOf(ResultadoDocumento.Erro::class.java)
+        coVerify(exactly = 0) { storage.salvar(any(), any(), any()) }
+    }
+
+    @Test(expected = kotlinx.coroutines.CancellationException::class)
+    fun `cancelamento ao buscar a ausencia e relancado`() = runTest {
+        coEvery { ausenciaRepo.buscarPorId(7) } throws kotlinx.coroutines.CancellationException("cancelado")
+        adicionar(7, TipoDocumentoFerias.OUTRO, null, uri)
+    }
+
+    @Test
     fun `adicionar a ausencia inexistente e recusado`() = runTest {
         coEvery { ausenciaRepo.buscarPorId(7) } returns null
 

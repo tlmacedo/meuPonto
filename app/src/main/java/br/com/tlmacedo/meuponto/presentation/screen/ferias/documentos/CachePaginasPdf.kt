@@ -17,6 +17,39 @@ interface FontePaginasPdf<T> : AutoCloseable {
     fun renderizar(indice: Int, larguraPx: Int): T
 }
 
+/** Resultado de renderizar uma página: o valor ou a mensagem (pt-BR) para mostrar ao usuário. */
+sealed interface ResultadoPagina<out T> {
+    data class Ok<T>(val valor: T) : ResultadoPagina<T>
+    data class Erro(val mensagem: String) : ResultadoPagina<Nothing>
+}
+
+const val MENSAGEM_SEM_MEMORIA = "Sem memória para exibir esta página. Abra o PDF no leitor."
+
+/** Teto de pixels por página renderizada (1600 x 2400 = ~15 MB em ARGB_8888). */
+const val MAX_PIXELS_PAGINA: Long = 1600L * 2400L
+private const val LARGURA_MAXIMA_PAGINA_PX = 1600
+
+/**
+ * Dimensões (largura, altura) em pixels para renderizar uma página: respeita a proporção, limita a
+ * largura e o total de pixels em [MAX_PIXELS_PAGINA] (páginas muito altas encolhem em vez de estourar a memória).
+ */
+fun dimensoesDaPagina(larguraDesejadaPx: Int, larguraPagina: Int, alturaPagina: Int): Pair<Int, Int> {
+    var largura = larguraDesejadaPx.coerceIn(1, LARGURA_MAXIMA_PAGINA_PX)
+    var altura = if (larguraPagina > 0 && alturaPagina > 0) {
+        (largura.toLong() * alturaPagina / larguraPagina).coerceAtLeast(1)
+    } else {
+        // Sem medidas confiáveis: assume proporção A4.
+        (largura.toLong() * 297 / 210).coerceAtLeast(1)
+    }
+    if (largura.toLong() * altura > MAX_PIXELS_PAGINA) {
+        val fator = kotlin.math.sqrt(MAX_PIXELS_PAGINA.toDouble() / (largura.toDouble() * altura))
+        largura = (largura * fator).toInt().coerceAtLeast(1)
+        altura = (altura * fator).toLong().coerceAtLeast(1)
+        while (largura.toLong() * altura > MAX_PIXELS_PAGINA) altura--
+    }
+    return largura to altura.toInt()
+}
+
 /**
  * Cache pequeno (LRU) de páginas renderizadas. O `PdfRenderer` só aceita uma página aberta por
  * vez, então as renderizações são serializadas por um [Mutex]; só as páginas visíveis são pedidas.
@@ -36,15 +69,28 @@ class CachePaginasPdf<T : Any>(
     val quantidade: Int get() = fonte.quantidade
 
     /** Página [indice] na largura [larguraPx], ou null se fora do intervalo, fechado ou com falha. */
-    suspend fun pagina(indice: Int, larguraPx: Int): T? = mutex.withLock {
-        if (fechado || indice !in 0 until fonte.quantidade) return@withLock null
+    suspend fun pagina(indice: Int, larguraPx: Int): T? =
+        (carregar(indice, larguraPx) as? ResultadoPagina.Ok)?.valor
+
+    /**
+     * Como [pagina], mas diz por que falhou: a tela mostra a mensagem em vez de um indicador eterno.
+     * Falta de memória (comum em PDF grande) esvazia o cache para a próxima página ter chance.
+     */
+    suspend fun carregar(indice: Int, larguraPx: Int): ResultadoPagina<T> = mutex.withLock {
+        if (fechado || indice !in 0 until fonte.quantidade) {
+            return@withLock ResultadoPagina.Erro("Página indisponível.")
+        }
         val chave = indice to larguraPx
-        cache[chave]?.let { return@withLock it }
+        cache[chave]?.let { return@withLock ResultadoPagina.Ok(it) }
         try {
-            fonte.renderizar(indice, larguraPx).also { cache[chave] = it }
+            ResultadoPagina.Ok(fonte.renderizar(indice, larguraPx).also { cache[chave] = it })
+        } catch (e: OutOfMemoryError) {
+            Timber.w(e, "Sem memória para renderizar página do PDF")
+            cache.clear()
+            ResultadoPagina.Erro(MENSAGEM_SEM_MEMORIA)
         } catch (e: Exception) {
             Timber.w(e, "Falha ao renderizar página do PDF")
-            null
+            ResultadoPagina.Erro("Não foi possível exibir esta página.")
         }
     }
 
@@ -70,9 +116,7 @@ class PdfRendererFonte private constructor(
 
     override fun renderizar(indice: Int, larguraPx: Int): Bitmap {
         renderer.openPage(indice).use { pagina ->
-            val largura = larguraPx.coerceAtLeast(1)
-            val altura = (largura.toLong() * pagina.height / pagina.width.coerceAtLeast(1))
-                .toInt().coerceIn(1, MAX_ALTURA_PX)
+            val (largura, altura) = dimensoesDaPagina(larguraPx, pagina.width, pagina.height)
             val bitmap = Bitmap.createBitmap(largura, altura, Bitmap.Config.ARGB_8888)
             // O renderer não pinta o fundo; sem isso a página sairia transparente.
             bitmap.eraseColor(android.graphics.Color.WHITE)
@@ -90,8 +134,6 @@ class PdfRendererFonte private constructor(
     }
 
     companion object {
-        private const val MAX_ALTURA_PX = 6000
-
         /** Abre o PDF ou devolve null se não abrir (corrompido, protegido, arquivo sumiu). */
         fun abrir(arquivo: File): PdfRendererFonte? = try {
             val fd = ParcelFileDescriptor.open(arquivo, ParcelFileDescriptor.MODE_READ_ONLY)
