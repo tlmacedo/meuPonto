@@ -11,6 +11,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.ChamadoStatusLegac
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
+import br.com.tlmacedo.meuponto.domain.usecase.backup.ImpressaoDigitalDadosBackup
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -539,6 +540,21 @@ class BackupRepositoryImpl @Inject constructor(
                 database.close()
                 substituicaoIniciada = true
 
+                val stagingDataStore = File(stagingRoot, ENTRY_DATASTORE_ROOT)
+                val restauraDataStore = stagingDataStore.isDirectory
+                if (restauraDataStore) {
+                    // As impressões digitais do pacote são de outro momento: descarta antes de aplicar.
+                    // Gravação atômica; se falhar, o arquivo original segue íntegro (não truncado) e o
+                    // problema fica registrado: as impressões antigas só causam um backup a mais ou nenhum efeito.
+                    try {
+                        ImpressaoDigitalDadosBackup.removerReferenciasDeBackupDoArquivo(
+                            File(stagingDataStore, "meuponto_preferencias_globais.preferences_pb")
+                        )
+                    } catch (e: Exception) {
+                        Timber.w(e, "Não foi possível descartar as referências de backup do pacote restaurado")
+                    }
+                }
+
                 aplicarStaging(stagingRoot)
 
                 /*
@@ -553,6 +569,15 @@ class BackupRepositoryImpl @Inject constructor(
                     "Backup restaurado com staging e validação. zip=%s",
                     isZip
                 )
+
+                // Impressões digitais antigas não valem para o conteúdo restaurado: o próximo
+                // backup automático de cada destino deve rodar.
+                if (!restauraDataStore) {
+                    // Restauração só do banco: o DataStore em uso é o atual, então limpa por ele.
+                    runCatching { preferencesDataStore.limparReferenciasBackup() }.onFailure {
+                        Timber.w(it, "Não foi possível limpar as referências de backup após a restauração")
+                    }
+                }
             } catch (restoreError: Exception) {
                 Timber.e(
                     restoreError,

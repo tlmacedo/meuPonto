@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/local/database/util/DatabaseCheckpointManager.kt
 package br.com.tlmacedo.meuponto.data.local.database.util
 
+import androidx.sqlite.db.SupportSQLiteDatabase
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,9 +21,12 @@ import javax.inject.Singleton
  * @since 9.1.0
  */
 @Singleton
-class DatabaseCheckpointManager @Inject constructor(
-    private val database: MeuPontoDatabase
+class DatabaseCheckpointManager internal constructor(
+    private val abrirBanco: () -> SupportSQLiteDatabase
 ) {
+    @Inject
+    constructor(database: MeuPontoDatabase) : this({ database.openHelper.writableDatabase })
+
     companion object {
         private const val TAG = "DBCheckpoint"
     }
@@ -36,7 +40,7 @@ class DatabaseCheckpointManager @Inject constructor(
     suspend fun checkpoint(mode: CheckpointMode = CheckpointMode.PASSIVE): Boolean =
         withContext(Dispatchers.IO) {
             try {
-                val db = database.openHelper.writableDatabase
+                val db = abrirBanco()
                 // Para comandos PRAGMA que não retornam dados, execSQL é suficiente, 
                 // mas alguns drivers exigem query/rawQuery se houver retorno ou comportamento específico.
                 // Usando rawQuery para garantir compatibilidade com o que o erro SQLITE_OK sugere.
@@ -61,7 +65,7 @@ class DatabaseCheckpointManager @Inject constructor(
      */
     fun checkpointSync(mode: CheckpointMode = CheckpointMode.PASSIVE): Boolean {
         return try {
-            val db = database.openHelper.writableDatabase
+            val db = abrirBanco()
             db.query("PRAGMA wal_checkpoint(${mode.name})").use { cursor ->
                 if (cursor.moveToFirst()) {
                     Timber.tag(TAG).d("Checkpoint ${mode.name} (sync) executado com sucesso")
@@ -86,7 +90,7 @@ class DatabaseCheckpointManager @Inject constructor(
     suspend fun checkpointWithStats(mode: CheckpointMode = CheckpointMode.PASSIVE): CheckpointResult =
         withContext(Dispatchers.IO) {
             try {
-                val db = database.openHelper.writableDatabase
+                val db = abrirBanco()
                 val cursor = db.query("PRAGMA wal_checkpoint(${mode.name})")
 
                 if (cursor.moveToFirst()) {
@@ -113,11 +117,47 @@ class DatabaseCheckpointManager @Inject constructor(
             }
         }
 
+    private val _checkpointsDeBackupOcupados = java.util.concurrent.atomic.AtomicLong(0)
+
+    /**
+     * Contador monotônico de [prepareForBackup] que ficaram bloqueados (coluna `busy` = 1 do
+     * PRAGMA wal_checkpoint), cursor vazio ou exceção. Como o gerenciador é singleton e os
+     * workers de backup rodam em paralelo, não existe "zerar": quem precisa saber se houve
+     * bloqueio durante o seu backup captura o valor antes e compara depois. Nesse caso linhas do
+     * WAL podem ter ficado fora do .db copiado; o backup segue como antes, mas não pode ser dado
+     * como confirmado para a impressão digital do backup automático.
+     */
+    val checkpointsDeBackupOcupados: Long get() = _checkpointsDeBackupOcupados.get()
+
     /**
      * Prepara o banco para backup externo.
      * Executa TRUNCATE para garantir que todo conteúdo está no .db principal.
      */
-    suspend fun prepareForBackup(): Boolean = checkpoint(CheckpointMode.TRUNCATE)
+    suspend fun prepareForBackup(): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val db = abrirBanco()
+            db.query("PRAGMA wal_checkpoint(${CheckpointMode.TRUNCATE.name})").use { cursor ->
+                if (cursor.moveToFirst()) {
+                    // Coluna 0 = busy: 1 quando o checkpoint foi bloqueado por leitor/escritor.
+                    if (cursor.getInt(0) != 0) {
+                        _checkpointsDeBackupOcupados.incrementAndGet()
+                        Timber.tag(TAG).w("Checkpoint TRUNCATE para backup bloqueado (busy=1)")
+                    } else {
+                        Timber.tag(TAG).d("Checkpoint TRUNCATE executado com sucesso")
+                    }
+                    true
+                } else {
+                    _checkpointsDeBackupOcupados.incrementAndGet()
+                    Timber.tag(TAG).w("Checkpoint TRUNCATE retornou cursor vazio")
+                    false
+                }
+            }
+        } catch (e: Exception) {
+            _checkpointsDeBackupOcupados.incrementAndGet()
+            Timber.tag(TAG).e(e, "Erro ao executar checkpoint para backup: ${e.message}")
+            false
+        }
+    }
 
     /**
      * Modos de checkpoint WAL.

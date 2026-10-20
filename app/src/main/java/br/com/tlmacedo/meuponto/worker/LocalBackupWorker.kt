@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
 import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
+import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificacaoBackup
 import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificarAtividadeDesdeUltimoBackupUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -36,19 +37,22 @@ class LocalBackupWorker @AssistedInject constructor(
                 runAttemptCount
             )
 
-            val deveExecutar = try {
-                verificarAtividadeDesdeUltimoBackupUseCase(TipoBackupDestino.LOCAL)
+            val verificacao = try {
+                verificarAtividadeDesdeUltimoBackupUseCase.verificar(TipoBackupDestino.LOCAL)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.tag("MeuPontoBackup").w(
                     e,
                     "worker_backup_local_verificacao_atividade_falhou_prosseguindo motivo=%s",
                     e.message
                 )
-                true
+                VerificacaoBackup(houveAlteracao = true, impressaoDigital = null)
             }
 
-            if (!deveExecutar) {
+            if (!verificacao.houveAlteracao) {
                 Timber.tag("MeuPontoBackup").i("worker_backup_local_pulado_sem_atividade")
+                verificarAtividadeDesdeUltimoBackupUseCase.registrarSemAlteracao(TipoBackupDestino.LOCAL)
                 return Result.success()
             }
 
@@ -56,6 +60,7 @@ class LocalBackupWorker @AssistedInject constructor(
 
             if (res.isSuccess) {
                 Timber.tag("MeuPontoBackup").i("worker_backup_local_concluido")
+                verificarAtividadeDesdeUltimoBackupUseCase.registrarSucesso(TipoBackupDestino.LOCAL, verificacao)
                 Result.success()
             } else {
                 Timber.tag("MeuPontoBackup").w(
@@ -66,6 +71,8 @@ class LocalBackupWorker @AssistedInject constructor(
                 )
                 if (runAttemptCount < 3) Result.retry() else Result.failure()
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.tag("MeuPontoBackup").e(e, "worker_backup_local_excecao motivo=%s", e.message)
             Result.failure()

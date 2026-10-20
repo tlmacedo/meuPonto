@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/DropboxBackupRepositoryImpl.kt
 package br.com.tlmacedo.meuponto.data.repository
 
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
 import android.content.Context
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
@@ -149,6 +150,8 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     refreshToken = tokens.refreshToken,
                     conta = email
                 )
+                // Conta nova/reconectada: o backup anterior pode não existir nela; o próximo automático deve rodar.
+                preferencesDataStore.limparReferenciasBackup(TipoBackupDestino.DROPBOX)
                 Timber.tag(LOG_TAG_BACKUP_NUVEM).i(
                     "evento=backup_nuvem_login_sucesso provider=DROPBOX conta=%s",
                     email.paraLogSeguro()

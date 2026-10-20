@@ -10,6 +10,7 @@ import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
+import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificacaoBackup
 import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificarAtividadeDesdeUltimoBackupUseCase
 import br.com.tlmacedo.meuponto.worker.OneDriveBackupWorker.Companion.syncMutex
 import dagger.assisted.Assisted
@@ -34,21 +35,24 @@ class OneDriveBackupWorker @AssistedInject constructor(
         )
 
         val forcarBackup = inputData.getBoolean(INPUT_FORCAR, false)
-        if (!forcarBackup) {
-            val deveExecutar = try {
-                verificarAtividadeDesdeUltimoBackupUseCase(TipoBackupDestino.ONE_DRIVE)
-            } catch (e: Exception) {
-                Timber.w(
-                    e,
-                    "evento=onedrive_backup_worker_verificacao_atividade_falhou_prosseguindo motivo=%s",
-                    e.message
-                )
-                true
-            }
-            if (!deveExecutar) {
-                Timber.i("evento=onedrive_backup_worker_pulado_sem_atividade")
-                return Result.success()
-            }
+        val verificacao = try {
+            verificarAtividadeDesdeUltimoBackupUseCase.verificar(TipoBackupDestino.ONE_DRIVE, forcarBackup)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(
+                e,
+                "evento=onedrive_backup_worker_verificacao_atividade_falhou_prosseguindo motivo=%s",
+                e.message
+            )
+            VerificacaoBackup(houveAlteracao = true, impressaoDigital = null)
+        }
+        if (!verificacao.houveAlteracao) {
+            // Sem alteração desde o último backup deste destino: sai em silêncio
+            // (sem foreground, sem notificação) e espera o próximo período.
+            Timber.i("evento=onedrive_backup_worker_pulado_sem_atividade")
+            verificarAtividadeDesdeUltimoBackupUseCase.registrarSemAlteracao(TipoBackupDestino.ONE_DRIVE)
+            return Result.success()
         }
 
         runCatching { setForeground(criarForegroundInfo()) }
@@ -61,7 +65,7 @@ class OneDriveBackupWorker @AssistedInject constructor(
                 )
             }
         return try {
-            syncMutex.withLock { executarBackup() }
+            syncMutex.withLock { executarBackup(verificacao) }
         } catch (e: Exception) {
             Timber.e(
                 e,
@@ -82,7 +86,7 @@ class OneDriveBackupWorker @AssistedInject constructor(
      * usam nomes de work diferentes e podem rodar ao mesmo tempo; a trava evita que duas
      * execuções concorrentes disputem a criação/leitura dos mesmos arquivos no OneDrive.
      */
-    private suspend fun executarBackup(): Result {
+    private suspend fun executarBackup(verificacao: VerificacaoBackup): Result {
         return try {
             if (!oneDriveBackupRepository.isUsuarioAutenticado()) {
                 Timber.w(
@@ -104,6 +108,8 @@ class OneDriveBackupWorker @AssistedInject constructor(
                         "evento=onedrive_backup_worker_sucesso tentativa=%d",
                         runAttemptCount
                     )
+                    // Salva a impressão calculada ANTES do backup, só em caso de sucesso.
+                    verificarAtividadeDesdeUltimoBackupUseCase.registrarSucesso(TipoBackupDestino.ONE_DRIVE, verificacao)
                     Result.success()
                 },
                 onFailure = { e ->

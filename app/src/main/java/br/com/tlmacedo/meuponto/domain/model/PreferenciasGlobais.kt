@@ -46,6 +46,10 @@ data class PreferenciasGlobais(
     val backupNuvemAtivo: Boolean = false,
     val ultimoBackupLocal: Long = 0L,
     val ultimoBackupNuvem: Long = 0L,
+    /** Última checagem em que o backup local estava em dia (sem alteração a enviar). */
+    val backupLocalEmDiaEm: Long = 0L,
+    /** Idem para o Google Drive. */
+    val backupNuvemEmDiaEm: Long = 0L,
 
     // Agendamento do backup automático (aplica-se a todos os destinos ativos: local e nuvem)
     val backupPeriodo: BackupPeriodo = BackupPeriodo.DIARIO,
