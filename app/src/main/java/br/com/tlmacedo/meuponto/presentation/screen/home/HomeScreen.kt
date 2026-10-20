@@ -99,6 +99,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.findActivity
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.presentation.screen.ferias.documentos.TextosDocumentosFerias
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
 import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.delay
@@ -862,7 +864,12 @@ internal fun HomeContent(
                 Text("Excluir $rotuloExclusao")
             },
             text = {
-                Text("Este registro de $rotuloExclusao será excluído permanentemente e não poderá ser recuperado.")
+                if (ausencia.tipo == TipoAusencia.Ferias) {
+                    // Férias: avisa quantos documentos anexados vão junto.
+                    Text(TextosDocumentosFerias.confirmacaoExcluirFerias(uiState.documentosDaAusenciaParaExcluir))
+                } else {
+                    Text("Este registro de $rotuloExclusao será excluído permanentemente e não poderá ser recuperado.")
+                }
             },
             confirmButton = {
                 TextButton(

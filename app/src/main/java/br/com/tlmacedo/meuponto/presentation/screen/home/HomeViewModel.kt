@@ -79,10 +79,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ResultadoExcluirAusencia
 import timber.log.Timber
 import java.io.File
 import java.time.Duration
@@ -158,7 +161,10 @@ class HomeViewModel @Inject constructor(
     private val deveExibirAvaliacaoUseCase: DeveExibirAvaliacaoUseCase,
     private val cloudImageSyncScheduler: CloudImageSyncScheduler,
     private val agendarLembretesProximoEventoUseCase: AgendarLembretesProximoEventoUseCase,
-    private val exifDataWriter: br.com.tlmacedo.meuponto.util.foto.ExifDataWriter
+    private val exifDataWriter: br.com.tlmacedo.meuponto.util.foto.ExifDataWriter,
+    private val obterDocumentosFeriasUseCase: br.com.tlmacedo.meuponto.domain.usecase.ferias.documentos.ObterDocumentosFeriasUseCase,
+    private val contarDocumentosFeriasUseCase: br.com.tlmacedo.meuponto.domain.usecase.ferias.documentos.ContarDocumentosFeriasUseCase,
+    private val excluirAusenciaUseCase: br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ExcluirAusenciaUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -185,6 +191,7 @@ class HomeViewModel @Inject constructor(
         observarAjustesSaldoDoDia()
         observarMudancasAusenciasDoEmprego()
         observarContadorFerias()
+        observarContagemDocumentosFerias()
         observarFinalizacaoResumoDiaCalculado()
         observarGarantiaZeramentosAutomaticosBancoHoras()
         iniciarRelogioAtualizado()
@@ -842,6 +849,10 @@ class HomeViewModel @Inject constructor(
             is HomeAction.AdicionarAnexoAusencia -> adicionarAnexoAusencia(action.ausencia)
 
             is HomeAction.ExcluirAusencia -> excluirAusencia(action.ausencia)
+            is HomeAction.AbrirDocumentosFerias ->
+                _uiState.update { it.copy(ausenciaComDocumentosAbertos = action.ausencia) }
+            HomeAction.FecharDocumentosFerias ->
+                _uiState.update { it.copy(ausenciaComDocumentosAbertos = null) }
         }
     }
 
@@ -3111,31 +3122,67 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Observa a quantidade de documentos das férias do dia selecionado, para o contador no cartão.
+     * O dia muda → a lista de ausências muda → a observação é refeita só se o conjunto de férias mudar.
+     */
+    private fun observarContagemDocumentosFerias() {
+        viewModelScope.launch {
+            uiState
+                .map { it.ausenciasDoDia }
+                .distinctUntilChanged()
+                .contagemDocumentosFerias(obterDocumentosFeriasUseCase)
+                .catch { Timber.w(it, "Falha ao observar documentos das férias") }
+                .collect { contagem ->
+                    _uiState.update { it.copy(contagemDocumentosFerias = contagem) }
+                }
+        }
+    }
+
     private fun solicitarExcluirAusencia(ausencia: Ausencia) {
-        _uiState.update {
-            it.copy(ausenciaParaExcluir = ausencia)
+        if (ausencia.tipo != TipoAusencia.Ferias) {
+            _uiState.update {
+                it.copy(ausenciaParaExcluir = ausencia, documentosDaAusenciaParaExcluir = 0)
+            }
+            return
+        }
+        // Férias: a confirmação diz quantos documentos vão junto; se a contagem falhar, segue sem ela.
+        viewModelScope.launch {
+            val quantidade = try {
+                contarDocumentosFeriasUseCase(ausencia.id)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Falha ao contar documentos da férias")
+                0
+            }
+            _uiState.update {
+                it.copy(ausenciaParaExcluir = ausencia, documentosDaAusenciaParaExcluir = quantidade)
+            }
         }
     }
 
     private fun cancelarExcluirAusencia() {
         _uiState.update {
-            it.copy(ausenciaParaExcluir = null)
+            it.copy(ausenciaParaExcluir = null, documentosDaAusenciaParaExcluir = 0)
         }
     }
 
     private fun confirmarExcluirAusencia(ausencia: Ausencia) {
         viewModelScope.launch {
-            try {
-                ausenciaRepository.excluir(ausencia)
-
-                _uiState.update {
-                    it.copy(ausenciaParaExcluir = null)
+            // O caso de uso também apaga os arquivos dos documentos das férias (sem órfãos).
+            when (excluirAusenciaUseCase(ausencia)) {
+                is ResultadoExcluirAusencia.Sucesso -> {
+                    _uiState.update {
+                        it.copy(ausenciaParaExcluir = null, documentosDaAusenciaParaExcluir = 0)
+                    }
+                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ausência excluída com sucesso."))
+                    carregarPontosDoDia()
                 }
 
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ausência excluída com sucesso."))
-                carregarPontosDoDia()
-            } catch (e: Exception) {
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao excluir ausência."))
+                is ResultadoExcluirAusencia.Erro -> {
+                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao excluir ausência."))
+                }
             }
         }
     }

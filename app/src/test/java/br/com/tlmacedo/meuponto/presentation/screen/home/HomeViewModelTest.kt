@@ -127,6 +127,13 @@ class HomeViewModelTest {
     private val exifDataWriter =
         mockk<br.com.tlmacedo.meuponto.util.foto.ExifDataWriter>(relaxed = true)
 
+    private val obterDocumentosFeriasUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ferias.documentos.ObterDocumentosFeriasUseCase>(relaxed = true)
+    private val contarDocumentosFeriasUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ferias.documentos.ContarDocumentosFeriasUseCase>(relaxed = true)
+    private val excluirAusenciaUseCase =
+        mockk<br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ExcluirAusenciaUseCase>(relaxed = true)
+
     private lateinit var viewModel: HomeViewModel
     private lateinit var viewModelStore: ViewModelStore
     private val estiloResumoDiaFlow = MutableStateFlow(EstiloResumoDia.EXPANDIDO.key)
@@ -193,7 +200,10 @@ class HomeViewModelTest {
             cloudImageSyncScheduler = cloudImageSyncScheduler,
             agendarLembretesProximoEventoUseCase = agendarLembretesProximoEventoUseCase,
             listarPendenciasPontoUseCase = mockk(relaxed = true),
-            exifDataWriter = exifDataWriter
+            exifDataWriter = exifDataWriter,
+            obterDocumentosFeriasUseCase = obterDocumentosFeriasUseCase,
+            contarDocumentosFeriasUseCase = contarDocumentosFeriasUseCase,
+            excluirAusenciaUseCase = excluirAusenciaUseCase
         )
         viewModelStore.put("home", viewModel)
     }
@@ -254,5 +264,65 @@ class HomeViewModelTest {
 
         assertEquals(EstiloResumoDia.COMPACTO, viewModel.uiState.value.estiloResumoDia)
         coVerify { preferenciasRepository.definirEstiloResumoDia(EstiloResumoDia.COMPACTO.key) }
+    }
+
+    private fun ausencia(id: Long, tipo: br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia) =
+        br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia(
+            id = id,
+            empregoId = 1,
+            tipo = tipo,
+            dataInicio = LocalDate.of(2026, 10, 19)
+        )
+
+    @Test
+    fun `AbrirDocumentosFerias guarda a ausencia e FecharDocumentosFerias limpa`() {
+        val ferias = ausencia(7, br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Ferias)
+
+        viewModel.onAction(HomeAction.AbrirDocumentosFerias(ferias))
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(ferias, viewModel.uiState.value.ausenciaComDocumentosAbertos)
+
+        viewModel.onAction(HomeAction.FecharDocumentosFerias)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(null, viewModel.uiState.value.ausenciaComDocumentosAbertos)
+    }
+
+    @Test
+    fun `excluir ferias pede a contagem de documentos para a confirmacao`() {
+        val ferias = ausencia(7, br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Ferias)
+        coEvery { contarDocumentosFeriasUseCase(7) } returns 3
+
+        viewModel.onAction(HomeAction.SolicitarExcluirAusencia(ferias))
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals(ferias, viewModel.uiState.value.ausenciaParaExcluir)
+        assertEquals(3, viewModel.uiState.value.documentosDaAusenciaParaExcluir)
+    }
+
+    @Test
+    fun `excluir outro tipo de ausencia nao consulta documentos`() {
+        val folga = ausencia(8, br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Folga)
+
+        viewModel.onAction(HomeAction.SolicitarExcluirAusencia(folga))
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals(folga, viewModel.uiState.value.ausenciaParaExcluir)
+        assertEquals(0, viewModel.uiState.value.documentosDaAusenciaParaExcluir)
+        coVerify(exactly = 0) { contarDocumentosFeriasUseCase(any()) }
+    }
+
+    @Test
+    fun `confirmar exclusao usa o caso de uso que tambem apaga os arquivos`() {
+        val ferias = ausencia(7, br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Ferias)
+        coEvery { excluirAusenciaUseCase(ferias) } returns
+            br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ResultadoExcluirAusencia.Sucesso
+
+        viewModel.onAction(HomeAction.ConfirmarExcluirAusencia(ferias))
+        testDispatcher.scheduler.runCurrent()
+
+        coVerify(exactly = 1) { excluirAusenciaUseCase(ferias) }
+        coVerify(exactly = 0) { ausenciaRepository.excluir(any()) }
+        assertEquals(null, viewModel.uiState.value.ausenciaParaExcluir)
+        assertEquals(0, viewModel.uiState.value.documentosDaAusenciaParaExcluir)
     }
 }
