@@ -70,8 +70,10 @@ class DocumentoFeriasDaoTest {
         val i1 = repo.inserir(doc(a, "antigo.pdf", t0))
         val i2 = repo.inserir(doc(a, "empate1.pdf", t0.plusDays(1)))
         val i3 = repo.inserir(doc(a, "empate2.pdf", t0.plusDays(1)))
+        // Maior id, porém o criadoEm mais antigo: prova que a ordem é por criadoEm e não só por id.
+        val i4 = repo.inserir(doc(a, "velho.pdf", t0.minusDays(1)))
 
-        val esperado = listOf(i3, i2, i1)
+        val esperado = listOf(i3, i2, i1, i4)
         assertThat(repo.observarPorAusencia(a).first().map { it.id }).containsExactlyElementsIn(esperado).inOrder()
         assertThat(repo.listarPorAusencia(a).map { it.id }).containsExactlyElementsIn(esperado).inOrder()
     }
@@ -127,7 +129,7 @@ class DocumentoFeriasDaoTest {
     }
 
     @Test
-    fun `editar pelo repositorio mantem os documentos`() = runBlocking<Unit> {
+    fun `editar pelo repositorio (Update) mantem os documentos`() = runBlocking<Unit> {
         val (a, entidade) = feriasComDoisDocumentos()
         val ausenciaRepo = AusenciaRepositoryImpl(db.ausenciaDao(), mockk(relaxed = true))
         val domain = entidade.toDomain().copy(observacao = "editada")
