@@ -5,8 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DatabaseCheckpointManagerTest {
@@ -24,36 +23,27 @@ class DatabaseCheckpointManagerTest {
     fun `checkpoint de backup bloqueado marca o indicador de ocupado`() = runTest {
         val m = gerenciadorComBusy(1)
         m.prepareForBackup()
-        assertTrue(m.checkpointDeBackupFicouOcupado)
+        assertEquals(1L, m.checkpointsDeBackupOcupados)
     }
 
     @Test
     fun `checkpoint de backup concluido nao marca o indicador`() = runTest {
         val m = gerenciadorComBusy(0)
         m.prepareForBackup()
-        assertFalse(m.checkpointDeBackupFicouOcupado)
+        assertEquals(0L, m.checkpointsDeBackupOcupados)
     }
 
     @Test
-    fun `reiniciar o indicador desfaz a marca de ocupado`() = runTest {
-        val m = gerenciadorComBusy(1)
-        m.prepareForBackup()
-        m.reiniciarIndicadorCheckpointDeBackup()
-        assertFalse(m.checkpointDeBackupFicouOcupado)
-    }
-
-    @Test
-    fun `um checkpoint ocupado nao e apagado por um posterior concluido sem reinicio`() = runTest {
+    fun `contador acumula bloqueios e nunca diminui`() = runTest {
         val cursor = mockk<Cursor>(relaxed = true)
         every { cursor.moveToFirst() } returns true
-        every { cursor.getInt(0) } returnsMany listOf(1, 0)
+        every { cursor.getInt(0) } returnsMany listOf(1, 0, 1)
         val sqlite = mockk<SupportSQLiteDatabase>()
         every { sqlite.query(any<String>()) } returns cursor
         val m = DatabaseCheckpointManager { sqlite }
 
-        m.prepareForBackup()
-        m.prepareForBackup()
+        m.prepareForBackup(); m.prepareForBackup(); m.prepareForBackup()
 
-        assertTrue(m.checkpointDeBackupFicouOcupado)
+        assertEquals(2L, m.checkpointsDeBackupOcupados)
     }
 }

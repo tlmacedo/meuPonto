@@ -31,7 +31,7 @@ class VerificarAtividadeDesdeUltimoBackupUseCaseTest {
         checkpointManager = mockk(relaxed = true)
         coEvery { dataStore.obterImpressaoDigitalBackup(any()) } returns null
         coEvery { impressaoDigital.calcular(any()) } returns "FP-ATUAL"
-        every { checkpointManager.checkpointDeBackupFicouOcupado } returns false
+        every { checkpointManager.checkpointsDeBackupOcupados } returns 0L
         useCase = VerificarAtividadeDesdeUltimoBackupUseCase(dataStore, impressaoDigital, checkpointManager)
     }
 
@@ -112,12 +112,6 @@ class VerificarAtividadeDesdeUltimoBackupUseCaseTest {
     }
 
     @Test
-    fun `verificar reinicia o indicador de checkpoint ocupado`() = runTest {
-        useCase.verificar(TipoBackupDestino.LOCAL)
-        verify(exactly = 1) { checkpointManager.reiniciarIndicadorCheckpointDeBackup() }
-    }
-
-    @Test
     fun `registrar sucesso salva a impressao calculada antes do backup`() = runTest {
         useCase.registrarSucesso(TipoBackupDestino.ONE_DRIVE, VerificacaoBackup(true, "FP-ANTES"))
 
@@ -132,11 +126,22 @@ class VerificarAtividadeDesdeUltimoBackupUseCaseTest {
 
     @Test
     fun `checkpoint ocupado durante o backup impede salvar a impressao`() = runTest {
-        every { checkpointManager.checkpointDeBackupFicouOcupado } returns true
+        val v = useCase.verificar(TipoBackupDestino.GOOGLE_DRIVE)
+        every { checkpointManager.checkpointsDeBackupOcupados } returns 1L
 
-        useCase.registrarSucesso(TipoBackupDestino.GOOGLE_DRIVE, VerificacaoBackup(true, "FP-ANTES"))
+        useCase.registrarSucesso(TipoBackupDestino.GOOGLE_DRIVE, v)
 
         coVerify(exactly = 0) { dataStore.salvarImpressaoDigitalBackup(any(), any()) }
+    }
+
+    @Test
+    fun `checkpoint ocupado anterior a verificacao nao impede salvar`() = runTest {
+        every { checkpointManager.checkpointsDeBackupOcupados } returns 3L
+        val v = useCase.verificar(TipoBackupDestino.DROPBOX)
+
+        useCase.registrarSucesso(TipoBackupDestino.DROPBOX, v)
+
+        coVerify(exactly = 1) { dataStore.salvarImpressaoDigitalBackup(TipoBackupDestino.DROPBOX, "FP-ATUAL") }
     }
 
     @Test

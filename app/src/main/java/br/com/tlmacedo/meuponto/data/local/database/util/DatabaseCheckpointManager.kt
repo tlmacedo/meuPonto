@@ -117,20 +117,17 @@ class DatabaseCheckpointManager internal constructor(
             }
         }
 
-    /**
-     * Indica se algum [prepareForBackup] desde o último [reiniciarIndicadorCheckpointDeBackup]
-     * ficou bloqueado (coluna `busy` = 1 do PRAGMA wal_checkpoint). Nesse caso linhas do WAL
-     * podem ter ficado fora do .db copiado; o backup em si segue como antes, mas ele não
-     * pode ser dado como confirmado para a impressão digital do backup automático.
-     */
-    @Volatile
-    var checkpointDeBackupFicouOcupado: Boolean = false
-        private set
+    private val _checkpointsDeBackupOcupados = java.util.concurrent.atomic.AtomicLong(0)
 
-    /** Começa um novo ciclo de backup: esquece bloqueios de checkpoints anteriores. */
-    fun reiniciarIndicadorCheckpointDeBackup() {
-        checkpointDeBackupFicouOcupado = false
-    }
+    /**
+     * Contador monotônico de [prepareForBackup] que ficaram bloqueados (coluna `busy` = 1 do
+     * PRAGMA wal_checkpoint), cursor vazio ou exceção. Como o gerenciador é singleton e os
+     * workers de backup rodam em paralelo, não existe "zerar": quem precisa saber se houve
+     * bloqueio durante o seu backup captura o valor antes e compara depois. Nesse caso linhas do
+     * WAL podem ter ficado fora do .db copiado; o backup segue como antes, mas não pode ser dado
+     * como confirmado para a impressão digital do backup automático.
+     */
+    val checkpointsDeBackupOcupados: Long get() = _checkpointsDeBackupOcupados.get()
 
     /**
      * Prepara o banco para backup externo.
@@ -143,20 +140,20 @@ class DatabaseCheckpointManager internal constructor(
                 if (cursor.moveToFirst()) {
                     // Coluna 0 = busy: 1 quando o checkpoint foi bloqueado por leitor/escritor.
                     if (cursor.getInt(0) != 0) {
-                        checkpointDeBackupFicouOcupado = true
+                        _checkpointsDeBackupOcupados.incrementAndGet()
                         Timber.tag(TAG).w("Checkpoint TRUNCATE para backup bloqueado (busy=1)")
                     } else {
                         Timber.tag(TAG).d("Checkpoint TRUNCATE executado com sucesso")
                     }
                     true
                 } else {
-                    checkpointDeBackupFicouOcupado = true
+                    _checkpointsDeBackupOcupados.incrementAndGet()
                     Timber.tag(TAG).w("Checkpoint TRUNCATE retornou cursor vazio")
                     false
                 }
             }
         } catch (e: Exception) {
-            checkpointDeBackupFicouOcupado = true
+            _checkpointsDeBackupOcupados.incrementAndGet()
             Timber.tag(TAG).e(e, "Erro ao executar checkpoint para backup: ${e.message}")
             false
         }

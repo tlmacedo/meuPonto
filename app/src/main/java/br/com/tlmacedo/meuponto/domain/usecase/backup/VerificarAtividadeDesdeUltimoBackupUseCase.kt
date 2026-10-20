@@ -20,7 +20,9 @@ enum class TipoBackupDestino {
  */
 data class VerificacaoBackup(
     val houveAlteracao: Boolean,
-    val impressaoDigital: String?
+    val impressaoDigital: String?,
+    /** Valor do contador de checkpoints bloqueados quando a verificação começou. */
+    val checkpointsOcupadosNoInicio: Long = 0L
 )
 
 /**
@@ -48,19 +50,24 @@ class VerificarAtividadeDesdeUltimoBackupUseCase @Inject constructor(
      * ainda calcula a impressão para ser salva se o backup der certo.
      */
     suspend fun verificar(destino: TipoBackupDestino, forcar: Boolean = false): VerificacaoBackup {
-        // Novo ciclo: bloqueios de checkpoint de backups anteriores não valem mais.
-        checkpointManager.reiniciarIndicadorCheckpointDeBackup()
+        // Contador compartilhado entre workers paralelos: captura o valor de agora; só bloqueios
+        // posteriores (durante o backup deste destino) impedem salvar a impressão.
+        val ocupadosNoInicio = checkpointManager.checkpointsDeBackupOcupados
         val atual = calcularImpressaoOuNulo(destino)
-        if (forcar || atual == null) return VerificacaoBackup(true, atual)
+        if (forcar || atual == null) return VerificacaoBackup(true, atual, ocupadosNoInicio)
 
         val salva = preferenciasGlobaisDataStore.obterImpressaoDigitalBackup(destino)
-        return VerificacaoBackup(houveAlteracao = salva == null || salva != atual, impressaoDigital = atual)
+        return VerificacaoBackup(
+            houveAlteracao = salva == null || salva != atual,
+            impressaoDigital = atual,
+            checkpointsOcupadosNoInicio = ocupadosNoInicio
+        )
     }
 
     /** Chamar só quando o backup terminou COM SUCESSO, com a verificação feita antes dele. */
     suspend fun registrarSucesso(destino: TipoBackupDestino, verificacao: VerificacaoBackup) {
         val impressao = verificacao.impressaoDigital ?: return
-        if (checkpointManager.checkpointDeBackupFicouOcupado) {
+        if (checkpointManager.checkpointsDeBackupOcupados > verificacao.checkpointsOcupadosNoInicio) {
             // O checkpoint do WAL ficou bloqueado: o .db copiado pode estar sem as últimas
             // linhas, então o backup não é dado como confirmado (o próximo ciclo refaz).
             Timber.w("backup_impressao_digital_nao_salva_checkpoint_ocupado destino=%s", destino)
