@@ -55,8 +55,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -82,22 +80,15 @@ fun DocumentoPdfPreview(
     var cache by remember(arquivo) { mutableStateOf<CachePaginasPdf<Bitmap>?>(null) }
     var falhou by remember(arquivo) { mutableStateOf(false) }
 
-    // Abre e fecha a fonte no mesmo efeito: se a prévia sair enquanto o PDF ainda abre, a abertura
-    // termina (não cancelável) e o finally fecha a fonte, sem vazar o PdfRenderer.
+    // Abre e fecha a fonte no mesmo efeito (ver [manterAberto]): fechar a prévia enquanto o PDF
+    // ainda abre não vaza o PdfRenderer.
     LaunchedEffect(arquivo) {
-        var aberta: CachePaginasPdf<Bitmap>? = null
-        try {
-            val fonte = withContext(Dispatchers.IO + NonCancellable) { abrirFonte(arquivo) }
-            if (fonte == null) {
-                falhou = true
-            } else {
-                aberta = CachePaginasPdf(fonte, capacidade = 4)
-                cache = aberta
-            }
-            awaitCancellation()
-        } finally {
-            withContext(NonCancellable + Dispatchers.IO) { aberta?.fechar() }
-        }
+        manterAberto(
+            abrir = {
+                abrirFonte(arquivo)?.let { CachePaginasPdf(it, capacidade = 4) }
+            },
+            aoAbrir = { aberta -> if (aberta == null) falhou = true else cache = aberta }
+        )
     }
 
     Dialog(

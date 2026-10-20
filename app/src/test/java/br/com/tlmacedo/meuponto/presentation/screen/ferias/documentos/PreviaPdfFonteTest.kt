@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.ferias.documentos
 import android.graphics.Bitmap
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
@@ -60,7 +61,13 @@ class PreviaPdfFonteTest {
 
         // A prévia sai da composição antes de a abertura terminar.
         composeRule.runOnIdle { visivel.value = false }
+        // Garante que a prévia JÁ saiu da composição (efeito cancelado) antes de liberar a abertura.
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Aviso").fetchSemanticsNodes().isEmpty()
+        }
         composeRule.waitForIdle()
+        // Ainda nada foi fechado: a abertura só termina agora, já com o efeito cancelado.
+        assertThat(fechamentos.get()).isEqualTo(0)
         liberar.complete(Unit)
 
         // O retorno da abertura volta pela thread principal, que só roda quando o teste a "bombeia".

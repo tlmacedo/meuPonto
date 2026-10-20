@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.ferias.documentos
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
@@ -58,7 +59,7 @@ fun dimensoesDaPagina(larguraDesejadaPx: Int, larguraPagina: Int, alturaPagina: 
 class CachePaginasPdf<T : Any>(
     private val fonte: FontePaginasPdf<T>,
     private val capacidade: Int = 4
-) {
+) : AutoCloseable {
     private val mutex = Mutex()
     private val cache = object : LinkedHashMap<Pair<Int, Int>, T>(capacidade + 1, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<Int, Int>, T>?): Boolean =
@@ -93,6 +94,9 @@ class CachePaginasPdf<T : Any>(
             ResultadoPagina.Erro("Não foi possível exibir esta página.")
         }
     }
+
+    /** Para uso em [manterAberto] (já numa thread de IO). Idempotente, como [fechar]. */
+    override fun close() = runBlocking { fechar() }
 
     suspend fun fechar() = mutex.withLock {
         if (fechado) return@withLock
