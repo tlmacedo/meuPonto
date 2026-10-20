@@ -55,6 +55,7 @@ class BackupDocumentosFeriasTest {
     fun limpar() {
         File(context.filesDir, "comprovantes").deleteRecursively()
         File(context.filesDir.parentFile, "fora.txt").delete()
+        File(context.cacheDir, "fora.txt").delete()
         File(context.filesDir, "comprovantes_x").deleteRecursively()
         context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME).delete()
     }
@@ -72,10 +73,13 @@ class BackupDocumentosFeriasTest {
     private fun manifesto() = "backup_type=meuponto_full_zip\nversion=1\n" +
         "database=${MeuPontoDatabase.DATABASE_NAME}\n"
 
+    /** ZIP completo válido (manifesto + banco real) acrescido de uma entrada maliciosa. */
     private fun zipCompletoMalicioso(entradaRuim: String): ByteArray {
+        val bancoBytes = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME).readBytes()
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use {
             it.putNextEntry(ZipEntry("manifest/backup_manifest.txt")); it.write(manifesto().toByteArray()); it.closeEntry()
+            it.putNextEntry(ZipEntry("database/${MeuPontoDatabase.DATABASE_NAME}")); it.write(bancoBytes); it.closeEntry()
             it.putNextEntry(ZipEntry(entradaRuim)); it.write("x".toByteArray()); it.closeEntry()
         }
         return out.toByteArray()
@@ -177,18 +181,28 @@ class BackupDocumentosFeriasTest {
     }
 
     @Test
-    fun `backup completo com entrada pontos-pontos e recusado e nao toca nos arquivos`() = runTest {
+    fun `backup completo com entrada pontos-pontos e recusado e nao escapa do staging`() = runTest {
         criarBancoReal()
         docs().mkdirs()
         File(docs(), "aviso.pdf").writeBytes(pdf)
+        val bancoAntes = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME).readBytes()
+
+        // staging = cacheDir/backup_restore_X/staging; staging/files/comprovantes + 4 ".." = cacheDir
+        val escaparia = File(context.cacheDir, "fora.txt")
+        escaparia.delete()
 
         val res = repo().importarBanco(
-            ByteArrayInputStream(zipCompletoMalicioso("files/comprovantes/../../fora.txt"))
+            ByteArrayInputStream(zipCompletoMalicioso("files/comprovantes/../../../../fora.txt"))
         )
 
+        // (1) falha, (2) pelo motivo certo: a entrada insegura, não banco/manifesto ausentes
         assertThat(res.isFailure).isTrue()
-        assertThat(File(context.filesDir.parentFile, "fora.txt").exists()).isFalse()
-        // Nada oficial foi apagado antes da validação
+        assertThat(res.exceptionOrNull()).hasMessageThat().contains("Entrada insegura")
+        // (3) nada escapou do staging
+        assertThat(escaparia.exists()).isFalse()
+        // (4) arquivos oficiais intactos
         assertThat(File(docs(), "aviso.pdf").readBytes()).isEqualTo(pdf)
+        assertThat(context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME).readBytes())
+            .isEqualTo(bancoAntes)
     }
 }
