@@ -29,6 +29,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.HistoricoChamadoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.HorarioDiaSemanaDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.LogImportacaoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.MarcadorDao
+import br.com.tlmacedo.meuponto.data.local.database.dao.DocumentoFeriasDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.PeriodoAquisitivoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.PontoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
@@ -57,6 +58,7 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.HorarioDiaSemanaEntit
 import br.com.tlmacedo.meuponto.data.local.database.entity.ItemLogImportacaoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.LogImportacaoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.MarcadorEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.DocumentoFeriasEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.PeriodoAquisitivoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.PontoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
@@ -132,6 +134,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_71_72
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_72_73
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_73_74
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_74_75
+import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_75_76
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_7_8
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_8_9
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_9_10
@@ -157,6 +160,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_9_10
         FotoComprovanteEntity::class,
         GeocodificacaoCacheEntity::class,
         HistoricoCargoEntity::class,
+        DocumentoFeriasEntity::class,
         HistoricoChamadoEntity::class,
         HorarioDiaSemanaEntity::class,
         ItemLogImportacaoEntity::class,
@@ -167,7 +171,7 @@ import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_9_10
         UsuarioEntity::class,
         VersaoJornadaEntity::class
     ],
-    version = 75,
+    version = 76,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -184,6 +188,7 @@ abstract class MeuPontoDatabase : RoomDatabase() {
     abstract fun configuracaoFeriasDao(): ConfiguracaoFeriasDao
     abstract fun configuracaoNotificacaoEmpregoDao(): ConfiguracaoNotificacaoEmpregoDao
     abstract fun configuracaoPontesAnoDao(): ConfiguracaoPontesAnoDao
+    abstract fun documentoFeriasDao(): DocumentoFeriasDao
     abstract fun empregoDao(): EmpregoDao
     abstract fun eventoBancoHorasDao(): EventoBancoHorasDao
     abstract fun fechamentoPeriodoDao(): FechamentoPeriodoDao
@@ -219,7 +224,7 @@ abstract class MeuPontoDatabase : RoomDatabase() {
             MIGRATION_57_58, MIGRATION_58_59, MIGRATION_59_60, MIGRATION_60_61,
             MIGRATION_61_62, MIGRATION_62_63, MIGRATION_63_64, MIGRATION_64_65,
             MIGRATION_65_66, MIGRATION_66_67, MIGRATION_67_68, MIGRATION_68_69,
-            MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72, MIGRATION_72_73, MIGRATION_73_74, MIGRATION_74_75
+            MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72, MIGRATION_72_73, MIGRATION_73_74, MIGRATION_74_75, MIGRATION_75_76
         )
     }
 }
