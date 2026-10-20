@@ -44,6 +44,14 @@ class Migration75To76Test {
     private fun contar(db: SupportSQLiteDatabase, sql: String): Int =
         db.query(sql).use { c -> c.moveToFirst(); c.getInt(0) }
 
+    // Todas as ausências, linha completa (todas as colunas), ordenadas por id, como lista de textos.
+    private fun linhasAusencias(db: SupportSQLiteDatabase): List<List<String?>> =
+        db.query("SELECT * FROM ausencias ORDER BY id").use { c ->
+            buildList {
+                while (c.moveToNext()) add((0 until c.columnCount).map { i -> if (c.isNull(i)) null else c.getString(i) })
+            }
+        }
+
     private fun colunas(db: SupportSQLiteDatabase, tabela: String): Set<String> =
         db.query("PRAGMA table_info(`$tabela`)").use { c ->
             val i = c.getColumnIndexOrThrow("name")
@@ -59,6 +67,7 @@ class Migration75To76Test {
 
     @Test
     fun `migra criando a tabela vazia e preservando ausencias e vinculo`() {
+        var antes: List<List<String?>> = emptyList()
         helper.createDatabase(banco, 75).use { db ->
             assertThat(
                 contar(db, "SELECT COUNT(*) FROM sqlite_master WHERE name = 'documentos_ferias'")
@@ -70,9 +79,13 @@ class Migration75To76Test {
             )
             inserirAusencia(db, 10, "FERIAS", 1)
             inserirAusencia(db, 11, "ATESTADO", null)
+            antes = linhasAusencias(db)
         }
 
         val db = helper.runMigrationsAndValidate(banco, 76, true, MIGRATION_75_76)
+
+        assertThat(antes).hasSize(2)
+        assertThat(linhasAusencias(db)).isEqualTo(antes)
 
         assertThat(contar(db, "SELECT COUNT(*) FROM ausencias")).isEqualTo(2)
         assertThat(contar(db, "SELECT COUNT(*) FROM ausencias WHERE id = 10 AND tipo = 'FERIAS' AND periodoAquisitivoId = 1")).isEqualTo(1)
