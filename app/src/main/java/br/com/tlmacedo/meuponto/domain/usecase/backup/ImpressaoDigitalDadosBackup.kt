@@ -72,7 +72,8 @@ class ImpressaoDigitalDadosBackup internal constructor(
             .orEmpty()
         arquivos.forEach { arquivo ->
             val nome = arquivo.name.removeSuffix(EXTENSAO_DATASTORE)
-            if (nome in DATASTORES_EXCLUIDOS || PREFIXOS_DATASTORES_EXCLUIDOS.any { nome.startsWith(it) }) return@forEach
+            // Lista branca: o que não está classificado como incluído (ex.: arquivos do Glance) fica de fora.
+            if (nome !in DATASTORES_INCLUIDOS) return@forEach
             val prefs = lerPreferencias(arquivo) ?: return@forEach
             val entradas = prefs.asMap().entries
                 .filterNot { chaveDeControle(it.key.name) }
@@ -176,24 +177,39 @@ class ImpressaoDigitalDadosBackup internal constructor(
         private fun chaveDeReferencia(nome: String): Boolean =
             nome.startsWith("backup_impressao_digital_") || nome == "backup_local_em_dia_em" || nome == "backup_nuvem_em_dia_em"
 
-        /** Lê um arquivo `.preferences_pb`; null se ilegível. */
+        /** Lê um arquivo `.preferences_pb`; null se ilegível (usado no cálculo do hash). */
         private fun lerPreferencias(arquivo: File): Preferences? = try {
-            arquivo.source().buffer().use { kotlinx.coroutines.runBlocking { PreferencesSerializer.readFrom(it) } }
+            lerPreferenciasOuFalhar(arquivo)
         } catch (e: Exception) {
             null
         }
+
+        private fun lerPreferenciasOuFalhar(arquivo: File): Preferences =
+            arquivo.source().buffer().use { kotlinx.coroutines.runBlocking { PreferencesSerializer.readFrom(it) } }
 
         /**
          * Remove, de um arquivo de preferências globais restaurado (ainda em área temporária),
          * as impressões digitais e confirmações "em dia" vindas do backup. Sem efeito se ilegível.
          */
         fun removerReferenciasDeBackupDoArquivo(arquivo: File) {
-            val prefs = lerPreferencias(arquivo) ?: return
+            if (!arquivo.exists()) return
+            // Arquivo ilegível lança: quem chama decide; nada é gravado nesse caso.
+            val prefs = lerPreferenciasOuFalhar(arquivo)
             val alvo = prefs.asMap().keys.filter { chaveDeReferencia(it.name) }
             if (alvo.isEmpty()) return
             val mutavel = prefs.toMutablePreferences()
             alvo.forEach { mutavel.remove(it) }
-            arquivo.sink().buffer().use { kotlinx.coroutines.runBlocking { PreferencesSerializer.writeTo(mutavel, it) } }
+            // Gravação atômica: .tmp no mesmo diretório e renomeia por cima, nunca deixa arquivo truncado.
+            val temporario = File(arquivo.parentFile, arquivo.name + ".tmp")
+            try {
+                temporario.sink().buffer().use { kotlinx.coroutines.runBlocking { PreferencesSerializer.writeTo(mutavel, it) } }
+                java.nio.file.Files.move(
+                    temporario.toPath(), arquivo.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE
+                )
+            } finally {
+                temporario.delete()
+            }
         }
 
         /**

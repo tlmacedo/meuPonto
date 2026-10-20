@@ -544,10 +544,14 @@ class BackupRepositoryImpl @Inject constructor(
                 val restauraDataStore = stagingDataStore.isDirectory
                 if (restauraDataStore) {
                     // As impressões digitais do pacote são de outro momento: descarta antes de aplicar.
-                    runCatching {
+                    // Gravação atômica; se falhar, o arquivo original segue íntegro (não truncado) e o
+                    // problema fica registrado: as impressões antigas só causam um backup a mais ou nenhum efeito.
+                    try {
                         ImpressaoDigitalDadosBackup.removerReferenciasDeBackupDoArquivo(
                             File(stagingDataStore, "meuponto_preferencias_globais.preferences_pb")
                         )
+                    } catch (e: Exception) {
+                        Timber.w(e, "Não foi possível descartar as referências de backup do pacote restaurado")
                     }
                 }
 

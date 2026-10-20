@@ -171,6 +171,15 @@ class ImpressaoDigitalEntidadesReaisTest {
         }
     }
 
+    private fun escreverEm(arquivo: File, bloco: suspend (androidx.datastore.preferences.core.MutablePreferences) -> Unit) = runBlocking {
+        val escopo = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
+        try {
+            PreferenceDataStoreFactory.create(scope = escopo, produceFile = { arquivo }).edit { bloco(it) }
+        } finally {
+            escopo.coroutineContext[kotlinx.coroutines.Job]!!.let { it.cancel(); it.join() }
+        }
+    }
+
     @Test
     fun `datastores so entram na impressao quando pedido`() = runBlocking {
         val semDs = calculadora.calcular(incluirDataStores = false)
@@ -216,6 +225,47 @@ class ImpressaoDigitalEntidadesReaisTest {
         assertEquals(referencia, calculadora.calcular(true))
         // Só chaves de controle e arquivos voláteis: equivale a ter só a preferência relevante (tema=x).
         assertEquals(antes, referencia)
+    }
+
+    @Test
+    fun `arquivo desconhecido em datastore fica fora do hash por padrao`() = runBlocking {
+        escrever("meu_ponto_preferences") { it[stringPreferencesKey("tema")] = "CLARO" }
+        val antes = calculadora.calcular(true)
+        escrever("GlanceAppWidgetManager") { it[stringPreferencesKey("x")] = "1" }
+        escrever("arquivo_novo_nao_classificado") { it[stringPreferencesKey("y")] = "2" }
+        assertEquals(antes, calculadora.calcular(true))
+    }
+
+    @Test
+    fun `remover referencias do staging apaga so as chaves de referencia sem deixar tmp`() = runBlocking {
+        escrever("meuponto_preferencias_globais") {
+            it[stringPreferencesKey("tema")] = "x"
+            it[stringPreferencesKey("backup_impressao_digital_local")] = "fp"
+            it[longPreferencesKey("backup_local_em_dia_em")] = 5L
+        }
+        val arq = File(dirDataStore, "meuponto_preferencias_globais.preferences_pb")
+
+        ImpressaoDigitalDadosBackup.removerReferenciasDeBackupDoArquivo(arq)
+
+        val esperado = File(pasta.newFolder("ref"), "meuponto_preferencias_globais.preferences_pb")
+        escreverEm(esperado) { it[stringPreferencesKey("tema")] = "x" }
+        assertEquals(esperado.readBytes().toList(), arq.readBytes().toList())
+        assertEquals(emptyList<String>(), dirDataStore.listFiles { f -> f.name.endsWith(".tmp") }!!.map { it.name })
+    }
+
+    @Test
+    fun `arquivo ilegivel no staging lanca erro e permanece intacto`() {
+        val arq = File(dirDataStore, "meuponto_preferencias_globais.preferences_pb")
+        arq.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 99, 99, 99))
+        val antes = arq.readBytes().toList()
+
+        val falhou = try {
+            ImpressaoDigitalDadosBackup.removerReferenciasDeBackupDoArquivo(arq); false
+        } catch (e: Exception) { true }
+
+        assertEquals(true, falhou)
+        assertEquals(antes, arq.readBytes().toList())
+        assertEquals(emptyList<String>(), dirDataStore.listFiles { f -> f.name.endsWith(".tmp") }!!.map { it.name })
     }
 
     @Test
