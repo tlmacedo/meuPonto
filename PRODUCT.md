@@ -29,9 +29,9 @@ Não é só um marcador de horário: é um motor de cálculo jurídico-trabalhis
 ## Capabilities and Constraints
 
 - Kotlin 2.0, Jetpack Compose + Material 3, Clean Architecture (domain/data/presentation) com MVVM + UDF.
-- Room 2.6 com 71 migrações testadas — mudanças de tela não devem exigir mudança de schema/dados.
+- Room 2.6 (DB v76) com migrações versionadas e testadas — mudanças de tela não devem exigir mudança de schema/dados.
 - minSdk 26 (Android 8.0+), target API 35.
-- 59 telas de Compose (`*Screen.kt`) já implementadas, 43+ ViewModels, 30+ rotas de navegação.
+- 54 telas de Compose (`*Screen.kt`) já implementadas, 43+ ViewModels, 30+ rotas de navegação.
 - Modelo Free/Premium existente (ex.: temas exclusivos, dashboards completos, multi-cloud, sem anúncios no Premium) — o redesign deve preservar essa distinção de acesso, não removê-la.
 - Sistema de responsividade próprio já existe (`presentation/theme/ResponsiveLayout.kt`) — avaliar e evoluir, não descartar sem necessidade.
 - Segurança: hashing PBKDF2WithHmacSHA256 para senhas, SHA-256 para integridade de arquivos, criptografia local, offline-first. Telas sensíveis (autenticação, dados financeiros/PII) devem manter essas garantias visíveis/coerentes na UI (ex.: feedback de campos sensíveis, biometria).
