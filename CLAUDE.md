@@ -1,0 +1,94 @@
+# MeuPonto — guia para o Claude
+
+App Android (Kotlin + Compose) de registro de ponto e banco de horas para trabalhadores CLT. Funciona
+offline-first; o motor de cálculo aplica regras da CLT (tolerâncias, interjornada, férias, horas extras).
+Contexto de produto em `PRODUCT.md`, visual em `DESIGN.md`, visão geral em `README.md`.
+
+## Idioma e estilo
+
+- Conversa, KDoc e comentários em **português do Brasil**. Nomes de domínio também (`Ausencia`, `CicloFerias`,
+  `PeriodoAquisitivo`); mensagens de erro de `Result.failure` em português, voltadas ao usuário.
+- Pacote raiz: `br.com.tlmacedo.meuponto`. Kotlin `official` code style.
+
+## Módulos (`settings.gradle.kts`)
+
+- `:app` — o aplicativo (≈950 arquivos `.kt` em main, ≈180 em test). `applicationId` de debug:
+  `br.com.tlmacedo.meuponto.debug`.
+- `:wear` — companion Wear OS (5 arquivos; fora do escopo de redesenho do app).
+- `:uitests` — UI Automator, roda no aparelho via `tools/ui_tests.sh`.
+- Irmãos fora deste repo (`../`): `MeuPontoChamados-Backend`, `MeuPontoChamados-Desktop`, `meuponto-splash`
+  (catálogo JSON de mensagens remotas, publicado via Cloudflare). Repositórios git separados.
+
+## Arquitetura (`app/src/main/java/br/com/tlmacedo/meuponto/`)
+
+Clean Architecture + MVVM/UDF, injeção com Hilt:
+
+- `domain/` — regras puras, sem Android: `model/` (≈127), `usecase/` (≈166, agrupados por assunto: `ferias`,
+  `ponto`, `ausencia`, `backup`, `banco`, `cargo`, `jornada`, `saldo`, …), `repository/` (interfaces), `service/`.
+  Casos de uso são classes `@Inject constructor` e devolvem `Result` quando podem falhar.
+- `data/` — `local/` (Room: `database/MeuPontoDatabase.kt`, `entity`, `dao`, `migration`, `converter`, `datastore`,
+  `preferences`), `repository/` (implementações), `remote/`, `service/` (nuvem: Drive/Dropbox/OneDrive, billing), `mapper/`.
+- `presentation/` — `screen/<assunto>/` (Screen + ViewModel por tela), `components/` (≈96), `navigation/`,
+  `theme/` (inclui `ResponsiveLayout.kt`), `widget/`.
+- `di/` (módulos Hilt), `worker/` (WorkManager: backups, lembretes, sync de chamados), `receiver/`, `util/`.
+
+## Banco de dados (Room)
+
+- `exportSchema = true`; schemas versionados em `app/schemas/.../MeuPontoDatabase/<n>.json`. Versão atual: **76**
+  (a 76 criou `documentos_ferias`).
+- Toda mudança de entidade exige: nova `MIGRATION_X_Y` em `data/local/database/migration/`, registro na lista de
+  migrations em `MeuPontoDatabase.kt`, `<n>.json` gerado e **teste de migração na JVM** (padrão `Migration75To76Test`;
+  o `MigrationTest` de androidTest só é compilado, não rodado).
+- O backup automático só roda se a impressão digital (SHA-256) do conteúdo mudou; há um teste que falha se uma tabela
+  Room nova não for classificada como incluída ou excluída dela.
+- Nunca versionar dumps `*.db` (podem ter dados reais). `secrets.properties` e `google-services.json` ficam fora do git.
+
+## Comandos
+
+Sempre com JDK 21:
+
+```bash
+export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home
+./gradlew :app:compileDebugKotlin        # verificação rápida de compilação
+./gradlew :app:testDebugUnitTest         # suíte JVM (≈1.400–1.570 testes; esperado 0 falhas)
+./gradlew :app:assembleDebug
+./gradlew :app:lintDebug
+tools/check_tokens.sh                    # catraca: barra novos Color(0x…) e RoundedCornerShape(N.dp) fora do tema
+tools/ui_tests.sh [serial]               # UI Automator no aparelho; capturas em build/ui-tests-telas/
+```
+
+- Capturas de tela de UI usam **Roborazzi** (testes JVM). Mudou visual → regrave as capturas.
+- `ValidarIntegridadeDiaUseCaseTest` depende de `LocalTime.now()` e falha perto da meia-noite (conhecido, não é regressão).
+
+## Regras de trabalho (aprendidas)
+
+- **Aparelho do usuário = app do dia a dia com dados reais.** Nunca desinstalar nem rodar testes instrumentados
+  sem backup antes; instalar sempre *por cima* (`adb install -r`). Fluxo seguro: force-stop → `adb exec-out run-as
+  <pkg> tar -cf - databases files` → instalar → logcat → conferir `PRAGMA user_version`. Perfis extras (users 10/150)
+  não são acessíveis ao adb — ignorar. O `gradle.properties` mantém o APK instalado após testes instrumentados.
+- **Cores e raios**: use tokens do tema; o `check_tokens.sh` barra literais novos. Em férias, evitar verde em avisos
+  (estado neutro; aviso em cor de warning).
+- **Texto grande**: validar telas a 360dp com fonte 2.0×.
+- Funcionalidade nova passa por brainstorming → spec → plano → execução por subagentes → revisão, com aprovação do
+  usuário no desenho. Specs e planos ficam em `docs/superpowers/` (**só locais**, excluídos via `.git/info/exclude`),
+  assim como `.superpowers/` e `.claude/worktrees/`. Não vão para a nuvem.
+- Trabalho em paralelo usa worktrees em `.claude/worktrees/<nome>` (branch `feat/…`); PRs contra `master`.
+- Antes de afirmar estado de branches/PRs, rode `git fetch` e `gh pr list` — a memória do Claude é só um retrato.
+- Mensagens de notificação: catálogo baixado primeiro, embutido como fallback (módulo de notificações remotas).
+
+## Mapa rápido por assunto
+
+| Assunto | Onde olhar |
+| --- | --- |
+| Férias (CLT arts. 129–153, ciclos, venda, documentos) | `domain/usecase/ferias`, `domain/model/ferias`, `presentation/screen/ferias` |
+| Ponto e cálculo do dia | `domain/usecase/ponto`, `domain/usecase/saldo`, `domain/usecase/banco` |
+| Ausências | `domain/usecase/ausencia`, `presentation/screen/ausencias` |
+| Cargos e salários | `domain/usecase/cargo` (`ObterSalarioVigenteUseCase`) |
+| Backup/nuvem | `domain/usecase/backup`, `worker/*BackupWorker`, `data/service` |
+| Chamados (suporte) | `domain/usecase/chamado`, `worker/Chamado*`, `di/ChamadoModule.kt` |
+| Home | `presentation/screen/home` |
+| OCR de comprovantes | `domain/usecase/ocr`, `domain/usecase/foto`, `util/foto` |
+
+## Estado de trabalho
+
+Não registrado aqui (muda rápido): ver a memória do projeto em `~/.claude/projects/-Volumes-Development-apps-MeusPontos/memory/`.
