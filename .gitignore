@@ -30,3 +30,11 @@ google-services.json
 *.db
 *.db-shm
 *.db-wal
+
+# IDE: arquivos de máquina/plugins
+/.idea/easycode*
+/.idea/deviceManager.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/planningMode.xml
+/.idea/markdown.xml
+/.idea/vcs.xml
