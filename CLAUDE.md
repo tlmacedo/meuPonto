@@ -70,8 +70,9 @@ tools/ui_tests.sh [serial]               # UI Automator no aparelho; capturas em
   (estado neutro; aviso em cor de warning).
 - **Texto grande**: validar telas a 360dp com fonte 2.0×.
 - Funcionalidade nova passa por brainstorming → spec → plano → execução por subagentes → revisão, com aprovação do
-  usuário no desenho. Specs e planos ficam em `docs/superpowers/` (**só locais**, excluídos via `.git/info/exclude`),
-  assim como `.superpowers/` e `.claude/worktrees/`. Não vão para a nuvem.
+  usuário no desenho. Há **um único documento de planejamento**, `docs/PLANEJAMENTO.md` (a fazer + resumo do que já
+  foi feito). Specs/planos grandes são temporários: ao concluir, resuma no PLANEJAMENTO e apague. `docs/*`,
+  `.superpowers/` e `.claude/worktrees/` são **só locais** (`.git/info/exclude`) e não vão para a nuvem.
 - Trabalho em paralelo usa worktrees em `.claude/worktrees/<nome>` (branch `feat/…`); PRs contra `master`.
 - Antes de afirmar estado de branches/PRs, rode `git fetch` e `gh pr list` — a memória do Claude é só um retrato.
 - Mensagens de notificação: catálogo baixado primeiro, embutido como fallback (módulo de notificações remotas).
@@ -91,4 +92,5 @@ tools/ui_tests.sh [serial]               # UI Automator no aparelho; capturas em
 
 ## Estado de trabalho
 
-Não registrado aqui (muda rápido): ver a memória do projeto em `~/.claude/projects/-Volumes-Development-apps-MeusPontos/memory/`.
+Não registrado aqui (muda rápido): ver `docs/PLANEJAMENTO.md` e a memória do projeto em
+`~/.claude/projects/-Volumes-Development-apps-MeusPontos/memory/`.
