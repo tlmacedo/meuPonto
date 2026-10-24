@@ -55,6 +55,8 @@ export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home
 ./gradlew :app:lintDebug
 tools/check_tokens.sh                    # catraca: barra novos Color(0x…) e RoundedCornerShape(N.dp) fora do tema
 tools/ui_tests.sh [serial]               # UI Automator no aparelho; capturas em build/ui-tests-telas/
+tools/db_manage.sh                       # backup/restauração do banco (debug e release) via adb
+tools/zerar_db_test.sh                   # zera o banco de testes
 ```
 
 - Capturas de tela de UI usam **Roborazzi** (testes JVM). Mudou visual → regrave as capturas.
