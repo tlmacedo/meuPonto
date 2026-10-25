@@ -17,7 +17,6 @@ import br.com.tlmacedo.meuponto.domain.extensions.toTipoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
-import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -253,6 +252,20 @@ class HomeViewModel @Inject constructor(
         recarregarDados = { carga.recarregarDados() }
     )
 
+    private val modaisPonto = HomeModaisPonto(
+        _uiState = _uiState,
+        _uiEvent = _uiEvent,
+        viewModelScope = viewModelScope,
+        excluirPontoUseCase = excluirPontoUseCase,
+        comprovanteImageStorage = comprovanteImageStorage,
+        pontoRepository = pontoRepository,
+        fotoComprovanteDao = fotoComprovanteDao,
+        atualizarWidget = { carga.atualizarWidget() },
+        carregarBancoHoras = { saldo.carregarBancoHoras() },
+        carregarPontosDoDia = { carga.carregarPontosDoDia() },
+        registrarSnapshotFotoComprovante = { a, b, c -> registrarSnapshotFotoComprovante(a, b, c) }
+    )
+
     init {
         carga.carregarUsuarioLogado()
         carga.carregarEmpregoAtivo()
@@ -368,8 +381,8 @@ class HomeViewModel @Inject constructor(
             // ══════════════════════════════════════════════════════════════════════
             // MODAIS DE PONTO
             // ══════════════════════════════════════════════════════════════════════
-            is HomeAction.AbrirEdicaoModal -> abrirEdicaoModal(action.ponto)
-            is HomeAction.FecharEdicaoModal -> fecharEdicaoModal()
+            is HomeAction.AbrirEdicaoModal -> modaisPonto.abrirEdicaoModal(action.ponto)
+            is HomeAction.FecharEdicaoModal -> modaisPonto.fecharEdicaoModal()
             is HomeAction.AtualizarFotoEdicaoModal -> atualizarFotoEdicaoModal(
                 action.uri,
                 action.origem
@@ -377,7 +390,7 @@ class HomeViewModel @Inject constructor(
 
             is HomeAction.RemoverFotoEdicaoModal -> removerFotoEdicaoModal()
             is HomeAction.ReprocessarOcrEdicaoModal -> reprocessarOcrEdicaoModal()
-            is HomeAction.SalvarEdicaoModal -> salvarEdicaoModal(
+            is HomeAction.SalvarEdicaoModal -> modaisPonto.salvarEdicaoModal(
                 action.pontoId,
                 action.hora,
                 action.nsr,
@@ -386,18 +399,18 @@ class HomeViewModel @Inject constructor(
                 action.observacao
             )
 
-            is HomeAction.AbrirExclusaoModal -> abrirExclusaoModal(action.ponto)
-            is HomeAction.FecharExclusaoModal -> fecharExclusaoModal()
-            is HomeAction.ConfirmarExclusaoModal -> confirmarExclusaoModal(
+            is HomeAction.AbrirExclusaoModal -> modaisPonto.abrirExclusaoModal(action.ponto)
+            is HomeAction.FecharExclusaoModal -> modaisPonto.fecharExclusaoModal()
+            is HomeAction.ConfirmarExclusaoModal -> modaisPonto.confirmarExclusaoModal(
                 action.pontoId,
                 action.motivo
             )
 
-            is HomeAction.AbrirLocalizacaoModal -> abrirLocalizacaoModal(action.ponto)
-            is HomeAction.FecharLocalizacaoModal -> fecharLocalizacaoModal()
-            is HomeAction.AbrirFotoModal -> abrirFotoModal(action.ponto)
-            is HomeAction.FecharFotoModal -> fecharFotoModal()
-            is HomeAction.SalvarFotoModal -> salvarFotoModal(action.pontoId, action.path)
+            is HomeAction.AbrirLocalizacaoModal -> modaisPonto.abrirLocalizacaoModal(action.ponto)
+            is HomeAction.FecharLocalizacaoModal -> modaisPonto.fecharLocalizacaoModal()
+            is HomeAction.AbrirFotoModal -> modaisPonto.abrirFotoModal(action.ponto)
+            is HomeAction.FecharFotoModal -> modaisPonto.fecharFotoModal()
+            is HomeAction.SalvarFotoModal -> modaisPonto.salvarFotoModal(action.pontoId, action.path)
             is HomeAction.SalvarImagemEditadaAusencia -> salvarImagemEditadaAusencia(
                 action.ausenciaId,
                 action.path
@@ -565,30 +578,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun abrirEdicaoModal(ponto: Ponto) {
-        val indice = _uiState.value.getIndicePonto(ponto.id)
-
-        val fotoPathAbsoluto = ponto.fotoComprovantePath?.let { relativePath ->
-            if (relativePath.startsWith("/")) relativePath
-            else comprovanteImageStorage.getComprovantesDirectory()
-                ?.resolve(relativePath)?.absolutePath
-        }
-
-        _uiState.update {
-            it.copy(
-                edicaoModal = EdicaoModalState(
-                    ponto = ponto,
-                    indicePonto = indice,
-                    fotoPathAbsoluto = fotoPathAbsoluto
-                )
-            )
-        }
-    }
-
-    private fun fecharEdicaoModal() {
-        _uiState.update { it.copy(edicaoModal = null) }
-    }
-
     private fun atualizarFotoEdicaoModal(
         uri: Uri?,
         origem: br.com.tlmacedo.meuponto.domain.model.FotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.NENHUMA
@@ -687,259 +676,6 @@ class HomeViewModel @Inject constructor(
         ?: return
 
         atualizarFotoEdicaoModal(uri, modal.fotoOrigem)
-    }
-
-    private fun salvarEdicaoModal(
-        pontoId: Long,
-        hora: LocalTime,
-        nsr: String?,
-        motivo: MotivoEdicao,
-        detalhes: String?,
-        observacao: String? = null
-    ) {
-        viewModelScope.launch {
-            val modalState = _uiState.value.edicaoModal ?: return@launch
-
-            _uiState.update { state ->
-                state.copy(
-                    edicaoModal = state.edicaoModal?.copy(isSaving = true)
-                )
-            }
-
-            try {
-                val motivoCompleto = when {
-                    motivo == MotivoEdicao.OUTRO -> detalhes ?: ""
-                    motivo.requerDetalhes && !detalhes.isNullOrBlank() ->
-                        "${motivo.descricao}: $detalhes"
-
-                    else -> motivo.descricao
-                }
-
-                // Buscar o ponto atual
-                val pontoAtual = _uiState.value.pontosHoje.find { it.id == pontoId }
-
-                if (pontoAtual != null) {
-                    var novoPath = pontoAtual.fotoComprovantePath
-
-                    // Lógica de foto
-                    if (modalState.fotoRemovida) {
-                        novoPath = null
-                        fotoComprovanteDao.excluirPorPontoId(pontoId)
-                    }
-
-                    modalState.fotoUri?.let { uri ->
-                        val dataHoraPonto = LocalDateTime.of(pontoAtual.data, hora)
-                        val relativePath = comprovanteImageStorage.saveFromUri(
-                            uri = uri,
-                            empregoId = _uiState.value.empregoAtivo?.id ?: 0L,
-                            pontoId = pontoId,
-                            dataHora = dataHoraPonto
-                        )
-                        if (relativePath != null) {
-                            novoPath = relativePath
-                        }
-                    }
-
-                    val pontoAtualizado = pontoAtual.copy(
-                        dataHora = LocalDateTime.of(pontoAtual.data, hora),
-                        horaConsiderada = hora,
-                        nsr = nsr,
-                        fotoComprovantePath = novoPath,
-                        fotoOrigem = modalState.fotoOrigem,
-                        isEditadoManualmente = true,
-                        nsrAutoFilled = if (nsr != pontoAtual.nsr) false else pontoAtual.nsrAutoFilled,
-                        horaAutoFilled = if (hora != pontoAtual.hora) false else pontoAtual.horaAutoFilled,
-                        dataAutoFilled = pontoAtual.dataAutoFilled,
-                        observacao = buildString {
-                            observacao?.let { append(it).append(" | ") }
-                            append("[Editado: $motivoCompleto]")
-                        }.take(500),
-                        atualizadoEm = LocalDateTime.now()
-                    )
-
-                    pontoRepository.atualizar(pontoAtualizado)
-
-                    // Atualizar snapshot se houver foto
-                    novoPath?.let { path ->
-                        registrarSnapshotFotoComprovante(pontoId, path, modalState.fotoOrigem)
-                    }
-                }
-
-                _uiState.update { it.copy(edicaoModal = null) }
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ponto atualizado com sucesso"))
-                carga.carregarPontosDoDia()
-                saldo.carregarBancoHoras()
-                carga.atualizarWidget()
-
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao salvar edição")
-                _uiState.update { state ->
-                    state.copy(
-                        edicaoModal = state.edicaoModal?.copy(isSaving = false)
-                    )
-                }
-                _uiEvent.emit(HomeUiEvent.MostrarErro("Erro ao atualizar: ${e.message}"))
-            }
-        }
-    }
-
-    private fun abrirExclusaoModal(ponto: Ponto) {
-        val indice = _uiState.value.getIndicePonto(ponto.id)
-        _uiState.update {
-            it.copy(
-                exclusaoModal = ExclusaoModalState(
-                    ponto = ponto,
-                    indicePonto = indice
-                )
-            )
-        }
-    }
-
-    private fun fecharExclusaoModal() {
-        _uiState.update { it.copy(exclusaoModal = null) }
-    }
-
-    private fun confirmarExclusaoModal(pontoId: Long, motivo: String) {
-        viewModelScope.launch {
-            _uiState.update { state ->
-                state.copy(
-                    exclusaoModal = state.exclusaoModal?.copy(isDeleting = true)
-                )
-            }
-
-            try {
-                val parametros = ExcluirPontoUseCase.Parametros(
-                    pontoId = pontoId,
-                    motivo = motivo
-                )
-
-                when (val resultado = excluirPontoUseCase(parametros)) {
-                    is ExcluirPontoUseCase.Resultado.Sucesso -> {
-                        _uiState.update { it.copy(exclusaoModal = null) }
-                        _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ponto excluído com sucesso"))
-                        carga.carregarPontosDoDia()
-                        saldo.carregarBancoHoras()
-                        carga.atualizarWidget()
-                    }
-
-                    is ExcluirPontoUseCase.Resultado.Erro -> {
-                        _uiState.update { state ->
-                            state.copy(
-                                exclusaoModal = state.exclusaoModal?.copy(isDeleting = false)
-                            )
-                        }
-                        _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.mensagem))
-                    }
-
-                    is ExcluirPontoUseCase.Resultado.NaoEncontrado -> {
-                        _uiState.update { it.copy(exclusaoModal = null) }
-                        _uiEvent.emit(HomeUiEvent.MostrarErro("Ponto não encontrado"))
-                    }
-
-                    is ExcluirPontoUseCase.Resultado.Validacao -> {
-                        _uiState.update { state ->
-                            state.copy(
-                                exclusaoModal = state.exclusaoModal?.copy(isDeleting = false)
-                            )
-                        }
-                        _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.erros.joinToString("\n")))
-                    }
-                }
-            } catch (e: Exception) {
-                _uiState.update { state ->
-                    state.copy(
-                        exclusaoModal = state.exclusaoModal?.copy(isDeleting = false)
-                    )
-                }
-                _uiEvent.emit(HomeUiEvent.MostrarErro("Erro ao excluir: ${e.message}"))
-            }
-        }
-    }
-
-    private fun abrirLocalizacaoModal(ponto: Ponto) {
-        val indice = _uiState.value.getIndicePonto(ponto.id)
-        _uiState.update {
-            it.copy(
-                localizacaoModal = LocalizacaoModalState(
-                    ponto = ponto,
-                    indicePonto = indice
-                )
-            )
-        }
-    }
-
-    private fun fecharLocalizacaoModal() {
-        _uiState.update { it.copy(localizacaoModal = null) }
-    }
-
-    private fun abrirFotoModal(ponto: Ponto) {
-        val indice = _uiState.value.getIndicePonto(ponto.id)
-
-        // Usar o caminho da foto armazenado no próprio ponto
-        val fotoPath = ponto.fotoComprovantePath?.let { relativePath ->
-            // Se for caminho absoluto, usar diretamente
-            if (relativePath.startsWith("/")) {
-                relativePath
-            } else {
-                // Construir caminho completo a partir do diretório base
-                comprovanteImageStorage.getComprovantesDirectory()
-                    ?.resolve(relativePath)
-                    ?.absolutePath
-            }
-        }
-
-        _uiState.update {
-            it.copy(
-                fotoModal = FotoModalState(
-                    ponto = ponto,
-                    indicePonto = indice,
-                    fotoPath = fotoPath
-                )
-            )
-        }
-    }
-
-    private fun fecharFotoModal() {
-        _uiState.update { it.copy(fotoModal = null) }
-    }
-
-    private fun salvarFotoModal(pontoId: Long, path: String) {
-        viewModelScope.launch {
-            // Ao salvar no modal, o arquivo já é sobrescrito no disco.
-            // Precisamos atualizar a origem da foto para "EDITADA" no banco de dados.
-            try {
-                // Se o path for absoluto, converter para relativo se estiver dentro do dir de comprovantes
-                val relativePath = if (path.startsWith("/")) {
-                    val baseDir = comprovanteImageStorage.getComprovantesDirectory()?.absolutePath
-                    if (baseDir != null && path.startsWith(baseDir)) {
-                        path.substring(baseDir.length).removePrefix("/")
-                    } else {
-                        path
-                    }
-                } else {
-                    path
-                }
-
-                pontoRepository.atualizarFotoComprovante(
-                    pontoId = pontoId,
-                    fotoPath = relativePath,
-                    fotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.EDITADA
-                )
-
-                // Registrar Snapshot atualizado
-                registrarSnapshotFotoComprovante(
-                    pontoId,
-                    relativePath,
-                    br.com.tlmacedo.meuponto.domain.model.FotoOrigem.EDITADA
-                )
-
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Foto editada e salva com sucesso"))
-                carga.carregarPontosDoDia()
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao atualizar foto editada")
-                _uiEvent.emit(HomeUiEvent.MostrarErro("Erro ao salvar edição da foto"))
-            }
-        }
     }
 
     private fun abrirRegistrarPontoModal(dataHora: LocalDateTime) {
