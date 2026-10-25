@@ -20,7 +20,6 @@ import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
-import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
@@ -60,7 +59,6 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterPontosDoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
-import br.com.tlmacedo.meuponto.presentation.components.EstiloResumoDia
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
@@ -81,7 +79,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -232,6 +229,14 @@ class HomeViewModel @Inject constructor(
         recarregarAjustesSaldoDoDiaAtual = { ajustes.recarregarAjustesSaldoDoDiaAtual() }
     )
 
+    private val preferencias = HomePreferenciasESincronizacao(
+        _uiState = _uiState,
+        viewModelScope = viewModelScope,
+        context = context,
+        preferenciasRepository = preferenciasRepository,
+        cloudSyncQueueDao = cloudSyncQueueDao
+    )
+
     init {
         carga.carregarUsuarioLogado()
         carga.carregarEmpregoAtivo()
@@ -245,11 +250,11 @@ class HomeViewModel @Inject constructor(
         observadores.observarFinalizacaoResumoDiaCalculado()
         ciclo.observarGarantiaZeramentosAutomaticosBancoHoras()
         observadores.iniciarRelogioAtualizado()
-        observarSyncStatus()
-        dispararSyncQueueWorkerSeNecessario()
-        observarEstiloResumoDia()
-        observarManterResumoBotaoRegistroFixos()
-        observarEstiloVisualizacaoTurno()
+        preferencias.observarSyncStatus()
+        preferencias.dispararSyncQueueWorkerSeNecessario()
+        preferencias.observarEstiloResumoDia()
+        preferencias.observarManterResumoBotaoRegistroFixos()
+        preferencias.observarEstiloVisualizacaoTurno()
     }
 
     /**
@@ -290,69 +295,6 @@ class HomeViewModel @Inject constructor(
                         erro = erro.message ?: "Erro ao excluir feriado"
                     )
                 }
-            }
-        }
-    }
-
-    private fun dispararSyncQueueWorkerSeNecessario() {
-        viewModelScope.launch {
-            cloudSyncQueueDao.contarPendentes().collectLatest { count ->
-                if (count > 0) CloudSyncQueueWorker.enqueue(context)
-            }
-        }
-    }
-
-    private fun observarSyncStatus() {
-        viewModelScope.launch {
-            cloudSyncQueueDao.observarTodos().collectLatest { fila ->
-                val status = when {
-                    fila.isEmpty() -> SincronizacaoStatus.Sincronizado
-                    fila.any { it.ultimoErro != null } -> SincronizacaoStatus.Erro
-                    else -> SincronizacaoStatus.Pendente(fila.size)
-                }
-                _uiState.update { it.copy(sincronizacaoStatus = status) }
-            }
-        }
-    }
-
-    private fun observarEstiloResumoDia() {
-        Timber.i("evento=home_estado_fluxo_inicio func=observarEstiloResumoDia")
-        viewModelScope.launch {
-            preferenciasRepository.observarEstiloResumoDia().collectLatest { estiloKey ->
-                _uiState.update { it.copy(estiloResumoDia = EstiloResumoDia.fromKey(estiloKey)) }
-            }
-        }
-    }
-
-    private fun definirEstiloResumoDia(estilo: EstiloResumoDia) {
-        Timber.i("evento=home_resumo_dia_estilo_alterado estiloAnterior=${_uiState.value.estiloResumoDia.key} estiloNovo=${estilo.key}")
-        _uiState.update { it.copy(estiloResumoDia = estilo) }
-        viewModelScope.launch {
-            preferenciasRepository.definirEstiloResumoDia(estilo.key)
-        }
-    }
-
-    private fun observarManterResumoBotaoRegistroFixos() {
-        Timber.i("evento=home_estado_fluxo_inicio func=observarManterResumoBotaoRegistroFixos")
-        viewModelScope.launch {
-            preferenciasRepository.observarManterResumoBotaoRegistroFixos().collectLatest { fixo ->
-                _uiState.update { it.copy(manterResumoBotaoRegistroFixos = fixo) }
-            }
-        }
-    }
-
-    private fun definirResumoBotaoRegistroFixos(fixo: Boolean) {
-        _uiState.update { it.copy(manterResumoBotaoRegistroFixos = fixo) }
-        viewModelScope.launch {
-            preferenciasRepository.definirManterResumoBotaoRegistroFixos(fixo)
-        }
-    }
-
-    private fun observarEstiloVisualizacaoTurno() {
-        Timber.i("evento=home_estado_fluxo_inicio func=observarEstiloVisualizacaoTurno")
-        viewModelScope.launch {
-            preferenciasRepository.observarEstiloVisualizacaoTurno().collectLatest { estilo ->
-                _uiState.update { it.copy(estiloVisualizacaoTurno = estilo) }
             }
         }
     }
@@ -470,8 +412,8 @@ class HomeViewModel @Inject constructor(
                     _uiEvent.emit(HomeUiEvent.MostrarMensagem(action.mensagem))
                 }
             }
-            is HomeAction.DefinirEstiloResumoDia -> definirEstiloResumoDia(action.estilo)
-            is HomeAction.DefinirResumoBotaoRegistroFixos -> definirResumoBotaoRegistroFixos(action.fixo)
+            is HomeAction.DefinirEstiloResumoDia -> preferencias.definirEstiloResumoDia(action.estilo)
+            is HomeAction.DefinirResumoBotaoRegistroFixos -> preferencias.definirResumoBotaoRegistroFixos(action.fixo)
 
             is HomeAction.AbrirDatePicker -> abrirDatePicker()
             is HomeAction.FecharDatePicker -> fecharDatePicker()
