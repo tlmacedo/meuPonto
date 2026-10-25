@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,7 +29,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -39,7 +37,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
@@ -104,11 +101,6 @@ import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
-import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterBottomSheet
-import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
-import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
-import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSection
-import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSummaryCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -538,157 +530,6 @@ private fun PeriodoSelectorDialog(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SecaoFiltros(
-    resumoPeriodo: ResumoPeriodo,
-    filtrosAtivos: Set<FiltroHistorico>,
-    onFiltroClick: (FiltroHistorico) -> Unit,
-    onLimparFiltros: () -> Unit,
-    onAbrirFiltros: () -> Unit,
-    options: List<HistoryFilterOption>,
-) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HistoryFilterSummaryCard(
-                filtrosAtivos = filtrosAtivos,
-                options = options,
-                onAbrirFiltros = onAbrirFiltros,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun HistoryFilterSummaryCard(
-    filtrosAtivos: Set<FiltroHistorico>,
-    options: List<HistoryFilterOption>,
-    onAbrirFiltros: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val filtrosSelecionados = options.filter { it.isSelected && it.filtro != FiltroHistorico.TODOS }
-    val filtrosDescricao = when {
-        filtrosSelecionados.isEmpty() -> "Refine a lista por status, ausências e exceções."
-        filtrosSelecionados.size == 1 -> filtrosSelecionados.first().label
-        else -> "${filtrosSelecionados.first().label} + ${pluralizar(filtrosSelecionados.size - 1, "filtro", "filtros")}"
-    }
-
-    AppFilterSummaryCard(
-        title = if (filtrosSelecionados.isEmpty()) "Filtros do histórico" else "Filtros ativos",
-        description = filtrosDescricao,
-        activeFiltersCount = filtrosAtivos.size,
-        onOpenFilters = onAbrirFiltros,
-        modifier = modifier
-    )
-}
-
-@Composable
-private fun HistoryFilterBottomSheet(
-    filtrosAtivos: Set<FiltroHistorico>,
-    options: List<HistoryFilterOption>,
-    onDismiss: () -> Unit,
-    onApply: (Set<FiltroHistorico>) -> Unit,
-    onClear: () -> Unit,
-) {
-    var draft by remember(filtrosAtivos) { mutableStateOf(filtrosAtivos) }
-
-    AppFilterBottomSheet(
-        title = "Filtros do histórico",
-        subtitle = "Refine os dias por status, ausências e exceções.",
-        clearEnabled = draft.isNotEmpty(),
-        onDismissRequest = onDismiss,
-        onClear = onClear,
-        onApply = { onApply(draft) }
-    ) {
-        historyFilterSections.forEach { section ->
-            val sectionOptions = options.filter { it.section == section }
-            if (sectionOptions.isEmpty()) return@forEach
-
-            AppFilterSection(title = section.title) {
-                AppFilterChipFlow {
-                    sectionOptions.forEach { option ->
-                        AppFilterChip(
-                            selected = if (option.filtro == FiltroHistorico.TODOS) {
-                                draft.isEmpty()
-                            } else {
-                                option.filtro in draft
-                            },
-                            label = option.sheetLabel,
-                            onClick = {
-                                draft = when (option.filtro) {
-                                    FiltroHistorico.TODOS -> emptySet()
-                                    else -> if (option.filtro in draft) {
-                                        draft - option.filtro
-                                    } else {
-                                        draft + option.filtro
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FiltroAtivoIndicator(
-    filtros: Set<FiltroHistorico>,
-    quantidadeResultados: Int,
-    onLimparFiltro: () -> Unit
-) {
-    ThemedOutlinedSurface(
-        accentColor = MaterialTheme.colorScheme.primary,
-        selected = true,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .clickable(role = Role.Button) { onLimparFiltro() },
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (filtros.size == 1) "Filtro: ${filtros.first().descricao}" else "${filtros.size} filtros ativos",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(Modifier.width(8.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondary
-                ) {
-                    Text(
-                        text = quantidadeResultados.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun MonthNavigator(
     periodoDescricao: String,
@@ -773,169 +614,6 @@ private fun MonthNavigator(
             }
         }
     }
-}
-
-private enum class HistoryFilterSection(val title: String) {
-    PRINCIPAIS("Visão geral"),
-    AUSENCIAS("Ausências e exceções"),
-    ESPECIAIS("Especiais")
-}
-
-private data class HistoryFilterOption(
-    val filtro: FiltroHistorico,
-    val label: String,
-    val emoji: String,
-    val count: Int,
-    val isSelected: Boolean,
-    val section: HistoryFilterSection,
-    val backgroundColor: Color? = null,
-) {
-    val sheetLabel: String
-        get() = if (count > 0) "$emoji $label • $count" else "$emoji $label"
-}
-
-private val historyFilterSections = listOf(
-    HistoryFilterSection.PRINCIPAIS,
-    HistoryFilterSection.AUSENCIAS,
-    HistoryFilterSection.ESPECIAIS,
-)
-
-@Composable
-private fun buildHistoryFilterOptions(
-    resumoPeriodo: ResumoPeriodo,
-    filtrosAtivos: Set<FiltroHistorico>,
-): List<HistoryFilterOption> = listOf(
-    HistoryFilterOption(
-        filtro = FiltroHistorico.TODOS,
-        label = "Todos",
-        emoji = "✨",
-        count = resumoPeriodo.totalDiasPeriodo,
-        isSelected = filtrosAtivos.isEmpty(),
-        section = HistoryFilterSection.PRINCIPAIS,
-    ),
-    HistoryFilterOption(
-        FiltroHistorico.UTEIS,
-        "Úteis",
-        "📅",
-        resumoPeriodo.diasUteis,
-        FiltroHistorico.UTEIS in filtrosAtivos,
-        HistoryFilterSection.PRINCIPAIS
-    ),
-    HistoryFilterOption(
-        FiltroHistorico.COMPLETOS,
-        "Completos",
-        "✅",
-        resumoPeriodo.diasCompletos,
-        FiltroHistorico.COMPLETOS in filtrosAtivos,
-        HistoryFilterSection.PRINCIPAIS
-    ),
-    HistoryFilterOption(
-        FiltroHistorico.INCOMPLETOS,
-        "Incompletos",
-        "🔄",
-        resumoPeriodo.diasIncompletos,
-        FiltroHistorico.INCOMPLETOS in filtrosAtivos,
-        HistoryFilterSection.PRINCIPAIS
-    ),
-    HistoryFilterOption(
-        filtro = FiltroHistorico.COM_PROBLEMAS,
-        label = "Ajustes pendentes",
-        emoji = "⚠️",
-        count = resumoPeriodo.diasComProblemas,
-        isSelected = FiltroHistorico.COM_PROBLEMAS in filtrosAtivos,
-        section = HistoryFilterSection.PRINCIPAIS,
-        backgroundColor = Amber.copy(alpha = 0.1f),
-    ),
-    HistoryFilterOption(
-        FiltroHistorico.DECLARACOES,
-        "Declarações",
-        "📄",
-        resumoPeriodo.quantidadeDeclaracoes,
-        FiltroHistorico.DECLARACOES in filtrosAtivos,
-        HistoryFilterSection.AUSENCIAS
-    ),
-    HistoryFilterOption(
-        FiltroHistorico.ATESTADOS,
-        "Atestados",
-        "🏥",
-        resumoPeriodo.quantidadeAtestados,
-        FiltroHistorico.ATESTADOS in filtrosAtivos,
-        HistoryFilterSection.AUSENCIAS
-    ),
-    HistoryFilterOption(
-        filtro = FiltroHistorico.FALTAS,
-        label = "Faltas",
-        emoji = "❌",
-        count = resumoPeriodo.diasFaltas,
-        isSelected = FiltroHistorico.FALTAS in filtrosAtivos,
-        section = HistoryFilterSection.AUSENCIAS,
-        backgroundColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
-    ),
-    HistoryFilterOption(
-        FiltroHistorico.FERIAS,
-        "Férias",
-        "🏖️",
-        resumoPeriodo.diasFerias,
-        FiltroHistorico.FERIAS in filtrosAtivos,
-        HistoryFilterSection.AUSENCIAS
-    ),
-    HistoryFilterOption(
-        FiltroHistorico.FERIADOS,
-        "Feriados",
-        "🎉",
-        resumoPeriodo.diasFeriado,
-        FiltroHistorico.FERIADOS in filtrosAtivos,
-        HistoryFilterSection.AUSENCIAS
-    ),
-    HistoryFilterOption(
-        FiltroHistorico.FOLGAS,
-        "Folgas",
-        "😴",
-        resumoPeriodo.diasFolga,
-        FiltroHistorico.FOLGAS in filtrosAtivos,
-        HistoryFilterSection.AUSENCIAS
-    ),
-    HistoryFilterOption(
-        FiltroHistorico.DESCANSO,
-        "Folga semanal",
-        "🛋️",
-        resumoPeriodo.diasDescanso,
-        FiltroHistorico.DESCANSO in filtrosAtivos,
-        HistoryFilterSection.AUSENCIAS
-    ),
-    HistoryFilterOption(
-        FiltroHistorico.DAY_OFF,
-        "Day-off",
-        "🎁",
-        resumoPeriodo.diasFolgaDayOff,
-        FiltroHistorico.DAY_OFF in filtrosAtivos,
-        HistoryFilterSection.AUSENCIAS
-    ),
-    HistoryFilterOption(
-        filtro = FiltroHistorico.FUTUROS,
-        label = "Futuros",
-        emoji = "🔮",
-        count = resumoPeriodo.diasFuturos,
-        isSelected = FiltroHistorico.FUTUROS in filtrosAtivos,
-        section = HistoryFilterSection.ESPECIAIS,
-        backgroundColor = PurpleFeriado.copy(alpha = 0.1f),
-    )
-)
-
-private fun sincronizarFiltrosHistorico(
-    filtrosAtuais: Set<FiltroHistorico>,
-    filtrosDesejados: Set<FiltroHistorico>,
-    onToggleFiltro: (FiltroHistorico) -> Unit,
-    onLimparFiltros: () -> Unit,
-) {
-    if (filtrosDesejados.isEmpty()) {
-        onLimparFiltros()
-        return
-    }
-
-    val diferencas =
-        (filtrosAtuais union filtrosDesejados) - (filtrosAtuais intersect filtrosDesejados)
-    diferencas.forEach(onToggleFiltro)
 }
 
 @Composable
