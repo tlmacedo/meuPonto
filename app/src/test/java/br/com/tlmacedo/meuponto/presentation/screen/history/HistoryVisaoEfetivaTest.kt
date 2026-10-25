@@ -3,6 +3,8 @@ package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -81,16 +83,21 @@ class HistoryVisaoEfetivaTest {
     }
 
     @Test
-    fun `fonte 2x com preferencia calendario mostra a lista e o seletor segue disponivel`() {
+    fun `fonte 2x com preferencia calendario mostra a lista e o item fica desabilitado`() {
         exibir(2.0f)
-        composeRule.onNodeWithText("Ver Calendário").assertIsDisplayed()
-        composeRule.onNodeWithText("Ver Calendário").performClick()
-        assertEquals(1, alternancias)
+        val item = composeRule.onNodeWithText("Calendário indisponível com fonte grande")
+        item.assertIsDisplayed()
+        item.assertIsNotEnabled()
+        item.performClick()
+        assertEquals(0, alternancias)
     }
 
     @Test
-    fun `fonte normal com preferencia calendario mantem o calendario`() {
+    fun `fonte normal com preferencia calendario mantem o calendario e o item habilitado`() {
         exibir(1.0f)
-        composeRule.onNodeWithText("Ver Lista").assertIsDisplayed()
+        composeRule.onNodeWithText("Ver Lista").assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithText("Ver Calendário").assertDoesNotExist()
+        composeRule.onNodeWithText("Ver Lista").performClick()
+        assertEquals(1, alternancias)
     }
 }

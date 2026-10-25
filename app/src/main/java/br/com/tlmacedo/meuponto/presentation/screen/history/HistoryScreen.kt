@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -50,7 +51,6 @@ import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
@@ -177,13 +177,15 @@ fun HistoryContent(
 ) {
     // Fonte muito grande ou tela estreita: mostra a Lista sem gravar a preferência salva.
     val configuracao = LocalConfiguration.current
-    val estado = if (deveForcarLista(configuracao.fontScale, configuracao.screenWidthDp)) {
+    val listaForcada = deveForcarLista(configuracao.fontScale, configuracao.screenWidthDp)
+    val estado = if (listaForcada) {
         uiState.copy(visualizacaoCalendario = false)
     } else {
         uiState
     }
     HistoryContentEfetivo(
         uiState = estado,
+        listaForcada = listaForcada,
         onNavigateBack = onNavigateBack,
         onNavigateToDay = onNavigateToDay,
         onNovaAusencia = onNovaAusencia,
@@ -210,6 +212,7 @@ fun HistoryContent(
 @Composable
 private fun HistoryContentEfetivo(
     uiState: HistoryUiState,
+    listaForcada: Boolean,
     onNavigateBack: () -> Unit,
     onNavigateToDay: (LocalDate) -> Unit,
     onNovaAusencia: (LocalDate) -> Unit,
@@ -284,11 +287,22 @@ private fun HistoryContentEfetivo(
                 onBackClick = onNavigateBack,
                 overflowActions = buildList {
                     add(
-                        TopBarOverflowAction(
-                            label = if (uiState.visualizacaoCalendario) "Ver Lista" else "Ver Calendário",
-                            icon = if (uiState.visualizacaoCalendario) Icons.AutoMirrored.Filled.List else Icons.Default.ViewModule,
-                            onClick = onToggleVisualizacao
-                        )
+                        if (listaForcada) {
+                            // Lista forçada pela fonte/largura: o calendário não está disponível e
+                            // o item não toca na preferência salva.
+                            TopBarOverflowAction(
+                                label = "Calendário indisponível com fonte grande",
+                                icon = Icons.Default.ViewModule,
+                                onClick = {},
+                                enabled = false
+                            )
+                        } else {
+                            TopBarOverflowAction(
+                                label = if (uiState.visualizacaoCalendario) "Ver Lista" else "Ver Calendário",
+                                icon = if (uiState.visualizacaoCalendario) Icons.AutoMirrored.Filled.List else Icons.Default.ViewModule,
+                                onClick = onToggleVisualizacao
+                            )
+                        }
                     )
                     add(
                         TopBarOverflowAction(
