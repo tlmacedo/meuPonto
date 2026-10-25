@@ -171,6 +171,56 @@ class HistoryViewModelCaracterizacaoTest {
         assertTrue(viewModel.uiState.value.diasExpandidos.isEmpty())
     }
 
+    // Camadas e filtros num único controle (Onda 1B, Task 7): portados do CalendarioViewModelTest
+
+    @Test
+    fun `selecionar Feriados mostra so feriados`() {
+        val viewModel = criarViewModel()
+
+        viewModel.alterarFiltro(FiltroHistorico.FERIADOS)
+
+        val estado = viewModel.uiState.value
+        assertEquals(setOf(FiltroHistorico.FERIADOS), estado.filtrosAtivos)
+        assertEquals(
+            listOf(diaFeriado.data),
+            estado.copy(diasHistorico = todosOsDias).registrosFiltrados.map { it.data }
+        )
+    }
+
+    @Test
+    fun `desmarcar o unico chip ativo volta para Todos`() {
+        val viewModel = criarViewModel()
+
+        viewModel.alterarFiltro(FiltroHistorico.FERIADOS)
+        viewModel.alterarFiltro(FiltroHistorico.FERIADOS)
+
+        // Conjunto vazio equivale a "Todos"
+        assertTrue(viewModel.uiState.value.filtrosAtivos.isEmpty())
+    }
+
+    @Test
+    fun `selecionar Todos depois de Feriados volta a mostrar tudo`() {
+        val viewModel = criarViewModel()
+
+        viewModel.alterarFiltro(FiltroHistorico.FERIADOS)
+        viewModel.alterarFiltro(FiltroHistorico.TODOS)
+
+        val estado = viewModel.uiState.value
+        assertTrue(estado.filtrosAtivos.isEmpty())
+        assertEquals(
+            todosOsDias.map { it.data },
+            estado.copy(diasHistorico = todosOsDias).registrosFiltrados.map { it.data }
+        )
+    }
+
+    @Test
+    fun `opcoes de filtro expoem Feriados e Ausencias entre os principais`() {
+        val principais = FiltroHistorico.principais
+        assertTrue(FiltroHistorico.UTEIS in principais)
+        assertTrue(FiltroHistorico.FERIADOS in principais)
+        assertTrue(FiltroHistorico.QUALQUER_AUSENCIA in principais)
+    }
+
     // ---------------------------------------------------------------------
     // Dias expandidos
     // ---------------------------------------------------------------------

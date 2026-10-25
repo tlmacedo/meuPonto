@@ -254,6 +254,22 @@ internal fun buildHistoryFilterOptions(
         HistoryFilterSection.PRINCIPAIS
     ),
     HistoryFilterOption(
+        FiltroHistorico.FERIADOS,
+        "Feriados",
+        "🎉",
+        resumoPeriodo.diasFeriado,
+        FiltroHistorico.FERIADOS in filtrosAtivos,
+        HistoryFilterSection.PRINCIPAIS
+    ),
+    HistoryFilterOption(
+        FiltroHistorico.QUALQUER_AUSENCIA,
+        "Ausências",
+        "📋",
+        0,
+        FiltroHistorico.QUALQUER_AUSENCIA in filtrosAtivos,
+        HistoryFilterSection.PRINCIPAIS
+    ),
+    HistoryFilterOption(
         filtro = FiltroHistorico.COM_PROBLEMAS,
         label = "Ajustes pendentes",
         emoji = "⚠️",
@@ -293,14 +309,6 @@ internal fun buildHistoryFilterOptions(
         "🏖️",
         resumoPeriodo.diasFerias,
         FiltroHistorico.FERIAS in filtrosAtivos,
-        HistoryFilterSection.AUSENCIAS
-    ),
-    HistoryFilterOption(
-        FiltroHistorico.FERIADOS,
-        "Feriados",
-        "🎉",
-        resumoPeriodo.diasFeriado,
-        FiltroHistorico.FERIADOS in filtrosAtivos,
         HistoryFilterSection.AUSENCIAS
     ),
     HistoryFilterOption(

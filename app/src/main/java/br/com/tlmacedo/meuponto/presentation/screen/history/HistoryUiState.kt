@@ -44,19 +44,20 @@ enum class FiltroHistorico(
     INCOMPLETOS("Incompletos"),
     COM_PROBLEMAS("Ajustes pendentes"),
 
+    // Antigas camadas do Calendário: agora chips da mesma barra de filtros
+    FERIADOS("Feriados", "🎉"),
+    // Qualquer ausência, sem discriminar subtipo
+    QUALQUER_AUSENCIA("Ausências", "📋"),
+
     // Filtros secundários (acionados pelo resumo)
     FUTUROS("Futuros", "🔮", true),
     DESCANSO("Folga semanal", "🛋️", true),
-    FERIADOS("Feriados", "🎉", true),
     FERIAS("Férias", "🏖️", true),
     FOLGAS("Folgas", "😴", true),
     DAY_OFF("Day-off", "🎁", true),
     ATESTADOS("Atestados", "🏥", true),
     DECLARACOES("Declarações", "📄", true),
     FALTAS("Faltas", "❌", true),
-
-    // Qualquer ausência, sem discriminar subtipo (usado pelo chip "Ausências" do Calendário)
-    QUALQUER_AUSENCIA("Ausências", "📋", true),
 
     // Modos de visualização (mantidos para compatibilidade se usados como filtro)
     LISTA("Lista", "📝"),

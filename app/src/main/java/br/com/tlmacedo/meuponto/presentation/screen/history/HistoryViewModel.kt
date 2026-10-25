@@ -199,7 +199,11 @@ class HistoryViewModel @Inject constructor(
 
     fun alterarFiltro(filtro: FiltroHistorico) {
         _uiState.update { state ->
-            val novosFiltros = if (state.filtrosAtivos.contains(filtro)) {
+            // "Todos" é o conjunto vazio; selecionar qualquer chip o desmarca e, ao desmarcar o
+            // único chip ativo, o conjunto esvazia e volta a ser "Todos".
+            val novosFiltros = if (filtro == FiltroHistorico.TODOS) {
+                emptySet()
+            } else if (state.filtrosAtivos.contains(filtro)) {
                 state.filtrosAtivos - filtro
             } else {
                 state.filtrosAtivos + filtro
