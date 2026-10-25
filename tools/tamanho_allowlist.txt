@@ -23,7 +23,7 @@ screen/ferias/ciclo/CicloFeriasScreen.kt:695
 screen/graficos/GraficosComponents.kt:989
 screen/graficos/GraficosViewModel.kt:626
 screen/historicociclos/HistoricoCiclosScreen.kt:709
-screen/history/HistoryScreen.kt:1674
+screen/history/HistoryScreen.kt:628
 screen/history/HistoryUiState.kt:700
 screen/history/HistoryViewModel.kt:536
 screen/home/HomeAvisos.kt:555
