@@ -8,15 +8,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import br.com.tlmacedo.meuponto.presentation.components.corDePendencia
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
+import br.com.tlmacedo.meuponto.presentation.theme.tabular
+import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
@@ -62,8 +70,9 @@ private fun AcaoDoDia.rotulo(): String = when (this) {
 }
 
 /**
- * Painel inferior do dia: horas trabalhadas, turnos, intervalo, saldo do dia, saldo acumulado,
- * pendências (corpo reaproveitado de [DiaDetalhesCorpo]) e os botões de [acoes].
+ * Painel inferior do dia, em ordem de leitura: data, status, horas trabalhadas e saldo do dia em
+ * destaque, pendências e detalhes (corpo reaproveitado de [DiaDetalhesCorpo], com o banco de horas),
+ * e os botões de [acoes] - só o primeiro em destaque, os demais secundários.
  * [info] é nulo para dia sem dados na janela carregada; [data] identifica o dia nesse caso.
  */
 @Composable
@@ -75,57 +84,87 @@ internal fun HistoryPainelDia(
     onAcao: (AcaoDoDia) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val cores = MaterialTheme.colorScheme
     ThemedModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp)
         ) {
             Text(
-                data.format(DateFormatters.DATA) + " · " +
-                    data.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("pt-BR"))
-                        .replaceFirstChar { it.uppercase() },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                data.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("pt-BR"))
+                    .replaceFirstChar { it.uppercase() } + ", " + data.format(DateFormatters.DATA),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() }
             )
-            Spacer(Modifier.height(12.dp))
+            val status = info?.descricaoCurta ?: "Sem registros neste dia"
+            val pendente = info != null && (info.temProblemas || info.pendenciaDia != null)
+            Text(
+                status,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (pendente) corDePendencia() else cores.onSurfaceVariant
+            )
             if (info != null) {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        "Horas trabalhadas",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        info.horasTrabalhadasMinutos.minutosParaDuracaoCompacta(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        softWrap = false
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                DiaDetalhesCorpo(info, saldoAcumulado, sempreSaldos = true)
-            } else {
-                Text(
-                    "Sem registros neste dia",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Spacer(Modifier.height(16.dp))
+                NumerosDoDia(info)
+                Spacer(Modifier.height(12.dp))
+                DiaDetalhesCorpo(info, saldoAcumulado, sempreSaldos = true, mostrarSaldoDoDia = false)
             }
-            Spacer(Modifier.height(16.dp))
-            acoes.forEach { acao ->
-                Button(onClick = { onAcao(acao) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(acao.rotulo())
+            Spacer(Modifier.height(20.dp))
+            // Um destaque por tela: a primeira ação (Corrigir ponto ou Registrar) é o botão cheio.
+            acoes.forEachIndexed { indice, acao ->
+                if (indice == 0) {
+                    Button(onClick = { onAcao(acao) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(acao.rotulo(), textAlign = TextAlign.Center)
+                    }
+                } else {
+                    OutlinedButton(onClick = { onAcao(acao) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(acao.rotulo(), textAlign = TextAlign.Center)
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
             }
         }
+    }
+}
+
+/** Horas trabalhadas e saldo do dia lado a lado (empilhados com fonte grande). */
+@Composable
+private fun NumerosDoDia(info: InfoDiaHistorico) {
+    val numeros: @Composable (Modifier) -> Unit = { modificador ->
+        NumeroDoDia("Trabalhado", info.horasTrabalhadasMinutos.minutosParaDuracaoCompacta(),
+            MaterialTheme.colorScheme.onSurface, modificador)
+    }
+    val saldo: @Composable (Modifier) -> Unit = { modificador ->
+        NumeroDoDia("Saldo do dia", info.saldoDiaMinutos.minutosParaSaldoFormatado(),
+            saldoColor(info.saldoDiaMinutos), modificador)
+    }
+    if (LocalAdaptiveInfo.current.isLargeFont) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            numeros(Modifier)
+            saldo(Modifier)
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            numeros(Modifier.weight(1f))
+            saldo(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun NumeroDoDia(rotulo: String, valor: String, cor: Color, modifier: Modifier) {
+    Column(modifier = modifier) {
+        Text(rotulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            valor,
+            style = MaterialTheme.typography.headlineSmall.tabular(),
+            color = cor,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 

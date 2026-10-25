@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.outlined.Info
@@ -33,6 +32,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
+import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
@@ -54,7 +54,7 @@ internal fun DeclaracoesSection(
     val icone = if (temAbono && !temDeclaracao) "🧾" else "📄"
 
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -75,7 +75,7 @@ internal fun DeclaracoesSection(
                 }
                 if (minutosAlemJornada > 0) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = MaterialTheme.shapes.extraSmall,
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
                     ) {
                         Text(
@@ -143,7 +143,7 @@ internal fun DeclaracoesSection(
 internal fun TurnosSection(intervalos: List<IntervaloPonto>) {
     val timeFormatter = remember { DateFormatters.HORA }
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -154,16 +154,27 @@ internal fun TurnosSection(intervalos: List<IntervaloPonto>) {
                 val hourStr = "${horaEntrada.format(timeFormatter)} - ${
                     intervalo.saida?.horaConsiderada?.format(timeFormatter) ?: "..."
                 }"
+                // Rótulo e horário à esquerda (podem quebrar entre si), duração à direita sem quebrar:
+                // com fonte 2x a duração não se parte mais em "03h / 55mi / n".
                 Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Turno ${index + 1}: $hourStr", style = MaterialTheme.typography.bodySmall)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Turno ${index + 1}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(hourStr, style = MaterialTheme.typography.bodyMedium.tabular())
+                    }
+                    Spacer(Modifier.width(8.dp))
                     Text(
-                        "→ ${intervalo.formatarDuracaoCompacta()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (intervalo.aberto) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+                        intervalo.formatarDuracaoCompacta(),
+                        style = MaterialTheme.typography.bodyMedium.tabular(),
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (intervalo.aberto) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        softWrap = false
                     )
                 }
                 if (index < intervalos.lastIndex) Spacer(Modifier.height(8.dp))
@@ -179,7 +190,7 @@ internal fun IntervaloSection(
     val resumo = resumoCompleto.resumoDia
 
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -237,42 +248,43 @@ internal fun IntervaloSection(
 @Composable
 internal fun SaldosSection(
     resumoCompleto: ResumoDiaCompleto,
-    saldoBancoAcumulado: Int? = null
+    saldoBancoAcumulado: Int? = null,
+    /** Falso no painel do dia, que já mostra o saldo do dia em destaque no topo. */
+    mostrarSaldoDoDia: Boolean = true
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Saldo do dia", style = MaterialTheme.typography.bodySmall)
-                Text(
-                    resumoCompleto.saldoDiaFormatado,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = saldoColor(resumoCompleto.saldoDiaMinutos)
-                )
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (mostrarSaldoDoDia) {
+                LinhaDeSaldo("Saldo do dia", resumoCompleto.saldoDiaFormatado, saldoColor(resumoCompleto.saldoDiaMinutos))
             }
             if (saldoBancoAcumulado != null) {
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Banco de horas", style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        saldoBancoAcumulado.toLong().minutosParaSaldoFormatado(),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = saldoColor(saldoBancoAcumulado)
-                    )
-                }
+                LinhaDeSaldo(
+                    "Banco de horas",
+                    saldoBancoAcumulado.toLong().minutosParaSaldoFormatado(),
+                    saldoColor(saldoBancoAcumulado)
+                )
             }
         }
+    }
+}
+
+/** Rótulo (pode quebrar) e valor (nunca quebra), separados: os dois não se encostam com fonte 2x. */
+@Composable
+private fun LinhaDeSaldo(rotulo: String, valor: String, cor: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(rotulo, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            valor,
+            style = MaterialTheme.typography.bodyMedium.tabular(),
+            fontWeight = FontWeight.SemiBold,
+            color = cor,
+            softWrap = false
+        )
     }
 }
 
@@ -284,7 +296,8 @@ internal fun SaldosSection(
 internal fun DiaDetalhesCorpo(
     infoDia: InfoDiaHistorico,
     saldoBancoAcumulado: Int?,
-    sempreSaldos: Boolean = false
+    sempreSaldos: Boolean = false,
+    mostrarSaldoDoDia: Boolean = true
 ) {
     val resumoCompleto = infoDia.resumoCompleto
     val resumo = resumoCompleto.resumoDia
@@ -314,7 +327,7 @@ internal fun DiaDetalhesCorpo(
         }
         if (sempreSaldos || infoDia.jornadaCompleta || resumo.isJornadaZerada || infoDia.isSemJornada) {
             Spacer(Modifier.height(8.dp))
-            SaldosSection(resumoCompleto, saldoBancoAcumulado)
+            SaldosSection(resumoCompleto, saldoBancoAcumulado, mostrarSaldoDoDia)
         }
     }
 }

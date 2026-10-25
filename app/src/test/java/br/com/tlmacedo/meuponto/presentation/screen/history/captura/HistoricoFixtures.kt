@@ -186,6 +186,21 @@ object HistoricoFixtures {
 
     fun vazio() = base().copy(diasHistorico = emptyList())
 
+    /**
+     * Painel do dia com várias ações (Task 11b): dia 12 com pontos, feriado e ausência, para mostrar
+     * "Corrigir ponto" em destaque e as edições como botões secundários.
+     */
+    fun painelComVariasAcoes(): HistoryUiState {
+        val base = diaCompleto(12).resumoCompleto
+        val dia = InfoDiaHistorico(
+            resumoCompleto = base.copy(feriado = diaFeriado(12).feriado, ausencias = diaAusencia(6).ausencias)
+        )
+        return calendario().copy(
+            diasHistorico = mes().map { if (it.data == dia.data) dia else it },
+            diaAberto = dia.data,
+        )
+    }
+
     /** Sem emprego ativo (Task 11b): estado de orientação, sem cabeçalho nem FAB. */
     fun semEmprego() = base().copy(
         nomeEmprego = null,
