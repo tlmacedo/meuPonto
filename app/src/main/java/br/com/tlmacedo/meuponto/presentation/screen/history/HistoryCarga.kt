@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import br.com.tlmacedo.meuponto.domain.model.Ponto
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** Resultado de uma carga: os dias montados e o saldo (banco) até a véspera do primeiro dia. */
 internal data class CargaHistorico(
@@ -37,6 +39,72 @@ internal class HistoryCarga(
     private val saldoCalculador: HistorySaldoCalculador
 ) {
 
+    /**
+     * Janela contínua de meses: cada mês civil parte do saldo real da véspera do seu dia 1 (que
+     * respeita zeramentos de ciclo e emprego sem banco), como no caminho antigo, onde cada mês
+     * carregado tinha o seu saldo inicial. O saldo de um dia não depende de onde a janela começa.
+     */
+    fun observarPorMes(
+        empregoId: Long,
+        emprego: Emprego,
+        configuracao: ConfiguracaoEmprego?,
+        dataInicio: LocalDate,
+        dataFim: LocalDate
+    ): Flow<CargaHistorico> = flow {
+        val meses = generateSequence(YearMonth.from(dataInicio)) { it.plusMonths(1) }
+            .takeWhile { it <= YearMonth.from(dataFim) }.toList()
+        val saldosIniciais = meses.associateWith {
+            saldoCalculador.calcularSaldoInicialDoPeriodo(empregoId, it.atDay(1))
+        }
+        emitAll(
+            combine(
+                pontoRepository.observarPorEmpregoEPeriodo(empregoId, dataInicio, dataFim),
+                ausenciaRepository.observarAtivasPorEmprego(empregoId),
+                feriadoRepository.observarTodosAtivos(),
+                ajusteSaldoRepository.observarPorEmprego(empregoId)
+            ) { pontos, ausencias, feriados, ajustes ->
+                val pontosResolvidos = resolverFotos(pontos)
+                val porMes = meses.map { mes ->
+                    val inicio = maxOf(mes.atDay(1), dataInicio)
+                    val fim = minOf(mes.atEndOfMonth(), dataFim)
+                    val saldoIni = saldosIniciais.getValue(mes)
+                    montarDiasHistoricoUseCase(
+                        empregoId = empregoId,
+                        emprego = emprego,
+                        configuracaoEmprego = configuracao,
+                        dataInicio = inicio,
+                        dataFim = fim,
+                        periodosSelecionados = listOf(PeriodoHistorico(inicio, fim)),
+                        pontos = pontosResolvidos.filter { it.data in inicio..fim },
+                        ausencias = ausencias,
+                        feriados = feriados,
+                        ajustes = ajustes,
+                        saldoInicialPeriodo = saldoIni,
+                        saldoInicialCalendario = saldoIni
+                    )
+                }
+                val ultimo = porMes.last()
+                CargaHistorico(
+                    resultado = ResultadoDiasHistorico(
+                        diasHistorico = porMes.flatMap { it.diasHistorico }.sortedByDescending { it.data },
+                        saldosAcumulados = porMes.fold(emptyMap()) { acc, r -> acc + r.saldosAcumulados },
+                        resumoPeriodo = ultimo.resumoPeriodo,
+                        todasAusencias = ultimo.todasAusencias,
+                        todosFeriados = ultimo.todosFeriados
+                    ),
+                    saldoInicial = saldosIniciais.getValue(meses.first())
+                )
+            }
+        )
+    }
+
+    private suspend fun resolverFotos(pontos: List<Ponto>): List<Ponto> = pontos.map { ponto ->
+        if (ponto.temFotoComprovante) return@map ponto
+        val path = resolverFotoPontoUseCase(ponto) ?: return@map ponto
+        ponto.copy(fotoComprovantePath = path)
+    }
+
+    /** Intervalo único (mês de RH do cabeçalho): saldo inicial na véspera do primeiro dia. */
     fun observar(
         empregoId: Long,
         emprego: Emprego,
@@ -53,11 +121,7 @@ internal class HistoryCarga(
                 ajusteSaldoRepository.observarPorEmprego(empregoId)
             ) { pontos, ausencias, feriados, ajustes ->
                 // Resolver foto paths ausentes do banco via filesystem (idempotente)
-                val pontosResolvidos = pontos.map { ponto ->
-                    if (ponto.temFotoComprovante) return@map ponto
-                    val path = resolverFotoPontoUseCase(ponto) ?: return@map ponto
-                    ponto.copy(fotoComprovantePath = path)
-                }
+                val pontosResolvidos = resolverFotos(pontos)
                 val resultado = montarDiasHistoricoUseCase(
                     empregoId = empregoId,
                     emprego = emprego,

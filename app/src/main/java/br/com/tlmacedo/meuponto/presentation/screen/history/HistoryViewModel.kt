@@ -268,7 +268,7 @@ class HistoryViewModel @Inject constructor(
             // continua na tela e a posição de rolagem é preservada.
             _uiState.update { it.copy(isLoading = it.diasHistorico.isEmpty(), errorMessage = null) }
             try {
-                carga.observar(
+                carga.observarPorMes(
                     empregoId, emprego, configuracaoAtual,
                     estado.mesMaisAntigoCarregado.atDay(1),
                     estado.mesMaisRecenteCarregado.atEndOfMonth()
