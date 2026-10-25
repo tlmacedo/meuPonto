@@ -346,4 +346,17 @@ class HistoryActionTest {
         assertEquals(null, viewModel.uiState.value.erroCarga)
         assertFalse(viewModel.uiState.value.isLoading)
     }
+
+    @Test
+    fun `resumo acompanha o mes de RH a vista depois de rolar para outro mes`() {
+        val viewModel = criarViewModel()
+        assertEquals(viewModel.uiState.value.mesRhVisivel, viewModel.uiState.value.periodoDoResumo)
+
+        viewModel.definirDiaVisivel(LocalDate.now().minusMonths(2).withDayOfMonth(15))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val estado = viewModel.uiState.value
+        assertEquals(estado.mesRhVisivel, estado.periodoDoResumo)
+        assertTrue(estado.resumoEmDia)
+    }
 }

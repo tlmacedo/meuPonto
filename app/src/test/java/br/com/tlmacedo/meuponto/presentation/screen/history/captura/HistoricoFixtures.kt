@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryUiState
+import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.ResumoPeriodo
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeFixtures
@@ -105,6 +106,8 @@ object HistoricoFixtures {
     )
 
     private fun base() = HistoryUiState(
+        // Resumo já carregado para o mês de RH de HOJE (outubro/2026, início no dia 1).
+        periodoDoResumo = PeriodoHistorico(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), 1),
         nomeEmprego = "SIDIA",
         apelidoEmprego = "SIDIA",
         diasHistorico = mes(),
@@ -137,6 +140,8 @@ object HistoricoFixtures {
         saldoPeriodoMinutos = -420,
         diasCompletos = 5,
         diasIncompletos = 2,
+        // Dias 5 e 10 (incompletos, saldo negativo): os mesmos que a célula marca com o ponto de pendência.
+        diasComProblemas = 2,
         diasUteis = 22,
         totalHorasUteisMinutos = 22 * 480,
         diasTrabalhados = 7,
@@ -168,6 +173,9 @@ object HistoricoFixtures {
         janelaRecebidaRecente = YearMonth.of(2026, 11),
         diaInicioFechamento = 11,
         diaVisivel = LocalDate.of(2026, 11, 15),
+        // Resumo do mês de RH à vista (11/11 a 10/12, ainda não começado): só a meta prevista.
+        periodoDoResumo = PeriodoHistorico(LocalDate.of(2026, 11, 11), LocalDate.of(2026, 12, 10), 11),
+        resumoPeriodo = ResumoPeriodo(diasUteis = 21, totalHorasUteisMinutos = 21 * 480, totalDiasPeriodo = 30),
     )
 
     /** Lista só com o feriado do dia 12 (controle de ativar/desativar) e um feriado inativo no fim. */

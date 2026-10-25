@@ -374,7 +374,9 @@ data class HistoryUiState(
     /** Falha ao carregar os dias (a tela mostra o estado de erro com "Tentar de novo" se não há dados). */
     val erroCarga: String? = null,
     /** Sobe a cada "Carregar mais" do rodapé do filtro: reinicia o limite de cargas sem novidade. */
-    val geracaoCarregarMais: Int = 0
+    val geracaoCarregarMais: Int = 0,
+    /** Mês de RH a que [resumoPeriodo] se refere; difere de [mesRhVisivel] enquanto o novo resumo não chega. */
+    val periodoDoResumo: PeriodoHistorico? = null
 ) {
     val hasRegistros: Boolean get() = diasHistorico.isNotEmpty()
 
@@ -417,6 +419,9 @@ data class HistoryUiState(
     val saldoTotalMinutos: Int get() = resumoPeriodo.saldoPeriodoMinutos
     val diasComProblemas: Int get() = resumoPeriodo.diasComProblemas
     val diasCompletos: Int get() = resumoPeriodo.diasCompletos
+
+    /** Verdadeiro quando [resumoPeriodo] já é o do mês de RH à vista (o cabeçalho pode mostrar os números). */
+    val resumoEmDia: Boolean get() = periodoDoResumo == mesRhVisivel
 
     /** Mês de RH que contém o [diaVisivel]; o resumo do cabeçalho e a exportação usam este intervalo. */
     val mesRhVisivel: PeriodoHistorico

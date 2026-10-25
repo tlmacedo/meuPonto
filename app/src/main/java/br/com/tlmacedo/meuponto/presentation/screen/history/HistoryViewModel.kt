@@ -217,6 +217,8 @@ class HistoryViewModel @Inject constructor(
 
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar configuração e histórico")
+                // Sem configuração lida, "Tentar de novo" precisa refazer este fluxo, não só a janela.
+                empregoIdAtual = null
                 _uiState.update {
                     it.copy(errorMessage = e.message, isLoading = false, erroCarga = mensagemDeErroDeCarga(e))
                 }
@@ -296,7 +298,8 @@ class HistoryViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 saldoInicialPeriodo = dados.saldoInicial,
-                                resumoPeriodo = dados.resultado.resumoPeriodo
+                                resumoPeriodo = dados.resultado.resumoPeriodo,
+                                periodoDoResumo = mesRh
                             )
                         }
                     }

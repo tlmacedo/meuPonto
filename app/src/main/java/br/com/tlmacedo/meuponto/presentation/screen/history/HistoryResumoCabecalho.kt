@@ -49,9 +49,13 @@ internal fun HistoryResumoCabecalho(
     nomeMes: String,
     intervalo: String,
     previsao: Boolean,
+    /** Falso enquanto o resumo do mês à vista não chegou: os números viram "—". */
+    numerosEmDia: Boolean,
     trabalhadoMinutos: Int,
     saldoMinutos: Int,
     pendencias: Int,
+    metaMinutos: Int,
+    diasUteis: Int,
     onAbrirDetalhes: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -94,15 +98,28 @@ internal fun HistoryResumoCabecalho(
                 )
             }
             Spacer(Modifier.height(10.dp))
-            val metricas = listOf(
-                Triple("Trabalhado", trabalhadoMinutos.minutosParaDuracaoCompacta(), cores.onSurface),
-                Triple("Saldo", saldoMinutos.minutosParaSaldoFormatado(), saldoColor(saldoMinutos)),
-                Triple(
-                    "Pendências",
-                    pendencias.toString(),
-                    if (pendencias > 0) corDePendencia() else cores.onSurfaceVariant
+            // Mês de RH ainda não começado: o saldo seria só a projeção da meta; mostra a meta prevista.
+            val semValor = "—"
+            val metricas = if (previsao) {
+                listOf(
+                    Triple("Previsto", if (numerosEmDia) metaMinutos.minutosParaDuracaoCompacta() else semValor, cores.onSurface),
+                    Triple("Dias úteis", if (numerosEmDia) diasUteis.toString() else semValor, cores.onSurface)
                 )
-            )
+            } else {
+                listOf(
+                    Triple("Trabalhado", if (numerosEmDia) trabalhadoMinutos.minutosParaDuracaoCompacta() else semValor, cores.onSurface),
+                    Triple(
+                        "Saldo",
+                        if (numerosEmDia) saldoMinutos.minutosParaSaldoFormatado() else semValor,
+                        if (numerosEmDia) saldoColor(saldoMinutos) else cores.onSurfaceVariant
+                    ),
+                    Triple(
+                        "Pendências",
+                        if (numerosEmDia) pendencias.toString() else semValor,
+                        if (numerosEmDia && pendencias > 0) corDePendencia() else cores.onSurfaceVariant
+                    )
+                )
+            }
             // Lado a lado só quando os três valores cabem na largura com a fonte atual (a largura
             // necessária cresce com a escala da fonte); senão, uma linha por número.
             BoxWithConstraints {

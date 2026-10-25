@@ -32,6 +32,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.util.DateFormatters
+import java.time.YearMonth
 
 /** Sem emprego ativo: não há dias a mostrar; orienta onde cadastrar ou ativar um emprego. */
 @Composable
@@ -41,7 +43,7 @@ internal fun HistoryEstadoSemEmprego(modifier: Modifier = Modifier) {
         corIcone = MaterialTheme.colorScheme.onSurfaceVariant,
         titulo = "Nenhum emprego ativo",
         mensagem = "O histórico mostra os dias do emprego ativo. Cadastre ou ative um emprego em " +
-            "Configurações › Empregos e volte aqui.",
+            "Configurações › Gestão de Empregos e volte aqui.",
         modifier = modifier
     )
 }
@@ -78,12 +80,17 @@ internal fun HistoryAvisoMesSemPontos(modifier: Modifier = Modifier) {
 }
 
 /**
- * Rodapé da Lista filtrada quando a rolagem desistiu de buscar meses sem nenhum dia no filtro
- * ([MAX_CARGAS_SEM_NOVIDADE] cargas seguidas): o "Carregar mais" reinicia o limite.
+ * Rodapé da Lista filtrada quando a rolagem desistiu de buscar meses sem dia novo no filtro
+ * ([MAX_CARGAS_SEM_NOVIDADE] cargas seguidas); diz até que mês já se procurou e o "Carregar mais"
+ * reinicia o limite.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun HistoryRodapeFiltroEsgotado(onCarregarMais: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HistoryRodapeFiltroEsgotado(
+    mesMaisAntigo: YearMonth,
+    onCarregarMais: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     FlowRow(
         modifier = modifier
             .fillMaxWidth()
@@ -93,7 +100,8 @@ internal fun HistoryRodapeFiltroEsgotado(onCarregarMais: () -> Unit, modifier: M
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Nenhum dia neste filtro nos últimos $MAX_CARGAS_SEM_NOVIDADE meses",
+            text = "Nenhum dia anterior neste filtro até " +
+                mesMaisAntigo.atDay(1).format(DateFormatters.MES_ANO).replaceFirstChar { it.lowercase() },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

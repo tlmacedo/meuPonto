@@ -61,8 +61,8 @@ internal fun HistoryCorpo(
     val feriadosInativos = remember(uiState.todosFeriados, uiState.mesMaisAntigoCarregado, uiState.mesMaisRecenteCarregado) {
         feriadosInativosNoPeriodo(uiState)
     }
-    val listaVazia = !uiState.visualizacaoCalendario && registrosFiltrados.isEmpty()
-    val mostrarAvisoMesVazio = !uiState.isLoading && mesSemPontos && !listaVazia
+    // Só no calendário: é nele que tocar num dia vazio leva a registrar o ponto.
+    val mostrarAvisoMesVazio = uiState.visualizacaoCalendario && !uiState.isLoading && mesSemPontos
     // Rodapé só na Lista filtrada, quando a rolagem desistiu de buscar meses sem novidade.
     val mostrarRodape = !uiState.visualizacaoCalendario && uiState.filtrosAtivos.isNotEmpty() && filtroEsgotado
 
@@ -79,9 +79,12 @@ internal fun HistoryCorpo(
                     nomeMes = mesRh.nomeDoMes(),
                     intervalo = mesRh.rotuloIntervalo(),
                     previsao = mesRh.isFuturo,
+                    numerosEmDia = uiState.resumoEmDia,
                     trabalhadoMinutos = uiState.totalMinutosTrabalhados,
                     saldoMinutos = uiState.saldoTotalMinutos,
                     pendencias = uiState.diasComProblemas,
+                    metaMinutos = uiState.resumoPeriodo.totalHorasUteisMinutos,
+                    diasUteis = uiState.resumoPeriodo.diasUteis,
                     onAbrirDetalhes = onAbrirDetalhes
                 )
             }
@@ -158,7 +161,7 @@ internal fun HistoryCorpo(
                                 icon = Icons.Outlined.CalendarMonth
                             )
                         }
-                        if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(onCarregarMais) }
+                        if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(uiState.mesMaisAntigoCarregado, onCarregarMais) }
                     }
 
                     else -> {
@@ -180,7 +183,7 @@ internal fun HistoryCorpo(
                                 FeriadoInativoItem(feriado, onEditarFeriado, onAlternarFeriado)
                             }
                         }
-                        if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(onCarregarMais) }
+                        if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(uiState.mesMaisAntigoCarregado, onCarregarMais) }
                     }
                 }
             }
