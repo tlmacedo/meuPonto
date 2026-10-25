@@ -269,4 +269,34 @@ class HistoryActionTest {
         )
         assertEquals(alvo, viewModel.uiState.value.mesMaisAntigoCarregado)
     }
+
+    @Test
+    fun `erro ao gerar o CSV emite MostrarMensagem e libera a exportacao`() {
+        coEvery { gerarResumoPeriodoUseCase(any(), any(), any(), any()) } throws IllegalStateException("boom")
+        val viewModel = criarViewModel()
+        val (eventos, coleta) = coletarEventos(viewModel)
+
+        viewModel.executar(HistoryAction.Exportar)
+        coleta.cancel()
+
+        assertEquals(
+            listOf<HistoryUiEvent>(HistoryUiEvent.MostrarMensagem("Erro ao gerar CSV: boom")),
+            eventos
+        )
+        assertFalse(viewModel.uiState.value.isExporting)
+    }
+
+    @Test
+    fun `exportar sem emprego ativo nao emite evento e nao deixa a exportacao presa`() {
+        every { obterEmpregoAtivoUseCase.observar() } returns flowOf(null)
+        val viewModel = criarViewModel()
+        val (eventos, coleta) = coletarEventos(viewModel)
+
+        viewModel.executar(HistoryAction.Exportar)
+        coleta.cancel()
+
+        assertTrue(eventos.isEmpty())
+        assertFalse(viewModel.uiState.value.isExporting)
+        assertEquals(null, viewModel.uiState.value.csvParaExportar)
+    }
 }

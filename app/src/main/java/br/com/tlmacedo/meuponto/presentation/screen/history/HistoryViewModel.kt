@@ -412,7 +412,12 @@ class HistoryViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true) }
             try {
-                val csv = exportador.gerarCsv(_uiState.value, empregoIdAtual, diasDoMesRh) ?: return@launch
+                val csv = exportador.gerarCsv(_uiState.value, empregoIdAtual, diasDoMesRh)
+                if (csv == null) {
+                    // Sem emprego para consultar o resumo: nada a exportar, e o botão não pode ficar preso.
+                    _uiState.update { it.copy(isExporting = false) }
+                    return@launch
+                }
                 _uiState.update { it.copy(csvParaExportar = csv, isExporting = false) }
                 val nomeArquivo = "meuponto_relatorio_${
                     _uiState.value.mesRhVisivel.descricaoCurta.replace("/", "_")
