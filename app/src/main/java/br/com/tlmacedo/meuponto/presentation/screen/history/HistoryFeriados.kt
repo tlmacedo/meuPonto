@@ -85,7 +85,8 @@ internal fun DiaListaComFeriado(
     onAlternarFeriado: (Feriado) -> Unit
 ) {
     val feriado = infoDia.resumoCompleto.feriado
-    val margem = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+    // O ThemedScaffold já dá a margem lateral; aqui só o respiro entre cartões.
+    val margem = Modifier.padding(vertical = 4.dp)
     if (feriado == null) {
         DiaCard(infoDia = infoDia, onAbrirDia = onAbrirDia, modifier = margem)
     } else {
@@ -141,6 +142,6 @@ internal fun FeriadoInativoItem(
         onEditar = { onEditarFeriado(feriado.id) },
         onToggleAtivo = { onAlternarFeriado(feriado) },
         onClick = { onEditarFeriado(feriado.id) },
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        modifier = Modifier.padding(vertical = 4.dp)
     )
 }

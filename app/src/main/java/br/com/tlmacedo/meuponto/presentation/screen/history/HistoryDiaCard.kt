@@ -12,9 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.HistoryToggleOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -48,7 +47,7 @@ internal fun DiaCard(
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         modifier = modifier
             .fillMaxWidth()
             .clickable(role = Role.Button) { onAbrirDia() }
@@ -159,8 +158,9 @@ internal fun DiaCard(
                     Spacer(modifier = Modifier.width(4.dp))
                     InconsistenciaBadge(pendenciaDia = pendenciaHistorico(infoDia))
                     Spacer(modifier = Modifier.width(2.dp))
+                    // O toque abre o painel do dia (não expande mais o cartão): seta para o lado.
                     Icon(
-                        Icons.Default.ExpandMore,
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = "Abrir detalhes do dia",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)

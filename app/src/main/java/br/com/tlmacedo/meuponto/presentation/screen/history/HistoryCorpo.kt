@@ -58,6 +58,9 @@ internal fun HistoryCorpo(
             !it.data.isBefore(mesRhAtual.dataInicio) && !it.data.isAfter(mesRhAtual.dataFim) && it.pontos.isNotEmpty()
         }
     }
+    val feriadosInativos = remember(uiState.todosFeriados, uiState.mesMaisAntigoCarregado, uiState.mesMaisRecenteCarregado) {
+        feriadosInativosNoPeriodo(uiState)
+    }
     val listaVazia = !uiState.visualizacaoCalendario && registrosFiltrados.isEmpty()
     val mostrarAvisoMesVazio = !uiState.isLoading && mesSemPontos && !listaVazia
     // Rodapé só na Lista filtrada, quando a rolagem desistiu de buscar meses sem novidade.
@@ -171,7 +174,7 @@ internal fun HistoryCorpo(
                         }
                         if (uiState.filtrosAtivos.isEmpty()) {
                             items(
-                                items = feriadosInativosNoPeriodo(uiState),
+                                items = feriadosInativos,
                                 key = { (feriado, data) -> "feriado-inativo-${feriado.id}-$data" }
                             ) { (feriado, _) ->
                                 FeriadoInativoItem(feriado, onEditarFeriado, onAlternarFeriado)
