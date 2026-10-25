@@ -122,7 +122,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
 
             val jornadaMinutos = resumoDiaCompleto?.cargaHorariaEfetivaMinutos ?: 0
 
-            // Mesma dupla chamada que HomeViewModel.carregarBancoHoras() usa: banco do
+            // Mesma dupla chamada que HomeSaldoBancoHoras.carregarBancoHoras() usa: banco do
             // ciclo até hoje e até a véspera, para projetar o banco "ao vivo" com turno aberto.
             val bancoAteHojeMinutos = try {
                 calcularBancoHorasUseCase.calcularBancoHistoricoAteData(empregoAtivo.id, hoje)

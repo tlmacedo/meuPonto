@@ -457,8 +457,17 @@ val checkTokens by tasks.registering(Exec::class) {
     commandLine("bash", rootProject.file("tools/check_tokens.sh").absolutePath)
 }
 
+// Catraca de tamanho: barra arquivos .kt de presentation/ acima do limite fora da allowlist ou que cresçam.
+// Mesma ligação do checkTokens: só no `check`.
+val checkTamanhoArquivos by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Barra .kt de presentation/ acima do limite de linhas (tools/check_tamanho_arquivos.sh)."
+    commandLine("bash", rootProject.file("tools/check_tamanho_arquivos.sh").absolutePath)
+}
+
 tasks.named("check") {
     dependsOn(checkTokens)
+    dependsOn(checkTamanhoArquivos)
     dependsOn("verifyRoborazziDebug")
 }
 

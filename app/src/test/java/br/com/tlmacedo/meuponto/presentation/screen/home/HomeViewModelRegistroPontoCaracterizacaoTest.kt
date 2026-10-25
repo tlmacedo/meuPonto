@@ -1,0 +1,295 @@
+package br.com.tlmacedo.meuponto.presentation.screen.home
+
+import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
+import br.com.tlmacedo.meuponto.data.local.database.entity.FotoComprovanteEntity
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
+import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.FonteLocalizacao
+import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
+import br.com.tlmacedo.meuponto.domain.model.Localizacao
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
+import br.com.tlmacedo.meuponto.util.DateFormatters
+import android.net.Uri
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.runs
+import io.mockk.unmockkObject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/** Caracteriza o modal de registro de ponto: edição de campos, validações, localização e confirmação. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModelRegistroPontoCaracterizacaoTest {
+
+    private val emprego = Emprego(id = 5, nome = "Empresa")
+    private val hoje = LocalDate.now()
+    private val oito = LocalDateTime.of(hoje, LocalTime.of(8, 0))
+
+    private var fixture = HomeViewModelFixture(empregoAtivo = emprego, configuracao = ConfiguracaoEmprego(empregoId = 5))
+
+    private fun comConfig(config: ConfiguracaoEmprego) {
+        fixture = HomeViewModelFixture(empregoAtivo = emprego, configuracao = config)
+    }
+
+    @Before
+    fun setUp() {
+        mockkObject(AnalyticsHelper)
+        every { AnalyticsHelper.logPontoRegistrado(any()) } just runs
+    }
+
+    @After
+    fun tearDown() {
+        fixture.encerrar()
+        unmockkObject(AnalyticsHelper)
+    }
+
+    private fun abrirModal() {
+        fixture.iniciar()
+        fixture.agir(HomeAction.AbrirRegistrarPontoModal(oito))
+    }
+
+    @Test
+    fun `registrar ponto manual abre o modal na data selecionada com a hora informada`() {
+        fixture.iniciar()
+        fixture.agir(HomeAction.RegistrarPontoManual(LocalTime.of(9, 15)))
+
+        val modal = fixture.estado.registrarPontoModal
+        assertNotNull(modal)
+        assertEquals(LocalDateTime.of(hoje, LocalTime.of(9, 15)), modal!!.dataHora)
+        assertEquals(hoje, modal.dataCompetencia)
+        assertFalse(modal.isObservacaoObrigatoria)
+    }
+
+    @Test
+    fun `observacao obrigatoria quando o saldo excede o limite de hora extra sem comentario`() {
+        comConfig(
+            ConfiguracaoEmprego(
+                empregoId = 5,
+                comentarioObrigatorioHoraExtra = true,
+                limiteHoraExtraSemComentario = -1
+            )
+        )
+        abrirModal()
+        assertTrue(fixture.estado.registrarPontoModal!!.isObservacaoObrigatoria)
+
+        fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
+
+        assertEquals(
+            listOf<HomeUiEvent>(
+                HomeUiEvent.MostrarErro("A observação é obrigatória quando há horas extras acima de -1 min.")
+            ),
+            fixture.eventos
+        )
+        coVerify(exactly = 0) { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) }
+    }
+
+    @Test
+    fun `campos do modal refletem NSR, observacao, dia seguinte, hora e seletor de hora`() {
+        abrirModal()
+        fixture.agir(HomeAction.AtualizarNsrRegistroModal("42"))
+        fixture.agir(HomeAction.AtualizarObservacaoRegistroModal("nota"))
+        fixture.agir(HomeAction.AbrirTimePickerRegistroModal)
+        assertTrue(fixture.estado.registrarPontoModal!!.showTimePicker)
+
+        fixture.agir(HomeAction.AtualizarHoraRegistroModal(LocalTime.of(23, 30)))
+        fixture.agir(HomeAction.DefinirDiaSeguinteRegistroModal(true))
+
+        val modal = fixture.estado.registrarPontoModal!!
+        assertEquals("42", modal.nsr)
+        assertEquals("nota", modal.observacao)
+        assertFalse(modal.showTimePicker)
+        assertEquals(LocalDateTime.of(hoje.plusDays(1), LocalTime.of(23, 30)), modal.dataHora)
+        assertEquals(hoje, modal.dataCompetencia)
+
+        fixture.agir(HomeAction.FecharRegistrarPontoModal)
+        assertNull(fixture.estado.registrarPontoModal)
+    }
+
+    @Test
+    fun `seletor de hora geral abre e fecha`() {
+        fixture.iniciar()
+        fixture.agir(HomeAction.AbrirTimePickerDialog)
+        assertTrue(fixture.estado.showTimePickerDialog)
+        fixture.agir(HomeAction.FecharTimePickerDialog)
+        assertFalse(fixture.estado.showTimePickerDialog)
+    }
+
+    @Test
+    fun `foto obrigatoria ausente bloqueia a confirmacao`() {
+        comConfig(
+            ConfiguracaoEmprego(empregoId = 5, fotoObrigatoria = true, habilitarNsr = true, nsrObrigatorio = true)
+        )
+        abrirModal()
+
+        fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
+        assertEquals(
+            listOf<HomeUiEvent>(HomeUiEvent.MostrarErro("A foto do comprovante é obrigatória.")),
+            fixture.eventos
+        )
+    }
+
+    @Test
+    fun `NSR obrigatorio em branco bloqueia a confirmacao`() {
+        comConfig(ConfiguracaoEmprego(empregoId = 5, habilitarNsr = true, nsrObrigatorio = true))
+        abrirModal()
+
+        fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
+
+        assertEquals(listOf<HomeUiEvent>(HomeUiEvent.MostrarErro("O NSR é obrigatório.")), fixture.eventos)
+    }
+
+    @Test
+    fun `confirmar com sucesso registra, fecha o modal e reagenda lembretes`() {
+        val registrado = Ponto(id = 70, empregoId = 5, dataHora = oito, horaConsiderada = oito.toLocalTime())
+        coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returns
+            RegistrarPontoUseCase.Resultado.Sucesso(registrado, "ok")
+        abrirModal()
+        fixture.agir(HomeAction.AtualizarObservacaoRegistroModal("anotacao"))
+
+        fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
+
+        coVerify {
+            fixture.registrarPontoUseCase(
+                match<RegistrarPontoUseCase.Parametros> {
+                    it.empregoId == 5L && it.dataHora == oito && it.observacao == "anotacao" && it.nsr == null
+                }
+            )
+        }
+        assertNull(fixture.estado.registrarPontoModal)
+        assertTrue(fixture.eventos.single() is HomeUiEvent.MostrarMensagem)
+        assertTrue((fixture.eventos.single() as HomeUiEvent.MostrarMensagem).mensagem.endsWith(" registrada às 08:00"))
+        coVerify { fixture.agendarLembretesProximoEventoUseCase(empregoId = 5, dataHoraRegistrada = oito) }
+    }
+
+    @Test
+    fun `resultados de falha liberam o modal e emitem a mensagem correspondente`() {
+        coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returnsMany listOf(
+            RegistrarPontoUseCase.Resultado.LimiteAtingido(4),
+            RegistrarPontoUseCase.Resultado.HorarioInvalido("hora ruim"),
+            RegistrarPontoUseCase.Resultado.Validacao(listOf("e1", "e2")),
+            RegistrarPontoUseCase.Resultado.Erro("falhou"),
+            RegistrarPontoUseCase.Resultado.SemEmpregoAtivo
+        )
+        abrirModal()
+
+        repeat(5) {
+            fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
+            assertFalse(fixture.estado.registrarPontoModal!!.isSaving)
+        }
+
+        assertEquals(
+            listOf<HomeUiEvent>(
+                HomeUiEvent.MostrarErro("Limite de registros diários atingido."),
+                HomeUiEvent.MostrarErro("hora ruim"),
+                HomeUiEvent.MostrarErro("e1\ne2"),
+                HomeUiEvent.MostrarErro("falhou"),
+                HomeUiEvent.MostrarErro("Erro ao registrar ponto.")
+            ),
+            fixture.eventos
+        )
+    }
+
+    @Test
+    fun `comprovante duplicado e descartado ao anexar a foto`() {
+        val uri = mockk<Uri>()
+        val existente = mockk<FotoComprovanteEntity>(relaxed = true)
+        every { existente.data } returns hoje.minusDays(2)
+        every { fixture.imageHashCalculator.calculateSha256(any<Uri>()) } returns "hash"
+        coEvery { fixture.fotoComprovanteDao.buscarPorHash("hash") } returns existente
+        abrirModal()
+
+        fixture.agir(HomeAction.AtualizarFotoRegistroModal(uri, FotoOrigem.GALERIA))
+
+        val esperado = HomeUiEvent.MostrarErro(
+            "COMPROVANTE DUPLICADO\n\nEste comprovante já foi registrado no dia " +
+                "${hoje.minusDays(2).format(DateFormatters.DATA)} e não pode ser reutilizado."
+        )
+        assertEquals(listOf<HomeUiEvent>(esperado), fixture.eventos)
+        assertNull(fixture.estado.registrarPontoModal!!.fotoUri)
+    }
+
+    @Test
+    fun `confirmar com foto salva o comprovante e atualiza o ponto`() {
+        val uri = mockk<Uri>()
+        val registrado = Ponto(id = 71, empregoId = 5, dataHora = oito, horaConsiderada = oito.toLocalTime())
+        coEvery { fixture.fotoComprovanteDao.buscarPorHash(any()) } returns null
+        coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returns
+            RegistrarPontoUseCase.Resultado.Sucesso(registrado, "ok")
+        coEvery { fixture.comprovanteImageStorage.saveFromUri(uri, 5L, 71L, oito) } returns "rel.jpg"
+        abrirModal()
+        fixture.agir(HomeAction.AtualizarFotoRegistroModal(uri, FotoOrigem.GALERIA))
+        assertEquals(uri, fixture.estado.registrarPontoModal!!.fotoUri)
+
+        fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
+
+        coVerify { fixture.pontoRepository.atualizarFotoComprovante(71, "rel.jpg", FotoOrigem.GALERIA) }
+    }
+
+    @Test
+    fun `captura de localizacao sem permissao pede a permissao`() {
+        comConfig(ConfiguracaoEmprego(empregoId = 5, habilitarLocalizacao = true, localizacaoAutomatica = false))
+        every { fixture.locationService.hasLocationPermission() } returns false
+        abrirModal()
+
+        fixture.agir(HomeAction.CapturarLocalizacaoRegistroModal)
+
+        val modal = fixture.estado.registrarPontoModal!!
+        assertEquals("Permissão de localização negada", modal.erroLocalizacao)
+        assertFalse(modal.isCapturingLocation)
+        assertEquals(listOf<HomeUiEvent>(HomeUiEvent.SolicitarPermissaoLocalizacao), fixture.eventos)
+    }
+
+    @Test
+    fun `captura de localizacao com permissao preenche coordenadas e endereco`() {
+        comConfig(ConfiguracaoEmprego(empregoId = 5, habilitarLocalizacao = true, localizacaoAutomatica = false))
+        every { fixture.locationService.hasLocationPermission() } returns true
+        coEvery { fixture.locationService.getCurrentLocation() } returns
+            Localizacao(latitude = -23.5, longitude = -46.6, fonte = FonteLocalizacao.GPS)
+        coEvery { fixture.locationService.getAddressFromLocation(-23.5, -46.6) } returns "Rua A"
+        abrirModal()
+
+        fixture.agir(HomeAction.CapturarLocalizacaoRegistroModal)
+
+        val modal = fixture.estado.registrarPontoModal!!
+        assertEquals(-23.5, modal.latitude!!, 0.0)
+        assertEquals(-46.6, modal.longitude!!, 0.0)
+        assertEquals("Rua A", modal.endereco)
+        assertFalse(modal.isCapturingLocation)
+    }
+
+    @Test
+    fun `localizacao automatica captura ao abrir o modal e falha de GPS vira mensagem`() {
+        comConfig(ConfiguracaoEmprego(empregoId = 5, habilitarLocalizacao = true, localizacaoAutomatica = true))
+        every { fixture.locationService.hasLocationPermission() } returns true
+        coEvery { fixture.locationService.getCurrentLocation() } returns null
+        abrirModal()
+
+        assertEquals(
+            "Não foi possível obter a localização. Verifique se o GPS está ligado.",
+            fixture.estado.registrarPontoModal!!.erroLocalizacao
+        )
+    }
+
+    @Test
+    fun `sem localizacao habilitada a captura nao faz nada`() {
+        abrirModal()
+        fixture.agir(HomeAction.CapturarLocalizacaoRegistroModal)
+        assertNull(fixture.estado.registrarPontoModal!!.erroLocalizacao)
+        assertFalse(fixture.estado.registrarPontoModal!!.isCapturingLocation)
+    }
+}

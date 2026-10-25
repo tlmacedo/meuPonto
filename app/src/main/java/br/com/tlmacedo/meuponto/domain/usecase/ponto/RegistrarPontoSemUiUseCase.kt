@@ -159,7 +159,7 @@ class RegistrarPontoSemUiUseCase @Inject constructor(
     /**
      * Simula o novo ponto (agora) junto aos pontos já existentes no dia e
      * reaproveita o mesmo CalcularResumoDiaUseCase usado pelo modal da Home
-     * (HomeViewModel.confirmarRegistroPontoModal) para saber se essa
+     * (HomeRegistroPontoModal.confirmarRegistroPontoModal) para saber se essa
      * inclusão geraria uma inconsistência real.
      */
     private suspend fun simularInconsistencia(empregoId: Long, hoje: LocalDate): Boolean {

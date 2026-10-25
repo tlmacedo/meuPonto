@@ -1,0 +1,197 @@
+package br.com.tlmacedo.meuponto.presentation.screen.home
+
+import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
+import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/** Caracteriza os modais de ponto da Home: edição, exclusão, localização e foto. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModelModaisPontoCaracterizacaoTest {
+
+    private val emprego = Emprego(id = 5, nome = "Empresa")
+    private val fixture = HomeViewModelFixture(empregoAtivo = emprego)
+    private val hoje = LocalDate.now()
+    private val ponto = Ponto(
+        id = 7,
+        empregoId = 5,
+        dataHora = LocalDateTime.of(hoje, LocalTime.of(8, 0)),
+        horaConsiderada = LocalTime.of(8, 0),
+        fotoComprovantePath = "rel/foto.jpg"
+    )
+
+    @After
+    fun tearDown() = fixture.encerrar()
+
+    private fun iniciarComPontoDoDia() {
+        every { fixture.obterResumoDiaCompletoUseCase.observar(5, hoje) } returns
+            flowOf(ResumoDiaCompleto(data = hoje, resumoDia = ResumoDia(data = hoje), pontos = listOf(ponto)))
+        every { fixture.comprovanteImageStorage.getComprovantesDirectory() } returns File("/dados/comprovantes")
+        fixture.iniciar()
+    }
+
+    @Test
+    fun `abrir edicao resolve o caminho absoluto da foto a partir do diretorio de comprovantes`() {
+        iniciarComPontoDoDia()
+        fixture.agir(HomeAction.AbrirEdicaoModal(ponto))
+
+        val modal = fixture.estado.edicaoModal
+        assertNotNull(modal)
+        assertEquals(File("/dados/comprovantes").resolve("rel/foto.jpg").absolutePath, modal!!.fotoPathAbsoluto)
+        assertEquals(0, modal.indicePonto)
+
+        fixture.agir(HomeAction.FecharEdicaoModal)
+        assertNull(fixture.estado.edicaoModal)
+    }
+
+    @Test
+    fun `remover foto na edicao marca fotoRemovida`() {
+        iniciarComPontoDoDia()
+        fixture.agir(HomeAction.AbrirEdicaoModal(ponto))
+        fixture.agir(HomeAction.RemoverFotoEdicaoModal)
+        assertTrue(fixture.estado.edicaoModal!!.fotoRemovida)
+        assertNull(fixture.estado.edicaoModal!!.fotoPathAbsoluto)
+    }
+
+    @Test
+    fun `salvar edicao grava ponto editado com motivo na observacao e fecha o modal`() {
+        iniciarComPontoDoDia()
+        fixture.agir(HomeAction.AbrirEdicaoModal(ponto))
+
+        fixture.agir(
+            HomeAction.SalvarEdicaoModal(
+                pontoId = 7,
+                hora = LocalTime.of(8, 30),
+                nsr = "123",
+                motivo = MotivoEdicao.ESQUECI_REGISTRAR,
+                detalhes = null,
+                observacao = "obs"
+            )
+        )
+
+        coVerify {
+            fixture.pontoRepository.atualizar(
+                match {
+                    it.id == 7L && it.horaConsiderada == LocalTime.of(8, 30) && it.nsr == "123" &&
+                        it.isEditadoManualmente &&
+                        it.observacao == "obs | [Editado: Esqueci de registrar o ponto]"
+                }
+            )
+        }
+        assertNull(fixture.estado.edicaoModal)
+        assertTrue(fixture.eventos.contains(HomeUiEvent.MostrarMensagem("Ponto atualizado com sucesso")))
+    }
+
+    @Test
+    fun `salvar edicao com falha reabilita o modal e emite erro`() {
+        iniciarComPontoDoDia()
+        coEvery { fixture.pontoRepository.atualizar(any()) } throws IllegalStateException("db")
+        fixture.agir(HomeAction.AbrirEdicaoModal(ponto))
+
+        fixture.agir(HomeAction.SalvarEdicaoModal(7, LocalTime.of(9, 0), null, MotivoEdicao.ERRO_HORARIO, null))
+
+        assertFalse(fixture.estado.edicaoModal!!.isSaving)
+        assertEquals(listOf<HomeUiEvent>(HomeUiEvent.MostrarErro("Erro ao atualizar: db")), fixture.eventos)
+    }
+
+    @Test
+    fun `exclusao com sucesso fecha o modal e recarrega`() {
+        iniciarComPontoDoDia()
+        coEvery { fixture.excluirPontoUseCase(any<ExcluirPontoUseCase.Parametros>()) } returns ExcluirPontoUseCase.Resultado.Sucesso(7)
+        fixture.agir(HomeAction.AbrirExclusaoModal(ponto))
+        assertNotNull(fixture.estado.exclusaoModal)
+
+        fixture.agir(HomeAction.ConfirmarExclusaoModal(7, "duplicado"))
+
+        assertNull(fixture.estado.exclusaoModal)
+        assertTrue(fixture.eventos.contains(HomeUiEvent.MostrarMensagem("Ponto excluído com sucesso")))
+    }
+
+    @Test
+    fun `exclusao com erro, validacao e inexistente tratam o modal conforme o resultado`() {
+        iniciarComPontoDoDia()
+        coEvery { fixture.excluirPontoUseCase(any<ExcluirPontoUseCase.Parametros>()) } returnsMany listOf(
+            ExcluirPontoUseCase.Resultado.Erro("falha"),
+            ExcluirPontoUseCase.Resultado.Validacao(listOf("a", "b")),
+            ExcluirPontoUseCase.Resultado.NaoEncontrado(7)
+        )
+        fixture.agir(HomeAction.AbrirExclusaoModal(ponto))
+
+        fixture.agir(HomeAction.ConfirmarExclusaoModal(7, "m"))
+        assertFalse(fixture.estado.exclusaoModal!!.isDeleting)
+        fixture.agir(HomeAction.ConfirmarExclusaoModal(7, "m"))
+        assertFalse(fixture.estado.exclusaoModal!!.isDeleting)
+        fixture.agir(HomeAction.ConfirmarExclusaoModal(7, "m"))
+        assertNull(fixture.estado.exclusaoModal)
+
+        assertEquals(
+            listOf<HomeUiEvent>(
+                HomeUiEvent.MostrarErro("falha"),
+                HomeUiEvent.MostrarErro("a\nb"),
+                HomeUiEvent.MostrarErro("Ponto não encontrado")
+            ),
+            fixture.eventos
+        )
+    }
+
+    @Test
+    fun `excecao ao excluir emite erro com a mensagem`() {
+        iniciarComPontoDoDia()
+        coEvery { fixture.excluirPontoUseCase(any<ExcluirPontoUseCase.Parametros>()) } throws IllegalStateException("x")
+        fixture.agir(HomeAction.AbrirExclusaoModal(ponto))
+        fixture.agir(HomeAction.ConfirmarExclusaoModal(7, "m"))
+        assertEquals(listOf<HomeUiEvent>(HomeUiEvent.MostrarErro("Erro ao excluir: x")), fixture.eventos)
+    }
+
+    @Test
+    fun `modais de localizacao e foto abrem e fecham`() {
+        iniciarComPontoDoDia()
+        fixture.agir(HomeAction.AbrirLocalizacaoModal(ponto))
+        assertNotNull(fixture.estado.localizacaoModal)
+        fixture.agir(HomeAction.FecharLocalizacaoModal)
+        assertNull(fixture.estado.localizacaoModal)
+
+        fixture.agir(HomeAction.AbrirFotoModal(ponto))
+        assertEquals(File("/dados/comprovantes").resolve("rel/foto.jpg").absolutePath, fixture.estado.fotoModal!!.fotoPath)
+        fixture.agir(HomeAction.FecharFotoModal)
+        assertNull(fixture.estado.fotoModal)
+    }
+
+    @Test
+    fun `salvar foto editada converte para caminho relativo e marca a origem editada`() {
+        iniciarComPontoDoDia()
+        val base = File("/dados/comprovantes").absolutePath
+
+        fixture.agir(HomeAction.SalvarFotoModal(7, "$base/novo/f.jpg"))
+
+        coVerify { fixture.pontoRepository.atualizarFotoComprovante(7, "novo/f.jpg", FotoOrigem.EDITADA) }
+        assertTrue(fixture.eventos.contains(HomeUiEvent.MostrarMensagem("Foto editada e salva com sucesso")))
+    }
+
+    @Test
+    fun `salvar foto editada com falha emite erro`() {
+        iniciarComPontoDoDia()
+        coEvery { fixture.pontoRepository.atualizarFotoComprovante(any<Long>(), any<String>(), any<FotoOrigem>()) } throws IllegalStateException("x")
+        fixture.agir(HomeAction.SalvarFotoModal(7, "rel/a.jpg"))
+        assertEquals(listOf<HomeUiEvent>(HomeUiEvent.MostrarErro("Erro ao salvar edição da foto")), fixture.eventos)
+    }
+}
