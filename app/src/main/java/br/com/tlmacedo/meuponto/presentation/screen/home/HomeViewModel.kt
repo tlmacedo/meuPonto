@@ -183,13 +183,23 @@ class HomeViewModel @Inject constructor(
         calcularBancoHorasUseCase = calcularBancoHorasUseCase
     )
 
+    private val ajustes = HomeAjustesSaldo(
+        _uiState = _uiState,
+        _uiEvent = _uiEvent,
+        viewModelScope = viewModelScope,
+        uiState = uiState,
+        ajusteSaldoRepository = ajusteSaldoRepository,
+        registrarAjusteSaldoUseCase = registrarAjusteSaldoUseCase,
+        carregarBancoHoras = { saldo.carregarBancoHoras() }
+    )
+
     init {
         carregarUsuarioLogado()
         carregarEmpregoAtivo()
         carregarEmpregos()
         carregarPontosDoDia()
         saldo.carregarBancoHoras()
-        observarAjustesSaldoDoDia()
+        ajustes.observarAjustesSaldoDoDia()
         observarMudancasAusenciasDoEmprego()
         observarContadorFerias()
         observarContagemDocumentosFerias()
@@ -297,7 +307,7 @@ class HomeViewModel @Inject constructor(
 
                             carregarPontosDoDia()
                             saldo.carregarBancoHoras()
-                            recarregarAjustesSaldoDoDiaAtual()
+                            ajustes.recarregarAjustesSaldoDoDiaAtual()
                             atualizarWidget()
                         }
                 }
@@ -395,7 +405,7 @@ class HomeViewModel @Inject constructor(
                         bancoHorasPreferences.recalculoSaldosFechamentoV1Executado = true
                     }
 
-                    recarregarAjustesSaldoDoDiaAtual()
+                    ajustes.recarregarAjustesSaldoDoDiaAtual()
                     saldo.carregarBancoHoras()
                     // Recalcula estadoCiclo após o fechamento automático rodar em background.
                     // Isso NÃO esconde o card sozinho: VerificarCicloPendenteUseCase agora reporta
@@ -404,149 +414,6 @@ class HomeViewModel @Inject constructor(
                     Timber.d("evento=home_ciclo_estado_recalculo_apos_fechamento_automatico empregoId=$empregoId")
                     verificarCicloBancoHoras()
                 }
-        }
-    }
-
-    private fun observarAjustesSaldoDoDia() {
-        Timber.i("evento=home_estado_fluxo_inicio func=observarAjustesSaldoDoDia")
-        viewModelScope.launch {
-            uiState
-                .map { state -> state.empregoAtivo?.id to state.dataSelecionada }
-                .distinctUntilChanged()
-                .collectLatest { (empregoId, dataSelecionada) ->
-                    if (empregoId == null || empregoId <= 0L) {
-                        _uiState.update { it.copy(ajustesSaldoDoDia = emptyList()) }
-                        return@collectLatest
-                    }
-
-                    val ajustesDoDia = ajusteSaldoRepository.buscarPorEmprego(empregoId)
-                        .filter { ajuste -> ajuste.data == dataSelecionada }
-                        .sortedWith(compareBy({ it.data }, { it.criadoEm }))
-
-                    _uiState.update { it.copy(ajustesSaldoDoDia = ajustesDoDia) }
-                }
-        }
-    }
-
-    private fun editarAjusteSaldo(
-        ajuste: br.com.tlmacedo.meuponto.domain.model.AjusteSaldo,
-        horas: Int,
-        minutos: Int
-    ) {
-        viewModelScope.launch {
-            val sinal = if (ajuste.minutos < 0) -1 else 1
-            val totalMinutos = (horas * 60 + minutos) * sinal
-
-            ajusteSaldoRepository.atualizar(
-                ajuste.copy(
-                    minutos = totalMinutos,
-                    atualizadoEm = LocalDateTime.now()
-                )
-            )
-
-            recarregarAjustesSaldoDoDiaAtual()
-            saldo.carregarBancoHoras()
-        }
-    }
-
-    private fun excluirAjusteSaldo(
-        ajuste: br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
-    ) {
-        viewModelScope.launch {
-            ajusteSaldoRepository.excluirPorId(ajuste.id)
-
-            recarregarAjustesSaldoDoDiaAtual()
-            saldo.carregarBancoHoras()
-        }
-    }
-
-    private suspend fun recarregarAjustesSaldoDoDiaAtual() {
-        val state = _uiState.value
-        val empregoId = state.empregoAtivo?.id
-
-        if (empregoId == null || empregoId <= 0L) {
-            _uiState.update { it.copy(ajustesSaldoDoDia = emptyList()) }
-            return
-        }
-
-        val ajustesDoDia = ajusteSaldoRepository.buscarPorEmprego(empregoId)
-            .filter { ajuste -> ajuste.data == state.dataSelecionada }
-            .sortedWith(compareBy({ it.data }, { it.criadoEm }))
-
-        _uiState.update { it.copy(ajustesSaldoDoDia = ajustesDoDia) }
-    }
-
-    /** Abre o dialog de criação de ajuste de saldo, resetando o formulário. */
-    private fun abrirNovoAjusteSaldo() {
-        _uiState.update {
-            it.copy(
-                mostrarDialogNovoAjusteSaldo = true,
-                novoAjusteIsCredito = true,
-                novoAjusteHoras = 0,
-                novoAjusteMinutos = 0,
-                novoAjusteJustificativa = "",
-                novoAjusteErro = null
-            )
-        }
-    }
-
-    private fun fecharNovoAjusteSaldo() {
-        _uiState.update { it.copy(mostrarDialogNovoAjusteSaldo = false, novoAjusteErro = null) }
-    }
-
-    /**
-     * Registra um novo ajuste de saldo para a data selecionada via [RegistrarAjusteSaldoUseCase],
-     * reutilizando as mesmas validações de negócio (minutos != 0, justificativa 10-500 chars,
-     * sem data futura, limite de 4h por ajuste) já aplicadas na tela de gestão de ajustes.
-     */
-    private fun salvarNovoAjusteSaldo() {
-        val state = _uiState.value
-        val empregoId = state.empregoAtivo?.id
-        if (empregoId == null || empregoId <= 0L) return
-
-        val sinal = if (state.novoAjusteIsCredito) 1 else -1
-        val minutos = (state.novoAjusteHoras * 60 + state.novoAjusteMinutos) * sinal
-
-        viewModelScope.launch {
-            Timber.i(
-                "evento=home_ajuste_saldo_fluxo_inicio func=salvarNovoAjusteSaldo empregoId=%d data=%s minutos=%d",
-                empregoId,
-                state.dataSelecionada,
-                minutos
-            )
-            _uiState.update { it.copy(novoAjusteSalvando = true, novoAjusteErro = null) }
-
-            when (
-                val resultado = registrarAjusteSaldoUseCase(
-                    empregoId = empregoId,
-                    data = state.dataSelecionada,
-                    minutos = minutos,
-                    justificativa = state.novoAjusteJustificativa.trim()
-                )
-            ) {
-                is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Sucesso -> {
-                    Timber.i(
-                        "evento=home_ajuste_saldo_sucesso func=salvarNovoAjusteSaldo ajusteId=%d",
-                        resultado.ajuste.id
-                    )
-                    _uiState.update {
-                        it.copy(mostrarDialogNovoAjusteSaldo = false, novoAjusteSalvando = false)
-                    }
-                    recarregarAjustesSaldoDoDiaAtual()
-                    saldo.carregarBancoHoras()
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ajuste de saldo registrado"))
-                }
-
-                is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro -> {
-                    Timber.w(
-                        "evento=home_ajuste_saldo_erro func=salvarNovoAjusteSaldo mensagem=%s",
-                        resultado.mensagem
-                    )
-                    _uiState.update {
-                        it.copy(novoAjusteSalvando = false, novoAjusteErro = resultado.mensagem)
-                    }
-                }
-            }
         }
     }
 
@@ -623,16 +490,16 @@ class HomeViewModel @Inject constructor(
                 )
             )
 
-            is HomeAction.EditarAjusteSaldo -> editarAjusteSaldo(
+            is HomeAction.EditarAjusteSaldo -> ajustes.editarAjusteSaldo(
                 ajuste = action.ajuste,
                 horas = action.horas,
                 minutos = action.minutos
             )
 
-            is HomeAction.ExcluirAjusteSaldo -> excluirAjusteSaldo(action.ajuste)
+            is HomeAction.ExcluirAjusteSaldo -> ajustes.excluirAjusteSaldo(action.ajuste)
 
-            is HomeAction.AbrirNovoAjusteSaldo -> abrirNovoAjusteSaldo()
-            is HomeAction.FecharNovoAjusteSaldo -> fecharNovoAjusteSaldo()
+            is HomeAction.AbrirNovoAjusteSaldo -> ajustes.abrirNovoAjusteSaldo()
+            is HomeAction.FecharNovoAjusteSaldo -> ajustes.fecharNovoAjusteSaldo()
             is HomeAction.AlterarNovoAjusteIsCredito ->
                 _uiState.update { it.copy(novoAjusteIsCredito = action.isCredito) }
 
@@ -645,7 +512,7 @@ class HomeViewModel @Inject constructor(
             is HomeAction.AlterarNovoAjusteJustificativa ->
                 _uiState.update { it.copy(novoAjusteJustificativa = action.justificativa) }
 
-            is HomeAction.SalvarNovoAjusteSaldo -> salvarNovoAjusteSaldo()
+            is HomeAction.SalvarNovoAjusteSaldo -> ajustes.salvarNovoAjusteSaldo()
 
             is HomeAction.AbrirTimePickerDialog -> abrirTimePicker()
             is HomeAction.FecharTimePickerDialog -> fecharTimePicker()
