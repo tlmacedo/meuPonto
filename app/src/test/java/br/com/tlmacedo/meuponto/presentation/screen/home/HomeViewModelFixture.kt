@@ -55,6 +55,7 @@ import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import br.com.tlmacedo.meuponto.util.foto.ExifDataWriter
 import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
 import br.com.tlmacedo.meuponto.worker.CloudImageSyncScheduler
+import io.mockk.clearAllMocks
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockkStatic
@@ -237,6 +238,8 @@ internal class HomeViewModelFixture(
         escopoEventos.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         viewModelStore.clear()
         unmockkStatic(WorkManagerImpl::class)
+        // Libera as chamadas gravadas pelos mocks: a suíte JVM roda com o heap padrão da JVM de testes.
+        clearAllMocks()
         Dispatchers.resetMain()
     }
 }
