@@ -268,6 +268,9 @@ android {
             all {
                 // Permite ao MockK interceptar java.time (congelar o relógio nas capturas).
                 it.jvmArgs("--add-opens=java.base/java.time=ALL-UNNAMED")
+                // A suíte (≈1.800 testes, com Robolectric/Roborazzi) estoura o heap padrão de
+                // 512 MB do worker de testes (OutOfMemoryError esporádico); 2 GB resolve.
+                it.maxHeapSize = "2g"
             }
         }
     }
