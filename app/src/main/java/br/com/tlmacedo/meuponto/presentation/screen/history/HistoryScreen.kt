@@ -50,6 +50,7 @@ import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
@@ -173,6 +174,62 @@ fun HistoryContent(
     modifier: Modifier = Modifier,
     rolagemSolicitada: RolagemSolicitada? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+) {
+    // Fonte muito grande ou tela estreita: mostra a Lista sem gravar a preferência salva.
+    val configuracao = LocalConfiguration.current
+    val estado = if (deveForcarLista(configuracao.fontScale, configuracao.screenWidthDp)) {
+        uiState.copy(visualizacaoCalendario = false)
+    } else {
+        uiState
+    }
+    HistoryContentEfetivo(
+        uiState = estado,
+        onNavigateBack = onNavigateBack,
+        onNavigateToDay = onNavigateToDay,
+        onNovaAusencia = onNovaAusencia,
+        onNovoFeriado = onNovoFeriado,
+        onNavigateToGraficos = onNavigateToGraficos,
+        onIrParaHoje = onIrParaHoje,
+        onDefinirDiaVisivel = onDefinirDiaVisivel,
+        onCarregarMesAnterior = onCarregarMesAnterior,
+        onCarregarProximoMes = onCarregarProximoMes,
+        onFiltroSelecionado = onFiltroSelecionado,
+        onToggleDiaExpandido = onToggleDiaExpandido,
+        onToggleResumoExpandido = onToggleResumoExpandido,
+        onSaveResumoPeriodoItems = onSaveResumoPeriodoItems,
+        onToggleVisualizacao = onToggleVisualizacao,
+        onLimparFiltros = onLimparFiltros,
+        onExportar = onExportar,
+        onDismissDragTip = onDismissDragTip,
+        modifier = modifier,
+        rolagemSolicitada = rolagemSolicitada,
+        snackbarHostState = snackbarHostState
+    )
+}
+
+@Composable
+private fun HistoryContentEfetivo(
+    uiState: HistoryUiState,
+    onNavigateBack: () -> Unit,
+    onNavigateToDay: (LocalDate) -> Unit,
+    onNovaAusencia: (LocalDate) -> Unit,
+    onNovoFeriado: (LocalDate) -> Unit,
+    onNavigateToGraficos: () -> Unit,
+    onIrParaHoje: () -> Unit,
+    onDefinirDiaVisivel: (LocalDate) -> Unit,
+    onCarregarMesAnterior: () -> Unit,
+    onCarregarProximoMes: () -> Unit,
+    onFiltroSelecionado: (FiltroHistorico) -> Unit,
+    onToggleDiaExpandido: (LocalDate) -> Unit,
+    onToggleResumoExpandido: () -> Unit,
+    onSaveResumoPeriodoItems: (Set<ResumoPeriodoCardItem>, List<ResumoPeriodoCardItem>) -> Unit,
+    onToggleVisualizacao: () -> Unit,
+    onLimparFiltros: () -> Unit,
+    onExportar: () -> Unit,
+    onDismissDragTip: () -> Unit,
+    modifier: Modifier,
+    rolagemSolicitada: RolagemSolicitada?,
+    snackbarHostState: SnackbarHostState
 ) {
     var showFabMenu by remember { mutableStateOf(false) }
     var showHistoryFilters by rememberSaveable { mutableStateOf(false) }

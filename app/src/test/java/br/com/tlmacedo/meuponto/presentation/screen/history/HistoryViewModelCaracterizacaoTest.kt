@@ -551,4 +551,28 @@ class HistoryViewModelCaracterizacaoTest {
         assertEquals(todosOsDias.map { it.data }, naLista.registrosFiltrados.map { it.data })
         assertEquals(todosOsDias.map { it.data }, noCalendario.registrosFiltrados.map { it.data })
     }
+
+    // ---------------------------------------------------------------------
+    // Visão inicial e queda automática para Lista (Task 8)
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun `primeira leitura sem preferencia salva abre no calendario`() {
+        // Sem preferência salva o repositório entrega o padrão (true = calendário).
+        every { preferenciasRepository.observarHistoricoVisualizacaoCalendario() } returns flowOf(true)
+
+        val viewModel = criarViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.visualizacaoCalendario)
+    }
+
+    @Test
+    fun `abrir o historico nao grava a preferencia de visualizacao`() {
+        criarViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // A queda automática para Lista é só de apresentação: nada é gravado na abertura.
+        coVerify(exactly = 0) { preferenciasRepository.definirHistoricoVisualizacaoCalendario(any()) }
+    }
 }
