@@ -1,5 +1,5 @@
 components/AusenciaBanner.kt:10
-components/CalendarView.kt:1
+components/CalendarDia.kt:1
 components/CicloBanner.kt:2
 components/DateNavigator.kt:1
 components/DurationInputField.kt:4

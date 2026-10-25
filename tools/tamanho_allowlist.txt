@@ -1,5 +1,4 @@
 components/AusenciaBanner.kt:1175
-components/CalendarView.kt:541
 components/EdicaoPontoModal.kt:600
 components/FotoPontoModal.kt:531
 components/IntervaloCardBlocos.kt:777
