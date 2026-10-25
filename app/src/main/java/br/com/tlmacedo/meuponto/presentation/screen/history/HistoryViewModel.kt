@@ -51,11 +51,13 @@ class HistoryViewModel @Inject constructor(
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val preferenciasRepository: PreferenciasRepository,
-    private val gerarResumoPeriodoUseCase: GerarResumoPeriodoUseCase,
-    private val exportarRelatorioCsvUseCase: ExportarRelatorioCsvUseCase,
+    gerarResumoPeriodoUseCase: GerarResumoPeriodoUseCase,
+    exportarRelatorioCsvUseCase: ExportarRelatorioCsvUseCase,
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    private val exportador = HistoryExportador(gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase)
 
     private val _uiState = MutableStateFlow(HistoryUiState())
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
@@ -482,41 +484,7 @@ class HistoryViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true) }
             try {
-                val periodos = _uiState.value.periodosSelecionados
-                if (periodos.isEmpty()) return@launch
-
-                val dataInicio = periodos.minOf { it.dataInicio }
-                val dataFim = periodos.maxOf { it.dataFim }
-
-                val stateAtual = _uiState.value
-                val ajustesPorData = emptyMap<LocalDate, Int>()
-
-                val resumosDoPeriodo = stateAtual.diasHistorico
-                    .asSequence()
-                    .filter { info ->
-                        info.data >= dataInicio && info.data <= dataFim
-                    }
-                    .map { it.resumoCompleto }
-                    .sortedBy { it.data }
-                    .toList()
-
-                val resumoPeriodo = if (resumosDoPeriodo.isNotEmpty()) {
-                    GerarResumoPeriodoUseCase.calcular(
-                        dataInicio = dataInicio,
-                        dataFim = dataFim,
-                        resumos = resumosDoPeriodo,
-                        ajustes = ajustesPorData
-                    )
-                } else {
-                    val empregoId = empregoIdAtual ?: return@launch
-                    gerarResumoPeriodoUseCase(
-                        empregoId,
-                        dataInicio,
-                        dataFim
-                    )
-                }
-
-                val csv = exportarRelatorioCsvUseCase(resumoPeriodo)
+                val csv = exportador.gerarCsv(_uiState.value, empregoIdAtual) ?: return@launch
                 _uiState.update { it.copy(csvParaExportar = csv, isExporting = false) }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao exportar CSV")
