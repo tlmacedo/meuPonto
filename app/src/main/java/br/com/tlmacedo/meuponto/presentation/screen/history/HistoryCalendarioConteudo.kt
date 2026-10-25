@@ -127,7 +127,9 @@ internal const val MAX_CARGAS_SEM_NOVIDADE = 12
  * [carregando] é verdadeiro enquanto a janela pedida ainda não chegou: nada novo é pedido até os
  * dados chegarem. Com filtro ativo a chave da ponta pode não mudar quando o mês novo não traz dia
  * que passe no filtro; então, ao chegar, a rolagem continua pedindo, limitada a
- * [MAX_CARGAS_SEM_NOVIDADE] cargas seguidas com a mesma chave na ponta.
+ * [MAX_CARGAS_SEM_NOVIDADE] cargas seguidas com a mesma chave na ponta; ao bater o limite na ponta
+ * mais antiga avisa [onLimiteAtingido] (a tela mostra o rodapé "Carregar mais"). Mudar [geracao]
+ * reinicia os contadores.
  */
 @Composable
 internal fun EfeitosRolagemContinua(
@@ -137,6 +139,8 @@ internal fun EfeitosRolagemContinua(
     /** `true` quando o mês/dia mais antigo fica no topo da lista (calendário); `false` na lista (mais recente no topo). */
     maisAntigoNoTopo: Boolean = true,
     carregando: Boolean = false,
+    geracao: Int = 0,
+    onLimiteAtingido: () -> Unit = {},
     onDefinirDiaVisivel: (LocalDate) -> Unit,
     onCarregarMesAnterior: () -> Unit,
     onCarregarProximoMes: () -> Unit
@@ -147,6 +151,7 @@ internal fun EfeitosRolagemContinua(
     val definirDia by rememberUpdatedState(onDefinirDiaVisivel)
     val carregarAnterior by rememberUpdatedState(onCarregarMesAnterior)
     val carregarProximo by rememberUpdatedState(onCarregarProximoMes)
+    val limiteAtingido by rememberUpdatedState(onLimiteAtingido)
     var usuarioRolou by remember { mutableStateOf(false) }
 
     LaunchedEffect(listState) {
@@ -154,7 +159,7 @@ internal fun EfeitosRolagemContinua(
         usuarioRolou = true
     }
 
-    LaunchedEffect(listState) {
+    LaunchedEffect(listState, geracao) {
         val antigaSemNovidade = LimiteSemNovidade()
         val recenteSemNovidade = LimiteSemNovidade()
         snapshotFlow {
@@ -184,7 +189,9 @@ internal fun EfeitosRolagemContinua(
             .distinctUntilChanged()
             .collect { visibilidade ->
                 visibilidade.dia?.let(definirDia)
-                if (visibilidade.tocaMaisAntigo && antigaSemNovidade.permitir(antiga)) carregarAnterior()
+                if (visibilidade.tocaMaisAntigo) {
+                    if (antigaSemNovidade.permitir(antiga)) carregarAnterior() else limiteAtingido()
+                }
                 if (visibilidade.tocaMaisRecente && recenteSemNovidade.permitir(recente)) carregarProximo()
             }
     }

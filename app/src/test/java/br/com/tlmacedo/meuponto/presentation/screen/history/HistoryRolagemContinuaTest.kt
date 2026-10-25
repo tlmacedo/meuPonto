@@ -169,6 +169,58 @@ class HistoryRolagemContinuaTest {
     }
 
     /**
+     * Ao bater o limite a ponta avisa [EfeitosRolagemContinua.onLimiteAtingido] (rodapé "Carregar
+     * mais"); mudar a geração reinicia o contador e a rolagem volta a pedir meses (Task 11b).
+     */
+    @Test
+    fun `limite atingido avisa e nova geracao reinicia o contador`() {
+        pedidas = 0
+        recebidas = 0
+        chamadasFiltro = 0
+        var geracao by mutableStateOf(0)
+        var avisos = 0
+        composeRule.setContent {
+            listState = rememberLazyListState()
+            val dias = listOf(LocalDate.of(2026, 10, 5))
+            EfeitosRolagemContinua(
+                listState = listState,
+                chaveMaisAntiga = dias.last().toString(),
+                chaveMaisRecente = dias.first().toString(),
+                maisAntigoNoTopo = false,
+                carregando = pedidas != recebidas,
+                geracao = geracao,
+                onLimiteAtingido = { avisos++ },
+                onDefinirDiaVisivel = {},
+                onCarregarMesAnterior = {
+                    chamadasFiltro++
+                    pedidas++
+                },
+                onCarregarProximoMes = {}
+            )
+            LazyColumn(state = listState, modifier = Modifier.testTag("lista")) {
+                item { Box(Modifier.fillMaxWidth().height(1200.dp).background(Color.Gray)) }
+                items(dias, key = { it.toString() }) { Box(Modifier.fillMaxWidth().height(120.dp)) }
+            }
+        }
+        composeRule.onNodeWithTag("lista").performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+        fun chegarCargas(vezes: Int) = repeat(vezes) {
+            composeRule.runOnIdle { recebidas = pedidas }
+            composeRule.mainClock.advanceTimeBy(500)
+            composeRule.waitForIdle()
+        }
+
+        chegarCargas(MAX_CARGAS_SEM_NOVIDADE + 5)
+        val antesDaNovaGeracao = chamadasFiltro
+        assertTrue("o limite não avisou a tela", avisos >= 1)
+
+        composeRule.runOnIdle { geracao++ }
+        chegarCargas(3)
+
+        assertTrue("nova geração não voltou a carregar", chamadasFiltro > antesDaNovaGeracao)
+    }
+
+    /**
      * Um gesto real marca que o usuário rolou. Ao voltar ao topo (resumo e filtros sem chave à vista,
      * a ponta de cima logo abaixo deles), nada deve ser carregado: a ponta só dispara quando é o
      * primeiro item visível. Antes da correção isso encadeava cargas até o teto do teste.

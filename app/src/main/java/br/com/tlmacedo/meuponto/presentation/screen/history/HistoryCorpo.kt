@@ -1,0 +1,175 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryCorpo.kt
+package br.com.tlmacedo.meuponto.presentation.screen.history
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.presentation.components.EmptyState
+import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
+import java.time.LocalDate
+import java.time.YearMonth
+
+/**
+ * Corpo do Histórico com conteúdo: área fixa (cabeçalho do mês de RH, filtro ativo, aviso de mês sem
+ * pontos) e a rolagem contínua (calendário ou lista), com o rodapé "Carregar mais" da lista filtrada.
+ * Extraído do HistoryScreen (Task 11b) para mantê-lo só como montagem da tela.
+ */
+@Composable
+internal fun HistoryCorpo(
+    uiState: HistoryUiState,
+    registrosFiltrados: List<InfoDiaHistorico>,
+    diasPorData: Map<LocalDate, InfoDiaHistorico>,
+    quantidadeResultadosFiltrados: Int,
+    listState: LazyListState,
+    rolagemSolicitada: RolagemSolicitada?,
+    filtroEsgotado: Boolean,
+    onFiltroEsgotado: () -> Unit,
+    onAbrirDetalhes: () -> Unit,
+    onLimparFiltros: () -> Unit,
+    onDefinirDiaVisivel: (LocalDate) -> Unit,
+    onCarregarMesAnterior: () -> Unit,
+    onCarregarProximoMes: () -> Unit,
+    onCarregarMais: () -> Unit,
+    onAbrirDia: (LocalDate) -> Unit,
+    onAlternarFeriado: (Feriado) -> Unit,
+    onEditarFeriado: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val mostrarResumo = uiState.hasRegistros && !uiState.isLoading
+    val mesRhAtual = uiState.mesRhVisivel
+    // Mês de RH à vista sem nenhum ponto (e que já começou): aviso fixo; a lista vazia já tem o próprio estado.
+    val mesSemPontos = remember(uiState.diasHistorico, mesRhAtual) {
+        !mesRhAtual.isFuturo && uiState.diasHistorico.none {
+            !it.data.isBefore(mesRhAtual.dataInicio) && !it.data.isAfter(mesRhAtual.dataFim) && it.pontos.isNotEmpty()
+        }
+    }
+    val listaVazia = !uiState.visualizacaoCalendario && registrosFiltrados.isEmpty()
+    val mostrarAvisoMesVazio = !uiState.isLoading && mesSemPontos && !listaVazia
+    // Rodapé só na Lista filtrada, quando a rolagem desistiu de buscar meses sem novidade.
+    val mostrarRodape = !uiState.visualizacaoCalendario && uiState.filtrosAtivos.isNotEmpty() && filtroEsgotado
+
+    Column(modifier = modifier.fillMaxSize()) {
+        // Área fixa (fora da rolagem): resumo do mês de RH do dia à vista, filtro ativo e aviso de mês vazio.
+        if (mostrarResumo) {
+            val mesRh = uiState.mesRhVisivel
+            HistoryResumoCabecalho(
+                nomeMes = mesRh.nomeDoMes(),
+                intervalo = mesRh.rotuloIntervalo(),
+                previsao = mesRh.isFuturo,
+                trabalhadoMinutos = uiState.totalMinutosTrabalhados,
+                saldoMinutos = uiState.saldoTotalMinutos,
+                pendencias = uiState.diasComProblemas,
+                onAbrirDetalhes = onAbrirDetalhes
+            )
+        }
+        if (uiState.filtrosAtivos.isNotEmpty()) {
+            FiltroAtivoIndicator(
+                filtros = uiState.filtrosAtivos,
+                quantidadeResultados = quantidadeResultadosFiltrados,
+                onLimparFiltro = onLimparFiltros
+            )
+        }
+        if (mostrarAvisoMesVazio) HistoryAvisoMesSemPontos()
+
+        if (uiState.visualizacaoCalendario) {
+            EfeitosRolagemContinua(
+                listState = listState,
+                chaveMaisAntiga = uiState.mesMaisAntigoCarregado.toString(),
+                chaveMaisRecente = uiState.mesMaisRecenteCarregado.toString(),
+                carregando = uiState.carregandoJanela,
+                onDefinirDiaVisivel = onDefinirDiaVisivel,
+                onCarregarMesAnterior = onCarregarMesAnterior,
+                onCarregarProximoMes = onCarregarProximoMes
+            )
+        } else {
+            // Na lista os dias vão do mais recente (topo) ao mais antigo (fim).
+            EfeitosRolagemContinua(
+                listState = listState,
+                chaveMaisAntiga = registrosFiltrados.lastOrNull()?.data?.toString(),
+                chaveMaisRecente = registrosFiltrados.firstOrNull()?.data?.toString(),
+                maisAntigoNoTopo = false,
+                carregando = uiState.carregandoJanela,
+                geracao = uiState.geracaoCarregarMais,
+                onLimiteAtingido = onFiltroEsgotado,
+                onDefinirDiaVisivel = onDefinirDiaVisivel,
+                onCarregarMesAnterior = onCarregarMesAnterior,
+                onCarregarProximoMes = onCarregarProximoMes
+            )
+        }
+
+        EfeitoRolagemSolicitada(
+            listState = listState,
+            rolagem = rolagemSolicitada,
+            listaPronta = !uiState.isLoading
+        ) { data ->
+            // Resumo e filtro ficam fora da lista: o índice do dia/mês é a própria posição.
+            if (uiState.visualizacaoCalendario) {
+                uiState.mesesCarregados.indexOf(YearMonth.from(data))
+            } else {
+                // Lista em ordem decrescente: o primeiro dia que não é posterior a [data].
+                registrosFiltrados.indexOfFirst { !it.data.isAfter(data) }
+            }
+        }
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f),
+            // Respiro no fim para o botão flutuante não cobrir a legenda nem o último dia.
+            contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)
+        ) {
+            when {
+                uiState.isLoading -> {
+                    items(5) {
+                        HistoryShimmerItem()
+                    }
+                }
+
+                uiState.visualizacaoCalendario ->
+                    itensCalendarioContinuo(uiState, diasPorData, onDateClick = onAbrirDia)
+
+                registrosFiltrados.isEmpty() -> {
+                    item {
+                        EmptyState(
+                            title = if (uiState.filtrosAtivos.isNotEmpty()) "Nenhum resultado" else "Sem registros",
+                            message = if (uiState.filtrosAtivos.isNotEmpty()) "Não há dias com os filtros selecionados" else "Nenhum ponto registrado neste período",
+                            icon = Icons.Outlined.CalendarMonth
+                        )
+                    }
+                    if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(onCarregarMais) }
+                }
+
+                else -> {
+                    items(
+                        items = registrosFiltrados,
+                        key = { it.data.toString() }
+                    ) { infoDia ->
+                        DiaListaComFeriado(
+                            infoDia = infoDia,
+                            onAbrirDia = { onAbrirDia(infoDia.data) },
+                            onAlternarFeriado = onAlternarFeriado
+                        )
+                    }
+                    if (uiState.filtrosAtivos.isEmpty()) {
+                        items(
+                            items = feriadosInativosNoPeriodo(uiState),
+                            key = { (feriado, data) -> "feriado-inativo-${feriado.id}-$data" }
+                        ) { (feriado, _) ->
+                            FeriadoInativoItem(feriado, onEditarFeriado, onAlternarFeriado)
+                        }
+                    }
+                    if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(onCarregarMais) }
+                }
+            }
+        }
+    }
+}

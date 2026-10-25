@@ -1,16 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -24,19 +16,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
-import br.com.tlmacedo.meuponto.presentation.components.EmptyState
-import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.YearMonth
 
 @Composable
 fun HistoryScreen(
@@ -115,6 +103,8 @@ fun HistoryScreen(
         onConfirmarImportacao = viewModel::importarFeriadosNacionais,
         onFecharDialogoImportacao = viewModel::fecharDialogoImportacao,
         onAlternarFeriado = viewModel::alternarFeriadoAtivo,
+        onCarregarMais = viewModel::carregarMaisComFiltro,
+        onTentarDeNovo = viewModel::tentarDeNovo,
         onDismissDragTip = viewModel::dispensarDicaArrastarResumo,
         rolagemSolicitada = rolagem,
         snackbarHostState = snackbarHostState
@@ -149,10 +139,14 @@ fun HistoryContent(
     onConfirmarImportacao: () -> Unit = {},
     onFecharDialogoImportacao: () -> Unit = {},
     onAlternarFeriado: (Feriado) -> Unit = {},
+    onCarregarMais: () -> Unit = {},
+    onTentarDeNovo: () -> Unit = {},
     rolagemSolicitada: RolagemSolicitada? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     /** Abre a folha de detalhes do resumo já na composição (capturas de tela). */
-    detalhesResumoIniciais: Boolean = false
+    detalhesResumoIniciais: Boolean = false,
+    /** Começa com o rodapé "Carregar mais" da lista filtrada à vista (capturas de tela). */
+    filtroEsgotadoInicial: Boolean = false
 ) {
     // Fonte muito grande ou tela estreita: mostra a Lista sem gravar a preferência salva.
     val configuracao = LocalConfiguration.current
@@ -189,10 +183,13 @@ fun HistoryContent(
         onConfirmarImportacao = onConfirmarImportacao,
         onFecharDialogoImportacao = onFecharDialogoImportacao,
         onAlternarFeriado = onAlternarFeriado,
+        onCarregarMais = onCarregarMais,
+        onTentarDeNovo = onTentarDeNovo,
         modifier = modifier,
         rolagemSolicitada = rolagemSolicitada,
         snackbarHostState = snackbarHostState,
-        detalhesResumoIniciais = detalhesResumoIniciais
+        detalhesResumoIniciais = detalhesResumoIniciais,
+        filtroEsgotadoInicial = filtroEsgotadoInicial
     )
 }
 
@@ -224,13 +221,21 @@ private fun HistoryContentEfetivo(
     onConfirmarImportacao: () -> Unit,
     onFecharDialogoImportacao: () -> Unit,
     onAlternarFeriado: (Feriado) -> Unit,
+    onCarregarMais: () -> Unit,
+    onTentarDeNovo: () -> Unit,
     modifier: Modifier,
     rolagemSolicitada: RolagemSolicitada?,
     snackbarHostState: SnackbarHostState,
-    detalhesResumoIniciais: Boolean
+    detalhesResumoIniciais: Boolean,
+    filtroEsgotadoInicial: Boolean
 ) {
     var showHistoryFilters by rememberSaveable { mutableStateOf(false) }
     var detalhesResumoAbertos by rememberSaveable { mutableStateOf(detalhesResumoIniciais) }
+    // A rolagem filtrada desistiu (limite de cargas sem novidade); volta a falso ao mudar o filtro ou
+    // a cada "Carregar mais".
+    var filtroEsgotado by remember(uiState.filtrosAtivos, uiState.geracaoCarregarMais) {
+        mutableStateOf(filtroEsgotadoInicial)
+    }
 
     val registrosFiltrados = remember(
         uiState.diasHistorico,
@@ -247,7 +252,6 @@ private fun HistoryContentEfetivo(
     }
 
     val listState = rememberLazyListState()
-    val mostrarResumo = uiState.hasRegistros && !uiState.isLoading
 
     val filterOptions = buildHistoryFilterOptions(uiState.resumoPeriodo, uiState.filtrosAtivos)
 
@@ -299,6 +303,7 @@ private fun HistoryContentEfetivo(
                 uiState = uiState,
                 onNavigateBack = onNavigateBack,
                 onAbrirFiltros = { showHistoryFilters = true },
+                mostrarFiltro = !uiState.semEmprego && (uiState.erroCarga == null || uiState.hasRegistros),
                 overflowActions = acoesMenuHistory(
                     visualizacaoCalendario = uiState.visualizacaoCalendario,
                     listaForcada = listaForcada,
@@ -313,128 +318,46 @@ private fun HistoryContentEfetivo(
             )
         },
         floatingActionButton = {
-            HistoryFab { opcao ->
-                when (opcao) {
-                    OpcaoFabHistory.NOVA_AUSENCIA -> onNovaAusencia(LocalDate.now())
-                    OpcaoFabHistory.NOVO_FERIADO -> onNovoFeriado(LocalDate.now())
+            // Sem emprego ou com erro de carga não há onde lançar ausência/feriado: só a ação do estado.
+            if (!uiState.semEmprego && (uiState.erroCarga == null || uiState.hasRegistros)) {
+                HistoryFab { opcao ->
+                    when (opcao) {
+                        OpcaoFabHistory.NOVA_AUSENCIA -> onNovaAusencia(LocalDate.now())
+                        OpcaoFabHistory.NOVO_FERIADO -> onNovoFeriado(LocalDate.now())
+                    }
                 }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            // Área fixa (fora da rolagem): resumo do mês de RH do dia à vista e o filtro ativo.
-            if (mostrarResumo) {
-                val mesRh = uiState.mesRhVisivel
-                HistoryResumoCabecalho(
-                    nomeMes = mesRh.nomeDoMes(),
-                    intervalo = mesRh.rotuloIntervalo(),
-                    previsao = mesRh.isFuturo,
-                    trabalhadoMinutos = uiState.totalMinutosTrabalhados,
-                    saldoMinutos = uiState.saldoTotalMinutos,
-                    pendencias = uiState.diasComProblemas,
-                    onAbrirDetalhes = { detalhesResumoAbertos = true }
-                )
-            }
-            if (uiState.filtrosAtivos.isNotEmpty()) {
-                FiltroAtivoIndicator(
-                    filtros = uiState.filtrosAtivos,
-                    quantidadeResultados = quantidadeResultadosFiltrados,
-                    onLimparFiltro = onLimparFiltros
-                )
-            }
-
-            if (uiState.visualizacaoCalendario) {
-                EfeitosRolagemContinua(
-                    listState = listState,
-                    chaveMaisAntiga = uiState.mesMaisAntigoCarregado.toString(),
-                    chaveMaisRecente = uiState.mesMaisRecenteCarregado.toString(),
-                    carregando = uiState.carregandoJanela,
-                    onDefinirDiaVisivel = onDefinirDiaVisivel,
-                    onCarregarMesAnterior = onCarregarMesAnterior,
-                    onCarregarProximoMes = onCarregarProximoMes
-                )
-            } else {
-                // Na lista os dias vão do mais recente (topo) ao mais antigo (fim).
-                EfeitosRolagemContinua(
-                    listState = listState,
-                    chaveMaisAntiga = registrosFiltrados.lastOrNull()?.data?.toString(),
-                    chaveMaisRecente = registrosFiltrados.firstOrNull()?.data?.toString(),
-                    maisAntigoNoTopo = false,
-                    carregando = uiState.carregandoJanela,
-                    onDefinirDiaVisivel = onDefinirDiaVisivel,
-                    onCarregarMesAnterior = onCarregarMesAnterior,
-                    onCarregarProximoMes = onCarregarProximoMes
-                )
-            }
-
-            EfeitoRolagemSolicitada(
+        when {
+            uiState.semEmprego -> HistoryEstadoSemEmprego(Modifier.padding(paddingValues))
+            uiState.erroCarga != null && !uiState.hasRegistros -> HistoryEstadoErro(
+                mensagem = uiState.erroCarga,
+                onTentarDeNovo = onTentarDeNovo,
+                modifier = Modifier.padding(paddingValues)
+            )
+            else -> HistoryCorpo(
+                uiState = uiState,
+                registrosFiltrados = registrosFiltrados,
+                diasPorData = diasPorData,
+                quantidadeResultadosFiltrados = quantidadeResultadosFiltrados,
                 listState = listState,
-                rolagem = rolagemSolicitada,
-                listaPronta = !uiState.isLoading
-            ) { data ->
-                // Resumo e filtro ficam fora da lista: o índice do dia/mês é a própria posição.
-                if (uiState.visualizacaoCalendario) {
-                    uiState.mesesCarregados.indexOf(YearMonth.from(data))
-                } else {
-                    // Lista em ordem decrescente: o primeiro dia que não é posterior a [data].
-                    registrosFiltrados.indexOfFirst { !it.data.isAfter(data) }
-                }
-            }
-
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.weight(1f),
-                // Respiro no fim para o botão flutuante não cobrir a legenda nem o último dia.
-                contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)
-            ) {
-                when {
-                    uiState.isLoading -> {
-                        items(5) {
-                            HistoryShimmerItem()
-                        }
-                    }
-
-                    uiState.visualizacaoCalendario ->
-                        itensCalendarioContinuo(uiState, diasPorData, onDateClick = onAbrirDia)
-
-                    registrosFiltrados.isEmpty() -> {
-                        item {
-                            EmptyState(
-                                title = if (uiState.filtrosAtivos.isNotEmpty()) "Nenhum resultado" else "Sem registros",
-                                message = if (uiState.filtrosAtivos.isNotEmpty()) "Não há dias com os filtros selecionados" else "Nenhum ponto registrado neste período",
-                                icon = Icons.Outlined.CalendarMonth
-                            )
-                        }
-                    }
-
-                    else -> {
-                        items(
-                            items = registrosFiltrados,
-                            key = { it.data.toString() }
-                        ) { infoDia ->
-                            DiaListaComFeriado(
-                                infoDia = infoDia,
-                                onAbrirDia = { onAbrirDia(infoDia.data) },
-                                onAlternarFeriado = onAlternarFeriado
-                            )
-                        }
-                        if (uiState.filtrosAtivos.isEmpty()) {
-                            items(
-                                items = feriadosInativosNoPeriodo(uiState),
-                                key = { (feriado, data) -> "feriado-inativo-${feriado.id}-$data" }
-                            ) { (feriado, _) ->
-                                FeriadoInativoItem(feriado, onEditarFeriado, onAlternarFeriado)
-                            }
-                        }
-                    }
-                }
-            }
+                rolagemSolicitada = rolagemSolicitada,
+                filtroEsgotado = filtroEsgotado,
+                onFiltroEsgotado = { filtroEsgotado = true },
+                onAbrirDetalhes = { detalhesResumoAbertos = true },
+                onLimparFiltros = onLimparFiltros,
+                onDefinirDiaVisivel = onDefinirDiaVisivel,
+                onCarregarMesAnterior = onCarregarMesAnterior,
+                onCarregarProximoMes = onCarregarProximoMes,
+                onCarregarMais = onCarregarMais,
+                onAbrirDia = onAbrirDia,
+                onAlternarFeriado = onAlternarFeriado,
+                onEditarFeriado = onEditarFeriado,
+                modifier = Modifier.padding(paddingValues)
+            )
         }
     }
 }

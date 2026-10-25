@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryUiState
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.ResumoPeriodo
@@ -184,6 +185,24 @@ object HistoricoFixtures {
     }
 
     fun vazio() = base().copy(diasHistorico = emptyList())
+
+    /** Sem emprego ativo (Task 11b): estado de orientação, sem cabeçalho nem FAB. */
+    fun semEmprego() = base().copy(
+        nomeEmprego = null,
+        apelidoEmprego = null,
+        diasHistorico = emptyList(),
+        resumoPeriodo = ResumoPeriodo(),
+        semEmprego = true,
+    )
+
+    /** Falha de carga sem dados na tela (Task 11b): estado de erro com "Tentar de novo". */
+    fun erro() = base().copy(
+        diasHistorico = emptyList(),
+        erroCarga = "Não foi possível carregar os seus dias. Seus registros continuam salvos no aparelho.",
+    )
+
+    /** Lista filtrada por Feriados (1 dia) cuja rolagem bateu o limite: rodapé "Carregar mais" (Task 11b). */
+    fun listaFiltroEsgotado() = lista().copy(filtrosAtivos = setOf(FiltroHistorico.FERIADOS))
 
     fun carregando() = base().copy(diasHistorico = emptyList(), isLoading = true)
 }

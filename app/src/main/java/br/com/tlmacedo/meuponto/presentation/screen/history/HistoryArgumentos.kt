@@ -32,6 +32,14 @@ internal fun interpretarArgumentoFiltro(valor: String?): ArgumentoFiltroHistory?
     }
 }
 
+/**
+ * Texto do estado de erro de carga (pt-BR, voltado ao usuário). A mensagem técnica da exceção vai só
+ * para o log: ela não ajuda quem está na tela.
+ */
+@Suppress("UNUSED_PARAMETER")
+internal fun mensagemDeErroDeCarga(erro: Throwable): String =
+    "Não foi possível carregar os seus dias. Seus registros continuam salvos no aparelho."
+
 /** Itens do resumo salvos nas preferências (nomes); vazio ou inválido volta a "todos". */
 internal fun itensResumoDasPreferencias(chaves: Collection<String>): Set<ResumoPeriodoCardItem> =
     chaves.mapNotNull { chave -> ResumoPeriodoCardItem.entries.firstOrNull { it.name == chave } }

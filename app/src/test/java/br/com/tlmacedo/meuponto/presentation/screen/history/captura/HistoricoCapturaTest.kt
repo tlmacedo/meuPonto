@@ -87,7 +87,8 @@ class HistoricoCapturaTest {
         tema: String = "light",
         folhaFiltros: Boolean = false,
         detalhesResumo: Boolean = false,
-        rolarAte: java.time.LocalDate? = null
+        rolarAte: java.time.LocalDate? = null,
+        filtroEsgotado: Boolean = false
     ) {
         RuntimeEnvironment.setQualifiers(config.qualifiers)
         RuntimeEnvironment.setFontScale(config.fonte)
@@ -97,7 +98,7 @@ class HistoricoCapturaTest {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides donoSemHilt) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         val conteudo: @Composable () -> Unit = {
-                            if (folhaFiltros) FolhaDeFiltros(estado) else Historico(estado, detalhesResumo, rolarAte)
+                            if (folhaFiltros) FolhaDeFiltros(estado) else Historico(estado, detalhesResumo, rolarAte, filtroEsgotado)
                         }
                         if (config.comCascaDoAparelho) CascaDoAparelho(conteudo) else conteudo()
                     }
@@ -113,7 +114,8 @@ class HistoricoCapturaTest {
     private fun Historico(
         estado: HistoryUiState,
         detalhesResumo: Boolean = false,
-        rolarAte: java.time.LocalDate? = null
+        rolarAte: java.time.LocalDate? = null,
+        filtroEsgotado: Boolean = false
     ) {
         HistoryContent(
             uiState = estado,
@@ -139,6 +141,7 @@ class HistoricoCapturaTest {
             onDismissDragTip = {},
             rolagemSolicitada = rolarAte?.let { RolagemSolicitada(it, 1L) },
             detalhesResumoIniciais = detalhesResumo,
+            filtroEsgotadoInicial = filtroEsgotado,
         )
     }
 
@@ -219,6 +222,16 @@ class HistoricoCapturaTest {
         capturar("filtros_folha", HistoricoFixtures.lista(), HomeConfig.TELEFONE, "dark", folhaFiltros = true)
     @Test fun filtrosFolha_fonte2x() =
         capturar("filtros_folha", HistoricoFixtures.lista(), HomeConfig.FONTE_GRANDE, folhaFiltros = true)
+
+    // Estados explícitos (Task 11b): sem emprego, erro de carga e rodapé da lista filtrada.
+    @Test fun semEmprego_telefone() = capturar("sem_emprego", HistoricoFixtures.semEmprego(), HomeConfig.TELEFONE)
+    @Test fun semEmprego_fonte2x() = capturar("sem_emprego", HistoricoFixtures.semEmprego(), HomeConfig.FONTE_GRANDE)
+    @Test fun erro_telefone() = capturar("erro", HistoricoFixtures.erro(), HomeConfig.TELEFONE)
+    @Test fun erro_escuro() = capturar("erro", HistoricoFixtures.erro(), HomeConfig.TELEFONE, "dark")
+    @Test fun rodapeFiltro_telefone() =
+        capturar("rodape_filtro", HistoricoFixtures.listaFiltroEsgotado(), HomeConfig.TELEFONE, filtroEsgotado = true)
+    @Test fun rodapeFiltro_fonte2x() =
+        capturar("rodape_filtro", HistoricoFixtures.listaFiltroEsgotado(), HomeConfig.FONTE_GRANDE, filtroEsgotado = true)
 
     companion object {
         const val DIRETORIO = "src/test/snapshots/historico"

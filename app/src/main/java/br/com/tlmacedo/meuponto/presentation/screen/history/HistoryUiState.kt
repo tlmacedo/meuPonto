@@ -368,7 +368,13 @@ data class HistoryUiState(
     val todosFeriados: List<Feriado> = emptyList<Feriado>(),
     val showResumoDragTip: Boolean = false,
     val mostrarDialogoImportacao: Boolean = false,
-    val importacaoEmAndamento: Boolean = false
+    val importacaoEmAndamento: Boolean = false,
+    /** Não há emprego ativo: a tela orienta a cadastrar/ativar um. */
+    val semEmprego: Boolean = false,
+    /** Falha ao carregar os dias (a tela mostra o estado de erro com "Tentar de novo" se não há dados). */
+    val erroCarga: String? = null,
+    /** Sobe a cada "Carregar mais" do rodapé do filtro: reinicia o limite de cargas sem novidade. */
+    val geracaoCarregarMais: Int = 0
 ) {
     val hasRegistros: Boolean get() = diasHistorico.isNotEmpty()
 

@@ -302,4 +302,48 @@ class HistoryActionTest {
         assertFalse(viewModel.uiState.value.isExporting)
         assertEquals(null, viewModel.uiState.value.csvParaExportar)
     }
+
+    // --- Estados explícitos e rodapé do filtro (Task 11b) ---
+
+    @Test
+    fun `CarregarMais sobe a geracao e pede o mes anterior`() {
+        val viewModel = criarViewModel()
+        val antes = viewModel.uiState.value
+
+        viewModel.executar(HistoryAction.CarregarMais)
+
+        val depois = viewModel.uiState.value
+        assertEquals(antes.geracaoCarregarMais + 1, depois.geracaoCarregarMais)
+        assertEquals(antes.mesMaisAntigoCarregado.minusMonths(1), depois.mesMaisAntigoCarregado)
+    }
+
+    @Test
+    fun `sem emprego ativo marca semEmprego e o emprego chegando desmarca`() {
+        val emprego = MutableStateFlow<Emprego?>(null)
+        every { obterEmpregoAtivoUseCase.observar() } returns emprego
+        val viewModel = criarViewModel()
+        assertTrue(viewModel.uiState.value.semEmprego)
+
+        emprego.value = empregoFake
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.semEmprego)
+    }
+
+    @Test
+    fun `falha na carga preenche erroCarga e TentarDeNovo limpa e recarrega`() {
+        every { pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) } throws
+            IllegalStateException("falha de leitura")
+        val viewModel = criarViewModel()
+        assertEquals(
+            "Não foi possível carregar os seus dias. Seus registros continuam salvos no aparelho.",
+            viewModel.uiState.value.erroCarga
+        )
+
+        every { pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) } returns flowOf(emptyList())
+        viewModel.executar(HistoryAction.TentarDeNovo)
+
+        assertEquals(null, viewModel.uiState.value.erroCarga)
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
 }

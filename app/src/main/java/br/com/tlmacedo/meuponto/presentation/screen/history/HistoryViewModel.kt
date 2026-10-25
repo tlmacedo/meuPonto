@@ -189,7 +189,7 @@ class HistoryViewModel @Inject constructor(
                     val empregoId = emprego?.id
 
                     if (empregoId == null) {
-                        _uiState.update { it.copy(isLoading = false) }
+                        _uiState.update { it.copy(isLoading = false, semEmprego = true) }
                         return@collect
                     }
 
@@ -207,7 +207,8 @@ class HistoryViewModel @Inject constructor(
                             nomeEmprego = emprego.nome,
                             apelidoEmprego = emprego.apelido,
                             logoEmprego = emprego.logo,
-                            diaInicioFechamento = diaInicio
+                            diaInicioFechamento = diaInicio,
+                            semEmprego = false
                         )
                     }
 
@@ -216,7 +217,9 @@ class HistoryViewModel @Inject constructor(
 
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar configuração e histórico")
-                _uiState.update { it.copy(errorMessage = e.message, isLoading = false) }
+                _uiState.update {
+                    it.copy(errorMessage = e.message, isLoading = false, erroCarga = mensagemDeErroDeCarga(e))
+                }
                 e.message?.let { _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(it)) }
             }
         }
@@ -252,7 +255,8 @@ class HistoryViewModel @Inject constructor(
                             todosFeriados = dados.resultado.todosFeriados,
                             janelaRecebidaAntigo = estado.mesMaisAntigoCarregado,
                             janelaRecebidaRecente = estado.mesMaisRecenteCarregado,
-                            isLoading = false
+                            isLoading = false,
+                            erroCarga = null
                         )
                     }
                 }
@@ -264,6 +268,7 @@ class HistoryViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         errorMessage = e.message,
+                        erroCarga = mensagemDeErroDeCarga(e),
                         isLoading = false,
                         janelaRecebidaAntigo = estado.mesMaisAntigoCarregado,
                         janelaRecebidaRecente = estado.mesMaisRecenteCarregado
@@ -308,6 +313,18 @@ class HistoryViewModel @Inject constructor(
     fun carregarMesAnterior() {
         _uiState.update { it.copy(mesMaisAntigoCarregado = it.mesMaisAntigoCarregado.minusMonths(1)) }
         carregarJanela()
+    }
+
+    /** "Carregar mais" do rodapé do filtro: reinicia o limite de cargas sem novidade e pede o mês anterior. */
+    fun carregarMaisComFiltro() {
+        _uiState.update { it.copy(geracaoCarregarMais = it.geracaoCarregarMais + 1) }
+        carregarMesAnterior()
+    }
+
+    /** "Tentar de novo" do estado de erro: relê a janela ou, se nem o emprego chegou, a configuração. */
+    fun tentarDeNovo() {
+        _uiState.update { it.copy(erroCarga = null) }
+        if (empregoIdAtual == null) recarregar() else carregarHistorico()
     }
 
     fun carregarProximoMes() {
@@ -455,6 +472,8 @@ class HistoryViewModel @Inject constructor(
             HistoryAction.ConfirmarImportacaoFeriados -> importarFeriadosNacionais()
             HistoryAction.FecharDialogoImportacao -> fecharDialogoImportacao()
             is HistoryAction.AlternarFeriadoAtivo -> alternarFeriadoAtivo(action.feriado)
+            HistoryAction.CarregarMais -> carregarMaisComFiltro()
+            HistoryAction.TentarDeNovo -> tentarDeNovo()
         }
     }
 }

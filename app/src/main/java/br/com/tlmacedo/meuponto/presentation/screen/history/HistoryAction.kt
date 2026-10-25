@@ -26,4 +26,6 @@ sealed interface HistoryAction {
     data object ConfirmarImportacaoFeriados : HistoryAction
     data object FecharDialogoImportacao : HistoryAction
     data class AlternarFeriadoAtivo(val feriado: Feriado) : HistoryAction
+    data object CarregarMais : HistoryAction
+    data object TentarDeNovo : HistoryAction
 }

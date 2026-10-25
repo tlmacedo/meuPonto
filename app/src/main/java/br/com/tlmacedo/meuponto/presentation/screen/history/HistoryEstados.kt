@@ -1,0 +1,143 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryEstados.kt
+package br.com.tlmacedo.meuponto.presentation.screen.history
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.WorkOutline
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
+import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+
+/** Sem emprego ativo: não há dias a mostrar; orienta onde cadastrar ou ativar um emprego. */
+@Composable
+internal fun HistoryEstadoSemEmprego(modifier: Modifier = Modifier) {
+    EstadoDaTela(
+        icone = Icons.Outlined.WorkOutline,
+        corIcone = MaterialTheme.colorScheme.onSurfaceVariant,
+        titulo = "Nenhum emprego ativo",
+        mensagem = "O histórico mostra os dias do emprego ativo. Cadastre ou ative um emprego em " +
+            "Configurações › Empregos e volte aqui.",
+        modifier = modifier
+    )
+}
+
+/** Falha ao carregar os dias, sem nada na tela: explica e oferece "Tentar de novo". */
+@Composable
+internal fun HistoryEstadoErro(
+    mensagem: String,
+    onTentarDeNovo: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    EstadoDaTela(
+        icone = Icons.Outlined.CloudOff,
+        corIcone = MaterialTheme.colorScheme.error,
+        titulo = "Não deu para carregar o histórico",
+        mensagem = mensagem,
+        modifier = modifier
+    ) {
+        Button(onClick = onTentarDeNovo) {
+            Text("Tentar de novo")
+        }
+    }
+}
+
+/** Aviso fixo quando o mês de RH à vista não tem nenhum ponto (a grade continua tocável). */
+@Composable
+internal fun HistoryAvisoMesSemPontos(modifier: Modifier = Modifier) {
+    AlertaInlineCard(
+        tipo = TipoAlertaInline.INFO,
+        titulo = "Nenhum ponto neste mês de RH",
+        mensagem = "Toque num dia para registrar o ponto.",
+        modifier = modifier.padding(vertical = 4.dp)
+    )
+}
+
+/**
+ * Rodapé da Lista filtrada quando a rolagem desistiu de buscar meses sem nenhum dia no filtro
+ * ([MAX_CARGAS_SEM_NOVIDADE] cargas seguidas): o "Carregar mais" reinicia o limite.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun HistoryRodapeFiltroEsgotado(onCarregarMais: () -> Unit, modifier: Modifier = Modifier) {
+    FlowRow(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "Nenhum dia neste filtro nos últimos $MAX_CARGAS_SEM_NOVIDADE meses",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        TextButton(onClick = onCarregarMais) { Text("Carregar mais") }
+    }
+}
+
+/** Molde dos estados de tela inteira: ícone, título, mensagem e ação opcional, centralizados. */
+@Composable
+private fun EstadoDaTela(
+    icone: ImageVector,
+    corIcone: Color,
+    titulo: String,
+    mensagem: String,
+    modifier: Modifier = Modifier,
+    acao: (@Composable () -> Unit)? = null
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(imageVector = icone, contentDescription = null, tint = corIcone, modifier = Modifier.size(56.dp))
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() }
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = mensagem,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        if (acao != null) {
+            Spacer(Modifier.height(24.dp))
+            acao()
+        }
+    }
+}
