@@ -360,12 +360,13 @@ class HistoryViewModel @Inject constructor(
 
     /** Garante o mês de [dia] na janela, torna-o o dia visível e pede à tela para rolar até ele. */
     private fun irParaDia(dia: LocalDate) {
-        val mes = YearMonth.from(dia)
         val antes = _uiState.value
+        val janela = JanelaMeses(antes.mesMaisAntigoCarregado, antes.mesMaisRecenteCarregado)
+            .incluindo(YearMonth.from(dia), YearMonth.now().plusYears(LIMITE_FUTURO_ANOS))
         _uiState.update {
             it.copy(
-                mesMaisAntigoCarregado = minOf(it.mesMaisAntigoCarregado, mes),
-                mesMaisRecenteCarregado = maxOf(it.mesMaisRecenteCarregado, mes),
+                mesMaisAntigoCarregado = janela.maisAntigo,
+                mesMaisRecenteCarregado = janela.maisRecente,
                 diaVisivel = dia,
                 diasExpandidos = emptyList()
             )

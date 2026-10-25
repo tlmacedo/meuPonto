@@ -36,13 +36,27 @@ internal class HistoryCarga(
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
     private val montarDiasHistoricoUseCase: MontarDiasHistoricoUseCase,
-    private val saldoCalculador: HistorySaldoCalculador
+    saldoCalculador: HistorySaldoCalculador
 ) {
+
+    /** Saldo inicial por mês, reaproveitado entre cargas e invalidado quando os dados mudam. */
+    private val saldosIniciais = HistorySaldoInicialCache(saldoCalculador)
+
+    /**
+     * Esvazia o cache quando o conteúdo que influi no saldo mudou em relação à emissão anterior
+     * desta mesma carga; a primeira emissão nunca invalida.
+     */
+    private fun invalidarSeMudou(anterior: List<Any>?, atual: List<Any>) {
+        if (anterior != null && anterior != atual) saldosIniciais.invalidar()
+    }
 
     /**
      * Janela contínua de meses: cada mês civil parte do saldo real da véspera do seu dia 1 (que
      * respeita zeramentos de ciclo e emprego sem banco), como no caminho antigo, onde cada mês
      * carregado tinha o seu saldo inicial. O saldo de um dia não depende de onde a janela começa.
+     *
+     * Os saldos iniciais vêm do cache por mês (um cálculo por mês novo) e são lidos dentro do
+     * `combine`, de modo que uma edição com a tela aberta os recalcula.
      */
     fun observarPorMes(
         empregoId: Long,
@@ -53,9 +67,7 @@ internal class HistoryCarga(
     ): Flow<CargaHistorico> = flow {
         val meses = generateSequence(YearMonth.from(dataInicio)) { it.plusMonths(1) }
             .takeWhile { it <= YearMonth.from(dataFim) }.toList()
-        val saldosIniciais = meses.associateWith {
-            saldoCalculador.calcularSaldoInicialDoPeriodo(empregoId, it.atDay(1))
-        }
+        var anterior: List<Any>? = null
         emitAll(
             combine(
                 pontoRepository.observarPorEmpregoEPeriodo(empregoId, dataInicio, dataFim),
@@ -65,11 +77,15 @@ internal class HistoryCarga(
                 feriadoRepository.observarTodos(),
                 ajusteSaldoRepository.observarPorEmprego(empregoId)
             ) { pontos, ausencias, feriados, ajustes ->
+                val atual = listOf(pontos, ausencias, feriados, ajustes)
+                invalidarSeMudou(anterior, atual)
+                anterior = atual
+                val saldoPorMes = meses.associateWith { saldosIniciais.obter(empregoId, it.atDay(1)) }
                 val pontosResolvidos = resolverFotos(pontos)
                 val porMes = meses.map { mes ->
                     val inicio = maxOf(mes.atDay(1), dataInicio)
                     val fim = minOf(mes.atEndOfMonth(), dataFim)
-                    val saldoIni = saldosIniciais.getValue(mes)
+                    val saldoIni = saldoPorMes.getValue(mes)
                     montarDiasHistoricoUseCase(
                         empregoId = empregoId,
                         emprego = emprego,
@@ -94,7 +110,7 @@ internal class HistoryCarga(
                         todasAusencias = ultimo.todasAusencias,
                         todosFeriados = ultimo.todosFeriados
                     ),
-                    saldoInicial = saldosIniciais.getValue(meses.first())
+                    saldoInicial = saldoPorMes.getValue(meses.first())
                 )
             }
         )
@@ -114,7 +130,7 @@ internal class HistoryCarga(
         dataInicio: LocalDate,
         dataFim: LocalDate
     ): Flow<CargaHistorico> = flow {
-        val saldoInicial = saldoCalculador.calcularSaldoInicialDoPeriodo(empregoId, dataInicio)
+        var anterior: List<Any>? = null
         emitAll(
             combine(
                 pontoRepository.observarPorEmpregoEPeriodo(empregoId, dataInicio, dataFim),
@@ -122,6 +138,10 @@ internal class HistoryCarga(
                 feriadoRepository.observarTodosAtivos(),
                 ajusteSaldoRepository.observarPorEmprego(empregoId)
             ) { pontos, ausencias, feriados, ajustes ->
+                val atual = listOf(pontos, ausencias, feriados, ajustes)
+                invalidarSeMudou(anterior, atual)
+                anterior = atual
+                val saldoInicial = saldosIniciais.obter(empregoId, dataInicio)
                 // Resolver foto paths ausentes do banco via filesystem (idempotente)
                 val pontosResolvidos = resolverFotos(pontos)
                 val resultado = montarDiasHistoricoUseCase(

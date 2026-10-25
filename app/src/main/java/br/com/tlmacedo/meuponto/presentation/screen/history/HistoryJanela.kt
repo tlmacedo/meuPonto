@@ -1,0 +1,34 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryJanela.kt
+package br.com.tlmacedo.meuponto.presentation.screen.history
+
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
+
+/**
+ * Quantos meses além de uma ponta da janela um salto ainda amplia a janela (preservando os meses
+ * intermediários). Acima disso a janela é reposicionada ao redor do alvo, para não carregar (e
+ * calcular o saldo de) todos os meses do caminho.
+ */
+internal const val LIMITE_SALTO_MESES: Long = 6
+
+/** Janela contínua de meses carregados, do mais antigo ao mais recente. */
+internal data class JanelaMeses(val maisAntigo: YearMonth, val maisRecente: YearMonth)
+
+/**
+ * Janela que passa a incluir [alvo]: se ele já está dentro, nada muda; se está a até
+ * [LIMITE_SALTO_MESES] de uma ponta, a janela cresce até ele; mais longe que isso, ela vira uma
+ * janela de 3 meses ao redor do alvo (limitada a [ultimoPermitido] no futuro), continua contígua.
+ */
+internal fun JanelaMeses.incluindo(alvo: YearMonth, ultimoPermitido: YearMonth): JanelaMeses {
+    val distancia = when {
+        alvo < maisAntigo -> ChronoUnit.MONTHS.between(alvo, maisAntigo)
+        alvo > maisRecente -> ChronoUnit.MONTHS.between(maisRecente, alvo)
+        else -> 0L
+    }
+    return when {
+        distancia == 0L -> this
+        distancia <= LIMITE_SALTO_MESES ->
+            JanelaMeses(minOf(maisAntigo, alvo), maxOf(maisRecente, alvo))
+        else -> JanelaMeses(alvo.minusMonths(1), maxOf(alvo, minOf(alvo.plusMonths(1), ultimoPermitido)))
+    }
+}
