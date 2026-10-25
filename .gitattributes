@@ -1,0 +1,2 @@
+*.sh text eol=lf
+tools/*.txt text eol=lf

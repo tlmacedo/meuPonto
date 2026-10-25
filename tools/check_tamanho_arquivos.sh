@@ -19,7 +19,7 @@ LIMITE="${LIMITE_LINHAS:-500}"
 
 # Saída: "caminho/relativo.kt:linhas" só dos arquivos acima do limite
 contar() {
-  find "$BASE" -type f -name '*.kt' | sort | while IFS= read -r f; do
+  find "$BASE" -type f -name '*.kt' | LC_ALL=C sort | while IFS= read -r f; do
     n="$(wc -l < "$f" | tr -d ' ')"
     if [ "$n" -gt "$LIMITE" ]; then
       echo "${f#"$BASE"/}:$n"
