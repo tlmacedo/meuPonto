@@ -238,9 +238,9 @@ Toda tela do app segue a mesma forma. A Home (`presentation/screen/home`) e as F
 6. **Estados explícitos** de carregando, vazio, erro e conteúdo, com texto em pt-BR (`LoadingIndicator`, `EmptyState`, `AlertaInlineCard`).
 7. **Tokens do tema** para cor, raio, espaço e tipografia (nenhum literal) e `ResponsiveLayout` para tablet e fonte grande.
 
-**Limite de tamanho: 500 linhas por arquivo de tela e de ViewModel.** Acima disso divide-se por responsabilidade (estado, ações, efeitos, seções da tela, componentes, mapeadores), movendo o código sem reescrevê-lo. Justificativa: ~500 linhas é o que ainda se lê e revisa de uma vez; acima disso os arquivos viram o gargalo de manutenção que a Home mostra (`HomeViewModel` com 3.245 linhas).
+**Limite de tamanho: 500 linhas por arquivo `.kt` de `presentation/`** (verificado por `tools/check_tamanho_arquivos.sh`). Acima disso divide-se por responsabilidade (estado, ações, efeitos, seções da tela, componentes, mapeadores), movendo o código sem reescrevê-lo. Justificativa: ~500 linhas é o que ainda se lê e revisa de uma vez; acima disso os arquivos viram o gargalo de manutenção que a Home mostra (`HomeViewModel` com 3.245 linhas).
 
-Estado da referência: a camada visual da Home está pronta, mas `HomeViewModel` (3.245), `HomeUiState` (1.000) e `HomeScreen` (991) ainda passam do limite e entram como tarefa de refatoração própria. A refatoração nunca altera regra de negócio validada (ponto, CLT, saldo, férias, backup).
+Estado da referência: a camada visual da Home está pronta e o `HomeViewModel` já foi dividido (373 linhas), mas `HomeUiState` (≈1.000) e `HomeScreen` (≈991) ainda passam do limite e entram como tarefa de refatoração própria. A refatoração nunca altera regra de negócio validada (ponto, CLT, saldo, férias, backup).
 
 ## Do's and Don'ts
 

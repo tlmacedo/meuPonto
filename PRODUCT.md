@@ -31,7 +31,7 @@ Não é só um marcador de horário: é um motor de cálculo jurídico-trabalhis
 Assinatura **Premium**, com um nível gratuito útil por si só.
 
 - **Gratuito:** tema claro/escuro, 1 emprego, registrar ponto, histórico e ausências (exceto férias).
-- **Premium (assinatura):** férias e todo o resto.
+- **Premium (assinatura):** férias e todo o resto (a implementar na Fase 4 do plano de fechamento; no código atual ainda não há bloqueio de férias).
 - O redesenho deve preservar essa distinção de acesso e comunicá-la sem fricção artificial (ver princípio 5).
 
 ## Capabilities and Constraints

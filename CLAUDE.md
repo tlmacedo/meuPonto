@@ -50,7 +50,7 @@ Sempre com JDK 21:
 ```bash
 export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home
 ./gradlew :app:compileDebugKotlin        # verificação rápida de compilação
-./gradlew :app:testDebugUnitTest         # suíte JVM (≈1.400–1.570 testes; esperado 0 falhas)
+./gradlew :app:testDebugUnitTest         # suíte JVM (≈1.800 testes; esperado 0 falhas)
 ./gradlew :app:assembleDebug
 ./gradlew :app:lintDebug
 tools/check_tokens.sh                    # catraca: barra novos Color(0x…) e RoundedCornerShape(N.dp) fora do tema
