@@ -42,13 +42,6 @@ internal class HomeAusencias(
     private val carregarPontosDoDia: () -> Unit,
     private val fotoComprovante: HomeFotoComprovante
 ) {
-    /**
-     * Observa alterações de ausência do emprego ativo e força recálculo da Home.
-     *
-     * Isso cobre criação, edição e exclusão de ausência feitas em tela/modal
-     * separado. A primeira emissão é ignorada para evitar recálculo duplicado
-     * logo na abertura da Home.
-     */
     internal fun editarFeriado(feriado: br.com.tlmacedo.meuponto.domain.model.feriado.Feriado) {
         viewModelScope.launch {
             _uiEvent.emit(HomeUiEvent.NavegarParaEditarFeriado(feriado.id))

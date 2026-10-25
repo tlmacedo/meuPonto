@@ -34,6 +34,13 @@ internal class HomeObservadoresDaTela(
     private val carregarPontosDoDia: () -> Unit,
     private val recarregarAjustesSaldoDoDiaAtual: suspend () -> Unit
 ) {
+    /**
+     * Observa alterações de ausência do emprego ativo e força recálculo da Home.
+     *
+     * Isso cobre criação, edição e exclusão de ausência feitas em tela/modal
+     * separado. A primeira emissão é ignorada para evitar recálculo duplicado
+     * logo na abertura da Home.
+     */
     internal fun observarMudancasAusenciasDoEmprego() {
         viewModelScope.launch {
             uiState
