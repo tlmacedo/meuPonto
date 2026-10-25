@@ -14,7 +14,6 @@ import br.com.tlmacedo.meuponto.data.local.preferences.BancoHorasPreferences
 import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.data.service.OcrService
 import br.com.tlmacedo.meuponto.domain.extensions.toTipoJornadaDia
-import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -72,7 +71,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -237,6 +235,15 @@ class HomeViewModel @Inject constructor(
         cloudSyncQueueDao = cloudSyncQueueDao
     )
 
+    private val navegacaoData = HomeNavegacaoPorData(
+        _uiState = _uiState,
+        obterResumoDiaCompletoUseCase = obterResumoDiaCompletoUseCase,
+        compartilhado = compartilhado,
+        carregarBancoHoras = { saldo.carregarBancoHoras() },
+        carregarFechamentoCicloAnterior = { ciclo.carregarFechamentoCicloAnterior() },
+        carregarPontosDoDia = { carga.carregarPontosDoDia() }
+    )
+
     init {
         carga.carregarUsuarioLogado()
         carga.carregarEmpregoAtivo()
@@ -298,6 +305,13 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * Prévia leve de um dia vizinho para o carrossel de swipe da Home.
+     * A lógica fica em [HomeNavegacaoPorData.carregarPreviaDia].
+     */
+    suspend fun carregarPreviaDia(data: LocalDate): DiaPreviewUiState =
+        navegacaoData.carregarPreviaDia(data)
 
     fun onAction(action: HomeAction) {
         when (action) {
@@ -388,12 +402,12 @@ class HomeViewModel @Inject constructor(
             }
 
             // Navegação por data
-            is HomeAction.DiaAnterior -> navegarDiaAnterior()
-            is HomeAction.ProximoDia -> navegarProximoDia()
-            is HomeAction.IrParaHoje -> irParaHoje()
-            is HomeAction.SelecionarData -> selecionarData(action.data)
+            is HomeAction.DiaAnterior -> navegacaoData.navegarDiaAnterior()
+            is HomeAction.ProximoDia -> navegacaoData.navegarProximoDia()
+            is HomeAction.IrParaHoje -> navegacaoData.irParaHoje()
+            is HomeAction.SelecionarData -> navegacaoData.selecionarData(action.data)
             is HomeAction.SelecionarDataEDestacarItem ->
-                selecionarDataEDestacarItem(action.data, action.itemKey, action.pontoId)
+                navegacaoData.selecionarDataEDestacarItem(action.data, action.itemKey, action.pontoId)
 
             is HomeAction.LimparItemDestacado ->
                 _uiState.update { it.copy(itemKeyParaDestacar = null) }
@@ -415,8 +429,8 @@ class HomeViewModel @Inject constructor(
             is HomeAction.DefinirEstiloResumoDia -> preferencias.definirEstiloResumoDia(action.estilo)
             is HomeAction.DefinirResumoBotaoRegistroFixos -> preferencias.definirResumoBotaoRegistroFixos(action.fixo)
 
-            is HomeAction.AbrirDatePicker -> abrirDatePicker()
-            is HomeAction.FecharDatePicker -> fecharDatePicker()
+            is HomeAction.AbrirDatePicker -> navegacaoData.abrirDatePicker()
+            is HomeAction.FecharDatePicker -> navegacaoData.fecharDatePicker()
             is HomeAction.NavegarParaNovoEmprego -> navegarParaNovoEmprego()
             is HomeAction.NavegarParaEditarEmprego -> navegarParaEditarEmprego()
             is HomeAction.AbrirMenuEmprego -> abrirMenuEmprego()
@@ -1676,117 +1690,6 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(inconsistenciaPopupDismissed = true) }
     }
 
-    private fun navegarDiaAnterior() {
-        val novaData = _uiState.value.dataSelecionada.minusDays(1)
-        if (_uiState.value.podeNavegarAnterior) {
-            selecionarData(novaData)
-        }
-    }
-
-    private fun navegarProximoDia() {
-        val novaData = _uiState.value.dataSelecionada.plusDays(1)
-        if (_uiState.value.podeNavegarProximo) {
-            selecionarData(novaData)
-        }
-    }
-
-    private fun irParaHoje() {
-        selecionarData(LocalDate.now())
-    }
-
-    private fun selecionarData(data: LocalDate) {
-        // Fechar modais ao trocar de data
-        if (_uiState.value.temModalAberto) {
-            _uiState.update {
-                it.copy(
-                    edicaoModal = null,
-                    exclusaoModal = null,
-                    localizacaoModal = null,
-                    fotoModal = null
-                )
-            }
-        }
-
-        // Zera os dados do dia imediatamente para evitar exibir valores da data anterior
-        // enquanto os dados da nova data ainda estão carregando.
-        _uiState.update {
-            it.copy(
-                dataSelecionada = data,
-                pontosHoje = emptyList(),
-                resumoDia = br.com.tlmacedo.meuponto.domain.model.ResumoDia(data = data),
-                resumoDiaCompleto = null,
-                bancoHoras = BancoHoras(),
-                bancoHorasDiaAnteriorMinutos = null,
-                feriadosDoDia = emptyList(),
-                ausenciasDoDia = emptyList(),
-                ausenciaDoDia = null,
-                metadataFerias = null,
-                /*
-                 * Evita exibir alertas da data anterior enquanto a nova data
-                 * ainda está carregando e será revalidada.
-                 */
-                pendenciaDiaSelecionado = null,
-                isLoading = true
-            )
-        }
-        carga.carregarPontosDoDia()
-        saldo.carregarBancoHoras()
-        ciclo.carregarFechamentoCicloAnterior()
-    }
-
-    /**
-     * CHM-20260808-DEC2531B: preview leve de um dia vizinho para o carrossel de swipe da Home.
-     *
-     * Diferente de carga.carregarPontosDoDia() (que observa um Flow contínuo via
-     * obterResumoDiaCompletoUseCase.observar(...) e atualiza pontosCollectionJob/_uiState),
-     * esta função faz uma leitura pontual (obterResumoDiaCompletoUseCase(...), operator invoke
-     * suspend) sem afetar o job de observação do dia oficialmente selecionado nem o _uiState.
-     * Não calcula banco de horas nem fechamento de ciclo — desnecessários para uma prévia.
-     */
-    suspend fun carregarPreviaDia(data: LocalDate): DiaPreviewUiState {
-        val empregoId = _uiState.value.empregoAtivo?.id
-            ?: return DiaPreviewUiState(data = data, carregando = false)
-
-        return try {
-            val resumo = obterResumoDiaCompletoUseCase(empregoId, data)
-            DiaPreviewUiState(
-                data = data,
-                carregando = false,
-                temPontos = resumo.pontos.isNotEmpty(),
-                horasTrabalhadasMinutos = resumo.horasTrabalhadasMinutos,
-                saldoDiaMinutos = resumo.saldoDiaMinutos,
-                tipoAusencia = resumo.tipoAusencia,
-                isFeriado = resumo.temFeriado
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "evento=home_previa_dia_falha func=carregarPreviaDia data=%s", data)
-            DiaPreviewUiState(data = data, carregando = false)
-        }
-    }
-
-    /**
-     * Usado pela pesquisa da Home: navega para a data do resultado e destaca o item
-     * correspondente na lista (sem abrir modal). Quando pontoId é informado, o
-     * item-alvo (turno) só é conhecido após carregar os intervalos do dia.
-     */
-    private fun selecionarDataEDestacarItem(data: LocalDate, itemKey: String?, pontoId: Long?) {
-        Timber.i(
-            "evento=home_busca_destacar_item func=selecionarDataEDestacarItem data=%s itemKey=%s pontoId=%s",
-            data,
-            itemKey,
-            pontoId
-        )
-        if (pontoId != null) {
-            pontoIdPendenteDestaque = pontoId
-            _uiState.update { it.copy(itemKeyParaDestacar = null) }
-        } else {
-            _uiState.update { it.copy(itemKeyParaDestacar = itemKey) }
-        }
-        selecionarData(data)
-    }
-
     private fun abrirSeletorEmprego() {
         _uiState.update { it.copy(showEmpregoSelector = true) }
     }
@@ -2076,14 +1979,6 @@ class HomeViewModel @Inject constructor(
 
     private fun limparErro() {
         _uiState.update { it.copy(erro = null) }
-    }
-
-    private fun abrirDatePicker() {
-        _uiState.update { it.copy(showDatePicker = true) }
-    }
-
-    private fun fecharDatePicker() {
-        _uiState.update { it.copy(showDatePicker = false) }
     }
 
     private fun adicionarImagemAusenciaCamera(ausencia: Ausencia) {
