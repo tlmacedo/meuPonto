@@ -4,7 +4,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.history
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,60 +32,9 @@ import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterBottomSh
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSection
-import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSummaryCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
-import br.com.tlmacedo.meuponto.util.pluralizar
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun SecaoFiltros(
-    resumoPeriodo: ResumoPeriodo,
-    filtrosAtivos: Set<FiltroHistorico>,
-    onFiltroClick: (FiltroHistorico) -> Unit,
-    onLimparFiltros: () -> Unit,
-    onAbrirFiltros: () -> Unit,
-    options: List<HistoryFilterOption>,
-) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HistoryFilterSummaryCard(
-                filtrosAtivos = filtrosAtivos,
-                options = options,
-                onAbrirFiltros = onAbrirFiltros,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun HistoryFilterSummaryCard(
-    filtrosAtivos: Set<FiltroHistorico>,
-    options: List<HistoryFilterOption>,
-    onAbrirFiltros: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val filtrosSelecionados = options.filter { it.isSelected && it.filtro != FiltroHistorico.TODOS }
-    val filtrosDescricao = when {
-        filtrosSelecionados.isEmpty() -> "Refine a lista por status, ausências e exceções."
-        filtrosSelecionados.size == 1 -> filtrosSelecionados.first().label
-        else -> "${filtrosSelecionados.first().label} + ${pluralizar(filtrosSelecionados.size - 1, "filtro", "filtros")}"
-    }
-
-    AppFilterSummaryCard(
-        title = if (filtrosSelecionados.isEmpty()) "Filtros do histórico" else "Filtros ativos",
-        description = filtrosDescricao,
-        activeFiltersCount = filtrosAtivos.size,
-        onOpenFilters = onAbrirFiltros,
-        modifier = modifier
-    )
-}
 
 @Composable
 internal fun HistoryFilterBottomSheet(

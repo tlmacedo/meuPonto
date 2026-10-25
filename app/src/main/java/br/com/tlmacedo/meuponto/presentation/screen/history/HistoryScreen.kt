@@ -33,7 +33,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
-import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -151,7 +150,9 @@ fun HistoryContent(
     onFecharDialogoImportacao: () -> Unit = {},
     onAlternarFeriado: (Feriado) -> Unit = {},
     rolagemSolicitada: RolagemSolicitada? = null,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    /** Abre a folha de detalhes do resumo já na composição (capturas de tela). */
+    detalhesResumoIniciais: Boolean = false
 ) {
     // Fonte muito grande ou tela estreita: mostra a Lista sem gravar a preferência salva.
     val configuracao = LocalConfiguration.current
@@ -190,7 +191,8 @@ fun HistoryContent(
         onAlternarFeriado = onAlternarFeriado,
         modifier = modifier,
         rolagemSolicitada = rolagemSolicitada,
-        snackbarHostState = snackbarHostState
+        snackbarHostState = snackbarHostState,
+        detalhesResumoIniciais = detalhesResumoIniciais
     )
 }
 
@@ -224,9 +226,11 @@ private fun HistoryContentEfetivo(
     onAlternarFeriado: (Feriado) -> Unit,
     modifier: Modifier,
     rolagemSolicitada: RolagemSolicitada?,
-    snackbarHostState: SnackbarHostState
+    snackbarHostState: SnackbarHostState,
+    detalhesResumoIniciais: Boolean
 ) {
     var showHistoryFilters by rememberSaveable { mutableStateOf(false) }
+    var detalhesResumoAbertos by rememberSaveable { mutableStateOf(detalhesResumoIniciais) }
 
     val registrosFiltrados = remember(
         uiState.diasHistorico,
@@ -241,8 +245,6 @@ private fun HistoryContentEfetivo(
 
     val listState = rememberLazyListState()
     val mostrarResumo = uiState.hasRegistros && !uiState.isLoading
-    // Itens fixos antes dos dias: resumo e filtros (quando há registros) e o indicador de filtro.
-    val itensAntesDosDias = (if (mostrarResumo) 2 else 0) + (if (uiState.filtrosAtivos.isNotEmpty()) 1 else 0)
 
     val filterOptions = buildHistoryFilterOptions(uiState.resumoPeriodo, uiState.filtrosAtivos)
 
@@ -267,6 +269,16 @@ private fun HistoryContentEfetivo(
         )
     }
 
+    if (detalhesResumoAbertos) {
+        HistoryResumoDetalhesFolha(
+            uiState = uiState,
+            onSaveItems = onSaveResumoPeriodoItems,
+            onNavigateToGraficos = onNavigateToGraficos,
+            onDismissDragTip = onDismissDragTip,
+            onFechar = { detalhesResumoAbertos = false }
+        )
+    }
+
     HistoryImportacaoFeriadosHost(uiState, onConfirmarImportacao, onFecharDialogoImportacao)
 
     HistoryPainelDiaHost(
@@ -280,12 +292,10 @@ private fun HistoryContentEfetivo(
     ThemedScaffold(
         showAdBanner = true,
         topBar = {
-            MeuPontoTopBar(
-                title = "Histórico",
-                subtitle = (uiState.apelidoEmprego ?: uiState.nomeEmprego)?.uppercase(),
-                logo = uiState.logoEmprego,
-                showBackButton = true,
-                onBackClick = onNavigateBack,
+            HistoryBarraSuperior(
+                uiState = uiState,
+                onNavigateBack = onNavigateBack,
+                onAbrirFiltros = { showHistoryFilters = true },
                 overflowActions = acoesMenuHistory(
                     visualizacaoCalendario = uiState.visualizacaoCalendario,
                     listaForcada = listaForcada,
@@ -315,6 +325,27 @@ private fun HistoryContentEfetivo(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            // Área fixa (fora da rolagem): resumo do mês de RH do dia à vista e o filtro ativo.
+            if (mostrarResumo) {
+                val mesRh = uiState.mesRhVisivel
+                HistoryResumoCabecalho(
+                    nomeMes = mesRh.nomeDoMes(),
+                    intervalo = mesRh.rotuloIntervalo(),
+                    previsao = mesRh.isFuturo,
+                    trabalhadoMinutos = uiState.totalMinutosTrabalhados,
+                    saldoMinutos = uiState.saldoTotalMinutos,
+                    pendencias = uiState.diasComProblemas,
+                    onAbrirDetalhes = { detalhesResumoAbertos = true }
+                )
+            }
+            if (uiState.filtrosAtivos.isNotEmpty()) {
+                FiltroAtivoIndicator(
+                    filtros = uiState.filtrosAtivos,
+                    quantidadeResultados = quantidadeResultadosFiltrados,
+                    onLimparFiltro = onLimparFiltros
+                )
+            }
+
             if (uiState.visualizacaoCalendario) {
                 EfeitosRolagemContinua(
                     listState = listState,
@@ -342,63 +373,23 @@ private fun HistoryContentEfetivo(
             EfeitoRolagemSolicitada(
                 listState = listState,
                 rolagem = rolagemSolicitada,
-                listaPronta = mostrarResumo && !uiState.isLoading
+                listaPronta = !uiState.isLoading
             ) { data ->
+                // Resumo e filtro ficam fora da lista: o índice do dia/mês é a própria posição.
                 if (uiState.visualizacaoCalendario) {
-                    val posicao = uiState.mesesCarregados.indexOf(YearMonth.from(data))
-                    if (posicao < 0) -1 else itensAntesDosDias + posicao
+                    uiState.mesesCarregados.indexOf(YearMonth.from(data))
                 } else {
                     // Lista em ordem decrescente: o primeiro dia que não é posterior a [data].
-                    val posicao = registrosFiltrados.indexOfFirst { !it.data.isAfter(data) }
-                    if (posicao < 0) -1 else itensAntesDosDias + posicao
+                    registrosFiltrados.indexOfFirst { !it.data.isAfter(data) }
                 }
             }
 
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 16.dp)
+                // Respiro no fim para o botão flutuante não cobrir a legenda nem o último dia.
+                contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)
             ) {
-                if (mostrarResumo) {
-                    item {
-                        ResumoMes(
-                            resumoPeriodo = uiState.resumoPeriodo,
-                            saldoInicialPeriodo = uiState.saldoInicialPeriodo,
-                            saldoAcumuladoTotal = uiState.saldoAcumuladoTotal,
-                            isPeriodoFuturo = uiState.mesRhVisivel.isFuturo,
-                            isExpandido = uiState.resumoExpandido,
-                            itensVisiveis = uiState.resumoPeriodoItensVisiveis,
-                            ordemItens = uiState.resumoPeriodoOrdemItens,
-                            showDragTip = uiState.showResumoDragTip,
-                            onToggle = onToggleResumoExpandido,
-                            onSaveItems = onSaveResumoPeriodoItems,
-                            onNavigateToGraficos = onNavigateToGraficos,
-                            onDismissDragTip = onDismissDragTip
-                        )
-                    }
-
-                    item {
-                        SecaoFiltros(
-                            resumoPeriodo = uiState.resumoPeriodo,
-                            filtrosAtivos = uiState.filtrosAtivos,
-                            onFiltroClick = onFiltroSelecionado,
-                            onLimparFiltros = onLimparFiltros,
-                            onAbrirFiltros = { showHistoryFilters = true },
-                            options = filterOptions,
-                        )
-                    }
-                }
-
-                if (uiState.filtrosAtivos.isNotEmpty()) {
-                    item {
-                        FiltroAtivoIndicator(
-                            filtros = uiState.filtrosAtivos,
-                            quantidadeResultados = quantidadeResultadosFiltrados,
-                            onLimparFiltro = onLimparFiltros
-                        )
-                    }
-                }
-
                 when {
                     uiState.isLoading -> {
                         items(5) {

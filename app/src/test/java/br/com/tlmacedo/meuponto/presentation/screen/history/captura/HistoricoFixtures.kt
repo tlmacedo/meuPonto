@@ -156,6 +156,19 @@ object HistoricoFixtures {
 
     fun lista() = base().copy(visualizacaoCalendario = false)
 
+    /**
+     * Calendário com janela de setembro a novembro, mês de RH a partir do dia 11 e o dia à vista em
+     * 15/11 (rolado para baixo): o cabeçalho fixo deve descrever 11/11 a 10/12, não setembro.
+     */
+    fun janelaRolada() = calendario().copy(
+        mesMaisAntigoCarregado = YearMonth.of(2026, 9),
+        mesMaisRecenteCarregado = YearMonth.of(2026, 11),
+        janelaRecebidaAntigo = YearMonth.of(2026, 9),
+        janelaRecebidaRecente = YearMonth.of(2026, 11),
+        diaInicioFechamento = 11,
+        diaVisivel = LocalDate.of(2026, 11, 15),
+    )
+
     /** Lista só com o feriado do dia 12 (controle de ativar/desativar) e um feriado inativo no fim. */
     fun listaComFeriados(): HistoryUiState {
         val inativo = Feriado(

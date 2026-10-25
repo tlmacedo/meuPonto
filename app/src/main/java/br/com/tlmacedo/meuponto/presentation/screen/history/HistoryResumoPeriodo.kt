@@ -77,7 +77,9 @@ internal fun ResumoMes(
     onSaveItems: (Set<ResumoPeriodoCardItem>, List<ResumoPeriodoCardItem>) -> Unit,
     onNavigateToGraficos: () -> Unit,
     onDismissDragTip: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Falso na folha de detalhes: sem o ícone de recolher e sem toque no cartão inteiro. */
+    mostrarAlternador: Boolean = true
 ) {
     var showAusenciasDialog by remember { mutableStateOf(false) }
     var showDescansoDialog by remember { mutableStateOf(false) }
@@ -154,7 +156,7 @@ internal fun ResumoMes(
 
     ThemedOutlinedSurface(
         accentColor = if (isPeriodoFuturo) PurpleFeriado else MaterialTheme.colorScheme.primary,
-        onClick = onToggle,
+        onClick = if (mostrarAlternador) onToggle else null,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -223,11 +225,13 @@ internal fun ResumoMes(
                             )
                         }
                     }
-                    Icon(
-                        imageVector = if (isExpandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (isExpandido) "Recolher" else "Expandir",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
+                    if (mostrarAlternador) {
+                        Icon(
+                            imageVector = if (isExpandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = if (isExpandido) "Recolher" else "Expandir",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                    }
                 }
             }
 

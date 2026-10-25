@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/MesRh.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -26,3 +27,11 @@ fun mesRhDoDia(data: LocalDate, diaInicio: Int): PeriodoHistorico {
 
 private fun inicioDoMesRh(mes: YearMonth, diaInicio: Int): LocalDate =
     mes.atDay(diaInicio.coerceIn(1, 28))
+
+/** Rótulo curto do intervalo do mês de RH no cabeçalho do Histórico: `dd/MM a dd/MM` (ex.: 11/10 a 10/11). */
+fun PeriodoHistorico.rotuloIntervalo(): String =
+    "${dataInicio.format(DateFormatters.DATA_CURTA)} a ${dataFim.format(DateFormatters.DATA_CURTA)}"
+
+/** Nome do mês de RH (o mês civil em que ele começa), ex.: "Outubro de 2026". */
+fun PeriodoHistorico.nomeDoMes(): String =
+    dataInicio.format(DateFormatters.MES_ANO).replaceFirstChar { it.uppercase() }

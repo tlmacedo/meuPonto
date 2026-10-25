@@ -1,0 +1,224 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryResumoCabecalho.kt
+package br.com.tlmacedo.meuponto.presentation.screen.history
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
+import br.com.tlmacedo.meuponto.presentation.theme.tabular
+import br.com.tlmacedo.meuponto.presentation.theme.warningColor
+import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
+import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
+
+/**
+ * Cabeçalho compacto e fixo do Histórico: mês de RH do dia à vista, com o intervalo `dd/MM a dd/MM`,
+ * e três números (Trabalhado, Saldo, Pendências). Fica fora da rolagem; o toque abre os detalhes.
+ *
+ * Recebe só valores simples para pular a recomposição enquanto a lista rola dentro do mesmo mês.
+ */
+@Composable
+internal fun HistoryResumoCabecalho(
+    nomeMes: String,
+    intervalo: String,
+    previsao: Boolean,
+    trabalhadoMinutos: Int,
+    saldoMinutos: Int,
+    pendencias: Int,
+    onAbrirDetalhes: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val adaptive = LocalAdaptiveInfo.current
+    val cores = MaterialTheme.colorScheme
+    Surface(
+        onClick = onAbrirDetalhes,
+        shape = MaterialTheme.shapes.large,
+        color = cores.surface,
+        border = BorderStroke(1.dp, cores.outline.copy(alpha = 0.14f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 8.dp)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = nomeMes,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = cores.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Text(
+                        text = if (previsao) "$intervalo · previsão" else intervalo,
+                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        color = cores.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Ver detalhes do mês",
+                    tint = cores.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            val metricas = listOf(
+                Triple("Trabalhado", trabalhadoMinutos.minutosParaDuracaoCompacta(), cores.onSurface),
+                Triple("Saldo", saldoMinutos.minutosParaSaldoFormatado(), saldoColor(saldoMinutos)),
+                Triple(
+                    "Pendências",
+                    pendencias.toString(),
+                    if (pendencias > 0) warningColor() else cores.onSurfaceVariant
+                )
+            )
+            // Lado a lado só quando os três valores cabem na largura com a fonte atual (a largura
+            // necessária cresce com a escala da fonte); senão, uma linha por número.
+            BoxWithConstraints {
+                val ladoALado = !adaptive.isLargeFont &&
+                    maxWidth >= LARGURA_METRICAS_LADO_A_LADO * LocalDensity.current.fontScale
+                if (ladoALado) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        metricas.forEach { (rotulo, valor, cor) -> MetricaEmColuna(rotulo, valor, cor) }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        metricas.forEach { (rotulo, valor, cor) -> MetricaEmLinha(rotulo, valor, cor) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Largura (com fonte 1x) que "176h 00min", "-07h 00min" e "Pendências" ocupam lado a lado em
+ * titleSmall, com folga; abaixo disso os números empilham.
+ */
+private val LARGURA_METRICAS_LADO_A_LADO = 256.dp
+
+@Composable
+private fun MetricaEmColuna(rotulo: String, valor: String, cor: Color) {
+    Column {
+        Text(
+            text = rotulo,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = valor,
+            style = MaterialTheme.typography.titleSmall.tabular(),
+            fontWeight = FontWeight.SemiBold,
+            color = cor,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
+private fun MetricaEmLinha(rotulo: String, valor: String, cor: Color) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = rotulo,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = valor,
+            style = MaterialTheme.typography.titleMedium.tabular(),
+            fontWeight = FontWeight.SemiBold,
+            color = cor,
+            softWrap = false
+        )
+    }
+}
+
+/**
+ * Folha com os detalhes do mês de RH (meta, tolerâncias, banco, preset do resumo): reaproveita o
+ * [ResumoMes] expandido, sem o alternador de recolher.
+ */
+@Composable
+internal fun HistoryResumoDetalhesFolha(
+    uiState: HistoryUiState,
+    onSaveItems: (Set<ResumoPeriodoCardItem>, List<ResumoPeriodoCardItem>) -> Unit,
+    onNavigateToGraficos: () -> Unit,
+    onDismissDragTip: () -> Unit,
+    onFechar: () -> Unit
+) {
+    val mesRh = uiState.mesRhVisivel
+    ThemedModalBottomSheet(onDismissRequest = onFechar) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+                Text(
+                    text = mesRh.nomeDoMes(),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Text(
+                    text = "Mês de RH · ${mesRh.rotuloIntervalo()}",
+                    style = MaterialTheme.typography.bodyMedium.tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            ResumoMes(
+                resumoPeriodo = uiState.resumoPeriodo,
+                saldoInicialPeriodo = uiState.saldoInicialPeriodo,
+                saldoAcumuladoTotal = uiState.saldoAcumuladoTotal,
+                isPeriodoFuturo = mesRh.isFuturo,
+                isExpandido = true,
+                itensVisiveis = uiState.resumoPeriodoItensVisiveis,
+                ordemItens = uiState.resumoPeriodoOrdemItens,
+                showDragTip = uiState.showResumoDragTip,
+                onToggle = {},
+                onSaveItems = onSaveItems,
+                onNavigateToGraficos = onNavigateToGraficos,
+                onDismissDragTip = onDismissDragTip,
+                mostrarAlternador = false
+            )
+        }
+    }
+}

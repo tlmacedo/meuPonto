@@ -135,16 +135,25 @@ internal fun EfeitosRolagemContinua(
         val antigaSemNovidade = LimiteSemNovidade()
         val recenteSemNovidade = LimiteSemNovidade()
         snapshotFlow {
-            val visiveis = listState.layoutInfo.visibleItemsInfo
+            val layout = listState.layoutInfo
+            val visiveis = layout.visibleItemsInfo
             val chaves = visiveis.mapNotNull { it.key as? String }
             val primeira = visiveis.firstOrNull()?.key as? String
+            // O dia à vista é o do item sob o primeiro quarto da tela, não o que mal aparece no topo
+            // (ex.: a última semana do mês anterior): é ele que o cabeçalho fixo descreve.
+            val referencia = layout.viewportStartOffset + (layout.viewportEndOffset - layout.viewportStartOffset) / 4
+            val chaveDoDia = visiveis.firstOrNull { it.offset + it.size > referencia && it.key is String }?.key as? String
             // Ponta que insere itens ACIMA: só dispara quando ela é o primeiro item visível. Assim
             // a âncora da rolagem é a própria ponta e o item novo entra fora da tela; sem isso o
             // resumo/filtros (sem chave) seriam a âncora e a carga se repetiria em cascata.
             val antigaDisparaNoTopo = if (maisAntigoNoTopo) primeira == antiga else antiga in chaves
             val recenteDisparaNoTopo = if (maisAntigoNoTopo) recente in chaves else primeira == recente
             VisibilidadeDaLista(
-                dia = if (usuarioRolou) chaves.firstNotNullOfOrNull { diaDaChave(it) } else null,
+                dia = if (usuarioRolou) {
+                    chaveDoDia?.let(::diaDaChave) ?: chaves.firstNotNullOfOrNull { diaDaChave(it) }
+                } else {
+                    null
+                },
                 tocaMaisAntigo = usuarioRolou && !emVoo && antiga != null && antigaDisparaNoTopo,
                 tocaMaisRecente = usuarioRolou && !emVoo && recente != null && recenteDisparaNoTopo
             )

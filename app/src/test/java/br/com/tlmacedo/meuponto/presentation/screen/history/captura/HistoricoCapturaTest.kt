@@ -24,6 +24,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryContent
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryFilterBottomSheet
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryUiState
+import br.com.tlmacedo.meuponto.presentation.screen.history.RolagemSolicitada
 import br.com.tlmacedo.meuponto.presentation.screen.history.buildHistoryFilterOptions
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeConfig
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.RelogioCongeladoRule
@@ -84,7 +85,9 @@ class HistoricoCapturaTest {
         estado: HistoryUiState,
         config: HomeConfig,
         tema: String = "light",
-        folhaFiltros: Boolean = false
+        folhaFiltros: Boolean = false,
+        detalhesResumo: Boolean = false,
+        rolarAte: java.time.LocalDate? = null
     ) {
         RuntimeEnvironment.setQualifiers(config.qualifiers)
         RuntimeEnvironment.setFontScale(config.fonte)
@@ -94,20 +97,24 @@ class HistoricoCapturaTest {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides donoSemHilt) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         val conteudo: @Composable () -> Unit = {
-                            if (folhaFiltros) FolhaDeFiltros(estado) else Historico(estado)
+                            if (folhaFiltros) FolhaDeFiltros(estado) else Historico(estado, detalhesResumo, rolarAte)
                         }
                         if (config.comCascaDoAparelho) CascaDoAparelho(conteudo) else conteudo()
                     }
                 }
             }
         }
-        // A folha de filtros é uma janela de diálogo: a captura é da janela dela, não da raiz da tela.
-        val alvo = if (folhaFiltros) composeRule.onNode(isDialog()) else composeRule.onRoot()
+        // As folhas (filtros, detalhes do resumo) são janelas de diálogo: a captura é da janela delas.
+        val alvo = if (folhaFiltros || detalhesResumo) composeRule.onNode(isDialog()) else composeRule.onRoot()
         alvo.captureRoboImage("$DIRETORIO/${cenario}_$variacao.png")
     }
 
     @Composable
-    private fun Historico(estado: HistoryUiState) {
+    private fun Historico(
+        estado: HistoryUiState,
+        detalhesResumo: Boolean = false,
+        rolarAte: java.time.LocalDate? = null
+    ) {
         HistoryContent(
             uiState = estado,
             onNavigateBack = {},
@@ -130,6 +137,8 @@ class HistoricoCapturaTest {
             onLimparFiltros = {},
             onExportar = {},
             onDismissDragTip = {},
+            rolagemSolicitada = rolarAte?.let { RolagemSolicitada(it, 1L) },
+            detalhesResumoIniciais = detalhesResumo,
         )
     }
 
@@ -172,11 +181,17 @@ class HistoricoCapturaTest {
     @Test fun lista_fonte2x() =
         capturar("lista", HistoricoFixtures.comResumoExpandido(HistoricoFixtures.lista()), HomeConfig.FONTE_GRANDE)
 
-    // Resumo expandido no telefone (claro e escuro), um por visão.
+    // Resumo expandido (claro e escuro): desde a Task 11b ele vive na folha de detalhes aberta pelo
+    // toque no cabeçalho fixo; a captura é da folha.
     @Test fun calendarioResumoExpandido_telefone() =
-        capturar("calendario_resumo_expandido", HistoricoFixtures.comResumoExpandido(HistoricoFixtures.calendario()), HomeConfig.TELEFONE)
+        capturar("calendario_resumo_expandido", HistoricoFixtures.calendario(), HomeConfig.TELEFONE, detalhesResumo = true)
     @Test fun listaResumoExpandido_escuro() =
-        capturar("lista_resumo_expandido", HistoricoFixtures.comResumoExpandido(HistoricoFixtures.lista()), HomeConfig.TELEFONE, "dark")
+        capturar("lista_resumo_expandido", HistoricoFixtures.lista(), HomeConfig.TELEFONE, "dark", detalhesResumo = true)
+
+    // Cabeçalho fixo com rolagem (Task 11b): janela set-nov com mês de RH a partir do dia 11; o dia à
+    // vista é 15/11, então o cabeçalho mostra "Novembro de 2026 · 11/11 a 10/12", não o mês mais antigo.
+    @Test fun cabecalhoRolagem_telefone() =
+        capturar("cabecalho_rolagem", HistoricoFixtures.janelaRolada(), HomeConfig.TELEFONE, rolarAte = java.time.LocalDate.of(2026, 11, 15))
 
     // --- vazio e carregando (o resumo recolhido deixa o estado vazio/carregando visível) ---
     @Test fun vazio_telefone() = capturar("vazio", HistoricoFixtures.vazio(), HomeConfig.TELEFONE)

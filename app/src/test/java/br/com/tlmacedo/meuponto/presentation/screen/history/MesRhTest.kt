@@ -62,4 +62,28 @@ class MesRhTest {
         )
         assertEquals(LocalDate.parse("2026-09-11"), mesRhDoDia(LocalDate.parse("2026-10-10"), 11).dataInicio)
     }
+
+    // Rótulo do cabeçalho fixo (Task 11b): sempre "dd/MM a dd/MM" do mês de RH.
+    private fun rotulo(data: String, diaInicio: Int) = mesRhDoDia(LocalDate.parse(data), diaInicio).rotuloIntervalo()
+
+    @Test
+    fun `rotulo do intervalo com inicio no dia 1 e o mes civil`() {
+        assertEquals("01/10 a 31/10", rotulo("2026-10-15", 1))
+    }
+
+    @Test
+    fun `rotulo do intervalo com inicio no dia 11`() {
+        assertEquals("11/10 a 10/11", rotulo("2026-10-20", 11))
+        assertEquals("11/11 a 10/12", rotulo("2026-11-15", 11))
+    }
+
+    @Test
+    fun `rotulo do intervalo na virada de ano`() {
+        assertEquals("11/12 a 10/01", rotulo("2026-12-20", 11))
+    }
+
+    @Test
+    fun `nome do mes de RH vem do mes em que ele comeca`() {
+        assertEquals("Outubro de 2026", mesRhDoDia(LocalDate.parse("2026-11-05"), 11).nomeDoMes())
+    }
 }
