@@ -10,4 +10,7 @@ sealed interface HistoryUiEvent {
 
     /** Mostra [texto] ao usuário (snackbar). */
     data class MostrarMensagem(val texto: String) : HistoryUiEvent
+
+    /** Pede à tela para rolar até [data] (depois de "Hoje" ou de ir para um mês). */
+    data class RolarParaData(val data: java.time.LocalDate) : HistoryUiEvent
 }

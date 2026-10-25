@@ -101,9 +101,10 @@ class HistoricoCapturaTest {
             onNovaAusencia = {},
             onNovoFeriado = {},
             onNavigateToGraficos = {},
-            onPeriodoAnterior = {},
-            onProximoPeriodo = {},
-            onIrParaAtual = {},
+            onIrParaHoje = {},
+            onDefinirDiaVisivel = {},
+            onCarregarMesAnterior = {},
+            onCarregarProximoMes = {},
             onFiltroSelecionado = {},
             onToggleDiaExpandido = {},
             onToggleResumoExpandido = {},
@@ -111,8 +112,6 @@ class HistoricoCapturaTest {
             onToggleVisualizacao = {},
             onLimparFiltros = {},
             onExportar = {},
-            onTogglePeriodoSelection = {},
-            onShowPeriodoSelector = {},
             onDismissDragTip = {},
         )
     }

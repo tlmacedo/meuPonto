@@ -10,12 +10,12 @@ import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryUiState
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
-import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.ResumoPeriodo
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeFixtures
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.YearMonth
 
 /**
  * Estados fixos do Histórico para as capturas. Reutiliza a data do relógio congelado da Home
@@ -25,7 +25,6 @@ import java.time.LocalTime
 object HistoricoFixtures {
     private val HOJE: LocalDate = HomeFixtures.DATA
     private val CRIADO_EM: LocalDateTime = HOJE.atStartOfDay()
-    private val PERIODO = PeriodoHistorico.fromMesCalendario(HOJE)
 
     private fun ponto(id: Long, data: LocalDate, hora: LocalTime) = Ponto(
         id = id,
@@ -108,9 +107,10 @@ object HistoricoFixtures {
         nomeEmprego = "SIDIA",
         apelidoEmprego = "SIDIA",
         diasHistorico = mes(),
-        periodoSelecionado = PERIODO,
-        periodosSelecionados = listOf(PERIODO),
-        periodosDisponiveis = listOf(PERIODO.periodoAnterior(), PERIODO),
+        // Janela com um só mês (outubro/2026), como o período único de antes.
+        mesMaisAntigoCarregado = YearMonth.of(2026, 10),
+        mesMaisRecenteCarregado = YearMonth.of(2026, 10),
+        diaVisivel = HOJE,
         isLoading = false,
         // Resumo recolhido por padrão: expandido ele ocupa a tela inteira e esconde calendário e lista.
         resumoExpandido = false,

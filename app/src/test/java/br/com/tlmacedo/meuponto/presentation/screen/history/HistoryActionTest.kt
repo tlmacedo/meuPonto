@@ -161,7 +161,8 @@ class HistoryActionTest {
     @Test
     fun `exportar emite CompartilharCsv com o mesmo texto de antes`() {
         val viewModel = criarViewModel()
-        val periodo = viewModel.uiState.value.periodoSelecionado
+        // Alterado de propósito na Onda 1B (Task 6): eixo por janela de meses / mês de RH
+        val periodo = viewModel.uiState.value.mesRhVisivel
         val resumoDominio = mockk<GerarResumoPeriodoUseCase.ResumoPeriodo>(relaxed = true)
         coEvery {
             gerarResumoPeriodoUseCase(1L, periodo.dataInicio, periodo.dataFim, any())
@@ -184,5 +185,77 @@ class HistoryActionTest {
             eventos
         )
         assertEquals("data;saldo\n2026-03-02;30", viewModel.uiState.value.csvParaExportar)
+    }
+
+    private fun coletarEventos(viewModel: HistoryViewModel): Pair<MutableList<HistoryUiEvent>, kotlinx.coroutines.Job> {
+        val eventos = mutableListOf<HistoryUiEvent>()
+        val coleta = CoroutineScope(testDispatcher).launch { viewModel.uiEvent.toList(eventos) }
+        testDispatcher.scheduler.advanceUntilIdle()
+        return eventos to coleta
+    }
+
+    @Test
+    fun `salvar resumo sem itens emite MostrarMensagem`() {
+        val viewModel = criarViewModel()
+        val (eventos, coleta) = coletarEventos(viewModel)
+
+        viewModel.executar(HistoryAction.SalvarResumoConfig(emptySet(), emptyList()))
+        coleta.cancel()
+
+        assertEquals(
+            listOf<HistoryUiEvent>(HistoryUiEvent.MostrarMensagem("Mantenha ao menos um indicador visível.")),
+            eventos
+        )
+    }
+
+    @Test
+    fun `falha ao carregar a janela emite MostrarMensagem com o erro`() {
+        every { pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) } throws
+            IllegalStateException("falha de leitura")
+        val viewModel = criarViewModel()
+        val (eventos, coleta) = coletarEventos(viewModel)
+        coleta.cancel()
+
+        assertTrue(eventos.contains(HistoryUiEvent.MostrarMensagem("falha de leitura")))
+        assertEquals("falha de leitura", viewModel.uiState.value.errorMessage)
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `sem emprego ativo nao carrega nada e as acoes de navegacao nao quebram`() {
+        every { obterEmpregoAtivoUseCase.observar() } returns flowOf(null)
+        val viewModel = criarViewModel()
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertTrue(viewModel.uiState.value.diasHistorico.isEmpty())
+        coVerify(exactly = 0) { pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) }
+
+        viewModel.executar(HistoryAction.IrParaHoje)
+        viewModel.carregarMesAnterior()
+        viewModel.definirDiaVisivel(LocalDate.of(2026, 3, 2))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        coVerify(exactly = 0) { pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) }
+    }
+
+    @Test
+    fun `IrParaHoje e IrParaMes encaminham e pedem rolagem para a data`() {
+        val viewModel = criarViewModel()
+        val (eventos, coleta) = coletarEventos(viewModel)
+        val alvo = java.time.YearMonth.now().minusMonths(4)
+
+        viewModel.executar(HistoryAction.IrParaMes(alvo.year, alvo.monthValue))
+        viewModel.executar(HistoryAction.IrParaHoje)
+        coleta.cancel()
+
+        assertEquals(
+            listOf<HistoryUiEvent>(
+                HistoryUiEvent.RolarParaData(diaRepresentativo(alvo)),
+                HistoryUiEvent.RolarParaData(LocalDate.now())
+            ),
+            eventos
+        )
+        assertEquals(alvo, viewModel.uiState.value.mesMaisAntigoCarregado)
     }
 }

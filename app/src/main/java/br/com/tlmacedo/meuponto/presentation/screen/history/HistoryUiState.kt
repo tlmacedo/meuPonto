@@ -11,8 +11,21 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
-import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.LocalDate
+import java.time.YearMonth
+
+/** Meses anteriores ao mês atual na janela inicial do Histórico (o futuro cresce pela rolagem). */
+const val MESES_ANTERIORES_INICIAIS: Long = 2
+
+/** Até quantos anos à frente do mês atual a janela pode avançar. */
+const val LIMITE_FUTURO_ANOS: Long = 1
+
+/**
+ * Dia que representa um mês de calendário na rolagem: hoje, se for o mês atual; senão o dia 15.
+ * Usado para decidir o mês de RH exibido no cabeçalho quando o bloco de um mês está à vista.
+ */
+fun diaRepresentativo(mes: YearMonth): LocalDate =
+    if (mes == YearMonth.now()) LocalDate.now() else mes.atDay(15)
 
 /**
  * Filtros disponíveis para a tela de histórico.
@@ -326,10 +339,11 @@ data class HistoryUiState(
     val apelidoEmprego: String? = null,
     val logoEmprego: String? = null,
     val diasHistorico: List<InfoDiaHistorico> = emptyList(),
-    val periodoSelecionado: PeriodoHistorico = PeriodoHistorico.periodoAtual(),
-    val periodosSelecionados: List<PeriodoHistorico> = listOf(periodoSelecionado),
-    val periodosDisponiveis: List<PeriodoHistorico> = emptyList(),
-    val showPeriodoSelector: Boolean = false,
+    /** Janela contínua de meses carregados (mesmo mecanismo do Calendário). */
+    val mesMaisAntigoCarregado: YearMonth = YearMonth.now().minusMonths(MESES_ANTERIORES_INICIAIS),
+    val mesMaisRecenteCarregado: YearMonth = YearMonth.now(),
+    /** Dia que está à vista na rolagem; define o mês de RH do cabeçalho. */
+    val diaVisivel: LocalDate = LocalDate.now(),
     val diaInicioFechamento: Int = 1,
     val filtroAtivo: FiltroHistorico = FiltroHistorico.TODOS,
     val isLoading: Boolean = false,
@@ -354,17 +368,10 @@ data class HistoryUiState(
     val totalDiasComRegistro: Int
         get() = diasHistorico.count { it.pontos.isNotEmpty() }
 
-    /** Aplica o filtro ativo e restrição de período à lista de dias */
+    /** Aplica os filtros ativos à lista de dias (a janela de meses já delimita o que é carregado). */
     val registrosFiltrados: List<InfoDiaHistorico>
         get() {
-            // Se não for calendário, filtra estritamente pelo período selecionado
-            val base = if (visualizacaoCalendario) {
-                diasHistorico
-            } else {
-                diasHistorico.filter { dia ->
-                    periodosSelecionados.any { p -> dia.data in p.dataInicio..p.dataFim }
-                }
-            }
+            val base = diasHistorico
 
             return base.filter { dia ->
                 if (filtrosAtivos.isEmpty()) return@filter true
@@ -398,22 +405,21 @@ data class HistoryUiState(
     val diasComProblemas: Int get() = resumoPeriodo.diasComProblemas
     val diasCompletos: Int get() = resumoPeriodo.diasCompletos
 
-    /** Só permite avançar se o período selecionado não for o atual ou futuro */
-    val podeIrProximoPeriodo: Boolean get() = !isPeriodoAtual && !periodosSelecionados.any { it.isFuturo }
+    /** Mês de RH que contém o [diaVisivel]; o resumo do cabeçalho e a exportação usam este intervalo. */
+    val mesRhVisivel: PeriodoHistorico
+        get() = mesRhDoDia(diaVisivel, diaInicioFechamento)
 
-    val isPeriodoAtual: Boolean get() = periodosSelecionados.any { it.contemHoje }
+    /** Meses da janela, do mais antigo ao mais recente. */
+    val mesesCarregados: List<YearMonth>
+        get() = generateSequence(mesMaisAntigoCarregado) { it.plusMonths(1) }
+            .takeWhile { it <= mesMaisRecenteCarregado }
+            .toList()
+
+    /** Só avança a janela até um ano à frente do mês atual. */
+    val podeAvancarMes: Boolean
+        get() = mesMaisRecenteCarregado < YearMonth.now().plusYears(LIMITE_FUTURO_ANOS)
+
     val usaPeriodoRHCustomizado: Boolean get() = diaInicioFechamento != 1
-
-    val periodoDescricao: String
-        get() = when {
-            periodosSelecionados.isEmpty() -> "Nenhum período"
-            periodosSelecionados.size == 1 -> periodosSelecionados.first().descricaoFormatada
-            else -> {
-                val minData = periodosSelecionados.minOf { it.dataInicio }
-                val maxData = periodosSelecionados.maxOf { it.dataFim }
-                "${minData.format(DateFormatters.DATA)} a ${maxData.format(DateFormatters.DATA)}"
-            }
-        }
 
     val periodoSubtitulo: String?
         get() = if (usaPeriodoRHCustomizado) "Período RH: dia $diaInicioFechamento" else null
@@ -421,17 +427,6 @@ data class HistoryUiState(
     /** Saldo acumulado total (anterior + período) */
     val saldoAcumuladoTotal: Int
         get() = saldoInicialPeriodo + resumoPeriodo.saldoPeriodoMinutos
-
-    val dataMaisAntiga: LocalDate? get() = periodosSelecionados.minOfOrNull { it.dataInicio }
-    val dataMaisRecente: LocalDate? get() = periodosSelecionados.maxOfOrNull { it.dataFim }
-
-    /** Saldo acumulado do dia mais antigo selecionado */
-    val saldoDiaMaisAntigo: Int
-        get() = dataMaisAntiga?.let { saldosAcumuladosPorDia[it] } ?: saldoInicialPeriodo
-
-    /** Saldo acumulado do dia mais recente selecionado */
-    val saldoDiaMaisRecente: Int
-        get() = dataMaisRecente?.let { saldosAcumuladosPorDia[it] } ?: saldoAcumuladoTotal
 
     fun saldoAcumuladoAte(data: LocalDate): Int =
         saldosAcumuladosPorDia[data] ?: saldoInicialPeriodo

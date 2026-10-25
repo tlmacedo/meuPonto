@@ -1,84 +1,56 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-//import androidx.compose.ui.layout.positionInParent
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
-import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
-import br.com.tlmacedo.meuponto.presentation.components.CalendarView
+import androidx.lifecycle.repeatOnLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
-import br.com.tlmacedo.meuponto.util.DateFormatters
+import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
@@ -96,39 +68,41 @@ fun HistoryScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
-    LaunchedEffect(viewModel) {
-        viewModel.uiEvent.collect { evento ->
-            when (evento) {
-                is HistoryUiEvent.MostrarMensagem -> {
-                    snackbarHostState.showSnackbar(evento.texto)
-                    viewModel.limparErro()
-                }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var rolagem by remember { mutableStateOf<RolagemSolicitada?>(null) }
+    var proximoPedidoRolagem by remember { mutableLongStateOf(0L) }
 
-                is HistoryUiEvent.CompartilharCsv -> {
-                    val file = File(context.cacheDir, evento.nomeArquivo)
-                    file.writeText(evento.csv)
-
-                    val uri: Uri = FileProvider.getUriForFile(
-                        context,
-                        "${context.packageName}.fileprovider",
-                        file
-                    )
-
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/csv"
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        putExtra(
-                            Intent.EXTRA_SUBJECT,
-                            "Relatório de Ponto - ${viewModel.uiState.value.periodoSelecionado.descricaoFormatada}"
-                        )
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    // Coleta só com a tela visível (STARTED); o snackbar roda em coroutine própria para não
+    // atrasar o compartilhamento do CSV enquanto a mensagem está na tela.
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.uiEvent.collect { evento ->
+                when (evento) {
+                    is HistoryUiEvent.MostrarMensagem -> launch {
+                        snackbarHostState.showSnackbar(evento.texto)
+                        viewModel.limparErro()
                     }
 
-                    context.startActivity(Intent.createChooser(shareIntent, "Compartilhar Relatório"))
-                    viewModel.limparCsvExportado()
+                    is HistoryUiEvent.CompartilharCsv -> {
+                        compartilharCsv(
+                            context = context,
+                            evento = evento,
+                            assunto = "Relatório de Ponto - " +
+                                viewModel.uiState.value.mesRhVisivel.descricaoFormatada
+                        )
+                        viewModel.limparCsvExportado()
+                    }
+
+                    is HistoryUiEvent.RolarParaData ->
+                        rolagem = RolagemSolicitada(evento.data, ++proximoPedidoRolagem)
                 }
             }
         }
+    }
+
+    // Ao abrir e ao trocar entre calendário e lista, volta para o dia à vista (hoje na abertura).
+    LaunchedEffect(uiState.visualizacaoCalendario) {
+        rolagem = RolagemSolicitada(viewModel.uiState.value.diaVisivel, ++proximoPedidoRolagem)
     }
 
     HistoryContent(
@@ -138,9 +112,10 @@ fun HistoryScreen(
         onNovaAusencia = { onNovaAusenciaComData(it.toString()) },
         onNovoFeriado = { onNovoFeriadoComData(it.toString()) },
         onNavigateToGraficos = onNavigateToGraficos,
-        onPeriodoAnterior = viewModel::periodoAnterior,
-        onProximoPeriodo = viewModel::proximoPeriodo,
-        onIrParaAtual = viewModel::irParaPeriodoAtual,
+        onIrParaHoje = viewModel::irParaHoje,
+        onDefinirDiaVisivel = viewModel::definirDiaVisivel,
+        onCarregarMesAnterior = viewModel::carregarMesAnterior,
+        onCarregarProximoMes = viewModel::carregarProximoMes,
         onFiltroSelecionado = viewModel::alterarFiltro,
         onToggleDiaExpandido = viewModel::toggleDiaExpandido,
         onToggleResumoExpandido = viewModel::toggleResumoExpandido,
@@ -148,11 +123,31 @@ fun HistoryScreen(
         onToggleVisualizacao = viewModel::toggleVisualizacao,
         onLimparFiltros = viewModel::limparFiltros,
         onExportar = viewModel::exportarParaCsv,
-        onTogglePeriodoSelection = viewModel::togglePeriodoSelection,
-        onShowPeriodoSelector = viewModel::setShowPeriodoSelector,
         onDismissDragTip = viewModel::dispensarDicaArrastarResumo,
+        rolagemSolicitada = rolagem,
         snackbarHostState = snackbarHostState
     )
+}
+
+/** Grava o CSV no cache e abre o compartilhamento do sistema. */
+private fun compartilharCsv(context: Context, evento: HistoryUiEvent.CompartilharCsv, assunto: String) {
+    val file = File(context.cacheDir, evento.nomeArquivo)
+    file.writeText(evento.csv)
+
+    val uri: Uri = FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        file
+    )
+
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/csv"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, assunto)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    context.startActivity(Intent.createChooser(shareIntent, "Compartilhar Relatório"))
 }
 
 @Composable
@@ -163,9 +158,10 @@ fun HistoryContent(
     onNovaAusencia: (LocalDate) -> Unit,
     onNovoFeriado: (LocalDate) -> Unit,
     onNavigateToGraficos: () -> Unit,
-    onPeriodoAnterior: () -> Unit,
-    onProximoPeriodo: () -> Unit,
-    onIrParaAtual: () -> Unit,
+    onIrParaHoje: () -> Unit,
+    onDefinirDiaVisivel: (LocalDate) -> Unit,
+    onCarregarMesAnterior: () -> Unit,
+    onCarregarProximoMes: () -> Unit,
     onFiltroSelecionado: (FiltroHistorico) -> Unit,
     onToggleDiaExpandido: (LocalDate) -> Unit,
     onToggleResumoExpandido: () -> Unit,
@@ -173,10 +169,9 @@ fun HistoryContent(
     onToggleVisualizacao: () -> Unit,
     onLimparFiltros: () -> Unit,
     onExportar: () -> Unit,
-    onTogglePeriodoSelection: (PeriodoHistorico) -> Unit,
-    onShowPeriodoSelector: (Boolean) -> Unit,
     onDismissDragTip: () -> Unit,
     modifier: Modifier = Modifier,
+    rolagemSolicitada: RolagemSolicitada? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     var showFabMenu by remember { mutableStateOf(false) }
@@ -184,8 +179,6 @@ fun HistoryContent(
 
     val registrosFiltrados = remember(
         uiState.diasHistorico,
-        uiState.visualizacaoCalendario,
-        uiState.periodosSelecionados,
         uiState.filtrosAtivos
     ) {
         uiState.registrosFiltrados
@@ -195,11 +188,11 @@ fun HistoryContent(
         registrosFiltrados.size
     }
 
-    val temPeriodoFuturoSelecionado = remember(uiState.periodosSelecionados) {
-        uiState.periodosSelecionados.any { it.isFuturo }
-    }
+    val listState = rememberLazyListState()
+    val mostrarResumo = uiState.hasRegistros && !uiState.isLoading
+    // Itens fixos antes dos dias: resumo e filtros (quando há registros) e o indicador de filtro.
+    val itensAntesDosDias = (if (mostrarResumo) 2 else 0) + (if (uiState.filtrosAtivos.isNotEmpty()) 1 else 0)
 
-    val mesFormatter = remember { DateFormatters.MES_ANO }
     val filterOptions = buildHistoryFilterOptions(uiState.resumoPeriodo, uiState.filtrosAtivos)
 
     if (showHistoryFilters) {
@@ -238,6 +231,13 @@ fun HistoryContent(
                             label = if (uiState.visualizacaoCalendario) "Ver Lista" else "Ver Calendário",
                             icon = if (uiState.visualizacaoCalendario) Icons.AutoMirrored.Filled.List else Icons.Default.ViewModule,
                             onClick = onToggleVisualizacao
+                        )
+                    )
+                    add(
+                        TopBarOverflowAction(
+                            label = "Ir para hoje",
+                            icon = Icons.Default.Today,
+                            onClick = onIrParaHoje
                         )
                     )
                     if (uiState.hasRegistros) {
@@ -293,40 +293,55 @@ fun HistoryContent(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            MonthNavigator(
-                periodoDescricao = uiState.periodoDescricao,
-                podeIrProximo = uiState.podeIrProximoPeriodo,
-                onPeriodoAnterior = onPeriodoAnterior,
-                onProximoPeriodo = onProximoPeriodo,
-                onIrParaAtual = onIrParaAtual,
-                onShowSelector = { onShowPeriodoSelector(true) }
-            )
+            if (uiState.visualizacaoCalendario) {
+                EfeitosRolagemContinua(
+                    listState = listState,
+                    chaveMaisAntiga = uiState.mesMaisAntigoCarregado.toString(),
+                    chaveMaisRecente = uiState.mesMaisRecenteCarregado.toString(),
+                    onDefinirDiaVisivel = onDefinirDiaVisivel,
+                    onCarregarMesAnterior = onCarregarMesAnterior,
+                    onCarregarProximoMes = onCarregarProximoMes
+                )
+            } else {
+                // Na lista os dias vão do mais recente (topo) ao mais antigo (fim).
+                EfeitosRolagemContinua(
+                    listState = listState,
+                    chaveMaisAntiga = registrosFiltrados.lastOrNull()?.data?.toString(),
+                    chaveMaisRecente = registrosFiltrados.firstOrNull()?.data?.toString(),
+                    maisAntigoNoTopo = false,
+                    onDefinirDiaVisivel = onDefinirDiaVisivel,
+                    onCarregarMesAnterior = onCarregarMesAnterior,
+                    onCarregarProximoMes = onCarregarProximoMes
+                )
+            }
 
-            val uniqueMonths = remember(uiState.periodosSelecionados) {
-                uiState.periodosSelecionados.flatMap { periodo ->
-                    val start = YearMonth.from(periodo.dataInicio)
-                    val end = YearMonth.from(periodo.dataFim)
-                    var current = start
-                    val months = mutableListOf<YearMonth>()
-                    while (!current.isAfter(end)) {
-                        months.add(current)
-                        current = current.plusMonths(1)
-                    }
-                    months
-                }.distinct().sorted()
+            EfeitoRolagemSolicitada(
+                listState = listState,
+                rolagem = rolagemSolicitada,
+                listaPronta = mostrarResumo && !uiState.isLoading
+            ) { data ->
+                if (uiState.visualizacaoCalendario) {
+                    val posicao = uiState.mesesCarregados.indexOf(YearMonth.from(data))
+                    if (posicao < 0) -1 else itensAntesDosDias + posicao
+                } else {
+                    // Lista em ordem decrescente: o primeiro dia que não é posterior a [data].
+                    val posicao = registrosFiltrados.indexOfFirst { !it.data.isAfter(data) }
+                    if (posicao < 0) -1 else itensAntesDosDias + posicao
+                }
             }
 
             LazyColumn(
+                state = listState,
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                if (uiState.hasRegistros && !uiState.isLoading) {
+                if (mostrarResumo) {
                     item {
                         ResumoMes(
                             resumoPeriodo = uiState.resumoPeriodo,
                             saldoInicialPeriodo = uiState.saldoInicialPeriodo,
                             saldoAcumuladoTotal = uiState.saldoAcumuladoTotal,
-                            isPeriodoFuturo = temPeriodoFuturoSelecionado,
+                            isPeriodoFuturo = uiState.mesRhVisivel.isFuturo,
                             isExpandido = uiState.resumoExpandido,
                             itensVisiveis = uiState.resumoPeriodoItensVisiveis,
                             ordemItens = uiState.resumoPeriodoOrdemItens,
@@ -367,42 +382,8 @@ fun HistoryContent(
                         }
                     }
 
-                    uiState.visualizacaoCalendario -> {
-                        items(
-                            items = uniqueMonths,
-                            key = { yearMonth -> yearMonth.toString() }
-                        ) { yearMonth ->
-                            val title = yearMonth.atDay(1).format(mesFormatter)
-                                .replaceFirstChar { it.uppercase() }
-
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                            )
-
-                            CalendarView(
-                                yearMonth = yearMonth,
-                                diasHistorico = uiState.diasHistorico,
-                                periodosAtivos = uiState.periodosSelecionados,
-                                filtrosAtivos = uiState.filtrosAtivos,
-                                showLegend = false,
-                                onDateClick = { date -> onNavigateToDay(date) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                            )
-
-                            Spacer(Modifier.height(24.dp))
-                        }
-
-                        item {
-                            Spacer(Modifier.height(16.dp))
-                            CalendarLegend()
-                        }
-                    }
+                    uiState.visualizacaoCalendario ->
+                        itensCalendarioContinuo(uiState, onDateClick = onNavigateToDay)
 
                     registrosFiltrados.isEmpty() -> {
                         item {
@@ -431,197 +412,6 @@ fun HistoryContent(
                     }
                 }
             }
-        }
-    }
-
-    if (uiState.showPeriodoSelector) {
-        PeriodoSelectorDialog(
-            periodos = uiState.periodosDisponiveis,
-            selecionados = uiState.periodosSelecionados,
-            onToggle = onTogglePeriodoSelection,
-            onDismiss = { onShowPeriodoSelector(false) }
-        )
-    }
-}
-
-@Composable
-private fun PeriodoSelectorDialog(
-    periodos: List<PeriodoHistorico>,
-    selecionados: List<PeriodoHistorico>,
-    onToggle: (PeriodoHistorico) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val adaptive = LocalAdaptiveInfo.current
-    ThemedAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Selecionar períodos para análise") },
-        text = {
-            LazyColumn(
-                modifier = Modifier.heightIn(
-                    max = if (adaptive.isShortHeight || adaptive.isVeryLargeFont) 280.dp else 400.dp
-                )
-            ) {
-                items(
-                    items = periodos,
-                    key = { periodo -> "${periodo.dataInicio}_${periodo.dataFim}_${periodo.descricaoFormatada}" }
-                ) { periodo ->
-                    val isSelected = selecionados.contains(periodo)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { onToggle(periodo) }
-                            .padding(vertical = 8.dp)
-                    ) {
-                        Checkbox(checked = isSelected, onCheckedChange = { onToggle(periodo) })
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = periodo.descricaoFormatada,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Aplicar filtros") }
-        }
-    )
-}
-
-@Composable
-private fun MonthNavigator(
-    periodoDescricao: String,
-    podeIrProximo: Boolean,
-    onPeriodoAnterior: () -> Unit,
-    onProximoPeriodo: () -> Unit,
-    onIrParaAtual: () -> Unit,
-    onShowSelector: () -> Unit
-) {
-    ThemedOutlinedSurface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp)
-        ) {
-            IconButton(
-                onClick = onPeriodoAnterior,
-                modifier = Modifier
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        RoundedCornerShape(8.dp)
-                    )
-                    .size(40.dp)
-            ) {
-                Icon(Icons.Default.ChevronLeft, "Anterior")
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(role = Role.Button) { onShowSelector() }
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
-            ) {
-                Icon(
-                    Icons.Default.CalendarMonth,
-                    null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = periodoDescricao,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Icon(
-                    Icons.Default.ArrowDropDown,
-                    null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            IconButton(
-                onClick = onProximoPeriodo,
-                enabled = podeIrProximo,
-                modifier = Modifier
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        RoundedCornerShape(8.dp)
-                    )
-                    .size(40.dp)
-            ) {
-                Icon(
-                    Icons.Default.ChevronRight,
-                    "Próximo",
-                    tint = if (podeIrProximo) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResumoPrincipalItem(
-    label: String,
-    valor: String,
-    sublabel: String?,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    emoji: String? = null,
-    cor: Color = MaterialTheme.colorScheme.onSurface
-) {
-    @Suppress("DEPRECATION")
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-    ) {
-        if (icon != null) {
-            Icon(icon, null, tint = cor, modifier = Modifier.size(20.dp))
-        } else if (emoji != null) {
-            Text(emoji, fontSize = 18.sp)
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            valor,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = cor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            textAlign = TextAlign.Center,
-            overflow = TextOverflow.Ellipsis
-        )
-        sublabel?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }

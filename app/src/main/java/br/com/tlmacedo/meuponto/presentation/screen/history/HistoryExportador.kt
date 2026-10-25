@@ -6,7 +6,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCa
 import java.time.LocalDate
 
 /**
- * Gera o texto CSV do relatório do período selecionado no Histórico.
+ * Gera o texto CSV do relatório do mês de RH visível no Histórico.
  */
 internal class HistoryExportador(
     private val gerarResumoPeriodoUseCase: GerarResumoPeriodoUseCase,
@@ -14,19 +14,23 @@ internal class HistoryExportador(
 ) {
 
     /**
-     * Devolve o CSV do período, ou null quando não há período selecionado
-     * ou emprego atual para consultar o resumo.
+     * Devolve o CSV do mês de RH visível, ou null quando faltam dias carregados
+     * e não há emprego atual para consultar o resumo.
      */
-    suspend fun gerarCsv(stateAtual: HistoryUiState, empregoIdAtual: Long?): String? {
-        val periodos = stateAtual.periodosSelecionados
-        if (periodos.isEmpty()) return null
-
-        val dataInicio = periodos.minOf { it.dataInicio }
-        val dataFim = periodos.maxOf { it.dataFim }
+    suspend fun gerarCsv(
+        stateAtual: HistoryUiState,
+        empregoIdAtual: Long?,
+        diasDoMesRh: List<InfoDiaHistorico> = emptyList()
+    ): String? {
+        val mesRh = stateAtual.mesRhVisivel
+        val dataInicio = mesRh.dataInicio
+        val dataFim = mesRh.dataFim
 
         val ajustesPorData = emptyMap<LocalDate, Int>()
 
-        val resumosDoPeriodo = stateAtual.diasHistorico
+        // Dias da janela e do passe do mês de RH (que cobre o mês inteiro mesmo além da janela).
+        val resumosDoPeriodo = (stateAtual.diasHistorico + diasDoMesRh)
+            .distinctBy { it.data }
             .asSequence()
             .filter { info ->
                 info.data >= dataInicio && info.data <= dataFim
@@ -35,7 +39,10 @@ internal class HistoryExportador(
             .sortedBy { it.data }
             .toList()
 
-        val resumoPeriodo = if (resumosDoPeriodo.isNotEmpty()) {
+        // Só usa os dias já carregados se cobrirem o mês de RH inteiro; senão consulta o caso de uso.
+        val janelaCobreMes = resumosDoPeriodo.size.toLong() == mesRh.totalDias.toLong()
+
+        val resumoPeriodo = if (janelaCobreMes) {
             GerarResumoPeriodoUseCase.calcular(
                 dataInicio = dataInicio,
                 dataFim = dataFim,

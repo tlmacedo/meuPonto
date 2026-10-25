@@ -18,4 +18,6 @@ sealed interface HistoryAction {
     ) : HistoryAction
     data object DispensarDicaArrastar : HistoryAction
     data object Exportar : HistoryAction
+    data object IrParaHoje : HistoryAction
+    data class IrParaMes(val ano: Int, val mes: Int) : HistoryAction
 }

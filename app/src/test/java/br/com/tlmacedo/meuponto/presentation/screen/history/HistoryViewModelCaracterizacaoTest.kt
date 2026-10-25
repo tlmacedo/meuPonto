@@ -285,10 +285,12 @@ class HistoryViewModelCaracterizacaoTest {
     // Exportação CSV
     // ---------------------------------------------------------------------
 
+    // Alterado de propósito na Onda 1B (Task 6): eixo por janela de meses / mês de RH
     @Test
     fun `exportarParaCsv publica csvParaExportar e limparCsvExportado zera`() {
         val viewModel = criarViewModel()
-        val periodo = viewModel.uiState.value.periodoSelecionado
+        // O botão Exportar agora exporta o mês de RH visível (a exportação por período vai para os Relatórios).
+        val periodo = viewModel.uiState.value.mesRhVisivel
         val resumoDominio = mockk<GerarResumoPeriodoUseCase.ResumoPeriodo>(relaxed = true)
         coEvery {
             gerarResumoPeriodoUseCase(1L, periodo.dataInicio, periodo.dataFim, any())
@@ -486,20 +488,17 @@ class HistoryViewModelCaracterizacaoTest {
         )
     }
 
+    // Alterado de propósito na Onda 1B (Task 6): eixo por janela de meses / mês de RH
     @Test
-    fun `registrosFiltrados na lista restringe aos periodos selecionados e no calendario nao`() {
-        val periodo = PeriodoHistorico(segunda, segunda.plusDays(1))
+    fun `registrosFiltrados nao restringe por periodo nem na lista nem no calendario`() {
         val naLista = HistoryUiState(
             visualizacaoCalendario = false,
-            periodosSelecionados = listOf(periodo),
             diasHistorico = todosOsDias
         )
         val noCalendario = naLista.copy(visualizacaoCalendario = true)
 
-        assertEquals(
-            listOf(diaUtilSemPonto.data, diaCompleto.data),
-            naLista.registrosFiltrados.map { it.data }
-        )
+        // A janela contínua de meses já delimita o que é carregado; a lista mostra todos os dias.
+        assertEquals(todosOsDias.map { it.data }, naLista.registrosFiltrados.map { it.data })
         assertEquals(todosOsDias.map { it.data }, noCalendario.registrosFiltrados.map { it.data })
     }
 }
