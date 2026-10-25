@@ -320,6 +320,7 @@ private fun HistoryContentEfetivo(
                     listState = listState,
                     chaveMaisAntiga = uiState.mesMaisAntigoCarregado.toString(),
                     chaveMaisRecente = uiState.mesMaisRecenteCarregado.toString(),
+                    janelaCarregada = uiState.mesMaisAntigoCarregado to uiState.mesMaisRecenteCarregado,
                     onDefinirDiaVisivel = onDefinirDiaVisivel,
                     onCarregarMesAnterior = onCarregarMesAnterior,
                     onCarregarProximoMes = onCarregarProximoMes
@@ -331,6 +332,7 @@ private fun HistoryContentEfetivo(
                     chaveMaisAntiga = registrosFiltrados.lastOrNull()?.data?.toString(),
                     chaveMaisRecente = registrosFiltrados.firstOrNull()?.data?.toString(),
                     maisAntigoNoTopo = false,
+                    janelaCarregada = uiState.mesMaisAntigoCarregado to uiState.mesMaisRecenteCarregado,
                     onDefinirDiaVisivel = onDefinirDiaVisivel,
                     onCarregarMesAnterior = onCarregarMesAnterior,
                     onCarregarProximoMes = onCarregarProximoMes

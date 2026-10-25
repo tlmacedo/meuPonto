@@ -85,8 +85,16 @@ private fun diaDaChave(chave: String): LocalDate? = runCatching {
 private data class VisibilidadeDaLista(
     val dia: LocalDate?,
     val tocaMaisAntigo: Boolean,
-    val tocaMaisRecente: Boolean
+    val tocaMaisRecente: Boolean,
+    /** Identifica a janela carregada: muda a cada carga, mesmo que as chaves das pontas não mudem. */
+    val janela: Any?
 )
+
+/**
+ * Quantas cargas seguidas uma ponta pode pedir sem que a chave dela mude (lista filtrada em que os
+ * meses novos não trazem dia que passe no filtro) antes de o efeito desistir.
+ */
+internal const val MAX_CARGAS_SEM_NOVIDADE = 12
 
 /**
  * Liga a rolagem à janela contínua: informa o dia à vista e pede mais meses nas pontas.
@@ -94,6 +102,10 @@ private data class VisibilidadeDaLista(
  * Os itens de dados têm chave de texto (mês ou dia); [chaveMaisAntiga] e [chaveMaisRecente] são as
  * chaves das pontas da lista. Nada é pedido antes de o usuário rolar, para a janela inicial não
  * crescer sozinha (o futuro cresce só pela rolagem).
+ *
+ * [janelaCarregada] muda a cada carga: com filtro ativo a chave da ponta pode não mudar quando o mês
+ * novo não traz dia que passe no filtro, e sem isso a rolagem parava de carregar. Esse encadeamento é
+ * limitado a [MAX_CARGAS_SEM_NOVIDADE] cargas seguidas com a mesma chave na ponta.
  */
 @Composable
 internal fun EfeitosRolagemContinua(
@@ -102,12 +114,14 @@ internal fun EfeitosRolagemContinua(
     chaveMaisRecente: String?,
     /** `true` quando o mês/dia mais antigo fica no topo da lista (calendário); `false` na lista (mais recente no topo). */
     maisAntigoNoTopo: Boolean = true,
+    janelaCarregada: Any? = null,
     onDefinirDiaVisivel: (LocalDate) -> Unit,
     onCarregarMesAnterior: () -> Unit,
     onCarregarProximoMes: () -> Unit
 ) {
     val antiga by rememberUpdatedState(chaveMaisAntiga)
     val recente by rememberUpdatedState(chaveMaisRecente)
+    val janela by rememberUpdatedState(janelaCarregada)
     val definirDia by rememberUpdatedState(onDefinirDiaVisivel)
     val carregarAnterior by rememberUpdatedState(onCarregarMesAnterior)
     val carregarProximo by rememberUpdatedState(onCarregarProximoMes)
@@ -119,6 +133,8 @@ internal fun EfeitosRolagemContinua(
     }
 
     LaunchedEffect(listState) {
+        val antigaSemNovidade = LimiteSemNovidade()
+        val recenteSemNovidade = LimiteSemNovidade()
         snapshotFlow {
             val visiveis = listState.layoutInfo.visibleItemsInfo
             val chaves = visiveis.mapNotNull { it.key as? String }
@@ -131,15 +147,31 @@ internal fun EfeitosRolagemContinua(
             VisibilidadeDaLista(
                 dia = if (usuarioRolou) chaves.firstNotNullOfOrNull { diaDaChave(it) } else null,
                 tocaMaisAntigo = usuarioRolou && antiga != null && antigaDisparaNoTopo,
-                tocaMaisRecente = usuarioRolou && recente != null && recenteDisparaNoTopo
+                tocaMaisRecente = usuarioRolou && recente != null && recenteDisparaNoTopo,
+                janela = janela
             )
         }
             .distinctUntilChanged()
             .collect { visibilidade ->
                 visibilidade.dia?.let(definirDia)
-                if (visibilidade.tocaMaisAntigo) carregarAnterior()
-                if (visibilidade.tocaMaisRecente) carregarProximo()
+                if (visibilidade.tocaMaisAntigo && antigaSemNovidade.permitir(antiga)) carregarAnterior()
+                if (visibilidade.tocaMaisRecente && recenteSemNovidade.permitir(recente)) carregarProximo()
             }
+    }
+}
+
+/** Conta cargas seguidas pedidas por uma ponta cuja chave não mudou; zera quando a chave muda. */
+private class LimiteSemNovidade {
+    private var ultimaChave: String? = null
+    private var seguidas = 0
+
+    fun permitir(chave: String?): Boolean {
+        if (chave != ultimaChave) {
+            ultimaChave = chave
+            seguidas = 0
+            return true
+        }
+        return ++seguidas <= MAX_CARGAS_SEM_NOVIDADE
     }
 }
 
