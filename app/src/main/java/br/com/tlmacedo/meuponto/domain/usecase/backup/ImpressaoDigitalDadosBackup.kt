@@ -227,6 +227,7 @@ class ImpressaoDigitalDadosBackup internal constructor(
             "configuracao_pontes_ano",
             "configuracoes_emprego",
             "configuracoes_notificacao_emprego",
+            "documentos_ferias",
             "empregos",
             "evento_banco_horas",
             "fechamentos_periodo",
