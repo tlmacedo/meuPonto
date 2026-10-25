@@ -244,6 +244,15 @@ class HomeViewModel @Inject constructor(
         carregarPontosDoDia = { carga.carregarPontosDoDia() }
     )
 
+    private val empregos = HomeEmpregosENavegacao(
+        _uiState = _uiState,
+        _uiEvent = _uiEvent,
+        viewModelScope = viewModelScope,
+        trocarEmpregoAtivoUseCase = trocarEmpregoAtivoUseCase,
+        carregarConfiguracaoEmprego = { a -> carga.carregarConfiguracaoEmprego(a) },
+        recarregarDados = { carga.recarregarDados() }
+    )
+
     init {
         carga.carregarUsuarioLogado()
         carga.carregarEmpregoAtivo()
@@ -411,14 +420,14 @@ class HomeViewModel @Inject constructor(
 
             is HomeAction.LimparItemDestacado ->
                 _uiState.update { it.copy(itemKeyParaDestacar = null) }
-            is HomeAction.AbrirSeletorEmprego -> abrirSeletorEmprego()
-            is HomeAction.FecharSeletorEmprego -> fecharSeletorEmprego()
-            is HomeAction.SelecionarEmprego -> selecionarEmprego(action.emprego)
-            is HomeAction.NavegarParaHistorico -> navegarParaHistorico()
-            is HomeAction.NavegarParaConfiguracoes -> navegarParaConfiguracoes()
-            is HomeAction.NavegarParaBackup -> navegarParaBackup()
+            is HomeAction.AbrirSeletorEmprego -> empregos.abrirSeletorEmprego()
+            is HomeAction.FecharSeletorEmprego -> empregos.fecharSeletorEmprego()
+            is HomeAction.SelecionarEmprego -> empregos.selecionarEmprego(action.emprego)
+            is HomeAction.NavegarParaHistorico -> empregos.navegarParaHistorico()
+            is HomeAction.NavegarParaConfiguracoes -> empregos.navegarParaConfiguracoes()
+            is HomeAction.NavegarParaBackup -> empregos.navegarParaBackup()
             is HomeAction.AtualizarHora -> observadores.atualizarHora()
-            is HomeAction.LimparErro -> limparErro()
+            is HomeAction.LimparErro -> empregos.limparErro()
             is HomeAction.SetErroInline -> _uiState.update { it.copy(erro = action.mensagem) }
             is HomeAction.RecarregarDados -> carga.recarregarDados()
             is HomeAction.MostrarMensagem -> {
@@ -431,16 +440,16 @@ class HomeViewModel @Inject constructor(
 
             is HomeAction.AbrirDatePicker -> navegacaoData.abrirDatePicker()
             is HomeAction.FecharDatePicker -> navegacaoData.fecharDatePicker()
-            is HomeAction.NavegarParaNovoEmprego -> navegarParaNovoEmprego()
-            is HomeAction.NavegarParaEditarEmprego -> navegarParaEditarEmprego()
-            is HomeAction.AbrirMenuEmprego -> abrirMenuEmprego()
-            is HomeAction.FecharMenuEmprego -> fecharMenuEmprego()
+            is HomeAction.NavegarParaNovoEmprego -> empregos.navegarParaNovoEmprego()
+            is HomeAction.NavegarParaEditarEmprego -> empregos.navegarParaEditarEmprego()
+            is HomeAction.AbrirMenuEmprego -> empregos.abrirMenuEmprego()
+            is HomeAction.FecharMenuEmprego -> empregos.fecharMenuEmprego()
             is HomeAction.AbrirDialogFechamentoCiclo -> ciclo.abrirDialogFechamentoCiclo()
             is HomeAction.FecharDialogFechamentoCiclo -> ciclo.fecharDialogFechamentoCiclo()
             is HomeAction.ConfirmarFechamentoCiclo -> ciclo.confirmarFechamentoCiclo()
             is HomeAction.NavegarParaHistoricoCiclos -> ciclo.navegarParaHistoricoCiclos()
             is HomeAction.NavegarParaGraficosDoCiclo -> ciclo.navegarParaGraficosDoCiclo()
-            is HomeAction.NavegarParaEditarJornada -> navegarParaEditarJornada()
+            is HomeAction.NavegarParaEditarJornada -> empregos.navegarParaEditarJornada()
 
             // NOVO MODAL DE REGISTRO
             is HomeAction.AbrirRegistrarPontoModal -> abrirRegistrarPontoModal(action.dataHora)
@@ -1663,76 +1672,8 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun abrirMenuEmprego() {
-        _uiState.update { it.copy(showEmpregoMenu = true) }
-    }
-
-    private fun fecharMenuEmprego() {
-        _uiState.update { it.copy(showEmpregoMenu = false) }
-    }
-
-    private fun navegarParaNovoEmprego() {
-        viewModelScope.launch {
-            fecharMenuEmprego()
-            _uiEvent.emit(HomeUiEvent.NavegarParaNovoEmprego)
-        }
-    }
-
-    private fun navegarParaEditarEmprego() {
-        val empregoId = _uiState.value.empregoAtivo?.id ?: return
-        viewModelScope.launch {
-            fecharMenuEmprego()
-            _uiEvent.emit(HomeUiEvent.NavegarParaEditarEmprego(empregoId))
-        }
-    }
-
     fun dismissarPopupInconsistencia() {
         _uiState.update { it.copy(inconsistenciaPopupDismissed = true) }
-    }
-
-    private fun abrirSeletorEmprego() {
-        _uiState.update { it.copy(showEmpregoSelector = true) }
-    }
-
-    private fun fecharSeletorEmprego() {
-        _uiState.update { it.copy(showEmpregoSelector = false) }
-    }
-
-    private fun selecionarEmprego(emprego: Emprego) {
-        viewModelScope.launch {
-            // Fechar modais ao trocar de emprego
-            if (_uiState.value.temModalAberto) {
-                _uiState.update {
-                    it.copy(
-                        edicaoModal = null,
-                        exclusaoModal = null,
-                        localizacaoModal = null,
-                        fotoModal = null
-                    )
-                }
-            }
-
-            when (val resultado = trocarEmpregoAtivoUseCase(emprego)) {
-                is TrocarEmpregoAtivoUseCase.Resultado.Sucesso -> {
-                    fecharSeletorEmprego()
-                    _uiEvent.emit(HomeUiEvent.EmpregoTrocado(emprego.nome))
-                    carga.carregarConfiguracaoEmprego(emprego.id)
-                    carga.recarregarDados()
-                }
-
-                is TrocarEmpregoAtivoUseCase.Resultado.NaoEncontrado -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarErro("Emprego não encontrado"))
-                }
-
-                is TrocarEmpregoAtivoUseCase.Resultado.EmpregoIndisponivel -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarErro("Emprego indisponível"))
-                }
-
-                is TrocarEmpregoAtivoUseCase.Resultado.Erro -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.mensagem))
-                }
-            }
-        }
     }
 
     private fun abrirTimePicker() {
@@ -1944,41 +1885,6 @@ class HomeViewModel @Inject constructor(
         } else if (_uiState.value.edicaoModal != null) {
             atualizarFotoEdicaoModal(uri, br.com.tlmacedo.meuponto.domain.model.FotoOrigem.GALERIA)
         }
-    }
-
-    private fun navegarParaEdicao(pontoId: Long) {
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.NavegarParaEditarPonto(pontoId))
-        }
-    }
-
-    private fun navegarParaHistorico() {
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.NavegarParaHistorico)
-        }
-    }
-
-    private fun navegarParaConfiguracoes() {
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.NavegarParaConfiguracoes)
-        }
-    }
-
-    private fun navegarParaBackup() {
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.NavegarParaBackup)
-        }
-    }
-
-    private fun navegarParaEditarJornada() {
-        val empregoId = _uiState.value.empregoAtivo?.id ?: return
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.NavegarParaEditarJornada(empregoId))
-        }
-    }
-
-    private fun limparErro() {
-        _uiState.update { it.copy(erro = null) }
     }
 
     private fun adicionarImagemAusenciaCamera(ausencia: Ausencia) {
