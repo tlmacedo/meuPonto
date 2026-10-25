@@ -10,8 +10,6 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.data.local.preferences.BancoHorasPreferences
 import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.data.service.OcrService
-import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
-import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
@@ -25,7 +23,6 @@ import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.consulta.BuscarAusenciaPorDataUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ResultadoExcluirAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.banco.FecharCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.GerenciarCicloBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.InicializarCiclosRetroativosUseCase
@@ -52,7 +49,6 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
 import br.com.tlmacedo.meuponto.worker.CloudImageSyncScheduler
-import br.com.tlmacedo.meuponto.worker.CloudSyncQueueWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -68,7 +64,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 /**
  * ViewModel da tela Home.
@@ -306,6 +301,23 @@ class HomeViewModel @Inject constructor(
         salvarFotoComprovante = { a, b, c, d, e -> fotoComprovante.salvarFotoComprovante(a, b, c, d, e) }
     )
 
+    private val ausencias: HomeAusencias = HomeAusencias(
+        _uiState = _uiState,
+        _uiEvent = _uiEvent,
+        viewModelScope = viewModelScope,
+        context = context,
+        comprovanteImageStorage = comprovanteImageStorage,
+        ausenciaRepository = ausenciaRepository,
+        feriadoRepository = feriadoRepository,
+        salvarImagemAusenciaUseCase = salvarImagemAusenciaUseCase,
+        contarDocumentosFeriasUseCase = contarDocumentosFeriasUseCase,
+        excluirAusenciaUseCase = excluirAusenciaUseCase,
+        atualizarWidget = { carga.atualizarWidget() },
+        carregarBancoHoras = { saldo.carregarBancoHoras() },
+        carregarPontosDoDia = { carga.carregarPontosDoDia() },
+        fotoComprovante = fotoComprovante
+    )
+
     init {
         carga.carregarUsuarioLogado()
         carga.carregarEmpregoAtivo()
@@ -324,48 +336,6 @@ class HomeViewModel @Inject constructor(
         preferencias.observarEstiloResumoDia()
         preferencias.observarManterResumoBotaoRegistroFixos()
         preferencias.observarEstiloVisualizacaoTurno()
-    }
-
-    /**
-     * Observa alterações de ausência do emprego ativo e força recálculo da Home.
-     *
-     * Isso cobre criação, edição e exclusão de ausência feitas em tela/modal
-     * separado. A primeira emissão é ignorada para evitar recálculo duplicado
-     * logo na abertura da Home.
-     */
-    private fun editarFeriado(feriado: br.com.tlmacedo.meuponto.domain.model.feriado.Feriado) {
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.NavegarParaEditarFeriado(feriado.id))
-        }
-    }
-
-    private fun excluirFeriado(feriado: br.com.tlmacedo.meuponto.domain.model.feriado.Feriado) {
-        viewModelScope.launch {
-            runCatching {
-                _uiState.update {
-                    it.copy(
-                        isResumoDiaCalculando = true,
-                        isBancoHorasCalculando = true
-                    )
-                }
-
-                feriadoRepository.excluir(feriado)
-
-                carga.carregarPontosDoDia()
-                saldo.carregarBancoHoras()
-                carga.atualizarWidget()
-
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Feriado excluído"))
-            }.onFailure { erro ->
-                _uiState.update {
-                    it.copy(
-                        isResumoDiaCalculando = false,
-                        isBancoHorasCalculando = false,
-                        erro = erro.message ?: "Erro ao excluir feriado"
-                    )
-                }
-            }
-        }
     }
 
     /**
@@ -455,7 +425,7 @@ class HomeViewModel @Inject constructor(
             is HomeAction.AbrirFotoModal -> modaisPonto.abrirFotoModal(action.ponto)
             is HomeAction.FecharFotoModal -> modaisPonto.fecharFotoModal()
             is HomeAction.SalvarFotoModal -> modaisPonto.salvarFotoModal(action.pontoId, action.path)
-            is HomeAction.SalvarImagemEditadaAusencia -> salvarImagemEditadaAusencia(
+            is HomeAction.SalvarImagemEditadaAusencia -> ausencias.salvarImagemEditadaAusencia(
                 action.ausenciaId,
                 action.path
             )
@@ -553,7 +523,7 @@ class HomeViewModel @Inject constructor(
                         br.com.tlmacedo.meuponto.domain.model.FotoOrigem.CAMERA
                     )
                 } else if (_uiState.value.ausenciaParaAdicionarImagem != null) {
-                    _uiState.value.cameraUri?.let { salvarImagemDeAusencia(it) }
+                    _uiState.value.cameraUri?.let { ausencias.salvarImagemDeAusencia(it) }
                 } else {
                     fotoComprovante.confirmarFotoCamera()
                 }
@@ -565,7 +535,7 @@ class HomeViewModel @Inject constructor(
                 } else if (_uiState.value.edicaoModal != null) {
                     fotoOcr.atualizarFotoEdicaoModal(action.uri, action.origem)
                 } else if (_uiState.value.ausenciaParaAdicionarImagem != null) {
-                    salvarImagemDeAusencia(action.uri)
+                    ausencias.salvarImagemDeAusencia(action.uri)
                 } else {
                     fotoComprovante.selecionarFotoComprovante(action.uri)
                 }
@@ -586,35 +556,35 @@ class HomeViewModel @Inject constructor(
                 }
             }
 
-            is HomeAction.EditarFeriado -> editarFeriado(action.feriado)
-            is HomeAction.ExcluirFeriado -> excluirFeriado(action.feriado)
+            is HomeAction.EditarFeriado -> ausencias.editarFeriado(action.feriado)
+            is HomeAction.ExcluirFeriado -> ausencias.excluirFeriado(action.feriado)
 
-            HomeAction.FecharVisualizacaoAnexoAusencia -> fecharVisualizacaoAnexoAusencia()
+            HomeAction.FecharVisualizacaoAnexoAusencia -> ausencias.fecharVisualizacaoAnexoAusencia()
 
-            is HomeAction.SolicitarRemocaoImagemAusencia -> solicitarRemocaoImagemAusencia(action.ausencia)
-            HomeAction.CancelarRemocaoImagemAusencia -> cancelarRemocaoImagemAusencia()
-            is HomeAction.ConfirmarRemocaoImagemAusencia -> confirmarRemocaoImagemAusencia(action.ausencia)
+            is HomeAction.SolicitarRemocaoImagemAusencia -> ausencias.solicitarRemocaoImagemAusencia(action.ausencia)
+            HomeAction.CancelarRemocaoImagemAusencia -> ausencias.cancelarRemocaoImagemAusencia()
+            is HomeAction.ConfirmarRemocaoImagemAusencia -> ausencias.confirmarRemocaoImagemAusencia(action.ausencia)
 
-            is HomeAction.EditarAusencia -> editarAusencia(action.ausencia)
-            is HomeAction.AbrirFerias -> abrirFerias()
+            is HomeAction.EditarAusencia -> ausencias.editarAusencia(action.ausencia)
+            is HomeAction.AbrirFerias -> ausencias.abrirFerias()
 
-            is HomeAction.SolicitarExcluirAusencia -> solicitarExcluirAusencia(action.ausencia)
-            HomeAction.CancelarExcluirAusencia -> cancelarExcluirAusencia()
-            is HomeAction.ConfirmarExcluirAusencia -> confirmarExcluirAusencia(action.ausencia)
+            is HomeAction.SolicitarExcluirAusencia -> ausencias.solicitarExcluirAusencia(action.ausencia)
+            HomeAction.CancelarExcluirAusencia -> ausencias.cancelarExcluirAusencia()
+            is HomeAction.ConfirmarExcluirAusencia -> ausencias.confirmarExcluirAusencia(action.ausencia)
 
-            is HomeAction.AdicionarImagemAusenciaCamera -> adicionarImagemAusenciaCamera(action.ausencia)
+            is HomeAction.AdicionarImagemAusenciaCamera -> ausencias.adicionarImagemAusenciaCamera(action.ausencia)
 
-            is HomeAction.AdicionarImagemAusenciaGaleria -> adicionarImagemAusenciaGaleria(action.ausencia)
+            is HomeAction.AdicionarImagemAusenciaGaleria -> ausencias.adicionarImagemAusenciaGaleria(action.ausencia)
 
-            is HomeAction.RemoverImagemAusencia -> removerImagemAusencia(action.ausencia)
+            is HomeAction.RemoverImagemAusencia -> ausencias.removerImagemAusencia(action.ausencia)
 
-            is HomeAction.VerAnexoAusencia -> verAnexoAusencia(action.ausencia)
+            is HomeAction.VerAnexoAusencia -> ausencias.verAnexoAusencia(action.ausencia)
 
-            is HomeAction.EditarImagemAusencia -> editarImagemAusencia(action.ausencia)
+            is HomeAction.EditarImagemAusencia -> ausencias.editarImagemAusencia(action.ausencia)
 
-            is HomeAction.AdicionarAnexoAusencia -> adicionarAnexoAusencia(action.ausencia)
+            is HomeAction.AdicionarAnexoAusencia -> ausencias.adicionarAnexoAusencia(action.ausencia)
 
-            is HomeAction.ExcluirAusencia -> excluirAusencia(action.ausencia)
+            is HomeAction.ExcluirAusencia -> ausencias.excluirAusencia(action.ausencia)
             is HomeAction.AbrirDocumentosFerias ->
                 _uiState.update { it.copy(ausenciaComDocumentosAbertos = action.ausencia) }
             HomeAction.FecharDocumentosFerias ->
@@ -624,225 +594,6 @@ class HomeViewModel @Inject constructor(
 
     fun dismissarPopupInconsistencia() {
         _uiState.update { it.copy(inconsistenciaPopupDismissed = true) }
-    }
-
-    private fun adicionarImagemAusenciaCamera(ausencia: Ausencia) {
-        _uiState.update {
-            it.copy(ausenciaParaAdicionarImagem = ausencia, showCameraCapture = true)
-        }
-    }
-
-    private fun adicionarImagemAusenciaGaleria(ausencia: Ausencia) {
-        _uiState.update {
-            it.copy(ausenciaParaAdicionarImagem = ausencia, showFotoSourceDialog = true)
-        }
-    }
-
-    private fun removerImagemAusencia(ausencia: Ausencia) {
-        solicitarRemocaoImagemAusencia(ausencia)
-    }
-
-    private fun editarImagemAusencia(ausencia: Ausencia) {
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.NavegarParaEditorImagemAusencia(ausencia.id))
-        }
-    }
-
-    private fun salvarImagemEditadaAusencia(ausenciaId: Long, path: String) {
-        viewModelScope.launch {
-            runCatching {
-                val arquivo = File(path)
-                val comprovantesDir = File(context.filesDir, "comprovantes")
-
-                val imagemUri = if (
-                    arquivo.absolutePath.startsWith(comprovantesDir.absolutePath)
-                ) {
-                    arquivo.name
-                } else {
-                    arquivo.absolutePath
-                }
-
-                ausenciaRepository.atualizarImagemUri(
-                    ausenciaId = ausenciaId,
-                    imagemUri = imagemUri,
-                    fotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.EDITADA
-                )
-
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Imagem atualizada"))
-            }.onFailure { erro ->
-                Timber.e(erro, "Erro ao salvar imagem editada da ausência")
-                _uiEvent.emit(
-                    HomeUiEvent.MostrarErro(
-                        erro.message ?: "Erro ao salvar imagem editada"
-                    )
-                )
-            }
-        }
-    }
-
-    private fun salvarImagemDeAusencia(uri: Uri) {
-        val ausencia = _uiState.value.ausenciaParaAdicionarImagem ?: return
-        _uiState.update {
-            it.copy(
-                ausenciaParaAdicionarImagem = null,
-                showCameraCapture = false,
-                showFotoSourceDialog = false
-            )
-        }
-        viewModelScope.launch {
-            val relativePath = salvarImagemAusenciaUseCase(uri, ausencia)
-            if (relativePath != null) {
-                ausenciaRepository.atualizarImagemUri(
-                    ausenciaId = ausencia.id,
-                    imagemUri = relativePath,
-                    fotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.CAMERA
-                )
-                fotoComprovante.enfileirarUploadImagem(
-                    entityType = CloudSyncQueueWorker.ENTITY_AUSENCIA_IMAGEM,
-                    entityId = ausencia.id,
-                    relativePath = relativePath
-                )
-                carga.carregarPontosDoDia()
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Comprovante salvo com sucesso."))
-            } else {
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao salvar comprovante."))
-            }
-        }
-    }
-
-    private fun verAnexoAusencia(ausencia: Ausencia) {
-        val imagemUri = ausencia.imagemUri
-        if (imagemUri.isNullOrBlank()) {
-            viewModelScope.launch {
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Esta ausência não possui comprovante."))
-            }
-            return
-        }
-
-        val resolvedPath = resolverPathAusencia(imagemUri)
-        _uiState.update {
-            it.copy(
-                ausenciaParaVisualizarAnexo = ausencia,
-                ausenciaAnexoPathResolvido = resolvedPath
-            )
-        }
-    }
-
-    private fun resolverPathAusencia(imagemUri: String): String = when {
-        imagemUri.startsWith("content://") || imagemUri.startsWith("file://") -> imagemUri
-        imagemUri.startsWith("/") -> imagemUri
-        else -> File(
-            comprovanteImageStorage.appContext.filesDir,
-            "comprovantes/$imagemUri"
-        ).absolutePath
-    }
-
-    private fun solicitarRemocaoImagemAusencia(ausencia: Ausencia) {
-        _uiState.update {
-            it.copy(ausenciaParaRemoverImagem = ausencia)
-        }
-    }
-
-    private fun cancelarRemocaoImagemAusencia() {
-        _uiState.update {
-            it.copy(ausenciaParaRemoverImagem = null)
-        }
-    }
-
-    private fun confirmarRemocaoImagemAusencia(ausencia: Ausencia) {
-        viewModelScope.launch {
-            try {
-                val ausenciaAtualizada = ausencia.copy(
-                    imagemUri = null
-                )
-
-                ausenciaRepository.atualizar(ausenciaAtualizada)
-
-                _uiState.update {
-                    it.copy(ausenciaParaRemoverImagem = null)
-                }
-
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Comprovante removido com sucesso."))
-                carga.carregarPontosDoDia()
-            } catch (e: Exception) {
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao remover comprovante."))
-            }
-        }
-    }
-
-    private fun abrirFerias() {
-        val empregoId = _uiState.value.empregoAtivo?.id ?: return
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.NavegarParaFerias(empregoId))
-        }
-    }
-
-    private fun editarAusencia(ausencia: Ausencia) {
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.NavegarParaEditarAusencia(ausencia.id))
-        }
-    }
-
-    private fun solicitarExcluirAusencia(ausencia: Ausencia) {
-        if (ausencia.tipo != TipoAusencia.Ferias) {
-            _uiState.update {
-                it.copy(ausenciaParaExcluir = ausencia, documentosDaAusenciaParaExcluir = 0)
-            }
-            return
-        }
-        // Férias: a confirmação diz quantos documentos vão junto; se a contagem falhar, segue sem ela.
-        viewModelScope.launch {
-            val quantidade = try {
-                contarDocumentosFeriasUseCase(ausencia.id)
-            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.w(e, "Falha ao contar documentos da férias")
-                0
-            }
-            _uiState.update {
-                it.copy(ausenciaParaExcluir = ausencia, documentosDaAusenciaParaExcluir = quantidade)
-            }
-        }
-    }
-
-    private fun cancelarExcluirAusencia() {
-        _uiState.update {
-            it.copy(ausenciaParaExcluir = null, documentosDaAusenciaParaExcluir = 0)
-        }
-    }
-
-    private fun confirmarExcluirAusencia(ausencia: Ausencia) {
-        viewModelScope.launch {
-            // O caso de uso também apaga os arquivos dos documentos das férias (sem órfãos).
-            when (excluirAusenciaUseCase(ausencia)) {
-                is ResultadoExcluirAusencia.Sucesso -> {
-                    _uiState.update {
-                        it.copy(ausenciaParaExcluir = null, documentosDaAusenciaParaExcluir = 0)
-                    }
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ausência excluída com sucesso."))
-                    carga.carregarPontosDoDia()
-                }
-
-                is ResultadoExcluirAusencia.Erro -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao excluir ausência."))
-                }
-            }
-        }
-    }
-
-    private fun fecharVisualizacaoAnexoAusencia() {
-        _uiState.update {
-            it.copy(ausenciaParaVisualizarAnexo = null, ausenciaAnexoPathResolvido = null)
-        }
-    }
-
-    private fun adicionarAnexoAusencia(ausencia: Ausencia) {
-        adicionarImagemAusenciaCamera(ausencia)
-    }
-
-    private fun excluirAusencia(ausencia: Ausencia) {
-        solicitarExcluirAusencia(ausencia)
     }
 
 }
