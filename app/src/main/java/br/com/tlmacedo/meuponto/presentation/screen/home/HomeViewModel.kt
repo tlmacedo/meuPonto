@@ -37,7 +37,6 @@ import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.consulta.BuscarAusenciaPorDataUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ResultadoExcluirAusencia
-import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.selecionarProximaFeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.banco.FecharCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.GerenciarCicloBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.InicializarCiclosRetroativosUseCase
@@ -76,17 +75,13 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -225,6 +220,18 @@ class HomeViewModel @Inject constructor(
         verificarCicloBancoHoras = { ciclo.verificarCicloBancoHoras() }
     )
 
+    private val observadores = HomeObservadoresDaTela(
+        _uiState = _uiState,
+        viewModelScope = viewModelScope,
+        uiState = uiState,
+        ausenciaRepository = ausenciaRepository,
+        obterDocumentosFeriasUseCase = obterDocumentosFeriasUseCase,
+        atualizarWidget = { carga.atualizarWidget() },
+        carregarBancoHoras = { saldo.carregarBancoHoras() },
+        carregarPontosDoDia = { carga.carregarPontosDoDia() },
+        recarregarAjustesSaldoDoDiaAtual = { ajustes.recarregarAjustesSaldoDoDiaAtual() }
+    )
+
     init {
         carga.carregarUsuarioLogado()
         carga.carregarEmpregoAtivo()
@@ -232,12 +239,12 @@ class HomeViewModel @Inject constructor(
         carga.carregarPontosDoDia()
         saldo.carregarBancoHoras()
         ajustes.observarAjustesSaldoDoDia()
-        observarMudancasAusenciasDoEmprego()
-        observarContadorFerias()
-        observarContagemDocumentosFerias()
-        observarFinalizacaoResumoDiaCalculado()
+        observadores.observarMudancasAusenciasDoEmprego()
+        observadores.observarContadorFerias()
+        observadores.observarContagemDocumentosFerias()
+        observadores.observarFinalizacaoResumoDiaCalculado()
         ciclo.observarGarantiaZeramentosAutomaticosBancoHoras()
-        iniciarRelogioAtualizado()
+        observadores.iniciarRelogioAtualizado()
         observarSyncStatus()
         dispararSyncQueueWorkerSeNecessario()
         observarEstiloResumoDia()
@@ -284,132 +291,6 @@ class HomeViewModel @Inject constructor(
                     )
                 }
             }
-        }
-    }
-
-    private fun observarMudancasAusenciasDoEmprego() {
-        viewModelScope.launch {
-            uiState
-                .map { state -> state.empregoAtivo?.id }
-                .distinctUntilChanged()
-                .collectLatest { empregoId ->
-                    if (empregoId == null || empregoId <= 0L) {
-                        return@collectLatest
-                    }
-
-                    var primeiraEmissao = true
-
-                    ausenciaRepository.observarPorEmprego(empregoId)
-                        .map { ausencias ->
-                            ausencias
-                                .map { ausencia ->
-                                    listOf(
-                                        ausencia.id,
-                                        ausencia.dataInicio,
-                                        ausencia.dataFim,
-                                        ausencia.tipo.descricao,
-                                        ausencia.ativo,
-                                        ausencia.exibirContadorFerias,
-                                        ausencia.atualizadoEm
-                                    ).joinToString("|")
-                                }
-                                .sorted()
-                        }
-                        .distinctUntilChanged()
-                        .collectLatest {
-                            if (primeiraEmissao) {
-                                primeiraEmissao = false
-                                return@collectLatest
-                            }
-
-                            Timber.i(
-                                "Ausências alteradas. Recalculando Home: empregoId=%d, dataSelecionada=%s",
-                                empregoId,
-                                _uiState.value.dataSelecionada
-                            )
-
-                            _uiState.update { state ->
-                                state.copy(
-                                    resumoDiaCompleto = null,
-                                    bancoHorasDiaAnteriorMinutos = null,
-                                    isResumoDiaCalculando = true,
-                                    isBancoHorasCalculando = true
-                                )
-                            }
-
-                            carga.carregarPontosDoDia()
-                            saldo.carregarBancoHoras()
-                            ajustes.recarregarAjustesSaldoDoDiaAtual()
-                            carga.atualizarWidget()
-                        }
-                }
-        }
-    }
-
-    private fun observarContadorFerias() {
-        viewModelScope.launch {
-            uiState
-                .map { state -> state.empregoAtivo?.id to state.dataSelecionada }
-                .distinctUntilChanged()
-                .collectLatest { (empregoId, dataAtiva) ->
-                    if (empregoId == null || empregoId <= 0L) {
-                        _uiState.update { it.copy(feriasCountdown = null) }
-                        return@collectLatest
-                    }
-
-                    ausenciaRepository.observarPorEmprego(empregoId)
-                        .collectLatest { ausencias ->
-                            _uiState.update { state ->
-                                /*
-                                 * O contador da Home deve ser calculado a partir do
-                                 * dia ativo na tela, não do relógio do dispositivo.
-                                 *
-                                 * Assim, ao navegar entre os dias, o card acompanha
-                                 * a data que o usuário está consultando.
-                                 */
-                                state.copy(
-                                    feriasCountdown = selecionarProximaFeriasCountdown(
-                                        ausencias = ausencias,
-                                        empregoId = empregoId,
-                                        hoje = dataAtiva
-                                    )
-                                )
-                            }
-                        }
-                }
-        }
-    }
-
-    /**
-     * Garante que o placeholder "--h --min" saia da tela assim que o resumo
-     * calculado chegar no UiState.
-     *
-     * Esse observador é defensivo para fluxos externos, como criação/edição/
-     * exclusão de ausência, onde o dado muda fora da Home e o recálculo vem
-     * por observer.
-     */
-    private fun observarFinalizacaoResumoDiaCalculado() {
-        Timber.i("evento=home_estado_fluxo_inicio func=observarFinalizacaoResumoDiaCalculado")
-        viewModelScope.launch {
-            uiState
-                .map { state ->
-                    Triple(
-                        state.dataSelecionada,
-                        state.resumoDiaCompleto,
-                        state.isResumoDiaCalculando
-                    )
-                }
-                .distinctUntilChanged()
-                .collectLatest { (_, resumoCompleto, calculando) ->
-                    if (calculando && resumoCompleto != null) {
-                        _uiState.update { state ->
-                            state.copy(
-                                isLoading = false,
-                                isResumoDiaCalculando = false
-                            )
-                        }
-                    }
-                }
         }
     }
 
@@ -580,7 +461,7 @@ class HomeViewModel @Inject constructor(
             is HomeAction.NavegarParaHistorico -> navegarParaHistorico()
             is HomeAction.NavegarParaConfiguracoes -> navegarParaConfiguracoes()
             is HomeAction.NavegarParaBackup -> navegarParaBackup()
-            is HomeAction.AtualizarHora -> atualizarHora()
+            is HomeAction.AtualizarHora -> observadores.atualizarHora()
             is HomeAction.LimparErro -> limparErro()
             is HomeAction.SetErroInline -> _uiState.update { it.copy(erro = action.mensagem) }
             is HomeAction.RecarregarDados -> carga.recarregarDados()
@@ -1853,41 +1734,6 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(inconsistenciaPopupDismissed = true) }
     }
 
-    private fun iniciarRelogioAtualizado() {
-        viewModelScope.launch {
-            while (true) {
-                val agora = LocalTime.now()
-                var proximoDelayMs = 60_000L
-
-                _uiState.update { state ->
-                    // ProximoPontoCard exibe segundos (HH:mm:ss) sempre que estamos em "hoje" e precisa receber atualização a cada segundo,
-                    // então atualizamos a cada 1 s ao ver o dia atual — independente de turno aberto.
-                    val deveAtualizarEmTempoReal = state.isHoje
-                    val deveAtualizarMinuto = !deveAtualizarEmTempoReal &&
-                            (state.horaAtual.hour != agora.hour || state.horaAtual.minute != agora.minute)
-
-                    proximoDelayMs = if (deveAtualizarEmTempoReal) {
-                        1_000L
-                    } else {
-                        60_000L
-                    }
-
-                    if (deveAtualizarEmTempoReal || deveAtualizarMinuto) {
-                        state.copy(horaAtual = agora)
-                    } else {
-                        state
-                    }
-                }
-
-                delay(proximoDelayMs)
-            }
-        }
-    }
-
-    private fun atualizarHora() {
-        _uiState.update { it.copy(horaAtual = LocalTime.now()) }
-    }
-
     private fun navegarDiaAnterior() {
         val novaData = _uiState.value.dataSelecionada.minusDays(1)
         if (_uiState.value.podeNavegarAnterior) {
@@ -2468,23 +2314,6 @@ class HomeViewModel @Inject constructor(
     private fun editarAusencia(ausencia: Ausencia) {
         viewModelScope.launch {
             _uiEvent.emit(HomeUiEvent.NavegarParaEditarAusencia(ausencia.id))
-        }
-    }
-
-    /**
-     * Observa a quantidade de documentos das férias do dia selecionado, para o contador no cartão.
-     * O dia muda → a lista de ausências muda → a observação é refeita só se o conjunto de férias mudar.
-     */
-    private fun observarContagemDocumentosFerias() {
-        viewModelScope.launch {
-            uiState
-                .map { it.ausenciasDoDia }
-                .distinctUntilChanged()
-                .contagemDocumentosFerias(obterDocumentosFeriasUseCase)
-                .catch { Timber.w(it, "Falha ao observar documentos das férias") }
-                .collect { contagem ->
-                    _uiState.update { it.copy(contagemDocumentosFerias = contagem) }
-                }
         }
     }
 
