@@ -1,9 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryDiaCard.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,21 +14,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.HistoryToggleOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
@@ -44,10 +38,7 @@ import java.util.Locale
 @Composable
 internal fun DiaCard(
     infoDia: InfoDiaHistorico,
-    isExpandido: Boolean,
-    saldoBancoAcumulado: Int?,
-    onToggleExpansao: () -> Unit,
-    onNavigateToDay: () -> Unit,
+    onAbrirDia: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val resumoCompleto = infoDia.resumoCompleto
@@ -60,7 +51,7 @@ internal fun DiaCard(
         shape = RoundedCornerShape(12.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button) { onToggleExpansao() }
+            .clickable(role = Role.Button) { onAbrirDia() }
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             val adaptive = LocalAdaptiveInfo.current
@@ -169,8 +160,8 @@ internal fun DiaCard(
                     InconsistenciaBadge(pendenciaDia = pendenciaHistorico(infoDia))
                     Spacer(modifier = Modifier.width(2.dp))
                     Icon(
-                        if (isExpandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (isExpandido) "Recolher" else "Expandir",
+                        Icons.Default.ExpandMore,
+                        contentDescription = "Abrir detalhes do dia",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
@@ -191,65 +182,6 @@ internal fun DiaCard(
                 ) {
                     ladoEsquerdo(Modifier.weight(1f))
                     ladoDireito(Alignment.End)
-                }
-            }
-
-            AnimatedVisibility(
-                visible = isExpandido,
-                enter = expandVertically(),
-                exit = shrinkVertically()
-            ) {
-                Column(modifier = Modifier.padding(top = 12.dp)) {
-                    val pendencia = pendenciaHistorico(infoDia)
-                    val inconsistenciasLegado = inconsistenciasLegadoHistorico(infoDia)
-                    if (pendencia != null) {
-                        InconsistenciasSection(pendencia)
-                        Spacer(Modifier.height(8.dp))
-                    } else if (inconsistenciasLegado.isNotEmpty()) {
-                        InconsistenciasSectionLegacy(inconsistenciasLegado)
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    infoDia.feriado?.let { FeriadoInfoSection(it); Spacer(Modifier.height(8.dp)) }
-                    infoDia.ausenciaPrincipal?.let {
-                        AusenciaInfoSection(it); Spacer(
-                        Modifier.height(
-                            8.dp
-                        )
-                    )
-                    }
-                    if (infoDia.declaracoes.isNotEmpty()) {
-                        DeclaracoesSection(
-                            declaracoes = infoDia.declaracoes,
-                            minutosAlemJornada = resumoCompleto.minutosAbonadoAlemJornada
-                        )
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    if (infoDia.intervalos.isNotEmpty()) TurnosSection(infoDia.intervalos)
-                    if (infoDia.temIntervalo) {
-                        Spacer(Modifier.height(8.dp))
-                        IntervaloSection(resumoCompleto)
-                    }
-                    if (infoDia.jornadaCompleta || resumo.isJornadaZerada || infoDia.isSemJornada) {
-                        Spacer(Modifier.height(8.dp)); SaldosSection(
-                            resumoCompleto,
-                            saldoBancoAcumulado
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Surface(
-                        onClick = onNavigateToDay,
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            "Ver detalhes do dia",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
                 }
             }
         }

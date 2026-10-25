@@ -386,6 +386,10 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
+    fun abrirDia(data: LocalDate) = _uiState.update { it.copy(diaAberto = data) }
+
+    fun fecharDia() = _uiState.update { it.copy(diaAberto = null) }
+
     fun toggleResumoExpandido() =
         _uiState.update { it.copy(resumoExpandido = !it.resumoExpandido) }
 
@@ -448,6 +452,8 @@ class HistoryViewModel @Inject constructor(
             is HistoryAction.AlterarFiltro -> alterarFiltro(action.filtro)
             HistoryAction.LimparFiltros -> limparFiltros()
             is HistoryAction.ToggleDiaExpandido -> toggleDiaExpandido(action.data)
+            is HistoryAction.AbrirDia -> abrirDia(action.data)
+            HistoryAction.FecharDia -> fecharDia()
             HistoryAction.ToggleResumoExpandido -> toggleResumoExpandido()
             HistoryAction.ToggleVisualizacao -> toggleVisualizacao()
             is HistoryAction.SalvarResumoConfig ->

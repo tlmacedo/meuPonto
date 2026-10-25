@@ -98,6 +98,8 @@ class HistoricoCapturaTest {
             uiState = estado,
             onNavigateBack = {},
             onNavigateToDay = {},
+            onEditarFeriado = {},
+            onEditarAusencia = {},
             onNovaAusencia = {},
             onNovoFeriado = {},
             onNavigateToGraficos = {},
@@ -106,7 +108,8 @@ class HistoricoCapturaTest {
             onCarregarMesAnterior = {},
             onCarregarProximoMes = {},
             onFiltroSelecionado = {},
-            onToggleDiaExpandido = {},
+            onAbrirDia = {},
+            onFecharDia = {},
             onToggleResumoExpandido = {},
             onSaveResumoPeriodoItems = { _, _ -> },
             onToggleVisualizacao = {},
@@ -155,6 +158,15 @@ class HistoricoCapturaTest {
     @Test fun carregando_escuro() = capturar("carregando", HistoricoFixtures.carregando(), HomeConfig.TELEFONE, "dark")
     @Test fun carregando_fonte2x() = capturar("carregando", HistoricoFixtures.carregando(), HomeConfig.FONTE_GRANDE)
     @Test fun carregando_tabletPaisagem() = capturar("carregando", HistoricoFixtures.carregando(), HomeConfig.TABLET_PAISAGEM)
+
+    // Painel inferior do dia (dia incompleto, com pendência) aberto sobre o calendário/lista.
+    private fun comPainel(estado: HistoryUiState) =
+        estado.copy(diaAberto = java.time.LocalDate.of(2026, 10, 5))
+
+    @Test fun painelDia_telefone() = capturar("painel_dia", comPainel(HistoricoFixtures.calendario()), HomeConfig.TELEFONE)
+    @Test fun painelDia_escuro() = capturar("painel_dia", comPainel(HistoricoFixtures.calendario()), HomeConfig.TELEFONE, "dark")
+    @Test fun painelDia_fonte2x() = capturar("painel_dia", comPainel(HistoricoFixtures.lista()), HomeConfig.FONTE_GRANDE)
+    @Test fun painelDia_tabletPaisagem() = capturar("painel_dia", comPainel(HistoricoFixtures.calendario()), HomeConfig.TABLET_PAISAGEM)
 
     companion object {
         const val DIRETORIO = "src/test/snapshots/historico"

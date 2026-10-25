@@ -120,6 +120,18 @@ class HistoryActionTest {
     }
 
     @Test
+    fun `AbrirDia e FecharDia controlam o painel do dia`() {
+        val viewModel = criarViewModel()
+        val dia = LocalDate.of(2026, 3, 2)
+
+        assertEquals(null, viewModel.uiState.value.diaAberto)
+        viewModel.executar(HistoryAction.AbrirDia(dia))
+        assertEquals(dia, viewModel.uiState.value.diaAberto)
+        viewModel.executar(HistoryAction.FecharDia)
+        assertEquals(null, viewModel.uiState.value.diaAberto)
+    }
+
+    @Test
     fun `onAction encaminha cada acao para o comportamento atual`() {
         val viewModel = criarViewModel()
         val dia = LocalDate.of(2026, 3, 2)

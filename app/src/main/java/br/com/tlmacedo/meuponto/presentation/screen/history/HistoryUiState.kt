@@ -352,6 +352,8 @@ data class HistoryUiState(
     val csvParaExportar: String? = null,
     val errorMessage: String? = null,
     val diasExpandidos: List<LocalDate> = emptyList(),
+    /** Dia aberto no painel inferior (toque no calendário ou no cartão da lista); nulo = fechado. */
+    val diaAberto: LocalDate? = null,
     val resumoExpandido: Boolean = true,
     val resumoPeriodoItensVisiveis: Set<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toSet(),
     val resumoPeriodoOrdemItens: List<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toList(),

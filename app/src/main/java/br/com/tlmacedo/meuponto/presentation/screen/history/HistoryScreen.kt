@@ -1,9 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -52,7 +48,6 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.launch
-import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -60,6 +55,8 @@ import java.time.YearMonth
 fun HistoryScreen(
     onNavigateBack: () -> Unit,
     onNavigateToDay: (LocalDate) -> Unit = {},
+    onEditarFeriado: (Long) -> Unit = {},
+    onEditarAusencia: (Long) -> Unit = {},
     onNovaAusenciaComData: (String) -> Unit = {},
     onNovoFeriadoComData: (String) -> Unit = {},
     onNavigateToGraficos: () -> Unit = {},
@@ -110,6 +107,8 @@ fun HistoryScreen(
         uiState = uiState,
         onNavigateBack = onNavigateBack,
         onNavigateToDay = onNavigateToDay,
+        onEditarFeriado = onEditarFeriado,
+        onEditarAusencia = onEditarAusencia,
         onNovaAusencia = { onNovaAusenciaComData(it.toString()) },
         onNovoFeriado = { onNovoFeriadoComData(it.toString()) },
         onNavigateToGraficos = onNavigateToGraficos,
@@ -118,7 +117,8 @@ fun HistoryScreen(
         onCarregarMesAnterior = viewModel::carregarMesAnterior,
         onCarregarProximoMes = viewModel::carregarProximoMes,
         onFiltroSelecionado = viewModel::alterarFiltro,
-        onToggleDiaExpandido = viewModel::toggleDiaExpandido,
+        onAbrirDia = viewModel::abrirDia,
+        onFecharDia = viewModel::fecharDia,
         onToggleResumoExpandido = viewModel::toggleResumoExpandido,
         onSaveResumoPeriodoItems = viewModel::salvarResumoPeriodoConfiguracao,
         onToggleVisualizacao = viewModel::toggleVisualizacao,
@@ -130,32 +130,13 @@ fun HistoryScreen(
     )
 }
 
-/** Grava o CSV no cache e abre o compartilhamento do sistema. */
-private fun compartilharCsv(context: Context, evento: HistoryUiEvent.CompartilharCsv, assunto: String) {
-    val file = File(context.cacheDir, evento.nomeArquivo)
-    file.writeText(evento.csv)
-
-    val uri: Uri = FileProvider.getUriForFile(
-        context,
-        "${context.packageName}.fileprovider",
-        file
-    )
-
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/csv"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_SUBJECT, assunto)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-
-    context.startActivity(Intent.createChooser(shareIntent, "Compartilhar Relatório"))
-}
-
 @Composable
 fun HistoryContent(
     uiState: HistoryUiState,
     onNavigateBack: () -> Unit,
     onNavigateToDay: (LocalDate) -> Unit,
+    onEditarFeriado: (Long) -> Unit,
+    onEditarAusencia: (Long) -> Unit,
     onNovaAusencia: (LocalDate) -> Unit,
     onNovoFeriado: (LocalDate) -> Unit,
     onNavigateToGraficos: () -> Unit,
@@ -164,7 +145,8 @@ fun HistoryContent(
     onCarregarMesAnterior: () -> Unit,
     onCarregarProximoMes: () -> Unit,
     onFiltroSelecionado: (FiltroHistorico) -> Unit,
-    onToggleDiaExpandido: (LocalDate) -> Unit,
+    onAbrirDia: (LocalDate) -> Unit,
+    onFecharDia: () -> Unit,
     onToggleResumoExpandido: () -> Unit,
     onSaveResumoPeriodoItems: (Set<ResumoPeriodoCardItem>, List<ResumoPeriodoCardItem>) -> Unit,
     onToggleVisualizacao: () -> Unit,
@@ -188,6 +170,8 @@ fun HistoryContent(
         listaForcada = listaForcada,
         onNavigateBack = onNavigateBack,
         onNavigateToDay = onNavigateToDay,
+        onEditarFeriado = onEditarFeriado,
+        onEditarAusencia = onEditarAusencia,
         onNovaAusencia = onNovaAusencia,
         onNovoFeriado = onNovoFeriado,
         onNavigateToGraficos = onNavigateToGraficos,
@@ -196,7 +180,8 @@ fun HistoryContent(
         onCarregarMesAnterior = onCarregarMesAnterior,
         onCarregarProximoMes = onCarregarProximoMes,
         onFiltroSelecionado = onFiltroSelecionado,
-        onToggleDiaExpandido = onToggleDiaExpandido,
+        onAbrirDia = onAbrirDia,
+        onFecharDia = onFecharDia,
         onToggleResumoExpandido = onToggleResumoExpandido,
         onSaveResumoPeriodoItems = onSaveResumoPeriodoItems,
         onToggleVisualizacao = onToggleVisualizacao,
@@ -215,6 +200,8 @@ private fun HistoryContentEfetivo(
     listaForcada: Boolean,
     onNavigateBack: () -> Unit,
     onNavigateToDay: (LocalDate) -> Unit,
+    onEditarFeriado: (Long) -> Unit,
+    onEditarAusencia: (Long) -> Unit,
     onNovaAusencia: (LocalDate) -> Unit,
     onNovoFeriado: (LocalDate) -> Unit,
     onNavigateToGraficos: () -> Unit,
@@ -223,7 +210,8 @@ private fun HistoryContentEfetivo(
     onCarregarMesAnterior: () -> Unit,
     onCarregarProximoMes: () -> Unit,
     onFiltroSelecionado: (FiltroHistorico) -> Unit,
-    onToggleDiaExpandido: (LocalDate) -> Unit,
+    onAbrirDia: (LocalDate) -> Unit,
+    onFecharDia: () -> Unit,
     onToggleResumoExpandido: () -> Unit,
     onSaveResumoPeriodoItems: (Set<ResumoPeriodoCardItem>, List<ResumoPeriodoCardItem>) -> Unit,
     onToggleVisualizacao: () -> Unit,
@@ -275,6 +263,14 @@ private fun HistoryContentEfetivo(
             },
         )
     }
+
+    HistoryPainelDiaHost(
+        uiState = uiState,
+        onFechar = onFecharDia,
+        onNavigateToDay = onNavigateToDay,
+        onEditarFeriado = onEditarFeriado,
+        onEditarAusencia = onEditarAusencia
+    )
 
     ThemedScaffold(
         showAdBanner = true,
@@ -454,7 +450,7 @@ private fun HistoryContentEfetivo(
                     }
 
                     uiState.visualizacaoCalendario ->
-                        itensCalendarioContinuo(uiState, onDateClick = onNavigateToDay)
+                        itensCalendarioContinuo(uiState, onDateClick = onAbrirDia)
 
                     registrosFiltrados.isEmpty() -> {
                         item {
@@ -473,10 +469,7 @@ private fun HistoryContentEfetivo(
                         ) { infoDia ->
                             DiaCard(
                                 infoDia = infoDia,
-                                isExpandido = uiState.diasExpandidos.contains(infoDia.data),
-                                saldoBancoAcumulado = uiState.saldoAcumuladoAte(infoDia.data),
-                                onToggleExpansao = { onToggleDiaExpandido(infoDia.data) },
-                                onNavigateToDay = { onNavigateToDay(infoDia.data) },
+                                onAbrirDia = { onAbrirDia(infoDia.data) },
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                             )
                         }

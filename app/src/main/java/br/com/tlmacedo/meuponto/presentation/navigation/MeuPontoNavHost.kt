@@ -149,18 +149,12 @@ fun NavGraphBuilder.meuPontoNavGraph(
     ) {
         HistoryScreen(
             onNavigateBack = { navController.popBackStack() },
-            onNavigateToDay = { data ->
-                navController.navigate(MeuPontoDestinations.homeComData(data.toString()))
-            },
-            onNovaAusenciaComData = { data ->
-                navController.navigate(MeuPontoDestinations.novaAusencia(data = data))
-            },
-            onNovoFeriadoComData = { data ->
-                navController.navigate(MeuPontoDestinations.novoFeriado(data = data))
-            },
-            onNavigateToGraficos = {
-                navController.navigate(MeuPontoDestinations.GRAFICOS_BASE)
-            })
+            onNavigateToDay = { navController.navigate(MeuPontoDestinations.homeComData(it.toString())) },
+            onEditarFeriado = { navController.navigate(MeuPontoDestinations.editarFeriado(it)) },
+            onEditarAusencia = { navController.navigate(MeuPontoDestinations.editarAusencia(it)) },
+            onNovaAusenciaComData = { navController.navigate(MeuPontoDestinations.novaAusencia(data = it)) },
+            onNovoFeriadoComData = { navController.navigate(MeuPontoDestinations.novoFeriado(data = it)) },
+            onNavigateToGraficos = { navController.navigate(MeuPontoDestinations.GRAFICOS_BASE) })
     }
 
     // ===== CHAMADOS =====

@@ -276,6 +276,49 @@ internal fun SaldosSection(
     }
 }
 
+/**
+ * Corpo detalhado do dia (pendências, feriado, ausências, declarações, turnos, intervalo e saldos),
+ * mostrado no painel inferior. Com [sempreSaldos] os saldos aparecem mesmo em dia sem jornada.
+ */
+@Composable
+internal fun DiaDetalhesCorpo(
+    infoDia: InfoDiaHistorico,
+    saldoBancoAcumulado: Int?,
+    sempreSaldos: Boolean = false
+) {
+    val resumoCompleto = infoDia.resumoCompleto
+    val resumo = resumoCompleto.resumoDia
+    Column {
+        val pendencia = pendenciaHistorico(infoDia)
+        val inconsistenciasLegado = inconsistenciasLegadoHistorico(infoDia)
+        if (pendencia != null) {
+            InconsistenciasSection(pendencia)
+            Spacer(Modifier.height(8.dp))
+        } else if (inconsistenciasLegado.isNotEmpty()) {
+            InconsistenciasSectionLegacy(inconsistenciasLegado)
+            Spacer(Modifier.height(8.dp))
+        }
+        infoDia.feriado?.let { FeriadoInfoSection(it); Spacer(Modifier.height(8.dp)) }
+        infoDia.ausenciaPrincipal?.let { AusenciaInfoSection(it); Spacer(Modifier.height(8.dp)) }
+        if (infoDia.declaracoes.isNotEmpty()) {
+            DeclaracoesSection(
+                declaracoes = infoDia.declaracoes,
+                minutosAlemJornada = resumoCompleto.minutosAbonadoAlemJornada
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        if (infoDia.intervalos.isNotEmpty()) TurnosSection(infoDia.intervalos)
+        if (infoDia.temIntervalo) {
+            Spacer(Modifier.height(8.dp))
+            IntervaloSection(resumoCompleto)
+        }
+        if (sempreSaldos || infoDia.jornadaCompleta || resumo.isJornadaZerada || infoDia.isSemJornada) {
+            Spacer(Modifier.height(8.dp))
+            SaldosSection(resumoCompleto, saldoBancoAcumulado)
+        }
+    }
+}
+
 @Composable
 internal fun getStatusColor(status: StatusDiaResumo): Color {
     return when (status) {
