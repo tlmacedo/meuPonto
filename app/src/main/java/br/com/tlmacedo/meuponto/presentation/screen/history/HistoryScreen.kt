@@ -96,39 +96,38 @@ fun HistoryScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
-    LaunchedEffect(uiState.errorMessage) {
-        uiState.errorMessage?.let {
-            snackbarHostState.showSnackbar(it)
-            viewModel.limparErro()
-        }
-    }
+    LaunchedEffect(viewModel) {
+        viewModel.uiEvent.collect { evento ->
+            when (evento) {
+                is HistoryUiEvent.MostrarMensagem -> {
+                    snackbarHostState.showSnackbar(evento.texto)
+                    viewModel.limparErro()
+                }
 
-    LaunchedEffect(uiState.csvParaExportar) {
-        uiState.csvParaExportar?.let { csv ->
-            val fileName = "meuponto_relatorio_${
-                uiState.periodoSelecionado.descricaoCurta.replace("/", "_")
-            }.csv"
-            val file = File(context.cacheDir, fileName)
-            file.writeText(csv)
+                is HistoryUiEvent.CompartilharCsv -> {
+                    val file = File(context.cacheDir, evento.nomeArquivo)
+                    file.writeText(evento.csv)
 
-            val uri: Uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                file
-            )
+                    val uri: Uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        file
+                    )
 
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/csv"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(
-                    Intent.EXTRA_SUBJECT,
-                    "Relatório de Ponto - ${uiState.periodoSelecionado.descricaoFormatada}"
-                )
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/csv"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(
+                            Intent.EXTRA_SUBJECT,
+                            "Relatório de Ponto - ${viewModel.uiState.value.periodoSelecionado.descricaoFormatada}"
+                        )
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+
+                    context.startActivity(Intent.createChooser(shareIntent, "Compartilhar Relatório"))
+                    viewModel.limparCsvExportado()
+                }
             }
-
-            context.startActivity(Intent.createChooser(shareIntent, "Compartilhar Relatório"))
-            viewModel.limparCsvExportado()
         }
     }
 

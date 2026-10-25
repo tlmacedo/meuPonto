@@ -1,0 +1,188 @@
+// Arquivo: app/src/test/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryActionTest.kt
+package br.com.tlmacedo.meuponto.presentation.screen.history
+
+import androidx.lifecycle.SavedStateHandle
+import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
+import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
+import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ExportarRelatorioCsvUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCase
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+
+/**
+ * Testes de [HistoryViewModel.onAction] e do evento [HistoryUiEvent] de exportação.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HistoryActionTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    private val pontoRepository = mockk<PontoRepository>(relaxed = true)
+    private val ausenciaRepository = mockk<AusenciaRepository>(relaxed = true)
+    private val feriadoRepository = mockk<FeriadoRepository>(relaxed = true)
+    private val versaoJornadaRepository = mockk<VersaoJornadaRepository>(relaxed = true)
+    private val configuracaoEmpregoRepository = mockk<ConfiguracaoEmpregoRepository>(relaxed = true)
+    private val montarDiasHistoricoUseCase = mockk<MontarDiasHistoricoUseCase>(relaxed = true)
+    private val calcularBancoHorasUseCase = mockk<CalcularBancoHorasUseCase>(relaxed = true)
+    private val obterEmpregoAtivoUseCase = mockk<ObterEmpregoAtivoUseCase>(relaxed = true)
+    private val ajusteSaldoRepository = mockk<AjusteSaldoRepository>(relaxed = true)
+    private val preferenciasRepository = mockk<PreferenciasRepository>(relaxed = true)
+    private val gerarResumoPeriodoUseCase = mockk<GerarResumoPeriodoUseCase>(relaxed = true)
+    private val exportarRelatorioCsvUseCase = mockk<ExportarRelatorioCsvUseCase>(relaxed = true)
+    private val resolverFotoPontoUseCase = mockk<ResolverFotoPontoUseCase>(relaxed = true)
+
+    private val empregoFake = mockk<Emprego>(relaxed = true) {
+        every { id } returns 1L
+        every { nome } returns "Emprego Teste"
+    }
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        every { obterEmpregoAtivoUseCase.observar() } returns MutableStateFlow(empregoFake)
+        every { preferenciasRepository.observarHistoricoVisualizacaoCalendario() } returns MutableStateFlow(false)
+        every { preferenciasRepository.observarResumoPeriodoItensVisiveis() } returns flowOf(emptySet())
+        every { preferenciasRepository.observarResumoPeriodoOrdemItens() } returns flowOf(emptyList())
+        every { preferenciasRepository.observarDicaArrastarResumoVista() } returns flowOf(false)
+        every { pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) } returns flowOf(emptyList())
+        every { ausenciaRepository.observarAtivasPorEmprego(any()) } returns flowOf(emptyList())
+        every { feriadoRepository.observarTodosAtivos() } returns flowOf(emptyList())
+        every { ajusteSaldoRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
+        coEvery { versaoJornadaRepository.buscarVigente(any()) } returns null
+        coEvery { calcularBancoHorasUseCase.calcularBancoHistoricoAteData(any(), any()) } returns 0
+        coEvery { montarDiasHistoricoUseCase(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
+            ResultadoDiasHistorico(
+                diasHistorico = emptyList(),
+                saldosAcumulados = emptyMap(),
+                resumoPeriodo = ResumoPeriodo(),
+                todasAusencias = emptyList(),
+                todosFeriados = emptyList()
+            )
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun criarViewModel(): HistoryViewModel {
+        val viewModel = HistoryViewModel(
+            pontoRepository,
+            ausenciaRepository,
+            feriadoRepository,
+            versaoJornadaRepository,
+            configuracaoEmpregoRepository,
+            montarDiasHistoricoUseCase,
+            calcularBancoHorasUseCase,
+            obterEmpregoAtivoUseCase,
+            ajusteSaldoRepository,
+            preferenciasRepository,
+            gerarResumoPeriodoUseCase,
+            exportarRelatorioCsvUseCase,
+            resolverFotoPontoUseCase,
+            SavedStateHandle()
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+        return viewModel
+    }
+
+    private fun HistoryViewModel.executar(action: HistoryAction) {
+        onAction(action)
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `onAction encaminha cada acao para o comportamento atual`() {
+        val viewModel = criarViewModel()
+        val dia = LocalDate.of(2026, 3, 2)
+
+        viewModel.executar(HistoryAction.AlterarFiltro(FiltroHistorico.FERIADOS))
+        assertEquals(setOf(FiltroHistorico.FERIADOS), viewModel.uiState.value.filtrosAtivos)
+
+        viewModel.executar(HistoryAction.LimparFiltros)
+        assertTrue(viewModel.uiState.value.filtrosAtivos.isEmpty())
+
+        viewModel.executar(HistoryAction.ToggleDiaExpandido(dia))
+        assertEquals(listOf(dia), viewModel.uiState.value.diasExpandidos)
+
+        val resumoAntes = viewModel.uiState.value.resumoExpandido
+        viewModel.executar(HistoryAction.ToggleResumoExpandido)
+        assertEquals(!resumoAntes, viewModel.uiState.value.resumoExpandido)
+
+        viewModel.executar(HistoryAction.ToggleVisualizacao)
+        assertTrue(viewModel.uiState.value.visualizacaoCalendario)
+        coVerify(exactly = 1) { preferenciasRepository.definirHistoricoVisualizacaoCalendario(true) }
+
+        val itens = setOf(ResumoPeriodoCardItem.SALDO)
+        val ordem = listOf(ResumoPeriodoCardItem.SALDO)
+        viewModel.executar(HistoryAction.SalvarResumoConfig(itens, ordem))
+        assertEquals(itens, viewModel.uiState.value.resumoPeriodoItensVisiveis)
+        coVerify(exactly = 1) { preferenciasRepository.definirResumoPeriodoItensVisiveis(setOf("SALDO")) }
+
+        viewModel.executar(HistoryAction.DispensarDicaArrastar)
+        coVerify(exactly = 1) { preferenciasRepository.marcarDicaArrastarResumoVista() }
+
+        val resumoDominio = mockk<GerarResumoPeriodoUseCase.ResumoPeriodo>(relaxed = true)
+        coEvery { gerarResumoPeriodoUseCase(any(), any(), any(), any()) } returns resumoDominio
+        every { exportarRelatorioCsvUseCase(resumoDominio) } returns "a;b"
+        viewModel.executar(HistoryAction.Exportar)
+        assertEquals("a;b", viewModel.uiState.value.csvParaExportar)
+        assertFalse(viewModel.uiState.value.isExporting)
+    }
+
+    @Test
+    fun `exportar emite CompartilharCsv com o mesmo texto de antes`() {
+        val viewModel = criarViewModel()
+        val periodo = viewModel.uiState.value.periodoSelecionado
+        val resumoDominio = mockk<GerarResumoPeriodoUseCase.ResumoPeriodo>(relaxed = true)
+        coEvery {
+            gerarResumoPeriodoUseCase(1L, periodo.dataInicio, periodo.dataFim, any())
+        } returns resumoDominio
+        every { exportarRelatorioCsvUseCase(resumoDominio) } returns "data;saldo\n2026-03-02;30"
+
+        val eventos = mutableListOf<HistoryUiEvent>()
+        val coleta = CoroutineScope(testDispatcher).launch { viewModel.uiEvent.toList(eventos) }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onAction(HistoryAction.Exportar)
+        testDispatcher.scheduler.advanceUntilIdle()
+        coleta.cancel()
+
+        val nomeEsperado = "meuponto_relatorio_${periodo.descricaoCurta.replace("/", "_")}.csv"
+        assertEquals(
+            listOf<HistoryUiEvent>(
+                HistoryUiEvent.CompartilharCsv("data;saldo\n2026-03-02;30", nomeEsperado)
+            ),
+            eventos
+        )
+        assertEquals("data;saldo\n2026-03-02;30", viewModel.uiState.value.csvParaExportar)
+    }
+}

@@ -1,0 +1,21 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryAction.kt
+package br.com.tlmacedo.meuponto.presentation.screen.history
+
+import java.time.LocalDate
+
+/**
+ * Ações do usuário na tela de Histórico, encaminhadas por [HistoryViewModel.onAction].
+ */
+sealed interface HistoryAction {
+    data class AlterarFiltro(val filtro: FiltroHistorico) : HistoryAction
+    data object LimparFiltros : HistoryAction
+    data class ToggleDiaExpandido(val data: LocalDate) : HistoryAction
+    data object ToggleResumoExpandido : HistoryAction
+    data object ToggleVisualizacao : HistoryAction
+    data class SalvarResumoConfig(
+        val itens: Set<ResumoPeriodoCardItem>,
+        val ordem: List<ResumoPeriodoCardItem>
+    ) : HistoryAction
+    data object DispensarDicaArrastar : HistoryAction
+    data object Exportar : HistoryAction
+}

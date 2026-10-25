@@ -21,10 +21,13 @@ import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCa
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -47,7 +50,7 @@ class HistoryViewModel @Inject constructor(
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
     private val montarDiasHistoricoUseCase: MontarDiasHistoricoUseCase,
-    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
+    calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val preferenciasRepository: PreferenciasRepository,
@@ -57,10 +60,14 @@ class HistoryViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
+    private val saldoCalculador = HistorySaldoCalculador(calcularBancoHorasUseCase)
     private val exportador = HistoryExportador(gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase)
 
     private val _uiState = MutableStateFlow(HistoryUiState())
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
+
+    private val _uiEvent = Channel<HistoryUiEvent>(Channel.BUFFERED)
+    val uiEvent: Flow<HistoryUiEvent> = _uiEvent.receiveAsFlow()
 
     private var carregarJob: Job? = null
     private var empregoIdAtual: Long? = null
@@ -242,6 +249,7 @@ class HistoryViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar configuração e histórico")
                 _uiState.update { it.copy(errorMessage = e.message, isLoading = false) }
+                e.message?.let { _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(it)) }
             }
         }
     }
@@ -287,19 +295,19 @@ class HistoryViewModel @Inject constructor(
                 val saldoInicialPeriodo = if (dataInicioReal.isAfter(hoje)) {
                     if (periodos.any { !it.isFuturo }) {
                         val ref = periodos.filter { !it.isFuturo }.minOf { it.dataInicio }
-                        calcularSaldoInicialDoPeriodo(empregoId, ref)
+                        saldoCalculador.calcularSaldoInicialDoPeriodo(empregoId, ref)
                     } else {
-                        calcularSaldoInicialDoPeriodo(empregoId, hoje.plusDays(1))
+                        saldoCalculador.calcularSaldoInicialDoPeriodo(empregoId, hoje.plusDays(1))
                     }
                 } else {
-                    calcularSaldoInicialDoPeriodo(empregoId, dataInicioReal)
+                    saldoCalculador.calcularSaldoInicialDoPeriodo(empregoId, dataInicioReal)
                 }
 
                 // Banco usado como base do loop de acumulação diária:
                 // acumulado até a véspera do primeiro dia do CALENDÁRIO (início do mês),
                 // não do período RH — evita double-counting dos dias anteriores ao período.
                 val saldoInicialCalendario =
-                    calcularSaldoInicialDoPeriodo(empregoId, dataInicioCalendario)
+                    saldoCalculador.calcularSaldoInicialDoPeriodo(empregoId, dataInicioCalendario)
 
                 val empregoSnapshot = empregoAtual ?: return@launch
                 val configuracaoSnapshot = configuracaoAtual
@@ -351,44 +359,9 @@ class HistoryViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar histórico")
                 _uiState.update { it.copy(errorMessage = e.message, isLoading = false) }
+                e.message?.let { _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(it)) }
             }
         }
-    }
-
-
-
-    /**
-     * Fonte única para o saldo acumulado do banco de horas no Histórico.
-     *
-     * Usa [CalcularBancoHorasUseCase.calcularBancoHistoricoAteData] para garantir paridade
-     * com o valor exibido na Home: acumulado desde o início do ciclo sem resets mensais.
-     */
-    private suspend fun calcularSaldoBancoRealAteData(
-        empregoId: Long,
-        data: LocalDate
-    ): Int {
-        return try {
-            calcularBancoHorasUseCase.calcularBancoHistoricoAteData(empregoId, data)
-        } catch (e: Exception) {
-            Timber.e(e, "Erro ao calcular banco real até $data")
-            0
-        }
-    }
-
-    private suspend fun calcularSaldoInicialDoPeriodo(
-        empregoId: Long,
-        dataInicioPeriodo: LocalDate
-    ): Int {
-        val hoje = LocalDate.now()
-        val dataReferencia =
-            if (dataInicioPeriodo.isAfter(hoje)) hoje else dataInicioPeriodo.minusDays(1)
-
-        if (dataReferencia.isBefore(LocalDate.of(2020, 1, 1))) return 0
-
-        return calcularSaldoBancoRealAteData(
-            empregoId = empregoId,
-            data = dataReferencia
-        )
     }
 
     fun togglePeriodoSelection(periodo: PeriodoHistorico) {
@@ -461,6 +434,7 @@ class HistoryViewModel @Inject constructor(
     ) {
         if (itens.isEmpty()) {
             _uiState.update { it.copy(errorMessage = "Mantenha ao menos um indicador visível.") }
+            _uiEvent.trySend(HistoryUiEvent.MostrarMensagem("Mantenha ao menos um indicador visível."))
             return
         }
         val ordemNormalizada = ordem.distinct().toMutableList().apply {
@@ -486,6 +460,10 @@ class HistoryViewModel @Inject constructor(
             try {
                 val csv = exportador.gerarCsv(_uiState.value, empregoIdAtual) ?: return@launch
                 _uiState.update { it.copy(csvParaExportar = csv, isExporting = false) }
+                val nomeArquivo = "meuponto_relatorio_${
+                    _uiState.value.periodoSelecionado.descricaoCurta.replace("/", "_")
+                }.csv"
+                _uiEvent.trySend(HistoryUiEvent.CompartilharCsv(csv, nomeArquivo))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao exportar CSV")
                 _uiState.update {
@@ -494,6 +472,7 @@ class HistoryViewModel @Inject constructor(
                         isExporting = false
                     )
                 }
+                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem("Erro ao gerar CSV: ${e.message}"))
             }
         }
     }
@@ -501,4 +480,19 @@ class HistoryViewModel @Inject constructor(
     fun limparCsvExportado() = _uiState.update { it.copy(csvParaExportar = null) }
 
     fun recarregar() = carregarConfiguracaoEHistorico()
+
+    /** Ponto único de entrada das ações da tela; apenas encaminha para as funções públicas. */
+    fun onAction(action: HistoryAction) {
+        when (action) {
+            is HistoryAction.AlterarFiltro -> alterarFiltro(action.filtro)
+            HistoryAction.LimparFiltros -> limparFiltros()
+            is HistoryAction.ToggleDiaExpandido -> toggleDiaExpandido(action.data)
+            HistoryAction.ToggleResumoExpandido -> toggleResumoExpandido()
+            HistoryAction.ToggleVisualizacao -> toggleVisualizacao()
+            is HistoryAction.SalvarResumoConfig ->
+                salvarResumoPeriodoConfiguracao(action.itens, action.ordem)
+            HistoryAction.DispensarDicaArrastar -> dispensarDicaArrastarResumo()
+            HistoryAction.Exportar -> exportarParaCsv()
+        }
+    }
 }
