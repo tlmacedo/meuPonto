@@ -3,17 +3,14 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import android.content.Context
 import android.net.Uri
-import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
-import br.com.tlmacedo.meuponto.data.local.database.entity.FotoComprovanteEntity
 import br.com.tlmacedo.meuponto.data.local.preferences.BancoHorasPreferences
 import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.data.service.OcrService
-import br.com.tlmacedo.meuponto.domain.extensions.toTipoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -65,7 +62,6 @@ import br.com.tlmacedo.meuponto.worker.CloudSyncQueueWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -263,7 +259,23 @@ class HomeViewModel @Inject constructor(
         atualizarWidget = { carga.atualizarWidget() },
         carregarBancoHoras = { saldo.carregarBancoHoras() },
         carregarPontosDoDia = { carga.carregarPontosDoDia() },
-        registrarSnapshotFotoComprovante = { a, b, c -> registrarSnapshotFotoComprovante(a, b, c) }
+        registrarSnapshotFotoComprovante = { a, b, c -> fotoComprovante.registrarSnapshotFotoComprovante(a, b, c) }
+    )
+
+    private val fotoComprovante = HomeFotoComprovante(
+        _uiState = _uiState,
+        versaoJornadaRepository = versaoJornadaRepository,
+        obterResumoDiaCompletoUseCase = obterResumoDiaCompletoUseCase,
+        comprovanteImageStorage = comprovanteImageStorage,
+        pontoRepository = pontoRepository,
+        fotoComprovanteDao = fotoComprovanteDao,
+        cloudSyncQueueDao = cloudSyncQueueDao,
+        imageHashCalculator = imageHashCalculator,
+        cloudImageSyncScheduler = cloudImageSyncScheduler,
+        exifDataWriter = exifDataWriter,
+        compartilhado = compartilhado,
+        atualizarFotoEdicaoModal = { a, b -> atualizarFotoEdicaoModal(a, b) },
+        atualizarFotoRegistroModal = { a, b -> atualizarFotoRegistroModal(a, b) }
     )
 
     init {
@@ -334,6 +346,10 @@ class HomeViewModel @Inject constructor(
      */
     suspend fun carregarPreviaDia(data: LocalDate): DiaPreviewUiState =
         navegacaoData.carregarPreviaDia(data)
+
+    fun criarCameraUri(): Uri? = fotoComprovante.criarCameraUri()
+
+    fun getComprovantesDirectory(): File? = fotoComprovante.getComprovantesDirectory()
 
     fun onAction(action: HomeAction) {
         when (action) {
@@ -493,10 +509,10 @@ class HomeViewModel @Inject constructor(
             }
 
             // FOTO DE COMPROVANTE
-            is HomeAction.AbrirFotoSourceDialog -> abrirFotoSourceDialog()
-            is HomeAction.FecharFotoSourceDialog -> fecharFotoSourceDialog()
-            is HomeAction.AbrirCameraCapture -> abrirCameraCapture()
-            is HomeAction.FecharCameraCapture -> fecharCameraCapture()
+            is HomeAction.AbrirFotoSourceDialog -> fotoComprovante.abrirFotoSourceDialog()
+            is HomeAction.FecharFotoSourceDialog -> fotoComprovante.fecharFotoSourceDialog()
+            is HomeAction.AbrirCameraCapture -> fotoComprovante.abrirCameraCapture()
+            is HomeAction.FecharCameraCapture -> fotoComprovante.fecharCameraCapture()
             is HomeAction.ConfirmarFotoCamera -> {
                 if (_uiState.value.registrarPontoModal != null) {
                     atualizarFotoRegistroModal(
@@ -511,7 +527,7 @@ class HomeViewModel @Inject constructor(
                 } else if (_uiState.value.ausenciaParaAdicionarImagem != null) {
                     _uiState.value.cameraUri?.let { salvarImagemDeAusencia(it) }
                 } else {
-                    confirmarFotoCamera()
+                    fotoComprovante.confirmarFotoCamera()
                 }
             }
 
@@ -523,7 +539,7 @@ class HomeViewModel @Inject constructor(
                 } else if (_uiState.value.ausenciaParaAdicionarImagem != null) {
                     salvarImagemDeAusencia(action.uri)
                 } else {
-                    selecionarFotoComprovante(action.uri)
+                    fotoComprovante.selecionarFotoComprovante(action.uri)
                 }
             }
             // ══════════════════════════════════════════════════════════════════════
@@ -1012,7 +1028,7 @@ class HomeViewModel @Inject constructor(
                     val imgUri = imagensParaSalvar.find { it.first == i }?.second
                     val dataHora = pontosParaRegistrar[i].dataHora ?: LocalDateTime.now()
                     if (imgUri != null) {
-                        salvarFotoComprovante(
+                        fotoComprovante.salvarFotoComprovante(
                             imgUri,
                             result.pontoId,
                             empregoAtivo?.id ?: 0L,
@@ -1307,7 +1323,7 @@ class HomeViewModel @Inject constructor(
                 is RegistrarPontoUseCase.Resultado.Sucesso -> {
                     // Salvar foto se houver
                     modalState.fotoUri?.let { uri ->
-                        salvarFotoComprovante(
+                        fotoComprovante.salvarFotoComprovante(
                             uri,
                             resultado.pontoId,
                             empregoId,
@@ -1441,188 +1457,6 @@ class HomeViewModel @Inject constructor(
         abrirRegistrarPontoModal(dataHora)
     }
 
-    fun criarCameraUri(): Uri? {
-        return try {
-            val empregoId = _uiState.value.empregoAtivo?.id ?: return null
-            val data = _uiState.value.dataSelecionada
-
-            val tempFile = comprovanteImageStorage.createTempFileForCamera(empregoId, data)
-            FileProvider.getUriForFile(
-                comprovanteImageStorage.appContext,
-                "${comprovanteImageStorage.appContext.packageName}.fileprovider",
-                tempFile
-            )
-        } catch (e: Exception) {
-            Timber.e(e, "Erro ao criar destino da câmera")
-            null
-        }
-    }
-
-    fun getComprovantesDirectory(): File? {
-        return try {
-            comprovanteImageStorage.getComprovantesDirectory()
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    private suspend fun registrarSnapshotFotoComprovante(
-        pontoId: Long,
-        relativePath: String,
-        fotoOrigem: br.com.tlmacedo.meuponto.domain.model.FotoOrigem
-    ) {
-        try {
-            val baseDir = comprovanteImageStorage.getComprovantesDirectory()
-            val file = if (relativePath.startsWith("/")) File(relativePath)
-            else File(baseDir, relativePath)
-
-            if (!file.exists()) {
-                Timber.e("Arquivo não encontrado para snapshot")
-                return
-            }
-
-            val hash = imageHashCalculator.calculateSha256(file) ?: ""
-            val size = file.length()
-
-            val ponto = pontoRepository.buscarPorId(pontoId) ?: return
-            val empregoId = ponto.empregoId
-            val data = ponto.data
-            val versao = versaoJornadaRepository.buscarPorEmpregoEData(empregoId, data)
-
-            val resumo = obterResumoDiaCompletoUseCase(empregoId, data)
-            val pontosOrdenados = resumo.pontos.sortedBy { it.dataHora }
-            val indice = pontosOrdenados.indexOfFirst { it.id == pontoId } + 1
-
-            // Grava EXIF com contexto do registro (funcionário, empresa, tipo Entrada/Saída).
-            // Falha aqui não deve impedir o snapshot/registro do ponto.
-            try {
-                val tipoDescricao = if (indice % 2 == 1) "Entrada" else "Saída"
-                val nomeEmpresa = _uiState.value.empregoAtivo?.nomeExibicao
-                exifDataWriter.writeMetadata(
-                    file,
-                    br.com.tlmacedo.meuponto.util.foto.FotoExifMetadata(
-                        dateTime = ponto.dataHora,
-                        userComment = "ponto:$pontoId;emprego:$empregoId",
-                        description = "Comprovante de ponto - $tipoDescricao - $data" +
-                                (nomeEmpresa?.let { " - $it" } ?: ""),
-                        artist = usuarioLogado?.nome,
-                        copyright = nomeEmpresa
-                    )
-                )
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao gravar EXIF do comprovante")
-            }
-
-            val saldoBanco = _uiState.value.bancoHoras.saldoTotalMinutos
-            val existente = fotoComprovanteDao.buscarPorPontoId(pontoId)
-
-            val entity = FotoComprovanteEntity(
-                id = existente?.id ?: 0L,
-                pontoId = pontoId,
-                empregoId = empregoId,
-                data = data,
-                diaSemana = data.dayOfWeek,
-                hora = ponto.dataHora.toLocalTime(),
-                indicePontoDia = if (indice > 0) indice else 0,
-                nsr = ponto.nsr,
-                versaoJornada = versao?.numeroVersao ?: 0,
-                tipoJornadaDia = resumo.tipoAusencia?.toTipoJornadaDia()
-                    ?: br.com.tlmacedo.meuponto.domain.model.TipoJornadaDia.NORMAL,
-                horasTrabalhadasDiaMinutos = resumo.horasTrabalhadasMinutos.toLong(),
-                saldoDiaMinutos = resumo.saldoDiaMinutos.toLong(),
-                saldoBancoHorasMinutos = saldoBanco.toLong(),
-                fotoPath = relativePath,
-                fotoTimestamp = Instant.now(),
-                fotoOrigem = fotoOrigem,
-                fotoTamanhoBytes = size,
-                fotoHashSha256 = hash,
-                observacao = ponto.observacao,
-                criadoEm = existente?.criadoEm ?: Instant.now(),
-                atualizadoEm = Instant.now()
-            )
-
-            val fotoId = fotoComprovanteDao.inserir(entity)
-            enfileirarUploadImagem(
-                entityType = CloudSyncQueueWorker.ENTITY_FOTO_COMPROVANTE,
-                entityId = fotoId,
-                relativePath = relativePath
-            )
-        } catch (e: Exception) {
-            Timber.e(e, "Erro ao registrar snapshot")
-        }
-    }
-
-    private suspend fun salvarFotoComprovante(
-        uri: Uri,
-        pontoId: Long,
-        empregoId: Long,
-        dataHora: LocalDateTime,
-        fotoOrigem: br.com.tlmacedo.meuponto.domain.model.FotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.NENHUMA
-    ) {
-        try {
-            val relativePath = comprovanteImageStorage.saveFromUri(
-                uri = uri,
-                empregoId = empregoId,
-                pontoId = pontoId,
-                dataHora = dataHora
-            )
-
-            if (relativePath != null) {
-                // 1. Atualiza o path no PontoEntity (legado/compatibilidade)
-                pontoRepository.atualizarFotoComprovante(pontoId, relativePath, fotoOrigem)
-
-                // 2. Criar Snapshot completo na FotoComprovanteEntity para Auditoria
-                registrarSnapshotFotoComprovante(pontoId, relativePath, fotoOrigem)
-
-                Timber.d("Foto salva e snapshot criado")
-            } else {
-                Timber.w("Falha ao salvar foto")
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Erro ao salvar foto comprovante")
-        }
-    }
-
-    private fun abrirFotoSourceDialog() {
-        _uiState.update { it.copy(showFotoSourceDialog = true) }
-    }
-
-    private fun fecharFotoSourceDialog() {
-        _uiState.update { it.copy(showFotoSourceDialog = false) }
-    }
-
-    private fun abrirCameraCapture() {
-        _uiState.update { it.copy(showCameraCapture = true, showFotoSourceDialog = false) }
-    }
-
-    private fun fecharCameraCapture() {
-        _uiState.update { it.copy(showCameraCapture = false, ausenciaParaAdicionarImagem = null) }
-    }
-
-    private fun confirmarFotoCamera() {
-        val uri = _uiState.value.cameraUri ?: return
-        fecharFotoSourceDialog()
-
-        if (_uiState.value.registrarPontoModal != null) {
-            atualizarFotoRegistroModal(uri, br.com.tlmacedo.meuponto.domain.model.FotoOrigem.CAMERA)
-        } else if (_uiState.value.edicaoModal != null) {
-            atualizarFotoEdicaoModal(uri, br.com.tlmacedo.meuponto.domain.model.FotoOrigem.CAMERA)
-        }
-    }
-
-    private fun selecionarFotoComprovante(uri: Uri) {
-        fecharFotoSourceDialog()
-
-        if (_uiState.value.registrarPontoModal != null) {
-            atualizarFotoRegistroModal(
-                uri,
-                br.com.tlmacedo.meuponto.domain.model.FotoOrigem.GALERIA
-            )
-        } else if (_uiState.value.edicaoModal != null) {
-            atualizarFotoEdicaoModal(uri, br.com.tlmacedo.meuponto.domain.model.FotoOrigem.GALERIA)
-        }
-    }
-
     private fun adicionarImagemAusenciaCamera(ausencia: Ausencia) {
         _uiState.update {
             it.copy(ausenciaParaAdicionarImagem = ausencia, showCameraCapture = true)
@@ -1694,7 +1528,7 @@ class HomeViewModel @Inject constructor(
                     imagemUri = relativePath,
                     fotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.CAMERA
                 )
-                enfileirarUploadImagem(
+                fotoComprovante.enfileirarUploadImagem(
                     entityType = CloudSyncQueueWorker.ENTITY_AUSENCIA_IMAGEM,
                     entityId = ausencia.id,
                     relativePath = relativePath
@@ -1705,22 +1539,6 @@ class HomeViewModel @Inject constructor(
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao salvar comprovante."))
             }
         }
-    }
-
-    private suspend fun enfileirarUploadImagem(
-        entityType: String,
-        entityId: Long,
-        relativePath: String
-    ) {
-        cloudSyncQueueDao.inserir(
-            br.com.tlmacedo.meuponto.data.local.database.entity.CloudSyncQueueEntity(
-                entityType = entityType,
-                entityId = entityId,
-                operation = CloudSyncQueueWorker.OP_UPLOAD_IMAGEM,
-                payload = relativePath
-            )
-        )
-        cloudImageSyncScheduler.enqueueIfAutomaticBackupEnabled()
     }
 
     private fun verAnexoAusencia(ausencia: Ausencia) {
