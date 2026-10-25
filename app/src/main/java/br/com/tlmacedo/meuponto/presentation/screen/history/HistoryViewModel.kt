@@ -91,47 +91,20 @@ class HistoryViewModel @Inject constructor(
     init {
         observarPreferenciaVisualizacaoHistorico()
 
-        // Aplica filtro inicial se fornecido via navegação
-        savedStateHandle.get<String>(MeuPontoDestinations.ARG_FILTRO)?.let { filtroStr ->
-            // Ignora se for o placeholder literal (pode ocorrer em navegação incorreta)
-            if (filtroStr == "{${MeuPontoDestinations.ARG_FILTRO}}") return@let
-
-            try {
-                val filtro = FiltroHistorico.valueOf(filtroStr)
-                when (filtro) {
-                    FiltroHistorico.CALENDARIO -> {
-                        visualizacaoDefinidaPorArgumento = true
-                        _uiState.update {
-                            it.copy(
-                                visualizacaoCalendario = true,
-                                filtrosAtivos = emptySet()
-                            )
-                        }
-                        viewModelScope.launch {
-                            preferenciasRepository.definirHistoricoVisualizacaoCalendario(true)
-                        }
-                    }
-
-                    FiltroHistorico.LISTA -> {
-                        visualizacaoDefinidaPorArgumento = true
-                        _uiState.update {
-                            it.copy(
-                                visualizacaoCalendario = false,
-                                filtrosAtivos = emptySet()
-                            )
-                        }
-                        viewModelScope.launch {
-                            preferenciasRepository.definirHistoricoVisualizacaoCalendario(false)
-                        }
-                    }
-
-                    else -> {
-                        _uiState.update { it.copy(filtrosAtivos = setOf(filtro)) }
-                    }
+        // Aplica a visão ou o filtro inicial pedido pela navegação.
+        when (val argumento = interpretarArgumentoFiltro(savedStateHandle.get<String>(MeuPontoDestinations.ARG_FILTRO))) {
+            is ArgumentoFiltroHistory.Visao -> {
+                visualizacaoDefinidaPorArgumento = true
+                _uiState.update {
+                    it.copy(visualizacaoCalendario = argumento.calendario, filtrosAtivos = emptySet())
                 }
-            } catch (e: Exception) {
-                Timber.e(e, "Filtro inválido recebido: $filtroStr")
+                viewModelScope.launch {
+                    preferenciasRepository.definirHistoricoVisualizacaoCalendario(argumento.calendario)
+                }
             }
+
+            is ArgumentoFiltroHistory.Filtro -> _uiState.update { it.copy(filtrosAtivos = setOf(argumento.filtro)) }
+            null -> Unit
         }
         carregarConfiguracaoEHistorico()
         observarPreferenciasResumoPeriodo()
@@ -158,20 +131,10 @@ class HistoryViewModel @Inject constructor(
             ) { visibles, order, dicaVista ->
                 Triple(visibles, order, dicaVista)
             }.collect { (keys, orderKeys, dicaVista) ->
-                val itensVisiveis = keys.mapNotNull { key ->
-                    ResumoPeriodoCardItem.entries.firstOrNull { it.name == key }
-                }.toSet().ifEmpty { ResumoPeriodoCardItem.entries.toSet() }
-
-                val ordemValida = orderKeys.mapNotNull { key ->
-                    ResumoPeriodoCardItem.entries.firstOrNull { it.name == key }
-                }.distinct().toMutableList().apply {
-                    ResumoPeriodoCardItem.entries.forEach { if (!contains(it)) add(it) }
-                }.toList()
-
                 _uiState.update {
                     it.copy(
-                        resumoPeriodoItensVisiveis = itensVisiveis,
-                        resumoPeriodoOrdemItens = ordemValida,
+                        resumoPeriodoItensVisiveis = itensResumoDasPreferencias(keys),
+                        resumoPeriodoOrdemItens = ordemResumoDasPreferencias(orderKeys),
                         showResumoDragTip = !dicaVista
                     )
                 }
@@ -404,9 +367,7 @@ class HistoryViewModel @Inject constructor(
             _uiEvent.trySend(HistoryUiEvent.MostrarMensagem("Mantenha ao menos um indicador visível."))
             return
         }
-        val ordemNormalizada = ordem.distinct().toMutableList().apply {
-            ResumoPeriodoCardItem.entries.forEach { if (!contains(it)) add(it) }
-        }.toList()
+        val ordemNormalizada = normalizarOrdemResumo(ordem)
         _uiState.update {
             it.copy(
                 resumoPeriodoItensVisiveis = itens,
