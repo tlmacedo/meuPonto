@@ -70,7 +70,8 @@ class HistoryViewModel @Inject constructor(
     private val gestorFeriados = HistoryFeriadosGestor(feriadoRepository, importarFeriadosNacionaisUseCase)
     private val carga = HistoryCarga(
         pontoRepository, ausenciaRepository, feriadoRepository, ajusteSaldoRepository,
-        resolverFotoPontoUseCase, montarDiasHistoricoUseCase, saldoCalculador
+        resolverFotoPontoUseCase, montarDiasHistoricoUseCase, saldoCalculador,
+        versaoJornadaRepository, configuracaoEmpregoRepository
     )
 
     private val _uiState = MutableStateFlow(HistoryUiState())
@@ -229,6 +230,8 @@ class HistoryViewModel @Inject constructor(
                         return@collect
                     }
 
+                    // Qualquer emissão do emprego ativo pode mudar o saldo (jornada, banco de horas).
+                    carga.invalidarSaldos()
                     empregoIdAtual = empregoId
                     empregoAtual = emprego
                     configuracaoAtual = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
@@ -284,6 +287,8 @@ class HistoryViewModel @Inject constructor(
                             saldosAcumuladosPorDia = dados.resultado.saldosAcumulados,
                             todasAusencias = dados.resultado.todasAusencias,
                             todosFeriados = dados.resultado.todosFeriados,
+                            janelaRecebidaAntigo = estado.mesMaisAntigoCarregado,
+                            janelaRecebidaRecente = estado.mesMaisRecenteCarregado,
                             isLoading = false
                         )
                     }
@@ -292,7 +297,15 @@ class HistoryViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar histórico")
-                _uiState.update { it.copy(errorMessage = e.message, isLoading = false) }
+                // Falha encerra a carga em voo: sem isso a rolagem ficaria esperando para sempre.
+                _uiState.update {
+                    it.copy(
+                        errorMessage = e.message,
+                        isLoading = false,
+                        janelaRecebidaAntigo = estado.mesMaisAntigoCarregado,
+                        janelaRecebidaRecente = estado.mesMaisRecenteCarregado
+                    )
+                }
                 e.message?.let { _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(it)) }
             }
         }

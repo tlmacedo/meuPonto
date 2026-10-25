@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
@@ -65,8 +66,13 @@ class HistoryCargaFeriadosTest {
         every { feriados.observarTodos() } returns flowOf(listOf(feriado))
         val ajustes = mockk<AjusteSaldoRepository>(relaxed = true)
         every { ajustes.observarPorEmprego(any()) } returns flowOf(emptyList())
+        every { ponto.observarPorEmprego(any()) } returns flowOf(emptyList())
+        val versoes = mockk<VersaoJornadaRepository>(relaxed = true)
+        every { versoes.observarPorEmprego(any()) } returns flowOf(emptyList())
+        val configuracoes = mockk<ConfiguracaoEmpregoRepository>(relaxed = true)
+        every { configuracoes.observarPorEmpregoId(any()) } returns flowOf(null)
         val montar = MontarDiasHistoricoUseCase(
-            mockk<VersaoJornadaRepository>(relaxed = true),
+            versoes,
             mockk<HorarioDiaSemanaRepository>(relaxed = true),
             obterResumoDia,
             mockk<ValidarIntegridadeDiaUseCase>(relaxed = true)
@@ -74,7 +80,8 @@ class HistoryCargaFeriadosTest {
         val carga = HistoryCarga(
             ponto, ausencia, feriados, ajustes,
             mockk<ResolverFotoPontoUseCase>(relaxed = true), montar,
-            HistorySaldoCalculador(mockk<CalcularBancoHorasUseCase>(relaxed = true))
+            HistorySaldoCalculador(mockk<CalcularBancoHorasUseCase>(relaxed = true)),
+            versoes, configuracoes
         )
         var resultado: CargaHistorico? = null
         runTest {

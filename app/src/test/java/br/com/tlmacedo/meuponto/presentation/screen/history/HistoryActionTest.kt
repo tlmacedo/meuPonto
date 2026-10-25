@@ -78,6 +78,9 @@ class HistoryActionTest {
         every { feriadoRepository.observarTodos() } returns flowOf(emptyList())
         every { ajusteSaldoRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
         coEvery { versaoJornadaRepository.buscarVigente(any()) } returns null
+        every { pontoRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
+        every { versaoJornadaRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
+        every { configuracaoEmpregoRepository.observarPorEmpregoId(any()) } returns flowOf(null)
         coEvery { calcularBancoHorasUseCase.calcularBancoHistoricoAteData(any(), any()) } returns 0
         coEvery { montarDiasHistoricoUseCase(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
             ResultadoDiasHistorico(

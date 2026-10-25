@@ -105,6 +105,9 @@ class HistoryViewModelDesempenhoTest {
         every { feriadoRepository.observarTodos() } returns flowOf(emptyList())
         every { ajusteSaldoRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
         coEvery { versaoJornadaRepository.buscarVigente(any()) } returns null
+        every { pontoRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
+        every { versaoJornadaRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
+        every { configuracaoEmpregoRepository.observarPorEmpregoId(any()) } returns flowOf(null)
         coEvery { montarDiasMock(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns resultadoVazio
     }
 
@@ -215,6 +218,7 @@ class HistoryViewModelDesempenhoTest {
         contarChamadasDoBanco { saldoDoBanco }
         val pontos = MutableStateFlow(emptyList<Ponto>())
         every { pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) } returns pontos
+        every { pontoRepository.observarPorEmprego(any()) } returns pontos
         criarViewModel()
         coVerify {
             montarDiasMock(
@@ -252,6 +256,7 @@ class HistoryViewModelDesempenhoTest {
         contarChamadasDoBanco()
         val pontos = MutableStateFlow(emptyList<Ponto>())
         every { pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) } returns pontos
+        every { pontoRepository.observarPorEmprego(any()) } returns pontos
         criarViewModel()
         val antes = chamadasBanco
 

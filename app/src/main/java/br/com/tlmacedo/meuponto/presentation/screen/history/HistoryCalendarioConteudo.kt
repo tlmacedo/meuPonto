@@ -85,9 +85,7 @@ private fun diaDaChave(chave: String): LocalDate? = runCatching {
 private data class VisibilidadeDaLista(
     val dia: LocalDate?,
     val tocaMaisAntigo: Boolean,
-    val tocaMaisRecente: Boolean,
-    /** Identifica a janela carregada: muda a cada carga, mesmo que as chaves das pontas não mudem. */
-    val janela: Any?
+    val tocaMaisRecente: Boolean
 )
 
 /**
@@ -103,9 +101,10 @@ internal const val MAX_CARGAS_SEM_NOVIDADE = 12
  * chaves das pontas da lista. Nada é pedido antes de o usuário rolar, para a janela inicial não
  * crescer sozinha (o futuro cresce só pela rolagem).
  *
- * [janelaCarregada] muda a cada carga: com filtro ativo a chave da ponta pode não mudar quando o mês
- * novo não traz dia que passe no filtro, e sem isso a rolagem parava de carregar. Esse encadeamento é
- * limitado a [MAX_CARGAS_SEM_NOVIDADE] cargas seguidas com a mesma chave na ponta.
+ * [carregando] é verdadeiro enquanto a janela pedida ainda não chegou: nada novo é pedido até os
+ * dados chegarem. Com filtro ativo a chave da ponta pode não mudar quando o mês novo não traz dia
+ * que passe no filtro; então, ao chegar, a rolagem continua pedindo, limitada a
+ * [MAX_CARGAS_SEM_NOVIDADE] cargas seguidas com a mesma chave na ponta.
  */
 @Composable
 internal fun EfeitosRolagemContinua(
@@ -114,14 +113,14 @@ internal fun EfeitosRolagemContinua(
     chaveMaisRecente: String?,
     /** `true` quando o mês/dia mais antigo fica no topo da lista (calendário); `false` na lista (mais recente no topo). */
     maisAntigoNoTopo: Boolean = true,
-    janelaCarregada: Any? = null,
+    carregando: Boolean = false,
     onDefinirDiaVisivel: (LocalDate) -> Unit,
     onCarregarMesAnterior: () -> Unit,
     onCarregarProximoMes: () -> Unit
 ) {
     val antiga by rememberUpdatedState(chaveMaisAntiga)
     val recente by rememberUpdatedState(chaveMaisRecente)
-    val janela by rememberUpdatedState(janelaCarregada)
+    val emVoo by rememberUpdatedState(carregando)
     val definirDia by rememberUpdatedState(onDefinirDiaVisivel)
     val carregarAnterior by rememberUpdatedState(onCarregarMesAnterior)
     val carregarProximo by rememberUpdatedState(onCarregarProximoMes)
@@ -146,9 +145,8 @@ internal fun EfeitosRolagemContinua(
             val recenteDisparaNoTopo = if (maisAntigoNoTopo) recente in chaves else primeira == recente
             VisibilidadeDaLista(
                 dia = if (usuarioRolou) chaves.firstNotNullOfOrNull { diaDaChave(it) } else null,
-                tocaMaisAntigo = usuarioRolou && antiga != null && antigaDisparaNoTopo,
-                tocaMaisRecente = usuarioRolou && recente != null && recenteDisparaNoTopo,
-                janela = janela
+                tocaMaisAntigo = usuarioRolou && !emVoo && antiga != null && antigaDisparaNoTopo,
+                tocaMaisRecente = usuarioRolou && !emVoo && recente != null && recenteDisparaNoTopo
             )
         }
             .distinctUntilChanged()

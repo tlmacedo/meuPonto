@@ -11,22 +11,30 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * O cálculo em si continua sendo o `calcularSaldoInicialDoPeriodo` do [HistorySaldoCalculador];
  * o cache só evita repeti-lo quando a janela de meses cresce ou o mesmo mês é pedido de novo.
- * Quem lê os dados reativos chama [invalidar] sempre que o conteúdo relevante muda (ponto, ausência,
- * feriado ou ajuste), pois qualquer um deles pode alterar o saldo dos meses seguintes.
+ * Quem observa os dados chama [invalidar] sempre que algo que influi no saldo muda (ver
+ * [HistoryCarga]). Regras de segurança: entradas de meses FUTUROS só valem no dia em que foram
+ * calculadas (o cálculo usa a data de hoje), e uma falha de cálculo nunca é gravada.
  */
 internal class HistorySaldoInicialCache(
-    private val saldoCalculador: HistorySaldoCalculador
+    private val saldoCalculador: HistorySaldoCalculador,
+    private val hoje: () -> LocalDate = { LocalDate.now() }
 ) {
-    private val saldos = ConcurrentHashMap<Pair<Long, LocalDate>, Int>()
+    private data class Entrada(val saldo: Int, val calculadoEm: LocalDate)
+
+    private val saldos = ConcurrentHashMap<Pair<Long, LocalDate>, Entrada>()
 
     suspend fun obter(empregoId: Long, dataInicio: LocalDate): Int {
         val chave = empregoId to dataInicio
-        saldos[chave]?.let { return it }
-        val saldo = saldoCalculador.calcularSaldoInicialDoPeriodo(empregoId, dataInicio)
-        // O cálculo engole exceções (inclusive o cancelamento) e devolve 0: uma carga cancelada
-        // nunca pode gravar esse valor no cache.
+        val dia = hoje()
+        saldos[chave]?.let { entrada ->
+            val dependeDeHoje = dataInicio.isAfter(entrada.calculadoEm)
+            if (!dependeDeHoje || entrada.calculadoEm == dia) return entrada.saldo
+        }
+        val saldo = saldoCalculador.calcularSaldoInicialOuNull(empregoId, dataInicio)
+        // O cálculo engole exceções (inclusive o cancelamento): uma carga cancelada nunca grava.
         currentCoroutineContext().ensureActive()
-        saldos[chave] = saldo
+        if (saldo == null) return 0
+        saldos[chave] = Entrada(saldo, dia)
         return saldo
     }
 

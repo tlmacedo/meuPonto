@@ -343,6 +343,9 @@ data class HistoryUiState(
     /** Janela contínua de meses carregados (mesmo mecanismo do Calendário). */
     val mesMaisAntigoCarregado: YearMonth = YearMonth.now().minusMonths(MESES_ANTERIORES_INICIAIS),
     val mesMaisRecenteCarregado: YearMonth = YearMonth.now(),
+    /** Janela cujos dados já chegaram; difere da pedida acima enquanto a carga está em voo. */
+    val janelaRecebidaAntigo: YearMonth = YearMonth.now().minusMonths(MESES_ANTERIORES_INICIAIS),
+    val janelaRecebidaRecente: YearMonth = YearMonth.now(),
     /** Dia que está à vista na rolagem; define o mês de RH do cabeçalho. */
     val diaVisivel: LocalDate = LocalDate.now(),
     val diaInicioFechamento: Int = 1,
@@ -418,6 +421,10 @@ data class HistoryUiState(
         get() = generateSequence(mesMaisAntigoCarregado) { it.plusMonths(1) }
             .takeWhile { it <= mesMaisRecenteCarregado }
             .toList()
+
+    /** Verdadeiro enquanto a janela pedida ainda não chegou: a rolagem não pede outro mês. */
+    val carregandoJanela: Boolean
+        get() = janelaRecebidaAntigo != mesMaisAntigoCarregado || janelaRecebidaRecente != mesMaisRecenteCarregado
 
     /** Só avança a janela até um ano à frente do mês atual. */
     val podeAvancarMes: Boolean

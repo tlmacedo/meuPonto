@@ -53,6 +53,8 @@ class HistoryViewModelFeriadosTest {
     private val ajusteSaldoRepository = mockk<AjusteSaldoRepository>(relaxed = true)
     private val preferenciasRepository = mockk<PreferenciasRepository>(relaxed = true)
     private val obterEmpregoAtivoUseCase = mockk<ObterEmpregoAtivoUseCase>(relaxed = true)
+    private val versaoJornadaRepository = mockk<VersaoJornadaRepository>(relaxed = true)
+    private val configuracaoEmpregoRepository = mockk<ConfiguracaoEmpregoRepository>(relaxed = true)
     private val importarFeriadosNacionaisUseCase =
         mockk<ImportarFeriadosNacionaisUseCase>(relaxed = true)
 
@@ -74,6 +76,9 @@ class HistoryViewModelFeriadosTest {
         every { feriadoRepository.observarTodos() } returns flowOf(emptyList())
         every { feriadoRepository.observarTodosAtivos() } returns flowOf(emptyList())
         every { ajusteSaldoRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
+        every { pontoRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
+        every { versaoJornadaRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
+        every { configuracaoEmpregoRepository.observarPorEmpregoId(any()) } returns flowOf(null)
     }
 
     @After
@@ -85,8 +90,8 @@ class HistoryViewModelFeriadosTest {
         pontoRepository,
         ausenciaRepository,
         feriadoRepository,
-        mockk<VersaoJornadaRepository>(relaxed = true),
-        mockk<ConfiguracaoEmpregoRepository>(relaxed = true),
+        versaoJornadaRepository,
+        configuracaoEmpregoRepository,
         mockk<MontarDiasHistoricoUseCase>(relaxed = true),
         mockk<CalcularBancoHorasUseCase>(relaxed = true),
         obterEmpregoAtivoUseCase,

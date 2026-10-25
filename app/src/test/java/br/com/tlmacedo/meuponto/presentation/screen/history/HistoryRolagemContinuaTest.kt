@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -104,15 +105,18 @@ class HistoryRolagemContinuaTest {
         verificarSemCascata(chamadasAtuais = { chamadas })
     }
 
+    private var pedidas by mutableStateOf(0)
+    private var recebidas by mutableStateOf(0)
+    private var chamadasFiltro = 0
+
     /**
-     * Lista com filtro ativo: os meses novos não trazem nenhum dia que passe no filtro, então as
-     * chaves das pontas da lista não mudam. A carga por rolagem não pode parar no primeiro mês
-     * vazio (Minor da Task 6), mas também não pode encadear sem fim.
+     * Lista cuja ponta (chave) nunca muda: filtro ativo em que os meses novos não trazem dia, ou os
+     * dados ainda em voo. [pedidas] sobe no pedido; [recebidas] só quando o teste faz os dados chegarem.
      */
-    @Test
-    fun `lista filtrada continua carregando quando o mes novo nao traz dia que passe no filtro`() {
-        var janela by mutableStateOf(0)
-        var chamadas = 0
+    private fun comporListaDeCargaLenta() {
+        pedidas = 0
+        recebidas = 0
+        chamadasFiltro = 0
         composeRule.setContent {
             listState = rememberLazyListState()
             val dias = listOf(LocalDate.of(2026, 10, 5))
@@ -121,11 +125,11 @@ class HistoryRolagemContinuaTest {
                 chaveMaisAntiga = dias.last().toString(),
                 chaveMaisRecente = dias.first().toString(),
                 maisAntigoNoTopo = false,
-                janelaCarregada = janela,
+                carregando = pedidas != recebidas,
                 onDefinirDiaVisivel = {},
                 onCarregarMesAnterior = {
-                    chamadas++
-                    janela++
+                    chamadasFiltro++
+                    pedidas++
                 },
                 onCarregarProximoMes = {}
             )
@@ -134,14 +138,34 @@ class HistoryRolagemContinuaTest {
                 items(dias, key = { it.toString() }) { Box(Modifier.fillMaxWidth().height(120.dp)) }
             }
         }
-
         composeRule.onNodeWithTag("lista").performTouchInput { swipeUp() }
         composeRule.waitForIdle()
-        composeRule.mainClock.advanceTimeBy(2000)
+    }
+
+    /** Com a carga em voo a rolagem pede no máximo 1 mês novo, por mais frames que passem. */
+    @Test
+    fun `lista nao encadeia pedidos enquanto a carga esta em voo`() {
+        comporListaDeCargaLenta()
+
+        composeRule.mainClock.advanceTimeBy(3000)
         composeRule.waitForIdle()
 
-        assertTrue("só $chamadas carga(s): parou no primeiro mês vazio", chamadas > 1)
-        assertTrue("cascata sem limite: $chamadas cargas", chamadas <= MAX_CARGAS_SEM_NOVIDADE + 1)
+        assertEquals("pedidos com carga em voo: $chamadasFiltro", 1, chamadasFiltro)
+    }
+
+    /** Quando a carga chega sem dia novo na ponta, a rolagem continua, até o limite. */
+    @Test
+    fun `lista filtrada continua carregando quando a carga chega sem novidade ate o limite`() {
+        comporListaDeCargaLenta()
+
+        repeat(MAX_CARGAS_SEM_NOVIDADE + 5) {
+            composeRule.runOnIdle { recebidas = pedidas }
+            composeRule.mainClock.advanceTimeBy(500)
+            composeRule.waitForIdle()
+        }
+
+        assertTrue("só $chamadasFiltro carga(s): parou cedo demais", chamadasFiltro > 3)
+        assertTrue("cascata sem limite: $chamadasFiltro", chamadasFiltro <= MAX_CARGAS_SEM_NOVIDADE + 1)
     }
 
     /**

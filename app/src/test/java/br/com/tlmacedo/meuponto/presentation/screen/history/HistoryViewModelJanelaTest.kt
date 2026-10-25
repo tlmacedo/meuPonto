@@ -105,6 +105,9 @@ class HistoryViewModelJanelaTest {
         every { feriadoRepository.observarTodos() } returns flowOf(emptyList())
         every { ajusteSaldoRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
         coEvery { versaoJornadaRepository.buscarVigente(any()) } returns null
+        every { pontoRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
+        every { versaoJornadaRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
+        every { configuracaoEmpregoRepository.observarPorEmpregoId(any()) } returns flowOf(null)
         coEvery { montarDiasMock(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns resultadoVazio
     }
 

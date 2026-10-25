@@ -6,8 +6,10 @@ import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.concurrent.ConcurrentHashMap
 
 /** Resultado de uma carga: os dias montados e o saldo (banco) até a véspera do primeiro dia. */
 internal data class CargaHistorico(
@@ -36,18 +39,39 @@ internal class HistoryCarga(
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
     private val montarDiasHistoricoUseCase: MontarDiasHistoricoUseCase,
-    saldoCalculador: HistorySaldoCalculador
+    saldoCalculador: HistorySaldoCalculador,
+    private val versaoJornadaRepository: VersaoJornadaRepository,
+    private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
+    hoje: () -> LocalDate = { LocalDate.now() }
 ) {
 
     /** Saldo inicial por mês, reaproveitado entre cargas e invalidado quando os dados mudam. */
-    private val saldosIniciais = HistorySaldoInicialCache(saldoCalculador)
+    private val saldosIniciais = HistorySaldoInicialCache(saldoCalculador, hoje)
+
+    /** Última impressão digital dos dados que influem no saldo, por emprego (vale entre cargas). */
+    private val impressaoPorEmprego = ConcurrentHashMap<Long, Int>()
+
+    /** Descarta o cache de saldos (ex.: o emprego ativo emitiu de novo). */
+    fun invalidarSaldos() = saldosIniciais.invalidar()
 
     /**
-     * Esvazia o cache quando o conteúdo que influi no saldo mudou em relação à emissão anterior
-     * desta mesma carga; a primeira emissão nunca invalida.
+     * Fluxo dos dados que o saldo inicial usa mas que a janela não observa: TODOS os pontos do
+     * emprego (inclusive anteriores à janela), versões de jornada e configuração do emprego.
      */
-    private fun invalidarSeMudou(anterior: List<Any>?, atual: List<Any>) {
-        if (anterior != null && anterior != atual) saldosIniciais.invalidar()
+    private fun sinaisDoSaldo(empregoId: Long): Flow<List<Any?>> = combine(
+        pontoRepository.observarPorEmprego(empregoId),
+        versaoJornadaRepository.observarPorEmprego(empregoId),
+        configuracaoEmpregoRepository.observarPorEmpregoId(empregoId)
+    ) { pontos, versoes, configuracao -> listOf(pontos, versoes, configuracao) }
+
+    /**
+     * Compara a impressão dos dados com a última vista para o emprego (mesmo em outra carga ou
+     * depois de trocar de emprego e voltar) e esvazia o cache quando mudou.
+     */
+    private fun invalidarSeMudou(empregoId: Long, dados: List<Any?>) {
+        val impressao = dados.hashCode()
+        val anterior = impressaoPorEmprego.put(empregoId, impressao)
+        if (anterior != null && anterior != impressao) saldosIniciais.invalidar()
     }
 
     /**
@@ -67,7 +91,6 @@ internal class HistoryCarga(
     ): Flow<CargaHistorico> = flow {
         val meses = generateSequence(YearMonth.from(dataInicio)) { it.plusMonths(1) }
             .takeWhile { it <= YearMonth.from(dataFim) }.toList()
-        var anterior: List<Any>? = null
         emitAll(
             combine(
                 pontoRepository.observarPorEmpregoEPeriodo(empregoId, dataInicio, dataFim),
@@ -75,11 +98,10 @@ internal class HistoryCarga(
                 // Todos (inclusive inativos): a lista precisa deles para reativação.
                 // MontarDiasHistoricoUseCase já descarta inativos ao montar os dias.
                 feriadoRepository.observarTodos(),
-                ajusteSaldoRepository.observarPorEmprego(empregoId)
-            ) { pontos, ausencias, feriados, ajustes ->
-                val atual = listOf(pontos, ausencias, feriados, ajustes)
-                invalidarSeMudou(anterior, atual)
-                anterior = atual
+                ajusteSaldoRepository.observarPorEmprego(empregoId),
+                sinaisDoSaldo(empregoId)
+            ) { pontos, ausencias, feriados, ajustes, sinais ->
+                invalidarSeMudou(empregoId, listOf(ausencias, feriados, ajustes, sinais))
                 val saldoPorMes = meses.associateWith { saldosIniciais.obter(empregoId, it.atDay(1)) }
                 val pontosResolvidos = resolverFotos(pontos)
                 val porMes = meses.map { mes ->
@@ -130,17 +152,15 @@ internal class HistoryCarga(
         dataInicio: LocalDate,
         dataFim: LocalDate
     ): Flow<CargaHistorico> = flow {
-        var anterior: List<Any>? = null
         emitAll(
             combine(
                 pontoRepository.observarPorEmpregoEPeriodo(empregoId, dataInicio, dataFim),
                 ausenciaRepository.observarAtivasPorEmprego(empregoId),
                 feriadoRepository.observarTodosAtivos(),
-                ajusteSaldoRepository.observarPorEmprego(empregoId)
-            ) { pontos, ausencias, feriados, ajustes ->
-                val atual = listOf(pontos, ausencias, feriados, ajustes)
-                invalidarSeMudou(anterior, atual)
-                anterior = atual
+                ajusteSaldoRepository.observarPorEmprego(empregoId),
+                sinaisDoSaldo(empregoId)
+            ) { pontos, ausencias, feriados, ajustes, sinais ->
+                invalidarSeMudou(empregoId, listOf(ausencias, feriados, ajustes, sinais))
                 val saldoInicial = saldosIniciais.obter(empregoId, dataInicio)
                 // Resolver foto paths ausentes do banco via filesystem (idempotente)
                 val pontosResolvidos = resolverFotos(pontos)
