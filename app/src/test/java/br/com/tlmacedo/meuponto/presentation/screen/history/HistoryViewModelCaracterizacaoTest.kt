@@ -151,26 +151,14 @@ class HistoryViewModelCaracterizacaoTest {
     }
 
     @Test
-    fun `alterarFiltro recolhe os dias expandidos`() {
-        val viewModel = criarViewModel()
-        viewModel.toggleDiaExpandido(LocalDate.of(2026, 3, 2))
-
-        viewModel.alterarFiltro(FiltroHistorico.UTEIS)
-
-        assertTrue(viewModel.uiState.value.diasExpandidos.isEmpty())
-    }
-
-    @Test
     fun `limparFiltros zera filtros`() {
         val viewModel = criarViewModel()
         viewModel.alterarFiltro(FiltroHistorico.UTEIS)
         viewModel.alterarFiltro(FiltroHistorico.INCOMPLETOS)
-        viewModel.toggleDiaExpandido(LocalDate.of(2026, 3, 2))
 
         viewModel.limparFiltros()
 
         assertTrue(viewModel.uiState.value.filtrosAtivos.isEmpty())
-        assertTrue(viewModel.uiState.value.diasExpandidos.isEmpty())
     }
 
     // Camadas e filtros num único controle (Onda 1B, Task 7): portados do CalendarioViewModelTest
@@ -224,34 +212,6 @@ class HistoryViewModelCaracterizacaoTest {
     }
 
     // ---------------------------------------------------------------------
-    // Dias expandidos
-    // ---------------------------------------------------------------------
-
-    @Test
-    fun `toggleDiaExpandido alterna a lista de dias expandidos`() {
-        val viewModel = criarViewModel()
-        val d1 = LocalDate.of(2026, 3, 2)
-        val d2 = LocalDate.of(2026, 3, 3)
-
-        viewModel.toggleDiaExpandido(d1)
-        viewModel.toggleDiaExpandido(d2)
-        assertEquals(listOf(d1, d2), viewModel.uiState.value.diasExpandidos)
-
-        viewModel.toggleDiaExpandido(d1)
-        assertEquals(listOf(d2), viewModel.uiState.value.diasExpandidos)
-    }
-
-    @Test
-    fun `toggleDiaExpandido mantem no maximo quatro dias descartando o mais antigo`() {
-        val viewModel = criarViewModel()
-        val dias = (2..6).map { LocalDate.of(2026, 3, it) }
-
-        dias.forEach { viewModel.toggleDiaExpandido(it) }
-
-        assertEquals(dias.drop(1), viewModel.uiState.value.diasExpandidos)
-    }
-
-    // ---------------------------------------------------------------------
     // Visualização (lista x calendário)
     // ---------------------------------------------------------------------
 
@@ -259,13 +219,11 @@ class HistoryViewModelCaracterizacaoTest {
     fun `toggleVisualizacao grava a preferencia de visualizacao`() {
         val viewModel = criarViewModel()
         assertFalse(viewModel.uiState.value.visualizacaoCalendario)
-        viewModel.toggleDiaExpandido(LocalDate.of(2026, 3, 2))
 
         viewModel.toggleVisualizacao()
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.visualizacaoCalendario)
-        assertTrue(viewModel.uiState.value.diasExpandidos.isEmpty())
         coVerify(exactly = 1) { preferenciasRepository.definirHistoricoVisualizacaoCalendario(true) }
 
         viewModel.toggleVisualizacao()

@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -14,7 +15,6 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
-import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.ImportarFeriadosNacionaisUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
@@ -188,10 +188,7 @@ class HistoryViewModel @Inject constructor(
         val novaVisualizacaoCalendario = !_uiState.value.visualizacaoCalendario
 
         _uiState.update {
-            it.copy(
-                visualizacaoCalendario = novaVisualizacaoCalendario,
-                diasExpandidos = emptyList()
-            )
+            it.copy(visualizacaoCalendario = novaVisualizacaoCalendario)
         }
 
         viewModelScope.launch {
@@ -212,12 +209,12 @@ class HistoryViewModel @Inject constructor(
             } else {
                 state.filtrosAtivos + filtro
             }
-            state.copy(filtrosAtivos = novosFiltros, diasExpandidos = emptyList())
+            state.copy(filtrosAtivos = novosFiltros)
         }
     }
 
     fun limparFiltros() =
-        _uiState.update { it.copy(filtrosAtivos = emptySet(), diasExpandidos = emptyList()) }
+        _uiState.update { it.copy(filtrosAtivos = emptySet()) }
 
     private fun carregarConfiguracaoEHistorico() {
         viewModelScope.launch {
@@ -367,8 +364,7 @@ class HistoryViewModel @Inject constructor(
             it.copy(
                 mesMaisAntigoCarregado = janela.maisAntigo,
                 mesMaisRecenteCarregado = janela.maisRecente,
-                diaVisivel = dia,
-                diasExpandidos = emptyList()
+                diaVisivel = dia
             )
         }
         val depois = _uiState.value
@@ -377,18 +373,6 @@ class HistoryViewModel @Inject constructor(
         ) carregarJanela()
         if (depois.mesRhVisivel != antes.mesRhVisivel) carregarResumoMesRh()
         _uiEvent.trySend(HistoryUiEvent.RolarParaData(dia))
-    }
-
-    fun toggleDiaExpandido(data: LocalDate) {
-        _uiState.update { state ->
-            val novosExpandidos = if (state.diasExpandidos.contains(data)) {
-                state.diasExpandidos - data
-            } else {
-                val list = state.diasExpandidos + data
-                if (list.size > 4) list.drop(1) else list
-            }
-            state.copy(diasExpandidos = novosExpandidos)
-        }
     }
 
     fun abrirDia(data: LocalDate) = _uiState.update { it.copy(diaAberto = data) }
@@ -478,7 +462,6 @@ class HistoryViewModel @Inject constructor(
         when (action) {
             is HistoryAction.AlterarFiltro -> alterarFiltro(action.filtro)
             HistoryAction.LimparFiltros -> limparFiltros()
-            is HistoryAction.ToggleDiaExpandido -> toggleDiaExpandido(action.data)
             is HistoryAction.AbrirDia -> abrirDia(action.data)
             HistoryAction.FecharDia -> fecharDia()
             HistoryAction.ToggleResumoExpandido -> toggleResumoExpandido()

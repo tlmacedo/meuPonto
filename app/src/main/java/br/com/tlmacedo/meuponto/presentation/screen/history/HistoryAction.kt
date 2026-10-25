@@ -10,7 +10,6 @@ import java.time.LocalDate
 sealed interface HistoryAction {
     data class AlterarFiltro(val filtro: FiltroHistorico) : HistoryAction
     data object LimparFiltros : HistoryAction
-    data class ToggleDiaExpandido(val data: LocalDate) : HistoryAction
     data class AbrirDia(val data: LocalDate) : HistoryAction
     data object FecharDia : HistoryAction
     data object ToggleResumoExpandido : HistoryAction

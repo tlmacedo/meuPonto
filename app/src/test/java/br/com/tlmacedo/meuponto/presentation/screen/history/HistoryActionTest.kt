@@ -144,9 +144,6 @@ class HistoryActionTest {
         viewModel.executar(HistoryAction.LimparFiltros)
         assertTrue(viewModel.uiState.value.filtrosAtivos.isEmpty())
 
-        viewModel.executar(HistoryAction.ToggleDiaExpandido(dia))
-        assertEquals(listOf(dia), viewModel.uiState.value.diasExpandidos)
-
         val resumoAntes = viewModel.uiState.value.resumoExpandido
         viewModel.executar(HistoryAction.ToggleResumoExpandido)
         assertEquals(!resumoAntes, viewModel.uiState.value.resumoExpandido)

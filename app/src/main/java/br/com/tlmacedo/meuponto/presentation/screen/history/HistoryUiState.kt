@@ -5,11 +5,11 @@ import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
-import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import java.time.LocalDate
 import java.time.YearMonth
@@ -351,7 +351,6 @@ data class HistoryUiState(
     val isExporting: Boolean = false,
     val csvParaExportar: String? = null,
     val errorMessage: String? = null,
-    val diasExpandidos: List<LocalDate> = emptyList(),
     /** Dia aberto no painel inferior (toque no calendário ou no cartão da lista); nulo = fechado. */
     val diaAberto: LocalDate? = null,
     val resumoExpandido: Boolean = true,
@@ -425,9 +424,6 @@ data class HistoryUiState(
         get() = mesMaisRecenteCarregado < YearMonth.now().plusYears(LIMITE_FUTURO_ANOS)
 
     val usaPeriodoRHCustomizado: Boolean get() = diaInicioFechamento != 1
-
-    val periodoSubtitulo: String?
-        get() = if (usaPeriodoRHCustomizado) "Período RH: dia $diaInicioFechamento" else null
 
     /** Saldo acumulado total (anterior + período) */
     val saldoAcumuladoTotal: Int
