@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -19,8 +20,11 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.components.ads.AdsViewModel
+import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryContent
+import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryFilterBottomSheet
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryUiState
+import br.com.tlmacedo.meuponto.presentation.screen.history.buildHistoryFilterOptions
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeConfig
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.RelogioCongeladoRule
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -75,7 +79,13 @@ class HistoricoCapturaTest {
      * Nome do arquivo: `<cenario>_<variação>`, onde a variação é o rótulo da configuração
      * (telefone, fonte2x, tablet_paisagem) ou "escuro" quando o tema é escuro.
      */
-    private fun capturar(cenario: String, estado: HistoryUiState, config: HomeConfig, tema: String = "light") {
+    private fun capturar(
+        cenario: String,
+        estado: HistoryUiState,
+        config: HomeConfig,
+        tema: String = "light",
+        folhaFiltros: Boolean = false
+    ) {
         RuntimeEnvironment.setQualifiers(config.qualifiers)
         RuntimeEnvironment.setFontScale(config.fonte)
         val variacao = if (tema == "dark") "escuro" else config.rotulo
@@ -83,13 +93,17 @@ class HistoricoCapturaTest {
             MeuPontoTheme(temaForcado = tema) {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides donoSemHilt) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        val conteudo: @Composable () -> Unit = { Historico(estado) }
+                        val conteudo: @Composable () -> Unit = {
+                            if (folhaFiltros) FolhaDeFiltros(estado) else Historico(estado)
+                        }
                         if (config.comCascaDoAparelho) CascaDoAparelho(conteudo) else conteudo()
                     }
                 }
             }
         }
-        composeRule.onRoot().captureRoboImage("$DIRETORIO/${cenario}_$variacao.png")
+        // A folha de filtros é uma janela de diálogo: a captura é da janela dela, não da raiz da tela.
+        val alvo = if (folhaFiltros) composeRule.onNode(isDialog()) else composeRule.onRoot()
+        alvo.captureRoboImage("$DIRETORIO/${cenario}_$variacao.png")
     }
 
     @Composable
@@ -116,6 +130,19 @@ class HistoricoCapturaTest {
             onLimparFiltros = {},
             onExportar = {},
             onDismissDragTip = {},
+        )
+    }
+
+    /** Folha de filtros aberta, com um filtro marcado para mostrar chips selecionados e o contador. */
+    @Composable
+    private fun FolhaDeFiltros(estado: HistoryUiState) {
+        val ativos = setOf(FiltroHistorico.INCOMPLETOS)
+        HistoryFilterBottomSheet(
+            filtrosAtivos = ativos,
+            options = buildHistoryFilterOptions(estado.resumoPeriodo, ativos),
+            onDismiss = {},
+            onApply = {},
+            onClear = {}
         )
     }
 
@@ -169,6 +196,14 @@ class HistoricoCapturaTest {
     @Test fun painelDia_escuro() = capturar("painel_dia", comPainel(HistoricoFixtures.calendario()), HomeConfig.TELEFONE, "dark")
     @Test fun painelDia_fonte2x() = capturar("painel_dia", comPainel(HistoricoFixtures.lista()), HomeConfig.FONTE_GRANDE)
     @Test fun painelDia_tabletPaisagem() = capturar("painel_dia", comPainel(HistoricoFixtures.calendario()), HomeConfig.TABLET_PAISAGEM)
+
+    // Folha de filtros aberta (Onda 1B, Task 11a): capturas novas, sem alterar as existentes.
+    @Test fun filtrosFolha_telefone() =
+        capturar("filtros_folha", HistoricoFixtures.lista(), HomeConfig.TELEFONE, folhaFiltros = true)
+    @Test fun filtrosFolha_escuro() =
+        capturar("filtros_folha", HistoricoFixtures.lista(), HomeConfig.TELEFONE, "dark", folhaFiltros = true)
+    @Test fun filtrosFolha_fonte2x() =
+        capturar("filtros_folha", HistoricoFixtures.lista(), HomeConfig.FONTE_GRANDE, folhaFiltros = true)
 
     companion object {
         const val DIRETORIO = "src/test/snapshots/historico"
