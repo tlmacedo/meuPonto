@@ -150,30 +150,32 @@ class HistoryViewModelJanelaTest {
         }
     }
 
+    // Alterado na correção do saldo por mês: cada mês civil da janela parte do saldo da véspera do seu dia 1.
     @Test
-    fun `janela usa o saldo inicial do primeiro dia da janela para toda a acumulacao`() {
+    fun `cada mes da janela parte do saldo da vespera do seu primeiro dia`() {
         coEvery { calcularBancoHorasUseCase.calcularBancoHistoricoAteData(any(), any()) } returns 777
-        val viewModel = criarViewModel()
+        criarViewModel()
 
-        val inicio = mesAtual.minusMonths(2).atDay(1)
-        coVerify {
-            calcularBancoHorasUseCase.calcularBancoHistoricoAteData(1L, inicio.minusDays(1))
-            montarDiasMock(
-                empregoId = 1L,
-                emprego = any(),
-                configuracaoEmprego = any(),
-                dataInicio = inicio,
-                dataFim = mesAtual.atEndOfMonth(),
-                periodosSelecionados = any(),
-                pontos = any(),
-                ausencias = any(),
-                feriados = any(),
-                ajustes = any(),
-                saldoInicialPeriodo = 777,
-                saldoInicialCalendario = 777
-            )
+        (0L..2L).map { mesAtual.minusMonths(it) }.forEach { mes ->
+            val inicio = mes.atDay(1)
+            coVerify {
+                calcularBancoHorasUseCase.calcularBancoHistoricoAteData(1L, inicio.minusDays(1))
+                montarDiasMock(
+                    empregoId = 1L,
+                    emprego = any(),
+                    configuracaoEmprego = any(),
+                    dataInicio = inicio,
+                    dataFim = mes.atEndOfMonth(),
+                    periodosSelecionados = any(),
+                    pontos = any(),
+                    ausencias = any(),
+                    feriados = any(),
+                    ajustes = any(),
+                    saldoInicialPeriodo = 777,
+                    saldoInicialCalendario = 777
+                )
+            }
         }
-        assertEquals(inicio, viewModel.uiState.value.mesMaisAntigoCarregado.atDay(1))
     }
 
     @Test
@@ -400,5 +402,83 @@ class HistoryViewModelJanelaTest {
         viewModel.exportarParaCsv()
         avancar()
         coVerify(exactly = 0) { gerarResumoPeriodoUseCase(any(), any(), any(), any()) }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Saldo por dia não depende do início da janela (zeramento de ciclo e emprego sem banco)
+    // ---------------------------------------------------------------------------------------------
+
+    private fun prepararUseCaseReal(): MontarDiasHistoricoUseCase {
+        every {
+            obterResumoDiaCompletoUseCase.invokeComDados(
+                data = any(), pontos = any(), ausencias = any(), feriados = any(), horarioDia = any(),
+                cargaHorariaBasePadrao = any(), acrescimoPontes = any(), toleranciaIntervaloGlobal = any()
+            )
+        } answers { resumoFalso(firstArg()) }
+        return MontarDiasHistoricoUseCase(
+            versaoJornadaRepository, horarioDiaSemanaRepository,
+            obterResumoDiaCompletoUseCase, validarIntegridadeDiaUseCase
+        )
+    }
+
+    /** Dia de teste já ocorrido neste mês (o dia 20 ou hoje, o que vier antes). */
+    private fun diaDoMes(): LocalDate = minOf(mesAtual.atDay(20), hoje)
+
+    @Test
+    fun `zeramento dentro da janela e rolar para tras nao alteram o saldo dos dias mostrados`() = runTest {
+        val usecaseReal = prepararUseCaseReal()
+        // Banco falso que REINICIA no marcador de zeramento (dia 11 do mês anterior): só soma depois dele.
+        val zeramento = mesAtual.minusMonths(1).atDay(11)
+        val origem = mesAtual.minusMonths(8).atDay(1)
+        fun bancoFalso(ate: LocalDate): Int {
+            val limite = minOf(ate, hoje)
+            val inicio = maxOf(origem, zeramento.plusDays(1))
+            return generateSequence(inicio) { it.plusDays(1) }
+                .takeWhile { !it.isAfter(limite) }
+                .sumOf { resumoFalso(it).saldoDiaMinutos }
+        }
+        coEvery { calcularBancoHorasUseCase.calcularBancoHistoricoAteData(any(), any()) } answers {
+            bancoFalso(secondArg())
+        }
+
+        val viewModel = criarViewModel(usecaseReal)
+        val dia = diaDoMes()
+        val antes = viewModel.uiState.value.saldosAcumuladosPorDia
+
+        // Parte do banco da véspera do 1º dia do MÊS (já respeitando o zeramento) e soma o mês.
+        val esperado = bancoFalso(mesAtual.atDay(1).minusDays(1)) +
+            generateSequence(mesAtual.atDay(1)) { it.plusDays(1) }
+                .takeWhile { !it.isAfter(dia) }
+                .sumOf { resumoFalso(it).saldoDiaMinutos }
+        assertEquals(esperado, antes[dia])
+
+        viewModel.carregarMesAnterior()
+        avancar()
+        viewModel.carregarMesAnterior()
+        avancar()
+        val depois = viewModel.uiState.value.saldosAcumuladosPorDia
+
+        antes.forEach { (d, saldo) -> assertEquals("saldo do dia $d após rolar", saldo, depois[d]) }
+        assertTrue(depois.size > antes.size)
+    }
+
+    @Test
+    fun `emprego sem banco de horas tem o mesmo saldo por dia com janela de um ou de varios meses`() = runTest {
+        val usecaseReal = prepararUseCaseReal()
+        coEvery { calcularBancoHorasUseCase.calcularBancoHistoricoAteData(any(), any()) } returns 0
+
+        val viewModel = criarViewModel(usecaseReal)
+        val dia = diaDoMes()
+        val antes = viewModel.uiState.value.saldosAcumuladosPorDia
+
+        // Sem banco o saldo do dia é a soma desde o dia 1 do mês (não desde o início da janela).
+        val desdeODia1 = generateSequence(mesAtual.atDay(1)) { it.plusDays(1) }
+            .takeWhile { !it.isAfter(dia) }
+            .sumOf { resumoFalso(it).saldoDiaMinutos }
+        assertEquals(desdeODia1, antes[dia])
+
+        repeat(3) { viewModel.carregarMesAnterior(); avancar() }
+        antes.filterKeys { YearMonth.from(it) == mesAtual }
+            .forEach { (d, saldo) -> assertEquals("saldo do dia $d", saldo, viewModel.uiState.value.saldosAcumuladosPorDia[d]) }
     }
 }
