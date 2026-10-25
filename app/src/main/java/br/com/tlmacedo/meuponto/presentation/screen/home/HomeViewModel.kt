@@ -11,9 +11,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.data.local.preferences.BancoHorasPreferences
 import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.data.service.OcrService
-import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
-import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -152,17 +150,17 @@ class HomeViewModel @Inject constructor(
     private val _uiEvent = MutableSharedFlow<HomeUiEvent>()
     val uiEvent: SharedFlow<HomeUiEvent> = _uiEvent.asSharedFlow()
 
-    private val compartilhado = HomeEstadoCompartilhado()
+    private val compartilhado: HomeEstadoCompartilhado = HomeEstadoCompartilhado()
     private var pontoIdPendenteDestaque by compartilhado::pontoIdPendenteDestaque
     private var usuarioLogado by compartilhado::usuarioLogado
 
-    private val saldo = HomeSaldoBancoHoras(
+    private val saldo: HomeSaldoBancoHoras = HomeSaldoBancoHoras(
         _uiState = _uiState,
         viewModelScope = viewModelScope,
         calcularBancoHorasUseCase = calcularBancoHorasUseCase
     )
 
-    private val ajustes = HomeAjustesSaldo(
+    private val ajustes: HomeAjustesSaldo = HomeAjustesSaldo(
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -172,7 +170,7 @@ class HomeViewModel @Inject constructor(
         carregarBancoHoras = { saldo.carregarBancoHoras() }
     )
 
-    private val ciclo = HomeCicloBancoHoras(
+    private val ciclo: HomeCicloBancoHoras = HomeCicloBancoHoras(
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -188,7 +186,7 @@ class HomeViewModel @Inject constructor(
         recarregarAjustesSaldoDoDiaAtual = { ajustes.recarregarAjustesSaldoDoDiaAtual() }
     )
 
-    private val carga = HomeCargaDoDia(
+    private val carga: HomeCargaDoDia = HomeCargaDoDia(
         _uiState = _uiState,
         viewModelScope = viewModelScope,
         calcularPrevisaoPontosUseCase = calcularPrevisaoPontosUseCase,
@@ -210,7 +208,7 @@ class HomeViewModel @Inject constructor(
         verificarCicloBancoHoras = { ciclo.verificarCicloBancoHoras() }
     )
 
-    private val observadores = HomeObservadoresDaTela(
+    private val observadores: HomeObservadoresDaTela = HomeObservadoresDaTela(
         _uiState = _uiState,
         viewModelScope = viewModelScope,
         uiState = uiState,
@@ -222,7 +220,7 @@ class HomeViewModel @Inject constructor(
         recarregarAjustesSaldoDoDiaAtual = { ajustes.recarregarAjustesSaldoDoDiaAtual() }
     )
 
-    private val preferencias = HomePreferenciasESincronizacao(
+    private val preferencias: HomePreferenciasESincronizacao = HomePreferenciasESincronizacao(
         _uiState = _uiState,
         viewModelScope = viewModelScope,
         context = context,
@@ -230,7 +228,7 @@ class HomeViewModel @Inject constructor(
         cloudSyncQueueDao = cloudSyncQueueDao
     )
 
-    private val navegacaoData = HomeNavegacaoPorData(
+    private val navegacaoData: HomeNavegacaoPorData = HomeNavegacaoPorData(
         _uiState = _uiState,
         obterResumoDiaCompletoUseCase = obterResumoDiaCompletoUseCase,
         compartilhado = compartilhado,
@@ -239,7 +237,7 @@ class HomeViewModel @Inject constructor(
         carregarPontosDoDia = { carga.carregarPontosDoDia() }
     )
 
-    private val empregos = HomeEmpregosENavegacao(
+    private val empregos: HomeEmpregosENavegacao = HomeEmpregosENavegacao(
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -248,7 +246,7 @@ class HomeViewModel @Inject constructor(
         recarregarDados = { carga.recarregarDados() }
     )
 
-    private val modaisPonto = HomeModaisPonto(
+    private val modaisPonto: HomeModaisPonto = HomeModaisPonto(
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -262,7 +260,7 @@ class HomeViewModel @Inject constructor(
         registrarSnapshotFotoComprovante = { a, b, c -> fotoComprovante.registrarSnapshotFotoComprovante(a, b, c) }
     )
 
-    private val fotoComprovante = HomeFotoComprovante(
+    private val fotoComprovante: HomeFotoComprovante = HomeFotoComprovante(
         _uiState = _uiState,
         versaoJornadaRepository = versaoJornadaRepository,
         obterResumoDiaCompletoUseCase = obterResumoDiaCompletoUseCase,
@@ -274,8 +272,24 @@ class HomeViewModel @Inject constructor(
         cloudImageSyncScheduler = cloudImageSyncScheduler,
         exifDataWriter = exifDataWriter,
         compartilhado = compartilhado,
-        atualizarFotoEdicaoModal = { a, b -> atualizarFotoEdicaoModal(a, b) },
-        atualizarFotoRegistroModal = { a, b -> atualizarFotoRegistroModal(a, b) }
+        atualizarFotoEdicaoModal = { a, b -> fotoOcr.atualizarFotoEdicaoModal(a, b) },
+        atualizarFotoRegistroModal = { a, b -> fotoOcr.atualizarFotoRegistroModal(a, b) }
+    )
+
+    private val fotoOcr: HomeFotoOcrModais = HomeFotoOcrModais(
+        _uiState = _uiState,
+        _uiEvent = _uiEvent,
+        viewModelScope = viewModelScope,
+        registrarPontoUseCase = registrarPontoUseCase,
+        horarioDiaSemanaRepository = horarioDiaSemanaRepository,
+        ocrService = ocrService,
+        fotoComprovanteDao = fotoComprovanteDao,
+        imageHashCalculator = imageHashCalculator,
+        agendarLembretesProximoEventoUseCase = agendarLembretesProximoEventoUseCase,
+        compartilhado = compartilhado,
+        carregarBancoHoras = { saldo.carregarBancoHoras() },
+        carregarPontosDoDia = { carga.carregarPontosDoDia() },
+        salvarFotoComprovante = { a, b, c, d, e -> fotoComprovante.salvarFotoComprovante(a, b, c, d, e) }
     )
 
     init {
@@ -399,13 +413,13 @@ class HomeViewModel @Inject constructor(
             // ══════════════════════════════════════════════════════════════════════
             is HomeAction.AbrirEdicaoModal -> modaisPonto.abrirEdicaoModal(action.ponto)
             is HomeAction.FecharEdicaoModal -> modaisPonto.fecharEdicaoModal()
-            is HomeAction.AtualizarFotoEdicaoModal -> atualizarFotoEdicaoModal(
+            is HomeAction.AtualizarFotoEdicaoModal -> fotoOcr.atualizarFotoEdicaoModal(
                 action.uri,
                 action.origem
             )
 
-            is HomeAction.RemoverFotoEdicaoModal -> removerFotoEdicaoModal()
-            is HomeAction.ReprocessarOcrEdicaoModal -> reprocessarOcrEdicaoModal()
+            is HomeAction.RemoverFotoEdicaoModal -> fotoOcr.removerFotoEdicaoModal()
+            is HomeAction.ReprocessarOcrEdicaoModal -> fotoOcr.reprocessarOcrEdicaoModal()
             is HomeAction.SalvarEdicaoModal -> modaisPonto.salvarEdicaoModal(
                 action.pontoId,
                 action.hora,
@@ -484,7 +498,7 @@ class HomeViewModel @Inject constructor(
             is HomeAction.AbrirRegistrarPontoModal -> abrirRegistrarPontoModal(action.dataHora)
             is HomeAction.FecharRegistrarPontoModal -> fecharRegistrarPontoModal()
             is HomeAction.AtualizarNsrRegistroModal -> atualizarNsrRegistroModal(action.nsr)
-            is HomeAction.AtualizarFotoRegistroModal -> atualizarFotoRegistroModal(
+            is HomeAction.AtualizarFotoRegistroModal -> fotoOcr.atualizarFotoRegistroModal(
                 action.uri,
                 action.origem
             )
@@ -504,7 +518,7 @@ class HomeViewModel @Inject constructor(
                 val origem = _uiState.value.registrarPontoModal?.fotoOrigem
                     ?: br.com.tlmacedo.meuponto.domain.model.FotoOrigem.NENHUMA
                 if (uri != null) {
-                    atualizarFotoRegistroModal(uri, origem)
+                    fotoOcr.atualizarFotoRegistroModal(uri, origem)
                 }
             }
 
@@ -515,12 +529,12 @@ class HomeViewModel @Inject constructor(
             is HomeAction.FecharCameraCapture -> fotoComprovante.fecharCameraCapture()
             is HomeAction.ConfirmarFotoCamera -> {
                 if (_uiState.value.registrarPontoModal != null) {
-                    atualizarFotoRegistroModal(
+                    fotoOcr.atualizarFotoRegistroModal(
                         _uiState.value.cameraUri,
                         br.com.tlmacedo.meuponto.domain.model.FotoOrigem.CAMERA
                     )
                 } else if (_uiState.value.edicaoModal != null) {
-                    atualizarFotoEdicaoModal(
+                    fotoOcr.atualizarFotoEdicaoModal(
                         _uiState.value.cameraUri,
                         br.com.tlmacedo.meuponto.domain.model.FotoOrigem.CAMERA
                     )
@@ -533,9 +547,9 @@ class HomeViewModel @Inject constructor(
 
             is HomeAction.SelecionarFotoComprovante -> {
                 if (_uiState.value.registrarPontoModal != null) {
-                    atualizarFotoRegistroModal(action.uri, action.origem)
+                    fotoOcr.atualizarFotoRegistroModal(action.uri, action.origem)
                 } else if (_uiState.value.edicaoModal != null) {
-                    atualizarFotoEdicaoModal(action.uri, action.origem)
+                    fotoOcr.atualizarFotoEdicaoModal(action.uri, action.origem)
                 } else if (_uiState.value.ausenciaParaAdicionarImagem != null) {
                     salvarImagemDeAusencia(action.uri)
                 } else {
@@ -592,106 +606,6 @@ class HomeViewModel @Inject constructor(
             HomeAction.FecharDocumentosFerias ->
                 _uiState.update { it.copy(ausenciaComDocumentosAbertos = null) }
         }
-    }
-
-    private fun atualizarFotoEdicaoModal(
-        uri: Uri?,
-        origem: br.com.tlmacedo.meuponto.domain.model.FotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.NENHUMA
-    ) {
-        _uiState.update { state ->
-            state.copy(
-                edicaoModal = state.edicaoModal?.copy(
-                    fotoUri = uri,
-                    fotoOrigem = origem,
-                    fotoRemovida = uri == null,
-                    isProcessingOcr = uri != null && state.configuracaoEmprego?.fotoRegistrarPontoOcr == true
-                ),
-                showFotoSourceDialog = false
-            )
-        }
-
-        if (uri != null && _uiState.value.configuracaoEmprego?.fotoRegistrarPontoOcr == true) {
-            viewModelScope.launch {
-                val configuracao = _uiState.value.configuracaoEmprego ?: return@launch
-                val dataSelecionada = _uiState.value.dataSelecionada
-                val dataEsperadaComprovante =
-                    _uiState.value.registrarPontoModal?.dataHora?.toLocalDate()
-                        ?: dataSelecionada
-                val empregoAtivo = _uiState.value.empregoAtivo ?: return@launch
-                val empregoId = empregoAtivo.id
-
-                // Busca horários habituais
-                val diaSemana = DiaSemana.fromJavaDayOfWeek(dataSelecionada.dayOfWeek)
-                val horarioDia =
-                    horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
-                val habituais = listOfNotNull(
-                    horarioDia?.entradaIdeal,
-                    horarioDia?.saidaIntervaloIdeal,
-                    horarioDia?.voltaIntervaloIdeal,
-                    horarioDia?.saidaIdeal
-                )
-
-                val resultadosOcr = ocrService.extrairDadosMultiplosComprovantes(
-                    uri = uri,
-                    horariosHabituais = habituais,
-                    empregoId = empregoId
-                )
-
-                if (resultadosOcr.isNotEmpty()) {
-                    val resultado = resultadosOcr.first()
-                    val nsrLimpissimo = resultado.nsr?.replace(Regex("[^0-9]"), "")
-                        ?.replaceFirst("^0+".toRegex(), "")
-                    val finalUri =
-                        resultado.imagemRecortadaPath?.let { Uri.fromFile(File(it)) } ?: uri
-
-                    _uiState.update { state ->
-                        state.copy(
-                            edicaoModal = state.edicaoModal?.copy(
-                                ocrSucesso = true,
-                                isProcessingOcr = false,
-                                fotoUri = finalUri,
-                                ponto = state.edicaoModal.ponto.copy(
-                                    nsr = if (configuracao.habilitarNsr) (nsrLimpissimo
-                                        ?: state.edicaoModal.ponto.nsr) else state.edicaoModal.ponto.nsr,
-                                    nsrAutoFilled = configuracao.habilitarNsr && nsrLimpissimo != null,
-                                    dataHora = resultado.hora?.let {
-                                        LocalDateTime.of(state.edicaoModal.ponto.data, it)
-                                    } ?: state.edicaoModal.ponto.dataHora,
-                                    horaAutoFilled = resultado.hora != null,
-                                    dataAutoFilled = resultado.data != null
-                                )
-                            )
-                        )
-                    }
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Dados extraídos com sucesso!"))
-                } else {
-                    _uiState.update { state ->
-                        state.copy(edicaoModal = state.edicaoModal?.copy(isProcessingOcr = false))
-                    }
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Não foi possível extrair dados automaticamente."))
-                }
-            }
-        }
-    }
-
-    private fun removerFotoEdicaoModal() {
-        _uiState.update { state ->
-            state.copy(
-                edicaoModal = state.edicaoModal?.copy(
-                    fotoUri = null,
-                    fotoPathAbsoluto = null,
-                    fotoRemovida = true
-                )
-            )
-        }
-    }
-
-    private fun reprocessarOcrEdicaoModal() {
-        val modal = _uiState.value.edicaoModal ?: return
-        val uri = modal.fotoUri ?: modal.fotoPathAbsoluto?.let { Uri.fromFile(File(it)) }
-        ?: return
-
-        atualizarFotoEdicaoModal(uri, modal.fotoOrigem)
     }
 
     private fun abrirRegistrarPontoModal(dataHora: LocalDateTime) {
@@ -754,314 +668,6 @@ class HomeViewModel @Inject constructor(
         _uiState.update { state ->
             state.copy(
                 registrarPontoModal = state.registrarPontoModal?.copy(observacao = observacao)
-            )
-        }
-    }
-
-    private fun atualizarFotoRegistroModal(
-        uri: Uri?,
-        origem: br.com.tlmacedo.meuponto.domain.model.FotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.NENHUMA
-    ) {
-        _uiState.update { state ->
-            state.copy(
-                registrarPontoModal = state.registrarPontoModal?.copy(
-                    fotoUri = uri,
-                    fotoOrigem = origem,
-                    ocrFalhou = false,
-                    isProcessingOcr = uri != null && state.configuracaoEmprego?.fotoRegistrarPontoOcr == true
-                ),
-                showFotoSourceDialog = false
-            )
-        }
-
-        // Bloqueio de duplicidade e OCR Real com Validações
-        if (uri != null) {
-            viewModelScope.launch {
-                val configuracao = _uiState.value.configuracaoEmprego ?: return@launch
-                val dataSelecionada = _uiState.value.dataSelecionada
-                val empregoAtivo = _uiState.value.empregoAtivo ?: return@launch
-                val empregoId = empregoAtivo.id
-
-                // 1. SEMPRE verificar duplicidade pelo Hash MD5 (Independente da flag de validação)
-                val hash = imageHashCalculator.calculateSha256(uri)
-                if (hash != null) {
-                    val fotoExistente = fotoComprovanteDao.buscarPorHash(hash)
-                    if (fotoExistente != null) {
-                        limparFotoOcrInvalida()
-                        val dataFormatada =
-                            fotoExistente.data.format(DateFormatters.DATA)
-                        _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE DUPLICADO\n\nEste comprovante já foi registrado no dia $dataFormatada e não pode ser reutilizado."))
-                        return@launch
-                    }
-                }
-
-                // Só prossegue se o OCR estiver habilitado
-                if (configuracao.fotoRegistrarPontoOcr != true) return@launch
-
-                // Busca horários habituais para o triplo-check de hora
-                val diaSemana = DiaSemana.fromJavaDayOfWeek(dataSelecionada.dayOfWeek)
-                val horarioDia =
-                    horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
-                val habituais = listOfNotNull(
-                    horarioDia?.entradaIdeal,
-                    horarioDia?.saidaIntervaloIdeal,
-                    horarioDia?.voltaIntervaloIdeal,
-                    horarioDia?.saidaIdeal
-                )
-
-                // OCR Real (Suporte a múltiplos comprovantes)
-                val resultadosOcr = ocrService.extrairDadosMultiplosComprovantes(
-                    uri = uri,
-                    horariosHabituais = habituais,
-                    empregoId = empregoId
-                )
-
-                if (resultadosOcr.isNotEmpty()) {
-                    val nomeUsuario = usuarioLogado?.nome ?: ""
-                    val validarComprovante = configuracao.fotoValidarComprovante
-
-                    // Se houver apenas um comprovante
-                    if (resultadosOcr.size == 1) {
-                        val resultado = resultadosOcr.first()
-
-                        // Validações Condicionais (Somente se fotoValidarComprovante estiver ativa)
-                        if (validarComprovante) {
-                            // 1. Validação de Data
-                            if (resultado.data != null && resultado.data != (_uiState.value.registrarPontoModal?.dataHora?.toLocalDate()
-                                    ?: dataSelecionada)
-                            ) {
-                                limparFotoOcrInvalida()
-                                val dataFormatada =
-                                    resultado.data.format(DateFormatters.DATA)
-                                _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE INVÁLIDO\n\nA data extraída ($dataFormatada) não corresponde ao dia selecionado."))
-                                return@launch
-                            }
-
-                            // 2. Validação de Usuário
-                            val nomeValido = resultado.nomeTrabalhador?.let { nomeExtraido ->
-                                nomeExtraido.contains(nomeUsuario, ignoreCase = true) ||
-                                        nomeUsuario.contains(nomeExtraido, ignoreCase = true)
-                            } ?: true
-
-                            if (!nomeValido) {
-                                limparFotoOcrInvalida()
-                                _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE INVÁLIDO\n\nEste comprovante pertence a outro trabalhador (${resultado.nomeTrabalhador})."))
-                                return@launch
-                            }
-
-                            // 3. Validação de Empregador (CNPJ)
-                            if (resultado.cnpj != null && !empregoAtivo.cnpj.isNullOrBlank()) {
-                                val cnpjComprovante = resultado.cnpj.replace(Regex("[^0-9]"), "")
-                                val cnpjEmprego = empregoAtivo.cnpj.replace(Regex("[^0-9]"), "")
-
-                                if (cnpjComprovante != cnpjEmprego) {
-                                    limparFotoOcrInvalida()
-                                    val empresaNome = resultado.razaoSocial
-                                        ?: resultado.nomeEmpresaOcr
-                                        ?: "outra empresa"
-                                    _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE INVÁLIDO\n\nEste comprovante pertence a $empresaNome (CNPJ: ${resultado.cnpj})."))
-                                    return@launch
-                                }
-                            }
-
-                            // 4. Validação por nome da empresa (quando CNPJ não disponível)
-                            if (resultado.cnpj.isNullOrBlank() && !resultado.nomeEmpresaOcr.isNullOrBlank()) {
-                                val nomeEmpresaAtual = (empregoAtivo.razaoSocial
-                                    ?: empregoAtivo.nome).uppercase()
-                                val nomeEmpresaOcr = resultado.nomeEmpresaOcr.uppercase()
-                                val empresaValida = nomeEmpresaOcr.contains(
-                                    nomeEmpresaAtual.take(8),
-                                    ignoreCase = true
-                                ) ||
-                                        nomeEmpresaAtual.contains(
-                                            nomeEmpresaOcr.take(8),
-                                            ignoreCase = true
-                                        )
-
-                                if (!empresaValida) {
-                                    limparFotoOcrInvalida()
-                                    _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE INVÁLIDO\n\nEste comprovante é da empresa \"${resultado.nomeEmpresaOcr}\", mas o emprego atual é \"${empregoAtivo.nomeExibicao}\"."))
-                                    return@launch
-                                }
-                            }
-                        }
-
-                        // Sucesso (ou validações ignoradas) -> Preencher campos
-                        val nsrLimpissimo = resultado.nsr?.replace(Regex("[^0-9]"), "")
-                            ?.replaceFirst("^0+".toRegex(), "")
-
-                        // Substituir imagem pela imagem recortada se disponível
-                        val finalUri =
-                            resultado.imagemRecortadaPath?.let { Uri.fromFile(File(it)) }
-                                ?: uri
-
-                        _uiState.update { state ->
-                            state.copy(
-                                registrarPontoModal = state.registrarPontoModal?.copy(
-                                    nsr = if (configuracao.habilitarNsr) (nsrLimpissimo
-                                        ?: state.registrarPontoModal.nsr) else state.registrarPontoModal.nsr,
-                                    nsrAutoFilled = configuracao.habilitarNsr && nsrLimpissimo != null,
-                                    dataHora = resultado.hora?.let {
-                                        LocalDateTime.of(
-                                            state.registrarPontoModal.dataHora.toLocalDate(),
-                                            it
-                                        )
-                                    } ?: state.registrarPontoModal.dataHora,
-                                    horaAutoFilled = resultado.hora != null,
-                                    dataAutoFilled = resultado.data != null,
-                                    fotoUri = finalUri,
-                                    isProcessingOcr = false,
-                                    ocrSucesso = true,
-                                    confianca = resultado.confianca
-                                )
-                            )
-                        }
-                        val resumo = construirResumoOcr(resultado)
-                        _uiEvent.emit(HomeUiEvent.MostrarMensagem(resumo))
-                    } else {
-                        // Múltiplos comprovantes (o processarMultiplosComprovantes também deve respeitar a flag)
-                        _uiState.update { it.copy(registrarPontoModal = null) }
-                        processarMultiplosComprovantes(
-                            resultadosOcr,
-                            dataSelecionada,
-                            nomeUsuario,
-                            empregoAtivo,
-                            configuracao
-                        )
-                    }
-                } else {
-                    _uiState.update { state ->
-                        state.copy(
-                            registrarPontoModal = state.registrarPontoModal?.copy(
-                                isProcessingOcr = false,
-                                ocrFalhou = true
-                            )
-                        )
-                    }
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Não foi possível extrair dados automaticamente."))
-                }
-            }
-        }
-    }
-
-    private suspend fun processarMultiplosComprovantes(
-        resultados: List<br.com.tlmacedo.meuponto.domain.model.PontoOcrResult>,
-        dataSelecionada: LocalDate,
-        nomeUsuario: String,
-        empregoAtivo: Emprego?,
-        configuracao: ConfiguracaoEmprego
-    ) {
-        val pontosParaRegistrar = mutableListOf<RegistrarPontoUseCase.Parametros>()
-        val imagensParaSalvar = mutableListOf<Pair<Int, Uri>>()
-        var erros = 0
-        val validarComprovante = configuracao.fotoValidarComprovante
-
-        for (resultado in resultados) {
-            // 1. Verificação de Duplicidade por Hash (Sempre obrigatória)
-            var isDuplicado = false
-            resultado.imagemRecortadaPath?.let { path ->
-                val hash = imageHashCalculator.calculateSha256(File(path))
-                if (hash != null && fotoComprovanteDao.buscarPorHash(hash) != null) {
-                    isDuplicado = true
-                }
-            }
-            if (isDuplicado) {
-                erros++
-                continue
-            }
-
-            // 2. Validações Condicionais
-            val dataValida =
-                !validarComprovante || resultado.data == null || resultado.data == dataSelecionada
-            val nomeValido = !validarComprovante || resultado.nomeTrabalhador?.let {
-                it.contains(nomeUsuario, ignoreCase = true) ||
-                        nomeUsuario.contains(it, ignoreCase = true)
-            } ?: true
-            val cnpjValido =
-                if (validarComprovante && resultado.cnpj != null && !empregoAtivo?.cnpj.isNullOrBlank()) {
-                    resultado.cnpj.replace(Regex("[^0-9]"), "") ==
-                            empregoAtivo?.cnpj?.replace(Regex("[^0-9]"), "")
-                } else true
-            val empresaValida =
-                if (validarComprovante && resultado.cnpj.isNullOrBlank() && !resultado.nomeEmpresaOcr.isNullOrBlank()) {
-                    val nomeAtual =
-                        (empregoAtivo?.razaoSocial ?: empregoAtivo?.nome ?: "").uppercase()
-                    val nomeOcr = resultado.nomeEmpresaOcr.uppercase()
-                    nomeOcr.contains(nomeAtual.take(8), ignoreCase = true) ||
-                            nomeAtual.contains(nomeOcr.take(8), ignoreCase = true)
-                } else true
-
-            if (dataValida && nomeValido && cnpjValido && empresaValida) {
-                val dataHora = LocalDateTime.of(dataSelecionada, resultado.hora ?: LocalTime.now())
-                val nsr =
-                    resultado.nsr?.replace(Regex("[^0-9]"), "")?.replaceFirst("^0+".toRegex(), "")
-
-                pontosParaRegistrar.add(
-                    RegistrarPontoUseCase.Parametros(
-                        empregoId = empregoAtivo?.id ?: 0L,
-                        dataHora = dataHora,
-                        nsr = if (configuracao.habilitarNsr) nsr else null
-                    )
-                )
-
-                resultado.imagemRecortadaPath?.let {
-                    imagensParaSalvar.add(
-                        pontosParaRegistrar.size - 1 to Uri.fromFile(
-                            File(
-                                it
-                            )
-                        )
-                    )
-                }
-            } else {
-                erros++
-            }
-        }
-
-        if (pontosParaRegistrar.isNotEmpty()) {
-            var registrados = 0
-            for (i in pontosParaRegistrar.indices) {
-                val result = registrarPontoUseCase(pontosParaRegistrar[i])
-                if (result is RegistrarPontoUseCase.Resultado.Sucesso) {
-                    registrados++
-                    // Salvar imagem se houver
-                    val imgUri = imagensParaSalvar.find { it.first == i }?.second
-                    val dataHora = pontosParaRegistrar[i].dataHora ?: LocalDateTime.now()
-                    if (imgUri != null) {
-                        fotoComprovante.salvarFotoComprovante(
-                            imgUri,
-                            result.pontoId,
-                            empregoAtivo?.id ?: 0L,
-                            dataHora,
-                            br.com.tlmacedo.meuponto.domain.model.FotoOrigem.GALERIA
-                        )
-                    }
-                }
-            }
-            _uiEvent.emit(HomeUiEvent.MostrarMensagem("Registrados $registrados pontos com sucesso.${if (erros > 0) " $erros ignorados por divergência de dados." else ""}"))
-            carga.carregarPontosDoDia()
-            saldo.carregarBancoHoras()
-
-            // Reagenda notificações com base no horário real do último ponto registrado
-            if (registrados > 0 && dataSelecionada == LocalDate.now()) {
-                val ultimoDataHora = pontosParaRegistrar.last().dataHora ?: LocalDateTime.now()
-                agendarLembretesProximoEventoUseCase(
-                    empregoId = empregoAtivo?.id,
-                    dataHoraRegistrada = ultimoDataHora
-                )
-            }
-        } else if (erros > 0) {
-            _uiEvent.emit(HomeUiEvent.MostrarErro("Nenhum comprovante válido encontrado na imagem."))
-        }
-    }
-
-    private fun limparFotoOcrInvalida() {
-        _uiState.update { state ->
-            state.copy(
-                registrarPontoModal = state.registrarPontoModal?.copy(
-                    fotoUri = null,
-                    isProcessingOcr = false
-                )
             )
         }
     }
@@ -1676,19 +1282,4 @@ class HomeViewModel @Inject constructor(
         solicitarExcluirAusencia(ausencia)
     }
 
-    private fun construirResumoOcr(resultado: br.com.tlmacedo.meuponto.domain.model.PontoOcrResult): String {
-        val partes = mutableListOf<String>()
-        resultado.hora?.let { partes.add("Hora: ${it.format(DateFormatters.HORA)}") }
-        resultado.data?.let { partes.add("Data: ${it.format(DateFormatters.DATA)}") }
-        resultado.nsr?.let { partes.add("NSR: $it") }
-        resultado.nomeTrabalhador?.let { partes.add("Trabalhador: $it") }
-        val empresa = resultado.razaoSocial ?: resultado.nomeEmpresaOcr
-        empresa?.let { partes.add("Empresa: $it") }
-
-        return if (partes.isEmpty()) {
-            "Dados extraídos com sucesso!"
-        } else {
-            partes.joinToString(" • ")
-        }
-    }
 }
